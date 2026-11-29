@@ -108,6 +108,10 @@ func (c *checker) recordRule(record map[string]any) (recordRule, *Rejection) {
 	if bad := rule.Schema.validate(record["payload"], "payload"); bad != nil {
 		return recordRule{}, &Rejection{ReasonSchemaViolation, bad.Error()}
 	}
+	source, _ := c.manifest["source"].(map[string]any)
+	if record["payload_schema"] == "ci_run/2" && payload["sha"] == "" && text(source, "provider") != "jenkins" {
+		return recordRule{}, &Rejection{ReasonSchemaViolation, "payload.sha: required outside Jenkins"}
+	}
 	if problem := semantic(kind, payload); problem != "" {
 		return recordRule{}, &Rejection{ReasonSchemaViolation, problem}
 	}

@@ -100,13 +100,13 @@ func (u *UseCase) TechnicalPipeline(ctx context.Context, org, area, run entity.I
 	return u.readRunAt(ctx, org, run, []entity.ID{area}, []entity.ID{run}, seq)
 }
 
-// SummaryPipeline reads the latest root pipeline linked to this MR on its exact head.
+// SummaryPipeline selects the exact head, falling back to a Jenkins build of a bound job.
 func (u *UseCase) SummaryPipeline(ctx context.Context, org entity.ID, mr entity.SummaryMR) (entity.CIRun, error) {
 	areas := []entity.ID{mr.AreaID}
 	var out entity.CIRun
 	err := u.d.Tx.JoinOrgTx(ctx, org, func(ctx context.Context) error {
 		ids, err := u.d.Repo.FindCIRunIDs(ctx, org, areas, nil, entity.RunsQuery{MRID: &mr.MRID}, mr.KnowledgeSeq)
-		if err != nil || len(ids) == 0 {
+		if err != nil {
 			return err
 		}
 		runs, err := u.d.Repo.ReadCIRunVersions(ctx, org, areas, nil, ids, mr.KnowledgeSeq)
@@ -115,7 +115,12 @@ func (u *UseCase) SummaryPipeline(ctx context.Context, org entity.ID, mr entity.
 		}
 		runs = slices.DeleteFunc(runs, func(r entity.CIRunVersion) bool { return r.SHA != mr.HeadSHA || r.ParentRunID != nil })
 		if len(runs) == 0 {
-			return nil
+			runID, area, err := u.d.Repo.SummaryJenkinsRun(ctx, org, mr)
+			if err != nil || runID.IsZero() {
+				return err
+			}
+			out, err = u.readRunAt(ctx, org, runID, []entity.ID{area}, nil, mr.KnowledgeSeq)
+			return err
 		}
 		i := slices.MaxFunc(runs, func(a, b entity.CIRunVersion) int {
 			start := func(r *entity.CIRunVersion) time.Time {

@@ -13,7 +13,11 @@ import (
 )
 
 func (r *Repo) PublicationRevision(ctx context.Context, org, mr entity.ID) (entity.SummaryRevision, error) {
-	return r.SummaryRevision(ctx, org, mr, nil)
+	v, err := r.SummaryRevision(ctx, org, mr, nil)
+	if err == nil && v.CISourceAreaID != nil {
+		return entity.SummaryRevision{}, entity.ErrNotFound
+	}
+	return v, err
 }
 
 func (r *Repo) PublicationItems(ctx context.Context, org, revision entity.ID) ([]entity.SummaryItem, error) {
@@ -72,17 +76,19 @@ func (r *Repo) SavePublication(ctx context.Context, org, revision entity.ID, p e
 func (r *Repo) SummaryRevision(ctx context.Context, org, mr entity.ID, no *int) (entity.SummaryRevision, error) {
 	v := entity.SummaryRevision{MRID: mr}
 	var built, ready *time.Time
+	var ciArea *uuid.UUID
 	err := postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT id, revision_no, head_sha, COALESCE(base_sha,''),
 		status, pipeline_state, built_at, reports_ready_at, COALESCE(stale_reason,''), publication_status,
-		COALESCE(publication_external_id,''), COALESCE(publication_error_code,''), published_at
+		COALESCE(publication_external_id,''), COALESCE(publication_error_code,''), published_at, ci_source_area_id
 		FROM change.summary_revision WHERE organization_id = $1 AND mr_id = $2
 		AND (($3::integer IS NULL AND status IN ('ready','stale')) OR revision_no = $3)
 		ORDER BY revision_no DESC LIMIT 1`, uuid.UUID(org), uuid.UUID(mr), no).
 		Scan((*uuid.UUID)(&v.ID), &v.No, &v.HeadSHA, &v.BaseSHA, &v.Status, &v.PipelineState, &built, &ready, &v.StaleReason,
-			&v.Publication.Status, &v.Publication.ExternalID, &v.Publication.ErrorCode, &v.Publication.PublishedAt)
+			&v.Publication.Status, &v.Publication.ExternalID, &v.Publication.ErrorCode, &v.Publication.PublishedAt, &ciArea)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = entity.ErrNotFound
 	}
+	v.CISourceAreaID = (*entity.ID)(ciArea)
 	if built != nil {
 		v.BuiltAt = *built
 	}

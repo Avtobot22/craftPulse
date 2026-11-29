@@ -1499,6 +1499,7 @@ type CiRunV2 struct {
 	AllowFailureSemantics   *bool          `json:"allow_failure_semantics,omitempty"`
 	AttemptHistoryTruncated *bool          `json:"attempt_history_truncated,omitempty"`
 	DefinitionVersion       *string        `json:"definition_version,omitempty"`
+	DurationMs              *int64         `json:"duration_ms,omitempty"`
 	FinishedAt              *time.Time     `json:"finished_at,omitempty"`
 	MrNativeId              *string        `json:"mr_native_id,omitempty"`
 	NativeConclusion        *string        `json:"native_conclusion,omitempty"`
@@ -1508,13 +1509,16 @@ type CiRunV2 struct {
 	ProjectNativeId         string         `json:"project_native_id"`
 	RefName                 string         `json:"ref_name"`
 	RunAttempt              *int           `json:"run_attempt,omitempty"`
-	Sha                     string         `json:"sha"`
-	Source                  *string        `json:"source,omitempty"`
-	StartedAt               *time.Time     `json:"started_at,omitempty"`
-	TriggerJobNativeId      *string        `json:"trigger_job_native_id,omitempty"`
-	UpdatedAt               *time.Time     `json:"updated_at,omitempty"`
-	WorkflowName            *string        `json:"workflow_name,omitempty"`
-	WorkflowNativeId        *string        `json:"workflow_native_id,omitempty"`
+	RunnerClass             *string        `json:"runner_class,omitempty"`
+
+	// Sha Пустая строка для сборки Jenkins без подтверждённого checkout.
+	Sha                string     `json:"sha"`
+	Source             *string    `json:"source,omitempty"`
+	StartedAt          *time.Time `json:"started_at,omitempty"`
+	TriggerJobNativeId *string    `json:"trigger_job_native_id,omitempty"`
+	UpdatedAt          *time.Time `json:"updated_at,omitempty"`
+	WorkflowName       *string    `json:"workflow_name,omitempty"`
+	WorkflowNativeId   *string    `json:"workflow_native_id,omitempty"`
 }
 
 // CiRunV2Outcome defines model for CiRunV2.Outcome.
@@ -1584,7 +1588,7 @@ type ExecutionManifestFileV1 struct {
 	// Job Полное имя job.
 	Job string `json:"job"`
 
-	// Sha SHA сборки по данным Jenkins.
+	// Sha SHA сборки по данным Jenkins или пустая строка при отсутствии данных checkout.
 	Sha string `json:"sha"`
 }
 
@@ -1883,6 +1887,7 @@ type RelationV1Method string
 
 // ReportFileV1 Файл отчёта (класс `file`). `native_ns` - ID попытки CI, а без неё SHA или digest;
 // `native_id` - вид отчёта и путь файла в пакете через `:` (раздел 12.6). Задан SHA или digest.
+// Для Jenkins `native_ns` - полное имя job, путь файла включает номер сборки.
 // Для страницы SonarQube (`findings`, область `analysis_project`, вид `sonar`, формат `envelope`)
 // `native_ns` - ключ проекта, `native_id` - ключ анализа. В `sha` передаётся revision анализа,
 // в `finished_at` - его время, в `completeness` - полнота выдачи. Файл соответствует

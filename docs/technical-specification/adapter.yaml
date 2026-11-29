@@ -66,6 +66,7 @@ x-craftpulse-identity:
   - {srs_row: Запуск и job GitHub Actions, provider: github, object_kind: ci_attempt, native_ns: ID запуска workflow, native_id: 'номер попытки запуска и ID job через `/`', mutable: имя job}
   - {srs_row: Сборка Jenkins, provider: jenkins, object_kind: ci_run, native_ns: полное имя job, native_id: номер сборки, mutable: '-'}
   - {srs_row: Сборка Jenkins, provider: jenkins, object_kind: execution_manifest, native_ns: полное имя job, native_id: номер сборки, mutable: '-'}
+  - {srs_row: Сборка Jenkins, provider: jenkins, object_kind: report_file, native_ns: полное имя job, native_id: вид отчёта и путь файла со включённым номером сборки, mutable: SHA содержимого}
   - {srs_row: Проект SonarQube, provider: sonarqube, object_kind: analysis_project, native_ns: пусто, native_id: ключ проекта, mutable: название проекта}
   - {srs_row: Анализ SonarQube, provider: sonarqube, object_kind: report_file, native_ns: ключ проекта, native_id: ключ анализа, mutable: ветка}
   - {srs_row: Замечание SonarQube, provider: sonarqube, object_kind: finding, native_ns: ключ проекта, native_id: ключ замечания, mutable: строка замечания}
@@ -592,6 +593,10 @@ components:
         instance_key: {type: string, minLength: 1, maxLength: 512, description: Стабильный ID экземпляра или нормализованный базовый адрес (раздел 12.4).}
         edition: {type: [string, 'null'], maxLength: 64}
         version: {type: [string, 'null'], maxLength: 64}
+        plugins:
+          type: object
+          description: Известный список установленных плагинов Jenkins, где ключ - shortName, значение - версия.
+          additionalProperties: {type: string, minLength: 1, maxLength: 255}
         access_mode: {type: [string, 'null'], enum: [service_account, user_token, synced, null], description: 'Доступный режим `CheckAccess`; `null` - проверка прав недоступна.'}
         capabilities:
           type: array

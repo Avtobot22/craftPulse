@@ -1540,7 +1540,7 @@
               "types": [
                 "string"
               ],
-              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})?$"
             }
           },
           {
@@ -1689,6 +1689,25 @@
                 "null"
               ],
               "format": "date-time"
+            }
+          },
+          {
+            "name": "duration_ms",
+            "schema": {
+              "types": [
+                "integer"
+              ],
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "runner_class",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "max_length": 255
             }
           },
           {
@@ -1969,7 +1988,7 @@
               "types": [
                 "string"
               ],
-              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})?$"
             }
           }
         ],

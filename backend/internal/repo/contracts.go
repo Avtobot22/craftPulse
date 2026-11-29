@@ -368,6 +368,7 @@ type NormalizeRepo interface {
 	// MatchRunMRs returns, by the index of each match, the MR that passes it.
 	MatchRunMRs(ctx context.Context, orgID, instanceID entity.ID, matches []entity.RunMRMatch) (map[int]entity.ID, error)
 	ReadCIRunVersions(ctx context.Context, orgID entity.ID, areas, allowed, runs []entity.ID, seq int64) ([]entity.CIRunVersion, error)
+	SummaryJenkinsRun(ctx context.Context, orgID entity.ID, mr entity.SummaryMR) (run, area entity.ID, err error)
 	FindCIRunIDs(ctx context.Context, orgID entity.ID, areas, allowed []entity.ID, q entity.RunsQuery, seq int64) ([]entity.ID, error)
 	ReadCIAttemptVersions(ctx context.Context, orgID entity.ID, areas, allowed, runs []entity.ID, seq int64) ([]entity.CIAttemptVersion, error)
 	GitLabCISources(ctx context.Context, orgID entity.ID, areas, allowed, versions []entity.ID) ([]entity.GitLabCISource, error)

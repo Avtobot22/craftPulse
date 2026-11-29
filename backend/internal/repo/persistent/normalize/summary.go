@@ -12,16 +12,49 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/pkg/postgres"
 )
 
+const _jenkinsSummaryScopes = `
+	SELECT area.id AS area_id, target.area_id AS repository_id
+	FROM connect.connection_scope job
+	JOIN connect.source_instance src ON (src.organization_id, src.id) = (job.organization_id, job.instance_id)
+	JOIN normalize.source_object area ON (area.organization_id, area.instance_id) = (job.organization_id, job.instance_id)
+		AND area.object_kind = 'ci_project' AND area.native_ns = '' AND area.native_id = job.native_scope_id
+		AND area.deleted_at IS NULL
+	JOIN connect.connection_scope target ON (target.organization_id, target.id) = (job.organization_id, job.repository_scope_id)
+	WHERE job.organization_id = $1 AND src.provider = 'jenkins'
+		AND job.scope_kind = 'ci_project' AND job.status = 'active'
+		AND target.scope_kind = 'repository' AND target.status = 'active'
+`
+
+// SummaryJenkinsRun finds the latest visible root build for the bound repository and exact head.
+func (r *Repo) SummaryJenkinsRun(ctx context.Context, org entity.ID, mr entity.SummaryMR) (run, area entity.ID, err error) {
+	err = postgres.Conn(ctx, r.pool).QueryRow(ctx, `
+		WITH jenkins_scope AS (`+_jenkinsSummaryScopes+`)
+		SELECT c.run_id, c.area_id
+		FROM normalize.ci_run_version c
+		JOIN normalize.source_object o ON (o.organization_id, o.id) = (c.organization_id, c.run_id)
+		WHERE c.organization_id = $1 AND c.sha = $3 AND c.sha <> '' AND c.parent_run_id IS NULL
+			AND c.known_seq <= $4 AND (c.superseded_seq IS NULL OR c.superseded_seq > $4)
+			AND o.deleted_at IS NULL AND NOT o.restricted
+			AND c.area_id IN (SELECT area_id FROM jenkins_scope WHERE repository_id = $2)
+		ORDER BY COALESCE(c.started_at, c.observed_at) DESC, c.run_id DESC LIMIT 1
+	`, uuid.UUID(org), uuid.UUID(mr.AreaID), mr.HeadSHA, mr.KnowledgeSeq).Scan((*uuid.UUID)(&run), (*uuid.UUID)(&area))
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return run, area, err
+}
+
 // SummaryTargets uses the facts written at seq, including rejected imports and runs with no report files.
 func (r *Repo) SummaryTargets(ctx context.Context, org entity.ID, seq int64) ([]entity.ID, error) {
 	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, `
-		WITH RECURSIVE scans AS (
+		WITH RECURSIVE jenkins_scope AS (`+_jenkinsSummaryScopes+`), scans AS (
 			SELECT COALESCE(repository_id, area_id) AS area_id, sha, run_id FROM normalize.report WHERE organization_id = $1 AND known_seq = $2
 			UNION ALL SELECT area_id, sha, run_id FROM normalize.rejected_report WHERE organization_id = $1 AND known_seq = $2
 			UNION ALL SELECT area_id, sha, NULL FROM normalize.analysis_run WHERE organization_id = $1 AND known_seq = $2
 		), changed_runs AS (
 			SELECT run_id FROM normalize.ci_run_version WHERE organization_id = $1 AND known_seq = $2
-				AND outcome IN ('success','failed','canceled','skipped')
+				AND (outcome IN ('success','failed','canceled','skipped')
+					OR area_id IN (SELECT area_id FROM jenkins_scope))
 			UNION SELECT run_id FROM normalize.ci_attempt_version WHERE organization_id = $1 AND known_seq = $2
 				AND outcome IN ('success','failed','canceled','skipped')
 			UNION SELECT run_id FROM scans WHERE run_id IS NOT NULL
@@ -42,7 +75,8 @@ func (r *Repo) SummaryTargets(ctx context.Context, org entity.ID, seq int64) ([]
 			) OR EXISTS (
 				SELECT 1 FROM normalize.ci_run_version c
 				WHERE c.organization_id = $1 AND c.superseded_seq IS NULL AND c.sha = m.head_sha
-				AND (c.mr_id = m.mr_id OR c.area_id = m.area_id AND c.mr_id IS NULL)
+				AND (c.mr_id = m.mr_id OR c.area_id = m.area_id AND c.mr_id IS NULL
+					OR c.area_id IN (SELECT area_id FROM jenkins_scope WHERE repository_id = m.area_id))
 				AND c.run_id IN (SELECT run_id FROM runs)
 			)
 		) ORDER BY m.mr_id`, uuid.UUID(org), seq)
@@ -68,7 +102,8 @@ func (r *Repo) SummaryMR(ctx context.Context, org, mr entity.ID, lock bool) (ent
 	if err := conn.QueryRow(ctx, query, uuid.UUID(org)).Scan(&out.KnowledgeSeq); err != nil {
 		return out, err
 	}
-	err := conn.QueryRow(ctx, `SELECT m.id, m.mr_id, m.area_id, m.head_sha, COALESCE(m.base_sha,''),
+	err := conn.QueryRow(ctx, `WITH jenkins_scope AS (`+_jenkinsSummaryScopes+`)
+		SELECT m.id, m.mr_id, m.area_id, m.head_sha, COALESCE(m.base_sha,''),
 		COALESCE(m.merge_base_sha,''), m.observed_at, m.source_updated_at, m.state, o.instance_id, o.native_ns, o.native_id,
 		GREATEST(m.known_seq, (
 			SELECT max(f.known_seq)
@@ -76,7 +111,8 @@ func (r *Repo) SummaryMR(ctx context.Context, org, mr entity.ID, lock bool) (ent
 				WITH RECURSIVE pipeline AS (
 					SELECT c.run_id, c.known_seq FROM normalize.ci_run_version c
 					WHERE c.organization_id = $1 AND c.sha = m.head_sha AND c.superseded_seq IS NULL
-						AND c.mr_id = $2 AND c.parent_run_id IS NULL
+						AND c.parent_run_id IS NULL
+						AND (c.mr_id = $2 OR c.area_id IN (SELECT area_id FROM jenkins_scope WHERE repository_id = m.area_id))
 					UNION
 					SELECT c.run_id, c.known_seq FROM normalize.ci_run_version c JOIN pipeline p ON p.run_id = c.parent_run_id
 					WHERE c.organization_id = $1 AND c.area_id = m.area_id AND c.superseded_seq IS NULL
@@ -84,6 +120,10 @@ func (r *Repo) SummaryMR(ctx context.Context, org, mr entity.ID, lock bool) (ent
 				SELECT r.known_seq FROM normalize.report r
 				WHERE r.organization_id = $1 AND (r.area_id = m.area_id OR r.repository_id = m.area_id)
 					AND r.sha IN (m.head_sha, m.base_sha, m.merge_base_sha)
+				UNION ALL
+				SELECT r.known_seq FROM normalize.report r
+				WHERE r.organization_id = $1 AND r.sha = m.head_sha AND r.run_id IN (SELECT run_id FROM pipeline)
+					AND r.area_id IN (SELECT area_id FROM jenkins_scope WHERE repository_id = m.area_id)
 				UNION ALL
 				SELECT r.known_seq FROM normalize.rejected_report r
 				WHERE r.organization_id = $1 AND r.area_id = m.area_id AND r.sha IN (m.head_sha, m.base_sha, m.merge_base_sha)

@@ -119,6 +119,16 @@ func (s summaryCalculations) SummarizeMetrics(ctx context.Context, org entity.ID
 		return !accepted[r.ID] || r.RejectedReason != "" || r.Completeness != "complete" ||
 			r.ExitClass != "success" && r.ExitClass != "findings"
 	})
+	if v.CISourceAreaID != nil {
+		collected, err := s.TestCoverageFacts(ctx, org, entity.ReportScope{
+			AreaID: *v.CISourceAreaID, SHA: mr.HeadSHA, KnownSeq: mr.KnowledgeSeq,
+			Pipeline: &run.Run.RunID, RunIDs: []entity.ID{run.Run.RunID},
+		})
+		if err != nil {
+			return err
+		}
+		mergeJenkinsMeasurementReports(&facts, collected, v)
+	}
 	reportIDs := make(map[entity.ID]bool)
 	for i := range facts.Reports {
 		reportIDs[facts.Reports[i].ID] = true
@@ -161,6 +171,23 @@ func (s summaryCalculations) SummarizeMetrics(ctx context.Context, org entity.ID
 		Size         calc.MRSizeMetric
 		Code         []summaryCodeMetrics
 	}{tc.LineCoverage, tc.BranchCoverage, structure.PatchCoverage, structure.Size, streams})
+}
+
+func mergeJenkinsMeasurementReports(facts *entity.ReportFacts, collected entity.ReportFacts, v *entity.SummaryRevision) {
+	available := make(map[string]bool)
+	for i := range facts.Reports {
+		available[facts.Reports[i].Kind] = true
+	}
+	for i := range collected.Reports {
+		r := &collected.Reports[i]
+		if available[r.Kind] || r.Kind != entity.AnalysisJUnit && r.Kind != entity.AnalysisCoverage {
+			continue
+		}
+		facts.Reports = append(facts.Reports, *r)
+		v.Inputs = append(v.Inputs, entity.SummaryInput{Kind: "report", ID: r.ID})
+	}
+	facts.Executions = append(facts.Executions, collected.Executions...)
+	facts.Coverage = append(facts.Coverage, collected.Coverage...)
 }
 
 func (s summaryCalculations) summaryCoverage(ctx context.Context, head string, facts entity.ReportFacts) ([]calc.MRCoverageReport, error) {
