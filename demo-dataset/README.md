@@ -34,6 +34,38 @@ go run ./cmd/dataset generate --seed 21 --out /tmp/model.json \
 
 `settings.json` по `schemas/settings.schema.json` содержит то, что подтверждают на шаге 2 показа: правила сопоставления в форме `MappingRule` API для `jira-cloud-1` и `universal-1` (статусы, resolutions, типы, `code_required_type` для Story и Bug, размер с порядком, команда, флаг блокировки `blocked_flag`), версии целевых сроков команды по типу и размеру (Story S: v1 2 дня с 2026-02-01, v2 4 дня с 2026-07-01), окно переоткрытий T23 версии 1 в 30 дней и 10 задач для предпросмотра. Имена статусов и полей - значения набора; загрузчик заменяет их на ID, которые назначит источник.
 
+## Загрузка задач в Jira Cloud
+
+[Jira-загрузчик](jira-cloud/load.py) готовит файл внешнего JSON-импорта для
+`PA`, `PB` и `SEC`. Конфигурация [тестового сайта](jira-cloud/stand.json)
+содержит ID проектов, статусов, резолюций и полей. В отдельном JSON-файле
+сопоставьте ID шести авторов модели с их Jira `accountId`. Передайте учётные
+данные оператора через `CP92_ATLASSIAN_BASIC`, как при
+[проверке стенда](../deploy/stand/snapshot/README.md#подготовка).
+
+```sh
+python3 jira-cloud/load.py prepare --tasks /tmp/tasks.json --config jira-cloud/stand.json \
+  --accounts "$JIRA_ACCOUNTS_FILE" --out /tmp/jira-import.json
+python3 jira-cloud/load.py verify --tasks /tmp/tasks.json --config jira-cloud/stand.json \
+  --accounts "$JIRA_ACCOUNTS_FILE" --out /tmp/jira-manifest.json
+```
+
+Между командами загрузите `jira-import.json` через внешний JSON-импорт Jira.
+`prepare` прекращает работу, если хотя бы в одном проекте уже есть задачи.
+`verify` сверяет задачи, даты создания, значения и время изменений, комментарии
+и авторов. Манифест связывает ID модели с нативными ID Jira и фиксирует
+размеры страниц при чтении с лимитом 10.
+
+Если Jira возвращает `accountId: "unknown"` и `accountType: "unknown"` для записи
+changelog, манифест помечает её автора как неизвестного. Для авторов комментариев
+требуется точное совпадение с манифестом учётных записей.
+[Дефект JSON-импорта Jira](https://jira.atlassian.com/browse/JRACLOUD-81929)
+
+Манифест записывает результаты для `Reporter` и `Creator` отдельно. Флаг
+`verify --accept-reporter` принимает точное совпадение исторического автора в
+`Reporter`, когда Jira записала оператора импорта в `Creator`. Служебные записи
+Jira о создании связей и назначении эпиков перечисляются отдельно от событий модели.
+
 ## Репозитории и Git-документы
 
 ```sh

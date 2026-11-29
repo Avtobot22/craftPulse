@@ -1,0 +1,44 @@
+{
+  "project_ids": {
+    "PA": "10006",
+    "PB": "10007",
+    "SEC": "10008"
+  },
+  "workflow_scheme": "10009",
+  "statuses": {
+    "In Progress": "3",
+    "Cancelled": "10014",
+    "In Review": "10010",
+    "Blocked": "10012",
+    "Duplicate": "10015",
+    "Legacy QA": "10013",
+    "Backlog": "10008",
+    "Triage": "10009",
+    "Waiting": "10011",
+    "Done": "10007"
+  },
+  "resolutions": {
+    "Done": "10000",
+    "Won't Do": "10001",
+    "Duplicate": "10002",
+    "Cannot Reproduce": "10003"
+  },
+  "fields": {
+    "size": {
+      "name": "craftPulse Size",
+      "id": "customfield_10046",
+      "type": "com.atlassian.jira.plugin.system.customfieldtypes:textfield"
+    },
+    "team": {
+      "name": "craftPulse Team",
+      "id": "customfield_10047",
+      "type": "com.atlassian.jira.plugin.system.customfieldtypes:textfield"
+    },
+    "flagged": {
+      "name": "Flagged",
+      "id": "customfield_10021",
+      "type": "com.atlassian.jira.plugin.system.customfieldtypes:multicheckboxes"
+    }
+  },
+  "flagged_option": "10019"
+}

@@ -138,7 +138,10 @@ func (i changeItem) fieldKey() string {
 func (i changeItem) event(issueID, field, accountID string) envelope.TaskEventV1 {
 	out := envelope.TaskEventV1{
 		TaskNativeId: issueID, EventKind: envelope.TaskEventV1EventKindFieldChange,
-		FieldNativeId: &field, ActorAccountNativeId: optional(accountID),
+		FieldNativeId: &field,
+	}
+	if accountID != "unknown" {
+		out.ActorAccountNativeId = optional(accountID)
 	}
 	switch field {
 	case "assignee", "reporter", "creator":
