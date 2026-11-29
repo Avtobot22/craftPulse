@@ -1,0 +1,17 @@
+{
+  "system": {"version":"9.2.4","serverId":"fixture-dc-server"},
+  "space": {"key":"ORGA"},
+  "pages": [
+    {"id":"103","type":"page","status":"current","space":{"key":"ORGA"},"version":{"number":1,"when":"2026-11-21T09:00:00Z","by":{"userKey":"user-3"}},"ancestors":[{"id":"105"}]},
+    {"id":"101","type":"page","status":"current","space":{"key":"ORGA"},"version":{"number":3,"when":"2026-11-20T08:00:00Z","by":{"userKey":"user-1"}},"ancestors":[]},
+    {"id":"104","type":"page","status":"current","space":{"key":"ORGA"},"version":{"number":1,"when":"2026-11-21T09:00:00Z","by":{"userKey":"user-4"}},"ancestors":[]},
+    {"id":"102","type":"page","status":"current","space":{"key":"ORGA"},"version":{"number":1,"when":"2026-11-21T09:00:00Z","by":{"userKey":"user-2"}},"ancestors":[{"id":"101"}]}
+  ],
+  "history": [
+    {"number":3,"when":"2026-11-20T08:00:00Z","by":{"userKey":"user-1"}},
+    {"number":2,"when":"2026-11-19T08:00:00Z","by":{"userKey":"user-2"}},
+    {"number":1,"when":"2026-11-18T08:00:00Z","by":{"userKey":"user-3"}}
+  ],
+  "unrestricted": {"operation":"read","restrictions":{"user":{"results":[],"size":0},"group":{"results":[],"size":0}}},
+  "restricted": {"operation":"read","restrictions":{"user":{"results":[],"size":0},"group":{"results":[{"name":"docs-readers"}],"size":1}}}
+}

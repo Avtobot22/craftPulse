@@ -1,8 +1,10 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -105,7 +107,8 @@ func TestWikiDocumentationEnvelope(t *testing.T) {
 	access := entity.GrantScope(entity.ScopeGrant{Services: []entity.ID{service}, Areas: []entity.ID{area}, Objects: []entity.ID{all[0].DocumentID}})
 	store := platform.NewRepo(e.app)
 	tx := persistent.NewTransactor(e.app)
-	rights := wikiAccess{scope: access, t: t}
+	var checked []entity.RestrictedObject
+	rights := wikiAccess{scope: access, t: t, checked: &checked}
 	docModule := docs.New(docs.Deps{
 		Repo: docsrepo.NewRepo(e.app), Tenants: store, Tx: tx, Access: rights,
 		References: wikiReferences{}, Areas: e.norm, Documents: e.norm, Auditor: wikiAuditor{}, Clock: e.clock, NewID: newID,
@@ -143,7 +146,24 @@ func TestWikiDocumentationEnvelope(t *testing.T) {
 	assert.ElementsMatch(t, []string{"100", "103", "104"}, ids)
 
 	t.Run("source manifest and knowledge cutoff", func(t *testing.T) {
-		e.checkWikiReconciliation(t, *rc.SourceInstanceID, service, area, roots.Roots[0].ID)
+		e.checkWikiReconciliation(t, *rc.SourceInstanceID, service, area, roots.Roots[0].ID, func(t *testing.T, restricted bool) {
+			t.Helper()
+			checked = nil
+			current, err := list.ListServiceDocuments(t.Context(), e.admin, access, service, entity.ID{}, 20)
+			require.NoError(t, err)
+			visible := make([]string, 0, len(current.Items))
+			for _, item := range current.Items {
+				visible = append(visible, item.PageNativeID)
+			}
+			if restricted {
+				assert.ElementsMatch(t, []string{"100", "103"}, visible)
+				assert.Contains(t, checked, entity.RestrictedObject{
+					ID: all[3].DocumentID, AreaID: area, Kind: entity.ObjectDocument, NativeID: "104",
+				})
+			} else {
+				assert.ElementsMatch(t, []string{"100", "103", "104"}, visible)
+			}
+		})
 	})
 
 	t.Run("same-version observations", func(t *testing.T) {
@@ -186,18 +206,20 @@ func (e *normalizeEnv) checkWikiObservations(t *testing.T, area entity.ID, hash 
 }
 
 type wikiAccess struct {
-	scope entity.Scope
-	t     *testing.T
+	scope   entity.Scope
+	t       *testing.T
+	checked *[]entity.RestrictedObject
 }
 
 func (a wikiAccess) Authorize(context.Context, entity.Subject, entity.AccessRequest) (entity.Scope, error) {
 	return a.scope, nil
 }
 
-func (a wikiAccess) Decide(ctx context.Context, _ entity.Subject, _ entity.Scope, _ entity.SourceQuery) (entity.Scope, error) {
+func (a wikiAccess) Decide(ctx context.Context, _ entity.Subject, _ entity.Scope, q entity.SourceQuery) (entity.Scope, error) {
 	a.t.Helper()
 	_, inTx := postgres.TxFrom(ctx)
 	assert.False(a.t, inTx, "source permission checks run outside the inventory transaction")
+	*a.checked = append(*a.checked, q.Objects...)
 	return a.scope, nil
 }
 
@@ -220,6 +242,7 @@ type wikiManifestAdapter struct {
 	sync.Connect
 	items []entity.ManifestItem
 	total *int
+	fetch func(entity.FetchInput) []byte
 }
 
 func (a *wikiManifestAdapter) Manifest(_ context.Context, _, _ entity.ID, in entity.ManifestInput) (entity.ManifestPage, error) {
@@ -229,7 +252,11 @@ func (a *wikiManifestAdapter) Manifest(_ context.Context, _, _ entity.ID, in ent
 	return entity.ManifestPage{Items: a.items, TotalCount: a.total}, nil
 }
 
-func (e *normalizeEnv) checkWikiReconciliation(t *testing.T, source, service, area, root entity.ID) {
+func (a *wikiManifestAdapter) Fetch(_ context.Context, _, _ entity.ID, in entity.FetchInput) (io.ReadCloser, error) {
+	return io.NopCloser(bytes.NewReader(a.fetch(in))), nil
+}
+
+func (e *normalizeEnv) checkWikiReconciliation(t *testing.T, source, service, area, root entity.ID, checkInventory func(*testing.T, bool)) {
 	t.Helper()
 	ctx := t.Context()
 	org := e.orgID
@@ -259,7 +286,7 @@ func (e *normalizeEnv) checkWikiReconciliation(t *testing.T, source, service, ar
 		{RecordKind: "document", NativeID: "102", Version: "1"},
 		{RecordKind: "document", NativeID: "103", Version: "2"},
 		{RecordKind: "document", NativeID: "103", Version: "2"}, // Repeated by a paginated source.
-		{RecordKind: "document", NativeID: "104", Version: "1"},
+		{RecordKind: "document", NativeID: "104", Version: "1", UpdatedAt: &_t2, WikiACLState: entity.WikiACLUnrestricted},
 	}}
 	jobs, err := riverInsertClient(e.app)
 	require.NoError(t, err)
@@ -269,7 +296,9 @@ func (e *normalizeEnv) checkWikiReconciliation(t *testing.T, source, service, ar
 		Repo: store, Tx: tx, Tenants: tenants, Connect: adapter, Normalize: e.norm, Ingest: e.uc,
 		Queue: queue.New(jobs), Metrics: metrics, Clock: e.clock,
 	})
-	reconcile := func() entity.WikiCollection {
+	reconcile := func(t *testing.T) entity.WikiCollection {
+		t.Helper()
+		ctx := t.Context()
 		var run entity.ID
 		require.NoError(t, tx.InOrgTx(ctx, org, func(ctx context.Context) error {
 			id, started, err := store.StartReconcile(ctx, org, conn, "documents", e.clock.Now())
@@ -291,7 +320,7 @@ func (e *normalizeEnv) checkWikiReconciliation(t *testing.T, source, service, ar
 		require.Equal(t, run, got.RunID)
 		return got
 	}
-	partial := reconcile()
+	partial := reconcile(t)
 	assert.Equal(t, 5, partial.Expected)
 	assert.Equal(t, 4, partial.Read)
 	assert.Nil(t, partial.LastSuccess)
@@ -299,7 +328,7 @@ func (e *normalizeEnv) checkWikiReconciliation(t *testing.T, source, service, ar
 	hash := strings.Repeat("ab", 32)
 	e.imported(t, e.admin, pack(t, wikiManifest(), wikiRecord(t, "102", "1", "known", new("ancestor:100"), []string{"100"}, &hash, _t1)))
 	e.drain(t)
-	complete := reconcile()
+	complete := reconcile(t)
 	assert.Equal(t, 5, complete.Expected)
 	assert.Equal(t, 5, complete.Read)
 	require.NotNil(t, complete.LastSuccess)
@@ -344,12 +373,47 @@ func (e *normalizeEnv) checkWikiReconciliation(t *testing.T, source, service, ar
 	}
 
 	adapter.total = new(6)
-	truncated := reconcile()
+	truncated := reconcile(t)
 	assert.Equal(t, 6, truncated.Expected)
 	assert.Equal(t, 5, truncated.Read)
 	assert.Equal(t, complete.LastSuccess, truncated.LastSuccess)
 	adapter.total = new(0)
-	failed := reconcile()
+	failed := reconcile(t)
 	assert.True(t, failed.Failed)
 	assert.Equal(t, complete.LastSuccess, failed.LastSuccess)
+
+	t.Run("same-version ACL changes trigger a targeted read", func(t *testing.T) {
+		ctx := t.Context()
+		adapter.total = nil
+		child := &adapter.items[len(adapter.items)-1]
+		checkInventory(t, false)
+		m := wikiManifest()
+		for _, restricted := range []bool{true, false} {
+			child.WikiACLState = entity.WikiACLUnrestricted
+			var restriction *string
+			if restricted {
+				child.WikiACLState = entity.WikiACLRestricted
+				restriction = new("103")
+			}
+			mismatch := reconcile(t)
+			assert.Equal(t, 5, mismatch.Expected)
+			assert.Equal(t, 4, mismatch.Read)
+			m.CreatedAt = m.CreatedAt.Add(time.Minute)
+			data := pack(t, m, wikiRecord(t, child.NativeID, child.Version, "known", restriction, []string{"103"}, &hash, _t2))
+			fetched := false
+			adapter.fetch = func(in entity.FetchInput) []byte {
+				assert.Equal(t, "documents", in.SchemaID)
+				assert.Nil(t, in.Cursor)
+				assert.Contains(t, in.ObjectKeys, entity.ObjectKey{ObjectKind: "document", NativeID: child.NativeID})
+				fetched = true
+				return data
+			}
+			require.NoError(t, collection.RunDirty(ctx, entity.SyncDirtyJob{OrganizationID: org, ConnectionID: conn}, "wiki-dirty",
+				func(context.Context) error { return nil }))
+			require.True(t, fetched)
+			require.Positive(t, e.drain(t))
+			checkInventory(t, restricted)
+			assert.Equal(t, 5, reconcile(t).Read)
+		}
+	})
 }

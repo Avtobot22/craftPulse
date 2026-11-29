@@ -158,9 +158,15 @@ func (r *Repo) CurrentWikiVersions(ctx context.Context, org, area entity.ID, ids
 	}
 	var nativeID, revision string
 	var updated time.Time
+	var restricted bool
 	out := make(map[entity.ObjectKey]entity.SyncObjectVersion)
-	_, err = pgx.ForEachRow(rows, []any{&nativeID, &revision, &updated}, func() error {
-		out[entity.ObjectKey{ObjectKind: string(entity.ObjectDocument), NativeID: nativeID}] = entity.SyncObjectVersion{Revision: revision, UpdatedAt: new(updated)}
+	_, err = pgx.ForEachRow(rows, []any{&nativeID, &revision, &updated, &restricted}, func() error {
+		acl := entity.WikiACLUnrestricted
+		if restricted {
+			acl = entity.WikiACLRestricted
+		}
+		key := entity.ObjectKey{ObjectKind: string(entity.ObjectDocument), NativeID: nativeID}
+		out[key] = entity.SyncObjectVersion{Revision: revision, UpdatedAt: new(updated), WikiACLState: acl}
 		return nil
 	})
 	if err != nil {
@@ -170,10 +176,10 @@ func (r *Repo) CurrentWikiVersions(ctx context.Context, org, area entity.ID, ids
 }
 
 const _currentWikiVersions = `
-SELECT obj.native_id, latest.version_ref, latest.source_updated_at
+SELECT obj.native_id, latest.version_ref, latest.source_updated_at, latest.restriction_native IS NOT NULL
 FROM normalize.source_object obj
 JOIN LATERAL (
-    SELECT v.version_ref, v.source_updated_at, o.acl_state, o.content_hash, o.deleted
+    SELECT v.version_ref, v.source_updated_at, o.acl_state, o.content_hash, o.deleted, o.restriction_native
     FROM normalize.document_version v
     JOIN normalize.wiki_page_observation o ON (o.organization_id, o.version_id) = (v.organization_id, v.id)
     WHERE v.organization_id = obj.organization_id AND v.document_id = obj.id AND v.doc_format = 'confluence'

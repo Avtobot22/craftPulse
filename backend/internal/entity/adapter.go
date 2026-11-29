@@ -205,13 +205,22 @@ type ManifestPage struct {
 }
 
 type ManifestItem struct {
-	RecordKind string
-	NativeNS   string
-	NativeID   string
-	Version    string
-	UpdatedAt  *time.Time
-	IssueCount *int
+	RecordKind   string
+	NativeNS     string
+	NativeID     string
+	Version      string
+	UpdatedAt    *time.Time
+	IssueCount   *int
+	WikiACLState WikiACLState
 }
+
+// WikiACLState describes the effective page restrictions independently of its content version.
+type WikiACLState string
+
+const (
+	WikiACLUnrestricted WikiACLState = "unrestricted"
+	WikiACLRestricted   WikiACLState = "restricted"
+)
 
 type SourceAccessInput struct {
 	UserID          ID

@@ -1539,6 +1539,9 @@ type DocumentV1 struct {
 	// AncestorNativeIds ID предков страницы Confluence от корня до родителя.
 	AncestorNativeIds *[]string `json:"ancestor_native_ids,omitempty"`
 
+	// AuthorNativeId ID автора версии документа у источника.
+	AuthorNativeId *string `json:"author_native_id,omitempty"`
+
 	// CommitSha Последний коммит Git, изменивший документ.
 	CommitSha *string `json:"commit_sha,omitempty"`
 
