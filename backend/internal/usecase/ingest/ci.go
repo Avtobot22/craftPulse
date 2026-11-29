@@ -114,10 +114,14 @@ func ciReason(p *entity.PreparedPackage) string {
 		if rec.Outcome != entity.RecordRejected {
 			continue
 		}
-		if reason != "" && reason != rec.ReasonCode {
-			return "multiple_record_rejections"
-		}
-		reason = rec.ReasonCode
+		reason = mergeRejectionReason(reason, rec.ReasonCode)
 	}
 	return reason
+}
+
+func mergeRejectionReason(summary, reason string) string {
+	if summary == "" || summary == reason {
+		return reason
+	}
+	return "multiple_record_rejections"
 }
