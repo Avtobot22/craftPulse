@@ -199,6 +199,111 @@ func TestLoadedV15AndManualWeek(t *testing.T) {
 	}
 }
 
+func TestLoadedQueueAsOfAfterBackfill(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, provider, mode, eventKind string
+		actor, actorKind                string
+		eventAt                         time.Time
+		wantQueue, wantAge              string
+	}{
+		{"GitLab external review", "gitlab", "review", "review", "reviewer", "human", d(4), "0", "null"},
+		{"GitHub external comment on boundary", "github", "comments", "comment", "reviewer", "human", d(3.5), "0", "null"},
+		{"GitLab bot review", "gitlab", "review", "review", "bot", "bot", d(4), "1", "604800"},
+		{"GitHub author comment", "github", "comments", "comment", "author", "human", d(4), "1", "604800"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newSourceFixture(t, tt.provider)
+			f.manifest.Backfill.To = stamp(d(3.5))
+			f.manifest.AsOf = stamp(d(8))
+			f.bind("mr", "merge_request", "h1", d0)
+			f.bind("ready", "mr_event", "", d(1))
+			f.bind("response", "mr_event", "", tt.eventAt)
+			f.bind("assigned", "mr_event", "", d(4.25))
+			f.facts.MergeRequests = []ObservedMR{{
+				ID: "mr", Author: "author", AuthorKind: "human", Draft: true, ReviewMode: tt.mode,
+				Reviewers: ptr([]string{}),
+				Events: []ReviewEvent{
+					{ID: "ready", Kind: "ready", Actor: "author", ActorKind: "human"},
+					{ID: "response", Kind: tt.eventKind, Actor: tt.actor, ActorKind: tt.actorKind},
+					{ID: "assigned", Kind: "reviewers", ActorKind: "system", Reviewers: ptr([]string{"reviewer"})},
+				},
+				Links: []EvidenceLink{},
+			}}
+
+			tasks, settings := f.inputs()
+			tasks.Period.To = tasks.AsOf
+			result, err := BuildLoaded([]string{f.write()}, tasks, settings)
+			if err != nil {
+				t.Fatal(err)
+			}
+			records := result.Records
+			for _, record := range records {
+				switch record.MetricID {
+				case "A05", "A06", "A10":
+				default:
+					if to, _ := time.Parse(time.RFC3339, record.Period.To); to.After(d(3.5)) {
+						t.Errorf("%s extended past backfill: %+v", record.MetricID, record.Period)
+					}
+				}
+			}
+			for _, step := range []string{"period", "week", "month"} {
+				age := get(t, records, "A06", func(r dataset.Expected) bool {
+					return r.Step == step && r.Period.To == f.manifest.Backfill.To &&
+						len(r.Filters["view"]) == 0
+				})
+				if value(t, age) != "216000" {
+					t.Errorf("%s historical age = %s, want 216000", step, value(t, age))
+				}
+			}
+			queue := get(t, records, "A05", selectMetric("period", map[string][]string{"view": {"as_of"}}))
+			if value(t, queue) != tt.wantQueue || queue.Period.To != f.manifest.AsOf {
+				t.Errorf("as-of queue: %+v", queue)
+			}
+			age := get(t, records, "A06", func(r dataset.Expected) bool {
+				return r.Step == "period" && reflect.DeepEqual(r.Filters["view"], []string{"as_of"})
+			})
+			if value(t, age) != tt.wantAge || age.Period.To != f.manifest.AsOf {
+				t.Errorf("as-of age: %+v", age)
+			}
+			if tt.wantQueue == "0" {
+				if age.State != stateNotApplicable || len(age.Cohort) != 0 || len(age.Intervals) != 0 {
+					t.Errorf("completed MR entered as-of age: %+v", age)
+				}
+			} else {
+				wantInterval := dataset.Interval{ObjectID: "mr", Kind: "ready", From: stamp(d(1)), To: f.manifest.AsOf, OriginalOffset: "Z"}
+				if !reflect.DeepEqual(age.Intervals, []dataset.Interval{wantInterval}) {
+					t.Errorf("as-of wait interval: got %+v, want %+v", age.Intervals, wantInterval)
+				}
+			}
+			historicalReason := get(t, records, "A05", selectMetric("period", map[string][]string{"reason": {"no_reviewer"}}))
+			asOfReason := get(t, records, "A05", selectMetric("period", map[string][]string{
+				"view": {"as_of"}, "reason": {"awaiting_response"},
+			}))
+			if value(t, historicalReason) != "1" || value(t, asOfReason) != tt.wantQueue {
+				t.Errorf("wait reason: as-of %+v, historical %+v", asOfReason, historicalReason)
+			}
+			assignment := get(t, records, "A10", selectMetric("period", map[string][]string{"view": {"as_of"}}))
+			historical := get(t, records, "A10", selectMetric("period", nil))
+			if value(t, assignment) != "0.000000" || value(t, historical) != "1.000000" {
+				t.Errorf("reviewer assignment: as-of %+v, historical %+v", assignment, historical)
+			}
+		})
+	}
+}
+
+func TestLoadedRejectsSourceBeyondTaskPeriod(t *testing.T) {
+	t.Parallel()
+	f := newSourceFixture(t, "gitlab")
+	tasks, settings := f.inputs()
+	tasks.Period.To = stamp(d(8))
+	_, err := BuildLoaded([]string{f.write()}, tasks, settings)
+	if err == nil || !strings.Contains(err.Error(), "source window differs from task model") {
+		t.Fatalf("got %v, want source window mismatch", err)
+	}
+}
+
 func TestLoadedV15CommentsFallback(t *testing.T) {
 	t.Parallel()
 	f := newSourceFixture(t, "github")

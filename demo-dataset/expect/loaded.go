@@ -352,6 +352,14 @@ func BuildLoaded(paths []string, tasks *dataset.TaskFile, settings *dataset.Sett
 	if len(paths) == 0 {
 		return nil, fmt.Errorf("at least one source manifest is required")
 	}
+	taskAsOf, err := time.Parse(time.RFC3339, tasks.AsOf)
+	if err != nil {
+		return nil, fmt.Errorf("task as_of: %w", err)
+	}
+	taskEnd, err := time.Parse(time.RFC3339, tasks.Period.To)
+	if err != nil || taskEnd.After(taskAsOf) {
+		return nil, fmt.Errorf("task period must end by as_of")
+	}
 	file := &dataset.ExpectedFile{SchemaVersion: "1", Records: []dataset.Expected{}}
 	seen := map[[2]string]bool{}
 	sources := make([]*loadedSource, 0, len(paths))
@@ -362,7 +370,8 @@ func BuildLoaded(paths []string, tasks *dataset.TaskFile, settings *dataset.Sett
 		}
 		m := source.manifest
 		key := [2]string{m.OrganizationID, m.InstanceID}
-		if seen[key] || m.Backfill != tasks.Period || m.AsOf != tasks.AsOf {
+		sourceEnd, _ := time.Parse(time.RFC3339, m.Backfill.To)
+		if seen[key] || m.Backfill.From != tasks.Period.From || m.AsOf != tasks.AsOf || sourceEnd.After(taskEnd) {
 			return nil, fmt.Errorf("%s: duplicate source or source window differs from task model", path)
 		}
 		seen[key] = true

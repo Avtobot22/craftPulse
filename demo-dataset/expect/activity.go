@@ -76,12 +76,18 @@ func (v mrSnapshot) confirmed(taskID string, cutoff time.Time) bool {
 	return false
 }
 
-func (w loadedWindow) activity(tasks *dataset.TaskFile, settings *dataset.Settings) ([]dataset.Expected, error) {
-	var views []mrSnapshot
+func (w loadedWindow) mrSnapshots() []mrSnapshot {
+	views := make([]mrSnapshot, 0, len(w.source.facts.MergeRequests))
 	for _, mr := range w.source.facts.MergeRequests {
 		views = append(views, w.source.snapshot(mr, w.to))
 	}
-	out := w.reviewMetrics(views)
+	return views
+}
+
+func (w loadedWindow) activity(tasks *dataset.TaskFile, settings *dataset.Settings) ([]dataset.Expected, error) {
+	views := w.mrSnapshots()
+	out := w.queueMetrics(views)
+	out = append(out, w.responsePercentiles(views)...)
 	inOrg := map[string]bool{}
 	for _, t := range tasks.Tasks {
 		inOrg[t.ID] = t.OrganizationID == w.calc.org
@@ -102,7 +108,7 @@ func (w loadedWindow) activity(tasks *dataset.TaskFile, settings *dataset.Settin
 	return append(out, links...), err
 }
 
-func (w loadedWindow) reviewMetrics(views []mrSnapshot) []dataset.Expected {
+func (w loadedWindow) queueMetrics(views []mrSnapshot) []dataset.Expected {
 	queue := w.record("A05", "merge_requests")
 	assignment := w.record("A10", "ratio")
 	reasons := map[string]*builder{}
@@ -175,7 +181,7 @@ func (w loadedWindow) reviewMetrics(views []mrSnapshot) []dataset.Expected {
 	if len(out) == len(reasonNames)+2 {
 		out = append(out, w.result(w.record("A06", "seconds").unmeasured(stateNotApplicable, "empty_queue")))
 	}
-	return append(out, w.responsePercentiles(views)...)
+	return out
 }
 
 func (v mrSnapshot) waitInterval(b *builder, to time.Time) {

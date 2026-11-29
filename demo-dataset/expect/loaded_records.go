@@ -12,6 +12,7 @@ type loadedWindow struct {
 	source   *loadedSource
 	calc     calc
 	step     string
+	asOfView bool
 	from, to time.Time
 	run      string
 }
@@ -27,6 +28,11 @@ func (s *loadedSource) records(tasks *dataset.TaskFile, settings *dataset.Settin
 	out, err := period.records(tasks, settings)
 	if err != nil {
 		return nil, err
+	}
+	if to.Before(asOf) && s.facts.Provider != "jenkins" {
+		snapshot := period
+		snapshot.to, snapshot.asOfView = asOf, true
+		out = append(out, snapshot.queueMetrics(snapshot.mrSnapshots())...)
 	}
 	out = append(out, period.dailyActivity()...)
 	for _, run := range s.facts.Runs {
@@ -71,6 +77,9 @@ func (w loadedWindow) record(metric, unit string) *builder {
 	b := w.calc.record(metric, w.step, w.from, w.to, slice{}, unit)
 	b.rec.Scope = map[string]string{"organization_id": m.OrganizationID, "instance_id": m.InstanceID, "provider": w.source.facts.Provider}
 	b.id(m.InstanceID).id(w.source.facts.Provider)
+	if w.asOfView {
+		b.filter("view", "as_of")
+	}
 	if w.run != "" {
 		b.filter("run", w.run)
 	}
