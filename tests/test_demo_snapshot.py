@@ -46,6 +46,11 @@ class VerificationTest(unittest.TestCase):
             self.datasets[source] = [binding["dataset_id"] for binding in bindings]
             self.parts.append({"instance_id": instance, "objects": bindings})
             self.sources[source] = {scope: {kind: objects}}
+        self.jira_events = self.sources["jira_cloud"]["PA"]["task"]["1"]["events"]
+        self.jira_events.update({
+            f"{seq}/status": {"event_time": "2026-01-02T00:00:00Z", "change_sha256": "fingerprint"}
+            for seq in range(1, 12)
+        })
         for index in range(20):
             native = f"universal/{index + 1}"
             self.imported[native] = {"source": "universal", "native_id": native, "key": str(index + 1)}
@@ -69,7 +74,9 @@ class VerificationTest(unittest.TestCase):
         code, rows = self.compare(self.sources)
         self.assertEqual((code, rows[-1]["differences"]), (0, 0))
         current = copy.deepcopy(self.sources)
-        current["jira_cloud"]["PA"]["task"]["1"]["status"] = "transitioned"
+        task = current["jira_cloud"]["PA"]["task"]["1"]
+        task["status"] = "transitioned"
+        task["events"]["12/status"] = {"event_time": "2026-01-03T00:00:00Z", "change_sha256": "new"}
         current["gitlab"]["1"]["merge_request"]["1"]["events"]["note/1"] = {"event_time": "changed"}
         current["github"]["repo"]["git_document"]["1"]["sha"] = "b" * 40
         current["jenkins"]["job"]["ci_run"]["21"] = {}
@@ -78,6 +85,40 @@ class VerificationTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual({row["source"] for row in rows if "path" in row}, set(self.sources))
         self.assertEqual(self.compare(self.sources)[0], 0)
+
+    def test_reverting_jira_status_keeps_history_drift(self):
+        current = copy.deepcopy(self.sources)
+        events = current["jira_cloud"]["PA"]["task"]["1"]["events"]
+        events.update({
+            "12/status": {"event_time": "2026-01-03T00:00:00Z", "change_sha256": "transition"},
+            "13/status": {"event_time": "2026-01-03T01:00:00Z", "change_sha256": "reverse"},
+        })
+        code, rows = self.compare(current)
+        self.assertEqual((code, rows[-1]["differences"]), (1, 2))
+        self.assertEqual(
+            [(row["path"][-1], row["difference"]) for row in rows if "path" in row],
+            [("12/status", "extra"), ("13/status", "extra")],
+        )
+
+    def test_history_variant_requires_second_page_of_jira_changelog(self):
+        last_entry = self.jira_events.pop("11/status")
+        self.jira_events.update({
+            "10/assignee": last_entry,
+            "1/created": {"event_time": "2026-01-01T00:00:00Z"},
+            "21": {"event_time": "2026-01-02T00:00:00Z", "body_sha256": "comment"},
+        })
+        # The matching baseline has only ten changelog entries despite extra events.
+        code, rows = self.compare(self.sources)
+        history = next(row for row in rows if row.get("variant") == "incomplete-history-page")
+        self.assertEqual((code, history["differences"], rows[-1]["differences"]), (1, 1, 1))
+        self.assertEqual(history["objects"][0]["changelog_entries"], 10)
+        self.assertIn("second changelog page", history["reason"])
+
+        self.jira_events["11/status"] = last_entry
+        code, rows = self.compare(self.sources)
+        history = next(row for row in rows if row.get("variant") == "incomplete-history-page")
+        self.assertEqual((code, history["differences"]), (0, 0))
+        self.assertEqual(history["objects"][0]["changelog_entries"], 11)
 
     def test_rejects_failed_reader_and_missing_variant(self):
         current = {key: value for key, value in self.sources.items() if key != "jenkins"}
@@ -124,6 +165,35 @@ class VerificationTest(unittest.TestCase):
 
 
 class StandIntegrationTest(unittest.TestCase):
+    def test_jira_collection_reads_second_changelog_page_at_demo_limit(self):
+        client = Mock(url="https://example.test")
+        at = "2026-01-01T12:00:00Z"
+        issue = {"id": "101", "key": "PA-11", "fields": {
+            "created": at, "status": {"id": "3"}, "resolution": None,
+            "issuetype": {"name": "Story"}, "summary": "Long history",
+        }}
+        changes = [{"id": str(seq), "created": at, "items": [{"field": "status"}]}
+                   for seq in range(1, 12)]
+        replies = [
+            {"id": "10006"}, {"issues": [issue], "isLast": True},
+            {"startAt": 0, "total": 11, "values": changes[:10]},
+            {"startAt": 10, "total": 11, "values": changes[10:]},
+            {"startAt": 0, "total": 0, "comments": []},
+        ]
+        client.get.side_effect = replies
+        with patch.dict(inventory.JIRA_PROJECTS, {"PA": "10006"}, clear=True):
+            result = inventory.jira(client)
+            self.assertIn("11/status", result["PA"]["task"]["101"]["events"])
+            path = "/rest/api/3/issue/101/changelog"
+            self.assertEqual(
+                [(call.args[0], call.kwargs["query"]) for call in client.get.call_args_list[2:4]],
+                [(path, {"startAt": 0, "maxResults": 10}), (path, {"startAt": 10, "maxResults": 10})],
+            )
+            replies[3] = {"startAt": 10, "total": 11, "values": []}
+            client.get.side_effect = replies
+            with self.assertRaisesRegex(inventory.StandError, "empty non-final page"):
+                inventory.jira(client)
+
     def test_dc_collection_preserves_context_and_detects_wrong_offset(self):
         client = Mock(url="https://example.test/wiki")
         path = "/rest/api/content"
@@ -226,23 +296,19 @@ class StandIntegrationTest(unittest.TestCase):
             (snapshot / "checkpoint.json").write_bytes(checkpoint_data)
             identity = root / "identity"
             identity.touch()
-            restore_jira = root / "restore-jira"
             restore_dc = root / "restore-dc"
-            for executable in (restore_jira, restore_dc):
-                executable.touch(mode=0o700)
+            restore_dc.touch(mode=0o700)
             args = ["reset.py", "--manifest", str(manifest), "--snapshot", str(snapshot),
                     "--checkpoint-sha256", sha256(checkpoint_data).hexdigest(), "--identity", str(identity),
-                    "--scopes", str(scopes), "--restore-jira", str(restore_jira), "--restore-confluence",
-                    str(restore_dc), "--apply"]
+                    "--scopes", str(scopes), "--restore-confluence", str(restore_dc), "--apply"]
             inventory_data = {"scopes_sha256": sha256(scopes.read_bytes()).hexdigest()}
             with (patch.object(sys, "argv", args), patch.object(reset, "read_manifest",
                    return_value=({}, inventory_data)), patch.object(reset, "run_steps", return_value=0) as run):
                 self.assertEqual(reset.main(), 0)
                 steps = dict(run.call_args.args[0])
-                self.assertEqual(list(steps), ["stand", "confluence_dc", "github", "jira_cloud", "verify"])
+                self.assertEqual(list(steps), ["stand", "confluence_dc", "github", "verify"])
                 self.assertIn("--defer-github", steps["stand"])
                 self.assertIn("reset-github", steps["github"])
-                self.assertEqual(steps["jira_cloud"], [str(restore_jira)])
                 self.assertEqual(steps["confluence_dc"], [str(restore_dc)])
                 self.assertIn("verify", steps["verify"])
                 run.reset_mock()
@@ -251,13 +317,22 @@ class StandIntegrationTest(unittest.TestCase):
                     reset.main()
                 run.assert_not_called()
 
+    def test_reset_records_verifier_failure_after_restore_steps(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output, patch.object(reset.subprocess, "run") as run:
+            run.side_effect = [Mock(returncode=code) for code in (0, 0, 0, 1)]
+            steps = [(name, [name]) for name in ("stand", "confluence_dc", "github", "verify")]
+            self.assertEqual(reset.run_steps(steps), 1)
+        self.assertEqual([call.args[0] for call in run.call_args_list], [argv for _, argv in steps])
+        last = json.loads(output.getvalue().splitlines()[-1])
+        self.assertEqual((last["step"], last["exit_code"]), ("verify", 1))
+
     def test_reset_stops_on_failure_and_records_step_times(self):
         with contextlib.redirect_stdout(io.StringIO()) as output, patch.object(reset.subprocess, "run") as run:
             run.side_effect = [Mock(returncode=0), Mock(returncode=1)]
-            steps = [("stand", ["stand"]), ("jira", ["jira"]), ("verify", ["verify"])]
+            steps = [("stand", ["stand"]), ("confluence_dc", ["dc"]), ("verify", ["verify"])]
             self.assertEqual(reset.run_steps(steps), 1)
         rows = [json.loads(line) for line in output.getvalue().splitlines()]
-        self.assertEqual([(row["step"], row["exit_code"]) for row in rows], [("stand", 0), ("jira", 1)])
+        self.assertEqual([(row["step"], row["exit_code"]) for row in rows], [("stand", 0), ("confluence_dc", 1)])
         self.assertTrue(all(row["started_at"] <= row["finished_at"] for row in rows))
 
     def test_scan_finds_literal_in_archive_without_printing_it(self):

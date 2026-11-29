@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STAND = read_json(ROOT / "deploy/stand/snapshot/sources.json")
 JENKINS = read_json(ROOT / "deploy/jenkins/instance.json")["url"]
 JIRA_PROJECTS = read_json(ROOT / "demo-dataset/jira-cloud/stand.json")["project_ids"]
+JIRA_HISTORY_PAGE_SIZE = 10
 PAGE_SIZE = 100
 PAGE_LIMIT = 1000
 
@@ -50,11 +51,11 @@ def list_pages(client, path, **query):
     raise StandError("incomplete GitLab inventory")
 
 
-def offset_pages(client, path, collection, *, dc=False, **query):
+def offset_pages(client, path, collection, *, dc=False, page_size=PAGE_SIZE, **query):
     offset, total = 0, None
     for _ in range(PAGE_LIMIT):
-        paging = {"start": offset, "limit": PAGE_SIZE} if dc else {
-            "startAt": offset, "maxResults": PAGE_SIZE}
+        paging = {"start": offset, "limit": page_size} if dc else {
+            "startAt": offset, "maxResults": page_size}
         data = client.get(path, query={**query, **paging})
         rows = data[collection]
         size = len(rows)
@@ -64,7 +65,8 @@ def offset_pages(client, path, collection, *, dc=False, **query):
             finished = not data["_links"].get("next")
         else:
             total = data["total"] if total is None else total
-            require(data["startAt"] == offset and data["total"] == total and offset + size <= total,
+            require(data["startAt"] == offset and data["total"] == total
+                    and size <= page_size and offset + size <= total,
                     "invalid or changing Jira page")
             finished = offset + size == total
         if finished:
@@ -97,7 +99,8 @@ def jira(client):
                         "unexpected Jira issue ID or key")
                 root = "/rest/api/3/issue/" + native
                 events = {f"{native}/created": {"event_time": utc(fields["created"])}}
-                for row in offset_pages(client, root + "/changelog", "values"):
+                for row in offset_pages(client, root + "/changelog", "values",
+                                        page_size=JIRA_HISTORY_PAGE_SIZE):
                     for item in row["items"]:
                         name = item["field"].casefold()
                         field = name if name in {"status", "resolution", "assignee", "type"} else (

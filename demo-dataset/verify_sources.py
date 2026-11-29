@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 import tarfile
 
-from source_inventory import StandError, collectors, read_json, require
+from source_inventory import JIRA_HISTORY_PAGE_SIZE, StandError, collectors, read_json, require
 
 
 SOURCE_IDS = {"jira-cloud": "jira_cloud", "gitlab": "gitlab", "github": "github",
@@ -138,10 +138,17 @@ def check_bindings(manifest, live, failed):
             if (provider, scope, kind, identifier) not in verified:
                 verified.add((provider, scope, kind, identifier))
                 counts[kind] += 1
-            by_dataset.setdefault(binding["dataset_id"], []).append({
+            evidence = {
                 "source": provider, "native_id": identity["native_id"],
                 "native_ns": identity["native_ns"], "key": row["key"], "url": row["url"],
-            })
+            }
+            if provider == "jira_cloud" and kind == "task":
+                # Each changelog entry can contain several field changes.
+                evidence["changelog_entries"] = len({
+                    event_id.split("/", 1)[0] for event_id, event in row["events"].items()
+                    if "change_sha256" in event
+                })
+            by_dataset.setdefault(binding["dataset_id"], []).append(evidence)
     for provider in sorted(live.keys() - failed):
         if not any(key[0] == provider and key[2] in CORE_KINDS for key in verified):
             show({"source": provider, "difference": "no verified source bindings"})
@@ -180,13 +187,20 @@ def compare(manifest, expected, actual, failed, imported):
                    for dataset_id in variants.get(variant, []) if dataset_id in imported]
         allowed = CHANGE_VARIANTS.get(variant, {"jira_cloud"})
         missing = variant in REQUIRED_VARIANTS and not any(link["source"] in allowed for link in links)
+        report = {"variant": variant, "objects": links + objects}
         if variant == "same-key-instances":
             missing = missing or not ({obj["key"] for obj in objects} & {link["key"] for link in links})
+        if variant == "incomplete-history-page":
+            missing = not any(link.get("changelog_entries", 0) > JIRA_HISTORY_PAGE_SIZE for link in links)
+            if missing:
+                report["reason"] = (
+                    f"no verified Jira task has a second changelog page at page size {JIRA_HISTORY_PAGE_SIZE}"
+                )
         if variant == "multi-period-history" and len({x["dataset_id"] for x in links
                                                        if x["source"] == "jira_cloud"}) < 20:
             missing = True
         errors += missing
-        show({"variant": variant, "objects": links + objects, "differences": int(missing)})
+        show({**report, "differences": int(missing)})
     if "multi-period-history" not in variants:
         show({"variant": "multi-period-history", "differences": 1})
         errors += 1

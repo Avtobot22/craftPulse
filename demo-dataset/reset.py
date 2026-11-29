@@ -23,7 +23,7 @@ def run_steps(steps):
         code = 1
         try:
             # Only the verifier emits JSONL. Operator restore scripts own their logs.
-            is_hook = name in {"confluence_dc", "jira_cloud"}
+            is_hook = name == "confluence_dc"
             stdout = subprocess.DEVNULL if is_hook else (None if name == "verify" else sys.stderr)
             code = subprocess.run(argv, stdout=stdout, stderr=subprocess.DEVNULL if is_hook else None,
                                   check=False).returncode
@@ -44,15 +44,14 @@ def main():
     parser.add_argument("--identity", type=Path, required=True)
     parser.add_argument("--scopes", type=Path, required=True)
     parser.add_argument("--inventory", type=Path, default=Path("source-inventory.json"))
-    for source in ("jira", "confluence"):
-        parser.add_argument("--restore-" + source, type=Path, required=True,
-                            help=f"operator-managed restore executable for {source}")
+    parser.add_argument("--restore-confluence", type=Path, required=True,
+                        help="operator-managed restore executable for Confluence DC")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     require(args.apply, "reset requires --apply")
     require(args.identity.is_file(), "age identity file is missing")
-    for executable in (args.restore_jira, args.restore_confluence):
-        require(executable.is_file() and os.access(executable, os.X_OK), "restore executable is missing")
+    require(args.restore_confluence.is_file() and os.access(args.restore_confluence, os.X_OK),
+            "Confluence DC restore executable is missing")
     _, inventory = read_manifest(args.manifest, args.inventory)
     check_scopes(args.scopes.read_bytes(), inventory)
     checkpoint_path = args.snapshot / "checkpoint.json"
@@ -77,7 +76,6 @@ def main():
             ("stand", [*snapshot, "restore", *common, "--defer-github"]),
             ("confluence_dc", [str(args.restore_confluence.resolve())]),
             ("github", [*snapshot, "reset-github", *common]),
-            ("jira_cloud", [str(args.restore_jira.resolve())]),
             ("verify", verify),
         ])
 
