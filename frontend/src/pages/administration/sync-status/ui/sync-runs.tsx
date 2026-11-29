@@ -1,12 +1,17 @@
 import { Button, Flex } from '@gravity-ui/uikit'
-import { SyncDataKind } from '@/entities/sync'
+import { Link, generatePath } from 'react-router'
+import {
+  replaceSyncCredentials,
+  requiresSyncCredentials,
+  SyncDataKind,
+} from '@/entities/sync'
 import {
   ApiError,
   type ApiClient,
   type components,
   type OpenCodes,
 } from '@/shared/api'
-import { adminLabels, contractLabel } from '@/shared/config'
+import { adminLabels, contractLabel, routePaths } from '@/shared/config'
 import { ErrorState } from '@/shared/ui'
 import { useSyncRun } from '../model/use-sync-run'
 
@@ -16,10 +21,8 @@ function isDataKind(kind: string): kind is Schema['DataKind'] {
   return Object.hasOwn(adminLabels.dataKind, kind)
 }
 
-const accessLost =
-  'Сбор недоступен. Для восстановления доступа замените учётные данные.'
 const runFailure = {
-  access_lost: accessLost,
+  access_lost: replaceSyncCredentials,
   source_unavailable:
     'Источник недоступен. Повторите запуск после восстановления.',
 }
@@ -34,6 +37,7 @@ export function SyncRuns({
   rateLimited,
   reconcileRunning,
   canRun,
+  credentialsSetAt,
 }: {
   api: ApiClient
   connectionId: string
@@ -44,6 +48,7 @@ export function SyncRuns({
   rateLimited: boolean
   reconcileRunning: boolean
   canRun: boolean
+  credentialsSetAt: string | null
 }) {
   const { start, busy, result, operation, requestError } = useSyncRun(
     api,
@@ -56,7 +61,7 @@ export function SyncRuns({
     requestError.problem.code === 'state_conflict'
   const blocked =
     status === 'access_lost'
-      ? accessLost
+      ? replaceSyncCredentials
       : status !== 'active'
         ? 'Сбор доступен после активации подключения.'
         : paused
@@ -71,7 +76,9 @@ export function SyncRuns({
     <>
       {requestError && status !== 'access_lost' && (
         <p role="alert">
-          {conflict ? accessLost : 'Не удалось запросить запуск сбора.'}
+          {conflict
+            ? replaceSyncCredentials
+            : 'Не удалось запросить запуск сбора.'}
         </p>
       )}
       {operation.isError && (
@@ -98,7 +105,13 @@ export function SyncRuns({
       {kinds.map((kind) => {
         const dataKind = kind.data_kind
         const label = contractLabel(adminLabels.dataKind, dataKind)
-        const disabled = Boolean(blocked) || !canRun || !isDataKind(dataKind)
+        const needsCredentials =
+          status === 'active' && requiresSyncCredentials(kind, credentialsSetAt)
+        const disabled =
+          Boolean(blocked) ||
+          needsCredentials ||
+          !canRun ||
+          !isDataKind(dataKind)
         return (
           <article
             key={dataKind}
@@ -106,21 +119,18 @@ export function SyncRuns({
             className="cp-sync-status__card"
           >
             <SyncDataKind data={kind} />
-            {(kind.last_error_code === 'unauthorized' ||
-              kind.last_error_code === 'forbidden') &&
-              status !== 'access_lost' && (
-                <p>
-                  Перед повтором проверьте учётные данные и права чтения в
-                  источнике.
-                </p>
-              )}
-            {kind.last_error_code === 'timeout' &&
-              !kind.failed_page_present && (
-                <p>
-                  После восстановления источника продолжите сбор с сохранённой
-                  точки.
-                </p>
-              )}
+            {needsCredentials && (
+              <>
+                <p>{replaceSyncCredentials}</p>
+                <Link
+                  to={generatePath(routePaths.connectionDetail, {
+                    connectionId,
+                  })}
+                >
+                  Заменить учётные данные
+                </Link>
+              </>
+            )}
             <Flex wrap gap="spacing-3">
               <Button
                 disabled={disabled}

@@ -157,6 +157,36 @@ func TestFetch_FollowsRecordedFeedAcrossPages(t *testing.T) {
 	}
 }
 
+func TestFetch_CapsPagesForTheRecordedFixture(t *testing.T) {
+	t.Parallel()
+	a := newAdapter(t, Config{PageLimit: 3})
+	s := serve(t, a)
+	standard := fetchAll(t, s, "tasks", 100)
+	if got := len(standard.ids); got != 3 {
+		t.Fatalf("pages with cap 3: %d, want 3", got)
+	}
+	if got := len(fetchAll(t, s, "tasks", 2).ids); got != 5 {
+		t.Fatalf("pages with requested limit 2: %d, want 5", got)
+	}
+	if err := a.SetConfig(Config{PageLimit: 5, Faults: []Fault{
+		{Operation: OpFetch, SchemaID: "tasks", Page: 2, Kind: FaultUnavailable},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	first := s.post("fetch", fetchInput("tasks", nil, 100))
+	if first.err != nil || first.status != http.StatusOK {
+		t.Fatalf("first page: %v %d", first.err, first.status)
+	}
+	res := envelope.Check(bytes.NewReader(first.body), envelope.DefaultLimits)
+	if len(res.Records) != 5 || res.Manifest == nil || res.Manifest.Selection.NextCursor == nil {
+		t.Fatal("first page must use the updated limit and return a cursor")
+	}
+	second := s.post("fetch", fetchInput("tasks", res.Manifest.Selection.NextCursor, 100))
+	if second.err != nil || second.code() != adaptersdk.AdapterErrorCodeUnavailable {
+		t.Fatalf("second page: %v %d %s", second.err, second.status, second.body)
+	}
+}
+
 func TestFetch_MarksTruncatedChangelog(t *testing.T) {
 	t.Parallel()
 	got := fetchAll(t, serve(t, newAdapter(t, Config{})), "task_events", 100)

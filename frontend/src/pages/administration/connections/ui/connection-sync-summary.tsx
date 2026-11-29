@@ -1,5 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { SyncDataKind } from '@/entities/sync'
+import {
+  replaceSyncCredentials,
+  requiresSyncCredentials,
+  SyncDataKind,
+} from '@/entities/sync'
 import { ApiError, getSyncStatus } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import { ErrorState, StatusTime } from '@/shared/ui'
@@ -56,7 +60,13 @@ export function ConnectionSyncSummary({
         />
       )}
       {sync?.data_kinds.map((kind) => (
-        <SyncDataKind key={kind.data_kind} data={kind} summary />
+        <div key={kind.data_kind}>
+          <SyncDataKind data={kind} summary />
+          {!accessLost &&
+            requiresSyncCredentials(kind, connection.credentials_set_at) && (
+              <div>{replaceSyncCredentials}</div>
+            )}
+        </div>
       ))}
       {sync && !sync.data_kinds.length && !noHistory && (
         <div>Нет данных о сборе</div>

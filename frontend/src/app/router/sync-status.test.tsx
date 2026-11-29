@@ -262,6 +262,43 @@ it.each([
   },
 )
 
+it.each([false, true])(
+  'guards retry after a collection 403 according to credential replacement (%s)',
+  async (replaced) => {
+    mount({
+      detail: () =>
+        jsonResponse({
+          ...connectionExample,
+          credentials_set_at: replaced ? updatedAt : null,
+        } satisfies Schema['Connection']),
+      sync: () =>
+        jsonResponse({
+          ...syncStatusExample,
+          data_kinds: [
+            { ...taskStatus, phase: 'stopped', last_error_code: 'forbidden' },
+          ],
+        } satisfies Schema['SyncStatus']),
+    })
+    const card = await taskCard()
+    expect(card.getByText('Недостаточно прав для чтения')).toBeVisible()
+    const retry = card.getByRole('button', { name: 'Продолжить сбор' })
+    const replace = card.queryByRole('link', {
+      name: 'Заменить учётные данные',
+    })
+    if (replaced) {
+      expect(retry).toBeEnabled()
+      expect(replace).not.toBeInTheDocument()
+    } else {
+      expect(retry).toBeDisabled()
+      expect(replace).toHaveAttribute(
+        'href',
+        routePaths.connections + '/' + connectionExample.id,
+      )
+      expect(card.getByText(/замените учётные данные/)).toBeVisible()
+    }
+  },
+)
+
 it('shows a normal backfill and updates it on tab return', async () => {
   const sync = vi.fn(() =>
     jsonResponse({
