@@ -88,6 +88,7 @@ age и ключ центра остаются на машине оператор
 с DNS-именами Compose. Ядро и проверки адаптеров используют сертификат центра.
 Инструкции описывают подключение [Jira Cloud](jira-cloud.md), [GitLab](gitlab.md)
 и [GitHub.com, Jenkins, SonarQube, Confluence DC и Git](mvp09-adapters.md).
+Для приёмки загрузки из GitLab подготовь [runner профилей craftPulse](../stand/craftpulse-ci/README.md).
 
 ## Выкат
 

@@ -701,7 +701,7 @@ func (a *app) uploadCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			ci.PrintAccepted(a.stdout, accepted)
+			ci.PrintAccepted(a.stdout, accepted, s.client.ReceiptURL(accepted.ReceiptId))
 			receipt, err := s.client.Await(ctx, accepted, wait)
 			if err != nil {
 				return err
