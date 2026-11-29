@@ -23,7 +23,7 @@ func main() {
 
 func run(args []string, output io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: dataset generate|compare|expect|manifest")
+		return fmt.Errorf("usage: dataset generate|compare|expect|expect-demo|manifest")
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -118,6 +118,8 @@ func run(args []string, output io.Writer) error {
 		}
 		_, err = fmt.Fprintf(output, "expected records: %d\nexpected SHA-256: %s\n", len(file.Records), hash)
 		return err
+	case "expect-demo":
+		return expectDemo(flags, args[1:], output)
 	case "manifest":
 		modelPath := flags.String("model", "model.json", "generated model")
 		sourcesDir := flags.String("sources", "", "directory of source manifest parts")

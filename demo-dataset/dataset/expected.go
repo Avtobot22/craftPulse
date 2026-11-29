@@ -37,6 +37,18 @@ type Expected struct {
 	// Conditions replace an exact value: a BOUNDED value known only by its bounds, or a value the stand decides
 	// at load time, such as the watermark of T40. A record with conditions has a null value.
 	Conditions []Condition `json:"conditions"`
+	// Breakdown identifies the matching and unmeasured objects of composite expectations.
+	Breakdown *Breakdown `json:"breakdown,omitempty"`
+}
+
+// Breakdown accounts for the population around the denominator cohort. An unmeasured
+// object may still be a denominator member when the metric has a fixed population.
+type Breakdown struct {
+	Total      int      `json:"total"`
+	Unknown    int      `json:"unknown"`
+	Matched    []string `json:"matched"`
+	Unmeasured []string `json:"unmeasured"`
+	Excluded   []string `json:"excluded"`
 }
 
 // Condition bounds the value of the actual record: op is ge or le.
@@ -124,6 +136,11 @@ func (r *Expected) validate() error {
 		}
 		members[id] = true
 	}
+	if r.Breakdown != nil {
+		if err := r.Breakdown.validate(members); err != nil {
+			return err
+		}
+	}
 	for i, interval := range r.Intervals {
 		if !members[interval.ObjectID] || interval.Kind == "" || !validOffset(interval.OriginalOffset) {
 			return fmt.Errorf("interval %d: invalid member, kind or offset", i)
@@ -131,6 +148,33 @@ func (r *Expected) validate() error {
 		if err := validateWindow(Window{From: interval.From, To: interval.To}); err != nil {
 			return fmt.Errorf("interval %d: %w", i, err)
 		}
+	}
+	return nil
+}
+
+func (b *Breakdown) validate(members map[string]bool) error {
+	if b.Unknown != len(b.Unmeasured) || b.Matched == nil || b.Unmeasured == nil || b.Excluded == nil {
+		return fmt.Errorf("breakdown must provide complete cohorts and a matching unknown count")
+	}
+	seen := map[string]bool{}
+	total := len(members)
+	for _, group := range []struct {
+		ids            []string
+		requiresMember bool
+		forbidsMember  bool
+	}{{b.Matched, true, false}, {b.Unmeasured, false, false}, {b.Excluded, false, true}} {
+		for _, id := range group.ids {
+			if id == "" || seen[id] || (group.requiresMember && !members[id]) || (group.forbidsMember && members[id]) {
+				return fmt.Errorf("invalid breakdown cohort member")
+			}
+			seen[id] = true
+			if !members[id] {
+				total++
+			}
+		}
+	}
+	if total != b.Total {
+		return fmt.Errorf("breakdown total differs from its cohorts")
 	}
 	return nil
 }
@@ -204,6 +248,14 @@ func normalizedRecords(file *ExpectedFile) (map[string]any, error) {
 	for _, record := range file.Records {
 		record.Cohort = slices.Clone(record.Cohort)
 		sort.Strings(record.Cohort)
+		if record.Breakdown != nil {
+			breakdown := *record.Breakdown
+			for _, group := range []*[]string{&breakdown.Matched, &breakdown.Unmeasured, &breakdown.Excluded} {
+				*group = slices.Clone(*group)
+				slices.Sort(*group)
+			}
+			record.Breakdown = &breakdown
+		}
 		data, err := json.Marshal(record)
 		if err != nil {
 			return nil, fmt.Errorf("encode expected record: %w", err)

@@ -291,6 +291,28 @@ A07 использует первые внешние ответы внутри �
 
 Контрольные наборы и расчёт за неделю приведены в [протоколе сверки MR и CI](activity-ci-manual-check.md).
 
+## Ожидания для шагов 5-7, Git-документации и кросс-метрик
+
+Команда `expect-demo` читает модель репозиториев и MR/CI и готовые ожидания по задачам, ревью и CI. Файлы в репозитории рассчитаны с seed 21 на 1 декабря 2026, 00:00 UTC.
+
+```sh
+work=$(mktemp -d)
+go run ./cmd/dataset generate --seed 21 --out "$work/model.json" \
+  --tasks "$work/tasks.json" --settings "$work/settings.json" \
+  --repos "$work/repos.json" --changes "$work/changes.json" --repo-dir "$work/git"
+go run ./cmd/dataset expect --tasks "$work/tasks.json" --settings "$work/settings.json" \
+  --out "$work/expected-tasks.json"
+go run ./cmd/dataset expect-demo --repos "$work/repos.json" --changes "$work/changes.json" \
+  --task-expected "$work/expected-tasks.json" --activity-expected expected-activity-ci.json \
+  --out-dir "$work"
+```
+
+- [expected-findings.json](expected-findings.json) хранит исходный head и порядок патчей. Для проверки клонируйте `"$work/git/repos/org-1/gitlab-1/repo-1.git"` и запустите инструменты на исходном head, затем после каждого патча из `"$work/git/patches"`. Используйте `go test -json ./...`, `golangci-lint run --no-config --enable-only errcheck,staticcheck`, `gitleaks dir --redact=100 .` и Spectral с ruleset `extends: ["spectral:oas"]`. Для Markdown на каждом состоянии проверьте наличие файла и заголовка по относительной ссылке. После шага 7 исчезают `errcheck` и битый anchor, а `SA1019` под `//nolint:staticcheck` остаётся в состоянии `accepted`. Чтобы увидеть правило, снимите директиву в отдельной временной копии файла.
+- [expected-documentation.json](expected-documentation.json) содержит D01, D03, D10 и D24 по каждому репозиторию и по всему набору. В D10 единица когорты - вхождение локальной ссылки, а в `breakdown.matched` перечислены битые ссылки с документом, строкой и target.
+- [expected-cross-metrics.json](expected-cross-metrics.json) содержит X01-X06. `cohort` перечисляет объекты знаменателя, `breakdown.total` даёт размер исходной группы, `matched` - числитель, `unmeasured` - ID объектов с неизвестным состоянием, `excluded` - ID объектов вне знаменателя по условиям применимости. У X05 исходная группа фиксирована, поэтому неизвестные объекты остаются в знаменателе. X06 сравнивает соседние состояния fixture и использует объединение находок этих состояний для каждого вида проверки.
+
+Для ручной сверки X01 возьмите 11 задач из закрывающего среза T12 первой организации. Ни один их ID не входит в подтверждённые связи модели. У обоих MR из A05 с причиной `no_reviewer` есть только связи-кандидаты с PA-2. Эта задача отсутствует в закрывающем срезе WIP. В X01 знаменатель равен 0, числитель равен 0, а 11 задач перечислены в `excluded`.
+
 ## Страницы Confluence Cloud
 
 [Manifest #102](confluence-cloud/manifest.json) фиксирует 10 страниц `ORGA` и одну страницу `ORGB` из загруженного набора `cp-demo-v1`. Для каждой версии записаны автор из манифеста учётных записей, время публикации и SHA-256 поля `body.storage.value` по байтам UTF-8. Для страницы с ограничением сохранены разрешённые группы и `accountId` оператора.

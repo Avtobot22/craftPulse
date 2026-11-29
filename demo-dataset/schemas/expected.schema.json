@@ -161,6 +161,18 @@
             },
             "uniqueItems": true
           },
+          "breakdown": {
+            "type": "object",
+            "properties": {
+              "total": {"type": "integer", "minimum": 0},
+              "unknown": {"type": "integer", "minimum": 0},
+              "matched": {"$ref": "#/$defs/cohort"},
+              "unmeasured": {"$ref": "#/$defs/cohort"},
+              "excluded": {"$ref": "#/$defs/cohort"}
+            },
+            "required": ["total", "unknown", "matched", "unmeasured", "excluded"],
+            "additionalProperties": false
+          },
           "conditions": {
             "type": "array",
             "items": {
@@ -212,5 +224,12 @@
     "schema_version",
     "records"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "cohort": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    }
+  }
 }
