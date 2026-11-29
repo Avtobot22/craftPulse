@@ -560,9 +560,14 @@ components:
         parent_run_native_id: {type: [string, 'null'], maxLength: 255}
         source: {type: string, maxLength: 64}
         attempt_history_truncated: {type: boolean}
+        workflow_native_id: {type: string, minLength: 1, maxLength: 255}
+        workflow_name: {type: string, maxLength: 1024}
+        run_attempt: {type: integer, minimum: 1}
+        allow_failure_semantics: {type: boolean}
         trigger_job_native_id: {type: [string, 'null'], maxLength: 255}
         definition_version: {type: [string, 'null'], maxLength: 255}
         native_status: {type: string, maxLength: 64}
+        native_conclusion: {type: [string, 'null'], maxLength: 64}
         outcome: {type: string, enum: [running, success, failed, canceled, skipped, unknown]}
         started_at: {type: [string, 'null'], format: date-time}
         finished_at: {type: [string, 'null'], format: date-time}
@@ -574,7 +579,7 @@ components:
         Попытка job (`normalize.ci_attempt_version`). Логический job задают `job_key` и
         `config_fingerprint` матрицы; повторная попытка получает новый ID и `attempt_no`.
       x-craftpulse-record: {kind: ci_attempt, version: '2', classes: [object]}
-      required: [run_native_id, job_key, job_name, config_fingerprint, attempt_no, native_status, outcome, allow_failure]
+      required: [run_native_id, job_key, job_name, config_fingerprint, attempt_no, native_status, outcome]
       additionalProperties: false
       properties:
         run_native_id: {type: string, minLength: 1, maxLength: 255}
@@ -583,10 +588,15 @@ components:
         config_fingerprint: {type: string, pattern: '^[0-9a-f]{64}$'}
         attempt_no: {type: integer, minimum: 1}
         native_status: {type: string, maxLength: 64}
+        native_conclusion: {type: [string, 'null'], maxLength: 64}
         outcome: {type: string, enum: [running, success, failed, canceled, skipped, unknown]}
-        allow_failure: {type: boolean}
+        allow_failure: {type: boolean, description: 'Признак разрешённого падения, если источник предоставляет его.'}
         failure_kind: {type: [string, 'null'], maxLength: 64}
         runner_class: {type: [string, 'null'], maxLength: 255}
+        runner_labels:
+          type: array
+          items: {type: string}
+        run_attempt: {type: integer, minimum: 1}
         created_at: {type: [string, 'null'], format: date-time}
         failure_reason: {type: [string, 'null'], maxLength: 64}
         parent_run_native_id: {type: [string, 'null'], maxLength: 255}
@@ -616,6 +626,7 @@ components:
         artifact_digest: {type: [string, 'null'], maxLength: 255}
         run_native_id: {type: [string, 'null'], maxLength: 255}
         attempt_native_id: {type: [string, 'null'], maxLength: 255}
+        run_attempt: {type: integer, minimum: 1}
         producer: {type: string, minLength: 1, maxLength: 128}
         producer_version: {type: string, minLength: 1, maxLength: 64}
         profile_id: {type: [string, 'null'], maxLength: 128}

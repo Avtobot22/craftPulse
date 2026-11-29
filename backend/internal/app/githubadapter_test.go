@@ -36,6 +36,7 @@ var githubResponses []byte
 type githubFixture struct {
 	responses           map[string]json.RawMessage
 	publication         *githubPublicationFixture
+	ci                  *githubCIFixture
 	failure             atomic.Int32
 	moved               atomic.Bool
 	reorder             atomic.Bool
@@ -62,12 +63,24 @@ func (f *githubFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if f.publication != nil && f.publication.serve(w, r) {
 		return
 	}
+	if f.ci != nil && r.URL.Path == "/signed-report.zip" {
+		if r.Header.Get("Authorization") != "" || r.Header.Get("Referer") != "" || r.Header.Get("X-GitHub-Api-Version") != "" ||
+			r.URL.Query().Get("sig") != "fixture" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write(f.ci.zip)
+		return
+	}
 	if r.Header.Get("Authorization") != "Bearer "+_githubToken || r.Header.Get("X-GitHub-Api-Version") != "2022-11-28" {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	path := r.URL.Path
+	if f.ci != nil && f.ci.serve(w, r) {
+		return
+	}
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	if page == 0 {
 		page = 1
@@ -306,7 +319,11 @@ func newGitHubFixture(t *testing.T) (gitLabTestEnv, *githubFixture) {
 
 func newGitHubFixtureWithPublication(t *testing.T, publication *githubPublicationFixture) (gitLabTestEnv, *githubFixture) {
 	t.Helper()
-	f := &githubFixture{publication: publication}
+	return newGitHubEnv(t, &githubFixture{publication: publication})
+}
+
+func newGitHubEnv(t *testing.T, f *githubFixture) (gitLabTestEnv, *githubFixture) {
+	t.Helper()
 	require.NoError(t, json.Unmarshal(githubResponses, &f.responses))
 	ca := newTestCA(t, "GitHub fixtures")
 	upstream := httptest.NewUnstartedServer(f)

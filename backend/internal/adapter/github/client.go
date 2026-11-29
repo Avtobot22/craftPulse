@@ -33,16 +33,10 @@ func (s source) request(ctx context.Context, operation, path string) (*http.Resp
 }
 
 func (s source) send(ctx context.Context, operation, method, path string, body io.Reader) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, method, _apiOrigin+path, body)
+	req, err := s.newRequest(ctx, method, path, body)
 	if err != nil {
-		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidRequest, "cannot construct GitHub request")
+		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+s.token)
-	if body != http.NoBody {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("X-GitHub-Api-Version", _apiVersion)
 	start := time.Now()
 	resp, err := s.client.DoGitHub(req, _maxSourcePage)
 	log := adaptersdk.Call{}.Log(ctx).Debug().Str("source_operation", operation).Dur("elapsed", time.Since(start))
@@ -53,6 +47,20 @@ func (s source) send(ctx context.Context, operation, method, path string, body i
 	}
 	log.Msg("GitHub request")
 	return resp, err
+}
+
+func (s source) newRequest(ctx context.Context, method, path string, body io.Reader) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, method, _apiOrigin+path, body)
+	if err != nil {
+		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidRequest, "cannot construct GitHub request")
+	}
+	req.Header.Set("Authorization", "Bearer "+s.token)
+	if body != http.NoBody {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", _apiVersion)
+	return req, nil
 }
 
 func (s source) get(ctx context.Context, operation, path string, dst any) error {
