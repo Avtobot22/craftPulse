@@ -86,15 +86,15 @@ def expected_snapshot(task_records, event_records):
     }
 
 
-def multipart(fields, raw):
+def multipart(fields, raw, *, filename="records.json", content_type="application/json"):
     boundary = "craftpulse-" + uuid4().hex
     parts = [
         f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
         for name, value in fields.items()
     ]
     parts += [
-        f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="records.json"\r\n'
-        'Content-Type: application/json\r\n\r\n'.encode(),
+        (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+         f'Content-Type: {content_type}\r\n\r\n').encode(),
         raw, f"\r\n--{boundary}--\r\n".encode(),
     ]
     return "multipart/form-data; boundary=" + boundary, b"".join(parts)
