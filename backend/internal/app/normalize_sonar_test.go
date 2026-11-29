@@ -229,12 +229,13 @@ func verifySonarSummaryAudience(t *testing.T, e *identityEnv) {
 		ProjectNativeId: "43", Iid: new(7), State: "open", HeadSha: _reportSHA, BaseSha: new(_sonarBaseSHA),
 		SourceBranch: "feature", TargetBranch: "main", OpenedAt: e.clock.Now(), UpdatedAt: new(e.clock.Now()),
 	}))
-	receipt := e.submit(t, page)
+	project := entity.ID(e.other)
+	receipt := e.submitToProject(t, project, page)
 	require.NotNil(t, receipt.SourceInstanceID)
 	mr := mrID(t, e.normalized, nativeID)
 	pipeline := ciManifest("43")
 	pipeline.Source.InstanceKey = _checksInstance
-	e.submit(t, pack(t, pipeline, mrRecord(t, "ci_run", "5002", "", "v1", envelope.CiRunV1{
+	e.submitToProject(t, project, pack(t, pipeline, mrRecord(t, "ci_run", "5002", "", "v1", envelope.CiRunV1{
 		ProjectNativeId: "43", RefName: "feature", Sha: _reportSHA, MrNativeId: new(nativeID),
 		NativeStatus: "success", Outcome: "success", StartedAt: new(e.clock.Now()), FinishedAt: new(e.clock.Now()),
 	})))

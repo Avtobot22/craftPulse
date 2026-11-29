@@ -182,7 +182,12 @@ func pack(t *testing.T, m *envelope.Manifest, recs ...*envelope.Record) []byte {
 // imported submits a package and runs its job as the worker does.
 func (e *ingestEnv) imported(t *testing.T, s entity.Subject, data []byte) entity.Receipt {
 	t.Helper()
-	rc, err := e.uc.SubmitImport(t.Context(), s, e.project, bytes.NewReader(data))
+	return e.importedToProject(t, s, e.project, data)
+}
+
+func (e *ingestEnv) importedToProject(t *testing.T, s entity.Subject, project entity.ID, data []byte) entity.Receipt {
+	t.Helper()
+	rc, err := e.uc.SubmitImport(t.Context(), s, project, bytes.NewReader(data))
 	require.NoError(t, err)
 	if rc.Status == entity.ReceiptQuarantined {
 		require.NoError(t, e.uc.ProcessPackage(t.Context(), e.orgID, rc.ID))
