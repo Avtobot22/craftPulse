@@ -1,0 +1,79 @@
+# Overlay for a disposable profile D installation used by AC-11.
+x-core-test: &core-test
+  image: ${CRAFTPULSE_SERVER_IMAGE:?Load the server image from the release manifest}
+  environment:
+    BUILTIN_ADAPTERS: jira_cloud=https://adapter-test:8443
+    ADAPTER_CA_FILE: /run/ac11/tls-cert.pem
+    ADAPTER_SERVICE_KEYS_DIR: /run/ac11/keys
+  volumes:
+    - ${AC11_ADAPTER_DIR:?Set AC11_ADAPTER_DIR}/tls-cert.pem:/run/ac11/tls-cert.pem:ro
+    - ${AC11_ADAPTER_DIR:?Set AC11_ADAPTER_DIR}/service-key:/run/ac11/keys/jira_cloud:ro
+    - ${CHECK_PROFILES_PATH:?Set the release catalog path}:/etc/craftpulse/check-profiles.yaml:ro
+  depends_on:
+    adapter-test:
+      condition: service_healthy
+
+x-adapter: &adapter
+  image: ${CRAFTPULSE_SERVER_IMAGE:?Load the server image from the release manifest}
+  entrypoint: [/usr/local/bin/adapter-test]
+  networks: [data]
+  environment: &adapter-env
+    DATABASE_URL: postgres://adapter_ac11@postgres:5432/adapter_ac11?sslmode=disable
+    DATABASE_PASSWORD_FILE: /run/ac11/app-password
+    DATABASE_MAX_CONNS: "2"
+    ADAPTER_MASTER_KEY_VERSION: "1"
+    ADAPTER_MASTER_KEY_FILE: /run/ac11/master-key
+  volumes:
+    - ${AC11_ADAPTER_BINARY:?Build cmd/adapter-test}:/usr/local/bin/adapter-test:ro
+    - ${AC11_ADAPTER_DIR:?Set AC11_ADAPTER_DIR}:/run/ac11:ro
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    volumes:
+      - ../postgres/adapter-db.sh:/usr/local/bin/adapter-db:ro
+      - ${AC11_ADAPTER_DIR:?Set AC11_ADAPTER_DIR}/db-owner-password:/run/ac11-db/owner-password:ro
+      - ${AC11_ADAPTER_DIR:?Set AC11_ADAPTER_DIR}/db-app-password:/run/ac11-db/app-password:ro
+    environment:
+      ADAPTER_OWNER_PASSWORD_FILE: /run/ac11-db/owner-password
+      ADAPTER_PASSWORD_FILE: /run/ac11-db/app-password
+  migrate:
+    image: ${CRAFTPULSE_SERVER_IMAGE:?Load the server image from the release manifest}
+  api: *core-test
+  worker: *core-test
+  nginx:
+    image: ${CRAFTPULSE_FRONTEND_IMAGE:?Load the frontend image from the release manifest}
+
+  adapter-test-migrate:
+    <<: *adapter
+    command: [migrate]
+    environment:
+      <<: *adapter-env
+      DATABASE_URL: postgres://adapter_ac11_owner@postgres:5432/adapter_ac11?sslmode=disable
+      DATABASE_PASSWORD_FILE: /run/ac11/owner-password
+
+  adapter-test:
+    <<: *adapter
+    environment:
+      <<: *adapter-env
+      TLS_CERT_FILE: /run/ac11/tls-cert.pem
+      TLS_KEY_FILE: /run/ac11/tls-key.pem
+      ADAPTER_SERVICE_KEY_FILE: /run/ac11/service-key
+      ADAPTER_METRICS_ADDR: ":9090"
+      TEST_ADAPTER_SCENARIO_FILE: /scenario/scenario.json
+    volumes:
+      - ${AC11_ADAPTER_BINARY:?Build cmd/adapter-test}:/usr/local/bin/adapter-test:ro
+      - ${AC11_ADAPTER_DIR:?Set AC11_ADAPTER_DIR}:/run/ac11:ro
+      - ${AC11_SCENARIO_DIR:?Set AC11_SCENARIO_DIR}:/scenario:ro
+    depends_on:
+      adapter-test-migrate:
+        condition: service_completed_successfully
+    logging:
+      driver: json-file
+    healthcheck:
+      test: [CMD, /usr/local/bin/adapter-test, healthcheck]
+      interval: 3s
+      timeout: 2s
+      retries: 10

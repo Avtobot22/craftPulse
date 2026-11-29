@@ -75,6 +75,14 @@ export function SyncDataKind({
             ? 'Сбор остановился на странице, повтор продолжит с неё'
             : 'Нет'}
         </dd>
+        {(data.last_error_code === 'timeout' ||
+          data.last_error_code === 'unavailable' ||
+          data.last_error_code === 'adapter_unavailable') && (
+          <>
+            <dt>Повтор</dt>
+            <dd>Сбор повторится автоматически с сохранённой точки</dd>
+          </>
+        )}
         <dt>Последний успешный сбор</dt>
         <dd>
           <StatusTime value={data.last_success_at} />

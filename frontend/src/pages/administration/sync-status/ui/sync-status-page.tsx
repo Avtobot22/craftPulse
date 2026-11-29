@@ -205,6 +205,7 @@ function SyncStatusContent({
           rateLimited={rateLimited}
           reconcileRunning={data?.last_reconcile?.outcome === 'running'}
           canRun={Boolean(resource) && !connection.isError}
+          credentialsSetAt={resource?.data.credentials_set_at ?? null}
         />
       )}
       {!canManage &&

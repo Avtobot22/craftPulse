@@ -158,6 +158,9 @@ it('shows the timeout, last successful snapshot, partial coverage and failed-pag
   await connection.findByText('Источник не ответил вовремя')
   expect(field(connection, 'Ошибка')).toHaveTextContent('timeout')
   expect(field(connection, 'Полнота')).toHaveTextContent('частично')
+  expect(field(connection, 'Повтор')).toHaveTextContent(
+    'Сбор повторится автоматически с сохранённой точки',
+  )
   expect(field(connection, 'Отставание')).toHaveTextContent('1 дн. 7 ч')
   expect(
     field(connection, 'Последний успешный сбор').querySelector('time'),
@@ -167,6 +170,26 @@ it('shows the timeout, last successful snapshot, partial coverage and failed-pag
       'Сбор остановился на странице, повтор продолжит с неё',
     ),
   ).toBeVisible()
+})
+
+it('shows the need to replace credentials after 403 on an active connection', async () => {
+  mount({
+    sync: () =>
+      jsonResponse({
+        ...syncStatusExample,
+        data_kinds: [
+          { ...taskStatus, phase: 'stopped', last_error_code: 'forbidden' },
+        ],
+      } satisfies SyncStatus),
+  })
+  const connection = await row()
+  expect(await connection.findByText(/замените учётные данные/)).toBeVisible()
+  expect(field(connection, 'Ошибка')).toHaveTextContent(
+    'Недостаточно прав для чтения',
+  )
+  expect(
+    field(connection, 'Последний успешный сбор').querySelector('time'),
+  ).toHaveAttribute('datetime', taskStatus.last_success_at)
 })
 
 it('shows the source retry deadline and the separate administrator pause', async () => {

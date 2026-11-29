@@ -83,7 +83,7 @@ export function ConnectionHeader({
         </ul>
       )}
       <Text as="h3" variant="subheader-2">
-        Возможности подключения
+        Возможности по последней проверке
       </Text>
       {capabilities.length > 0 ? (
         <CapabilityList capabilities={capabilities} />
