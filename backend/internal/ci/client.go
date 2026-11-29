@@ -192,6 +192,11 @@ func (c *Client) receipt(ctx context.Context, id uuid.UUID) (*ciapi.Receipt, tim
 	return parsed.JSON200, 0, nil
 }
 
+// ReceiptURL returns the API address of a receipt without adding credentials.
+func (c *Client) ReceiptURL(id uuid.UUID) string {
+	return c.site.JoinPath("api/v1/receipts", id.String()).String()
+}
+
 // ResultURL resolves the result link of a receipt against the site address.
 func (c *Client) ResultURL(r *ciapi.Receipt) string {
 	if r.ResultUrl == nil || *r.ResultUrl == "" {

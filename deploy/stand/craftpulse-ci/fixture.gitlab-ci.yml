@@ -1,0 +1,32 @@
+# Copy to the root of the GitLab fixture as .gitlab-ci.yml.
+include:
+  - local: /craftpulse.gitlab-ci.yml
+
+workflow:
+  rules: &fixture-rules
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_TARGET_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED == "true" && $CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED == "true"'
+
+default:
+  tags: [craftpulse-profiles]
+
+variables:
+  GIT_DEPTH: "0"
+
+stages: [test]
+
+# The included jobs have no rules of their own. Opt each one into MR pipelines.
+craftpulse-go-default:
+  rules: *fixture-rules
+
+craftpulse-opengrep-default:
+  rules: *fixture-rules
+
+craftpulse-trivy-default:
+  rules: *fixture-rules
+
+craftpulse-gitleaks-default:
+  rules: *fixture-rules
+
+craftpulse-git-markdown-openapi:
+  rules: *fixture-rules
