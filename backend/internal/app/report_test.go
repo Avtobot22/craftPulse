@@ -84,7 +84,8 @@ type cohortItemBody struct {
 	TaskType   *string `json:"task_type"`
 	SizeLabel  *string `json:"size_label"`
 	Interval   *struct {
-		From time.Time `json:"from"`
+		From time.Time  `json:"from"`
+		To   *time.Time `json:"to"`
 	} `json:"interval"`
 }
 
@@ -272,6 +273,15 @@ func TestReport_V03ValuesCohortFiltersAndPassport(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, e.report(t, e.admin, day).Code)
 	r := e.publish(t)
 	daily := e.readReport(t, e.admin, day)
+
+	cycle := e.cohort(t, e.admin, r.Revision.ID, url.Values{
+		"metric_id": {"T08"}, "estimator": {"p50"}, "point_start": {e.week.Format(time.RFC3339)}, "role": {"numerator"},
+	})
+	require.Equal(t, []string{"R-A:numerator"}, cycle.keys())
+	require.NotNil(t, cycle.Data[0].Interval)
+	assert.Equal(t, e.day(1), cycle.Data[0].Interval.From)
+	require.NotNil(t, cycle.Data[0].Interval.To)
+	assert.Equal(t, e.day(3), *cycle.Data[0].Interval.To)
 
 	t05 := r.value(t, "T05", "", e.week)
 	assert.Equal(t, "ASSESSED", t05.State)

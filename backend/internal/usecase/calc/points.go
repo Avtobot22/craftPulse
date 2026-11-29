@@ -196,6 +196,7 @@ func cycleTimePoints(tls []*timeline, p period) []entity.Point {
 				d := s.FirstCompletion.Sub(*s.FirstStart).Seconds()
 				sample = append(sample, d)
 				t.add(s.TaskID, 1, entity.RoleNumerator, num(d), "")
+				t.attachInterval(*s.FirstStart, *s.FirstCompletion)
 			}
 		case memberUnknown:
 			t.miss(tl)

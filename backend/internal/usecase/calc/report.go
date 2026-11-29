@@ -510,6 +510,7 @@ func (c *cohort) item(r *entity.CohortRow) entity.CohortItem {
 		return it
 	}
 	it.Object.InstanceID, it.Object.DisplayKey, it.Object.Title = o.InstanceID, o.DisplayKey, o.Title
+	it.Interval = measuredInterval(r)
 	return it
 }
 

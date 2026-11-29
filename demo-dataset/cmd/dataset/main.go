@@ -21,7 +21,7 @@ func main() {
 
 func run(args []string, output io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: dataset generate|compare|expect|expect-demo|manifest")
+		return fmt.Errorf("usage: dataset generate|compare|actual-tasks|expect|expect-demo|manifest")
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -74,6 +74,8 @@ func run(args []string, output io.Writer) error {
 			return fmt.Errorf("comparison differs")
 		}
 		return nil
+	case "actual-tasks":
+		return actualTasks(flags, args[1:], output)
 	case "expect":
 		tasksPath := flags.String("tasks", "tasks.json", "task model")
 		settingsPath := flags.String("settings", "settings.json", "demo settings")
@@ -121,7 +123,7 @@ func run(args []string, output io.Writer) error {
 	case "manifest":
 		return buildManifest(flags, args[1:])
 	default:
-		return fmt.Errorf("unknown command; use generate, compare, expect or manifest")
+		return fmt.Errorf("unknown command; use generate, compare, actual-tasks, expect, expect-demo or manifest")
 	}
 }
 

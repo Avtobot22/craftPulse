@@ -66,6 +66,8 @@ func (d *digest) sum() []byte { return d.h.Sum(nil) }
 // changes that part too.
 func (pr *prepared) partHash(scopeHash []byte, step entity.Step, from, to time.Time) []byte {
 	d := newDigest()
+	// Earlier flow parts lack the interval evidence for T08, T10 and T23.
+	d.text("task-cohort-intervals-v1")
 	for i := range _definitions {
 		d.text(_definitions[i].ID)
 		d.int(int64(_definitions[i].Version))

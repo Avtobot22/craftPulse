@@ -9,6 +9,9 @@ import (
 	"sort"
 )
 
+// RatioDigits is the precision of the ratio value in the expectations format.
+const RatioDigits = 6
+
 type ExpectedFile struct {
 	SchemaVersion string     `json:"schema_version"`
 	Records       []Expected `json:"records"`

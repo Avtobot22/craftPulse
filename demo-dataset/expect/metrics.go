@@ -15,8 +15,6 @@ const (
 	_definitionVersion = "1"
 	// _lowSample marks a distribution of fewer observations (BR-006); 20 is a product guard, not statistics.
 	_lowSample = 20
-	// _ratioDigits is the precision of a ratio; the numerator and the denominator stay exact.
-	_ratioDigits = 6
 )
 
 // Data states of section 4.3.
@@ -185,7 +183,7 @@ func (b *builder) ratio(num, den int64) *builder {
 		b.rec.State = stateNotApplicable
 		return b
 	}
-	v := json.Number(new(big.Rat).SetFrac64(num, den).FloatString(_ratioDigits))
+	v := json.Number(new(big.Rat).SetFrac64(num, den).FloatString(dataset.RatioDigits))
 	b.rec.Value = &v
 	return b
 }
