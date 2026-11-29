@@ -52,3 +52,52 @@ func TestWriteBotAuthDoesNotSettleCollectorAccess(t *testing.T) {
 		require.ErrorIs(t, err, refusal)
 	}
 }
+
+func TestStandAdapterCredentialsCanBeProvisionedAndRotated(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		provider entity.Provider
+		purpose  string
+		extra    entity.Secret
+		fields   map[string]entity.Secret
+		collect  entity.Secret
+	}{
+		{
+			provider: entity.ProviderGitHub, purpose: "write_bot",
+			extra:   `{"client_id":"app","installation_id":42,"private_key":"example"}`,
+			fields:  map[string]entity.Secret{"token": "read"},
+			collect: `{"token":"read"}`,
+		},
+		{
+			provider: entity.ProviderConfluenceDC, purpose: "oauth_client",
+			extra: `{"client_id":"app","client_secret":"example"}`,
+			fields: map[string]entity.Secret{
+				"token": "read", "edition": "Data Center", "version": "10.2", "oauth2_incoming": "true",
+			},
+			collect: `{"edition":"Data Center","oauth2_incoming":true,"token":"read","version":"10.2"}`,
+		},
+	} {
+		t.Run(string(tc.provider), func(t *testing.T) {
+			t.Parallel()
+			c := entity.Connection{Provider: tc.provider, AdapterKind: entity.AdapterBuiltin}
+			tc.fields[tc.purpose] = tc.extra
+			info, ok := catalogEntry(tc.provider)
+			require.True(t, ok)
+			v := &entity.ValidationError{}
+			checkCredentials(v, tc.fields, info, true, true, tc.purpose)
+			require.Empty(t, v.Fields)
+			got, err := connectionCredentials(c, tc.fields)
+			require.NoError(t, err)
+			assert.Equal(t, []entity.CredentialsInput{
+				{Purpose: "collect", Secret: tc.collect}, {Purpose: tc.purpose, Secret: tc.extra},
+			}, got)
+
+			patch := map[string]entity.Secret{tc.purpose: tc.extra}
+			checkCredentials(v, patch, info, true, false, tc.purpose)
+			require.Empty(t, v.Fields)
+			got, err = connectionCredentials(c, patch)
+			require.NoError(t, err)
+			assert.Equal(t, []entity.CredentialsInput{{Purpose: tc.purpose, Secret: tc.extra}}, got)
+		})
+	}
+}

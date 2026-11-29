@@ -25,6 +25,8 @@ const (
 type ClientConfig struct {
 	Policy  netguard.Policy
 	RootCAs *x509.CertPool
+	// AllowedHosts restricts source requests to these exact hostnames when nonempty.
+	AllowedHosts []string
 	// Timeout bounds the whole exchange including the body; zero is SourceTimeout.
 	Timeout time.Duration
 	// MaxResponseBytes bounds a response body; zero is DefaultMaxBodyBytes.
@@ -52,7 +54,9 @@ func NewSourceClient(cfg ClientConfig) *SourceClient {
 	if maxBody == 0 {
 		maxBody = DefaultMaxBodyBytes
 	}
-	dialer := &netguard.Dialer{Policy: cfg.Policy, Resolver: cfg.Resolver, Connect: cfg.Connect}
+	dialer := &netguard.Dialer{
+		Policy: cfg.Policy, Resolver: cfg.Resolver, Connect: cfg.Connect, AllowedHosts: cfg.AllowedHosts,
+	}
 	return &SourceClient{
 		http:    netguard.NewClient(dialer, netguard.ClientOptions{Timeout: timeout, MaxRedirects: _maxSourceRedirects, RootCAs: cfg.RootCAs}),
 		dialer:  dialer,

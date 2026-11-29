@@ -176,7 +176,7 @@
     },
     {
       "id": 7,
-      "title": "До истечения сертификата Jira Cloud",
+      "title": "До истечения сертификата адаптера",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -203,7 +203,7 @@
     },
     {
       "id": 8,
-      "title": "Рабочий набор адаптеров Jira Cloud и GitLab",
+      "title": "Рабочий набор адаптеров",
       "type": "timeseries",
       "gridPos": {
         "h": 8,
@@ -223,7 +223,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "container_memory_working_set_bytes{service=~\"adapter-(gitlab|jiracloud)\"}",
+          "expr": "container_memory_working_set_bytes{service=~\"adapter-.+\"}",
           "legendFormat": "{{container}}"
         }
       ]
