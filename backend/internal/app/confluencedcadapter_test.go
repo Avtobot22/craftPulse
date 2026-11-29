@@ -49,18 +49,34 @@ const (
 var confluenceResponses []byte
 
 type confluenceFixture struct {
-	responses    map[string]json.RawMessage
-	pages        []map[string]json.RawMessage
-	history      []json.RawMessage
-	failure      atomic.Int32
-	movePage     atomic.Bool
-	openAncestor atomic.Bool
+	responses     map[string]json.RawMessage
+	pages         []map[string]json.RawMessage
+	history       []json.RawMessage
+	failure       atomic.Int32
+	spaceStatus   atomic.Int32
+	pageSlow      atomic.Bool
+	userRevoked   atomic.Bool
+	refuseRefresh atomic.Bool
+	refreshDelay  atomic.Bool
+	refreshCalls  atomic.Int32
+	exchangeCalls atomic.Int32
+	movePage      atomic.Bool
+	openAncestor  atomic.Bool
 }
 
 func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == _confluenceContext+"/rest/oauth2/latest/token" {
+		f.oauth(w, r)
+		return
+	}
 	token := r.Header.Get("Authorization")
-	if token != "Bearer "+_confluenceToken && token != "Bearer "+_confluenceUserToken {
-		w.WriteHeader(http.StatusUnauthorized)
+	userToken := _confluenceUserToken
+	if f.refreshCalls.Load() > 0 && !f.refuseRefresh.Load() {
+		userToken = _confluenceRotatedToken
+	}
+	asUser := token == "Bearer "+userToken && !f.userRevoked.Load()
+	if token != "Bearer "+_confluenceToken && !asUser {
+		writeConfluenceResponse(w, http.StatusUnauthorized, f.responses["denied"])
 		return
 	}
 	path, ok := strings.CutPrefix(r.URL.Path, _confluenceContext+"/rest/api/")
@@ -73,15 +89,25 @@ func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "settings/systemInfo":
 		_, _ = w.Write(f.responses["system"])
 	case "user/current":
-		_, _ = io.WriteString(w, `{"userKey":"fixture-user"}`)
+		_, _ = w.Write(f.responses["user"])
 	case "space/" + _confluenceSpace:
+		if status := f.spaceStatus.Load(); asUser && status != 0 {
+			writeConfluenceResponse(w, int(status), f.responses["denied"])
+			return
+		}
 		_, _ = w.Write(f.responses["space"])
+	case "content/999":
+		if f.pageSlow.Load() {
+			<-r.Context().Done()
+			return
+		}
+		writeConfluenceResponse(w, http.StatusNotFound, f.responses["denied"])
 	case "content":
 		f.inventory(w, r)
 	case "content/101/version":
 		writeConfluenceCollection(w, r, "content/101/version", f.history)
 	default:
-		f.content(w, path, token == "Bearer "+_confluenceUserToken)
+		f.content(w, path, asUser)
 	}
 }
 
@@ -127,9 +153,15 @@ func writeConfluenceCollection[T any](w http.ResponseWriter, r *http.Request, en
 }
 
 func (f *confluenceFixture) content(w http.ResponseWriter, path string, asUser bool) {
-	if asUser && path == "content/102" && !f.openAncestor.Load() {
-		w.WriteHeader(http.StatusNotFound)
-		return
+	if asUser && !f.openAncestor.Load() {
+		switch path {
+		case "content/101":
+			writeConfluenceResponse(w, http.StatusForbidden, f.responses["denied"])
+			return
+		case "content/102":
+			writeConfluenceResponse(w, http.StatusNotFound, f.responses["denied"])
+			return
+		}
 	}
 	switch path {
 	case "content/101/restriction/byOperation/read":
@@ -164,7 +196,13 @@ func (f *confluenceFixture) content(w http.ResponseWriter, path string, asUser b
 	}
 }
 
-func newConfluenceTestEnv(t *testing.T) (gitLabTestEnv, *confluenceFixture) {
+type confluenceTestEnv struct {
+	gitLabTestEnv
+	client *adaptersdk.SourceClient
+	db     adapterDB
+}
+
+func newConfluenceTestEnv(t *testing.T) (confluenceTestEnv, *confluenceFixture) {
 	t.Helper()
 	f := &confluenceFixture{}
 	require.NoError(t, json.Unmarshal(confluenceResponses, &f.responses))
@@ -176,23 +214,15 @@ func newConfluenceTestEnv(t *testing.T) (gitLabTestEnv, *confluenceFixture) {
 	upstream.StartTLS()
 	t.Cleanup(upstream.Close)
 	client := adaptersdk.NewSourceClient(adaptersdk.ClientConfig{
-		RootCAs: ca.pool, Timeout: time.Second, Resolver: mapResolver{_confluenceHost: _gitPublic},
+		RootCAs: ca.pool, Timeout: 3 * time.Second, Resolver: mapResolver{_confluenceHost: _gitPublic},
 		Connect: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, upstream.Listener.Addr().String())
 		},
 	})
-	db := newAdapterDB(t, true)
-	logs := &lockedBuffer{}
-	handler, err := adaptersdk.NewHandler(adaptersdk.Options{
-		Source: confluencedc.New(client), Store: adaptersdk.NewStore(db.pool(t, "app"), adapterKeyring(t)),
-		ServiceKeys: []string{_adapterKey}, Log: zerolog.New(logs), Probes: health.Probes{Ready: &health.Readiness{}}, SpoolDir: t.TempDir(),
-	})
-	require.NoError(t, err)
-	srv := httptest.NewServer(handler)
-	t.Cleanup(srv.Close)
+	e := confluenceTestEnv{db: newAdapterDB(t, true), client: client}
 	scope := adaptersdk.ScopeRef{Kind: adaptersdk.ScopeRefKindWikiSpace, NativeScopeId: _confluenceSpace}
-	return gitLabTestEnv{logs: logs, target: contracttest.Target{
-		BaseURL: srv.URL, ServiceKey: _adapterKey, Organization: uuid.NewString(), Connection: uuid.NewString(),
+	e.target = contracttest.Target{
+		ServiceKey: _adapterKey, Organization: uuid.NewString(), Connection: uuid.NewString(),
 		Secret:   `{"token":"` + _confluenceToken + `","edition":"Data Center","version":"9.2.4","oauth2_incoming":true}`,
 		Probe:    adaptersdk.ProbeInput{BaseUrl: "https://CONFLUENCE.example:443" + _confluenceContext + "/", Scopes: []adaptersdk.ScopeRef{scope}},
 		Fetch:    adaptersdk.FetchInput{SchemaId: adaptersdk.FetchInputSchemaIdDocuments, Scope: scope, Limit: 2, ObjectKeys: []adaptersdk.ObjectKey{}},
@@ -201,7 +231,24 @@ func newConfluenceTestEnv(t *testing.T) (gitLabTestEnv, *confluenceFixture) {
 			{ItemKind: adaptersdk.AccessItemItemKindArea, AreaKind: new(adaptersdk.AccessItemAreaKindWikiSpace), NativeId: _confluenceSpace},
 			{ItemKind: adaptersdk.AccessItemItemKindObject, ObjectKind: new(adaptersdk.AccessItemObjectKindDocument), NativeId: "102"},
 		}},
-	}}, f
+	}
+	e.gitLabTestEnv = e.newReplica(t)
+	return e, f
+}
+
+func (e confluenceTestEnv) newReplica(t *testing.T) gitLabTestEnv {
+	t.Helper()
+	logs := &lockedBuffer{}
+	handler, err := adaptersdk.NewHandler(adaptersdk.Options{
+		Source: confluencedc.New(e.client), Store: adaptersdk.NewStore(e.db.pool(t, "app"), adapterKeyring(t)),
+		ServiceKeys: []string{_adapterKey}, Log: zerolog.New(logs), Probes: health.Probes{Ready: &health.Readiness{}}, SpoolDir: t.TempDir(),
+	})
+	require.NoError(t, err)
+	srv := httptest.NewServer(handler)
+	t.Cleanup(srv.Close)
+	target := e.target
+	target.BaseURL = srv.URL
+	return gitLabTestEnv{target: target, logs: logs}
 }
 
 func TestContract_ConfluenceDCAdapter(t *testing.T) {
@@ -220,7 +267,7 @@ func TestConfluenceDCInventory(t *testing.T) {
 	assert.Equal(t, new(adaptersdk.ProbeResultAccessModeUserToken), probe.AccessMode)
 	require.Len(t, probe.Capabilities, 1)
 	assert.Equal(t, adaptersdk.CapabilityStateVerified, probe.Capabilities[0].State)
-	inventory := confluenceManifest(t, e)
+	inventory := confluenceManifest(t, e.gitLabTestEnv)
 	require.Len(t, inventory, 4)
 	for id, state := range map[string]adaptersdk.ManifestItemWikiAclState{
 		"101": adaptersdk.ManifestItemWikiAclStateRestricted,
@@ -231,8 +278,8 @@ func TestConfluenceDCInventory(t *testing.T) {
 		assert.Equal(t, &state, inventory[id].WikiAclState, id)
 	}
 
-	first := confluenceFetch(t, e)
-	second := confluenceFetch(t, e)
+	first := confluenceFetch(t, e.gitLabTestEnv)
+	second := confluenceFetch(t, e.gitLabTestEnv)
 	assert.Equal(t, first, second)
 	require.Len(t, first, 6)
 	for id, revision := range map[string]string{"101": "3", "102": "1", "103": "1", "104": "1"} {
@@ -258,10 +305,10 @@ func TestConfluenceDCInventory(t *testing.T) {
 
 	t.Run("an inherited restriction changes without a page edit", func(t *testing.T) {
 		f.openAncestor.Store(true)
-		open := confluenceManifest(t, e)["102"]
+		open := confluenceManifest(t, e.gitLabTestEnv)["102"]
 		assert.Equal(t, new(adaptersdk.ManifestItemWikiAclStateUnrestricted), open.WikiAclState)
 		f.openAncestor.Store(false)
-		closed := confluenceManifest(t, e)["102"]
+		closed := confluenceManifest(t, e.gitLabTestEnv)["102"]
 		assert.Equal(t, new(adaptersdk.ManifestItemWikiAclStateRestricted), closed.WikiAclState)
 		assert.Equal(t, open.Version, closed.Version)
 		assert.Equal(t, open.UpdatedAt, closed.UpdatedAt)
@@ -290,7 +337,7 @@ func TestConfluenceDCInventory(t *testing.T) {
 	target.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindDocument, NativeId: "104"}}
 	pack, _ := e.fetch(t, target)
 	assert.Equal(t, envelope.ManifestCompletenessPartial, pack.Manifest.Completeness)
-	effectiveAccess(t, e)
+	effectiveAccess(t, e.gitLabTestEnv)
 	logs := e.logs.String()
 	assert.Contains(t, logs, "Confluence request")
 	for _, value := range []string{_confluenceToken, _confluenceUserToken, _confluenceTitle, _confluenceText, "TRAINING-SECRET-MARKER-233", "spaceKey="} {
@@ -301,14 +348,8 @@ func TestConfluenceDCInventory(t *testing.T) {
 func effectiveAccess(t *testing.T, e gitLabTestEnv) {
 	t.Helper()
 	in := e.target.CheckAccess
-	status, body := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{
-		Purpose: adaptersdk.CredentialsInputPurposeUserToken, UserId: &in.UserId, Secret: new(_confluenceUserToken),
-	})
-	require.Equal(t, http.StatusNoContent, status, string(body))
-	status, body = e.call(t, http.MethodPost, "check-access", in)
-	require.Equal(t, http.StatusOK, status, string(body))
-	var access adaptersdk.CheckAccessResult
-	require.NoError(t, json.Unmarshal(body, &access))
+	linkConfluenceUser(t, e)
+	access := confluenceAccess(t, e, *in)
 	require.Len(t, access.Decisions, 2)
 	assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, access.Decisions[0].Decision)
 	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, access.Decisions[1].Decision)

@@ -23,6 +23,7 @@ type source struct {
 	client  *adaptersdk.SourceClient
 	binding adaptersdk.SourceBinding
 	token   string
+	slots   chan struct{}
 }
 
 func normalizeBase(raw string) (string, error) {
@@ -41,6 +42,17 @@ func normalizeBase(raw string) (string, error) {
 }
 
 func (s source) get(ctx context.Context, endpoint string, query url.Values, out any) error {
+	if s.slots != nil {
+		select {
+		case s.slots <- struct{}{}:
+			defer func() { <-s.slots }()
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	address := s.binding.BaseURL + endpoint
 	if len(query) != 0 {
 		address += "?" + query.Encode()
@@ -56,7 +68,12 @@ func (s source) get(ctx context.Context, endpoint string, query url.Values, out 
 	var status int
 	if err == nil {
 		status = resp.StatusCode
-		err = adaptersdk.DecodeJSON(resp, out)
+		if status == http.StatusOK {
+			err = adaptersdk.DecodeJSON(resp, out)
+		} else {
+			_ = resp.Body.Close()
+			err = adaptersdk.InvalidResponseError("Confluence read did not return 200")
+		}
 	} else if e, ok := errors.AsType[*adaptersdk.Error](err); ok {
 		status = e.SourceStatusCode()
 		if status == http.StatusForbidden {

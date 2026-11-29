@@ -2295,6 +2295,20 @@ func (response AuthorizeUrl401JSONResponse) VisitAuthorizeUrlResponse(w http.Res
 	return err
 }
 
+type AuthorizeUrl403JSONResponse struct{ SourceForbiddenJSONResponse }
+
+func (response AuthorizeUrl403JSONResponse) VisitAuthorizeUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AuthorizeUrl409JSONResponse struct{ NotSupportedJSONResponse }
 
 func (response AuthorizeUrl409JSONResponse) VisitAuthorizeUrlResponse(w http.ResponseWriter) error {
@@ -2305,6 +2319,23 @@ func (response AuthorizeUrl409JSONResponse) VisitAuthorizeUrlResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeUrl503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response AuthorizeUrl503JSONResponse) VisitAuthorizeUrlResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2513,6 +2544,20 @@ func (response PutCredentials401JSONResponse) VisitPutCredentialsResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCredentials403JSONResponse struct{ SourceForbiddenJSONResponse }
+
+func (response PutCredentials403JSONResponse) VisitPutCredentialsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
