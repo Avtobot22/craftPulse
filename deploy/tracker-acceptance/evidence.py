@@ -189,6 +189,15 @@ def protect_jira_credentials(source, evidence):
     return "Basic " + basic_value
 
 
+def protect_gitlab_credentials(source, evidence):
+    credentials = {name: source[name] for name in ("read_token", "write_token", "webhook_secret")}
+    for secret in credentials.values():
+        check(isinstance(secret, str) and secret and secret.isascii() and secret.isprintable(),
+              "invalid GitLab credentials in SOPS bundle")
+        evidence.secrets.add(secret)
+    return credentials
+
+
 def product_session(source, evidence, sha):
     cookie = source["craftpulse_cookie"]
     check(isinstance(cookie, str) and cookie and cookie.isascii() and cookie.isprintable(),
