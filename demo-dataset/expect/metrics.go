@@ -139,22 +139,30 @@ func (b *builder) filter(key, value string) *builder {
 }
 
 func (b *builder) member(t *timeline) {
-	if !slices.Contains(b.rec.Cohort, t.id) {
-		b.rec.Cohort = append(b.rec.Cohort, t.id)
+	b.object(t.id)
+}
+
+func (b *builder) object(id string) {
+	if !slices.Contains(b.rec.Cohort, id) {
+		b.rec.Cohort = append(b.rec.Cohort, id)
 	}
 }
 
 func (b *builder) interval(t *timeline, kind string, s span) {
+	b.objectInterval(t.id, kind, s)
+}
+
+func (b *builder) objectInterval(id, kind string, s span) {
 	if !s.to.After(s.from) {
 		return
 	}
-	b.member(t)
+	b.object(id)
 	offset := s.offset
 	if offset == "" {
 		offset = "Z"
 	}
 	b.rec.Intervals = append(b.rec.Intervals, dataset.Interval{
-		ObjectID: t.id, Kind: kind, From: s.from.UTC().Format(time.RFC3339), To: s.to.UTC().Format(time.RFC3339), OriginalOffset: offset,
+		ObjectID: id, Kind: kind, From: s.from.UTC().Format(time.RFC3339), To: s.to.UTC().Format(time.RFC3339), OriginalOffset: offset,
 	})
 }
 

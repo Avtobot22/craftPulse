@@ -1,0 +1,169 @@
+{
+  "schema_version": "1",
+  "records": [
+    {
+      "id": "org-1/A06/week/2026-10-01T00:00:00Z/all/gitlab-1/gitlab/merge_request=mr/response_kind=human_review",
+      "metric_id": "A06",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "instance_id": "gitlab-1",
+        "provider": "gitlab"
+      },
+      "filters": {
+        "merge_request": [
+          "mr"
+        ],
+        "response_kind": [
+          "human_review"
+        ]
+      },
+      "period": {
+        "from": "2026-10-01T00:00:00Z",
+        "to": "2026-10-05T00:00:00Z"
+      },
+      "step": "week",
+      "as_of": "2026-10-11T00:00:00Z",
+      "unit": "seconds",
+      "value": 259200,
+      "numerator": null,
+      "denominator": null,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "mr"
+      ],
+      "intervals": [
+        {
+          "object_id": "mr",
+          "kind": "ready",
+          "from": "2026-10-02T00:00:00Z",
+          "to": "2026-10-05T00:00:00Z",
+          "original_offset": "Z"
+        }
+      ],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/A22/period/2026-10-03T00:00:00Z/all/gitlab-1/gitlab/event_type=comment/actor_kind=bot",
+      "metric_id": "A22",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "instance_id": "gitlab-1",
+        "provider": "gitlab"
+      },
+      "filters": {
+        "event_type": [
+          "comment"
+        ],
+        "actor_kind": [
+          "bot"
+        ]
+      },
+      "period": {
+        "from": "2026-10-03T00:00:00Z",
+        "to": "2026-10-04T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-10-11T00:00:00Z",
+      "unit": "events",
+      "value": 1,
+      "numerator": null,
+      "denominator": null,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "bot"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/I03/week/2026-10-01T00:00:00Z/all/gitlab-1/gitlab",
+      "metric_id": "I03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "instance_id": "gitlab-1",
+        "provider": "gitlab"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-10-01T00:00:00Z",
+        "to": "2026-10-05T00:00:00Z"
+      },
+      "step": "week",
+      "as_of": "2026-10-11T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.5,
+      "numerator": 1,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "lin-1",
+        "lin-2",
+        "linux",
+        "windows"
+      ],
+      "intervals": [
+        {
+          "object_id": "lin-1",
+          "kind": "execution",
+          "from": "2026-10-03T00:01:00Z",
+          "to": "2026-10-03T00:02:00Z",
+          "original_offset": "Z"
+        },
+        {
+          "object_id": "lin-2",
+          "kind": "execution",
+          "from": "2026-10-03T00:02:00Z",
+          "to": "2026-10-03T00:02:30Z",
+          "original_offset": "Z"
+        }
+      ],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/I04.seconds/week/2026-10-01T00:00:00Z/all/gitlab-1/gitlab",
+      "metric_id": "I04.seconds",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "instance_id": "gitlab-1",
+        "provider": "gitlab"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-10-01T00:00:00Z",
+        "to": "2026-10-05T00:00:00Z"
+      },
+      "step": "week",
+      "as_of": "2026-10-11T00:00:00Z",
+      "unit": "seconds",
+      "value": 30,
+      "numerator": null,
+      "denominator": null,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "lin-2"
+      ],
+      "intervals": [
+        {
+          "object_id": "lin-2",
+          "kind": "execution",
+          "from": "2026-10-03T00:02:00Z",
+          "to": "2026-10-03T00:02:30Z",
+          "original_offset": "Z"
+        }
+      ],
+      "flags": [],
+      "conditions": []
+    }
+  ]
+}
