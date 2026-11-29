@@ -80,6 +80,14 @@ func run(args []string, output io.Writer) error {
 		tasksPath := flags.String("tasks", "tasks.json", "task model")
 		settingsPath := flags.String("settings", "settings.json", "demo settings")
 		path := flags.String("out", "expected.json", "output expected values")
+		var sources []string
+		flags.Func("source", "source manifest for MR/CI expectations, repeat for each source", func(path string) error {
+			if path == "" {
+				return fmt.Errorf("source manifest path is empty")
+			}
+			sources = append(sources, path)
+			return nil
+		})
 		if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 {
 			return fmt.Errorf("invalid expect arguments")
 		}
@@ -91,7 +99,13 @@ func run(args []string, output io.Writer) error {
 		if err := dataset.ReadJSON(*settingsPath, &settings); err != nil {
 			return err
 		}
-		file, err := expect.Build(&tasks, &settings)
+		var file *dataset.ExpectedFile
+		var err error
+		if len(sources) == 0 {
+			file, err = expect.Build(&tasks, &settings)
+		} else {
+			file, err = expect.BuildLoaded(sources, &tasks, &settings)
+		}
 		if err != nil {
 			return err
 		}
