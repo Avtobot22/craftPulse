@@ -35,17 +35,19 @@ func TestImports_ReportsMatchCIPackage(t *testing.T) {
 	t.Parallel()
 	ci, imports := newCIEnv(t), newCIEnv(t)
 	ciFacts, importFacts := reportNormalization(t, ci.ingestEnv), reportNormalization(t, imports.ingestEnv)
+	sarif := sarifSpecs()
 	specs := []struct {
-		schema, media string
-		spec          reportSpec
+		schema, media, reportKind string
+		spec                      reportSpec
 	}{
-		{"findings", "application/sarif+json", sarifSpecs()[0]},
-		{"junit", "application/xml", v40()[0]},
-		{"coverage", "text/plain", v40()[3]},
+		{"findings", "application/sarif+json", "", sarif[0]},
+		{"findings", "application/sarif+json", "sast", sarif[1]},
+		{"junit", "application/xml", "", v40()[0]},
+		{"coverage", "text/plain", "", v40()[3]},
 	}
 	for _, item := range specs {
-		t.Run(item.schema, func(t *testing.T) {
-			spec := item.spec
+		spec := item.spec
+		t.Run(spec.fixture, func(t *testing.T) {
 			input := reportFixture(t, spec.fixture)
 			c := ci.uploadCI(t, ci.token.Value, reportPackageOf(t, "gitlab.example", _reportSHA, spec))
 			require.Equal(t, http.StatusAccepted, c.Code, c.Body.String())
@@ -55,6 +57,9 @@ func TestImports_ReportsMatchCIPackage(t *testing.T) {
 			require.Equal(t, entity.ReceiptAccepted, ciFacts.receipt(t, ciID).Status)
 
 			form := reportForm(uuid.UUID(imports.project), item.schema, spec.format)
+			if item.reportKind != "" {
+				form["report_kind"] = item.reportKind
+			}
 			i := imports.upload(t, imports.adminBrowser, form, item.media, input)
 			require.Equal(t, http.StatusAccepted, i.Code, i.Body.String())
 			imp := decode[acceptedBody](t, i)

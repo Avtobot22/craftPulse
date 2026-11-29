@@ -44,11 +44,13 @@ python3 deploy/stand/craftpulse-ci/acceptance.py verify-rejection \
 
 В отдельной области проекта с тем же компонентом или после восстановления снимка загрузи необработанные SARIF, JUnit и LCOV через `createImport` (`POST /api/v1/imports`) с сессией оператора, CSRF и организацией. Передай `project_id`, `source_provider=gitlab`, `source_instance_key`, `schema_version=1`, точный `commit_sha` и следующие поля формы.
 
-| Файл | `schema_id` | `report_format` | MIME |
-| --- | --- | --- | --- |
-| SARIF | `findings` | `sarif` | `application/sarif+json` |
-| JUnit | `junit` | `junit_xml` | `application/xml` |
-| LCOV | `coverage` | `lcov` | `text/plain` |
+| Файл | `schema_id` | `report_format` | `report_kind` | MIME |
+| --- | --- | --- | --- | --- |
+| `opengrep.sarif` | `findings` | `sarif` | `sast` | `application/sarif+json` |
+| JUnit | `junit` | `junit_xml` | Пропусти | `application/xml` |
+| LCOV | `coverage` | `lcov` | Пропусти | `text/plain` |
+
+Без `report_kind` сервер присваивает SARIF вид `code`, и сверка с загрузкой `sast` из CI покажет расхождение.
 
 Сверь хэши входов и дождись нормализации всех принятых квитанций. Из нормализованных данных ядра выгрузи строки по квитанциям каждого канала в объект `{sha, channel, findings, executions, coverage}`. В списках сохрани:
 
