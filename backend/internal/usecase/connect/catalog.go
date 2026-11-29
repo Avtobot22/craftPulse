@@ -30,10 +30,42 @@ var _catalog = []entity.AdapterInfo{
 	},
 	{
 		Provider: entity.ProviderGitHub, DisplayName: "GitHub.com", Editions: []string{"GitHub.com"},
-		DataKinds:  []string{"merge_requests", "accounts"},
+		DataKinds:  []string{"merge_requests", "accounts", "ci"},
 		ScopeKinds: []entity.ScopeKind{entity.ScopeRepository},
 		CredentialFields: []entity.CredentialField{
 			{Name: "token", Label: "Токен чтения GitHub API", Required: true, Secret: true},
+			{Name: "write_bot", Label: "Учётные данные GitHub App (JSON)", Secret: true},
+		},
+	},
+	{
+		Provider: entity.ProviderJenkins, DisplayName: "Jenkins",
+		DataKinds:  []string{"ci"},
+		ScopeKinds: []entity.ScopeKind{entity.ScopeCIProject},
+		CredentialFields: []entity.CredentialField{
+			{Name: "login", Label: "Имя служебной учётной записи Jenkins", Required: true},
+			{Name: "token", Label: "API token Jenkins", Required: true, Secret: true},
+			{Name: "plugins", Label: "Версии плагинов Jenkins (JSON)"},
+			{Name: "user_token_enabled", Label: "Проверка прав по токенам пользователей (true)"},
+		},
+	},
+	{
+		Provider: entity.ProviderSonarQube, DisplayName: "SonarQube",
+		DataKinds:  []string{"reports"},
+		ScopeKinds: []entity.ScopeKind{entity.ScopeAnalysisProject},
+		CredentialFields: []entity.CredentialField{
+			{Name: "token", Label: "Токен чтения SonarQube", Required: true, Secret: true},
+		},
+	},
+	{
+		Provider: entity.ProviderConfluenceDC, DisplayName: "Confluence Data Center", Editions: []string{"Data Center"},
+		DataKinds:  []string{"documents"},
+		ScopeKinds: []entity.ScopeKind{entity.ScopeWikiSpace},
+		CredentialFields: []entity.CredentialField{
+			{Name: "token", Label: "Токен чтения Confluence", Required: true, Secret: true},
+			{Name: "edition", Label: "Редакция экземпляра (Data Center)", Required: true},
+			{Name: "version", Label: "Версия экземпляра Confluence", Required: true},
+			{Name: "oauth2_incoming", Label: "Входящая ссылка OAuth 2.0 подтверждена (true)", Required: true},
+			{Name: "oauth_client", Label: "Учётные данные входящей ссылки (JSON)", Required: true, Secret: true},
 		},
 	},
 	{

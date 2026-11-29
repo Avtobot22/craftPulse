@@ -10,24 +10,22 @@ scrape_configs:
       - targets: [worker:9090]
         labels:
           service: worker
-  - job_name: jira-adapter
+  - job_name: adapters
     metrics_path: /metrics
     dns_sd_configs:
-      - names: [adapter-jiracloud]
+      - names:
+          - adapter-jiracloud
+          - adapter-gitlab
+          - adapter-github
+          - adapter-jenkins
+          - adapter-sonarqube
+          - adapter-confluencedc
+          - adapter-git
         type: A
         port: 9090
     relabel_configs:
-      - target_label: service
-        replacement: adapter-jiracloud
-  - job_name: gitlab-adapter
-    metrics_path: /metrics
-    dns_sd_configs:
-      - names: [adapter-gitlab]
-        type: A
-        port: 9090
-    relabel_configs:
-      - target_label: service
-        replacement: adapter-gitlab
+      - source_labels: [__meta_dns_name]
+        target_label: service
   - job_name: containers
     static_configs:
       - targets: [cadvisor:8080]

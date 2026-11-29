@@ -3,8 +3,10 @@
 """Run a serialized profile D deployment on the Linux Docker host."""
 import base64
 import http.client
+import ipaddress
 import json
 import os
+import re
 import socket
 import ssl
 import subprocess
@@ -27,7 +29,12 @@ OBSERVABILITY_CONFIG = {
         "grafana-collection.json": "/etc/grafana/craftpulse-dashboards/collection.json",
     },
 }
-PROVIDERS = {"jiracloud": "jira_cloud", "confluencecloud": "confluence_cloud"}
+PROVIDERS = {"jiracloud": "jira_cloud", "confluencecloud": "confluence_cloud", "confluencedc": "confluence_dc"}
+MVP09_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencedc", "git")
+SOURCE_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}")
+GIT_CACHE_BYTES = 2 << 30
+GIT_CACHE_TARGET = "/var/cache/craftpulse-git"
+GIT_NETWORK_SCRIPT = "git-network.sh"
 PROBE_TIMEOUT = 90
 
 
@@ -102,6 +109,33 @@ def install_config(settings, files):
     return config
 
 
+def source_hosts(settings, name):
+    sources = settings.get("adapter_source_hosts", {})
+    require(isinstance(sources, dict), "adapter_source_hosts must map adapters to DNS names")
+    hosts = sources.get(name)
+    require(isinstance(hosts, list) and (hosts or name == "confluencedc") and all(
+        isinstance(host, str) and len(host) <= 253 and SOURCE_HOST.fullmatch(host) for host in hosts
+    ), f"provide adapter_source_hosts.{name} with the exact DNS names of the stand sources")
+    return ",".join(hosts)
+
+
+def git_installation_networks(value):
+    require(isinstance(value, str) and value, "installation_networks is required for adapter-git")
+    try:
+        networks = [ipaddress.ip_network(cidr.strip(), strict=False) for cidr in value.split(",")]
+    except ValueError:
+        raise RolloutError("installation_networks must contain CIDR networks") from None
+    return ", ".join(str(network) for network in ipaddress.collapse_addresses(
+        network for network in networks if network.version == 4
+    ))
+
+
+def check_git_cache(path):
+    require(os.path.ismount(path), "mount the dedicated Git cache filesystem first")
+    stats = os.statvfs(path)
+    require(stats.f_blocks * stats.f_frsize <= GIT_CACHE_BYTES, "Git cache filesystem exceeds 2 GiB")
+
+
 def overrides(settings, adapters, manifest, secret_dir):
     network_env = {
         "INSTALLATION_NETWORKS": settings.get("installation_networks", ""),
@@ -161,11 +195,35 @@ def overrides(settings, adapters, manifest, secret_dir):
         if (Path(secret_dir) / "adapters" / name / PREVIOUS_SERVICE_KEY).is_file():
             services[service]["environment"]["ADAPTER_PREVIOUS_SERVICE_KEY_FILE"] = f"/run/secrets/{PREVIOUS_SERVICE_KEY}"
             services[service]["volumes"].append(volume(PREVIOUS_SERVICE_KEY, PREVIOUS_SERVICE_KEY))
+        if name in MVP09_ADAPTERS:
+            hosts = source_hosts(settings, name)
+            environment = services[service]["environment"]
+            if hosts:
+                environment["SOURCE_ALLOWED_HOSTS"] = hosts
+            else:
+                # An empty host allowlist alone would permit public source addresses.
+                environment.update(INSTALLATION_NETWORKS="0.0.0.0/0,::/0", SOURCE_PRIVATE_NETWORKS="")
         if name == "git":
-            services[service]["cpus"] = 1.0
+            cache = Path(settings["git_cache_path"])
+            require(cache.is_absolute(), "git_cache_path must be absolute")
+            services[service].update(
+                cpus=1.0, user="0:0", entrypoint=["/bin/sh", f"/etc/craftpulse/{GIT_NETWORK_SCRIPT}"],
+                cap_drop=["ALL"], cap_add=["NET_ADMIN", "SETUID", "SETGID"],
+                security_opt=["no-new-privileges:true"],
+            )
+            services[service]["environment"].update(
+                GIT_CACHE_DIR=GIT_CACHE_TARGET, GIT_CACHE_MAX_BYTES=str(GIT_CACHE_BYTES),
+                SOURCE_PRIVATE_NETWORKS="",
+                GIT_INSTALLATION_IPV4_NETWORKS=git_installation_networks(network_env["INSTALLATION_NETWORKS"]),
+            )
+            services[service]["volumes"].extend([
+                f"{Path(secret_dir).parent / GIT_NETWORK_SCRIPT}:/etc/craftpulse/{GIT_NETWORK_SCRIPT}:ro",
+                {"type": "bind", "source": str(cache), "target": GIT_CACHE_TARGET,
+                 "bind": {"create_host_path": False}},
+            ])
         if name == "jiracloud":
             services[service]["environment"]["SOURCE_PRIVATE_NETWORKS"] = ""
-        if name in ("gitlab", "jiracloud"):
+        if name in ("gitlab", "jiracloud", *MVP09_ADAPTERS):
             services[service]["environment"]["ADAPTER_METRICS_ADDR"] = ":9090"
             services[service]["healthcheck"] = {
                 "test": ["CMD", "/usr/local/bin/adapter", "healthcheck"],
@@ -269,6 +327,9 @@ class Stand:
         catalog_snapshot.write_bytes(catalog.read_bytes())
         catalog_snapshot.chmod(0o444)
         override = overrides(settings, release["adapters"], release, secret_dir)
+        if "git" in release["adapters"]:
+            check_git_cache(settings["git_cache_path"])
+            (path / GIT_NETWORK_SCRIPT).write_bytes((self.config_dir / GIT_NETWORK_SCRIPT).read_bytes())
         # New bind sources make Compose reload scrape targets and provision Grafana on deploy.
         for service, mounts in OBSERVABILITY_CONFIG.items():
             volumes = []
@@ -450,6 +511,11 @@ class Stand:
         raise RolloutError("installation check did not issue a passed protocol for the release")
 
     def switch(self, release, previous):
+        if (self.path(release) / GIT_NETWORK_SCRIPT).is_file():
+            compose = json.loads((self.path(release) / "compose.json").read_bytes())
+            git = compose["services"]["adapter-git"]
+            check_git_cache(next(volume["source"] for volume in git["volumes"]
+                                 if volume["target"] == GIT_CACHE_TARGET))
         for core in ("worker", "api"):
             self.compose(release, f"restart {core}", "up", "-d", "--no-deps", "--pull", "never", "--force-recreate", core)
         for name in release["adapters"]:

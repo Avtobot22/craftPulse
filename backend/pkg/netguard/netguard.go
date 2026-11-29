@@ -10,6 +10,8 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -27,6 +29,7 @@ const (
 	ReasonPrivate          Reason = "private_network"
 	ReasonInvalidAddress   Reason = "invalid_address"
 	ReasonTooManyRedirects Reason = "too_many_redirects"
+	ReasonHostNotAllowed   Reason = "host_not_allowed"
 )
 
 var ErrRefused = errors.New("netguard: destination refused")
@@ -131,6 +134,8 @@ type Resolver interface {
 type Dialer struct {
 	Policy   Policy
 	Resolver Resolver
+	// AllowedHosts restricts resolution to exact hostnames when nonempty.
+	AllowedHosts []string
 	// Connect opens a connection to a checked IP address and port; nil uses a net.Dialer with Policy.Control.
 	Connect func(ctx context.Context, network, address string) (net.Conn, error)
 }
@@ -163,6 +168,11 @@ func (d *Dialer) DialContext(ctx context.Context, network, address string) (net.
 // Resolve returns the addresses of a host when the policy allows every one of them; a client that connects
 // by itself, such as git, connects only to an address it returns.
 func (d *Dialer) Resolve(ctx context.Context, host string) ([]netip.Addr, error) {
+	if len(d.AllowedHosts) > 0 && !slices.ContainsFunc(d.AllowedHosts, func(allowed string) bool {
+		return strings.EqualFold(strings.TrimSuffix(allowed, "."), strings.TrimSuffix(host, "."))
+	}) {
+		return nil, &RefusedError{Reason: ReasonHostNotAllowed}
+	}
 	addrs, err := d.lookup(ctx, host)
 	if err != nil {
 		return nil, err

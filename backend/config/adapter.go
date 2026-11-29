@@ -30,6 +30,7 @@ type AdapterServer struct {
 	SourceCAFile          string         `env:"SOURCE_CA_FILE"`
 	InstallationNetworks  []netip.Prefix `env:"INSTALLATION_NETWORKS"`
 	SourcePrivateNetworks []netip.Prefix `env:"SOURCE_PRIVATE_NETWORKS"`
+	SourceAllowedHosts    []string       `env:"SOURCE_ALLOWED_HOSTS"`
 	SpoolDir              string         `env:"SPOOL_DIR"`
 }
 

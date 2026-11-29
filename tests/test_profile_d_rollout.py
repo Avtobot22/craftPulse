@@ -24,6 +24,11 @@ finally:
 
 FIRST, SECOND, BROKEN = "a" * 40, "b" * 40, "c" * 40
 OPENSSL = os.environ.get("CRAFTPULSE_TEST_OPENSSL") or shutil.which("openssl")
+NEW_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencedc", "git")
+
+
+def stand_settings():
+    return json.loads((PROFILE / "rollout.example.json").read_bytes())
 
 
 def manifest(sha, schema, adapter=False, adapter_name="git"):
@@ -192,11 +197,8 @@ class RolloutTest(unittest.TestCase):
                                             "victoriametrics", "victorialogs", "grafana", "cadvisor"))
 
     def test_source_network_policy_reaches_core_and_adapters(self):
-        settings = {
-            "tls_dir": "/etc/craftpulse/tls",
-            "installation_networks": "172.31.84.0/27",
-            "source_private_networks": "10.0.0.0/24",
-        }
+        settings = stand_settings()
+        settings["source_private_networks"] = "10.0.0.0/24"
         for adapters in ([], ["git"]):
             with self.subTest(adapters=adapters):
                 release = manifest(FIRST, 1, adapter=bool(adapters))
@@ -204,7 +206,8 @@ class RolloutTest(unittest.TestCase):
                 for service in ("api", "worker", *(f"adapter-{name}" for name in adapters)):
                     env = services[service]["environment"]
                     self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
-                    self.assertEqual(env["SOURCE_PRIVATE_NETWORKS"], settings["source_private_networks"])
+                    self.assertEqual(env["SOURCE_PRIVATE_NETWORKS"],
+                                     "" if service == "adapter-git" else settings["source_private_networks"])
 
     def test_renewed_tls_files_trigger_adapter_restart_for_same_release(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -235,11 +238,126 @@ class RolloutTest(unittest.TestCase):
     def test_adapter_resources_follow_profile_budget(self):
         release = manifest(FIRST, 1, adapter=True)
         release["images"]["craftpulse-adapter-gitlab"] = release["images"]["craftpulse-adapter-git"]
-        config = rollout_host.overrides({"tls_dir": "/etc/craftpulse/tls"}, ["git", "gitlab"], release, "/tmp/secrets")
+        config = rollout_host.overrides(stand_settings(), ["git", "gitlab"], release, "/run/test")
         services = config["services"]
         self.assertEqual((services["adapter-git"]["mem_limit"], services["adapter-git"]["cpus"]), ("256m", 1.0))
         self.assertEqual(services["adapter-gitlab"]["mem_limit"], "48m")
         self.assertEqual(services["adapter-gitlab"]["cpus"], "${CONTAINER_CPUS:-4}")
+
+    def test_mvp09_adapters_render_runtime_migrations_and_core_services(self):
+        settings = stand_settings()
+        release = manifest(FIRST, 1)
+        for name in settings["required_adapters"]:
+            release["images"].update(manifest(FIRST, 1, adapter=True, adapter_name=name)["images"])
+        services = rollout_host.overrides(settings, settings["required_adapters"], release, "/run/test/secrets")["services"]
+        scrape = (PROFILE / "observability/scrape.yaml").read_text(encoding="utf-8")
+        for name in NEW_ADAPTERS:
+            with self.subTest(adapter=name):
+                service = f"adapter-{name}"
+                adapter, migration = services[service], services[service + "-migrate"]
+                self.assertIn(name, settings["required_adapters"])
+                self.assertEqual(adapter["image"], release["images"][f"craftpulse-{service}"])
+                self.assertEqual(adapter["image"], migration["image"])
+                env = adapter["environment"]
+                if name == "confluencedc":
+                    self.assertNotIn("SOURCE_ALLOWED_HOSTS", env)
+                    self.assertEqual(env["INSTALLATION_NETWORKS"], "0.0.0.0/0,::/0")
+                    self.assertEqual(env["SOURCE_PRIVATE_NETWORKS"], "")
+                else:
+                    self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], ",".join(settings["adapter_source_hosts"][name]))
+                    self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
+                self.assertEqual(adapter["environment"]["ADAPTER_METRICS_ADDR"], ":9090")
+                self.assertEqual(adapter["environment"]["GOMEMLIMIT"], "96MiB" if name == "git" else "36MiB")
+                self.assertEqual(adapter["mem_limit"], "256m" if name == "git" else "48m")
+                self.assertEqual(adapter["healthcheck"]["test"], ["CMD", "/usr/local/bin/adapter", "healthcheck"])
+                self.assertEqual(adapter["restart"], "unless-stopped")
+                self.assertNotIn("ports", adapter)
+                self.assertIn(f"- {service}\n", scrape)
+                self.assertEqual(migration["command"], ["migrate"])
+                self.assertIn(f"/adapter_{name}?", adapter["environment"]["DATABASE_URL"])
+                self.assertIn(f"adapter_{name}_owner@", migration["environment"]["DATABASE_URL"])
+                for mode, password in ((adapter, "app-password"), (migration, "owner-password")):
+                    self.assertIn(f"/run/test/secrets/adapters/{name}/{password}:/run/secrets/db-password:ro",
+                                  mode["volumes"])
+                provider = "confluence_dc" if name == "confluencedc" else name
+                for core in ("api", "worker"):
+                    self.assertIn(f"{provider}=https://{service}:8443",
+                                  services[core]["environment"]["BUILTIN_ADAPTERS"].split(","))
+                    self.assertIn(f"/run/test/secrets/adapters/{name}/service-key:/run/secrets/adapter-keys/{provider}:ro",
+                                  services[core]["volumes"])
+        git = services["adapter-git"]
+        self.assertEqual(git["entrypoint"], ["/bin/sh", "/etc/craftpulse/git-network.sh"])
+        self.assertEqual(git["security_opt"], ["no-new-privileges:true"])
+        self.assertEqual(git["cap_drop"], ["ALL"])
+        self.assertEqual(git["environment"]["GIT_CACHE_MAX_BYTES"], "2147483648")
+        self.assertIn({
+            "type": "bind", "source": settings["git_cache_path"], "target": "/var/cache/craftpulse-git",
+            "bind": {"create_host_path": False},
+        }, git["volumes"])
+        self.assertNotIn("entrypoint", services["adapter-git-migrate"])
+
+    def test_confluence_dc_with_a_configured_host_uses_the_stand_network_policy(self):
+        settings = stand_settings()
+        settings["adapter_source_hosts"]["confluencedc"] = ["wiki.example.test"]
+        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencedc")
+        services = rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")["services"]
+        env = services["adapter-confluencedc"]["environment"]
+        self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], "wiki.example.test")
+        self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
+
+    def test_rollout_requires_exact_source_hosts(self):
+        settings = stand_settings()
+        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencedc")
+        for hosts in (None, ["*.example.test"], ["https://wiki.example.test"], ["127.0.0.1"]):
+            with self.subTest(hosts=hosts), self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencedc"):
+                settings["adapter_source_hosts"]["confluencedc"] = hosts
+                rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")
+        del settings["adapter_source_hosts"]["confluencedc"]
+        with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencedc"):
+            rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")
+        settings["adapter_source_hosts"]["jenkins"] = []
+        release = manifest(FIRST, 1, adapter=True, adapter_name="jenkins")
+        with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.jenkins"):
+            rollout_host.overrides(settings, ["jenkins"], release, "/run/test")
+
+    def test_git_cache_must_be_a_separate_bounded_filesystem(self):
+        with patch.object(os.path, "ismount", return_value=False):
+            with self.assertRaisesRegex(rollout.RolloutError, "mount the dedicated Git cache"):
+                rollout_host.check_git_cache("/cache")
+        with patch.object(os.path, "ismount", return_value=True), patch.object(os, "statvfs") as stat:
+            stat.return_value.f_frsize = 4096
+            stat.return_value.f_blocks = 524288
+            rollout_host.check_git_cache("/cache")
+            stat.return_value.f_blocks += 1
+            with self.assertRaisesRegex(rollout.RolloutError, "exceeds 2 GiB"):
+                rollout_host.check_git_cache("/cache")
+
+    def test_git_network_rules_are_required_before_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, body in {
+                "getent": "echo '172.20.0.42 postgres'",
+                "nft": 'cat > "$RULES"; exit "$NFT_STATUS"',
+                "su-exec": 'echo "$*"',
+            }.items():
+                command = root / name
+                command.write_text("#!/bin/sh\n" + body + "\n", encoding="ascii")
+                command.chmod(0o700)
+            env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "RULES": str(root / "rules"),
+                   "GIT_INSTALLATION_IPV4_NETWORKS": "172.31.84.0/27"}
+            for status in (1, 0):
+                result = subprocess.run(["sh", str(PROFILE / "git-network.sh")],
+                                        env={**env, "NFT_STATUS": str(status)}, capture_output=True, text=True,
+                                        check=False)
+                self.assertEqual(result.returncode, status)
+                self.assertEqual(result.stdout, "" if status else "65532:65532 /usr/local/bin/adapter\n")
+            rules = (root / "rules").read_text(encoding="ascii")
+            self.assertIn("policy drop", rules)
+            allow_db = rules.index("ip daddr 172.20.0.42 tcp dport 5432 accept")
+            deny_installation = rules.index("ip daddr { 172.31.84.0/27 } drop")
+            allow_public = rules.index("meta nfproto ipv4 tcp dport { 22, 443 } accept")
+            self.assertLess(allow_db, deny_installation)
+            self.assertLess(deny_installation, allow_public)
 
     def test_jira_cloud_compose_uses_release_and_disjoint_runtime_and_migration_credentials(self):
         settings = {
@@ -400,7 +518,7 @@ class RolloutTest(unittest.TestCase):
                     stand.prepare(candidate, files)
 
     def test_adapter_db_migrates_before_switch_and_rollback_uses_previous_digest(self):
-        for name in ("jiracloud", "gitlab"):
+        for name in ("jiracloud", "gitlab", *NEW_ADAPTERS):
             with self.subTest(adapter=name):
                 self.assert_adapter_migrate_and_rollback(name)
 

@@ -273,6 +273,28 @@ func TestSourceClient_ChangedDNSAnswerDoesNotBypass(t *testing.T) {
 	assert.Equal(t, int32(1), ts.connects.Load(), "the rebound address is never connected")
 }
 
+func TestSourceClient_RestrictsHostsOnRequestsRedirectsAndGitLookups(t *testing.T) {
+	t.Parallel()
+	ts := newTestSource(t, sourceMux(), adaptersdk.ClientConfig{
+		AllowedHosts: []string{"JIRA.EXAMPLE.TEST", "metadata.example.test"},
+	})
+
+	require.NoError(t, ts.get(t, ts.url+"/ok"))
+	before := ts.connects.Load()
+	err := ts.get(t, "https://jira.example.test.other.test/ok")
+	assert.Equal(t, adaptersdk.AdapterErrorCodeInvalidRequest, contractError(t, err).Code)
+	assert.ErrorContains(t, err, string(netguard.ReasonHostNotAllowed))
+	_, err = ts.client.CheckHost(t.Context(), "example.test")
+	assert.ErrorContains(t, err, string(netguard.ReasonHostNotAllowed))
+	_, err = ts.client.CheckHost(t.Context(), "metadata.example.test")
+	assert.ErrorContains(t, err, string(netguard.ReasonLinkLocal))
+	assert.Equal(t, before, ts.connects.Load(), "refused destinations never reach the socket")
+
+	err = ts.get(t, ts.url+"/redirect?to=https://example.test/ok")
+	assert.Equal(t, adaptersdk.AdapterErrorCodeInvalidRequest, contractError(t, err).Code)
+	assert.ErrorContains(t, err, string(netguard.ReasonHostNotAllowed))
+}
+
 func TestSourceClient_UntrustedCertificate(t *testing.T) {
 	t.Parallel()
 	ts := newTestSource(t, sourceMux(), adaptersdk.ClientConfig{})

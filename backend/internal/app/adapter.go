@@ -101,8 +101,9 @@ func serveAdapter(ctx context.Context, cfg config.Adapter, srv config.AdapterSer
 	defer pool.Close()
 
 	client := adaptersdk.NewSourceClient(adaptersdk.ClientConfig{
-		Policy:  netguard.Policy{Installation: srv.InstallationNetworks, Private: srv.SourcePrivateNetworks},
-		RootCAs: roots,
+		Policy:       netguard.Policy{Installation: srv.InstallationNetworks, Private: srv.SourcePrivateNetworks},
+		AllowedHosts: srv.SourceAllowedHosts,
+		RootCAs:      roots,
 	})
 	source, err := newSource(client)
 	if err != nil {

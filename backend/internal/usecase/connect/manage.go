@@ -428,15 +428,44 @@ func connectionCredentials(c entity.Connection, fields map[string]entity.Secret)
 		return out, nil
 	}
 
-	plain := make(map[string]string, len(fields))
+	purpose := separateCredentialPurpose(c.Provider, c.AdapterKind)
+	var out []entity.CredentialsInput
+	plain := make(map[string]any, len(fields))
 	for k, v := range fields {
-		plain[k] = v.Value()
+		switch {
+		case k == purpose && purpose != "":
+			if v != "" {
+				out = append(out, entity.CredentialsInput{Purpose: purpose, Secret: v})
+			}
+		case purpose == "oauth_client" && k == "oauth2_incoming":
+			plain[k] = v.Value() == "true"
+		default:
+			plain[k] = v.Value()
+		}
+	}
+	if len(plain) == 0 {
+		return out, nil
 	}
 	raw, err := json.Marshal(plain)
 	if err != nil {
 		return nil, fmt.Errorf("connect: encode credentials: %w", err)
 	}
-	return []entity.CredentialsInput{{Purpose: "collect", Secret: entity.Secret(raw)}}, nil
+	return append([]entity.CredentialsInput{{Purpose: "collect", Secret: entity.Secret(raw)}}, out...), nil
+}
+
+// These fields already contain the JSON secret expected by the adapter for a separate purpose.
+func separateCredentialPurpose(provider entity.Provider, kind entity.AdapterKind) string {
+	if kind == entity.AdapterBuiltin {
+		switch provider {
+		case entity.ProviderGitHub:
+			return "write_bot"
+		case entity.ProviderConfluenceDC:
+			return "oauth_client"
+		default:
+			return ""
+		}
+	}
+	return ""
 }
 
 // dropCredentials removes credentials of a connection that was not written; the request may be gone.
@@ -483,7 +512,7 @@ func (u *UseCase) validateCreate(ctx context.Context, in entity.ConnectionInput)
 	default:
 		v.Add("/adapter_kind", entity.FieldNotAllowedValue, "")
 	}
-	checkCredentials(v, in.Credentials, info, builtin && cataloged, true)
+	checkCredentials(v, in.Credentials, info, builtin && cataloged, true, separateCredentialPurpose(in.Provider, in.AdapterKind))
 	if len(in.Scopes) == 0 {
 		v.Add("/scopes", entity.FieldRequired, "")
 	}
@@ -520,7 +549,7 @@ func (u *UseCase) validatePatch(ctx context.Context, cur entity.Connection, p en
 		}
 		checkAdapter(v, rawURL, key, p.AdapterKey != nil)
 	}
-	checkCredentials(v, p.Credentials, info, builtin && cataloged, false)
+	checkCredentials(v, p.Credentials, info, builtin && cataloged, false, separateCredentialPurpose(cur.Provider, cur.AdapterKind))
 	if p.Scopes != nil {
 		if len(*p.Scopes) == 0 {
 			v.Add("/scopes", entity.FieldRequired, "a connection collects at least one scope")
@@ -610,9 +639,9 @@ func checkAdapter(v *entity.ValidationError, rawURL string, key entity.Secret, k
 	}
 }
 
-// checkCredentials checks the fields of a built-in adapter by its catalog entry; on a patch absent
-// fields are left unchanged in the adapter, so only names and sizes are checked.
-func checkCredentials(v *entity.ValidationError, fields map[string]entity.Secret, info entity.AdapterInfo, cataloged, creating bool) {
+// checkCredentials validates the form against the catalog. A patch replaces the credentials for
+// the purposes it supplies, so a standalone bot or OAuth update needs no collection credentials.
+func checkCredentials(v *entity.ValidationError, fields map[string]entity.Secret, info entity.AdapterInfo, cataloged, creating bool, separate string) {
 	if len(fields) > _maxCredentialFields {
 		v.Add("/credentials", entity.FieldOutOfRange, "at most 16 fields")
 	}
@@ -627,13 +656,21 @@ func checkCredentials(v *entity.ValidationError, fields map[string]entity.Secret
 			v.Add("/credentials/"+k, entity.FieldUnknownField, "")
 		case len(fields[k]) > _maxCredentialValue:
 			v.Add("/credentials/"+k, entity.FieldTooLong, "")
+		case k == separate && separate != "" && fields[k] != "" && !json.Valid([]byte(fields[k].Value())):
+			v.Add("/credentials/"+k, entity.FieldInvalidFormat, "expected JSON")
+		case separate == "oauth_client" && k == "oauth2_incoming" && fields[k] != "true" && fields[k] != "false":
+			v.Add("/credentials/"+k, entity.FieldInvalidFormat, "expected true or false")
 		}
 	}
-	if !cataloged || (!creating && len(fields) == 0) {
+	collectFields := len(fields)
+	if _, present := fields[separate]; present && separate != "" {
+		collectFields--
+	}
+	if !cataloged || (!creating && collectFields == 0) {
 		return
 	}
 	for _, f := range info.CredentialFields {
-		if f.Required && fields[f.Name] == "" {
+		if f.Required && fields[f.Name] == "" && (creating || f.Name != separate) {
 			v.Add("/credentials/"+f.Name, entity.FieldRequired, "")
 		}
 	}
