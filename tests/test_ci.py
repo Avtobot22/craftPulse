@@ -24,7 +24,13 @@ class AggregateCITest(unittest.TestCase):
     def setUpClass(cls):
         workflow = (ROOT / ".github/workflows/repository.yml").read_text(encoding="utf-8")
         aggregate = workflow.split("\n  ci:\n", 1)[1]
-        cls.command = textwrap.dedent(aggregate.split("        run: |\n", 1)[1])
+        command = aggregate.split("        run: |\n", 1)[1]
+        lines = []
+        for line in command.splitlines():
+            if line and not line.startswith("          "):
+                break
+            lines.append(line)
+        cls.command = textwrap.dedent("\n".join(lines))
         dependencies = aggregate.split("    needs:\n", 1)[1].split("    if:", 1)[0]
         names = [line.removeprefix("      - ") for line in dependencies.splitlines()]
         cls.required = ["detect", "repository-check"]

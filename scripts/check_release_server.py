@@ -28,12 +28,15 @@ def main():
     parser.add_argument("--ci-image", help="craftpulse-ci image by digest for the catalog of check profiles")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    catalog = None
     if args.manifest:
         manifest = json.loads(args.manifest.read_text())
         args.image = manifest["images"]["craftpulse-server"]
         args.ci_image = manifest["images"]["craftpulse-ci"]
         args.sha = manifest["commit_sha"]
         expected_schema = manifest["core_schema_version"]
+        if "ci_profiles" in manifest:
+            catalog = args.manifest.with_name("check-profiles.yaml").read_bytes()
     else:
         if not args.sha or not args.ci_image:
             parser.error("--sha and --ci-image are required with --image")
@@ -49,8 +52,11 @@ def main():
             directory.chmod(0o755)
             (directory / "password").write_text(secrets.token_urlsafe(24))
             (directory / "master").write_text(base64.b64encode(os.urandom(32)).decode())
-            (directory / "check-profiles.yaml").write_text(json.dumps(
-                {"version": 1, "step": {"image": step_image, "digest": step_digest}, "profiles": []}) + "\n")
+            if catalog is not None:
+                (directory / "check-profiles.yaml").write_bytes(catalog)
+            else:
+                (directory / "check-profiles.yaml").write_text(json.dumps(
+                    {"version": 1, "step": {"image": step_image, "digest": step_digest}, "profiles": []}) + "\n")
             for path in directory.iterdir():
                 path.chmod(0o444)
             docker("network", "create", prefix)

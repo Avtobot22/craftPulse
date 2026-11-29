@@ -128,7 +128,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no
 # Code profile of JavaScript and TypeScript: ESLint with typescript-eslint, Lizard and jscpd at the
 # versions of profile.json. ESLint loads only the configuration and plugins of the profile.
 FROM ci-base AS js-default
-RUN apk add --no-cache nodejs python3
+RUN apk add --no-cache libstdc++ python3
+COPY --from=eslint /usr/local/bin/node /usr/local/bin/node
 COPY internal/ci/profiles/js-default/ /opt/craftpulse/profiles/js-default/
 COPY --from=eslint /opt/craftpulse/profiles/js-default/node_modules/ /opt/craftpulse/profiles/js-default/node_modules/
 RUN --mount=from=jscpd,target=/mnt/jscpd \
@@ -213,7 +214,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no
 # by Spectral at the version of profile.json with the ruleset of the profile. The job runs "craftpulse-ci docs"
 # and "craftpulse-ci upload".
 FROM ci-base AS git-markdown-openapi
-RUN apk add --no-cache nodejs
+RUN apk add --no-cache libstdc++
+COPY --from=spectral /usr/local/bin/node /usr/local/bin/node
 COPY internal/ci/profiles/git-markdown-openapi/ /opt/craftpulse/profiles/git-markdown-openapi/
 COPY --from=spectral /opt/craftpulse/profiles/git-markdown-openapi/node_modules/ /opt/craftpulse/profiles/git-markdown-openapi/node_modules/
 RUN ln -s /opt/craftpulse/profiles/git-markdown-openapi/node_modules/@stoplight/spectral-cli/dist/index.js /usr/local/bin/spectral
