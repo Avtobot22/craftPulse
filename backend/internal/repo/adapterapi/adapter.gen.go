@@ -390,6 +390,27 @@ func (e ManifestInputSchemaId) Valid() bool {
 	}
 }
 
+// Defines values for ManifestItemWikiAclState.
+const (
+	ManifestItemWikiAclStateRestricted   ManifestItemWikiAclState = "restricted"
+	ManifestItemWikiAclStateUnknown      ManifestItemWikiAclState = "unknown"
+	ManifestItemWikiAclStateUnrestricted ManifestItemWikiAclState = "unrestricted"
+)
+
+// Valid indicates whether the value is a known member of the ManifestItemWikiAclState enum.
+func (e ManifestItemWikiAclState) Valid() bool {
+	switch e {
+	case ManifestItemWikiAclStateRestricted:
+		return true
+	case ManifestItemWikiAclStateUnknown:
+		return true
+	case ManifestItemWikiAclStateUnrestricted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ObjectKeyObjectKind.
 const (
 	ObjectKeyObjectKindCiAttempt    ObjectKeyObjectKind = "ci_attempt"
@@ -801,7 +822,13 @@ type ManifestItem struct {
 
 	// Version Номер версии источника.
 	Version *string `json:"version"`
+
+	// WikiAclState Состояние собственных и наследуемых ограничений просмотра страницы. unknown означает, что проверить их целиком не удалось. Если поле отсутствует, адаптер не сообщил о состоянии прав.
+	WikiAclState *ManifestItemWikiAclState `json:"wiki_acl_state,omitempty"`
 }
+
+// ManifestItemWikiAclState Состояние собственных и наследуемых ограничений просмотра страницы. unknown означает, что проверить их целиком не удалось. Если поле отсутствует, адаптер не сообщил о состоянии прав.
+type ManifestItemWikiAclState string
 
 // ManifestPage defines model for ManifestPage.
 type ManifestPage struct {

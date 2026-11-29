@@ -178,6 +178,7 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 
 // compareBatch counts the objects of a page of the manifest. A version of the source is compared with
 // source_revision; without one, its time of change with source_updated_at, since the revision is a hash.
+// Wiki page restrictions can change independently of both.
 func (u *UseCase) compareBatch(ctx context.Context, org, area, scope entity.ID, dataKind string, items []entity.ManifestItem, t *tally) error {
 	current := map[entity.ObjectKey]entity.SyncObjectVersion{}
 	if !area.IsZero() {
@@ -220,6 +221,9 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area, scope entity.ID, 
 		cur, ok := current[key]
 		matches := ok && (it.Version != "" && it.Version == cur.Revision ||
 			it.Version == "" && (it.UpdatedAt == nil || cur.UpdatedAt != nil && it.UpdatedAt.Equal(*cur.UpdatedAt)))
+		if dataKind == "documents" && it.WikiACLState != "" {
+			matches = matches && it.WikiACLState == cur.WikiACLState
+		}
 		if key.ObjectKind == "task" || key.ObjectKind == "merge_request" {
 			t.checks = append(t.checks, entity.ActivityHistoryCheck{ScopeID: scope, Key: key, Matches: matches})
 		}

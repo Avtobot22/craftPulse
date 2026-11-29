@@ -751,6 +751,7 @@ components:
         acl_state: {type: string, enum: [known, unknown]}
         content_sha256: {type: [string, 'null'], pattern: '^[0-9a-f]{64}$'}
         content_path: {type: [string, 'null'], pattern: '^files/[A-Za-z0-9._/-]+$', description: Содержимое документа в пакете.}
+        author_native_id: {type: string, minLength: 1, maxLength: 255, description: 'ID автора версии документа у источника.'}
         updated_at: {type: [string, 'null'], format: date-time}
         commit_sha: {type: [string, 'null'], pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$', description: 'Последний коммит Git, изменивший документ.'}
         deleted: {type: [boolean, 'null'], description: '`true` - документа больше нет в default branch.'}
