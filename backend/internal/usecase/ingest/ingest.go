@@ -143,7 +143,7 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 	}
 	verified := &countingReader{r: body}
 	var cleaned bytes.Buffer
-	var output io.Writer = io.Discard
+	output := io.Discard
 	if rc.Channel == entity.ChannelImport && (form == nil || isMRorCIImport(form.SchemaID)) {
 		output = &cleaned
 	}

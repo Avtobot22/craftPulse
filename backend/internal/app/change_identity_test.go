@@ -67,7 +67,12 @@ func (e *identityEnv) drain(t *testing.T) {
 
 func (e *identityEnv) submit(t *testing.T, data []byte) entity.Receipt {
 	t.Helper()
-	rc := e.imported(t, e.admin, data)
+	return e.submitToProject(t, e.project, data)
+}
+
+func (e *identityEnv) submitToProject(t *testing.T, project entity.ID, data []byte) entity.Receipt {
+	t.Helper()
+	rc := e.importedToProject(t, e.admin, project, data)
 	require.Equal(t, entity.ReceiptAccepted, rc.Status, rc.ReasonCode)
 	e.drain(t)
 	return rc
