@@ -87,6 +87,9 @@ paths:
         прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
         `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
         возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+        Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+        `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+        Confluence DC принимает только код авторизации.
       tags: [credentials]
       parameters:
         - $ref: '#/components/parameters/ConnectionId'
@@ -103,6 +106,7 @@ paths:
         '204': {description: Учётные данные приняты.}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/SourceForbidden'}
         '503': {$ref: '#/components/responses/Unavailable'}
     delete:
       operationId: deleteCredentials
@@ -149,10 +153,12 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/AuthorizeUrlResult'}
-              example: {url: 'https://wiki.example.test/plugins/servlet/oauth2/authorize?state=3q2-7Yk0b9c1d2e3f4a5b6c7d8'}
+              example: {url: 'https://wiki.example.test/rest/oauth2/latest/authorize?state=3q2-7Yk0b9c1d2e3f4a5b6c7d8'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/SourceForbidden'}
         '409': {$ref: '#/components/responses/NotSupported'}
+        '503': {$ref: '#/components/responses/Unavailable'}
   /connections/{connection_id}/probe:
     post:
       operationId: probe

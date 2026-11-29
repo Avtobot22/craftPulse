@@ -69,21 +69,26 @@ func Conn(ctx context.Context, pool *pgxpool.Pool) DBTX {
 }
 
 func InOrgTx(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, fn func(ctx context.Context) error) error {
-	return withOrgTx(ctx, pool, orgID, pgx.TxOptions{}, fn)
+	return withTransaction(ctx, pool, pgx.TxOptions{}, orgTransaction(orgID, fn))
+}
+
+// InOrgTxOnce serves transactions that cannot be replayed after a side effect outside PostgreSQL.
+func InOrgTxOnce(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, fn func(ctx context.Context) error) error {
+	return transaction(ctx, pool, pgx.TxOptions{}, orgTransaction(orgID, fn))
 }
 
 // InOrgSnapshot serves reads that need one committed view of facts and decisions.
 func InOrgSnapshot(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, fn func(ctx context.Context) error) error {
-	return withOrgTx(ctx, pool, orgID, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, fn)
+	return withTransaction(ctx, pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, orgTransaction(orgID, fn))
 }
 
-func withOrgTx(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, opts pgx.TxOptions, fn func(ctx context.Context) error) error {
-	return withTransaction(ctx, pool, opts, func(ctx context.Context, tx pgx.Tx) error {
+func orgTransaction(orgID uuid.UUID, fn func(ctx context.Context) error) func(context.Context, pgx.Tx) error {
+	return func(ctx context.Context, tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "SELECT set_config('craftpulse.org_id', $1, true)", orgID.String()); err != nil {
 			return fmt.Errorf("postgres: set organization: %w", err)
 		}
 		return fn(context.WithValue(ctx, orgKey{}, orgID))
-	})
+	}
 }
 
 type orgKey struct{}

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/Avtobot22/craftPulse/backend/pkg/crypto"
 	"github.com/Avtobot22/craftPulse/backend/pkg/postgres"
@@ -19,6 +20,7 @@ const _nonceSize = 12
 
 var (
 	ErrNoCredential       = errors.New("adaptersdk: credentials are not set")
+	ErrUserTokenExpired   = errors.New("adaptersdk: user token refresh failed")
 	errMasterKeyNotLoaded = errors.New("adaptersdk: master key is not loaded")
 )
 
@@ -34,9 +36,10 @@ type UserToken struct {
 // its organization, and that key by the adapter master key (TZ 11). Every query runs in a transaction
 // of the organization, so row-level security applies to the adapter process.
 type Store struct {
-	pool *pgxpool.Pool
-	keys *crypto.Keyring
-	now  func() time.Time
+	pool      *pgxpool.Pool
+	keys      *crypto.Keyring
+	now       func() time.Time
+	refreshes singleflight.Group
 }
 
 func NewStore(pool *pgxpool.Pool, keys *crypto.Keyring) *Store {
@@ -148,25 +151,31 @@ func (s *Store) DeleteCredentials(ctx context.Context, org, conn uuid.UUID, purp
 func (s *Store) PutUserToken(ctx context.Context, org, conn, user uuid.UUID, tok UserToken) (time.Time, error) {
 	at := s.stamp()
 	err := s.inOrg(ctx, org, func(ctx context.Context, db postgres.DBTX) error {
-		key, err := s.dataKey(ctx, db, org, true)
-		if err != nil {
+		return s.writeUserToken(ctx, db, org, conn, user, tok, at)
+	})
+	return at, err
+}
+
+func (s *Store) writeUserToken(ctx context.Context, db postgres.DBTX, org, conn, user uuid.UUID, tok UserToken, at time.Time) error {
+	key, err := s.dataKey(ctx, db, org, true)
+	if err != nil {
+		return err
+	}
+	access, nonce, err := s.seal(key, tok.Access, userTokenAAD(org, conn, user, "access"))
+	if err != nil {
+		return err
+	}
+	var refresh, refreshNonce []byte
+	if tok.Refresh != "" {
+		if refresh, refreshNonce, err = s.seal(key, tok.Refresh, userTokenAAD(org, conn, user, "refresh")); err != nil {
 			return err
 		}
-		access, nonce, err := s.seal(key, tok.Access, userTokenAAD(org, conn, user, "access"))
-		if err != nil {
-			return err
-		}
-		var refresh, refreshNonce []byte
-		if tok.Refresh != "" {
-			if refresh, refreshNonce, err = s.seal(key, tok.Refresh, userTokenAAD(org, conn, user, "refresh")); err != nil {
-				return err
-			}
-		}
-		var account *string
-		if tok.AccountNativeID != "" {
-			account = &tok.AccountNativeID
-		}
-		_, err = db.Exec(ctx, `
+	}
+	var account *string
+	if tok.AccountNativeID != "" {
+		account = &tok.AccountNativeID
+	}
+	_, err = db.Exec(ctx, `
 INSERT INTO adapter.user_token (organization_id, connection_id, user_id, account_native_id, access_ciphertext, nonce,
     refresh_ciphertext, refresh_nonce, expires_at, replaced_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -178,49 +187,88 @@ ON CONFLICT (connection_id, user_id) DO UPDATE SET
     refresh_nonce = EXCLUDED.refresh_nonce,
     expires_at = EXCLUDED.expires_at,
     replaced_at = EXCLUDED.replaced_at`,
-			org, conn, user, account, access, nonce, refresh, refreshNonce, tok.ExpiresAt, at)
-		if err != nil {
-			return fmt.Errorf("adaptersdk: save user token: %w", err)
-		}
-		return nil
-	})
-	return at, err
+		org, conn, user, account, access, nonce, refresh, refreshNonce, tok.ExpiresAt, at)
+	if err != nil {
+		return fmt.Errorf("adaptersdk: save user token: %w", err)
+	}
+	return nil
 }
 
 // UserToken returns the token of the user or ErrNoCredential.
 func (s *Store) UserToken(ctx context.Context, org, conn, user uuid.UUID) (UserToken, error) {
 	var tok UserToken
 	err := s.inOrg(ctx, org, func(ctx context.Context, db postgres.DBTX) error {
-		var (
-			account                              *string
-			access, nonce, refresh, refreshNonce []byte
-		)
-		err := db.QueryRow(ctx, `
-SELECT account_native_id, access_ciphertext, nonce, refresh_ciphertext, refresh_nonce, expires_at
-FROM adapter.user_token WHERE connection_id = $1 AND user_id = $2`, conn, user).
-			Scan(&account, &access, &nonce, &refresh, &refreshNonce, &tok.ExpiresAt)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNoCredential
-		}
-		if err != nil {
-			return fmt.Errorf("adaptersdk: read user token: %w", err)
-		}
-		key, err := s.dataKey(ctx, db, org, false)
-		if err != nil {
-			return err
-		}
-		if account != nil {
-			tok.AccountNativeID = *account
-		}
-		if tok.Access, err = s.open(key, access, nonce, userTokenAAD(org, conn, user, "access")); err != nil {
-			return err
-		}
-		if refresh != nil {
-			tok.Refresh, err = s.open(key, refresh, refreshNonce, userTokenAAD(org, conn, user, "refresh"))
-		}
+		var err error
+		tok, err = s.readUserToken(ctx, db, org, conn, user, false)
 		return err
 	})
 	return tok, err
+}
+
+func (s *Store) readUserToken(ctx context.Context, db postgres.DBTX, org, conn, user uuid.UUID, lock bool) (UserToken, error) {
+	var tok UserToken
+	var (
+		account                              *string
+		access, nonce, refresh, refreshNonce []byte
+	)
+	query := `
+SELECT account_native_id, access_ciphertext, nonce, refresh_ciphertext, refresh_nonce, expires_at
+FROM adapter.user_token WHERE connection_id = $1 AND user_id = $2`
+	if lock {
+		query += " FOR UPDATE"
+	}
+	err := db.QueryRow(ctx, query, conn, user).
+		Scan(&account, &access, &nonce, &refresh, &refreshNonce, &tok.ExpiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return UserToken{}, ErrNoCredential
+	}
+	if err != nil {
+		return UserToken{}, fmt.Errorf("adaptersdk: read user token: %w", err)
+	}
+	key, err := s.dataKey(ctx, db, org, false)
+	if err != nil {
+		return UserToken{}, err
+	}
+	if account != nil {
+		tok.AccountNativeID = *account
+	}
+	if tok.Access, err = s.open(key, access, nonce, userTokenAAD(org, conn, user, "access")); err != nil {
+		return UserToken{}, err
+	}
+	if refresh != nil {
+		tok.Refresh, err = s.open(key, refresh, refreshNonce, userTokenAAD(org, conn, user, "refresh"))
+	}
+	return tok, err
+}
+
+func (s *Store) refreshUserToken(ctx context.Context, org, conn, user uuid.UUID, refresh func(context.Context, UserToken) (UserToken, error)) (UserToken, error) {
+	var tok UserToken
+	var expired bool
+	err := postgres.InOrgTxOnce(ctx, s.pool, org, func(ctx context.Context) error {
+		db := postgres.Conn(ctx, s.pool)
+		var err error
+		tok, err = s.readUserToken(ctx, db, org, conn, user, true)
+		if err != nil || tok.ExpiresAt == nil || s.now().Before(*tok.ExpiresAt) {
+			return err
+		}
+		next, err := refresh(ctx, tok)
+		if err != nil {
+			expired = true
+			_, err := db.Exec(ctx, `DELETE FROM adapter.user_token WHERE connection_id = $1 AND user_id = $2`, conn, user)
+			return err
+		}
+		next.AccountNativeID = tok.AccountNativeID
+		tok = next
+		return s.writeUserToken(ctx, db, org, conn, user, tok, s.stamp())
+	})
+	switch {
+	case err != nil:
+		return UserToken{}, err
+	case expired:
+		return UserToken{}, ErrUserTokenExpired
+	default:
+		return tok, nil
+	}
 }
 
 // RewrapKeys wraps every data key that is not under the current master key with it, so the previous

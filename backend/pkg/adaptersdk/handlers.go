@@ -71,6 +71,9 @@ func (s *server) userToken(ctx context.Context, call Call, in *CredentialsInput)
 	case hasSecret == hasCode:
 		return UserToken{}, invalid("user_token needs either secret or oauth_code")
 	case hasSecret:
+		if source, ok := s.src.(interface{ RequiresUserOAuth() bool }); ok && source.RequiresUserOAuth() {
+			return UserToken{}, invalid("this source requires oauth_code for user_token")
+		}
 		return UserToken{Access: *in.Secret}, nil
 	case in.RedirectUri == nil || *in.RedirectUri == "":
 		return UserToken{}, invalid("redirect_uri is required with oauth_code")
@@ -172,8 +175,14 @@ func (s *server) Manifest(ctx context.Context, req ManifestRequestObject) (Manif
 	return Manifest200JSONResponse(res), nil
 }
 
+//nolint:contextcheck // Gin wraps the incoming request context in a pooled object.
 func (s *server) CheckAccess(ctx context.Context, req CheckAccessRequestObject) (CheckAccessResponseObject, error) {
-	res, err := s.src.CheckAccess(ctx, s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization), *req.Body)
+	call := s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	if c, ok := ctx.(*gin.Context); ok {
+		// A shared token refresh can finish after this handler returns and Gin reuses c.
+		ctx = c.Request.Context()
+	}
+	res, err := s.src.CheckAccess(ctx, call, *req.Body)
 	if err != nil {
 		return nil, err
 	}
