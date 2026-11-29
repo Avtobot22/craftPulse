@@ -65,7 +65,11 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
   const formula =
     version === undefined
       ? undefined
-      : metricFormula(selection.metricId, version)
+      : metricFormula(
+          selection.metricId,
+          version,
+          point.data?.estimator ?? selection.estimator,
+        )
   const observationDays = definition && followUpDays(definition)
   const latest = useQuery({
     queryKey: ['metric-inspection-latest', data?.series_id, selection.metricId],

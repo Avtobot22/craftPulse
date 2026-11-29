@@ -51,17 +51,23 @@ export function taskSeries(
   metricId: string,
   step: string,
   task?: TaskContribution,
+  estimator = 'p50',
 ) {
-  return block.report.metrics.find(
+  const matching = block.report.metrics.filter(
     (series) =>
       series.metric_id === metricId &&
-      (series.estimator === undefined || series.estimator === 'p50') &&
       series.points.some(({ point_start }) => point_start === step) &&
       (task === undefined ||
         !series.group ||
         (block.groupBy === 'task_type'
           ? (series.group.task_type ?? null) === task.taskType
           : (series.group.size_label ?? null) === task.size)),
+  )
+  return (
+    matching.find((series) => series.estimator === estimator) ??
+    matching.find(
+      (series) => series.estimator === undefined || series.estimator === 'p50',
+    )
   )
 }
 

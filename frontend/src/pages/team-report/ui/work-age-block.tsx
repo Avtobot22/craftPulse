@@ -71,7 +71,14 @@ function AgeTable({
         </thead>
         <tbody>
           {tasks.map(({ task, episode, full, target }) => {
-            const ageSeries = taskSeries(block, 'T14', step, task)
+            const ageSeries = taskSeries(block, 'T14', step, task, 'max')
+            const fullAgeSeries = taskSeries(
+              block,
+              'T14',
+              step,
+              task,
+              'full_max',
+            )
             const targetSeries = taskSeries(block, 'T11', step, task)
             return (
               <tr key={task.id}>
@@ -113,7 +120,7 @@ function AgeTable({
                 <td>
                   <DetailPoint
                     block={block}
-                    series={ageSeries}
+                    series={fullAgeSeries}
                     step={step}
                     id={`full-${task.id}`}
                   >

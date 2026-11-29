@@ -642,6 +642,27 @@ describe('UI-20', () => {
     ).toBeVisible()
   })
 
+  it('follows a scheduled publication while the report is open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      let response = report(oldRevisionId)
+      const { fetcher } = mount({ read: () => jsonResponse(response) })
+      expect(await reportReady()).toHaveTextContent('Ревизия30')
+
+      response = report()
+      await act(() => vi.advanceTimersByTimeAsync(15_000))
+
+      await waitFor(async () => {
+        expect(await reportReady()).toHaveTextContent('Ревизия31')
+      })
+      expect(
+        fetcher.mock.calls.some(([, options]) => options?.method === 'POST'),
+      ).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps the published revision during refresh and changes it only on a later read', async () => {
     let accept: (value: Response) => void = () => {
       throw new Error('Refresh not started')
@@ -1036,12 +1057,12 @@ describe('UI-20: длительности, возраст, целевые сро
   )
 
   it('shows current episode, full age, target ratios and time blocked from separate contributions', async () => {
-    mount({
+    const { currentSearch } = mount({
       read: () =>
         jsonResponse(
           detailReport(
             metric('T14', 3600, {
-              estimator: 'p50',
+              estimator: 'max',
               value: { unit: 'seconds' },
             }),
             metric('T11', 1, { value: { numerator: 1, denominator: 1 } }),
@@ -1102,6 +1123,18 @@ describe('UI-20: длительности, возраст, целевые сро
       within(blocked).getByRole('row', { name: /CORE-1 1 ч 25\s*%/ }),
     ).toBeVisible()
     expect(within(blocked).queryByText('CORE-2')).not.toBeInTheDocument()
+    fireEvent.click(
+      within(within(age).getByRole('row', { name: /CORE-1/u })).getByRole(
+        'button',
+        { name: /^1 ч$/u },
+      ),
+    )
+    expect(currentSearch().get('estimator')).toBe('max')
+    expect(
+      await screen.findByText(
+        'Максимальный возраст текущего эпизода среди задач в работе на конец точки.',
+      ),
+    ).toBeVisible()
   })
 
   it('separates immature tasks from the T23 denominator and reads the observation window from the revision', async () => {

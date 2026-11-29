@@ -26,6 +26,7 @@ import {
   RevisionNotPublished,
 } from '@/shared/api'
 import type { TeamReport } from '@/shared/api'
+import { reportRevisionPollMs } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
 import {
   periodError,
@@ -174,6 +175,7 @@ function TeamReportContent({
     queryKey: ['team-report', teamId, query],
     queryFn: ({ signal }) => loadReport(api, teamId, query, signal),
     enabled: !invalidPeriod,
+    refetchInterval: params.revision ? false : reportRevisionPollMs,
   })
   const accessError = isAccessFailure(report.error)
   const readError = report.isError

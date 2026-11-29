@@ -18,10 +18,17 @@ const formulas: Readonly<Record<string, string>> = {
   T42: 'Число задач, отсутствующих в craftPulse или имеющих другую версию, по последней сверке с источником. Причины учитываются в отдельных рядах.',
 }
 
-export function metricFormula(metricId: string, version: number) {
-  return version === 1 && Object.hasOwn(formulas, metricId)
-    ? formulas[metricId]
-    : undefined
+export function metricFormula(
+  metricId: string,
+  version: number,
+  estimator?: string,
+) {
+  if (version !== 1) return undefined
+  if (metricId === 'T14' && estimator === 'max')
+    return 'Максимальный возраст текущего эпизода среди задач в работе на конец точки.'
+  if (metricId === 'T14' && estimator === 'full_max')
+    return 'Максимальное время с первого начала работы среди задач в работе на конец точки.'
+  return Object.hasOwn(formulas, metricId) ? formulas[metricId] : undefined
 }
 
 export function catalogHref(reference: string) {
