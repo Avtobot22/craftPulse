@@ -140,7 +140,10 @@ async function readProbe(page, version) {
     panel.getByText('Проверка завершена', { exact: true }),
   ).toBeVisible({ timeout: 90_000 })
   await expect(detail(panel, 'Редакция')).toHaveText('cloud')
-  await expect(detail(panel, 'Версия источника')).toHaveText(version)
+  const expectedVersion = new RegExp(
+    `^REST v3 / ${RegExp.escape(version)}(?: \\([1-9]\\d*\\))?$`,
+  )
+  await expect(detail(panel, 'Версия источника')).toHaveText(expectedVersion)
   for (const label of [
     'Чтение истории статусов',
     'Чтение истории полей',

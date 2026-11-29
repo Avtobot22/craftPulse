@@ -98,7 +98,7 @@ export function adminScenario() {
     (row) =>
       row.instance_id === scenario.jira_instance &&
       row.organization_id === scenario.organization &&
-      row.edition === 'cloud' &&
+      row.edition.toLowerCase() === 'cloud' &&
       row.objects.some(({ identity }) => identity.object_kind === 'task'),
   )
   if (!source?.scopes.length || !source.backfill?.from || !source.version) {

@@ -1,0 +1,19 @@
+concurrent = 1
+
+[[runners]]
+  name = "craftpulse-profiles"
+  url = "https://gitlab.defects.team"
+  token = "<project-runner-authentication-token>"
+  executor = "docker"
+  debug_trace_disabled = true
+  environment = ["FF_DISABLE_UMASK_FOR_DOCKER_EXECUTOR=true"]
+
+  [runners.docker]
+    image = "<craftpulse-ci-reference-from-release-manifest>"
+    helper_image = "<matching-gitlab-runner-helper-reference-by-digest>"
+    pull_policy = ["never"]
+    allowed_pull_policies = ["never"]
+    allowed_images = ["ghcr.io/avtobot22/craftpulse-ci@sha256:*", "ghcr.io/avtobot22/craftpulse-ci-*@sha256:*"]
+    privileged = false
+    services_limit = 0
+    disable_cache = true
