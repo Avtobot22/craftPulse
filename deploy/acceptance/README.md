@@ -4,6 +4,8 @@
 
 Правила и команда находятся в `deploy/acceptance/`, рядом с отчётами [стенда](../stand/README.md) и [приёмки трекеров](../tracker-acceptance/README.md). Рабочие пакеты хранятся в отдельном закрытом каталоге вне Git, по одному каталогу на сборку.
 
+Для AC-17 используйте [протокол замера трёх разборов](ac-17/README.md).
+
 ## Сборка приёмки
 
 1. Возьми `release-manifest.json` из [OCI-выпуска](../../docs/oci-release.md#получение-и-повторный-запуск) успешного коммита `main`. Build ID - полный `commit_sha` из этого файла. В манифесте закреплены digest образов `craftpulse-server`, `craftpulse-frontend`, адаптеров, `craftpulse-ci` и профилей. Поле `ci_tool_versions` фиксирует версии инструментов.
