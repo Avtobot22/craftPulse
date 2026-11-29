@@ -311,6 +311,7 @@ type ciProfileBody struct {
 		PathPrefix  string    `json:"path_prefix"`
 		Kind        string    `json:"analysis_kind"`
 		Mode        string    `json:"mode"`
+		ProfileID   string    `json:"profile_id"`
 		ImageDigest *string   `json:"image_digest"`
 	} `json:"entries"`
 	ExpectedReports    []string `json:"expected_reports"`
@@ -352,11 +353,19 @@ func TestCheckProfiles_ProfileOfTheStepAndSnippet(t *testing.T) {
 	p := decode[ciProfileBody](t, got)
 	assert.Equal(t, project, p.ProjectID)
 	require.Len(t, p.Entries, 5)
+	digests := make(map[string]string, len(e.catalog.Profiles))
+	images := map[string]string{"craftpulse-import": e.catalog.StepImage + "@" + e.catalog.StepDigest}
+	for _, profile := range e.catalog.Profiles {
+		if profile.Mode == "builtin" {
+			digests[profile.ID] = profile.Digest
+			images["craftpulse-"+profile.ID] = profile.Image + "@" + profile.Digest
+		}
+	}
 	for _, en := range p.Entries {
 		assert.NotEqual(t, e.otherComponent, en.ComponentID, "the token of project A reads only the matrix of A")
 		if en.Mode == "builtin" {
 			require.NotNil(t, en.ImageDigest)
-			assert.Regexp(t, `^sha256:[0-9a-f]{64}$`, *en.ImageDigest)
+			assert.Equal(t, digests[en.ProfileID], *en.ImageDigest)
 		} else {
 			assert.Nil(t, en.ImageDigest, "an import has no image")
 		}
@@ -396,7 +405,7 @@ func TestCheckProfiles_ProfileOfTheStepAndSnippet(t *testing.T) {
 	names := make([]string, 0, len(jobs))
 	for name, job := range jobs {
 		names = append(names, name)
-		assert.Regexp(t, `@sha256:[0-9a-f]{64}$`, job.Image, name)
+		assert.Equal(t, images[name], job.Image, name)
 		assert.True(t, job.AllowFailure, name)
 		assert.Equal(t, "test", job.Stage, name)
 		assert.Equal(t, "craftpulse-ci upload", job.Script[len(job.Script)-1], name)

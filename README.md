@@ -417,7 +417,7 @@ python3 scripts/check_code_profile.py --profile python-default --image craftpuls
 
 golangci-lint собирается из исходников закреплённой версии. Lizard и Ruff ставятся по хэшам из
 requirements профиля, бинарник jscpd скачивается по SHA-256. ESLint и плагины ставятся `npm ci`
-по `package-lock.json` профиля без install-скриптов, Node.js берётся из Alpine. Выпуск сверяет
+по `package-lock.json` профиля без install-скриптов. Node.js берётся из базового образа, закреплённого по digest. Выпуск сверяет
 версии `profile.json` с Dockerfile, requirements и lock-файлом. Проверка образа идёт без сети:
 версии инструментов, rule fixtures, запуск job на репозитории с каталогами зависимостей и
 сборки, сгенерированным файлом, копией кода и файлом с синтаксической ошибкой, запуск с лимитом

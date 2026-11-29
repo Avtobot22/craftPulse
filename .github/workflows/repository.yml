@@ -173,7 +173,11 @@ jobs:
               - 'backend/ci.Dockerfile'
               # Profile smoke tests consume fixtures, including files named *_test.go.
               - 'backend/internal/ci/profiles/**'
+              - 'backend/pkg/secrets/profiles/**'
+              - 'backend/go.{mod,sum}'
               - 'scripts/check_*_profile.py'
+              - 'scripts/check_demo_findings.py'
+              - 'demo-dataset/**'
               - 'scripts/oci_release.py'
               - '.github/workflows/{repository,oci-release}.yml'
 
@@ -367,6 +371,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
       - uses: ./.github/actions/buildkit-cache
       - name: Build the CI step and profile images without registry credentials
         env:
@@ -449,3 +457,13 @@ jobs:
               failures.append(f"{name}: {result}")
           sys.exit("\n".join(failures) if failures else 0)
           PYTHON
+
+  oci-release:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Avtobot22/craftPulse'
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/oci-release.yml

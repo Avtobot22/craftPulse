@@ -9,6 +9,7 @@ import urllib.error
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import check_demo_findings as demo
 import oci_release as release
 
 
@@ -40,6 +41,238 @@ class ReleaseTests(unittest.TestCase):
         names = [image["name"] for image in release.plan(self.root)]
         self.assertEqual(names, ["craftpulse-server", "craftpulse-frontend", "craftpulse-ci", "craftpulse-adapter-future", "craftpulse-adapter-git"])
         self.assertNotIn("craftpulse-adapter-test", names)
+
+    def test_discovery_includes_profile_directories_without_a_workflow_matrix(self):
+        profile = self.root / release.PROFILES / "future-default" / "profile.json"
+        profile.parent.mkdir(parents=True)
+        profile.touch()
+        image = next(i for i in release.plan(self.root) if i.get("target"))
+        self.assertEqual(image["name"], "craftpulse-ci-future-default")
+        with patch.object(release, "smoke_ci"):
+            with self.assertRaisesRegex(release.ReleaseError, "no rule fixture check"):
+                release.check_profile_image(image, self.root)
+
+    @patch.object(release, "check_demo_findings")
+    def test_demo_check_requires_both_profile_images(self, check):
+        names = ("craftpulse-ci-go-default", "craftpulse-ci-git-markdown-openapi")
+        refs = {name: f"{name}:check" for name in names}
+        for missing in names:
+            with self.subTest(missing=missing):
+                with self.assertRaisesRegex(release.ReleaseError, missing):
+                    release.check_demo({name: ref for name, ref in refs.items() if name != missing})
+        check.assert_not_called()
+
+        release.check_demo(refs)
+        check.assert_called_once_with(refs[names[0]], refs[names[1]])
+
+    def test_full_demo_check_rejects_a_producer_without_a_tool_run(self):
+        directory = self.root / "demo-dataset"
+        directory.mkdir()
+        expected = release.read_json(release.ROOT / "demo-dataset/expected-findings.json")
+        expected["tools"]["new-scanner"] = "1"
+        release.write_json(directory / "expected-findings.json", expected)
+        command_outputs = ["", "", expected["base_sha"], "v8.30.1", "", "8.30.1"]
+        image_outputs = ["go1.27.4", "2.15.0", "6.17.1"]
+
+        with patch.object(demo, "ROOT", self.root), \
+             patch.object(demo, "command", side_effect=command_outputs), \
+             patch.object(demo, "image_command", side_effect=image_outputs):
+            with self.assertRaisesRegex(RuntimeError, "demo tool versions differ:.*new-scanner"):
+                demo.check_demo_findings("go-image", "docs-image")
+
+    @patch.object(release, "publish_images")
+    @patch.object(release, "scan")
+    @patch.object(release, "check_profile_image")
+    @patch.object(release, "build")
+    @patch.object(release, "run")
+    @patch.object(release, "Registry")
+    def test_profile_mismatch_prevents_first_push(self, registry_type, run, build, check, scan, publish):
+        registry_type.return_value.resolve.return_value = None
+        directory = self.root / release.PROFILES / "future-default"
+        directory.mkdir(parents=True)
+        release.write_json(directory / "profile.json", {})
+
+        def execute(args, **kwargs):
+            self.assertNotEqual(args[0], "git", "the publication job has an archive without .git")
+            if args[:3] == ["docker", "image", "inspect"]:
+                return json.dumps({"org.opencontainers.image.revision": SHA})
+
+        run.side_effect = execute
+        def check_fixture(image, *_):
+            if image.get("target") == "future-default":
+                raise subprocess.CalledProcessError(1, ["fixture"])
+
+        check.side_effect = check_fixture
+        with patch.dict("os.environ", {"GITHUB_REPOSITORY": release.REPOSITORY, "GITHUB_ACTOR": "actor",
+                                       "RELEASE_TOKEN": "secret", "GITHUB_EVENT_NAME": "push", "GITHUB_SHA": SHA}):
+            with self.assertRaises(subprocess.CalledProcessError):
+                release.release(SHA, self.root / "output", self.root / "tools", self.root)
+        scan.assert_not_called()
+        publish.assert_not_called()
+
+    @patch.object(release, "publish_images")
+    @patch.object(release, "scan")
+    @patch.object(release, "check_profile_image")
+    @patch.object(release, "release_profile_metadata")
+    @patch.object(release, "build")
+    @patch.object(release, "run")
+    @patch.object(release, "Registry")
+    @patch.object(release, "check_demo")
+    def test_digest_fixture_mismatch_blocks_manifest(self, _demo, registry_type, run, build, collect, check, scan, publish):
+        target = "future-default"
+        profile = self.root / release.PROFILES / target / "profile.json"
+        profile.parent.mkdir(parents=True)
+        profile.touch()
+        image_name = f"craftpulse-ci-{target}"
+        tool = {"version": SHA, "digest": DIGEST}
+        registry_type.return_value.resolve.return_value = None
+        run.side_effect = lambda args, **_: SHA if args[0] == "git" else json.dumps({
+            "org.opencontainers.image.revision": SHA})
+        collect.side_effect = lambda *args: args[-1].update(
+            ci_profiles={target: {"tool_versions": {"scanner": "1"}}},
+            config_hashes={target: {"profile.json": "c" * 64}},
+            rule_hashes={target: "c" * 64}, rule_sources={target: [{"license": "MIT"}]},
+            parser_versions={"sarif": "sarif-2.1.0/2"},
+            manifest_schema_versions={"scan_manifest": ["1"], "execution_manifest": ["1"]},
+            ci_tools={"craftpulse-ci": {"craftpulse-ci": tool.copy()},
+                      image_name: {"craftpulse-ci": tool.copy(), "scanner": {"version": "1", "digest": DIGEST}}})
+
+        def resolve_pushed(images, _, references, resolved, registry):
+            resolved.update({image["name"]: DIGEST for image in images})
+
+        def check_fixture(image, _, reference):
+            if image.get("target") == target and "@" in reference:
+                raise subprocess.CalledProcessError(1, ["fixture"])
+
+        publish.side_effect = resolve_pushed
+        check.side_effect = check_fixture
+        output = self.root / "output"
+        with patch.dict("os.environ", {"GITHUB_REPOSITORY": release.REPOSITORY, "GITHUB_ACTOR": "actor",
+                                       "RELEASE_TOKEN": "test-token", "GITHUB_EVENT_NAME": "workflow_run"}):
+            with self.assertRaises(subprocess.CalledProcessError):
+                release.release(SHA, output, self.root / "tools", self.root)
+        profile_refs = [call.args[2] for call in check.call_args_list if call.args[0].get("target") == target]
+        self.assertEqual(profile_refs, [f"ghcr.io/avtobot22/{image_name}:{SHA}", f"ghcr.io/avtobot22/{image_name}@{DIGEST}"])
+        self.assertFalse((output / "release-manifest.json").exists())
+        self.assertFalse((output / "ci-subjects.sha256").exists())
+
+    def test_workflow_without_provenance_permission_cannot_publish(self):
+        env = {"GITHUB_REPOSITORY": release.REPOSITORY, "GITHUB_SHA": SHA,
+               "GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/main"}
+        with patch.dict("os.environ", env, clear=True):
+            with self.assertRaisesRegex(release.ReleaseError, "attestation-enabled"):
+                release.require_attestation_job(SHA)
+            with patch.dict("os.environ", {"ACTIONS_ID_TOKEN_REQUEST_TOKEN": "test-token"}):
+                release.require_attestation_job(SHA)
+
+    def test_catalog_uses_manifest_digests_and_ships_native_commands(self):
+        root = release.ROOT
+        images = [image for image in release.plan(root) if release.is_ci_image(image)]
+        manifest = {"commit_sha": SHA, **release.metadata(root, images),
+                    "images": {image["name"]: f"ghcr.io/avtobot22/{image['name']}@sha256:{i:064x}"
+                               for i, image in enumerate(images, 1)}}
+        references = manifest["images"]
+        snapshot = {"version": "2@" + DIGEST, "published_at": "2026-11-29T00:00:00Z"}
+        default_rules_hash = "c" * 64
+        backend = {"parser_versions": {"sarif": "sarif-2.1.0/2"}, "gitleaks_default_rules_sha": default_rules_hash}
+        def tools_from_image(reference, _, versions):
+            return {name: {"version": version, "digest": DIGEST, "image_digest": reference.split("@")[1]}
+                    for name, version in versions.items()}
+
+        snapshot["oci_reference"] = manifest["ci_tool_versions"]["trivy-db"]
+        with patch.object(release, "run", return_value=json.dumps(backend)), \
+             patch.object(release, "installed_tools", side_effect=tools_from_image), \
+             patch.object(release, "trivy_database", return_value=snapshot):
+            release.release_profile_metadata(root, images, references, manifest)
+        release.validate_ci_metadata(manifest, images, {name: ref.split("@")[1] for name, ref in references.items()})
+        self.assertEqual(manifest["parser_versions"], {"sarif": "sarif-2.1.0/2"})
+        self.assertEqual(manifest["manifest_schema_versions"], {"scan_manifest": ["1"], "execution_manifest": ["1"]})
+        self.assertEqual(manifest["trivy_database"], snapshot)
+        self.assertEqual(set(manifest["ci_tools"]), set(references))
+        catalog = release.release_catalog(manifest)
+        builtin = [p for p in catalog["profiles"] if p["mode"] == "builtin"]
+        self.assertEqual(len(builtin), len(images) - 1)
+        self.assertEqual(catalog["step"]["digest"], references["craftpulse-ci"].split("@")[1])
+        for profile in builtin:
+            target = profile["id"]
+            self.assertEqual(profile["image"] + "@" + profile["digest"], references[f"craftpulse-ci-{target}"])
+            self.assertEqual(profile["rules_hash"], manifest["rule_hashes"][target])
+            self.assertTrue(all(source["license"] for source in manifest["rule_sources"][target]))
+            self.assertIn("profile.json", manifest["config_hashes"][target])
+        self.assertEqual(manifest["config_hashes"]["gitleaks-default"]["config/gitleaks.toml"], default_rules_hash)
+        for target, linter_config in release.CODE_PROFILES.items():
+            sources = manifest["rule_sources"][target]
+            self.assertEqual({source["file"] for source in sources}, {"profile.json", linter_config, "jscpd.json"})
+            self.assertTrue(all(source["source_version"] == SHA for source in sources))
+        spectral = next(source for source in manifest["rule_sources"]["git-markdown-openapi"] if source["file"] == "spectral:oas")
+        self.assertTrue(spectral["integrity"].startswith("sha512-"))
+        docs = next(profile for profile in builtin if profile["id"] == "git-markdown-openapi")
+        self.assertEqual(docs["script"], ["craftpulse-ci docs"])
+        self.assertEqual(docs["languages"], [])
+        sca = next(profile for profile in catalog["profiles"] if profile["id"] == "sca-import")
+        self.assertFalse(sca.get("any_language", False))
+        self.assertEqual(sca["analysis_kinds"], ["sca"])
+
+    @patch.object(release, "require_attestation_job")
+    @patch.object(release, "Registry")
+    @patch.object(release, "run")
+    def test_manifest_publication_requires_the_matching_catalog(self, run, registry_type, _):
+        images = release.plan(self.root)
+        references = {image["name"]: f"ghcr.io/avtobot22/{image['name']}@{DIGEST}" for image in images}
+        manifest = {"schema_version": 1, "commit_sha": SHA, "images": references, "ci_profiles": {},
+                    "licenses": {"images": {"craftpulse-ci": []}, "frontend_npm": [{"name": "react"}]}}
+        registry_type.return_value.resolve.side_effect = lambda name, _: None if name == "craftpulse-release" else DIGEST
+        output = self.root / "output"
+        output.mkdir()
+        release.write_json(output / "release-manifest.json", manifest)
+        catalog = release.release_catalog(manifest)
+        catalog["step"]["digest"] = "sha256:" + "e" * 64
+        release.write_json(output / "check-profiles.yaml", catalog)
+
+        with patch.dict("os.environ", {"GITHUB_ACTOR": "actor", "RELEASE_TOKEN": "test-token"}):
+            with self.assertRaisesRegex(release.ReleaseError, "incomplete release metadata: parser_versions"):
+                release.publish_manifest(SHA, output, self.root / "tools", self.root)
+            manifest.update(parser_versions={"sarif": "sarif-2.1.0/2"},
+                            manifest_schema_versions={"scan_manifest": ["1"], "execution_manifest": ["1"]},
+                            ci_tools={"craftpulse-ci": {"craftpulse-ci": {"version": SHA, "digest": DIGEST}}})
+            release.write_json(output / "release-manifest.json", manifest)
+            with self.assertRaisesRegex(release.ReleaseError, "inconsistent tool inventory: craftpulse-ci"):
+                release.publish_manifest(SHA, output, self.root / "tools", self.root)
+
+            manifest["ci_tools"]["craftpulse-ci"]["craftpulse-ci"]["image_digest"] = DIGEST
+            release.write_json(output / "release-manifest.json", manifest)
+            with self.assertRaisesRegex(release.ReleaseError, "catalog disagrees"):
+                release.publish_manifest(SHA, output, self.root / "tools", self.root)
+            run.assert_not_called()
+
+            release.write_json(output / "check-profiles.yaml", release.release_catalog(manifest))
+            release.publish_manifest(SHA, output, self.root / "tools", self.root)
+
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][-2:],
+                         [f"release-manifest.json:{release.MANIFEST_TYPE}", "check-profiles.yaml:application/yaml"])
+        self.assertEqual(run.call_args.kwargs["cwd"], output)
+
+        registry_type.return_value.resolve.side_effect = None
+        registry_type.return_value.resolve.return_value = DIGEST
+        for filename in (None, "release-manifest.json", "check-profiles.yaml"):
+            with self.subTest(changed_artifact=filename), patch.dict(
+                    "os.environ", {"GITHUB_ACTOR": "actor", "RELEASE_TOKEN": "test-token"}):
+                def pull(args):
+                    destination = Path(args[args.index("--output") + 1])
+                    for artifact in ("release-manifest.json", "check-profiles.yaml"):
+                        content = (output / artifact).read_bytes()
+                        (destination / artifact).write_bytes(content if artifact != filename else content + b"\n")
+
+                run.reset_mock(side_effect=True)
+                run.side_effect = pull
+                if filename:
+                    with self.assertRaisesRegex(release.ReleaseError, "stored release artifact differs"):
+                        release.publish_manifest(SHA, output, self.root / "tools", self.root)
+                else:
+                    release.publish_manifest(SHA, output, self.root / "tools", self.root)
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0][-1], f"ghcr.io/avtobot22/craftpulse-release@{DIGEST}")
 
     def test_bake_keeps_each_image_target_tag_revision_and_cache_scope(self):
         images = [
@@ -191,7 +424,7 @@ class ReleaseTests(unittest.TestCase):
                              "node_modules/eslint/node_modules/typescript": {"version": "5.0.0"}}}
         release.write_json(js / "package-lock.json", lock)
         images = release.plan(self.root)
-        self.assertEqual([i["name"] for i in images if i.get("target")], ["craftpulse-ci-python-default", "craftpulse-ci-js-default"])
+        self.assertEqual([i["name"] for i in images if i.get("target")], ["craftpulse-ci-js-default", "craftpulse-ci-python-default"])
         metadata = release.metadata(self.root, images)
         self.assertEqual(metadata["ci_tool_versions"], {**js_tools, "ruff": "0.17.4"})
         self.assertEqual(release.PROFILE_CHECKS["js-default"], ["scripts/check_code_profile.py", "--profile", "js-default"])
@@ -316,13 +549,19 @@ class ReleaseTests(unittest.TestCase):
     @patch.object(release, "build")
     @patch.object(release, "run")
     @patch.object(release, "Registry")
-    def test_rerun_reuses_original_manifest_bytes_and_licenses(self, registry_type, run, build, scan):
+    @patch.object(release, "check_demo")
+    def test_rerun_reuses_original_manifest_bytes_and_licenses(self, _demo, registry_type, run, build, scan):
         images = release.plan(self.root)
         metadata = release.metadata(self.root, images)
+        ci_metadata = {"ci_profiles": {}, "parser_versions": {"sarif": "sarif-2.1.0/2"},
+                       "manifest_schema_versions": {"scan_manifest": ["1"], "execution_manifest": ["1"]},
+                       "ci_tools": {"craftpulse-ci": {"craftpulse-ci": {
+                           "version": SHA, "digest": DIGEST, "image_digest": DIGEST}}}}
         original = {"schema_version": 1, "commit_sha": SHA, **metadata,
                     "images": {image["name"]: f"ghcr.io/avtobot22/{image['name']}@{DIGEST}" for image in images},
-                    "licenses": {"images": {"original": ["MIT"]}, "frontend_npm": ["original"]}}
+                    "licenses": {"images": {"original": ["MIT"]}, "frontend_npm": ["original"]}, **ci_metadata}
         original_bytes = json.dumps(original, indent=4).encode()
+        catalog_bytes = json.dumps(release.release_catalog(original)).encode()
         registry_type.return_value.resolve.return_value = DIGEST
         output = self.root / "output"
 
@@ -333,14 +572,18 @@ class ReleaseTests(unittest.TestCase):
                 original_dir = Path(args[args.index("--output") + 1])
                 original_dir.mkdir(parents=True)
                 (original_dir / "release-manifest.json").write_bytes(original_bytes)
+                (original_dir / "check-profiles.yaml").write_bytes(catalog_bytes)
             if args[:3] == ["docker", "image", "inspect"]:
                 return json.dumps({"org.opencontainers.image.revision": SHA})
 
         run.side_effect = execute
         scan.return_value = {"changed": ["Apache-2.0"]}
-        with patch.dict("os.environ", {"GITHUB_REPOSITORY": release.REPOSITORY, "GITHUB_ACTOR": "actor", "RELEASE_TOKEN": "secret"}):
-            release.release(SHA, output, self.root / "tools", self.root)
+        with patch.dict("os.environ", {"GITHUB_REPOSITORY": release.REPOSITORY, "GITHUB_ACTOR": "actor",
+                                       "RELEASE_TOKEN": "secret", "GITHUB_EVENT_NAME": "workflow_run"}):
+            with patch.object(release, "release_profile_metadata", side_effect=lambda *args: args[-1].update(ci_metadata)):
+                release.release(SHA, output, self.root / "tools", self.root)
         self.assertEqual((output / "release-manifest.json").read_bytes(), original_bytes)
+        self.assertEqual((output / "check-profiles.yaml").read_bytes(), catalog_bytes)
         build.assert_not_called()
         self.assertFalse(any(call.args[0][1] == "push" for call in run.call_args_list if len(call.args[0]) > 1))
 
@@ -368,7 +611,8 @@ class ReleaseTests(unittest.TestCase):
                 return json.dumps({"org.opencontainers.image.revision": SHA})
 
         run.side_effect = execute
-        with patch.dict("os.environ", {"GITHUB_REPOSITORY": release.REPOSITORY, "GITHUB_ACTOR": "actor", "RELEASE_TOKEN": "secret"}):
+        with patch.dict("os.environ", {"GITHUB_REPOSITORY": release.REPOSITORY, "GITHUB_ACTOR": "actor",
+                                       "RELEASE_TOKEN": "secret", "GITHUB_EVENT_NAME": "workflow_run"}):
             with self.assertRaises(subprocess.CalledProcessError):
                 release.release(SHA, self.root / "output", self.root / "tools", self.root)
         smoke.assert_called_once_with(f"ghcr.io/avtobot22/craftpulse-adapter-git:{SHA}")
