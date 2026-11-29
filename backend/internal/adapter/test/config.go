@@ -26,6 +26,7 @@ const (
 	FaultRateLimited       = "rate_limited"
 	FaultUnavailable       = "unavailable"
 	FaultHang              = "hang"
+	FaultDelay             = "delay"
 	FaultDropConnection    = "drop_connection"
 	FaultTruncated         = "truncated"
 	FaultSchemaViolation   = "schema_violation"
@@ -40,7 +41,7 @@ const (
 var (
 	_operations = []string{OpProbe, OpFetch, OpManifest, OpCheckAccess, OpParseWebhook}
 	_kinds      = []string{
-		FaultAuth, FaultPermissionMissing, FaultRateLimited, FaultUnavailable, FaultHang,
+		FaultAuth, FaultPermissionMissing, FaultRateLimited, FaultUnavailable, FaultHang, FaultDelay,
 		FaultDropConnection, FaultTruncated, FaultSchemaViolation, FaultPreparing,
 	}
 	_streamKinds = []string{FaultDropConnection, FaultTruncated}
@@ -48,16 +49,18 @@ var (
 )
 
 // Config is one scenario. The same scenario always gives the same sequence of answers: attempts are
-// counted per operation, data kind and page from the start of the process or the last change of faults.
+// counted per operation, data kind and page from the start of the process or the last change of faults or the page limit.
 type Config struct {
 	// Edition is cloud by default; unsupported injects the wrong-edition response (V-12).
 	Edition string `json:"edition"`
 	// Capabilities verified by Probe; empty is the M0 set of jiracloud.
 	Capabilities []string `json:"capabilities"`
 	// HistoryDenied answers 403 to history: its capabilities are missing and task_events is refused.
-	HistoryDenied bool    `json:"history_denied"`
-	Faults        []Fault `json:"faults"`
-	Access        Access  `json:"access"`
+	HistoryDenied bool `json:"history_denied"`
+	// PageLimit caps the size of a Fetch page for small fixtures. Zero uses the requested limit.
+	PageLimit int     `json:"page_limit"`
+	Faults    []Fault `json:"faults"`
+	Access    Access  `json:"access"`
 	// Missed are tasks the pages of Fetch skip, while a key and the manifest still find them.
 	Missed []string `json:"missed"`
 	// Stale are tasks whose last change the pages of Fetch skip, as if the source changed them without a new
@@ -94,7 +97,8 @@ type Fault struct {
 	Kind      string `json:"kind"`
 	// RetryAfterSeconds is the pause of rate_limited and preparing; zero sends no Retry-After.
 	RetryAfterSeconds int `json:"retry_after_seconds"`
-	// DelayMS is how long hang holds the answer; zero is 45 s, longer than the 40 s the core waits.
+	// DelayMS holds the answer for hang (then a timeout) or delay (then the usual answer).
+	// Zero means 45 s, longer than the 40 s the core waits.
 	DelayMS int `json:"delay_ms"`
 	// AfterBytes is where drop_connection and truncated cut the package; zero is 64 bytes.
 	AfterBytes int `json:"after_bytes"`
@@ -127,6 +131,9 @@ func (f Fault) matches(op, schema string, page, attempt int) bool {
 
 func (c Config) validate() error {
 	var errs []error
+	if c.PageLimit < 0 {
+		errs = append(errs, errors.New("page_limit must not be negative"))
+	}
 	if c.Access.Mode != "" && c.Access.Mode != "service_account" && c.Access.Mode != "user_token" {
 		errs = append(errs, errors.New("unknown access mode"))
 	}

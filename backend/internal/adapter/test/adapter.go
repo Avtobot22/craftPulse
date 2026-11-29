@@ -76,7 +76,7 @@ func NewFromFile(path string) (*Adapter, error) {
 	return a, nil
 }
 
-// SetConfig switches the scenario for the next call. Attempt counters restart only if faults change.
+// SetConfig switches the scenario for the next call. Attempt counters restart when faults or the page limit change.
 func (a *Adapter) SetConfig(cfg Config) error {
 	if err := cfg.validate(); err != nil {
 		return fmt.Errorf("testadapter: scenario: %w", err)
@@ -88,7 +88,7 @@ func (a *Adapter) SetConfig(cfg Config) error {
 }
 
 func (a *Adapter) setLocked(cfg Config) {
-	if !reflect.DeepEqual(a.cfg.Faults, cfg.Faults) {
+	if a.cfg.PageLimit != cfg.PageLimit || !reflect.DeepEqual(a.cfg.Faults, cfg.Faults) {
 		a.attempts = map[string]int{}
 	}
 	a.cfg = cfg
@@ -114,12 +114,18 @@ func (a *Adapter) reloadLocked() error {
 // begin counts the attempt, picks the fault and writes the request journal line. The journal has the
 // operation and its position only: the test adapter never reads credentials.
 func (a *Adapter) begin(ctx context.Context, call adaptersdk.Call, op, schema string, page int) (Config, *Fault) {
+	return a.beginWithPage(ctx, call, op, schema, func(Config) int { return page })
+}
+
+// A Fetch calculates its page using the same scenario that determines its fault.
+func (a *Adapter) beginWithPage(ctx context.Context, call adaptersdk.Call, op, schema string, pageNumber func(Config) int) (Config, *Fault) {
 	a.mu.Lock()
 	reloadErr := a.reloadLocked()
+	cfg := a.cfg
+	page := pageNumber(cfg)
 	key := op + "|" + schema + "|" + strconv.Itoa(page)
 	a.attempts[key]++
 	attempt := a.attempts[key]
-	cfg := a.cfg
 	var fault *Fault
 	for i := range cfg.Faults {
 		if cfg.Faults[i].matches(op, schema, page, attempt) {
@@ -162,7 +168,7 @@ func (a *Adapter) answer(ctx context.Context, f *Fault) error {
 		return adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "source returned 503")
 	case FaultPreparing:
 		return adaptersdk.Preparing(retryAt, "test adapter prepares the data")
-	case FaultHang:
+	case FaultHang, FaultDelay:
 		delay := _defaultHang
 		if f.DelayMS > 0 {
 			delay = time.Duration(f.DelayMS) * time.Millisecond
@@ -173,7 +179,9 @@ func (a *Adapter) answer(ctx context.Context, f *Fault) error {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-t.C:
-			return adaptersdk.NewError(adaptersdk.AdapterErrorCodeTimeout, "source did not answer in time")
+			if f.Kind == FaultHang {
+				return adaptersdk.NewError(adaptersdk.AdapterErrorCodeTimeout, "source did not answer in time")
+			}
 		}
 	}
 	return nil
@@ -258,20 +266,38 @@ func pageOf(position, limit int) int { return position/limit + 1 }
 func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk.FetchInput, page *adaptersdk.Page) (*envelope.Manifest, error) {
 	schema := string(in.SchemaId)
 	limit := max(in.Limit, 1)
-	a.mu.Lock()
-	cfg := a.cfg
-	a.mu.Unlock()
-	feed, feedErr := a.feed(cfg, schema, in.Scope)
-	feed = inPeriod(feed, in.Period.From, in.Period.To)
-	if len(in.ObjectKeys) == 0 && schema == "tasks" {
-		feed = cfg.paged(feed)
+	var (
+		feed    []entry
+		feedErr error
+		start   int
+	)
+	_, fault := a.beginWithPage(ctx, call, OpFetch, schema, func(cfg Config) int {
+		if cfg.PageLimit > 0 {
+			limit = min(limit, cfg.PageLimit)
+		}
+		feed, feedErr = a.feed(cfg, schema, in.Scope)
+		feed = inPeriod(feed, in.Period.From, in.Period.To)
+		if len(in.ObjectKeys) == 0 {
+			if schema == "tasks" {
+				feed = cfg.paged(feed)
+			}
+			if in.Cursor != nil {
+				start = after(feed, in.Cursor.ModifiedAt, in.Cursor.NativeId)
+			}
+		}
+		return pageOf(start, limit)
+	})
+	if err := a.answer(ctx, fault); err != nil {
+		return nil, err
 	}
-
+	if feedErr != nil {
+		return nil, feedErr
+	}
 	var selected []entry
-	start := 0
-	switch {
-	case len(in.ObjectKeys) > 0:
-		// A key of a task asks for the whole changelog of the task: that is how a cut history is read on.
+	if len(in.ObjectKeys) == 0 {
+		selected = feed[start:min(start+limit, len(feed))]
+	} else {
+		// A key of a task asks for its whole changelog to read beyond a truncated history page.
 		keys := make(map[[2]string]bool, len(in.ObjectKeys))
 		owners := map[string]bool{}
 		for _, k := range in.ObjectKeys {
@@ -285,19 +311,6 @@ func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk
 				selected = append(selected, e)
 			}
 		}
-	case in.Cursor != nil:
-		start = after(feed, in.Cursor.ModifiedAt, in.Cursor.NativeId)
-	}
-	pageNo := pageOf(start, limit)
-	_, fault := a.begin(ctx, call, OpFetch, schema, pageNo)
-	if err := a.answer(ctx, fault); err != nil {
-		return nil, err
-	}
-	if feedErr != nil {
-		return nil, feedErr
-	}
-	if len(in.ObjectKeys) == 0 {
-		selected = feed[start:min(start+limit, len(feed))]
 	}
 	end := len(in.ObjectKeys) > 0 || start+len(selected) >= len(feed)
 
