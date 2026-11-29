@@ -182,6 +182,8 @@ func TestImports_GitLabFactsMatchAdapter(t *testing.T) {
 		UNION ALL SELECT observed_via FROM normalize.ci_attempt_version
 	) facts WHERE observed_via IS DISTINCT FROM 'import'`))
 
+	testGitLabImportProjectScope(t, api, apiFacts, &mr, &ci)
+	testGitLabImportScopeRechecked(t, api, apiFacts, &mr)
 	testGitLabImportConflict(t, api, apiFacts, &mr)
 	testGitLabImportIsolation(t, api, apiFacts, instance, &mr, &ci)
 	testGitLabJSONImport(t, api, apiFacts, &ci)
@@ -248,6 +250,92 @@ func gitLabInstanceID(t *testing.T, e *ciEnv, key string) entity.ID {
 	require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT id FROM connect.source_instance
 		WHERE organization_id = $1 AND provider = 'gitlab' AND instance_key = $2`, uuid.UUID(e.orgID), key).Scan(&instance))
 	return entity.ID(instance)
+}
+
+func testGitLabImportProjectScope(t *testing.T, e *ciEnv, norm *normalizeEnv, fixtures ...*gitLabImportFixture) {
+	t.Helper()
+	project := e.tokenProject(t, e.orgID)
+	lead := newBrowser()
+	require.Equal(t, http.StatusFound, e.login(t, lead, _otherSub).Code)
+	_, err := e.owner.Exec(t.Context(), `INSERT INTO org.role_assignment
+		(organization_id, user_id, role, project_id, assigned_by, assigned_at)
+		VALUES ($1, $2, 'tech_lead', $3, $2, now())`, uuid.UUID(e.orgID), e.userID(t, e.orgID, _otherSub), project)
+	require.NoError(t, err)
+
+	sources := map[string]bool{}
+	const ownRepo = "42001"
+	for _, f := range fixtures {
+		form := gitLabFactForm(entity.ID(project), &f.manifest)
+		archive := pack(t, &f.manifest, f.records...)
+		records, err := json.Marshal(f.records)
+		require.NoError(t, err)
+		assertGitLabImportOutsideScope(t, e, lead, form, "application/gzip", archive)
+		assertGitLabImportOutsideScope(t, e, lead, form, "application/json", records)
+
+		ownArea := f.manifest
+		ownArea.Area.NativeId = ownRepo
+		source := ownArea.Source.InstanceKey
+		if !sources[source] {
+			e.bindCISource(t, entity.ID(project), entity.ProviderGitLab, source, entity.ScopeRepository, ownRepo)
+			sources[source] = true
+		}
+		var children []*envelope.Record
+		for _, r := range f.records {
+			if r.RecordKind == "mr_revision" || r.RecordKind == "ci_attempt" {
+				children = append(children, r)
+			}
+		}
+		require.NotEmpty(t, children)
+		assertGitLabImportOutsideScope(t, e, lead, form, "application/gzip", pack(t, &ownArea, children...))
+	}
+	assert.Zero(t, norm.drain(t))
+}
+
+func assertGitLabImportOutsideScope(t *testing.T, e *ciEnv, lead *browser, form map[string]string, media string, data []byte) {
+	t.Helper()
+	response := e.upload(t, lead, form, media, data)
+	require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+	result := decode[acceptedBody](t, response)
+	assert.Equal(t, string(entity.ReceiptRejected), result.Status)
+	assertGitLabReceiptOutsideScope(t, e, entity.ID(result.ReceiptID))
+}
+
+func assertGitLabReceiptOutsideScope(t *testing.T, e *ciEnv, id entity.ID) {
+	t.Helper()
+	rc := e.receipt(t, id)
+	assert.Equal(t, entity.ReceiptRejected, rc.Status)
+	assert.Equal(t, entity.PackageOutsideScope, rc.ReasonCode)
+	assert.Empty(t, e.records(t, rc.ID))
+}
+
+func testGitLabImportScopeRechecked(t *testing.T, e *ciEnv, norm *normalizeEnv, f *gitLabImportFixture) {
+	t.Helper()
+	m := f.manifest
+	m.Producer.Version = "2"
+	response := e.upload(t, e.adminBrowser, gitLabFactForm(e.project, &m), "application/gzip", pack(t, &m, f.records...))
+	require.Equal(t, http.StatusAccepted, response.Code, response.Body.String())
+	result := decode[acceptedBody](t, response)
+	require.Equal(t, string(entity.ReceiptQuarantined), result.Status)
+
+	var area uuid.UUID
+	inst := gitLabInstanceID(t, e, m.Source.InstanceKey)
+	require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT id FROM normalize.source_object
+		WHERE organization_id = $1 AND instance_id = $2 AND object_kind = 'repository' AND native_id = $3 AND native_ns = ''`,
+		uuid.UUID(e.orgID), uuid.UUID(inst), m.Area.NativeId).Scan(&area))
+	other := e.tokenProject(t, e.orgID)
+	move := func(to, from uuid.UUID) {
+		tag, err := e.owner.Exec(t.Context(), `UPDATE org.project_area SET project_id = $1
+			WHERE organization_id = $2 AND area_id = $3 AND project_id = $4`, to, uuid.UUID(e.orgID), area, from)
+		require.NoError(t, err)
+		require.EqualValues(t, 1, tag.RowsAffected())
+	}
+	move(other, uuid.UUID(e.project))
+	id := entity.ID(result.ReceiptID)
+	err := e.uc.ProcessPackage(t.Context(), e.orgID, id)
+	move(uuid.UUID(e.project), other)
+	require.NoError(t, err)
+	assertGitLabReceiptOutsideScope(t, e, id)
+	assert.Zero(t, norm.drain(t))
 }
 
 func testGitLabImportConflict(t *testing.T, e *ciEnv, norm *normalizeEnv, f *gitLabImportFixture) {

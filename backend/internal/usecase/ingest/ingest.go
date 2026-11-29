@@ -4,6 +4,7 @@
 package ingest
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -141,7 +142,12 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 		return entity.Receipt{}, fmt.Errorf("%w: %w", entity.ErrObjectStoreUnavailable, err)
 	}
 	verified := &countingReader{r: body}
-	res, err := u.clean(ctx, rc.Channel, verified, io.Discard)
+	var cleaned bytes.Buffer
+	var output io.Writer = io.Discard
+	if rc.Channel == entity.ChannelImport && (form == nil || isMRorCIImport(form.SchemaID)) {
+		output = &cleaned
+	}
+	res, err := u.clean(ctx, rc.Channel, verified, output)
 	_ = body.Close()
 	if verified.err != nil {
 		return entity.Receipt{}, fmt.Errorf("%w: %w", entity.ErrObjectStoreUnavailable, verified.err)
@@ -159,7 +165,7 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 		}
 	}
 	if projectReportImport(rc, res.Manifest) || rc.Channel == entity.ChannelImport && isMRorCIImport(string(res.Manifest.SchemaId)) {
-		allowed, err := u.importScope(ctx, rc, res.Manifest)
+		allowed, err := u.importScope(ctx, rc, res, &cleaned)
 		if err != nil {
 			return entity.Receipt{}, err
 		}

@@ -235,6 +235,7 @@ type AdapterClient interface {
 
 // IngestRepo is the journal of intake under row-level security.
 type IngestRepo interface {
+	FactImportInScope(ctx context.Context, orgID, projectID entity.ID, provider entity.Provider, instanceKey string, keys []entity.ObjectKey, at time.Time) (bool, error)
 	SaveCIResult(context.Context, entity.ID, entity.ID, *entity.CIResultCoordinates, bool) error
 	ReadCIResult(context.Context, entity.ID, entity.ID) (bool, *entity.CIResultCoordinates, error)
 	ActivityReceiptConnections(ctx context.Context, orgID entity.ID, receipts []entity.ID) (map[entity.ID]entity.ID, error)

@@ -61,7 +61,7 @@ func (u *UseCase) prepare(ctx context.Context, rc entity.Receipt, r io.Reader) (
 		p.Receipt.Status, p.Receipt.ReasonCode = entity.ReceiptRejected, packageReason(res.Envelope.Code)
 		return p, nil //nolint:nilerr // the rejection is the outcome of the intake
 	}
-	instance, allowed, err := u.channel(ctx, rc, res.Manifest)
+	instance, allowed, err := u.channel(ctx, rc, res, bytes.NewReader(cleaned.Bytes()))
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +110,8 @@ func describe(rc *entity.Receipt, m *envelope.Manifest) error {
 
 // channel limits what a channel accepts before keys are compared (TZ 12.6): sync takes only the scope
 // of its page, the import only a project where the user may import. It also names the instance.
-func (u *UseCase) channel(ctx context.Context, rc entity.Receipt, m *envelope.Manifest) (entity.ID, bool, error) {
+func (u *UseCase) channel(ctx context.Context, rc entity.Receipt, res *envelope.Result, cleaned io.Reader) (entity.ID, bool, error) {
+	m := res.Manifest
 	switch rc.Channel {
 	case entity.ChannelSync:
 		scopes, err := u.d.Connect.Scopes(ctx, rc.OrganizationID, *rc.ConnectionID)
@@ -124,30 +125,19 @@ func (u *UseCase) channel(ctx context.Context, rc entity.Receipt, m *envelope.Ma
 		s := &scopes[i]
 		return s.InstanceID, s.Active && string(s.Kind) == string(m.Area.Kind) && s.NativeScopeID == m.Area.NativeId, nil
 	case entity.ChannelImport:
+		allowed, err := u.importScope(ctx, rc, res, cleaned)
+		if err != nil || !allowed && (projectReportImport(rc, m) || isMRorCIImport(string(m.SchemaId))) {
+			return entity.ID{}, false, err
+		}
 		inst, err := u.d.Connect.EnsureInstance(ctx, rc.OrganizationID, entity.Provider(m.Source.Provider), m.Source.InstanceKey)
 		if err != nil {
 			return entity.ID{}, false, err
 		}
-		allowed, err := u.importScope(ctx, rc, m)
-		return inst.ID, allowed, err
+		return inst.ID, allowed, nil
 	case entity.ChannelCI:
 		return u.ciScope(ctx, rc, m)
 	}
 	return entity.ID{}, false, errorf("channel %s has no intake yet", rc.Channel)
-}
-
-func (u *UseCase) importScope(ctx context.Context, rc entity.Receipt, m *envelope.Manifest) (bool, error) {
-	if projectReportImport(rc, m) && m.Area.NativeId != rc.ProjectID.String() {
-		return false, nil
-	}
-	s := entity.Subject{OrganizationID: rc.OrganizationID, UserID: *rc.RequestedBy}
-	_, err := u.d.Access.Authorize(ctx, s, entity.AccessRequest{
-		Operation: "createImport", Action: "imports.create", Area: entity.AreaRef{Kind: entity.AreaProject, ID: *rc.ProjectID},
-	})
-	if errors.Is(err, entity.ErrForbidden) || errors.Is(err, entity.ErrNotFound) {
-		return false, nil
-	}
-	return err == nil, err
 }
 
 // records turns the checked records into journal rows. A record without its own revision is revised by its
