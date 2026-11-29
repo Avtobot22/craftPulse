@@ -175,7 +175,8 @@ func (u *UseCase) VisibleCohort(ctx context.Context, s entity.Subject, scope ent
 		page.Items = append(page.Items, it)
 	}
 	page.Notes = notesOf(&v, hidden)
-	if _stateMetrics[q.MetricID] && len(page.Items) > 0 {
+	if _stateMetrics[q.MetricID] && q.Estimator != ageMax && q.Estimator != ageFullMax && q.Estimator != ageBeforeWindow &&
+		len(page.Items) > 0 {
 		if err := u.openIntervals(ctx, org, rev.ID, end, page.Items); err != nil {
 			return entity.CohortPage{}, err
 		}
@@ -510,6 +511,7 @@ func (c *cohort) item(r *entity.CohortRow) entity.CohortItem {
 		return it
 	}
 	it.Object.InstanceID, it.Object.DisplayKey, it.Object.Title = o.InstanceID, o.DisplayKey, o.Title
+	it.Interval = measuredInterval(r)
 	return it
 }
 

@@ -78,11 +78,11 @@ func TestRegather_PartOfTheCohortIsTheFormulaOverThatPart(t *testing.T) {
 		ids[i] = idOf(name)
 	}
 	for i, s := range full.Series {
-		if _connectionMetrics[s.MetricID] {
-			continue
-		}
 		for j, p := range s.Points {
 			sp := entity.SeriesPoint{MetricID: s.MetricID, Estimator: s.Estimator, Unit: s.Unit, Point: p}
+			if !regathered(&sp) {
+				continue
+			}
 			seen := slices.DeleteFunc(slices.Clone(p.Contributions), func(c entity.Contribution) bool { return !slices.Contains(ids, c.ObjectID) })
 			assertSamePoint(t, want.Series[i].Points[j], regather(&sp, seen), s.MetricID+" "+s.Estimator+" "+p.Start.Format(time.DateOnly))
 		}

@@ -6898,14 +6898,14 @@ type MetricValue struct {
 		Kind  MetricValueBoundKind `json:"kind"`
 		Value float32              `json:"value"`
 	} `json:"bound"`
-	Denominator   *float32 `json:"denominator"`
+	Denominator   *float64 `json:"denominator"`
 	ExcludedCount int      `json:"excluded_count"`
 
 	// LowSample n < 20: отметка малой выборки, не замена состояния.
 	LowSample    bool     `json:"low_sample"`
 	MissingCount int      `json:"missing_count"`
 	N            *int     `json:"n"`
-	Numerator    *float32 `json:"numerator"`
+	Numerator    *float64 `json:"numerator"`
 
 	// ReasonCode Причина состояния, например `history_incomplete` или `scan_missing`.
 	ReasonCode *string `json:"reason_code"`
@@ -6915,7 +6915,7 @@ type MetricValue struct {
 
 	// Unit Examples: seconds, count, ratio
 	Unit  string   `json:"unit"`
-	Value *float32 `json:"value"`
+	Value *float64 `json:"value"`
 }
 
 // MetricValueBoundKind defines model for MetricValue.Bound.Kind.

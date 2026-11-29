@@ -120,54 +120,73 @@ func coveragePoints(tls []*timeline, p period, _ *pointContext) []entity.Point {
 // freshnessPoints is T40 at the last point of the window: as_of minus the watermark and minus the last success of
 // the stalest connection of the team, each connection a contribution. Earlier points do not describe the
 // collection now and are not applicable.
-func freshnessPoints(_ []*timeline, p period, x *pointContext) []entity.Point {
+func freshnessPoints(tls []*timeline, p period, x *pointContext) []entity.Point {
 	if !p.end.Equal(x.last) {
+		if x.validation {
+			return asOfOnly(p, 5)
+		}
 		return asOfOnly(p, 2)
 	}
 	conns := x.connections()
-	out := make([]entity.Point, 2)
-	for i, at := range []func(c *entity.AreaCollection) *float64{
-		func(c *entity.AreaCollection) *float64 { return x.age(c.Watermark) },
-		func(c *entity.AreaCollection) *float64 { return x.age(c.LastSuccessAt) },
-	} {
-		pt := entity.Point{Start: p.start, End: p.end}
-		var stalest *float64
-		n := 0
-		for _, c := range conns {
-			v := at(c)
-			if v == nil {
-				pt.MissingCount++
-				pt.ReasonCode = entity.ReasonWatermarkMissing
-				pt.Contributions = append(pt.Contributions, connectionContribution(c.ConnectionID, entity.RoleMissing, nil, entity.ReasonWatermarkMissing))
-				continue
-			}
-			n++
-			pt.Contributions = append(pt.Contributions, connectionContribution(c.ConnectionID, entity.RoleNumerator, v, ""))
-			if stalest == nil || *v > *stalest {
-				stalest = v
-			}
-		}
-		pt.N, pt.LowSample = &n, n < _lowSample
-		switch {
-		case len(conns) == 0:
-			pt.State = entity.StateNotApplicable
-		case stalest == nil:
-			pt.State = entity.StateUnknown
-		case pt.MissingCount > 0:
-			pt.State, pt.Value = entity.StateProvisional, stalest
-		default:
-			pt.State, pt.Value = entity.StateAssessed, stalest
-		}
-		out[i] = pt
+	points := make([]entity.Point, 2, 5)
+	points[0] = freshnessPoint(p, conns, func(c *entity.AreaCollection) *time.Time { return c.Watermark }, x.age)
+	points[1] = freshnessPoint(p, conns, func(c *entity.AreaCollection) *time.Time { return c.LastSuccessAt }, x.age)
+	if !x.validation {
+		return points
 	}
-	return out
+	return append(points,
+		freshnessPoint(p, conns, func(c *entity.AreaCollection) *time.Time { return c.Watermark }, unixWholeSeconds),
+		freshnessPoint(p, conns, func(c *entity.AreaCollection) *time.Time { return c.LastSuccessAt }, unixWholeSeconds),
+		deliveryLagPoint(tls, p, period{start: x.first, end: x.last}),
+	)
+}
+
+func freshnessPoint(p period, conns []*entity.AreaCollection, timestamp func(*entity.AreaCollection) *time.Time,
+	value func(*time.Time) *float64,
+) entity.Point {
+	pt := entity.Point{Start: p.start, End: p.end}
+	var oldest *time.Time
+	n := 0
+	for _, c := range conns {
+		at := timestamp(c)
+		if at == nil {
+			pt.MissingCount++
+			pt.ReasonCode = entity.ReasonWatermarkMissing
+			pt.Contributions = append(pt.Contributions, connectionContribution(c.ConnectionID, entity.RoleMissing, nil, entity.ReasonWatermarkMissing))
+			continue
+		}
+		n++
+		pt.Contributions = append(pt.Contributions, connectionContribution(c.ConnectionID, entity.RoleNumerator, value(at), ""))
+		if oldest == nil || at.Before(*oldest) {
+			oldest = at
+		}
+	}
+	pt.N, pt.LowSample = &n, n < _lowSample
+	switch {
+	case len(conns) == 0:
+		pt.State = entity.StateNotApplicable
+	case oldest == nil:
+		pt.State = entity.StateUnknown
+	case pt.MissingCount > 0:
+		pt.State, pt.Value = entity.StateProvisional, value(oldest)
+	default:
+		pt.State, pt.Value = entity.StateAssessed, value(oldest)
+	}
+	return pt
+}
+
+func unixWholeSeconds(at *time.Time) *float64 {
+	return num(float64(at.Unix()))
 }
 
 // variancePoints is T42 at the last point of the window: the tasks missing from craftPulse and those with another
 // version than the source in the last finished reconciliation of every connection of the team, with the
 // expected number as the denominator.
-func variancePoints(_ []*timeline, p period, x *pointContext) []entity.Point {
+func variancePoints(tls []*timeline, p period, x *pointContext) []entity.Point {
 	if !p.end.Equal(x.last) {
+		if x.validation {
+			return asOfOnly(p, 3)
+		}
 		return asOfOnly(p, 2)
 	}
 	conns := x.connections()
@@ -211,6 +230,9 @@ func variancePoints(_ []*timeline, p period, x *pointContext) []entity.Point {
 			}
 		}
 		out[i] = pt
+	}
+	if x.validation {
+		out = append(out, historyVariance(tls, p))
 	}
 	return out
 }

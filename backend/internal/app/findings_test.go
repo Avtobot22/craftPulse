@@ -245,7 +245,7 @@ func (e *identityEnv) checkFindingExpiry(t *testing.T, dev *browser, path string
 			bucket := &overview.FindingsByState[i]
 			if bucket.FindingKind == openapi.FindingKindSecret {
 				assert.Equal(t, state, bucket.State)
-				assert.Equal(t, new(float32(1)), bucket.Count.Value)
+				assert.Equal(t, new(float64(1)), bucket.Count.Value)
 				return
 			}
 		}

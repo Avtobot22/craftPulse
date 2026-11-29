@@ -11,13 +11,14 @@ import (
 // input is everything a calculation of the flow of a team reads; without a mapping every point is
 // NOT_EVALUATED with mapping_missing.
 type input struct {
-	mapping  *entity.MappingVersion
-	team     entity.ID
-	window   entity.Window
-	asOf     time.Time
-	location *time.Location
-	groupBy  entity.GroupBy
-	tasks    []taskInput
+	mapping    *entity.MappingVersion
+	team       entity.ID
+	window     entity.Window
+	asOf       time.Time
+	location   *time.Location
+	groupBy    entity.GroupBy
+	validation bool
+	tasks      []taskInput
 	// targets are the durations of the targets in force at the knowledge number by group (FR-019).
 	targets map[entity.TargetGroup]int64
 	// followUp is the window H of T23 (BR-008).
@@ -35,6 +36,8 @@ type pointContext struct {
 	asOf     time.Time
 	// last is the end of the last point of the window: the metrics of collection describe it only.
 	last       time.Time
+	first      time.Time
+	validation bool
 	collection []entity.AreaCollection
 	// incomplete are the areas a connection of which has not reconciled without differences.
 	incomplete map[entity.ID]bool
@@ -42,7 +45,21 @@ type pointContext struct {
 
 var _metrics = map[string]pointCalc{
 	"T04": flowOnly(startedPoint), "T05": flowOnly(completedPoint), "T07": flowOnly(cancelledPoint), "T08": flowOnly(cycleTimePoints),
-	"T12": flowOnly(wipPoint), "T13": flowOnly(blockedWIPPoint), "T14": flowOnly(agePoints), "T15": flowOnly(blockedTimePoint),
+	"T12": flowOnly(wipPoint), "T13": flowOnly(blockedWIPPoint),
+	"T14": func(tls []*timeline, p period, x *pointContext) []entity.Point {
+		points := agePoints(tls, p)
+		if x.validation {
+			points = append(points, ageExportPoints(tls, p, x.first)...)
+		}
+		return points
+	},
+	"T15": func(tls []*timeline, p period, x *pointContext) []entity.Point {
+		points := blockedTimePoint(tls, p)
+		if x.validation {
+			points = append(points, completedBlockedPoint(tls, p), openBlockedPoint(tls, p))
+		}
+		return points
+	},
 	"T18": flowOnly(balancePoint), "T10": withinTargetPoints, "T11": overTargetPoints, "T23": reopenedPoints, "T38": fieldPoints,
 	"T39": historyPoints, "T40": freshnessPoints, "T41": coveragePoints, "T42": variancePoints,
 }
@@ -53,7 +70,7 @@ func flowOnly(f func(tls []*timeline, p period) []entity.Point) pointCalc {
 
 // compute is the flow of a team as a pure function of its facts, settings, window and as_of (TZ 10.3, rule 5).
 func compute(in input) entity.CalcResult {
-	return prepare(in).calculate(periods(in.window, in.asOf, in.location))
+	return prepare(in).calculate(in.periods())
 }
 
 // prepared is the timelines of the tasks of a calculation; a window is computed from them part by part.
@@ -63,13 +80,16 @@ type prepared struct {
 	ctx pointContext
 }
 
-// prepare replays the history of every task of the team known at as_of; without a mapping nothing is replayed.
+// prepare replays the tasks known at as_of. Validation also reads history and delivery without mapping.
 func prepare(in input) *prepared {
 	pr := &prepared{in: in, ctx: contextOf(&in)}
-	if in.mapping == nil {
+	if in.mapping == nil && !in.validation {
 		return pr
 	}
-	byInstance := rulesOf(in.mapping)
+	var byInstance map[entity.ID]*rules
+	if in.mapping != nil {
+		byInstance = rulesOf(in.mapping)
+	}
 	for i := range in.tasks {
 		t := &in.tasks[i]
 		rs, ok := byInstance[t.instance]
@@ -88,7 +108,10 @@ func prepare(in input) *prepared {
 func (pr *prepared) calculate(periods []period) entity.CalcResult {
 	out := entity.CalcResult{Grouping: entity.GroupingCurrentStructure}
 	if pr.in.mapping == nil {
-		out.Series = notEvaluated(periods)
+		out.Series = pr.unmappedSeries(periods)
+		for _, tl := range pr.tls {
+			out.Tasks = append(out.Tasks, tl.slice)
+		}
 		return out
 	}
 	no := pr.in.mapping.VersionNo
@@ -109,7 +132,7 @@ func (pr *prepared) calculate(periods []period) entity.CalcResult {
 // contextOf is the context of the points of an input; a zero window H is the one of the definition.
 func contextOf(in *input) pointContext {
 	x := pointContext{
-		targets: in.targets, followUp: in.followUp, asOf: in.asOf, last: in.window.To, collection: in.collection,
+		targets: in.targets, followUp: in.followUp, asOf: in.asOf, first: in.window.From, last: in.window.To, collection: in.collection, validation: in.validation,
 	}
 	if x.followUp == 0 {
 		x.followUp = _followUp
@@ -149,13 +172,10 @@ func series(tls []*timeline, periods []period, group *entity.SeriesGroup, x *poi
 	for i := range _definitions {
 		def := &_definitions[i]
 		calc := _metrics[def.ID]
-		estimators := def.Estimators
-		if len(estimators) == 0 {
-			estimators = []string{""}
-		}
+		estimators := flowEstimators(def, x.validation)
 		ss := make([]entity.Series, len(estimators))
 		for i, est := range estimators {
-			ss[i] = entity.Series{MetricID: def.ID, DefinitionVersion: def.Version, Unit: def.Unit, Estimator: est, Group: group}
+			ss[i] = entity.Series{MetricID: def.ID, DefinitionVersion: def.Version, Unit: flowUnit(def, est), Estimator: est, Group: group}
 		}
 		for _, p := range periods {
 			pts := calc(tls, p, x)
@@ -168,23 +188,85 @@ func series(tls []*timeline, periods []period, group *entity.SeriesGroup, x *poi
 	return out
 }
 
-func notEvaluated(periods []period) []entity.Series {
+func (pr *prepared) unmappedSeries(periods []period) []entity.Series {
 	var out []entity.Series
 	for i := range _definitions {
 		def := &_definitions[i]
-		estimators := def.Estimators
-		if len(estimators) == 0 {
-			estimators = []string{""}
-		}
+		estimators := flowEstimators(def, pr.in.validation)
+		start := len(out)
 		for _, est := range estimators {
-			s := entity.Series{MetricID: def.ID, DefinitionVersion: def.Version, Unit: def.Unit, Estimator: est}
-			for _, p := range periods {
-				s.Points = append(s.Points, entity.Point{
-					Start: p.start, End: p.end, State: entity.StateNotEvaluated, ReasonCode: entity.ReasonMappingMissing,
-				})
-			}
-			out = append(out, s)
+			out = append(out, entity.Series{MetricID: def.ID, DefinitionVersion: def.Version, Unit: flowUnit(def, est), Estimator: est})
 		}
+		for _, p := range periods {
+			var independent []entity.Point
+			if pr.in.validation && (def.ID == "T40" || def.ID == "T42") {
+				independent = _metrics[def.ID](pr.tls, p, &pr.ctx)
+			}
+			for i, est := range estimators {
+				point := entity.Point{Start: p.start, End: p.end, State: entity.StateNotEvaluated, ReasonCode: entity.ReasonMappingMissing}
+				switch est {
+				case freshnessWatermark, freshnessLastSuccess, freshnessLagP95, differenceHistory:
+					point = independent[i]
+				}
+				out[start+i].Points = append(out[start+i].Points, point)
+			}
+		}
+	}
+	return out
+}
+
+func flowUnit(def *Definition, estimator string) string {
+	switch estimator {
+	case ageBeforeWindow:
+		return UnitCount
+	case blockedCompleted, blockedOpen:
+		return UnitSeconds
+	default:
+		return def.Unit
+	}
+}
+
+func flowEstimators(def *Definition, validation bool) []string {
+	if len(def.Estimators) == 0 {
+		return []string{""}
+	}
+	if !validation {
+		switch def.ID {
+		case "T14", "T40", "T42":
+			return def.Estimators[:2]
+		case "T15":
+			return def.Estimators[:1]
+		}
+	}
+	return def.Estimators
+}
+
+func (in *input) periods() []period {
+	if in.validation {
+		return flowPeriods(in.window, in.asOf, in.location)
+	}
+	return periods(in.window, in.asOf, in.location)
+}
+
+// flowPeriods anchors the clipped first step to the team calendar.
+func flowPeriods(w entity.Window, asOf time.Time, loc *time.Location) []period {
+	day := w.From.In(loc)
+	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc)
+	switch w.Step {
+	case entity.StepMonth:
+		start = start.AddDate(0, 0, 1-start.Day())
+	case entity.StepWeek:
+		start = start.AddDate(0, 0, -(int(start.Weekday())+6)%7)
+	case entity.StepDay:
+	}
+	from := w.From
+	w.From = start
+	out := periods(w, asOf, loc)
+	if len(out) > 0 {
+		if !from.Before(out[0].end) {
+			return nil
+		}
+		out[0].start = from.UTC()
 	}
 	return out
 }

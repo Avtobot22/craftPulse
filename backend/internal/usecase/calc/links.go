@@ -303,7 +303,7 @@ func (u *UseCase) linkSourceOf(ctx context.Context, job entity.CalcSliceJob, rev
 	w := entity.Window{From: rev.Window.From, To: rev.Window.To, Step: series.Step}
 	in, err := u.input(ctx, entity.CalcRequest{
 		OrganizationID: job.OrganizationID, TeamID: scope.TeamID, KnowledgeSeq: rev.KnowledgeSeq, Window: w, AsOf: rev.AsOf, Sources: job.Sources,
-	})
+	}, false)
 	if err != nil {
 		return nil, err
 	}

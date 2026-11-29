@@ -84,7 +84,8 @@ type cohortItemBody struct {
 	TaskType   *string `json:"task_type"`
 	SizeLabel  *string `json:"size_label"`
 	Interval   *struct {
-		From time.Time `json:"from"`
+		From time.Time  `json:"from"`
+		To   *time.Time `json:"to"`
 	} `json:"interval"`
 }
 
@@ -272,6 +273,15 @@ func TestReport_V03ValuesCohortFiltersAndPassport(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, e.report(t, e.admin, day).Code)
 	r := e.publish(t)
 	daily := e.readReport(t, e.admin, day)
+
+	cycle := e.cohort(t, e.admin, r.Revision.ID, url.Values{
+		"metric_id": {"T08"}, "estimator": {"p50"}, "point_start": {e.week.Format(time.RFC3339)}, "role": {"numerator"},
+	})
+	require.Equal(t, []string{"R-A:numerator"}, cycle.keys())
+	require.NotNil(t, cycle.Data[0].Interval)
+	assert.Equal(t, e.day(1), cycle.Data[0].Interval.From)
+	require.NotNil(t, cycle.Data[0].Interval.To)
+	assert.Equal(t, e.day(3), *cycle.Data[0].Interval.To)
 
 	t05 := r.value(t, "T05", "", e.week)
 	assert.Equal(t, "ASSESSED", t05.State)
@@ -483,4 +493,34 @@ func TestReport_WithoutMappingIsNotEvaluated(t *testing.T) {
 		}
 	}
 	assert.Positive(t, points)
+}
+
+func TestReport_TaskValidationRevision(t *testing.T) {
+	e := newReportEnv(t, true)
+	baseline := e.publish(t)
+	window := entity.Window{From: e.week.AddDate(0, 0, 1), To: e.next.AddDate(0, 0, 2), Step: entity.StepWeek}
+	asOf := window.To.Add(time.Second)
+	series, err := e.calc.RequestTaskValidation(t.Context(), e.orgID, entity.ID(e.team), window, asOf)
+	require.NoError(t, err)
+	e.recount(t)
+	revision, err := e.calc.Revision(t.Context(), e.orgID, series, nil)
+	require.NoError(t, err)
+	require.Equal(t, window.From, revision.Window.From)
+	require.Equal(t, window.To, revision.Window.To)
+	require.Equal(t, asOf, revision.AsOf)
+	require.NotNil(t, revision.PublishedAt)
+	require.Equal(t, baseline.Revision.ID, e.readReport(t, e.admin, nil).Revision.ID)
+
+	id := uuid.UUID(revision.ID)
+	report := e.readReport(t, e.admin, url.Values{"revision_id": {id.String()}})
+	require.Equal(t, id, report.Revision.ID)
+	blocked := report.value(t, "T15", "completed_seconds", window.From)
+	require.Equal(t, "ASSESSED", blocked.State)
+	require.Equal(t, new(0.0), blocked.Value)
+	require.Equal(t, new(2*24*60*60.0), blocked.Denominator)
+	cohort := e.cohort(t, e.admin, id, url.Values{
+		"metric_id": {"T15"}, "estimator": {"completed_seconds"}, "point_start": {window.From.Format(time.RFC3339)},
+	})
+	require.Equal(t, []string{"R-A:denominator"}, cohort.keys())
+	require.Equal(t, new(1), report.value(t, "T15", "completed_seconds", e.next).N)
 }

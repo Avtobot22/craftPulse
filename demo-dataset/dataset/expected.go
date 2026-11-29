@@ -9,6 +9,9 @@ import (
 	"sort"
 )
 
+// RatioDigits is the precision of the ratio value in the expectations format.
+const RatioDigits = 6
+
 type ExpectedFile struct {
 	SchemaVersion string     `json:"schema_version"`
 	Records       []Expected `json:"records"`
@@ -214,6 +217,13 @@ func Compare(expected, actual *ExpectedFile) ([]string, error) {
 			if fields, ok := side[record.ID].(map[string]any); ok {
 				delete(fields, "value")
 				delete(fields, "conditions")
+				switch record.MetricID {
+				case "T40.watermark", "T40.last_success", "T40.lag_p95":
+					// The stand determines the collection cohort and sample size as well as the value.
+					delete(fields, "cohort")
+					delete(fields, "n")
+					delete(fields, "flags")
+				}
 			}
 		}
 	}
