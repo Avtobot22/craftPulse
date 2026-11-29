@@ -5,6 +5,7 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 
 from jira_api import MARKER, PROJECTS, SITE, Mismatch, authenticate, read, second
@@ -593,6 +594,59 @@ def verify_dataset(model, config, accounts, accept_reporter):
     return manifest
 
 
+def source_parts(directory, evidence_path, result, model, config_path):
+    if result["status"] != "verified":
+        raise Mismatch("Source parts require a verified Jira export")
+    if directory.resolve() != evidence_path.parent.resolve():
+        raise Mismatch("Source parts must be written next to Jira verification evidence")
+    projects = model_projects(model)
+    empty_hash = sha256(b"").hexdigest()
+    hashes = {"rules": empty_hash, "config": sha256(config_path.read_bytes()).hexdigest(), "db": empty_hash}
+    cleaned = {evidence_path.name: sha256(evidence_path.read_bytes()).hexdigest()}
+    sources = {}
+    for project in result["projects"]:
+        key = project["key"]
+        organization = projects[key]["organization_id"]
+        instance = projects[key]["instance_id"]
+        part = sources.setdefault(organization, {
+            "schema_version": "1", "organization_id": organization, "instance_id": instance,
+            "source_url": result["source_url"], "edition": result["edition"], "version": result["version"],
+            "queries": [], "scopes": [], "backfill": model["period"], "as_of": model["as_of"],
+            "completeness": "complete", "pages": [], "objects": [], "hashes": hashes,
+            "versions": {"mapping": "1", "calculation": "1", "parser": "jira-demo-v1", "tool": "jira-demo-v1"},
+            "cleaned_files": cleaned, "expected_files": [],
+        })
+        part["scopes"].append(key)
+        for query, sizes in ((project["jql"], project["issue_page_sizes"]),
+                             (project["project_inventory_jql"], project["project_inventory_page_sizes"])):
+            part["queries"].append(query)
+            for size in sizes:
+                part["pages"].append({"query": query, "cursor": "", "next_cursor": "", "count": size,
+                                      "complete": True})
+        for issue in project["issues"]:
+            created = issue["events"][0]
+            identity = {"organization_id": organization, "instance_id": instance}
+            part["objects"].append({
+                "dataset_id": issue["dataset_id"], "identity": {
+                    **identity, "object_kind": "task", "native_ns": "", "native_id": issue["id"]},
+                "sha": "", "event_time": created["event_time"],
+                "observed_time": created["model_observed_time"] or created["event_time"],
+            })
+            for event in issue["events"]:
+                part["objects"].append({
+                    "dataset_id": event["dataset_id"], "identity": {
+                        **identity, "object_kind": "task_event", "native_ns": issue["id"],
+                        "native_id": event["native_id"]},
+                    "sha": "", "event_time": event["event_time"],
+                    "observed_time": event["model_observed_time"] or event["event_time"],
+                })
+    paths = [(directory / f"jira-{organization}.json", part) for organization, part in sources.items()]
+    if any(path.exists() for path, _ in paths):
+        raise Mismatch("Source part output already exists")
+    for path, part in paths:
+        save(path, part)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "verify"))
@@ -600,12 +654,15 @@ def main():
     parser.add_argument("--config", type=Path, default=Path("demo-jira-config.json"))
     parser.add_argument("--accounts", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--source-parts", type=Path, help="write manifest v1 parts alongside verified --out")
     parser.add_argument(
         "--accept-reporter",
         action="store_true",
         help="accept an import operator in Creator when Reporter preserves the model author",
     )
     args = parser.parse_args()
+    if args.source_parts and args.action != "verify":
+        parser.error("--source-parts requires verify")
     if args.out.exists():
         raise Mismatch("Output already exists")
     model, config, accounts = (
@@ -622,6 +679,8 @@ def main():
     save(args.out, result)
     if result.get("status") == "mismatch":
         return 1
+    if args.source_parts:
+        source_parts(args.source_parts, args.out, result, model, args.config)
     return 0
 
 

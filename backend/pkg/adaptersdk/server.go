@@ -66,8 +66,6 @@ func NewHandler(o Options) (http.Handler, error) {
 	}
 
 	r := gin.New()
-	// Strict handlers receive *gin.Context as context.Context; this exposes the request values.
-	r.ContextWithFallback = true
 	r.RedirectTrailingSlash = false
 	r.RedirectFixedPath = false
 	_ = r.SetTrustedProxies(nil)

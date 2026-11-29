@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -144,7 +145,11 @@ func TestFetch_StreamsLargePageWithinAdapterMemory(t *testing.T) {
 func TestFetch_PreparingDefersWithoutAttempt(t *testing.T) {
 	t.Parallel()
 	retry := time.Now().Add(5 * time.Minute).UTC().Truncate(time.Second)
-	src := &fakeSource{fetch: func(context.Context, adaptersdk.Call, adaptersdk.FetchInput, *adaptersdk.Page) (*envelope.Manifest, error) {
+	src := &fakeSource{fetch: func(ctx context.Context, call adaptersdk.Call, _ adaptersdk.FetchInput, _ *adaptersdk.Page) (*envelope.Manifest, error) {
+		_, pooled := ctx.(*gin.Context)
+		assert.False(t, pooled, "the HTTP transport may read the context after Gin reuses its own")
+		assert.NotNil(t, ctx.Done(), "the source can observe request cancellation")
+		assert.Equal(t, "corr-test-1", call.CorrelationID)
 		return nil, adaptersdk.Preparing(retry, "partial clone in progress")
 	}}
 	h := newHarness(t, adaptersdk.NewStore(nil, nil), src)

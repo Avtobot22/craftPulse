@@ -73,10 +73,12 @@ class API:
             self.writes += 1
         return json.loads(raw) if raw else None
 
-    def pages(self, path):
+    def pages(self, path, collection=None):
         for page in range(1, 1001):
             separator = "&" if "?" in path else "?"
             items = self.request("GET", f"{path}{separator}per_page=100&page={page}")
+            if collection is not None:
+                items = items[collection]
             if not isinstance(items, list):
                 raise RuntimeError("Expected a paginated array")
             yield from items
@@ -130,12 +132,18 @@ def validate(baseline):
         if len(numbers) != len(set(numbers)):
             raise ValueError("Duplicate PR number")
         for pull in repo["pulls"]:
-            if (pull["state"] != "open" or pull["merged"] or pull["draft"]
-                    or pull["reviews"] or pull["review_comments"]
+            if (type(pull["number"]) is not int or pull["number"] <= 0
+                    or type(pull["id"]) is not int or pull["id"] <= 0
+                    or not isinstance(pull["created_at"], str)
+                    or pull["state"] not in ("open", "closed")
+                    or type(pull["merged"]) is not bool or type(pull["draft"]) is not bool
+                    or (pull["merged"] and pull["state"] != "closed")
                     or pull["head"]["ref"] == pull["base"]["ref"]
-                    or any(pull[end]["sha"] != repo["branches"].get(pull[end]["ref"])
-                           for end in ("base", "head"))):
-                raise ValueError("Baseline requires open, unmerged, ready PRs without submitted reviews")
+                    or any(not re.fullmatch(r"[a-f0-9]{40}", pull[end]["sha"]) for end in ("base", "head"))
+                    or (pull["state"] == "open" and any(
+                        pull[end]["sha"] != repo["branches"].get(pull[end]["ref"])
+                        for end in ("base", "head")))):
+                raise ValueError("Invalid PR identity, state or refs in baseline")
 
 
 def snapshot_repo(api, name):

@@ -57,12 +57,20 @@ func TestGenerateAndManifestCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	partPath := filepath.Join(imports, "import-manifest.json")
-	part := fmt.Appendf(nil, `{"schema_version":"1","period":{"from":%q,"to":%q},"as_of":%q,"bundles":{"tasks":{}}}`,
-		manifest.Period.From, manifest.Period.To, manifest.AsOf)
+	archive := filepath.Join(imports, "tasks.tar.gz")
+	data := []byte("archive fixture")
+	if err := os.WriteFile(archive, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	hash := fmt.Sprintf("%x", sha256.Sum256(data))
+	part := fmt.Appendf(nil, `{"schema_version":"1","period":{"from":%q,"to":%q},"as_of":%q,"bundles":{"tasks":{"packages":[{"path":"tasks.tar.gz","sha256":%q}]}}}`,
+		manifest.Period.From, manifest.Period.To, manifest.AsOf, hash)
 	if err := os.WriteFile(partPath, part, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := run([]string{"manifest", "--model", first, "--sources", parts, "--objects", parts, "--out", path, "--imports", partPath}, &output); err != nil {
+	args := []string{"manifest", "--model", first, "--sources", parts, "--objects", parts, "--out", path, "--imports", partPath,
+		"--accounts", second, "--expected", first, "--cleaned", first}
+	if err := run(args, &output); err != nil {
 		t.Fatal(err)
 	}
 	if err := dataset.ReadJSON(path, &manifest); err != nil {
@@ -71,6 +79,18 @@ func TestGenerateAndManifestCLI(t *testing.T) {
 	want := dataset.ManifestPart{Path: "imports/import-manifest.json", SHA256: fmt.Sprintf("%x", sha256.Sum256(part))}
 	if manifest.Imports == nil || *manifest.Imports != want {
 		t.Fatalf("import manifest reference: got %+v, want %+v", manifest.Imports, want)
+	}
+	modelHash := fmt.Sprintf("%x", sha256.Sum256(left))
+	if manifest.ImportPackages["imports/tasks.tar.gz"] != hash || manifest.Accounts.Path != "second.json" ||
+		manifest.Accounts.SHA256 != modelHash || manifest.CleanedFiles["first.json"] != modelHash ||
+		manifest.ExpectedFiles["first.json"] != modelHash || manifest.GeneratorVersion != dataset.GeneratorVersion {
+		t.Fatal("manifest does not bind all dataset files")
+	}
+	if err := os.WriteFile(archive, []byte("changed"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(args, &output); err == nil || !strings.Contains(err.Error(), "SHA-256 differs") {
+		t.Fatalf("expected modified archive rejection, got %v", err)
 	}
 }
 

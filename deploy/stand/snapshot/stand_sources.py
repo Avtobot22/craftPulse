@@ -359,6 +359,36 @@ def sonar_analyses(client, project):
     raise StandError("sonarqube: refusing partial fixture inventory")
 
 
+
+def demo_sonar_state(client, project):
+    require(re.fullmatch(r"[a-zA-Z0-9_.:-]+", project), "sonarqube: invalid dataset project key")
+    analyses, issues = {}, {}
+    for endpoint, field, query, output, normalize in (
+        ("/api/project_analyses/search", "analyses", {"project": project}, analyses,
+         lambda row: [row["date"], row["revision"]]),
+        ("/api/issues/search", "issues", {"components": project}, issues,
+         lambda row: [row["project"], row["component"], row["rule"], row.get("status") or row["issueStatus"],
+                      row.get("resolution"), row.get("textRange"), row.get("line")]),
+    ):
+        total = None
+        for page in range(1, 100):
+            data = client.get(endpoint, query={**query, "ps": 100, "p": page})
+            paging = data["paging"]
+            if total is None:
+                total = paging["total"]
+            require(0 <= total < 9900 and paging["total"] == total and paging["pageIndex"] == page
+                    and len(data[field]) == min(100, total - (page - 1) * 100),
+                    "sonarqube: incomplete or changing dataset inventory")
+            for row in data[field]:
+                key = row["key"]
+                if field == "issues":
+                    require(row["project"] == project, "sonarqube: unexpected issue project")
+                require(key not in output, "sonarqube: duplicate dataset object")
+                output[key] = normalize(row)
+            if len(output) == total:
+                break
+    return {"analyses": analyses, "issues": issues}
+
 def cloud_plan(expected, current):
     actions = []
     for source, title in (("jira", "summary"), ("confluence", "title")):

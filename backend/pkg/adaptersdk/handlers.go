@@ -21,12 +21,15 @@ type server struct {
 
 var _ StrictServerInterface = (*server)(nil)
 
-func (s *server) call(ctx context.Context, conn, org uuid.UUID) Call {
-	var id string
+// requestCall unwraps the context passed by the generated Gin handlers.
+func (s *server) requestCall(ctx context.Context, conn, org uuid.UUID) (context.Context, Call) {
+	call := Call{Organization: org, Connection: conn, store: s.store}
 	if c, ok := ctx.(*gin.Context); ok {
-		id = c.GetString(_correlationKey)
+		call.CorrelationID = c.GetString(_correlationKey)
+		// An outbound HTTP dial or shared token refresh may outlive the handler and Gin may reuse c.
+		return c.Request.Context(), call
 	}
-	return Call{Organization: org, Connection: conn, CorrelationID: id, store: s.store}
+	return ctx, call
 }
 
 func invalid(detail string) *Error { return NewError(AdapterErrorCodeInvalidRequest, detail) }
@@ -34,7 +37,7 @@ func invalid(detail string) *Error { return NewError(AdapterErrorCodeInvalidRequ
 // PutCredentials stores the value and logs only that it is set and when it was replaced (TZ 13.6).
 func (s *server) PutCredentials(ctx context.Context, req PutCredentialsRequestObject) (PutCredentialsResponseObject, error) {
 	in := req.Body
-	call := s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
 	if !in.Purpose.Valid() {
 		return nil, invalid("purpose is not supported")
 	}
@@ -98,7 +101,8 @@ func (s *server) DeleteCredentials(ctx context.Context, req DeleteCredentialsReq
 		v := CredentialsInputPurpose(*p.Purpose)
 		purpose = &v
 	}
-	if err := s.store.DeleteCredentials(ctx, p.XCraftpulseOrganization, req.ConnectionId, purpose, p.UserId); err != nil {
+	ctx, call := s.requestCall(ctx, req.ConnectionId, p.XCraftpulseOrganization)
+	if err := s.store.DeleteCredentials(ctx, call.Organization, call.Connection, purpose, p.UserId); err != nil {
 		return nil, err
 	}
 	event := zerolog.Ctx(ctx).Info()
@@ -114,7 +118,8 @@ func (s *server) DeleteCredentials(ctx context.Context, req DeleteCredentialsReq
 
 //nolint:revive,staticcheck // the name is set by the generated interface
 func (s *server) AuthorizeUrl(ctx context.Context, req AuthorizeUrlRequestObject) (AuthorizeUrlResponseObject, error) {
-	res, err := s.src.AuthorizeURL(ctx, s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization), *req.Body)
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	res, err := s.src.AuthorizeURL(ctx, call, *req.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +128,7 @@ func (s *server) AuthorizeUrl(ctx context.Context, req AuthorizeUrlRequestObject
 
 // Probe drops the credentials kept since the last replacement once the new ones read the source.
 func (s *server) Probe(ctx context.Context, req ProbeRequestObject) (ProbeResponseObject, error) {
-	call := s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
 	res, err := s.src.Probe(ctx, call, *req.Body)
 	if err != nil {
 		return nil, err
@@ -141,7 +146,8 @@ func (s *server) Probe(ctx context.Context, req ProbeRequestObject) (ProbeRespon
 
 func (s *server) Fetch(ctx context.Context, req FetchRequestObject) (FetchResponseObject, error) {
 	page := newPage(s.spoolDir, s.limits)
-	manifest, err := s.src.Fetch(ctx, s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization), *req.Body, page)
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	manifest, err := s.src.Fetch(ctx, call, *req.Body, page)
 	if err == nil && manifest == nil {
 		err = errors.New("adaptersdk: source returned no manifest")
 	}
@@ -167,7 +173,8 @@ func (r pageResponse) VisitFetchResponse(w http.ResponseWriter) error {
 }
 
 func (s *server) Manifest(ctx context.Context, req ManifestRequestObject) (ManifestResponseObject, error) {
-	res, err := s.src.Manifest(ctx, s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization), *req.Body)
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	res, err := s.src.Manifest(ctx, call, *req.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -175,13 +182,8 @@ func (s *server) Manifest(ctx context.Context, req ManifestRequestObject) (Manif
 	return Manifest200JSONResponse(res), nil
 }
 
-//nolint:contextcheck // Gin wraps the incoming request context in a pooled object.
 func (s *server) CheckAccess(ctx context.Context, req CheckAccessRequestObject) (CheckAccessResponseObject, error) {
-	call := s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
-	if c, ok := ctx.(*gin.Context); ok {
-		// A shared token refresh can finish after this handler returns and Gin reuses c.
-		ctx = c.Request.Context()
-	}
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
 	res, err := s.src.CheckAccess(ctx, call, *req.Body)
 	if err != nil {
 		return nil, err
@@ -191,7 +193,8 @@ func (s *server) CheckAccess(ctx context.Context, req CheckAccessRequestObject) 
 }
 
 func (s *server) Publish(ctx context.Context, req PublishRequestObject) (PublishResponseObject, error) {
-	res, err := s.src.Publish(ctx, s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization), *req.Body)
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	res, err := s.src.Publish(ctx, call, *req.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +202,8 @@ func (s *server) Publish(ctx context.Context, req PublishRequestObject) (Publish
 }
 
 func (s *server) FindPublished(ctx context.Context, req FindPublishedRequestObject) (FindPublishedResponseObject, error) {
-	res, err := s.src.FindPublished(ctx, s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization), *req.Body)
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	res, err := s.src.FindPublished(ctx, call, *req.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +211,8 @@ func (s *server) FindPublished(ctx context.Context, req FindPublishedRequestObje
 }
 
 func (s *server) ParseWebhook(ctx context.Context, req ParseWebhookRequestObject) (ParseWebhookResponseObject, error) {
-	res, err := s.src.ParseWebhook(ctx, s.call(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization), *req.Body)
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	res, err := s.src.ParseWebhook(ctx, call, *req.Body)
 	if err != nil {
 		return nil, err
 	}

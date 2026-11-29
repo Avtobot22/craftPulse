@@ -1,14 +1,12 @@
 package main
 
 import (
-	"crypto/sha256"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	"github.com/Avtobot22/craftPulse/demo-dataset/dataset"
 	"github.com/Avtobot22/craftPulse/demo-dataset/expect"
@@ -121,78 +119,10 @@ func run(args []string, output io.Writer) error {
 	case "expect-demo":
 		return expectDemo(flags, args[1:], output)
 	case "manifest":
-		modelPath := flags.String("model", "model.json", "generated model")
-		sourcesDir := flags.String("sources", "", "directory of source manifest parts")
-		objectsDir := flags.String("objects", "", "directory of per-kind object files")
-		importsPath := flags.String("imports", "", "separate import manifest part")
-		path := flags.String("out", "manifest.json", "output manifest")
-		if err := flags.Parse(args[1:]); err != nil {
-			return fmt.Errorf("invalid manifest arguments")
-		}
-		if flags.NArg() != 0 || *sourcesDir == "" || *objectsDir == "" {
-			return fmt.Errorf("manifest requires --sources and --objects directories")
-		}
-		var model dataset.Model
-		if err := dataset.ReadJSON(*modelPath, &model); err != nil {
-			return err
-		}
-		sources, err := readParts[dataset.SourceManifest](*sourcesDir)
-		if err != nil {
-			return err
-		}
-		objects, err := readParts[dataset.ObjectFile](*objectsDir)
-		if err != nil {
-			return err
-		}
-		manifest, err := dataset.Assemble(&model, sources, objects)
-		if err != nil {
-			return err
-		}
-		if *importsPath != "" {
-			if err := attachImports(manifest, *path, *importsPath); err != nil {
-				return err
-			}
-		}
-		return dataset.WriteJSON(*path, manifest)
+		return buildManifest(flags, args[1:])
 	default:
 		return fmt.Errorf("unknown command; use generate, compare, expect or manifest")
 	}
-}
-
-func attachImports(manifest *dataset.Manifest, output, partPath string) error {
-	target, err := filepath.Abs(output)
-	if err != nil {
-		return fmt.Errorf("resolve dataset manifest: %w", err)
-	}
-	source, err := filepath.Abs(partPath)
-	if err != nil {
-		return fmt.Errorf("resolve import manifest: %w", err)
-	}
-	relative, err := filepath.Rel(filepath.Dir(target), source)
-	if err != nil || relative == "." || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-		return fmt.Errorf("import manifest must be inside the output manifest directory")
-	}
-	if source == target {
-		return fmt.Errorf("dataset and import manifests must have different paths")
-	}
-	data, err := os.ReadFile(source)
-	if err != nil {
-		return fmt.Errorf("read import manifest: %w", err)
-	}
-	var part struct {
-		SchemaVersion string         `json:"schema_version"`
-		Period        dataset.Window `json:"period"`
-		AsOf          string         `json:"as_of"`
-		Bundles       map[string]any `json:"bundles"`
-	}
-	if err := dataset.Decode(data, &part); err != nil {
-		return fmt.Errorf("decode import manifest: %w", err)
-	}
-	if part.SchemaVersion != "1" || part.Period != manifest.Period || part.AsOf != manifest.AsOf || part.Bundles["tasks"] == nil {
-		return fmt.Errorf("import manifest must contain the tasks bundle and match the dataset version, period and as_of")
-	}
-	manifest.Imports = &dataset.ManifestPart{Path: filepath.ToSlash(relative), SHA256: fmt.Sprintf("%x", sha256.Sum256(data))}
-	return nil
 }
 
 type outputs struct {
@@ -273,7 +203,7 @@ func generate(output io.Writer, seed uint64, asOf string, out outputs) error {
 	return nil
 }
 
-func readParts[T any](directory string) ([]T, error) {
+func partPaths(directory string) ([]string, error) {
 	info, err := os.Stat(directory)
 	if err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("parts directory does not exist")
@@ -283,6 +213,14 @@ func readParts[T any](directory string) ([]T, error) {
 		return nil, fmt.Errorf("invalid parts directory")
 	}
 	sort.Strings(paths)
+	return paths, nil
+}
+
+func readParts[T any](directory string) ([]T, error) {
+	paths, err := partPaths(directory)
+	if err != nil {
+		return nil, err
+	}
 	result := make([]T, 0, len(paths))
 	for _, path := range paths {
 		var part T
