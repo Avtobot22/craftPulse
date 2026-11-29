@@ -1,0 +1,4054 @@
+{
+  "schema_version": "1",
+  "records": [
+    {
+      "id": "org-1/X01/period/2026-01-01T00:00:00Z/all/signal=no_human_response",
+      "metric_id": "X01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "no_human_response"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X01/period/2026-01-01T00:00:00Z/all/signal=no_reviewer",
+      "metric_id": "X01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "no_reviewer"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X02/period/2026-01-01T00:00:00Z/all/signal=fail_to_pass",
+      "metric_id": "X02",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "fail_to_pass"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X02/period/2026-01-01T00:00:00Z/all/signal=failure_or_timeout",
+      "metric_id": "X02",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "failure_or_timeout"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X02/period/2026-01-01T00:00:00Z/all/signal=missing_check_or_report",
+      "metric_id": "X02",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "missing_check_or_report"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X03/period/2026-01-01T00:00:00Z/all/signal=any_warning",
+      "metric_id": "X03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "any_warning"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X03/period/2026-01-01T00:00:00Z/all/signal=code",
+      "metric_id": "X03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "code"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X03/period/2026-01-01T00:00:00Z/all/signal=docs",
+      "metric_id": "X03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "docs"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X03/period/2026-01-01T00:00:00Z/all/signal=security",
+      "metric_id": "X03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "security"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 11,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 11,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": [
+          "org-1/jira-cloud-1/PA-10",
+          "org-1/jira-cloud-1/PA-12",
+          "org-1/jira-cloud-1/PA-30",
+          "org-1/jira-cloud-1/PA-39",
+          "org-1/jira-cloud-1/PB-10",
+          "org-1/jira-cloud-1/PB-20",
+          "org-1/jira-cloud-1/PB-32",
+          "org-1/jira-cloud-1/PB-38",
+          "org-1/jira-cloud-1/PB-8",
+          "org-1/universal-1/IMP-18",
+          "org-1/universal-1/IMP-8"
+        ]
+      }
+    },
+    {
+      "id": "org-1/X04/period/2026-01-01T00:00:00Z/all/signal=accepted_exception",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "accepted_exception"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 18,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 18,
+        "unknown": 18,
+        "matched": [],
+        "unmeasured": [
+          "org-1/github-1/repo-2/run-01",
+          "org-1/github-1/repo-2/run-05",
+          "org-1/github-1/repo-2/run-06",
+          "org-1/github-1/repo-2/run-07",
+          "org-1/github-1/repo-2/run-08",
+          "org-1/gitlab-1/repo-1/run-01",
+          "org-1/gitlab-1/repo-1/run-06",
+          "org-1/gitlab-1/repo-1/run-07",
+          "org-1/gitlab-1/repo-1/run-08",
+          "org-1/gitlab-1/repo-1/run-09",
+          "org-1/gitlab-1/repo-1/run-10",
+          "org-1/gitlab-1/repo-1/run-11",
+          "org-1/gitlab-1/repo-1/run-12",
+          "org-1/jenkins-1/job-series/run-01",
+          "org-1/jenkins-1/job-series/run-03",
+          "org-1/jenkins-1/job-series/run-04",
+          "org-1/jenkins-1/job-series/run-05",
+          "org-1/jenkins-1/job-series/run-06"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X04/period/2026-01-01T00:00:00Z/all/signal=allowed_failure",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "allowed_failure"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": 0.125000,
+      "numerator": 1,
+      "denominator": 8,
+      "n": 18,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1/run-01",
+        "org-1/gitlab-1/repo-1/run-06",
+        "org-1/gitlab-1/repo-1/run-07",
+        "org-1/gitlab-1/repo-1/run-08",
+        "org-1/gitlab-1/repo-1/run-09",
+        "org-1/gitlab-1/repo-1/run-10",
+        "org-1/gitlab-1/repo-1/run-11",
+        "org-1/gitlab-1/repo-1/run-12"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 18,
+        "unknown": 10,
+        "matched": [
+          "org-1/gitlab-1/repo-1/run-07"
+        ],
+        "unmeasured": [
+          "org-1/github-1/repo-2/run-01",
+          "org-1/github-1/repo-2/run-05",
+          "org-1/github-1/repo-2/run-06",
+          "org-1/github-1/repo-2/run-07",
+          "org-1/github-1/repo-2/run-08",
+          "org-1/jenkins-1/job-series/run-01",
+          "org-1/jenkins-1/job-series/run-03",
+          "org-1/jenkins-1/job-series/run-04",
+          "org-1/jenkins-1/job-series/run-05",
+          "org-1/jenkins-1/job-series/run-06"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X04/period/2026-01-01T00:00:00Z/all/signal=any_caveat",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "any_caveat"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": 1.000000,
+      "numerator": 4,
+      "denominator": 4,
+      "n": 18,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2/run-05",
+        "org-1/gitlab-1/repo-1/run-07",
+        "org-1/gitlab-1/repo-1/run-08",
+        "org-1/jenkins-1/job-series/run-03"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 18,
+        "unknown": 14,
+        "matched": [
+          "org-1/github-1/repo-2/run-05",
+          "org-1/gitlab-1/repo-1/run-07",
+          "org-1/gitlab-1/repo-1/run-08",
+          "org-1/jenkins-1/job-series/run-03"
+        ],
+        "unmeasured": [
+          "org-1/github-1/repo-2/run-01",
+          "org-1/github-1/repo-2/run-06",
+          "org-1/github-1/repo-2/run-07",
+          "org-1/github-1/repo-2/run-08",
+          "org-1/gitlab-1/repo-1/run-01",
+          "org-1/gitlab-1/repo-1/run-06",
+          "org-1/gitlab-1/repo-1/run-09",
+          "org-1/gitlab-1/repo-1/run-10",
+          "org-1/gitlab-1/repo-1/run-11",
+          "org-1/gitlab-1/repo-1/run-12",
+          "org-1/jenkins-1/job-series/run-01",
+          "org-1/jenkins-1/job-series/run-04",
+          "org-1/jenkins-1/job-series/run-05",
+          "org-1/jenkins-1/job-series/run-06"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X04/period/2026-01-01T00:00:00Z/all/signal=code",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "code"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 18,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 18,
+        "unknown": 18,
+        "matched": [],
+        "unmeasured": [
+          "org-1/github-1/repo-2/run-01",
+          "org-1/github-1/repo-2/run-05",
+          "org-1/github-1/repo-2/run-06",
+          "org-1/github-1/repo-2/run-07",
+          "org-1/github-1/repo-2/run-08",
+          "org-1/gitlab-1/repo-1/run-01",
+          "org-1/gitlab-1/repo-1/run-06",
+          "org-1/gitlab-1/repo-1/run-07",
+          "org-1/gitlab-1/repo-1/run-08",
+          "org-1/gitlab-1/repo-1/run-09",
+          "org-1/gitlab-1/repo-1/run-10",
+          "org-1/gitlab-1/repo-1/run-11",
+          "org-1/gitlab-1/repo-1/run-12",
+          "org-1/jenkins-1/job-series/run-01",
+          "org-1/jenkins-1/job-series/run-03",
+          "org-1/jenkins-1/job-series/run-04",
+          "org-1/jenkins-1/job-series/run-05",
+          "org-1/jenkins-1/job-series/run-06"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X04/period/2026-01-01T00:00:00Z/all/signal=docs",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "docs"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 18,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 18,
+        "unknown": 18,
+        "matched": [],
+        "unmeasured": [
+          "org-1/github-1/repo-2/run-01",
+          "org-1/github-1/repo-2/run-05",
+          "org-1/github-1/repo-2/run-06",
+          "org-1/github-1/repo-2/run-07",
+          "org-1/github-1/repo-2/run-08",
+          "org-1/gitlab-1/repo-1/run-01",
+          "org-1/gitlab-1/repo-1/run-06",
+          "org-1/gitlab-1/repo-1/run-07",
+          "org-1/gitlab-1/repo-1/run-08",
+          "org-1/gitlab-1/repo-1/run-09",
+          "org-1/gitlab-1/repo-1/run-10",
+          "org-1/gitlab-1/repo-1/run-11",
+          "org-1/gitlab-1/repo-1/run-12",
+          "org-1/jenkins-1/job-series/run-01",
+          "org-1/jenkins-1/job-series/run-03",
+          "org-1/jenkins-1/job-series/run-04",
+          "org-1/jenkins-1/job-series/run-05",
+          "org-1/jenkins-1/job-series/run-06"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X04/period/2026-01-01T00:00:00Z/all/signal=fail_to_pass",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "fail_to_pass"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": 0.187500,
+      "numerator": 3,
+      "denominator": 16,
+      "n": 18,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2/run-01",
+        "org-1/github-1/repo-2/run-05",
+        "org-1/github-1/repo-2/run-06",
+        "org-1/github-1/repo-2/run-07",
+        "org-1/github-1/repo-2/run-08",
+        "org-1/gitlab-1/repo-1/run-01",
+        "org-1/gitlab-1/repo-1/run-06",
+        "org-1/gitlab-1/repo-1/run-07",
+        "org-1/gitlab-1/repo-1/run-08",
+        "org-1/gitlab-1/repo-1/run-09",
+        "org-1/gitlab-1/repo-1/run-10",
+        "org-1/gitlab-1/repo-1/run-11",
+        "org-1/gitlab-1/repo-1/run-12",
+        "org-1/jenkins-1/job-series/run-01",
+        "org-1/jenkins-1/job-series/run-03",
+        "org-1/jenkins-1/job-series/run-05"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 18,
+        "unknown": 2,
+        "matched": [
+          "org-1/github-1/repo-2/run-05",
+          "org-1/gitlab-1/repo-1/run-08",
+          "org-1/jenkins-1/job-series/run-03"
+        ],
+        "unmeasured": [
+          "org-1/jenkins-1/job-series/run-04",
+          "org-1/jenkins-1/job-series/run-06"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X04/period/2026-01-01T00:00:00Z/all/signal=missing_report",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "missing_report"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 18,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 18,
+        "unknown": 18,
+        "matched": [],
+        "unmeasured": [
+          "org-1/github-1/repo-2/run-01",
+          "org-1/github-1/repo-2/run-05",
+          "org-1/github-1/repo-2/run-06",
+          "org-1/github-1/repo-2/run-07",
+          "org-1/github-1/repo-2/run-08",
+          "org-1/gitlab-1/repo-1/run-01",
+          "org-1/gitlab-1/repo-1/run-06",
+          "org-1/gitlab-1/repo-1/run-07",
+          "org-1/gitlab-1/repo-1/run-08",
+          "org-1/gitlab-1/repo-1/run-09",
+          "org-1/gitlab-1/repo-1/run-10",
+          "org-1/gitlab-1/repo-1/run-11",
+          "org-1/gitlab-1/repo-1/run-12",
+          "org-1/jenkins-1/job-series/run-01",
+          "org-1/jenkins-1/job-series/run-03",
+          "org-1/jenkins-1/job-series/run-04",
+          "org-1/jenkins-1/job-series/run-05",
+          "org-1/jenkins-1/job-series/run-06"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X04/period/2026-01-01T00:00:00Z/all/signal=security",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "security"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 18,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 18,
+        "unknown": 18,
+        "matched": [],
+        "unmeasured": [
+          "org-1/github-1/repo-2/run-01",
+          "org-1/github-1/repo-2/run-05",
+          "org-1/github-1/repo-2/run-06",
+          "org-1/github-1/repo-2/run-07",
+          "org-1/github-1/repo-2/run-08",
+          "org-1/gitlab-1/repo-1/run-01",
+          "org-1/gitlab-1/repo-1/run-06",
+          "org-1/gitlab-1/repo-1/run-07",
+          "org-1/gitlab-1/repo-1/run-08",
+          "org-1/gitlab-1/repo-1/run-09",
+          "org-1/gitlab-1/repo-1/run-10",
+          "org-1/gitlab-1/repo-1/run-11",
+          "org-1/gitlab-1/repo-1/run-12",
+          "org-1/jenkins-1/job-series/run-01",
+          "org-1/jenkins-1/job-series/run-03",
+          "org-1/jenkins-1/job-series/run-04",
+          "org-1/jenkins-1/job-series/run-05",
+          "org-1/jenkins-1/job-series/run-06"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X05/period/2026-01-01T00:00:00Z/all/level=ci_on_head",
+      "metric_id": "X05",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "level": [
+          "ci_on_head"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": 0.014925,
+      "numerator": 1,
+      "denominator": 67,
+      "n": 67,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/jira-cloud-1/PA-1",
+        "org-1/jira-cloud-1/PA-11",
+        "org-1/jira-cloud-1/PA-12",
+        "org-1/jira-cloud-1/PA-14",
+        "org-1/jira-cloud-1/PA-15",
+        "org-1/jira-cloud-1/PA-16",
+        "org-1/jira-cloud-1/PA-17",
+        "org-1/jira-cloud-1/PA-18",
+        "org-1/jira-cloud-1/PA-2",
+        "org-1/jira-cloud-1/PA-20",
+        "org-1/jira-cloud-1/PA-21",
+        "org-1/jira-cloud-1/PA-22",
+        "org-1/jira-cloud-1/PA-25",
+        "org-1/jira-cloud-1/PA-26",
+        "org-1/jira-cloud-1/PA-28",
+        "org-1/jira-cloud-1/PA-29",
+        "org-1/jira-cloud-1/PA-3",
+        "org-1/jira-cloud-1/PA-30",
+        "org-1/jira-cloud-1/PA-31",
+        "org-1/jira-cloud-1/PA-33",
+        "org-1/jira-cloud-1/PA-36",
+        "org-1/jira-cloud-1/PA-38",
+        "org-1/jira-cloud-1/PA-39",
+        "org-1/jira-cloud-1/PA-6",
+        "org-1/jira-cloud-1/PA-7",
+        "org-1/jira-cloud-1/PA-8",
+        "org-1/jira-cloud-1/PA-9",
+        "org-1/jira-cloud-1/PB-1",
+        "org-1/jira-cloud-1/PB-11",
+        "org-1/jira-cloud-1/PB-12",
+        "org-1/jira-cloud-1/PB-13",
+        "org-1/jira-cloud-1/PB-16",
+        "org-1/jira-cloud-1/PB-18",
+        "org-1/jira-cloud-1/PB-19",
+        "org-1/jira-cloud-1/PB-2",
+        "org-1/jira-cloud-1/PB-20",
+        "org-1/jira-cloud-1/PB-21",
+        "org-1/jira-cloud-1/PB-24",
+        "org-1/jira-cloud-1/PB-25",
+        "org-1/jira-cloud-1/PB-26",
+        "org-1/jira-cloud-1/PB-27",
+        "org-1/jira-cloud-1/PB-29",
+        "org-1/jira-cloud-1/PB-30",
+        "org-1/jira-cloud-1/PB-34",
+        "org-1/jira-cloud-1/PB-35",
+        "org-1/jira-cloud-1/PB-36",
+        "org-1/jira-cloud-1/PB-37",
+        "org-1/jira-cloud-1/PB-38",
+        "org-1/jira-cloud-1/PB-4",
+        "org-1/jira-cloud-1/PB-40",
+        "org-1/jira-cloud-1/PB-7",
+        "org-1/jira-cloud-1/PB-8",
+        "org-1/jira-cloud-1/PB-9",
+        "org-1/universal-1/IMP-10",
+        "org-1/universal-1/IMP-13",
+        "org-1/universal-1/IMP-15",
+        "org-1/universal-1/IMP-17",
+        "org-1/universal-1/IMP-18",
+        "org-1/universal-1/IMP-19",
+        "org-1/universal-1/IMP-2",
+        "org-1/universal-1/IMP-20",
+        "org-1/universal-1/IMP-3",
+        "org-1/universal-1/IMP-5",
+        "org-1/universal-1/IMP-6",
+        "org-1/universal-1/IMP-7",
+        "org-1/universal-1/IMP-8",
+        "org-1/universal-1/PA-7"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 67,
+        "unknown": 0,
+        "matched": [
+          "org-1/jira-cloud-1/PA-1"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X05/period/2026-01-01T00:00:00Z/all/level=complete_reports",
+      "metric_id": "X05",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "level": [
+          "complete_reports"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 67,
+      "n": 67,
+      "state": "UNKNOWN",
+      "cohort": [
+        "org-1/jira-cloud-1/PA-1",
+        "org-1/jira-cloud-1/PA-11",
+        "org-1/jira-cloud-1/PA-12",
+        "org-1/jira-cloud-1/PA-14",
+        "org-1/jira-cloud-1/PA-15",
+        "org-1/jira-cloud-1/PA-16",
+        "org-1/jira-cloud-1/PA-17",
+        "org-1/jira-cloud-1/PA-18",
+        "org-1/jira-cloud-1/PA-2",
+        "org-1/jira-cloud-1/PA-20",
+        "org-1/jira-cloud-1/PA-21",
+        "org-1/jira-cloud-1/PA-22",
+        "org-1/jira-cloud-1/PA-25",
+        "org-1/jira-cloud-1/PA-26",
+        "org-1/jira-cloud-1/PA-28",
+        "org-1/jira-cloud-1/PA-29",
+        "org-1/jira-cloud-1/PA-3",
+        "org-1/jira-cloud-1/PA-30",
+        "org-1/jira-cloud-1/PA-31",
+        "org-1/jira-cloud-1/PA-33",
+        "org-1/jira-cloud-1/PA-36",
+        "org-1/jira-cloud-1/PA-38",
+        "org-1/jira-cloud-1/PA-39",
+        "org-1/jira-cloud-1/PA-6",
+        "org-1/jira-cloud-1/PA-7",
+        "org-1/jira-cloud-1/PA-8",
+        "org-1/jira-cloud-1/PA-9",
+        "org-1/jira-cloud-1/PB-1",
+        "org-1/jira-cloud-1/PB-11",
+        "org-1/jira-cloud-1/PB-12",
+        "org-1/jira-cloud-1/PB-13",
+        "org-1/jira-cloud-1/PB-16",
+        "org-1/jira-cloud-1/PB-18",
+        "org-1/jira-cloud-1/PB-19",
+        "org-1/jira-cloud-1/PB-2",
+        "org-1/jira-cloud-1/PB-20",
+        "org-1/jira-cloud-1/PB-21",
+        "org-1/jira-cloud-1/PB-24",
+        "org-1/jira-cloud-1/PB-25",
+        "org-1/jira-cloud-1/PB-26",
+        "org-1/jira-cloud-1/PB-27",
+        "org-1/jira-cloud-1/PB-29",
+        "org-1/jira-cloud-1/PB-30",
+        "org-1/jira-cloud-1/PB-34",
+        "org-1/jira-cloud-1/PB-35",
+        "org-1/jira-cloud-1/PB-36",
+        "org-1/jira-cloud-1/PB-37",
+        "org-1/jira-cloud-1/PB-38",
+        "org-1/jira-cloud-1/PB-4",
+        "org-1/jira-cloud-1/PB-40",
+        "org-1/jira-cloud-1/PB-7",
+        "org-1/jira-cloud-1/PB-8",
+        "org-1/jira-cloud-1/PB-9",
+        "org-1/universal-1/IMP-10",
+        "org-1/universal-1/IMP-13",
+        "org-1/universal-1/IMP-15",
+        "org-1/universal-1/IMP-17",
+        "org-1/universal-1/IMP-18",
+        "org-1/universal-1/IMP-19",
+        "org-1/universal-1/IMP-2",
+        "org-1/universal-1/IMP-20",
+        "org-1/universal-1/IMP-3",
+        "org-1/universal-1/IMP-5",
+        "org-1/universal-1/IMP-6",
+        "org-1/universal-1/IMP-7",
+        "org-1/universal-1/IMP-8",
+        "org-1/universal-1/PA-7"
+      ],
+      "intervals": [],
+      "flags": [
+        "report_completeness_unknown"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 67,
+        "unknown": 1,
+        "matched": [],
+        "unmeasured": [
+          "org-1/jira-cloud-1/PA-1"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X05/period/2026-01-01T00:00:00Z/all/level=confirmed_mr",
+      "metric_id": "X05",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "level": [
+          "confirmed_mr"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": 0.014925,
+      "numerator": 1,
+      "denominator": 67,
+      "n": 67,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/jira-cloud-1/PA-1",
+        "org-1/jira-cloud-1/PA-11",
+        "org-1/jira-cloud-1/PA-12",
+        "org-1/jira-cloud-1/PA-14",
+        "org-1/jira-cloud-1/PA-15",
+        "org-1/jira-cloud-1/PA-16",
+        "org-1/jira-cloud-1/PA-17",
+        "org-1/jira-cloud-1/PA-18",
+        "org-1/jira-cloud-1/PA-2",
+        "org-1/jira-cloud-1/PA-20",
+        "org-1/jira-cloud-1/PA-21",
+        "org-1/jira-cloud-1/PA-22",
+        "org-1/jira-cloud-1/PA-25",
+        "org-1/jira-cloud-1/PA-26",
+        "org-1/jira-cloud-1/PA-28",
+        "org-1/jira-cloud-1/PA-29",
+        "org-1/jira-cloud-1/PA-3",
+        "org-1/jira-cloud-1/PA-30",
+        "org-1/jira-cloud-1/PA-31",
+        "org-1/jira-cloud-1/PA-33",
+        "org-1/jira-cloud-1/PA-36",
+        "org-1/jira-cloud-1/PA-38",
+        "org-1/jira-cloud-1/PA-39",
+        "org-1/jira-cloud-1/PA-6",
+        "org-1/jira-cloud-1/PA-7",
+        "org-1/jira-cloud-1/PA-8",
+        "org-1/jira-cloud-1/PA-9",
+        "org-1/jira-cloud-1/PB-1",
+        "org-1/jira-cloud-1/PB-11",
+        "org-1/jira-cloud-1/PB-12",
+        "org-1/jira-cloud-1/PB-13",
+        "org-1/jira-cloud-1/PB-16",
+        "org-1/jira-cloud-1/PB-18",
+        "org-1/jira-cloud-1/PB-19",
+        "org-1/jira-cloud-1/PB-2",
+        "org-1/jira-cloud-1/PB-20",
+        "org-1/jira-cloud-1/PB-21",
+        "org-1/jira-cloud-1/PB-24",
+        "org-1/jira-cloud-1/PB-25",
+        "org-1/jira-cloud-1/PB-26",
+        "org-1/jira-cloud-1/PB-27",
+        "org-1/jira-cloud-1/PB-29",
+        "org-1/jira-cloud-1/PB-30",
+        "org-1/jira-cloud-1/PB-34",
+        "org-1/jira-cloud-1/PB-35",
+        "org-1/jira-cloud-1/PB-36",
+        "org-1/jira-cloud-1/PB-37",
+        "org-1/jira-cloud-1/PB-38",
+        "org-1/jira-cloud-1/PB-4",
+        "org-1/jira-cloud-1/PB-40",
+        "org-1/jira-cloud-1/PB-7",
+        "org-1/jira-cloud-1/PB-8",
+        "org-1/jira-cloud-1/PB-9",
+        "org-1/universal-1/IMP-10",
+        "org-1/universal-1/IMP-13",
+        "org-1/universal-1/IMP-15",
+        "org-1/universal-1/IMP-17",
+        "org-1/universal-1/IMP-18",
+        "org-1/universal-1/IMP-19",
+        "org-1/universal-1/IMP-2",
+        "org-1/universal-1/IMP-20",
+        "org-1/universal-1/IMP-3",
+        "org-1/universal-1/IMP-5",
+        "org-1/universal-1/IMP-6",
+        "org-1/universal-1/IMP-7",
+        "org-1/universal-1/IMP-8",
+        "org-1/universal-1/PA-7"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 67,
+        "unknown": 0,
+        "matched": [
+          "org-1/jira-cloud-1/PA-1"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=links/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "links"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-doc-broken-anchor",
+        "orders-doc-broken-file"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=links/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "links"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-doc-broken-anchor",
+        "orders-doc-broken-file"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=links/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "links"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-doc-broken-anchor",
+        "orders-doc-broken-file"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=links/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "links"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 1.000000,
+      "numerator": 2,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-doc-broken-anchor",
+        "orders-doc-broken-file"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [
+          "orders-doc-broken-anchor",
+          "orders-doc-broken-file"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=lint/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "lint"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.500000,
+      "numerator": 1,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-lint-errcheck",
+        "orders-lint-exception"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [
+          "orders-lint-exception"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=lint/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "lint"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-lint-errcheck",
+        "orders-lint-exception"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=lint/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "lint"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-lint-errcheck",
+        "orders-lint-exception"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=lint/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "lint"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.500000,
+      "numerator": 1,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-lint-errcheck",
+        "orders-lint-exception"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [
+          "orders-lint-errcheck"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=openapi/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "openapi"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=openapi/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "openapi"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=openapi/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "openapi"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=openapi/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "openapi"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 1.000000,
+      "numerator": 1,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [
+          "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=security/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "security"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-secret"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=security/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "security"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-secret"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=security/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "security"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-secret"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=security/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "security"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 1.000000,
+      "numerator": 1,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-secret"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [
+          "orders-secret"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=test/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "test"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-test-rounding"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=test/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "test"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-test-rounding"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=test/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "test"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-test-rounding"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-5/kind=test/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "loaded-head",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-5"
+        ],
+        "kind": [
+          "test"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 1.000000,
+      "numerator": 1,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-test-rounding"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [
+          "orders-test-rounding"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=links/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "links"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-doc-broken-anchor",
+        "orders-doc-broken-file"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=links/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "links"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-doc-broken-anchor",
+        "orders-doc-broken-file"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=links/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "links"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.500000,
+      "numerator": 1,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-doc-broken-anchor",
+        "orders-doc-broken-file"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [
+          "orders-doc-broken-anchor"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=links/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "links"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.500000,
+      "numerator": 1,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-doc-broken-anchor",
+        "orders-doc-broken-file"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [
+          "orders-doc-broken-file"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=lint/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "lint"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.500000,
+      "numerator": 1,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-lint-errcheck",
+        "orders-lint-exception"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [
+          "orders-lint-exception"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=lint/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "lint"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-lint-errcheck",
+        "orders-lint-exception"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=lint/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "lint"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.500000,
+      "numerator": 1,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-lint-errcheck",
+        "orders-lint-exception"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [
+          "orders-lint-errcheck"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=lint/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "lint"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-lint-errcheck",
+        "orders-lint-exception"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=openapi/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "openapi"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=openapi/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "openapi"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=openapi/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "openapi"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=openapi/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "openapi"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 1.000000,
+      "numerator": 1,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [
+          "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=security/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "security"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-secret"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=security/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "security"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-secret"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=security/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "security"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-secret"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=security/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "security"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 1.000000,
+      "numerator": 1,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-secret"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [
+          "orders-secret"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=test/status=accepted",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "test"
+        ],
+        "status": [
+          "accepted"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-test-rounding"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=test/status=new",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "test"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-test-rounding"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=test/status=resolved",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "test"
+        ],
+        "status": [
+          "resolved"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-test-rounding"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/X06/period/2026-01-01T00:00:00Z/all/demo_state=step-7/kind=test/status=retained",
+      "metric_id": "X06",
+      "definition_version": "1",
+      "scope": {
+        "loaded_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+        "organization_id": "org-1",
+        "previous_demo_state": "step-5",
+        "projects": "import-project,jira-project-a,jira-project-b",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "demo_state": [
+          "step-7"
+        ],
+        "kind": [
+          "test"
+        ],
+        "status": [
+          "retained"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "findings",
+      "value": 1.000000,
+      "numerator": 1,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "orders-test-rounding"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [
+          "orders-test-rounding"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X01/period/2026-01-01T00:00:00Z/all/signal=no_human_response",
+      "metric_id": "X01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "no_human_response"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X01/period/2026-01-01T00:00:00Z/all/signal=no_reviewer",
+      "metric_id": "X01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "no_reviewer"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X02/period/2026-01-01T00:00:00Z/all/signal=fail_to_pass",
+      "metric_id": "X02",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "fail_to_pass"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X02/period/2026-01-01T00:00:00Z/all/signal=failure_or_timeout",
+      "metric_id": "X02",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "failure_or_timeout"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X02/period/2026-01-01T00:00:00Z/all/signal=missing_check_or_report",
+      "metric_id": "X02",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "missing_check_or_report"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X03/period/2026-01-01T00:00:00Z/all/signal=any_warning",
+      "metric_id": "X03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "any_warning"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X03/period/2026-01-01T00:00:00Z/all/signal=code",
+      "metric_id": "X03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "code"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X03/period/2026-01-01T00:00:00Z/all/signal=docs",
+      "metric_id": "X03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "docs"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X03/period/2026-01-01T00:00:00Z/all/signal=security",
+      "metric_id": "X03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "security"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "mapping_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X04/period/2026-01-01T00:00:00Z/all/signal=accepted_exception",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "accepted_exception"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 1,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 1,
+        "matched": [],
+        "unmeasured": [
+          "org-2/gitlab-1/private-repo/run-01"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X04/period/2026-01-01T00:00:00Z/all/signal=allowed_failure",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "allowed_failure"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-2/gitlab-1/private-repo/run-01"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X04/period/2026-01-01T00:00:00Z/all/signal=any_caveat",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "any_caveat"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 1,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 1,
+        "matched": [],
+        "unmeasured": [
+          "org-2/gitlab-1/private-repo/run-01"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X04/period/2026-01-01T00:00:00Z/all/signal=code",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "code"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 1,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 1,
+        "matched": [],
+        "unmeasured": [
+          "org-2/gitlab-1/private-repo/run-01"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X04/period/2026-01-01T00:00:00Z/all/signal=docs",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "docs"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 1,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 1,
+        "matched": [],
+        "unmeasured": [
+          "org-2/gitlab-1/private-repo/run-01"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X04/period/2026-01-01T00:00:00Z/all/signal=fail_to_pass",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "fail_to_pass"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-2/gitlab-1/private-repo/run-01"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X04/period/2026-01-01T00:00:00Z/all/signal=missing_report",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "missing_report"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 1,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 1,
+        "matched": [],
+        "unmeasured": [
+          "org-2/gitlab-1/private-repo/run-01"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X04/period/2026-01-01T00:00:00Z/all/signal=security",
+      "metric_id": "X04",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "signal": [
+          "security"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "runs",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 1,
+      "state": "UNKNOWN",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 1,
+        "matched": [],
+        "unmeasured": [
+          "org-2/gitlab-1/private-repo/run-01"
+        ],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X05/period/2026-01-01T00:00:00Z/all/level=ci_on_head",
+      "metric_id": "X05",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "level": [
+          "ci_on_head"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "code_required_policy_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X05/period/2026-01-01T00:00:00Z/all/level=complete_reports",
+      "metric_id": "X05",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "level": [
+          "complete_reports"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "code_required_policy_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/X05/period/2026-01-01T00:00:00Z/all/level=confirmed_mr",
+      "metric_id": "X05",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "projects": "private-project",
+        "team_grouping": "current_structure"
+      },
+      "filters": {
+        "level": [
+          "confirmed_mr"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "tasks",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_EVALUATED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [
+        "code_required_policy_missing"
+      ],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    }
+  ]
+}

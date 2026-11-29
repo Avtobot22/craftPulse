@@ -1,0 +1,1730 @@
+{
+  "schema_version": "1",
+  "records": [
+    {
+      "id": "dataset/D01/period/2026-01-01T00:00:00Z/all/all-repositories/measure=coverage",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "dataset": "git_documentation"
+      },
+      "filters": {
+        "measure": [
+          "coverage"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 1.000000,
+      "numerator": 51,
+      "denominator": 51,
+      "n": 51,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/README.md",
+        "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+        "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+        "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+        "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+        "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+        "org-1/github-1/repo-2:docs/api/invoices.md",
+        "org-1/github-1/repo-2:docs/api/payments.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml",
+        "org-1/github-1/repo-2:docs/changelog.md",
+        "org-1/github-1/repo-2:docs/faq.md",
+        "org-1/github-1/repo-2:docs/guides/local-setup.md",
+        "org-1/github-1/repo-2:docs/guides/onboarding.md",
+        "org-1/github-1/repo-2:docs/guides/testing.md",
+        "org-1/github-1/repo-2:docs/guides/troubleshooting.md",
+        "org-1/github-1/repo-2:docs/overview.md",
+        "org-1/github-1/repo-2:docs/pricing/currencies.md",
+        "org-1/github-1/repo-2:docs/pricing/discounts.md",
+        "org-1/github-1/repo-2:docs/pricing/rounding.md",
+        "org-1/github-1/repo-2:docs/pricing/taxes.md",
+        "org-1/github-1/repo-2:docs/pricing/tiers.md",
+        "org-1/github-1/repo-2:docs/process/release.md",
+        "org-1/github-1/repo-2:docs/process/security.md",
+        "org-1/github-1/repo-2:docs/process/support.md",
+        "org-1/gitlab-1/repo-1:docs/README.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0004-report-titles.md",
+        "org-1/gitlab-1/repo-1:docs/api/errors.md",
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/architecture.md",
+        "org-1/gitlab-1/repo-1:docs/changelog.md",
+        "org-1/gitlab-1/repo-1:docs/configuration.md",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md",
+        "org-1/gitlab-1/repo-1:docs/glossary.md",
+        "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+        "org-1/gitlab-1/repo-1:docs/process/release.md",
+        "org-1/gitlab-1/repo-1:docs/process/security.md",
+        "org-1/gitlab-1/repo-1:docs/process/testing.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/database.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md",
+        "org-2/gitlab-1/private-repo:docs/overview.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 51,
+        "unknown": 0,
+        "matched": [
+          "org-1/github-1/repo-2:docs/README.md",
+          "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+          "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+          "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+          "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+          "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+          "org-1/github-1/repo-2:docs/api/invoices.md",
+          "org-1/github-1/repo-2:docs/api/payments.md",
+          "org-1/github-1/repo-2:docs/api/webhooks.md",
+          "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml",
+          "org-1/github-1/repo-2:docs/changelog.md",
+          "org-1/github-1/repo-2:docs/faq.md",
+          "org-1/github-1/repo-2:docs/guides/local-setup.md",
+          "org-1/github-1/repo-2:docs/guides/onboarding.md",
+          "org-1/github-1/repo-2:docs/guides/testing.md",
+          "org-1/github-1/repo-2:docs/guides/troubleshooting.md",
+          "org-1/github-1/repo-2:docs/overview.md",
+          "org-1/github-1/repo-2:docs/pricing/currencies.md",
+          "org-1/github-1/repo-2:docs/pricing/discounts.md",
+          "org-1/github-1/repo-2:docs/pricing/rounding.md",
+          "org-1/github-1/repo-2:docs/pricing/taxes.md",
+          "org-1/github-1/repo-2:docs/pricing/tiers.md",
+          "org-1/github-1/repo-2:docs/process/release.md",
+          "org-1/github-1/repo-2:docs/process/security.md",
+          "org-1/github-1/repo-2:docs/process/support.md",
+          "org-1/gitlab-1/repo-1:docs/README.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0004-report-titles.md",
+          "org-1/gitlab-1/repo-1:docs/api/errors.md",
+          "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/api/overview.md",
+          "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+          "org-1/gitlab-1/repo-1:docs/api/reports.md",
+          "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/architecture.md",
+          "org-1/gitlab-1/repo-1:docs/changelog.md",
+          "org-1/gitlab-1/repo-1:docs/configuration.md",
+          "org-1/gitlab-1/repo-1:docs/getting-started.md",
+          "org-1/gitlab-1/repo-1:docs/glossary.md",
+          "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+          "org-1/gitlab-1/repo-1:docs/process/release.md",
+          "org-1/gitlab-1/repo-1:docs/process/security.md",
+          "org-1/gitlab-1/repo-1:docs/process/testing.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/database.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md",
+          "org-2/gitlab-1/private-repo:docs/overview.md"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "dataset/D01/period/2026-01-01T00:00:00Z/all/all-repositories/measure=read",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "dataset": "git_documentation"
+      },
+      "filters": {
+        "measure": [
+          "read"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "documents",
+      "value": 51,
+      "numerator": null,
+      "denominator": null,
+      "n": 51,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/README.md",
+        "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+        "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+        "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+        "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+        "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+        "org-1/github-1/repo-2:docs/api/invoices.md",
+        "org-1/github-1/repo-2:docs/api/payments.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml",
+        "org-1/github-1/repo-2:docs/changelog.md",
+        "org-1/github-1/repo-2:docs/faq.md",
+        "org-1/github-1/repo-2:docs/guides/local-setup.md",
+        "org-1/github-1/repo-2:docs/guides/onboarding.md",
+        "org-1/github-1/repo-2:docs/guides/testing.md",
+        "org-1/github-1/repo-2:docs/guides/troubleshooting.md",
+        "org-1/github-1/repo-2:docs/overview.md",
+        "org-1/github-1/repo-2:docs/pricing/currencies.md",
+        "org-1/github-1/repo-2:docs/pricing/discounts.md",
+        "org-1/github-1/repo-2:docs/pricing/rounding.md",
+        "org-1/github-1/repo-2:docs/pricing/taxes.md",
+        "org-1/github-1/repo-2:docs/pricing/tiers.md",
+        "org-1/github-1/repo-2:docs/process/release.md",
+        "org-1/github-1/repo-2:docs/process/security.md",
+        "org-1/github-1/repo-2:docs/process/support.md",
+        "org-1/gitlab-1/repo-1:docs/README.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0004-report-titles.md",
+        "org-1/gitlab-1/repo-1:docs/api/errors.md",
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/architecture.md",
+        "org-1/gitlab-1/repo-1:docs/changelog.md",
+        "org-1/gitlab-1/repo-1:docs/configuration.md",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md",
+        "org-1/gitlab-1/repo-1:docs/glossary.md",
+        "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+        "org-1/gitlab-1/repo-1:docs/process/release.md",
+        "org-1/gitlab-1/repo-1:docs/process/security.md",
+        "org-1/gitlab-1/repo-1:docs/process/testing.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/database.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md",
+        "org-2/gitlab-1/private-repo:docs/overview.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "dataset/D01/period/2026-01-01T00:00:00Z/all/all-repositories/measure=roots",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "dataset": "git_documentation"
+      },
+      "filters": {
+        "measure": [
+          "roots"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "roots",
+      "value": 3,
+      "numerator": null,
+      "denominator": null,
+      "n": 3,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs",
+        "org-1/gitlab-1/repo-1:docs",
+        "org-2/gitlab-1/private-repo:docs"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "dataset/D03/period/2026-01-01T00:00:00Z/all/all-repositories/measure=doc_owners",
+      "metric_id": "D03",
+      "definition_version": "1",
+      "scope": {
+        "dataset": "git_documentation"
+      },
+      "filters": {
+        "measure": [
+          "doc_owners"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.826087,
+      "numerator": 38,
+      "denominator": 46,
+      "n": 46,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/README.md",
+        "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+        "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+        "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+        "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+        "org-1/github-1/repo-2:docs/api/invoices.md",
+        "org-1/github-1/repo-2:docs/api/payments.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.md",
+        "org-1/github-1/repo-2:docs/changelog.md",
+        "org-1/github-1/repo-2:docs/faq.md",
+        "org-1/github-1/repo-2:docs/guides/local-setup.md",
+        "org-1/github-1/repo-2:docs/guides/onboarding.md",
+        "org-1/github-1/repo-2:docs/guides/testing.md",
+        "org-1/github-1/repo-2:docs/guides/troubleshooting.md",
+        "org-1/github-1/repo-2:docs/overview.md",
+        "org-1/github-1/repo-2:docs/pricing/currencies.md",
+        "org-1/github-1/repo-2:docs/pricing/discounts.md",
+        "org-1/github-1/repo-2:docs/pricing/rounding.md",
+        "org-1/github-1/repo-2:docs/pricing/taxes.md",
+        "org-1/github-1/repo-2:docs/pricing/tiers.md",
+        "org-1/github-1/repo-2:docs/process/release.md",
+        "org-1/github-1/repo-2:docs/process/security.md",
+        "org-1/github-1/repo-2:docs/process/support.md",
+        "org-1/gitlab-1/repo-1:docs/README.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0004-report-titles.md",
+        "org-1/gitlab-1/repo-1:docs/api/errors.md",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md",
+        "org-1/gitlab-1/repo-1:docs/architecture.md",
+        "org-1/gitlab-1/repo-1:docs/changelog.md",
+        "org-1/gitlab-1/repo-1:docs/configuration.md",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md",
+        "org-1/gitlab-1/repo-1:docs/glossary.md",
+        "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+        "org-1/gitlab-1/repo-1:docs/process/release.md",
+        "org-1/gitlab-1/repo-1:docs/process/security.md",
+        "org-1/gitlab-1/repo-1:docs/process/testing.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/database.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md",
+        "org-2/gitlab-1/private-repo:docs/overview.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 46,
+        "unknown": 0,
+        "matched": [
+          "org-1/github-1/repo-2:docs/README.md",
+          "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+          "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+          "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+          "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+          "org-1/github-1/repo-2:docs/api/invoices.md",
+          "org-1/github-1/repo-2:docs/api/payments.md",
+          "org-1/github-1/repo-2:docs/api/webhooks.md",
+          "org-1/github-1/repo-2:docs/faq.md",
+          "org-1/github-1/repo-2:docs/guides/local-setup.md",
+          "org-1/github-1/repo-2:docs/guides/onboarding.md",
+          "org-1/github-1/repo-2:docs/guides/testing.md",
+          "org-1/github-1/repo-2:docs/overview.md",
+          "org-1/github-1/repo-2:docs/pricing/currencies.md",
+          "org-1/github-1/repo-2:docs/pricing/discounts.md",
+          "org-1/github-1/repo-2:docs/pricing/rounding.md",
+          "org-1/github-1/repo-2:docs/pricing/tiers.md",
+          "org-1/github-1/repo-2:docs/process/release.md",
+          "org-1/github-1/repo-2:docs/process/security.md",
+          "org-1/github-1/repo-2:docs/process/support.md",
+          "org-1/gitlab-1/repo-1:docs/README.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+          "org-1/gitlab-1/repo-1:docs/api/errors.md",
+          "org-1/gitlab-1/repo-1:docs/api/overview.md",
+          "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+          "org-1/gitlab-1/repo-1:docs/api/reports.md",
+          "org-1/gitlab-1/repo-1:docs/architecture.md",
+          "org-1/gitlab-1/repo-1:docs/configuration.md",
+          "org-1/gitlab-1/repo-1:docs/getting-started.md",
+          "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+          "org-1/gitlab-1/repo-1:docs/process/release.md",
+          "org-1/gitlab-1/repo-1:docs/process/security.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md",
+          "org-2/gitlab-1/private-repo:docs/overview.md"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "dataset/D10/period/2026-01-01T00:00:00Z/all/all-repositories",
+      "metric_id": "D10",
+      "definition_version": "1",
+      "scope": {
+        "dataset": "git_documentation"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.023529,
+      "numerator": 2,
+      "denominator": 85,
+      "n": 85,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/README.md:11:overview.md@1",
+        "org-1/github-1/repo-2:docs/README.md:12:changelog.md@2",
+        "org-1/github-1/repo-2:docs/README.md:13:faq.md@3",
+        "org-1/github-1/repo-2:docs/README.md:14:pricing/tiers.md@4",
+        "org-1/github-1/repo-2:docs/README.md:15:pricing/currencies.md@5",
+        "org-1/github-1/repo-2:docs/README.md:16:pricing/rounding.md@6",
+        "org-1/github-1/repo-2:docs/README.md:17:pricing/discounts.md@7",
+        "org-1/github-1/repo-2:docs/README.md:18:pricing/taxes.md@8",
+        "org-1/github-1/repo-2:docs/README.md:19:api/invoices.md@9",
+        "org-1/github-1/repo-2:docs/README.md:20:api/payments.md@10",
+        "org-1/github-1/repo-2:docs/README.md:21:api/webhooks.md@11",
+        "org-1/github-1/repo-2:docs/README.md:22:guides/onboarding.md@12",
+        "org-1/github-1/repo-2:docs/README.md:23:guides/local-setup.md@13",
+        "org-1/github-1/repo-2:docs/README.md:24:guides/testing.md@14",
+        "org-1/github-1/repo-2:docs/README.md:25:guides/troubleshooting.md@15",
+        "org-1/github-1/repo-2:docs/README.md:26:adr/0001-tiered-pricing.md@16",
+        "org-1/github-1/repo-2:docs/README.md:27:adr/0002-amounts-in-kopecks.md@17",
+        "org-1/github-1/repo-2:docs/README.md:28:adr/0003-webhook-retries.md@18",
+        "org-1/github-1/repo-2:docs/README.md:29:adr/0004-currency-list.md@19",
+        "org-1/github-1/repo-2:docs/README.md:30:process/release.md@20",
+        "org-1/github-1/repo-2:docs/README.md:31:process/support.md@21",
+        "org-1/github-1/repo-2:docs/README.md:32:process/security.md@22",
+        "org-1/github-1/repo-2:docs/README.md:33:api/billing.openapi.yaml@23",
+        "org-1/github-1/repo-2:docs/README.md:34:api/webhooks.openapi.yaml@24",
+        "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md:19:../api/webhooks.md#retries@1",
+        "org-1/github-1/repo-2:docs/api/invoices.md:19:billing.openapi.yaml@1",
+        "org-1/github-1/repo-2:docs/api/invoices.md:20:../pricing/tiers.md#tiers@2",
+        "org-1/github-1/repo-2:docs/api/webhooks.md:19:webhooks.openapi.yaml@1",
+        "org-1/github-1/repo-2:docs/faq.md:15:pricing/rounding.md#half-up@1",
+        "org-1/github-1/repo-2:docs/guides/local-setup.md:15:../../README.md@1",
+        "org-1/github-1/repo-2:docs/guides/onboarding.md:15:local-setup.md@1",
+        "org-1/github-1/repo-2:docs/overview.md:19:pricing/tiers.md@1",
+        "org-1/github-1/repo-2:docs/overview.md:20:api/invoices.md@2",
+        "org-1/github-1/repo-2:docs/pricing/discounts.md:15:tiers.md#examples@1",
+        "org-1/github-1/repo-2:docs/pricing/tiers.md:19:rounding.md@1",
+        "org-1/github-1/repo-2:docs/process/release.md:15:../changelog.md@1",
+        "org-1/gitlab-1/repo-1:docs/README.md:11:architecture.md@1",
+        "org-1/gitlab-1/repo-1:docs/README.md:12:getting-started.md@2",
+        "org-1/gitlab-1/repo-1:docs/README.md:13:configuration.md@3",
+        "org-1/gitlab-1/repo-1:docs/README.md:14:glossary.md@4",
+        "org-1/gitlab-1/repo-1:docs/README.md:15:changelog.md@5",
+        "org-1/gitlab-1/repo-1:docs/README.md:16:api/overview.md@6",
+        "org-1/gitlab-1/repo-1:docs/README.md:17:api/errors.md@7",
+        "org-1/gitlab-1/repo-1:docs/README.md:18:api/quotes.md@8",
+        "org-1/gitlab-1/repo-1:docs/README.md:19:api/reports.md@9",
+        "org-1/gitlab-1/repo-1:docs/README.md:20:runbooks/deploy.md@10",
+        "org-1/gitlab-1/repo-1:docs/README.md:21:runbooks/incident.md@11",
+        "org-1/gitlab-1/repo-1:docs/README.md:22:runbooks/on-call.md@12",
+        "org-1/gitlab-1/repo-1:docs/README.md:23:runbooks/database.md@13",
+        "org-1/gitlab-1/repo-1:docs/README.md:24:adr/0001-http-router.md@14",
+        "org-1/gitlab-1/repo-1:docs/README.md:25:adr/0002-money-in-kopecks.md@15",
+        "org-1/gitlab-1/repo-1:docs/README.md:26:adr/0003-config-from-env.md@16",
+        "org-1/gitlab-1/repo-1:docs/README.md:27:adr/0004-report-titles.md@17",
+        "org-1/gitlab-1/repo-1:docs/README.md:28:process/code-review.md@18",
+        "org-1/gitlab-1/repo-1:docs/README.md:29:process/release.md@19",
+        "org-1/gitlab-1/repo-1:docs/README.md:30:process/testing.md@20",
+        "org-1/gitlab-1/repo-1:docs/README.md:31:process/security.md@21",
+        "org-1/gitlab-1/repo-1:docs/README.md:32:api/orders.openapi.yaml@22",
+        "org-1/gitlab-1/repo-1:docs/README.md:33:api/reports.openapi.yaml@23",
+        "org-1/gitlab-1/repo-1:docs/README.md:34:api/legacy-quotes.openapi.yaml@24",
+        "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md:19:../glossary.md#kopeck@1",
+        "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md:19:../configuration.md@1",
+        "org-1/gitlab-1/repo-1:docs/api/errors.md:23:overview.md@1",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md:19:quotes.md@1",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md:20:reports.md@2",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md:21:errors.md#rate-limits@3",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md:22:orders.openapi.yaml@4",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md:19:errors.md#error-format@1",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md:20:../glossary.md#quote@2",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md:15:reports.openapi.yaml@1",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md:16:../adr/0004-report-titles.md@2",
+        "org-1/gitlab-1/repo-1:docs/architecture.md:19:api/overview.md@1",
+        "org-1/gitlab-1/repo-1:docs/architecture.md:20:adr/0001-http-router.md@2",
+        "org-1/gitlab-1/repo-1:docs/changelog.md:15:api/quotes.md@1",
+        "org-1/gitlab-1/repo-1:docs/configuration.md:19:adr/0003-config-from-env.md@1",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md:19:configuration.md#environment@1",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md:20:../README.md@2",
+        "org-1/gitlab-1/repo-1:docs/process/code-review.md:15:testing.md@1",
+        "org-1/gitlab-1/repo-1:docs/process/release.md:15:../changelog.md@1",
+        "org-1/gitlab-1/repo-1:docs/process/release.md:16:../runbooks/deploy.md#steps@2",
+        "org-1/gitlab-1/repo-1:docs/process/security.md:15:../configuration.md#defaults@1",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md:19:../ops/rollback.md@1",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md:20:incident.md#escalation@2",
+        "org-1/gitlab-1/repo-1:docs/runbooks/incident.md:19:on-call.md@1",
+        "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md:15:incident.md@1"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 85,
+        "unknown": 0,
+        "matched": [
+          "org-1/gitlab-1/repo-1:docs/api/overview.md:21:errors.md#rate-limits@3",
+          "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md:19:../ops/rollback.md@1"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "dataset/D24/period/2026-01-01T00:00:00Z/all/all-repositories",
+      "metric_id": "D24",
+      "definition_version": "1",
+      "scope": {
+        "dataset": "git_documentation"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.800000,
+      "numerator": 4,
+      "denominator": 5,
+      "n": 5,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+        "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 5,
+        "unknown": 0,
+        "matched": [
+          "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+          "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/github-1/repo-2/measure=coverage",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/github-1/repo-2",
+        "sha": "50bc91273beaa8ee2e52582cff18baa76615625d"
+      },
+      "filters": {
+        "measure": [
+          "coverage"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 1.000000,
+      "numerator": 25,
+      "denominator": 25,
+      "n": 25,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/README.md",
+        "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+        "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+        "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+        "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+        "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+        "org-1/github-1/repo-2:docs/api/invoices.md",
+        "org-1/github-1/repo-2:docs/api/payments.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml",
+        "org-1/github-1/repo-2:docs/changelog.md",
+        "org-1/github-1/repo-2:docs/faq.md",
+        "org-1/github-1/repo-2:docs/guides/local-setup.md",
+        "org-1/github-1/repo-2:docs/guides/onboarding.md",
+        "org-1/github-1/repo-2:docs/guides/testing.md",
+        "org-1/github-1/repo-2:docs/guides/troubleshooting.md",
+        "org-1/github-1/repo-2:docs/overview.md",
+        "org-1/github-1/repo-2:docs/pricing/currencies.md",
+        "org-1/github-1/repo-2:docs/pricing/discounts.md",
+        "org-1/github-1/repo-2:docs/pricing/rounding.md",
+        "org-1/github-1/repo-2:docs/pricing/taxes.md",
+        "org-1/github-1/repo-2:docs/pricing/tiers.md",
+        "org-1/github-1/repo-2:docs/process/release.md",
+        "org-1/github-1/repo-2:docs/process/security.md",
+        "org-1/github-1/repo-2:docs/process/support.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 25,
+        "unknown": 0,
+        "matched": [
+          "org-1/github-1/repo-2:docs/README.md",
+          "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+          "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+          "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+          "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+          "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+          "org-1/github-1/repo-2:docs/api/invoices.md",
+          "org-1/github-1/repo-2:docs/api/payments.md",
+          "org-1/github-1/repo-2:docs/api/webhooks.md",
+          "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml",
+          "org-1/github-1/repo-2:docs/changelog.md",
+          "org-1/github-1/repo-2:docs/faq.md",
+          "org-1/github-1/repo-2:docs/guides/local-setup.md",
+          "org-1/github-1/repo-2:docs/guides/onboarding.md",
+          "org-1/github-1/repo-2:docs/guides/testing.md",
+          "org-1/github-1/repo-2:docs/guides/troubleshooting.md",
+          "org-1/github-1/repo-2:docs/overview.md",
+          "org-1/github-1/repo-2:docs/pricing/currencies.md",
+          "org-1/github-1/repo-2:docs/pricing/discounts.md",
+          "org-1/github-1/repo-2:docs/pricing/rounding.md",
+          "org-1/github-1/repo-2:docs/pricing/taxes.md",
+          "org-1/github-1/repo-2:docs/pricing/tiers.md",
+          "org-1/github-1/repo-2:docs/process/release.md",
+          "org-1/github-1/repo-2:docs/process/security.md",
+          "org-1/github-1/repo-2:docs/process/support.md"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/github-1/repo-2/measure=read",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/github-1/repo-2",
+        "sha": "50bc91273beaa8ee2e52582cff18baa76615625d"
+      },
+      "filters": {
+        "measure": [
+          "read"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "documents",
+      "value": 25,
+      "numerator": null,
+      "denominator": null,
+      "n": 25,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/README.md",
+        "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+        "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+        "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+        "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+        "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+        "org-1/github-1/repo-2:docs/api/invoices.md",
+        "org-1/github-1/repo-2:docs/api/payments.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml",
+        "org-1/github-1/repo-2:docs/changelog.md",
+        "org-1/github-1/repo-2:docs/faq.md",
+        "org-1/github-1/repo-2:docs/guides/local-setup.md",
+        "org-1/github-1/repo-2:docs/guides/onboarding.md",
+        "org-1/github-1/repo-2:docs/guides/testing.md",
+        "org-1/github-1/repo-2:docs/guides/troubleshooting.md",
+        "org-1/github-1/repo-2:docs/overview.md",
+        "org-1/github-1/repo-2:docs/pricing/currencies.md",
+        "org-1/github-1/repo-2:docs/pricing/discounts.md",
+        "org-1/github-1/repo-2:docs/pricing/rounding.md",
+        "org-1/github-1/repo-2:docs/pricing/taxes.md",
+        "org-1/github-1/repo-2:docs/pricing/tiers.md",
+        "org-1/github-1/repo-2:docs/process/release.md",
+        "org-1/github-1/repo-2:docs/process/security.md",
+        "org-1/github-1/repo-2:docs/process/support.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/github-1/repo-2/measure=roots",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/github-1/repo-2",
+        "sha": "50bc91273beaa8ee2e52582cff18baa76615625d"
+      },
+      "filters": {
+        "measure": [
+          "roots"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "roots",
+      "value": 1,
+      "numerator": null,
+      "denominator": null,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/repo-1/measure=coverage",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced"
+      },
+      "filters": {
+        "measure": [
+          "coverage"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 1.000000,
+      "numerator": 25,
+      "denominator": 25,
+      "n": 25,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/README.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0004-report-titles.md",
+        "org-1/gitlab-1/repo-1:docs/api/errors.md",
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/architecture.md",
+        "org-1/gitlab-1/repo-1:docs/changelog.md",
+        "org-1/gitlab-1/repo-1:docs/configuration.md",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md",
+        "org-1/gitlab-1/repo-1:docs/glossary.md",
+        "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+        "org-1/gitlab-1/repo-1:docs/process/release.md",
+        "org-1/gitlab-1/repo-1:docs/process/security.md",
+        "org-1/gitlab-1/repo-1:docs/process/testing.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/database.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 25,
+        "unknown": 0,
+        "matched": [
+          "org-1/gitlab-1/repo-1:docs/README.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0004-report-titles.md",
+          "org-1/gitlab-1/repo-1:docs/api/errors.md",
+          "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/api/overview.md",
+          "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+          "org-1/gitlab-1/repo-1:docs/api/reports.md",
+          "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/architecture.md",
+          "org-1/gitlab-1/repo-1:docs/changelog.md",
+          "org-1/gitlab-1/repo-1:docs/configuration.md",
+          "org-1/gitlab-1/repo-1:docs/getting-started.md",
+          "org-1/gitlab-1/repo-1:docs/glossary.md",
+          "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+          "org-1/gitlab-1/repo-1:docs/process/release.md",
+          "org-1/gitlab-1/repo-1:docs/process/security.md",
+          "org-1/gitlab-1/repo-1:docs/process/testing.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/database.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/repo-1/measure=read",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced"
+      },
+      "filters": {
+        "measure": [
+          "read"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "documents",
+      "value": 25,
+      "numerator": null,
+      "denominator": null,
+      "n": 25,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/README.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0004-report-titles.md",
+        "org-1/gitlab-1/repo-1:docs/api/errors.md",
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/architecture.md",
+        "org-1/gitlab-1/repo-1:docs/changelog.md",
+        "org-1/gitlab-1/repo-1:docs/configuration.md",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md",
+        "org-1/gitlab-1/repo-1:docs/glossary.md",
+        "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+        "org-1/gitlab-1/repo-1:docs/process/release.md",
+        "org-1/gitlab-1/repo-1:docs/process/security.md",
+        "org-1/gitlab-1/repo-1:docs/process/testing.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/database.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/repo-1/measure=roots",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced"
+      },
+      "filters": {
+        "measure": [
+          "roots"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "roots",
+      "value": 1,
+      "numerator": null,
+      "denominator": null,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/restricted-repo/measure=coverage",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/restricted-repo",
+        "sha": "321826a55bab386d4929c5e81be909f75c57570f"
+      },
+      "filters": {
+        "measure": [
+          "coverage"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/restricted-repo/measure=read",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/restricted-repo",
+        "sha": "321826a55bab386d4929c5e81be909f75c57570f"
+      },
+      "filters": {
+        "measure": [
+          "read"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "documents",
+      "value": 0,
+      "numerator": null,
+      "denominator": null,
+      "n": 0,
+      "state": "ASSESSED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/D01/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/restricted-repo/measure=roots",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/restricted-repo",
+        "sha": "321826a55bab386d4929c5e81be909f75c57570f"
+      },
+      "filters": {
+        "measure": [
+          "roots"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "roots",
+      "value": 0,
+      "numerator": null,
+      "denominator": null,
+      "n": 0,
+      "state": "ASSESSED",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-1/D03/period/2026-01-01T00:00:00Z/all/org-1/github-1/repo-2/measure=doc_owners",
+      "metric_id": "D03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/github-1/repo-2",
+        "sha": "50bc91273beaa8ee2e52582cff18baa76615625d"
+      },
+      "filters": {
+        "measure": [
+          "doc_owners"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.869565,
+      "numerator": 20,
+      "denominator": 23,
+      "n": 23,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/README.md",
+        "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+        "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+        "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+        "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+        "org-1/github-1/repo-2:docs/api/invoices.md",
+        "org-1/github-1/repo-2:docs/api/payments.md",
+        "org-1/github-1/repo-2:docs/api/webhooks.md",
+        "org-1/github-1/repo-2:docs/changelog.md",
+        "org-1/github-1/repo-2:docs/faq.md",
+        "org-1/github-1/repo-2:docs/guides/local-setup.md",
+        "org-1/github-1/repo-2:docs/guides/onboarding.md",
+        "org-1/github-1/repo-2:docs/guides/testing.md",
+        "org-1/github-1/repo-2:docs/guides/troubleshooting.md",
+        "org-1/github-1/repo-2:docs/overview.md",
+        "org-1/github-1/repo-2:docs/pricing/currencies.md",
+        "org-1/github-1/repo-2:docs/pricing/discounts.md",
+        "org-1/github-1/repo-2:docs/pricing/rounding.md",
+        "org-1/github-1/repo-2:docs/pricing/taxes.md",
+        "org-1/github-1/repo-2:docs/pricing/tiers.md",
+        "org-1/github-1/repo-2:docs/process/release.md",
+        "org-1/github-1/repo-2:docs/process/security.md",
+        "org-1/github-1/repo-2:docs/process/support.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 23,
+        "unknown": 0,
+        "matched": [
+          "org-1/github-1/repo-2:docs/README.md",
+          "org-1/github-1/repo-2:docs/adr/0001-tiered-pricing.md",
+          "org-1/github-1/repo-2:docs/adr/0002-amounts-in-kopecks.md",
+          "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md",
+          "org-1/github-1/repo-2:docs/adr/0004-currency-list.md",
+          "org-1/github-1/repo-2:docs/api/invoices.md",
+          "org-1/github-1/repo-2:docs/api/payments.md",
+          "org-1/github-1/repo-2:docs/api/webhooks.md",
+          "org-1/github-1/repo-2:docs/faq.md",
+          "org-1/github-1/repo-2:docs/guides/local-setup.md",
+          "org-1/github-1/repo-2:docs/guides/onboarding.md",
+          "org-1/github-1/repo-2:docs/guides/testing.md",
+          "org-1/github-1/repo-2:docs/overview.md",
+          "org-1/github-1/repo-2:docs/pricing/currencies.md",
+          "org-1/github-1/repo-2:docs/pricing/discounts.md",
+          "org-1/github-1/repo-2:docs/pricing/rounding.md",
+          "org-1/github-1/repo-2:docs/pricing/tiers.md",
+          "org-1/github-1/repo-2:docs/process/release.md",
+          "org-1/github-1/repo-2:docs/process/security.md",
+          "org-1/github-1/repo-2:docs/process/support.md"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D03/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/repo-1/measure=doc_owners",
+      "metric_id": "D03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced"
+      },
+      "filters": {
+        "measure": [
+          "doc_owners"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.772727,
+      "numerator": 17,
+      "denominator": 22,
+      "n": 22,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/README.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+        "org-1/gitlab-1/repo-1:docs/adr/0004-report-titles.md",
+        "org-1/gitlab-1/repo-1:docs/api/errors.md",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md",
+        "org-1/gitlab-1/repo-1:docs/architecture.md",
+        "org-1/gitlab-1/repo-1:docs/changelog.md",
+        "org-1/gitlab-1/repo-1:docs/configuration.md",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md",
+        "org-1/gitlab-1/repo-1:docs/glossary.md",
+        "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+        "org-1/gitlab-1/repo-1:docs/process/release.md",
+        "org-1/gitlab-1/repo-1:docs/process/security.md",
+        "org-1/gitlab-1/repo-1:docs/process/testing.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/database.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+        "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 22,
+        "unknown": 0,
+        "matched": [
+          "org-1/gitlab-1/repo-1:docs/README.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0001-http-router.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md",
+          "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md",
+          "org-1/gitlab-1/repo-1:docs/api/errors.md",
+          "org-1/gitlab-1/repo-1:docs/api/overview.md",
+          "org-1/gitlab-1/repo-1:docs/api/quotes.md",
+          "org-1/gitlab-1/repo-1:docs/api/reports.md",
+          "org-1/gitlab-1/repo-1:docs/architecture.md",
+          "org-1/gitlab-1/repo-1:docs/configuration.md",
+          "org-1/gitlab-1/repo-1:docs/getting-started.md",
+          "org-1/gitlab-1/repo-1:docs/process/code-review.md",
+          "org-1/gitlab-1/repo-1:docs/process/release.md",
+          "org-1/gitlab-1/repo-1:docs/process/security.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/incident.md",
+          "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D03/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/restricted-repo/measure=doc_owners",
+      "metric_id": "D03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/restricted-repo",
+        "sha": "321826a55bab386d4929c5e81be909f75c57570f"
+      },
+      "filters": {
+        "measure": [
+          "doc_owners"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D10/period/2026-01-01T00:00:00Z/all/org-1/github-1/repo-2",
+      "metric_id": "D10",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/github-1/repo-2",
+        "sha": "50bc91273beaa8ee2e52582cff18baa76615625d"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.000000,
+      "numerator": 0,
+      "denominator": 36,
+      "n": 36,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/README.md:11:overview.md@1",
+        "org-1/github-1/repo-2:docs/README.md:12:changelog.md@2",
+        "org-1/github-1/repo-2:docs/README.md:13:faq.md@3",
+        "org-1/github-1/repo-2:docs/README.md:14:pricing/tiers.md@4",
+        "org-1/github-1/repo-2:docs/README.md:15:pricing/currencies.md@5",
+        "org-1/github-1/repo-2:docs/README.md:16:pricing/rounding.md@6",
+        "org-1/github-1/repo-2:docs/README.md:17:pricing/discounts.md@7",
+        "org-1/github-1/repo-2:docs/README.md:18:pricing/taxes.md@8",
+        "org-1/github-1/repo-2:docs/README.md:19:api/invoices.md@9",
+        "org-1/github-1/repo-2:docs/README.md:20:api/payments.md@10",
+        "org-1/github-1/repo-2:docs/README.md:21:api/webhooks.md@11",
+        "org-1/github-1/repo-2:docs/README.md:22:guides/onboarding.md@12",
+        "org-1/github-1/repo-2:docs/README.md:23:guides/local-setup.md@13",
+        "org-1/github-1/repo-2:docs/README.md:24:guides/testing.md@14",
+        "org-1/github-1/repo-2:docs/README.md:25:guides/troubleshooting.md@15",
+        "org-1/github-1/repo-2:docs/README.md:26:adr/0001-tiered-pricing.md@16",
+        "org-1/github-1/repo-2:docs/README.md:27:adr/0002-amounts-in-kopecks.md@17",
+        "org-1/github-1/repo-2:docs/README.md:28:adr/0003-webhook-retries.md@18",
+        "org-1/github-1/repo-2:docs/README.md:29:adr/0004-currency-list.md@19",
+        "org-1/github-1/repo-2:docs/README.md:30:process/release.md@20",
+        "org-1/github-1/repo-2:docs/README.md:31:process/support.md@21",
+        "org-1/github-1/repo-2:docs/README.md:32:process/security.md@22",
+        "org-1/github-1/repo-2:docs/README.md:33:api/billing.openapi.yaml@23",
+        "org-1/github-1/repo-2:docs/README.md:34:api/webhooks.openapi.yaml@24",
+        "org-1/github-1/repo-2:docs/adr/0003-webhook-retries.md:19:../api/webhooks.md#retries@1",
+        "org-1/github-1/repo-2:docs/api/invoices.md:19:billing.openapi.yaml@1",
+        "org-1/github-1/repo-2:docs/api/invoices.md:20:../pricing/tiers.md#tiers@2",
+        "org-1/github-1/repo-2:docs/api/webhooks.md:19:webhooks.openapi.yaml@1",
+        "org-1/github-1/repo-2:docs/faq.md:15:pricing/rounding.md#half-up@1",
+        "org-1/github-1/repo-2:docs/guides/local-setup.md:15:../../README.md@1",
+        "org-1/github-1/repo-2:docs/guides/onboarding.md:15:local-setup.md@1",
+        "org-1/github-1/repo-2:docs/overview.md:19:pricing/tiers.md@1",
+        "org-1/github-1/repo-2:docs/overview.md:20:api/invoices.md@2",
+        "org-1/github-1/repo-2:docs/pricing/discounts.md:15:tiers.md#examples@1",
+        "org-1/github-1/repo-2:docs/pricing/tiers.md:19:rounding.md@1",
+        "org-1/github-1/repo-2:docs/process/release.md:15:../changelog.md@1"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 36,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D10/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/repo-1",
+      "metric_id": "D10",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.040816,
+      "numerator": 2,
+      "denominator": 49,
+      "n": 49,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/README.md:11:architecture.md@1",
+        "org-1/gitlab-1/repo-1:docs/README.md:12:getting-started.md@2",
+        "org-1/gitlab-1/repo-1:docs/README.md:13:configuration.md@3",
+        "org-1/gitlab-1/repo-1:docs/README.md:14:glossary.md@4",
+        "org-1/gitlab-1/repo-1:docs/README.md:15:changelog.md@5",
+        "org-1/gitlab-1/repo-1:docs/README.md:16:api/overview.md@6",
+        "org-1/gitlab-1/repo-1:docs/README.md:17:api/errors.md@7",
+        "org-1/gitlab-1/repo-1:docs/README.md:18:api/quotes.md@8",
+        "org-1/gitlab-1/repo-1:docs/README.md:19:api/reports.md@9",
+        "org-1/gitlab-1/repo-1:docs/README.md:20:runbooks/deploy.md@10",
+        "org-1/gitlab-1/repo-1:docs/README.md:21:runbooks/incident.md@11",
+        "org-1/gitlab-1/repo-1:docs/README.md:22:runbooks/on-call.md@12",
+        "org-1/gitlab-1/repo-1:docs/README.md:23:runbooks/database.md@13",
+        "org-1/gitlab-1/repo-1:docs/README.md:24:adr/0001-http-router.md@14",
+        "org-1/gitlab-1/repo-1:docs/README.md:25:adr/0002-money-in-kopecks.md@15",
+        "org-1/gitlab-1/repo-1:docs/README.md:26:adr/0003-config-from-env.md@16",
+        "org-1/gitlab-1/repo-1:docs/README.md:27:adr/0004-report-titles.md@17",
+        "org-1/gitlab-1/repo-1:docs/README.md:28:process/code-review.md@18",
+        "org-1/gitlab-1/repo-1:docs/README.md:29:process/release.md@19",
+        "org-1/gitlab-1/repo-1:docs/README.md:30:process/testing.md@20",
+        "org-1/gitlab-1/repo-1:docs/README.md:31:process/security.md@21",
+        "org-1/gitlab-1/repo-1:docs/README.md:32:api/orders.openapi.yaml@22",
+        "org-1/gitlab-1/repo-1:docs/README.md:33:api/reports.openapi.yaml@23",
+        "org-1/gitlab-1/repo-1:docs/README.md:34:api/legacy-quotes.openapi.yaml@24",
+        "org-1/gitlab-1/repo-1:docs/adr/0002-money-in-kopecks.md:19:../glossary.md#kopeck@1",
+        "org-1/gitlab-1/repo-1:docs/adr/0003-config-from-env.md:19:../configuration.md@1",
+        "org-1/gitlab-1/repo-1:docs/api/errors.md:23:overview.md@1",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md:19:quotes.md@1",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md:20:reports.md@2",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md:21:errors.md#rate-limits@3",
+        "org-1/gitlab-1/repo-1:docs/api/overview.md:22:orders.openapi.yaml@4",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md:19:errors.md#error-format@1",
+        "org-1/gitlab-1/repo-1:docs/api/quotes.md:20:../glossary.md#quote@2",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md:15:reports.openapi.yaml@1",
+        "org-1/gitlab-1/repo-1:docs/api/reports.md:16:../adr/0004-report-titles.md@2",
+        "org-1/gitlab-1/repo-1:docs/architecture.md:19:api/overview.md@1",
+        "org-1/gitlab-1/repo-1:docs/architecture.md:20:adr/0001-http-router.md@2",
+        "org-1/gitlab-1/repo-1:docs/changelog.md:15:api/quotes.md@1",
+        "org-1/gitlab-1/repo-1:docs/configuration.md:19:adr/0003-config-from-env.md@1",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md:19:configuration.md#environment@1",
+        "org-1/gitlab-1/repo-1:docs/getting-started.md:20:../README.md@2",
+        "org-1/gitlab-1/repo-1:docs/process/code-review.md:15:testing.md@1",
+        "org-1/gitlab-1/repo-1:docs/process/release.md:15:../changelog.md@1",
+        "org-1/gitlab-1/repo-1:docs/process/release.md:16:../runbooks/deploy.md#steps@2",
+        "org-1/gitlab-1/repo-1:docs/process/security.md:15:../configuration.md#defaults@1",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md:19:../ops/rollback.md@1",
+        "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md:20:incident.md#escalation@2",
+        "org-1/gitlab-1/repo-1:docs/runbooks/incident.md:19:on-call.md@1",
+        "org-1/gitlab-1/repo-1:docs/runbooks/on-call.md:15:incident.md@1"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 49,
+        "unknown": 0,
+        "matched": [
+          "org-1/gitlab-1/repo-1:docs/api/overview.md:21:errors.md#rate-limits@3",
+          "org-1/gitlab-1/repo-1:docs/runbooks/deploy.md:19:../ops/rollback.md@1"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D10/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/restricted-repo",
+      "metric_id": "D10",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/restricted-repo",
+        "sha": "321826a55bab386d4929c5e81be909f75c57570f"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D24/period/2026-01-01T00:00:00Z/all/org-1/github-1/repo-2",
+      "metric_id": "D24",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/github-1/repo-2",
+        "sha": "50bc91273beaa8ee2e52582cff18baa76615625d"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 1.000000,
+      "numerator": 2,
+      "denominator": 2,
+      "n": 2,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+        "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 2,
+        "unknown": 0,
+        "matched": [
+          "org-1/github-1/repo-2:docs/api/billing.openapi.yaml",
+          "org-1/github-1/repo-2:docs/api/webhooks.openapi.yaml"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D24/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/repo-1",
+      "metric_id": "D24",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/repo-1",
+        "sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 0.666667,
+      "numerator": 2,
+      "denominator": 3,
+      "n": 3,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+        "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 3,
+        "unknown": 0,
+        "matched": [
+          "org-1/gitlab-1/repo-1:docs/api/orders.openapi.yaml",
+          "org-1/gitlab-1/repo-1:docs/api/reports.openapi.yaml"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-1/D24/period/2026-01-01T00:00:00Z/all/org-1/gitlab-1/restricted-repo",
+      "metric_id": "D24",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-1",
+        "repository_id": "org-1/gitlab-1/restricted-repo",
+        "sha": "321826a55bab386d4929c5e81be909f75c57570f"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/D01/period/2026-01-01T00:00:00Z/all/org-2/gitlab-1/private-repo/measure=coverage",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "repository_id": "org-2/gitlab-1/private-repo",
+        "sha": "fda59b6902126efeae2ac654886ffa584c101b7c"
+      },
+      "filters": {
+        "measure": [
+          "coverage"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 1.000000,
+      "numerator": 1,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-2/gitlab-1/private-repo:docs/overview.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [
+          "org-2/gitlab-1/private-repo:docs/overview.md"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/D01/period/2026-01-01T00:00:00Z/all/org-2/gitlab-1/private-repo/measure=read",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "repository_id": "org-2/gitlab-1/private-repo",
+        "sha": "fda59b6902126efeae2ac654886ffa584c101b7c"
+      },
+      "filters": {
+        "measure": [
+          "read"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "documents",
+      "value": 1,
+      "numerator": null,
+      "denominator": null,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-2/gitlab-1/private-repo:docs/overview.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-2/D01/period/2026-01-01T00:00:00Z/all/org-2/gitlab-1/private-repo/measure=roots",
+      "metric_id": "D01",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "repository_id": "org-2/gitlab-1/private-repo",
+        "sha": "fda59b6902126efeae2ac654886ffa584c101b7c"
+      },
+      "filters": {
+        "measure": [
+          "roots"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "roots",
+      "value": 1,
+      "numerator": null,
+      "denominator": null,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-2/gitlab-1/private-repo:docs"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": []
+    },
+    {
+      "id": "org-2/D03/period/2026-01-01T00:00:00Z/all/org-2/gitlab-1/private-repo/measure=doc_owners",
+      "metric_id": "D03",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "repository_id": "org-2/gitlab-1/private-repo",
+        "sha": "fda59b6902126efeae2ac654886ffa584c101b7c"
+      },
+      "filters": {
+        "measure": [
+          "doc_owners"
+        ]
+      },
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": 1.000000,
+      "numerator": 1,
+      "denominator": 1,
+      "n": 1,
+      "state": "ASSESSED",
+      "cohort": [
+        "org-2/gitlab-1/private-repo:docs/overview.md"
+      ],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 1,
+        "unknown": 0,
+        "matched": [
+          "org-2/gitlab-1/private-repo:docs/overview.md"
+        ],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/D10/period/2026-01-01T00:00:00Z/all/org-2/gitlab-1/private-repo",
+      "metric_id": "D10",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "repository_id": "org-2/gitlab-1/private-repo",
+        "sha": "fda59b6902126efeae2ac654886ffa584c101b7c"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    },
+    {
+      "id": "org-2/D24/period/2026-01-01T00:00:00Z/all/org-2/gitlab-1/private-repo",
+      "metric_id": "D24",
+      "definition_version": "1",
+      "scope": {
+        "organization_id": "org-2",
+        "repository_id": "org-2/gitlab-1/private-repo",
+        "sha": "fda59b6902126efeae2ac654886ffa584c101b7c"
+      },
+      "filters": {},
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "to": "2026-12-01T00:00:00Z"
+      },
+      "step": "period",
+      "as_of": "2026-12-01T00:00:00Z",
+      "unit": "ratio",
+      "value": null,
+      "numerator": 0,
+      "denominator": 0,
+      "n": 0,
+      "state": "NOT_APPLICABLE",
+      "cohort": [],
+      "intervals": [],
+      "flags": [],
+      "conditions": [],
+      "breakdown": {
+        "total": 0,
+        "unknown": 0,
+        "matched": [],
+        "unmeasured": [],
+        "excluded": []
+      }
+    }
+  ]
+}

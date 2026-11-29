@@ -1,0 +1,240 @@
+{
+  "schema_version": "1",
+  "repository_id": "org-1/gitlab-1/repo-1",
+  "base_sha": "e17d62da7b30c79e520128fd43dd5dbdb0074ced",
+  "tools": {
+    "craftpulse-docs": "1",
+    "gitleaks": "8.30.1",
+    "go test": "go1.27.4",
+    "golangci-lint": "2.15.0",
+    "spectral": "6.17.1"
+  },
+  "states": [
+    {
+      "id": "loaded-head",
+      "patches": [],
+      "tree": "b7b1a559082ef51afa74726c3c0313ac9d0184b1",
+      "findings": [
+        {
+          "id": "orders-doc-broken-anchor",
+          "kind": "links",
+          "producer": "craftpulse-docs",
+          "rule": "missing-anchor",
+          "file": "docs/api/overview.md",
+          "line": 21,
+          "status": "new",
+          "target": "errors.md#rate-limits"
+        },
+        {
+          "id": "orders-doc-broken-file",
+          "kind": "links",
+          "producer": "craftpulse-docs",
+          "rule": "missing-file",
+          "file": "docs/runbooks/deploy.md",
+          "line": 19,
+          "status": "new",
+          "target": "../ops/rollback.md"
+        },
+        {
+          "id": "orders-lint-errcheck",
+          "kind": "lint",
+          "producer": "golangci-lint",
+          "rule": "errcheck",
+          "file": "internal/httpapi/handler.go",
+          "line": 43,
+          "status": "new"
+        },
+        {
+          "id": "orders-lint-exception",
+          "kind": "lint",
+          "producer": "golangci-lint",
+          "rule": "staticcheck/SA1019",
+          "file": "internal/report/report.go",
+          "line": 8,
+          "status": "accepted",
+          "exception": "//nolint:staticcheck"
+        },
+        {
+          "id": "orders-secret",
+          "kind": "security",
+          "producer": "gitleaks",
+          "rule": "generic-api-key",
+          "file": "internal/config/config.go",
+          "line": 11,
+          "status": "new"
+        },
+        {
+          "id": "orders-test-rounding",
+          "kind": "test",
+          "producer": "go test",
+          "rule": "demo.invalid/orders/internal/order.TestApplyDiscountRoundsHalfUp",
+          "file": "internal/order/discount_test.go",
+          "line": 28,
+          "status": "new"
+        },
+        {
+          "id": "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+          "kind": "openapi",
+          "producer": "spectral",
+          "rule": "oas3-schema",
+          "file": "docs/api/legacy-quotes.openapi.yaml",
+          "line": 11,
+          "status": "new",
+          "target": "#/paths/~1v0~1quotes/post/responses/200"
+        }
+      ]
+    },
+    {
+      "id": "step-5",
+      "patches": [
+        "orders-service-step-5"
+      ],
+      "tree": "7213e1404ba92ba9b4aee57e86ed3d47ef395599",
+      "findings": [
+        {
+          "id": "orders-doc-broken-anchor",
+          "kind": "links",
+          "producer": "craftpulse-docs",
+          "rule": "missing-anchor",
+          "file": "docs/api/overview.md",
+          "line": 21,
+          "status": "retained",
+          "target": "errors.md#rate-limits"
+        },
+        {
+          "id": "orders-doc-broken-file",
+          "kind": "links",
+          "producer": "craftpulse-docs",
+          "rule": "missing-file",
+          "file": "docs/runbooks/deploy.md",
+          "line": 19,
+          "status": "retained",
+          "target": "../ops/rollback.md"
+        },
+        {
+          "id": "orders-lint-errcheck",
+          "kind": "lint",
+          "producer": "golangci-lint",
+          "rule": "errcheck",
+          "file": "internal/httpapi/handler.go",
+          "line": 43,
+          "status": "retained"
+        },
+        {
+          "id": "orders-lint-exception",
+          "kind": "lint",
+          "producer": "golangci-lint",
+          "rule": "staticcheck/SA1019",
+          "file": "internal/report/report.go",
+          "line": 8,
+          "status": "accepted",
+          "exception": "//nolint:staticcheck"
+        },
+        {
+          "id": "orders-secret",
+          "kind": "security",
+          "producer": "gitleaks",
+          "rule": "generic-api-key",
+          "file": "internal/config/config.go",
+          "line": 11,
+          "status": "retained"
+        },
+        {
+          "id": "orders-test-rounding",
+          "kind": "test",
+          "producer": "go test",
+          "rule": "demo.invalid/orders/internal/order.TestApplyDiscountRoundsHalfUp",
+          "file": "internal/order/discount_test.go",
+          "line": 28,
+          "status": "retained"
+        },
+        {
+          "id": "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+          "kind": "openapi",
+          "producer": "spectral",
+          "rule": "oas3-schema",
+          "file": "docs/api/legacy-quotes.openapi.yaml",
+          "line": 11,
+          "status": "retained",
+          "target": "#/paths/~1v0~1quotes/post/responses/200"
+        }
+      ]
+    },
+    {
+      "id": "step-7",
+      "patches": [
+        "orders-service-step-5",
+        "orders-service-step-7"
+      ],
+      "findings": [
+        {
+          "id": "orders-doc-broken-anchor",
+          "kind": "links",
+          "producer": "craftpulse-docs",
+          "rule": "missing-anchor",
+          "file": "docs/api/overview.md",
+          "line": 21,
+          "status": "resolved",
+          "target": "errors.md#rate-limits"
+        },
+        {
+          "id": "orders-doc-broken-file",
+          "kind": "links",
+          "producer": "craftpulse-docs",
+          "rule": "missing-file",
+          "file": "docs/runbooks/deploy.md",
+          "line": 19,
+          "status": "retained",
+          "target": "../ops/rollback.md"
+        },
+        {
+          "id": "orders-lint-errcheck",
+          "kind": "lint",
+          "producer": "golangci-lint",
+          "rule": "errcheck",
+          "file": "internal/httpapi/handler.go",
+          "line": 43,
+          "status": "resolved"
+        },
+        {
+          "id": "orders-lint-exception",
+          "kind": "lint",
+          "producer": "golangci-lint",
+          "rule": "staticcheck/SA1019",
+          "file": "internal/report/report.go",
+          "line": 8,
+          "status": "accepted",
+          "exception": "//nolint:staticcheck"
+        },
+        {
+          "id": "orders-secret",
+          "kind": "security",
+          "producer": "gitleaks",
+          "rule": "generic-api-key",
+          "file": "internal/config/config.go",
+          "line": 11,
+          "status": "retained"
+        },
+        {
+          "id": "orders-test-rounding",
+          "kind": "test",
+          "producer": "go test",
+          "rule": "demo.invalid/orders/internal/order.TestApplyDiscountRoundsHalfUp",
+          "file": "internal/order/discount_test.go",
+          "line": 28,
+          "status": "retained"
+        },
+        {
+          "id": "org-1/gitlab-1/repo-1:docs/api/legacy-quotes.openapi.yaml",
+          "kind": "openapi",
+          "producer": "spectral",
+          "rule": "oas3-schema",
+          "file": "docs/api/legacy-quotes.openapi.yaml",
+          "line": 11,
+          "status": "retained",
+          "target": "#/paths/~1v0~1quotes/post/responses/200"
+        }
+      ]
+    }
+  ]
+}
