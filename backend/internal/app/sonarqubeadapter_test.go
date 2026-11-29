@@ -259,9 +259,14 @@ func TestSonarQubeReports(t *testing.T) {
 	f.notProject.Store(false)
 
 	in := e.target.Fetch
-	_, older, _ := sonarRecords(t, e, in)
+	first, older, _ := sonarRecords(t, e, in)
 	require.Len(t, older, 1)
 	require.Contains(t, older, "report_file/older")
+	require.NotNil(t, first.Manifest.Selection.NextCursor)
+	overlap := in
+	overlap.Cursor = &adaptersdk.Cursor{ModifiedAt: first.Manifest.Selection.NextCursor.ModifiedAt}
+	_, repeated, _ := sonarRecords(t, e, overlap)
+	require.Contains(t, repeated, "report_file/older", "a time-only overlap includes keys at the boundary")
 
 	in.ObjectKeys = []adaptersdk.ObjectKey{{
 		ObjectKind: adaptersdk.ObjectKeyObjectKindReportFile, NativeNs: _sonarProject, NativeId: "latest",

@@ -47,6 +47,7 @@ SUITES = {
         "TestSync_RateLimitHoldsEveryRequest",
         "TestSync_UnavailableSourceIsRepeatedWithBackoff",
         "TestSync_ReconcileFindsMissedAndStaleObjects",
+        "TestSync_ReconcileSonarAndGitAfterRecovery",
         "TestSecurityMetrics_FromImportedReports",
     ),
 }
