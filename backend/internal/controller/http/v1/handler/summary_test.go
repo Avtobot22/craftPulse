@@ -27,12 +27,12 @@ func TestSummaryStructureCountsAcrossStreams(t *testing.T) {
 	for _, tc := range []struct {
 		name, streams      string
 		state              openapi.DataState
-		complexity, clones *float32
+		complexity, clones *float64
 		missing, excluded  int
 	}{
-		{"complete", first + "," + second, "ASSESSED", new(float32(3)), new(float32(6)), 0, 3},
-		{"missing first", missing + "," + first, "PROVISIONAL", new(float32(1)), new(float32(2)), 1, 1},
-		{"missing last", first + "," + missing, "PROVISIONAL", new(float32(1)), new(float32(2)), 1, 1},
+		{"complete", first + "," + second, "ASSESSED", new(float64(3)), new(float64(6)), 0, 3},
+		{"missing first", missing + "," + first, "PROVISIONAL", new(float64(1)), new(float64(2)), 1, 1},
+		{"missing last", first + "," + missing, "PROVISIONAL", new(float64(1)), new(float64(2)), 1, 1},
 		{"no comparable streams", missing + "," + missing, "NOT_EVALUATED", nil, nil, 2, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -78,9 +78,9 @@ func TestSummaryCheckCountsFollowSecurityRight(t *testing.T) {
 	summary.SecurityAllowed = true
 	body, err = summaryBody(&summary)
 	require.NoError(t, err)
-	assert.Equal(t, new(float32(0.75)), body.Expected.MissingChecks.Value)
-	assert.Equal(t, new(float32(3)), body.Expected.MissingChecks.Numerator)
-	assert.Equal(t, new(float32(4)), body.Expected.MissingChecks.Denominator)
+	assert.Equal(t, new(float64(0.75)), body.Expected.MissingChecks.Value)
+	assert.Equal(t, new(float64(3)), body.Expected.MissingChecks.Numerator)
+	assert.Equal(t, new(float64(4)), body.Expected.MissingChecks.Denominator)
 	assert.Equal(t, new(4), body.Expected.MissingChecks.N)
 
 	summary.Items[0].Value = json.RawMessage(`{` + full + `,
@@ -88,16 +88,16 @@ func TestSummaryCheckCountsFollowSecurityRight(t *testing.T) {
 	summary.SecurityAllowed = false
 	body, err = summaryBody(&summary)
 	require.NoError(t, err)
-	assert.Equal(t, new(float32(0)), body.Expected.MissingChecks.Value)
-	assert.Equal(t, new(float32(0)), body.Expected.MissingChecks.Numerator)
-	assert.Equal(t, new(float32(1)), body.Expected.MissingChecks.Denominator)
+	assert.Equal(t, new(float64(0)), body.Expected.MissingChecks.Value)
+	assert.Equal(t, new(float64(0)), body.Expected.MissingChecks.Numerator)
+	assert.Equal(t, new(float64(1)), body.Expected.MissingChecks.Denominator)
 	assert.Equal(t, new(1), body.Expected.MissingChecks.N)
 
 	summary.SecurityAllowed = true
 	body, err = summaryBody(&summary)
 	require.NoError(t, err)
-	assert.Equal(t, new(float32(0.75)), body.Expected.MissingChecks.Value)
-	assert.Equal(t, new(float32(3)), body.Expected.MissingChecks.Numerator)
-	assert.Equal(t, new(float32(4)), body.Expected.MissingChecks.Denominator)
+	assert.Equal(t, new(float64(0.75)), body.Expected.MissingChecks.Value)
+	assert.Equal(t, new(float64(3)), body.Expected.MissingChecks.Numerator)
+	assert.Equal(t, new(float64(4)), body.Expected.MissingChecks.Denominator)
 	assert.Equal(t, new(4), body.Expected.MissingChecks.N)
 }

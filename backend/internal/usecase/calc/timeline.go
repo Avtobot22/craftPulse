@@ -188,7 +188,8 @@ type timeline struct {
 	completions   []time.Time
 	terminations  []termination
 	// events are the changes replayed, for the hash of the input of a part.
-	events []entity.TaskEvent
+	events       []entity.TaskEvent
+	sourceEvents []entity.TaskEvent
 	// entries are the statuses entered in the known history, the one at its beginning first.
 	entries []statusEntry
 }
@@ -209,7 +210,7 @@ func buildTimeline(in *taskInput, rs *rules, asOf time.Time) *timeline {
 	v := &in.version
 	tl := &timeline{
 		slice: entity.TaskSlice{TaskID: v.TaskID, ProjectID: in.project, Created: v.CreatedSrcAt.UTC(), HistoryFrom: utc(in.historyFrom)},
-		rules: rs, asOf: asOf, phase: phaseNotStarted, area: in.area,
+		rules: rs, asOf: asOf, phase: phaseNotStarted, area: in.area, sourceEvents: in.events,
 	}
 	if label, ok := rs.types[v.TypeNativeID]; ok {
 		tl.slice.TaskType = &label

@@ -68,12 +68,13 @@ func PrintPackage(w io.Writer, pkg *Package, p *ciapi.CiCheckProfile) {
 	fmt.Fprintf(w, "package: %d tool run(s), %d report(s), %d bytes\n", len(pkg.Scan.Tools), reports, len(pkg.Data))
 }
 
-func PrintAccepted(w io.Writer, a *ciapi.ReceiptAccepted) {
+func PrintAccepted(w io.Writer, a *ciapi.ReceiptAccepted, receiptURL string) {
 	line := fmt.Sprintf("upload: receipt %s, %s", a.ReceiptId, a.Status)
 	if a.DuplicateOf != nil {
 		line += ", same package as receipt " + a.DuplicateOf.String()
 	}
 	fmt.Fprintln(w, line)
+	fmt.Fprintln(w, receiptURL)
 }
 
 // PrintReceipt prints the result of the intake. A clean intake says nothing about findings: those are

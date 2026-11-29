@@ -74,7 +74,7 @@ func TestCodeAPI_V28PaginationAndTruncatedHistory(t *testing.T) {
 	assert.Empty(t, pipeline.Reports)
 	first := decode[openapi.AttemptPage](t, codeRead(t, e.loginEnv, b, path+"/attempts?limit=1", "AttemptPage"))
 	require.NotNil(t, first.UsageSeconds.Value)
-	assert.Equal(t, float32(130), *first.UsageSeconds.Value)
+	assert.Equal(t, float64(130), *first.UsageSeconds.Value)
 	seen := map[uuid.UUID]bool{}
 	configs := map[string]bool{}
 	urls := []string{}
@@ -110,7 +110,7 @@ func TestCodeAPI_V28PaginationAndTruncatedHistory(t *testing.T) {
 	assert.True(t, failed)
 	filtered := decode[openapi.AttemptPage](t, codeRead(t, e.loginEnv, b, path+"/attempts?outcome=failed", "AttemptPage"))
 	require.Len(t, filtered.Data, 1)
-	assert.Equal(t, float32(130), *filtered.UsageSeconds.Value, "filter and pagination do not change run usage")
+	assert.Equal(t, float64(130), *filtered.UsageSeconds.Value, "filter and pagination do not change run usage")
 	// A later source observation explicitly marks the retry history as truncated.
 	m := ciManifest("42", "5001")
 	rec := ciRun(t, runSpec{id: "5001", project: "42", sha: _headA, status: "success", revision: "p2", updated: _t2})

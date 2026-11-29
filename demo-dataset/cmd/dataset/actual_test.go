@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -189,7 +190,7 @@ func TestActualTasksExportsUnmappedPeriodOnlyWithCompleteMonthlyCoverage(t *test
 		t.Fatal(err)
 	}
 	first := apiPoint{Start: from}
-	first.Data.State, first.Data.Reason, first.Data.Unit = "NOT_EVALUATED", "mapping_missing", "ratio"
+	first.Data.State, first.Data.Reason, first.Data.Unit = "NOT_EVALUATED", "mapping_missing", "seconds"
 	last := first
 	last.Start = time.Date(2026, time.February, 1, 0, 0, 0, 0, time.UTC)
 	report := teamReport{Step: "month", Period: period, Revision: revisionSummary{AsOf: to}}
@@ -205,7 +206,7 @@ func TestActualTasksExportsUnmappedPeriodOnlyWithCompleteMonthlyCoverage(t *test
 		{"measured first month", []apiPoint{{Start: from}, last}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			report.Metrics = []metricSeries{{MetricID: "T15", Definition: 1, Unit: "ratio", Points: tc.points}}
+			report.Metrics = []metricSeries{{MetricID: "T15", Estimator: "completed_seconds", Definition: 1, Unit: "seconds", Points: tc.points}}
 			series, point, end, err := selectPoint(report, rev, sel, want)
 			if (err == nil) != tc.ok {
 				t.Fatalf("selectPoint error = %v, expected success: %t", err, tc.ok)
@@ -219,6 +220,140 @@ func TestActualTasksExportsUnmappedPeriodOnlyWithCompleteMonthlyCoverage(t *test
 			if err != nil || got.State != "NOT_EVALUATED" || got.Value != nil || got.Period != period || got.Step != want.Step ||
 				got.Unit != "seconds" || !reflect.DeepEqual(got.Flags, []string{"mapping_missing"}) {
 				t.Fatalf("unexpected full-period projection: %+v, error = %v", got, err)
+			}
+		})
+	}
+}
+
+func TestActualTasksExportsValidationEstimators(t *testing.T) {
+	const (
+		team    = "00000000-0000-4000-8000-000000000001"
+		rev     = "00000000-0000-4000-8000-000000000002"
+		series  = "00000000-0000-4000-8000-000000000003"
+		task    = "00000000-0000-4000-8000-000000000004"
+		project = "00000000-0000-4000-8000-000000000005"
+		other   = "00000000-0000-4000-8000-000000000006"
+		from    = "2026-01-01T00:00:00Z"
+		to      = "2026-01-05T00:00:00Z"
+		blockAt = "2025-12-31T04:00:00Z"
+		unblock = "2025-12-31T04:00:01Z"
+	)
+	period := dataset.Window{From: from, To: to}
+	cases := []struct {
+		metric, step, estimator, unit, apiUnit, interval string
+		value, numerator, denominator                    *json.Number
+		filters                                          map[string][]string
+	}{
+		{"T14", "week", "max", "seconds", "seconds", "current_episode", integer(417600), nil, nil, map[string][]string{}},
+		{"T14", "month", "max", "seconds", "seconds", "current_episode", integer(417600), nil, nil, map[string][]string{}},
+		{"T15", "month", "completed_seconds", "seconds", "seconds", "blocked", integer(1), integer(1), integer(300001), map[string][]string{}},
+		{"T15.open", "week", "open_seconds", "seconds", "seconds", "blocked", integer(1), integer(1), integer(300002), map[string][]string{}},
+		{"T40.lag_p95", "period", "lag_p95", "seconds", "seconds", "", integer(17), nil, nil, map[string][]string{}},
+		{"T42", "period", "history_conflicts", "tasks", "count", "", integer(0), integer(0), integer(1), map[string][]string{"project": {"PB"}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.metric+"/"+tc.step, func(t *testing.T) {
+			metric, _, _ := strings.Cut(tc.metric, ".")
+			step := tc.step
+			if step == "period" {
+				step = "month"
+			}
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				meta := map[string]any{"id": rev, "series_id": series, "as_of": to, "published_at": to}
+				path := r.URL.Path
+				if path == "/api/v1/revisions/"+rev {
+					meta["window"], meta["timezone"] = period, "UTC"
+					writeActualTestJSON(t, w, meta)
+					return
+				}
+				q := r.URL.Query()
+				projects := []string{project, other}
+				if tc.metric == "T42" {
+					projects = []string{other}
+				}
+				if !reflect.DeepEqual(q["project_id"], projects) {
+					t.Errorf("project filter = %v, want %v", q["project_id"], projects)
+				}
+				switch path {
+				case "/api/v1/teams/" + team + "/report":
+					if q.Get("step") != step || q.Get("revision_id") != rev {
+						t.Errorf("unexpected report query %s", q.Encode())
+					}
+					writeActualTestJSON(t, w, map[string]any{
+						"team_id": team, "period": period, "step": step, "revision": meta, "grouping": "current_structure", "access_limited": false,
+						"metrics": []map[string]any{{
+							"metric_id": metric, "estimator": tc.estimator, "unit": tc.apiUnit, "definition_version": 1,
+							"points": []map[string]any{{"point_start": from, "value": map[string]any{
+								"state": "ASSESSED", "unit": tc.apiUnit, "value": tc.value, "numerator": tc.numerator,
+								"denominator": tc.denominator, "n": 1,
+							}}},
+						}},
+					})
+				case "/api/v1/revisions/" + rev + "/cohort":
+					if q.Get("metric_id") != metric || q.Get("estimator") != tc.estimator || q.Get("point_start") != from {
+						t.Errorf("unexpected cohort query %s", q.Encode())
+					}
+					item := map[string]any{"object": map[string]string{"id": task}, "role": "numerator"}
+					if tc.interval != "" {
+						intervalEnd := unblock
+						if tc.metric == "T14" {
+							intervalEnd = to
+						}
+						item["interval"] = map[string]string{"from": blockAt, "to": intervalEnd}
+					}
+					writeActualTestJSON(t, w, map[string]any{"data": []any{item}, "next_cursor": nil, "access_limited": false})
+				default:
+					t.Error("unexpected API request")
+					http.NotFound(w, r)
+				}
+			}))
+			defer server.Close()
+			export := actualExport{
+				manifest: &dataset.Manifest{Period: period, AsOf: to},
+				bindings: &actualBindings{
+					Organizations: map[string]actualOrganization{"org": {
+						Projects: map[string]string{"PA": project, "PB": other},
+						Team:     actualTeam{ID: team, Revisions: map[string]string{step: rev}},
+					}},
+					Objects: map[string]string{task: "task"},
+				},
+				client: &actualClient{
+					base: server.URL, http: server.Client(), keys: map[string]string{"org": "cpk_fixture"}, requests: map[string]int{},
+				},
+				reports: map[string]reportResult{}, revisions: map[string]revision{}, revisionErrors: map[string]error{},
+			}
+			want := dataset.Expected{
+				ID: "point", MetricID: tc.metric, DefinitionVersion: "1", Scope: map[string]string{
+					"organization_id": "org", "projects": "PA,PB", "team_grouping": "current_structure",
+				},
+				Filters: tc.filters, Period: period, Step: tc.step, AsOf: to, Unit: tc.unit, State: "ASSESSED",
+				Value: tc.value, Numerator: tc.numerator, Denominator: tc.denominator, N: 1,
+				Cohort: []string{"task"}, Intervals: []dataset.Interval{}, Flags: []string{}, Conditions: []dataset.Condition{},
+			}
+			if tc.interval != "" {
+				intervalEnd := unblock
+				if tc.metric == "T14" {
+					intervalEnd = to
+				}
+				want.Intervals = []dataset.Interval{{ObjectID: "task", Kind: tc.interval, From: blockAt, To: intervalEnd, OriginalOffset: "Z"}}
+			}
+			if tc.metric == "T40.lag_p95" {
+				want.N, want.Cohort, want.Value = 0, []string{}, nil
+				want.Conditions = []dataset.Condition{{Op: "ge", Value: "0"}}
+			}
+			expected := dataset.ExpectedFile{SchemaVersion: "1", Records: []dataset.Expected{want}}
+			actual, gaps := export.collect(&expected)
+			if len(gaps) != 0 {
+				t.Fatalf("export gaps: %v", gaps)
+			}
+			if diff, err := dataset.Compare(&expected, &actual); err != nil || len(diff) != 0 {
+				t.Fatalf("compare = %v, %v", diff, err)
+			}
+			if tc.metric == "T40.lag_p95" {
+				actual.Records[0].Value = integer(-1)
+				if diff, err := dataset.Compare(&expected, &actual); err != nil || len(diff) != 1 {
+					t.Fatalf("expected one condition violation, got %v, %v", diff, err)
+				}
 			}
 		})
 	}

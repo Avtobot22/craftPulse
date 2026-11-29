@@ -24,8 +24,8 @@ const (
 	_maxRounds = 3
 )
 
-// _manifestSchemas are the schemas whose objects a reconciliation compares; normalize keeps their versions.
-var _manifestSchemas = map[string]string{"tasks": "tasks", "merge_requests": "merge_requests", "ci": "ci_runs", "documents": "documents"}
+// _manifestSchemas are the schemas whose objects a reconciliation compares.
+var _manifestSchemas = map[string]string{"tasks": "tasks", "merge_requests": "merge_requests", "ci": "ci_runs", "documents": "documents", "reports": "findings"}
 
 // queueReconcile writes a running reconciliation of a data kind and queues its job in the caller's
 // transaction; one already running absorbs the request.
@@ -44,7 +44,7 @@ type tally struct {
 	dirty                                []entity.DirtyKey
 	checks                               []entity.ActivityHistoryCheck
 	wiki                                 []entity.WikiReconcileScope
-	wikiSeen                             map[entity.ObjectKey]bool
+	documentsSeen                        map[entity.ObjectKey]bool
 }
 
 // RunReconcile compares the identities and versions of the manifest of the source with the current versions
@@ -85,14 +85,17 @@ func (u *UseCase) RunReconcile(ctx context.Context, job entity.SyncReconcileJob,
 		return err
 	}
 	t := &tally{}
+	matched := false
 	for i := range scopes {
-		if !scopes[i].Active || (job.DataKind == "documents" && scopes[i].Kind != entity.ScopeWikiSpace) {
+		scope := &scopes[i]
+		if !reconcileScope(job.DataKind, scope) {
 			continue
 		}
-		scope := &scopes[i]
+		matched = true
+		wiki := job.DataKind == "documents" && scope.Kind == entity.ScopeWikiSpace
 		expected, read := t.expected, t.observed-t.changed
 		if job.DataKind == "documents" {
-			t.wikiSeen = make(map[entity.ObjectKey]bool)
+			t.documentsSeen = make(map[entity.ObjectKey]bool)
 		}
 		f, err := u.compare(ctx, org, conn, scope, job.DataKind, schema, t)
 		if err != nil {
@@ -110,17 +113,31 @@ func (u *UseCase) RunReconcile(ctx context.Context, job entity.SyncReconcileJob,
 			}
 			return u.closeRun(ctx, job, run, failed, f, holder, complete)
 		}
-		if job.DataKind == "documents" {
+		if wiki {
 			t.wiki = append(t.wiki, entity.WikiReconcileScope{ScopeID: scope.ID, Expected: t.expected - expected, Read: t.observed - t.changed - read})
 		}
 	}
-	if job.DataKind == "documents" && len(t.wiki) == 0 {
+	if !matched && (job.DataKind == "documents" || job.DataKind == "reports") {
 		return u.closeRun(ctx, job, run, nil, &failure{code: "not_supported", stop: true}, holder, complete)
 	}
 	return u.closeRun(ctx, job, run, t, nil, holder, complete)
 }
 
-// compare reads the manifest of one scope page by page and compares it with the current versions of its area.
+func reconcileScope(dataKind string, scope *entity.ConnectionScope) bool {
+	if !scope.Active {
+		return false
+	}
+	switch dataKind {
+	case "documents":
+		return scope.Kind == entity.ScopeWikiSpace || scope.Kind == entity.ScopeRepository
+	case "reports":
+		return scope.Kind == entity.ScopeAnalysisProject
+	default:
+		return true
+	}
+}
+
+// compare reads the manifest of one scope page by page and compares it with the versions already collected.
 func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entity.ConnectionScope, dataKind, schema string, t *tally) (*failure, error) {
 	area, err := u.d.Normalize.AreaOf(ctx, org, scope.InstanceID, entity.ObjectKind(scope.Kind), scope.NativeScopeID)
 	if err != nil && !errors.Is(err, entity.ErrNotFound) {
@@ -157,13 +174,13 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 		}
 		for start := 0; start < len(page.Items); start += _compareBatch {
 			batch := page.Items[start:min(start+_compareBatch, len(page.Items))]
-			if err := u.compareBatch(ctx, org, area, scope.ID, dataKind, batch, t); err != nil {
+			if err := u.compareBatch(ctx, org, area, scope, dataKind, batch, t); err != nil {
 				return nil, err
 			}
 		}
 		if page.NextCursor == "" {
 			if total != nil {
-				missing := *total - len(t.wikiSeen)
+				missing := *total - len(t.documentsSeen)
 				if missing < 0 {
 					return &failure{code: "invalid_response", stop: true}, nil
 				}
@@ -179,53 +196,30 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 // compareBatch counts the objects of a page of the manifest. A version of the source is compared with
 // source_revision; without one, its time of change with source_updated_at, since the revision is a hash.
 // Wiki page restrictions can change independently of both.
-func (u *UseCase) compareBatch(ctx context.Context, org, area, scope entity.ID, dataKind string, items []entity.ManifestItem, t *tally) error {
-	current := map[entity.ObjectKey]entity.SyncObjectVersion{}
-	if !area.IsZero() {
-		ids := make([]string, 0, len(items))
-		for i := range items {
-			ids = append(ids, items[i].NativeID)
-		}
-		if dataKind == "tasks" {
-			tasks, err := u.d.Normalize.CurrentTasks(ctx, org, area, ids)
-			if err != nil {
-				return err
-			}
-			for _, item := range items {
-				if v, ok := tasks[item.NativeID]; ok {
-					current[entity.ObjectKey{ObjectKind: item.RecordKind, NativeNS: item.NativeNS, NativeID: item.NativeID}] = entity.SyncObjectVersion{Revision: v.Revision.Source, UpdatedAt: v.SourceUpdatedAt}
-				}
-			}
-		} else {
-			var err error
-			if dataKind == "documents" {
-				current, err = u.d.Normalize.CurrentWikiVersions(ctx, org, area, ids)
-			} else {
-				current, err = u.d.Normalize.CurrentSyncVersions(ctx, org, area, ids)
-			}
-			if err != nil {
-				return err
-			}
-		}
+func (u *UseCase) compareBatch(ctx context.Context, org, area entity.ID, scope *entity.ConnectionScope, dataKind string, items []entity.ManifestItem, t *tally) error {
+	wiki := dataKind == "documents" && scope.Kind == entity.ScopeWikiSpace
+	current, err := u.collectedVersions(ctx, org, area, scope, dataKind, items)
+	if err != nil {
+		return err
 	}
 	for i := range items {
 		it := &items[i]
 		key := entity.ObjectKey{ObjectKind: it.RecordKind, NativeNS: it.NativeNS, NativeID: it.NativeID}
 		if dataKind == "documents" {
-			if key.ObjectKind != string(entity.ObjectDocument) || t.wikiSeen[key] {
+			if key.ObjectKind != string(entity.ObjectDocument) || t.documentsSeen[key] {
 				continue
 			}
-			t.wikiSeen[key] = true
+			t.documentsSeen[key] = true
 		}
 		t.expected++
 		cur, ok := current[key]
 		matches := ok && (it.Version != "" && it.Version == cur.Revision ||
 			it.Version == "" && (it.UpdatedAt == nil || cur.UpdatedAt != nil && it.UpdatedAt.Equal(*cur.UpdatedAt)))
-		if dataKind == "documents" && it.WikiACLState != "" {
+		if wiki && it.WikiACLState != "" {
 			matches = matches && it.WikiACLState == cur.WikiACLState
 		}
 		if key.ObjectKind == "task" || key.ObjectKind == "merge_request" {
-			t.checks = append(t.checks, entity.ActivityHistoryCheck{ScopeID: scope, Key: key, Matches: matches})
+			t.checks = append(t.checks, entity.ActivityHistoryCheck{ScopeID: scope.ID, Key: key, Matches: matches})
 		}
 		switch {
 		case !ok:
@@ -238,11 +232,47 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area, scope entity.ID, 
 			continue
 		}
 		t.dirty = append(t.dirty, entity.DirtyKey{
-			ScopeID: scope, DataKind: dataKind,
+			ScopeID: scope.ID, DataKind: dataKind,
 			Object: entity.ObjectKey{ObjectKind: it.RecordKind, NativeNS: it.NativeNS, NativeID: it.NativeID},
 		})
 	}
 	return nil
+}
+
+func (u *UseCase) collectedVersions(ctx context.Context, org, area entity.ID, scope *entity.ConnectionScope, dataKind string,
+	items []entity.ManifestItem,
+) (map[entity.ObjectKey]entity.SyncObjectVersion, error) {
+	ids := make([]string, 0, len(items))
+	for i := range items {
+		ids = append(ids, items[i].NativeID)
+	}
+	if dataKind == "documents" && scope.Kind == entity.ScopeRepository {
+		return u.d.Ingest.CurrentGitDocuments(ctx, org, scope, ids)
+	}
+	if area.IsZero() {
+		return nil, nil
+	}
+	switch dataKind {
+	case "documents":
+		return u.d.Normalize.CurrentWikiVersions(ctx, org, area, ids)
+	case "reports":
+		return u.d.Normalize.CurrentSonarAnalyses(ctx, org, area, ids)
+	case "tasks":
+		tasks, err := u.d.Normalize.CurrentTasks(ctx, org, area, ids)
+		if err != nil {
+			return nil, err
+		}
+		current := make(map[entity.ObjectKey]entity.SyncObjectVersion, len(tasks))
+		for _, item := range items {
+			if v, ok := tasks[item.NativeID]; ok {
+				key := entity.ObjectKey{ObjectKind: item.RecordKind, NativeNS: item.NativeNS, NativeID: item.NativeID}
+				current[key] = entity.SyncObjectVersion{Revision: v.Revision.Source, UpdatedAt: v.SourceUpdatedAt}
+			}
+		}
+		return current, nil
+	default:
+		return u.d.Normalize.CurrentSyncVersions(ctx, org, area, ids)
+	}
 }
 
 // closeRun records the result of a reconciliation with the state of the data kind in one transaction. A

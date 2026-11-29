@@ -95,7 +95,7 @@ func (u *UseCase) RunRecount(ctx context.Context, job entity.CalcRecountJob, com
 		if err != nil {
 			return err
 		}
-		if !ok || (!job.TeamID.IsZero() && scope.TeamID != job.TeamID) {
+		if !ok || !scope.ValidationID.IsZero() || (!job.TeamID.IsZero() && scope.TeamID != job.TeamID) {
 			continue
 		}
 		areas, err := u.scopeAreas(ctx, org, scope)
@@ -160,7 +160,7 @@ func (u *UseCase) RunExtend(ctx context.Context, job entity.CalcExtendJob, compl
 		if err != nil {
 			return err
 		}
-		if !ok {
+		if !ok || !scope.ValidationID.IsZero() {
 			continue
 		}
 		team := scope.TeamID
@@ -231,10 +231,14 @@ func (u *UseCase) RequestRefresh(ctx context.Context, orgID, seriesID, corr enti
 	if err != nil {
 		return entity.SeriesRefresh{}, err
 	}
-	team, err := scopeTeam(s.Scope)
+	scope, err := parseScope(s.Scope)
 	if err != nil {
 		return entity.SeriesRefresh{}, err
 	}
+	if !scope.ValidationID.IsZero() {
+		return entity.SeriesRefresh{}, entity.ErrNotFound
+	}
+	team := scope.TeamID
 	cur, last, err := u.revisions(ctx, orgID, &s)
 	if err != nil {
 		return entity.SeriesRefresh{}, err

@@ -21,6 +21,7 @@ const (
 type seriesScope struct {
 	Kind         string    `json:"kind"`
 	TeamID       entity.ID `json:"team_id"`
+	ValidationID entity.ID `json:"validation_id"`
 	ConnectionID entity.ID `json:"connection_id"`
 	entity.CodeScope
 	Documentation entity.DocumentationScope `json:"documentation"`
@@ -136,7 +137,7 @@ type flowSource struct {
 	signals *reportSignals
 }
 
-func (f *flowSource) periods() []period { return periods(f.in.window, f.in.asOf, f.in.location) }
+func (f *flowSource) periods() []period { return f.in.periods() }
 
 func (f *flowSource) prepare() {
 	if f.pr == nil {
@@ -248,7 +249,7 @@ func (u *UseCase) source(ctx context.Context, job entity.CalcSliceJob, rev *enti
 	if series.MetricSet == entity.MetricSetFlow {
 		in, err := u.input(ctx, entity.CalcRequest{
 			OrganizationID: job.OrganizationID, TeamID: scope.TeamID, KnowledgeSeq: rev.KnowledgeSeq, Window: w, AsOf: rev.AsOf, Sources: job.Sources,
-		})
+		}, !scope.ValidationID.IsZero())
 		if err != nil {
 			return nil, scope, err
 		}

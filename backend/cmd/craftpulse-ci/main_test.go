@@ -283,7 +283,7 @@ func TestUpload_PrintsReceiptOfAcceptedPackageWithFindings(t *testing.T) {
 		}),
 		api.receipt("partial", func(b map[string]any) {
 			b["record_count"], b["accepted_count"], b["rejected_count"], b["replay_count"], b["conflict_count"] = 3, 1, 1, 1, 0
-			b["reason_code"], b["result_url"] = "multiple_record_rejections", resultPath
+			b["reason_code"], b["result_url"] = "invalid_report", resultPath
 		}),
 	}
 	c := newCLI(t, api)
@@ -299,9 +299,11 @@ func TestUpload_PrintsReceiptOfAcceptedPackageWithFindings(t *testing.T) {
 
 	assert.Contains(t, out, "tool run go-default-code: code builtin by golangci-lint 2.6.0, findings, complete, 1 report(s)")
 	assert.Contains(t, out, "expected reports not in this package: secrets, sca, coverage")
+	assert.Contains(t, out, "upload: receipt "+_receiptID+", quarantined\n"+api.url+"/api/v1/receipts/"+_receiptID+"\n")
+	assert.NotContains(t, out, _token)
 	assert.Contains(t, out, "receipt "+_receiptID+": partial")
 	assert.Contains(t, out, "records: 3 total, 1 accepted, 1 rejected, 1 replays, 0 conflicts")
-	assert.Contains(t, out, "reason: multiple_record_rejections")
+	assert.Contains(t, out, "reason: invalid_report")
 	assert.Contains(t, out, "result:\n"+api.url+resultPath)
 	assert.Equal(t, 3, api.polls)
 

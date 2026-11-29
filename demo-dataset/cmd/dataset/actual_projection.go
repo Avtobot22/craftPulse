@@ -104,7 +104,6 @@ type metricSelection struct {
 	estimator      string
 	role           string
 	reason         string
-	unixTime       bool
 	unmappedPeriod bool
 }
 
@@ -112,7 +111,7 @@ func selectMetric(want dataset.Expected) (metricSelection, error) {
 	metric, suffix, _ := strings.Cut(want.MetricID, ".")
 	s := metricSelection{metric: metric}
 	switch want.MetricID {
-	case "T04", "T05", "T07", "T10", "T11", "T12", "T13", "T15", "T18", "T23", "T39":
+	case "T04", "T05", "T07", "T10", "T11", "T12", "T13", "T18", "T23", "T39":
 		if want.MetricID == "T07" && len(want.Filters["reason"]) == 1 {
 			s.role, s.reason = "numerator", want.Filters["reason"][0]
 		}
@@ -128,22 +127,29 @@ func selectMetric(want dataset.Expected) (metricSelection, error) {
 	case "T23.immature":
 		s.role, s.reason = "excluded", "immature"
 	case "T14":
-		if want.Step != "period" {
-			return s, fmt.Errorf("no equivalent API series")
-		}
-		s.estimator = "p50"
-	case "T40.watermark", "T40.last_success":
-		s.unixTime = true
-		s.estimator = "lag"
-		if suffix == "last_success" {
-			s.estimator = "last_success_age"
-		}
+		s.estimator = "max"
+	case "T14.full":
+		s.estimator = "full_max"
+	case "T14.before_period":
+		s.estimator = "before_window"
+	case "T15":
+		s.estimator = "completed_seconds"
+	case "T15.open":
+		s.estimator = "open_seconds"
+	case "T40.watermark":
+		s.estimator = "watermark_unix"
+	case "T40.last_success":
+		s.estimator = "last_success_unix"
+	case "T40.lag_p95":
+		s.estimator = suffix
+	case "T42":
+		s.estimator = "history_conflicts"
 	default:
 		return s, fmt.Errorf("no equivalent API series")
 	}
 	if want.Step == "period" {
 		switch metric {
-		case "T38", "T39", "T40", "T41":
+		case "T38", "T39", "T40", "T41", "T42":
 		default:
 			s.unmappedPeriod = true
 		}
@@ -158,12 +164,15 @@ func (e *actualExport) query(want dataset.Expected) (string, string, string, url
 	}
 	team := org.Team
 	query := url.Values{"from": {e.manifest.Period.From}, "to": {e.manifest.Period.To}}
+	projectFilter := ""
 	for _, name := range sortedKeys(want.Filters) {
 		values := want.Filters[name]
 		if len(values) != 1 || values[0] == "" {
 			return "", "", "", nil, fmt.Errorf("expected exactly one filter value")
 		}
 		switch name {
+		case "project":
+			projectFilter = values[0]
 		case "team":
 			team = org.Slices[values[0]]
 		case "type":
@@ -177,6 +186,12 @@ func (e *actualExport) query(want dataset.Expected) (string, string, string, url
 		}
 	}
 	projects := strings.Split(want.Scope["projects"], ",")
+	if projectFilter != "" {
+		if !slices.Contains(projects, projectFilter) {
+			return "", "", "", nil, fmt.Errorf("project filter is outside the scope")
+		}
+		projects = []string{projectFilter}
+	}
 	for _, project := range projects {
 		id := org.Projects[project]
 		if !objectUUID.MatchString(id) || slices.Contains(query["project_id"], id) {
@@ -329,13 +344,19 @@ func (e *actualExport) project(want dataset.Expected, sel metricSelection, repor
 	if sel.unmappedPeriod && len(items) > 0 {
 		return dataset.Expected{}, fmt.Errorf("unmapped period has a nonempty cohort")
 	}
-	if sel.unmappedPeriod && sel.metric == "T15" {
-		// The expectations describe blocked duration, while the API describes a ratio.
-		// Without a mapping only the common absence of a measurement can be exported.
-		got.Unit = "seconds"
-	}
 	if got.Unit == "count" {
 		got.Unit = "tasks"
+	}
+	switch sel.estimator {
+	case "watermark_unix", "last_success_unix":
+		if got.Unit != "seconds" {
+			return dataset.Expected{}, fmt.Errorf("freshness timestamp unit is not seconds")
+		}
+		got.Unit = "unix_seconds"
+	case "completed_seconds", "open_seconds":
+		if got.State == "ASSESSED" && got.Numerator != nil && got.Denominator == nil {
+			got.Denominator = integer(0)
+		}
 	}
 	if p.N != nil {
 		got.N = *p.N
@@ -363,7 +384,7 @@ func (e *actualExport) project(want dataset.Expected, sel metricSelection, repor
 		id := cmp.Or(e.bindings.Objects[item.Object.ID], item.Object.ID)
 		objects[id] = true
 		if item.Interval != nil && (sel.metric != "T13" || item.Role == "numerator") {
-			iv, ok := exportInterval(sel.metric, id, item, end)
+			iv, ok := exportInterval(sel, id, item, end)
 			if ok {
 				intervals[iv] = true
 			}
@@ -396,16 +417,6 @@ func (e *actualExport) project(want dataset.Expected, sel metricSelection, repor
 			got.Flags = append(got.Flags, "immature")
 		}
 	}
-	if sel.unixTime {
-		if got.Unit != "seconds" || got.Value == nil {
-			return dataset.Expected{}, fmt.Errorf("freshness age in seconds is missing")
-		}
-		age, err := got.Value.Int64()
-		if err != nil || age <= 0 {
-			return dataset.Expected{}, fmt.Errorf("freshness age does not determine an exact source time")
-		}
-		got.Unit, got.Value = "unix_seconds", integer(report.Revision.AsOf.Unix()-age)
-	}
 	if got.Unit == "ratio" && got.Value != nil {
 		r, ok := new(big.Rat).SetString(got.Value.String())
 		if !ok {
@@ -425,17 +436,21 @@ func (s metricSelection) includes(item cohortItem) bool {
 	case "numerator", "denominator":
 		return true
 	case "missing":
-		return s.metric == "T04" || s.metric == "T05" || s.metric == "T08"
+		return s.metric == "T04" || s.metric == "T05" || s.metric == "T08" || s.estimator == "max" || s.estimator == "full_max"
 	default:
 		return false
 	}
 }
 
-func exportInterval(metric, id string, item cohortItem, end time.Time) (dataset.Interval, bool) {
+func exportInterval(sel metricSelection, id string, item cohortItem, end time.Time) (dataset.Interval, bool) {
+	metric := sel.metric
 	kind := map[string]string{
 		"T08": "cycle", "T10": "cycle", "T11": "current_episode", "T12": "episode",
-		"T13": "blocked", "T15": "blocked", "T23": "follow_up", "T39": "history",
+		"T13": "blocked", "T14": "current_episode", "T15": "blocked", "T23": "follow_up", "T39": "history",
 	}[metric]
+	if sel.estimator == "full_max" {
+		kind = "since_first_start"
+	}
 	if kind == "" {
 		return dataset.Interval{}, false
 	}

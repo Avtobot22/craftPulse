@@ -30,8 +30,9 @@ var errPublishOrder = errors.New("calc: the current revision of the series chang
 type Complete = func(ctx context.Context) error
 
 type teamScope struct {
-	Kind   string    `json:"kind"`
-	TeamID entity.ID `json:"team_id"`
+	Kind         string    `json:"kind"`
+	TeamID       entity.ID `json:"team_id"`
+	ValidationID entity.ID `json:"validation_id,omitzero"`
 }
 
 // TeamSeries finds the series of the flow of a team by the step and creates it on the first request. The scope
@@ -368,6 +369,9 @@ func (u *UseCase) part(ctx context.Context, job entity.CalcSliceJob, complete Co
 			return err
 		}
 		published = true
+		if !scope.ValidationID.IsZero() {
+			return nil
+		}
 		if code, ok := src.(*codeSource); ok {
 			return u.againCode(ctx, job, &rev, scope.CodeScope, code.report)
 		}

@@ -26,6 +26,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/adapter/confluencedc"
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk/contracttest"
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
@@ -62,6 +63,7 @@ type confluenceFixture struct {
 	exchangeCalls atomic.Int32
 	movePage      atomic.Bool
 	openAncestor  atomic.Bool
+	revisedPage   atomic.Bool
 }
 
 func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -104,6 +106,8 @@ func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeConfluenceResponse(w, http.StatusNotFound, f.responses["denied"])
 	case "content":
 		f.inventory(w, r)
+	case "content/104/version":
+		writeConfluenceCollection(w, r, "content/104/version", []json.RawMessage{f.pages[2]["version"]})
 	case "content/101/version":
 		writeConfluenceCollection(w, r, "content/101/version", f.history)
 	default:
@@ -125,12 +129,13 @@ func (f *confluenceFixture) inventory(w http.ResponseWriter, r *http.Request) {
 	case status == -2:
 		<-r.Context().Done()
 	default:
-		rows := f.pages
+		rows := make([]map[string]json.RawMessage, len(f.pages))
+		for i := range f.pages {
+			rows[i] = f.page(i)
+		}
 		if !strings.Contains(r.URL.Query().Get("expand"), "ancestors") {
-			rows = make([]map[string]json.RawMessage, len(f.pages))
-			for i, page := range f.pages {
-				rows[i] = maps.Clone(page)
-				delete(rows[i], "ancestors")
+			for _, page := range rows {
+				delete(page, "ancestors")
 			}
 		}
 		writeConfluenceCollection(w, r, "content", rows)
@@ -150,6 +155,14 @@ func writeConfluenceCollection[T any](w http.ResponseWriter, r *http.Request, en
 		links["next"] = _confluenceContext + "/rest/api/" + endpoint + "?start=" + strconv.Itoa(end)
 	}
 	_ = json.NewEncoder(w).Encode(map[string]any{"results": rows[start:end], "start": start, "size": end - start, "_links": links})
+}
+
+func (f *confluenceFixture) page(i int) map[string]json.RawMessage {
+	page := maps.Clone(f.pages[i])
+	if f.revisedPage.Load() && string(page["id"]) == `"104"` {
+		page["version"] = json.RawMessage(`{"number":2,"when":"2026-11-22T09:00:00Z","by":{"userKey":"user-4"}}`)
+	}
+	return page
 }
 
 func (f *confluenceFixture) content(w http.ResponseWriter, path string, asUser bool) {
@@ -175,7 +188,8 @@ func (f *confluenceFixture) content(w http.ResponseWriter, path string, asUser b
 	case "content/102/restriction/byOperation/read", "content/103/restriction/byOperation/read", "content/104/restriction/byOperation/read":
 		_, _ = w.Write(f.responses["unrestricted"])
 	default:
-		for _, page := range f.pages {
+		for i := range f.pages {
+			page := f.page(i)
 			var id string
 			_ = json.Unmarshal(page["id"], &id)
 			if path == "content/"+id {
@@ -187,7 +201,11 @@ func (f *confluenceFixture) content(w http.ResponseWriter, path string, asUser b
 					payload["space"] = map[string]string{"key": "OTHER"}
 				}
 				payload["title"] = _confluenceTitle
-				payload["body"] = map[string]any{"storage": map[string]string{"value": _confluenceStorage}}
+				storage := _confluenceStorage
+				if id == "104" && f.revisedPage.Load() {
+					storage = "<p>Updated guide. " + ingestMarker() + "</p>"
+				}
+				payload["body"] = map[string]any{"storage": map[string]string{"value": storage}}
 				_ = json.NewEncoder(w).Encode(payload)
 				return
 			}
@@ -474,5 +492,70 @@ func TestConfluenceDCFailures(t *testing.T) {
 		status, body = e.call(t, http.MethodPost, "probe", e.target.Probe)
 		require.Equal(t, http.StatusUnprocessableEntity, status, string(body))
 		assert.Contains(t, string(body), "incoming OAuth 2.0")
+	})
+}
+
+func TestConfluenceDCIngestsPageEditAndReplays(t *testing.T) {
+	t.Parallel()
+	adapter, fixture := newConfluenceTestEnv(t)
+	probe := adapter.probe(t)
+	core := newNormalizeEnv(t)
+	conn, scope := core.sourceScope(t, entity.ProviderConfluenceDC, probe.InstanceKey, entity.ScopeWikiSpace, _confluenceSpace)
+
+	collect := func(t *testing.T, from *adaptersdk.Cursor) *adaptersdk.Cursor {
+		t.Helper()
+		in := adapter.target.Fetch
+		in.Cursor = from
+		for range 5 {
+			status, body := adapter.call(t, http.MethodPost, "fetch", in)
+			require.Equal(t, http.StatusOK, status)
+			page, err := envelope.ReadCleaned(bytes.NewReader(body), envelope.DefaultLimits)
+			require.NoError(t, err)
+			sel := page.Manifest.Selection
+			if sel.End {
+				core.drain(t)
+				return in.Cursor
+			}
+			rc := core.page(t, conn, scope, body)
+			require.Contains(t, []entity.ReceiptStatus{entity.ReceiptAccepted, entity.ReceiptDuplicate}, rc.Status)
+			if fixture.revisedPage.Load() && rc.Status == entity.ReceiptAccepted {
+				core.assertCleanObjects(t, rc)
+			}
+			require.NotNil(t, sel.NextCursor)
+			in.Cursor = &adaptersdk.Cursor{ModifiedAt: sel.NextCursor.ModifiedAt, NativeId: sel.NextCursor.NativeId}
+		}
+		t.Fatal("document collection did not terminate")
+		return nil
+	}
+	versions := func(t *testing.T, want []string) {
+		t.Helper()
+		var got []string
+		require.NoError(t, core.owner.QueryRow(t.Context(), `
+			SELECT array_agg(page_native_id || '/' || version_ref)
+			FROM normalize.document_version WHERE organization_id=$1 AND doc_format='confluence'
+		`, core.orgID).Scan(&got))
+		require.ElementsMatch(t, want, got)
+	}
+	after := []string{"101/1", "101/2", "101/3", "102/1", "103/1", "104/1", "104/2"}
+	before := after[:len(after)-1]
+	var cursor *adaptersdk.Cursor
+	t.Run("backfill", func(t *testing.T) {
+		cursor = collect(t, nil)
+		require.NotNil(t, cursor)
+		require.Equal(t, "104", cursor.NativeId)
+		versions(t, before)
+	})
+	fixture.revisedPage.Store(true)
+	t.Run("page edit", func(t *testing.T) {
+		collect(t, cursor)
+		versions(t, after)
+		require.Equal(t, new("2"), confluenceManifest(t, adapter.gitLabTestEnv)["104"].Version)
+	})
+	t.Run("three replays", func(t *testing.T) {
+		for range 3 {
+			collect(t, cursor)
+			versions(t, after)
+		}
+		assertRedacted(t, []byte(adapter.logs.String()))
 	})
 }

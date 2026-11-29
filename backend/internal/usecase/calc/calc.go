@@ -149,7 +149,7 @@ func New(d Deps) *UseCase {
 // facts and the mapping are read at that slice, the projects of the team by the current structure (M0,
 // current_structure). Without a confirmed mapping every point is NOT_EVALUATED with mapping_missing.
 func (u *UseCase) Calculate(ctx context.Context, req entity.CalcRequest) (entity.CalcResult, error) {
-	in, err := u.input(ctx, req)
+	in, err := u.input(ctx, req, false)
 	if err != nil {
 		return entity.CalcResult{}, err
 	}
@@ -157,16 +157,18 @@ func (u *UseCase) Calculate(ctx context.Context, req entity.CalcRequest) (entity
 }
 
 // input reads what a calculation of the request needs; it holds no transaction across modules.
-func (u *UseCase) input(ctx context.Context, req entity.CalcRequest) (input, error) {
+func (u *UseCase) input(ctx context.Context, req entity.CalcRequest, validation bool) (input, error) {
 	org := req.OrganizationID
-	in := input{team: req.TeamID, window: req.Window, asOf: req.AsOf, location: time.UTC, groupBy: req.GroupBy, followUp: _followUp}
+	in := input{team: req.TeamID, window: req.Window, asOf: req.AsOf, location: time.UTC, groupBy: req.GroupBy, followUp: _followUp, validation: validation}
 	mapping, ok, err := u.d.Settings.MappingAt(ctx, org, req.TeamID, req.KnowledgeSeq)
-	if err != nil || !ok {
+	if err != nil || (!ok && !validation) {
 		return in, err
 	}
-	in.mapping = &mapping
-	if in.location, err = time.LoadLocation(mapping.Timezone); err != nil {
-		return in, fmt.Errorf("calc: time zone of mapping version %d: %w", mapping.VersionNo, err)
+	if ok {
+		in.mapping = &mapping
+		if in.location, err = time.LoadLocation(mapping.Timezone); err != nil {
+			return in, fmt.Errorf("calc: time zone of mapping version %d: %w", mapping.VersionNo, err)
+		}
 	}
 	links, err := u.d.Structure.TeamProjectAreas(ctx, org, req.TeamID, u.d.Clock.Now())
 	if err != nil {
@@ -186,11 +188,13 @@ func (u *UseCase) input(ctx context.Context, req entity.CalcRequest) (input, err
 		}
 		in.tasks = append(in.tasks, tasksOf(&facts, l.From)...)
 	}
-	targets, err := u.d.Settings.TargetVersionsAt(ctx, org, req.TeamID, req.KnowledgeSeq)
-	if err != nil {
-		return in, err
+	if ok {
+		targets, err := u.d.Settings.TargetVersionsAt(ctx, org, req.TeamID, req.KnowledgeSeq)
+		if err != nil {
+			return in, err
+		}
+		in.targets = targetsOf(targets)
 	}
-	in.targets = targetsOf(targets)
 	if req.Sources != nil {
 		in.collection = *req.Sources
 		return in, nil

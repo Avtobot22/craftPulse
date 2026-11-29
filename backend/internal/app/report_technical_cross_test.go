@@ -229,7 +229,7 @@ func TestReport_TechnicalCrossScopesAndCohort(t *testing.T) {
 		points := grouped.Metrics[row].Points
 		point := slices.IndexFunc(points, func(p openapi.MetricPoint) bool { return p.PointStart.Equal(e.week) })
 		require.NotEqual(t, -1, point)
-		assert.Equal(t, ptr(float32(1)), points[point].Value.Numerator)
+		assert.Equal(t, ptr(float64(1)), points[point].Value.Numerator)
 
 		q := url.Values{
 			"metric_id": {tc.metric}, "estimator": {tc.estimator}, "point_start": {e.week.Format(time.RFC3339)},

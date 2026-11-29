@@ -66,8 +66,11 @@ func (d *digest) sum() []byte { return d.h.Sum(nil) }
 // changes that part too.
 func (pr *prepared) partHash(scopeHash []byte, step entity.Step, from, to time.Time) []byte {
 	d := newDigest()
-	// Earlier flow parts lack the interval evidence for T08, T10 and T23.
-	d.text("task-cohort-intervals-v1")
+	if pr.in.validation {
+		d.text("task-export-points-v2")
+	} else {
+		d.text("task-cohort-intervals-v1")
+	}
 	for i := range _definitions {
 		d.text(_definitions[i].ID)
 		d.int(int64(_definitions[i].Version))
@@ -77,11 +80,15 @@ func (pr *prepared) partHash(scopeHash []byte, step entity.Step, from, to time.T
 	d.time(from)
 	d.time(to)
 	d.flag(pr.in.mapping != nil)
-	if pr.in.mapping == nil {
+	if pr.in.mapping != nil {
+		d.id(pr.in.mapping.ID)
+	} else if !pr.in.validation {
 		return d.sum()
 	}
-	d.id(pr.in.mapping.ID)
 	x := &pr.ctx
+	if x.validation {
+		d.time(x.first)
+	}
 	d.int(int64(x.followUp))
 	groups := slices.SortedFunc(maps.Keys(x.targets), func(a, b entity.TargetGroup) int {
 		return cmp.Or(cmp.Compare(a.TaskType, b.TaskType), cmp.Compare(a.SizeLabel, b.SizeLabel))
@@ -104,6 +111,9 @@ func (pr *prepared) partHash(scopeHash []byte, step entity.Step, from, to time.T
 			continue
 		}
 		tl.digestPart(d, x, from, to)
+		if last && x.validation {
+			tl.digestDelivery(d, period{start: x.first, end: x.last})
+		}
 	}
 	return d.sum()
 }
@@ -145,6 +155,9 @@ func (tl *timeline) digestPart(d *digest, x *pointContext, from, to time.Time) {
 	d.flag(tl.preCompletion)
 	if s.FirstStart != nil && s.FirstStart.Before(from) {
 		d.optTime(s.FirstStart)
+		if x.validation {
+			d.int(int64(tl.sourceOffset(*s.FirstStart)))
+		}
 	} else {
 		d.optTime(nil)
 	}
@@ -161,6 +174,9 @@ func (tl *timeline) digestPart(d *digest, x *pointContext, from, to time.Time) {
 	if ep := tl.episodeAt(from); ep != nil {
 		d.flag(true)
 		d.time(ep.start)
+		if x.validation {
+			d.int(int64(tl.sourceOffset(ep.start)))
+		}
 		d.flag(ep.startKnown)
 		d.text(string(ep.classAt(from)))
 	} else {
@@ -191,5 +207,37 @@ func (tl *timeline) digestPart(d *digest, x *pointContext, from, to time.Time) {
 		end := first.Add(x.followUp)
 		d.flag(end.After(x.asOf))
 		d.flag(tl.reopenedIn(*first, end))
+		if x.validation && s.FirstStart != nil {
+			tl.digestBlocks(d, *s.FirstStart, *first)
+		}
+	}
+	if x.validation {
+		if ep := tl.episodeAt(to); ep != nil {
+			tl.digestBlocks(d, ep.start, to)
+		}
+	}
+}
+
+func (tl *timeline) digestDelivery(d *digest, window period) {
+	for i := range tl.sourceEvents {
+		event := &tl.sourceEvents[i]
+		if event.ObservedAt.IsZero() || !window.has(event.EventTime) {
+			continue
+		}
+		d.int(int64(i + 1))
+		d.time(event.EventTime)
+		d.time(event.ObservedAt)
+	}
+}
+
+func (tl *timeline) digestBlocks(d *digest, from, to time.Time) {
+	blocks := slices.DeleteFunc(slices.Clone(tl.slice.Intervals), func(iv entity.WorkflowInterval) bool {
+		return iv.Class != entity.IntervalBlocked || !iv.From.Before(to) || !iv.To.After(from)
+	})
+	d.int(int64(len(blocks)))
+	for _, iv := range blocks {
+		d.time(iv.From)
+		d.int(int64(tl.sourceOffset(iv.From)))
+		d.time(iv.To)
 	}
 }

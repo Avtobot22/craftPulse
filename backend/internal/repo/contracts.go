@@ -239,6 +239,7 @@ type IngestRepo interface {
 	SaveCIResult(context.Context, entity.ID, entity.ID, *entity.CIResultCoordinates, bool) error
 	ReadCIResult(context.Context, entity.ID, entity.ID) (bool, *entity.CIResultCoordinates, error)
 	ActivityReceiptConnections(ctx context.Context, orgID entity.ID, receipts []entity.ID) (map[entity.ID]entity.ID, error)
+	CurrentGitDocuments(ctx context.Context, orgID entity.ID, scope *entity.ConnectionScope, ids []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
 	ActivityTruncations(ctx context.Context, orgID entity.ID, scopes []entity.ID, at time.Time) ([]entity.ActivityHistoryNotice, error)
 	ActivityCompleteReceipts(ctx context.Context, orgID entity.ID, receipts []entity.ID) (map[entity.ID]bool, error)
 	SaveReceipt(ctx context.Context, r entity.Receipt) error
@@ -322,6 +323,7 @@ type NormalizeRepo interface {
 	ReceiptAnalysisScopes(ctx context.Context, org, receipt entity.ID) ([]entity.AnalysisScope, error)
 	WebhookTargets(context.Context, entity.ID, entity.ID, []entity.ObjectKey) (map[entity.ObjectKey]entity.WebhookMRTarget, error)
 	CurrentSyncVersions(context.Context, entity.ID, entity.ID, []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
+	CurrentSonarAnalyses(context.Context, entity.ID, entity.ID, []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
 	LinkMRVersions(context.Context, entity.ID, entity.LinkMRFilter) ([]entity.MRVersion, error)
 	LinkTaskVersions(context.Context, entity.ID, []entity.ID, []string) ([]entity.TaskVersion, error)
 	CurrentRepositoryVersions(ctx context.Context, orgID entity.ID, ids []entity.ID) ([]entity.RepositoryVersion, error)

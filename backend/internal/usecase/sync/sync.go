@@ -66,6 +66,7 @@ type Ingest interface {
 	PreparePage(ctx context.Context, orgID, connectionID, scopeID entity.ID, page io.Reader) (*entity.PreparedPackage, error)
 	RecordPage(ctx context.Context, p *entity.PreparedPackage) (entity.Receipt, error)
 	PageCommitted(entity.Receipt)
+	CurrentGitDocuments(ctx context.Context, orgID entity.ID, scope *entity.ConnectionScope, ids []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
 	AffectedMetrics(schemaID string) []string
 	ActivityReceiptConnections(ctx context.Context, orgID entity.ID, receipts []entity.ID) (map[entity.ID]entity.ID, error)
 	ActivityTruncations(ctx context.Context, orgID entity.ID, scopes []entity.ID, at time.Time) ([]entity.ActivityHistoryNotice, error)
@@ -78,6 +79,7 @@ type Normalize interface {
 	WikiVersionBoundary(context.Context, entity.ID, entity.ID, int64, time.Time) (*time.Time, error)
 	WebhookTargets(context.Context, entity.ID, entity.ID, []entity.ObjectKey) (map[entity.ObjectKey]entity.WebhookMRTarget, error)
 	CurrentSyncVersions(context.Context, entity.ID, entity.ID, []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
+	CurrentSonarAnalyses(context.Context, entity.ID, entity.ID, []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
 	AreaOf(ctx context.Context, orgID, instanceID entity.ID, kind entity.ObjectKind, nativeID string) (entity.ID, error)
 	CurrentTasks(ctx context.Context, orgID, areaID entity.ID, nativeIDs []string) (map[string]entity.TaskVersion, error)
 }

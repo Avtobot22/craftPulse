@@ -24,6 +24,15 @@ func main() {
 	boot := logger.Default(_service)
 	environ := env.ToMap(os.Environ())
 	cfg, err := config.Load(environ)
+	if len(os.Args) >= 2 && os.Args[1] == "publish-task-validation" {
+		if err != nil {
+			boot.Fatal().Err(err).Msg("config")
+		}
+		if err := publishTaskValidation(cfg, os.Args[2:], os.Stdout); err != nil {
+			boot.Fatal().Err(err).Msg("publish task validation")
+		}
+		return
+	}
 	adapters, adaptersErr := config.LoadAdapters(environ)
 	checks, checksErr := config.LoadChecks(environ)
 	site, siteErr := config.LoadSite(environ)

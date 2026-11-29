@@ -24,7 +24,7 @@ func (t *tally) attachInterval(from, to time.Time) {
 
 func measuredInterval(row *entity.CohortRow) *entity.WorkflowInterval {
 	switch row.MetricID {
-	case "T08", "T10", "T23":
+	case "T08", "T10", "T14", "T15", "T23":
 	default:
 		return nil
 	}

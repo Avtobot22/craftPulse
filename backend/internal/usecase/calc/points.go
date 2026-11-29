@@ -271,7 +271,7 @@ func agePoints(tls []*timeline, p period) []entity.Point {
 			t.add(s.TaskID, 2, entity.RoleNumerator, num(p.end.Sub(*s.FirstStart).Seconds()), entity.ReasonFullAge)
 		}
 	}
-	return t.distribution(sample, definition("T14").Estimators)
+	return t.distribution(sample, []string{EstimatorP50, EstimatorP85})
 }
 
 // blockedTimePoint is T15: the union of blocked intervals within the period and its share of the time in open

@@ -4,9 +4,6 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
-// _connectionMetrics count connections, not tasks: their points do not depend on which tasks a reader sees.
-var _connectionMetrics = map[string]bool{"T40": true, "T42": true}
-
 // regather computes a point again from a part of its stored contributions with the rule of its definition,
 // as the formula would over the tasks of that part (TZ 12.7). The roles and items are those the formula wrote:
 // item 1 is the task itself, item 2 its second contribution.
@@ -21,6 +18,7 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 	t := newTally(p)
 	var (
 		sample           []float64
+		lagSample        []float64
 		numerators, dens int
 		numSum, denSum   float64
 	)
@@ -31,6 +29,9 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 		case entity.RoleNumerator:
 			numerators++
 			numSum += valueOf(c.Value)
+			if sp.Estimator == freshnessLagP95 && c.Value != nil {
+				lagSample = append(lagSample, *c.Value)
+			}
 			if c.ItemNo == 1 && c.Value != nil {
 				sample = append(sample, *c.Value)
 			}
@@ -41,7 +42,16 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 		}
 	}
 	switch sp.MetricID {
-	case "T08", "T14", "A06":
+	case "T14":
+		switch sp.Estimator {
+		case ageMax, ageFullMax:
+			return maxAge(t)
+		case ageBeforeWindow:
+			return countWithoutSampleFlag(t)
+		default:
+			return pick(t.distribution(sample, []string{EstimatorP50, EstimatorP85}), sp)
+		}
+	case "T08", "A06":
 		return pick(t.distribution(sample, definition(sp.MetricID).Estimators), sp)
 	case "A07":
 		pt := pick(t.distribution(sample, definition(sp.MetricID).Estimators), sp)
@@ -56,7 +66,14 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 	case "T13", "A10":
 		return t.ratio(float64(numerators), float64(dens), dens, false)
 	case "T15":
+		if sp.Estimator == blockedCompleted || sp.Estimator == blockedOpen {
+			return blockedDuration(t, numSum, denSum, dens)
+		}
 		return t.ratio(numSum, denSum, dens, true)
+	case "T40":
+		return lagP95(t, lagSample)
+	case "T42":
+		return historyVariancePoint(t, dens)
 	case "T41":
 		if sp.Estimator == CoverageTransition {
 			return t.ratio(numSum, denSum, int(denSum), true)
@@ -116,7 +133,9 @@ func balanceOf(t *tally, sum float64) entity.Point {
 // did not evaluate or one of a retired definition stays as stored for any reader.
 func regathered(sp *entity.SeriesPoint) bool {
 	_, known := lookup(sp.MetricID)
-	return known && !_connectionMetrics[sp.MetricID] && sp.State != entity.StateNotEvaluated && sp.ReasonCode != entity.ReasonAsOfOnly
+	connectionMetric := (sp.MetricID == "T40" && sp.Estimator != freshnessLagP95) ||
+		(sp.MetricID == "T42" && sp.Estimator != differenceHistory)
+	return known && !connectionMetric && sp.State != entity.StateNotEvaluated && sp.ReasonCode != entity.ReasonAsOfOnly
 }
 
 func valueOf(v *float64) float64 {

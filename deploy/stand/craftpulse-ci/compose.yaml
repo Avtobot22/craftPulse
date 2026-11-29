@@ -1,0 +1,11 @@
+name: craftpulse-profile-runner
+
+services:
+  runner:
+    image: gitlab/gitlab-runner:v19.6.0@sha256:fb454a097fd26ea329b0234d6d82b53ae25f672bd625c278eaaee683a00f2507
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /etc/craftpulse-profile-runner:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock

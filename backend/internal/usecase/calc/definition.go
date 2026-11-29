@@ -15,23 +15,32 @@ const (
 
 // Estimators of a distribution: nearest-rank percentiles sorted[ceil(p*n)-1] (BR-006).
 const (
-	EstimatorP50 = "p50"
-	EstimatorP85 = "p85"
+	EstimatorP50     = "p50"
+	EstimatorP85     = "p85"
+	ageMax           = "max"
+	ageFullMax       = "full_max"
+	ageBeforeWindow  = "before_window"
+	blockedCompleted = "completed_seconds"
+	blockedOpen      = "open_seconds"
 )
 
 // Series of the metrics of completeness: the field of T38, the kind of freshness of T40, the unit of coverage of
 // T41 and the kind of difference of T42.
 const (
-	FieldSize          = "size"
-	FieldType          = "type"
-	FieldTeam          = "team"
-	FieldStart         = "start"
-	FreshnessLag       = "lag"
-	FreshnessSuccess   = "last_success_age"
-	CoverageTasks      = "tasks"
-	CoverageTransition = "transitions"
-	DifferenceMissing  = "missing"
-	DifferenceChanged  = "changed"
+	FieldSize            = "size"
+	FieldType            = "type"
+	FieldTeam            = "team"
+	FieldStart           = "start"
+	FreshnessLag         = "lag"
+	FreshnessSuccess     = "last_success_age"
+	freshnessWatermark   = "watermark_unix"
+	freshnessLastSuccess = "last_success_unix"
+	freshnessLagP95      = "lag_p95"
+	differenceHistory    = "history_conflicts"
+	CoverageTasks        = "tasks"
+	CoverageTransition   = "transitions"
+	DifferenceMissing    = "missing"
+	DifferenceChanged    = "changed"
 )
 
 // Inputs a definition reads; a change of any of them makes a revision of its series stale.
@@ -117,14 +126,15 @@ var _definitions = []Definition{
 	},
 	{
 		ID: "T14", Version: 1, Name: "Work in progress age", Unit: UnitSeconds, CatalogRef: _tasksCatalog + "t14",
-		Estimators: []string{EstimatorP50, EstimatorP85},
+		Estimators: []string{EstimatorP50, EstimatorP85, ageMax, ageFullMax, ageBeforeWindow},
 		Formula:    "t - start of the current episode of the tasks in WIP at t = end of the point; the age from the first start is a separate contribution",
 		Roles:      []string{"numerator", "missing"}, Inputs: _flowInputs,
 	},
 	{
 		ID: "T15", Version: 1, Name: "Blocked time", Unit: UnitRatio, CatalogRef: _tasksCatalog + "t15",
-		Formula: "union of blocked intervals / time in open episodes within [from,to) bounded by as_of; the blocked seconds are the numerator",
-		Roles:   []string{"numerator", "denominator", "missing"}, Inputs: _flowInputs,
+		Estimators: []string{"", blockedCompleted, blockedOpen},
+		Formula:    "union of blocked intervals / time in open episodes within [from,to) bounded by as_of; the blocked seconds are the numerator",
+		Roles:      []string{"numerator", "denominator", "missing"}, Inputs: _flowInputs,
 	},
 	{
 		ID: "T18", Version: 1, Name: "Flow balance", Unit: UnitCount, CatalogRef: _tasksCatalog + "t18",
@@ -165,9 +175,10 @@ var _definitions = []Definition{
 	},
 	{
 		ID: "T40", Version: 1, Name: "Freshness", Unit: UnitSeconds, CatalogRef: _tasksCatalog + "t40",
-		Estimators: []string{FreshnessLag, FreshnessSuccess},
+		Estimators: []string{FreshnessLag, FreshnessSuccess, freshnessWatermark, freshnessLastSuccess, freshnessLagP95},
 		Formula: "as_of - the watermark and as_of - the last success of the stalest connection of the team, at the last point; " +
-			"each connection is a contribution",
+			"each connection is a contribution; absolute timestamps are also returned. Lag p95 is the nearest rank of " +
+			"observed_at - event_time over task events in the window",
 		Roles: _collectedRoles, Inputs: _sourceInputs,
 	},
 	{
@@ -179,9 +190,10 @@ var _definitions = []Definition{
 	},
 	{
 		ID: "T42", Version: 1, Name: "Reconciliation variance", Unit: UnitCount, CatalogRef: _tasksCatalog + "t42",
-		Estimators: []string{DifferenceMissing, DifferenceChanged},
+		Estimators: []string{DifferenceMissing, DifferenceChanged, differenceHistory},
 		Formula: "tasks missing from craftPulse and tasks with another version than the source in the last reconciliation of each " +
-			"connection of the team, at the last point; the expected number is the denominator",
+			"connection of the team, at the last point; the expected number is the denominator. History conflicts are " +
+			"reported separately over the task cohort and can be filtered by project",
 		Roles: _collectedRoles, Inputs: _sourceInputs,
 	},
 }

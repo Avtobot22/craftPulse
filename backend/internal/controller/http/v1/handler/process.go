@@ -390,8 +390,8 @@ func nextVersionCursor(next *int, kind string, teamID entity.ID) *string {
 // BOUNDED, which the formula already ensures.
 func metricValue(unit string, p *entity.Point) openapi.MetricValue {
 	out := openapi.MetricValue{
-		State: openapi.DataState(p.State), Unit: unit, Value: float32Of(p.Value), Numerator: float32Of(p.Numerator),
-		Denominator: float32Of(p.Denominator), N: p.N, LowSample: p.LowSample, ExcludedCount: p.ExcludedCount,
+		State: openapi.DataState(p.State), Unit: unit, Value: p.Value, Numerator: p.Numerator,
+		Denominator: p.Denominator, N: p.N, LowSample: p.LowSample, ExcludedCount: p.ExcludedCount,
 		MissingCount: p.MissingCount, ReasonCode: optional(p.ReasonCode),
 	}
 	if p.Bound != nil {

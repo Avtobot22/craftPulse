@@ -3058,6 +3058,7 @@ export interface components {
          */
         MetricValue: {
             state: components["schemas"]["DataState"];
+            /** Format: double */
             value: number | null;
             /**
              * @example seconds
@@ -3065,7 +3066,9 @@ export interface components {
              * @example ratio
              */
             unit: string;
+            /** Format: double */
             numerator: number | null;
+            /** Format: double */
             denominator: number | null;
             n: number | null;
             bound: {
