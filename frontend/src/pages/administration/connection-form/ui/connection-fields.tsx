@@ -1,4 +1,5 @@
 import { Button, Select, TextInput } from '@gravity-ui/uikit'
+import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { adminLabels, routePaths } from '@/shared/config'
 import { StatusTime } from '@/shared/ui'
@@ -181,13 +182,21 @@ export function CredentialFields({
   change: (name: string, value: string) => void
   disabled: boolean
 }) {
+  const section = useRef<HTMLFieldSetElement>(null)
+  const replacing = Boolean(connection) && editing
+  useLayoutEffect(() => {
+    if (replacing) section.current?.querySelector('input')?.focus()
+  }, [replacing])
+  const id = fieldId('/credentials')
   const groupMessage = issues
     .filter(({ field }) => field === '/credentials')
     .map(({ message }) => message)
     .join('. ')
   return (
     <fieldset
-      id={fieldId('/credentials')}
+      id={id}
+      ref={section}
+      aria-describedby={groupMessage ? id + '-error' : undefined}
       tabIndex={-1}
       className="cp-connection__section"
       disabled={disabled}
@@ -205,7 +214,11 @@ export function CredentialFields({
           )}
         </div>
       )}
-      {groupMessage && <p className="cp-connection__error">{groupMessage}</p>}
+      {groupMessage && (
+        <p id={id + '-error'} className="cp-connection__error">
+          {groupMessage}
+        </p>
+      )}
       {editing &&
         adapter?.credential_fields.map((field) => (
           <InputField

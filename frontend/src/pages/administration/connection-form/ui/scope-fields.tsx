@@ -1,4 +1,5 @@
 import { Button, Checkbox, Select } from '@gravity-ui/uikit'
+import { useLayoutEffect, useRef } from 'react'
 import { calendarValue, newScope, scopeLabels } from '../model/connection-draft'
 import type { ScopeRow } from '../model/connection-draft'
 import { fieldId } from '../model/connection-issues'
@@ -25,13 +26,18 @@ function ScopeFields({
   const path = '/scopes/' + String(index)
   const rowIssues = issues.filter(({ field }) => field === path)
   return (
-    <fieldset id={fieldId(path)} tabIndex={-1} className="cp-connection__scope">
+    <fieldset
+      id={fieldId(path)}
+      tabIndex={-1}
+      aria-describedby={rowIssues.length ? fieldId(path) + '-error' : undefined}
+      className="cp-connection__scope"
+    >
       <legend>Область {index + 1}</legend>
-      {rowIssues.map(({ message }, i) => (
-        <p key={i} className="cp-connection__error">
-          {message}
+      {rowIssues.length > 0 && (
+        <p id={fieldId(path) + '-error'} className="cp-connection__error">
+          {rowIssues.map(({ message }) => message).join('. ')}
         </p>
-      ))}
+      )}
       <div className="cp-connection__columns">
         <Field path={path + '/kind'} label="Вид области" issues={issues}>
           {(id, error) => (
@@ -139,6 +145,18 @@ export function ScopeSection({
   disabled: boolean
   change: (rows: ScopeRow[]) => void
 }) {
+  const add = useRef<HTMLButtonElement>(null)
+  const pendingFocus = useRef<number | 'add' | null>(null)
+  useLayoutEffect(() => {
+    const target = pendingFocus.current
+    pendingFocus.current = null
+    if (target === 'add') add.current?.focus()
+    else if (target !== null)
+      document
+        .getElementById(fieldId('/scopes/' + String(target) + '/kind'))
+        ?.focus()
+  }, [rows])
+
   const id = fieldId('/scopes')
   const groupIssues = issues.filter(({ field }) => field === '/scopes')
   return (
@@ -165,6 +183,7 @@ export function ScopeSection({
             change(rows.map((item) => (item.key === row.key ? next : item)))
           }}
           remove={() => {
+            pendingFocus.current = index < rows.length - 1 ? index : 'add'
             change(rows.filter((item) => item.key !== row.key))
           }}
           disabled={disabled}
@@ -174,8 +193,10 @@ export function ScopeSection({
         <Button
           type="button"
           size="l"
+          ref={add}
           disabled={disabled || !kinds.length || rows.length >= 500}
           onClick={() => {
+            pendingFocus.current = rows.length
             change([...rows, newScope(kinds[0])])
           }}
         >

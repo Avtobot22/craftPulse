@@ -1,4 +1,4 @@
-import { Flex, Spin, Text } from '@gravity-ui/uikit'
+import { Text } from '@gravity-ui/uikit'
 import { Link } from 'react-router'
 import { CapabilityList } from '@/entities/connection'
 import { adminLabels, contractLabel, routePaths } from '@/shared/config'
@@ -9,17 +9,6 @@ import {
   probeRemedies,
 } from '../model/probe-result'
 import type { ConnectionProbe } from '../model/probe-result'
-
-export function ProbeProgress({ running }: { running: boolean }) {
-  return (
-    <Flex role="status" alignItems="center" gap="spacing-2">
-      <Spin size="m" />
-      <span>
-        {running ? 'Пробное чтение источника' : 'Ожидание пробного чтения'}
-      </span>
-    </Flex>
-  )
-}
 
 export function ProbeResult({ probe }: { probe: ConnectionProbe }) {
   if (probe.status === 'failed') {
@@ -55,7 +44,6 @@ export function ProbeResult({ probe }: { probe: ConnectionProbe }) {
   )
   return (
     <>
-      <p role="status">Проверка завершена</p>
       <dl className="cp-connection__details">
         <dt>Редакция</dt>
         <dd>{probe.edition ?? 'Нет данных'}</dd>

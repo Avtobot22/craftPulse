@@ -1,25 +1,40 @@
 import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
+import { platform, release, version } from 'node:os'
 import { join } from 'node:path'
 import { adminSettings, adminSteps } from './admin-environment.mjs'
+import { profiles as browserProfiles } from './settings.mjs'
 
-const expectedSteps = Object.values(adminSteps)
-const profiles = ['chromium-1280', 'firefox-1280']
+const defaultProfiles = ['chromium-1280', 'firefox-1280']
 
 export default class AdminReporter {
   run = adminSettings()
   records = new Map()
   runtimeError = false
 
+  constructor({
+    check = 'MVP-13-T10',
+    steps = Object.values(adminSteps),
+    profiles = defaultProfiles,
+    repeat = 2,
+  } = {}) {
+    this.check = check
+    this.steps = steps
+    this.profiles = profiles
+    this.repeat = repeat
+  }
+
   onBegin(_config, suite) {
     for (const test of suite.allTests()) {
+      const project = test.parent.project()
       this.records.set(test.id, {
-        profile: test.parent.project().name,
+        profile: project.name,
+        viewport: project.use.viewport,
         repetition: test.repeatEachIndex + 1,
         status: 'not-run',
         browser_version: null,
         reconcile_outcome: null,
-        scenarios: expectedSteps.map((scenario) => ({
+        scenarios: this.steps.map((scenario) => ({
           scenario,
           status: 'not-run',
         })),
@@ -102,28 +117,34 @@ export default class AdminReporter {
           row.reconcile_outcome,
           row.scenarios.map(({ scenario, status }) => [scenario, status]),
         ])
-      const comparisons = profiles.map((profile) => {
+      const comparisons = this.profiles.map((profile) => {
         const rows = runs.filter((row) => row.profile === profile)
+        const viewport = browserProfiles[profile].viewport
         const matched =
-          rows.length === 2 &&
-          rows[0].repetition !== rows[1].repetition &&
+          rows.length === this.repeat &&
+          new Set(rows.map(({ repetition }) => repetition)).size ===
+            this.repeat &&
           rows.every(
             (row) =>
               row.status === 'passed' &&
+              row.viewport?.width === viewport.width &&
+              row.viewport.height === viewport.height &&
               row.browser_version &&
-              row.reconcile_outcome &&
+              (this.repeat === 1 || row.reconcile_outcome) &&
               row.scenarios.every(({ status }) => status === 'passed'),
           ) &&
-          comparable(rows[0]) === comparable(rows[1])
+          rows.every((row) => comparable(row) === comparable(rows[0]))
         return { profile, matched }
       })
       const passed =
         !this.runtimeError &&
         result.status === 'passed' &&
+        runs.length === this.profiles.length * this.repeat &&
         comparisons.every(({ matched }) => matched) &&
         runs.every((row) => comparable(row) === comparable(runs[0]))
       const record = this.write('run.json', {
-        check: 'MVP-13-T10',
+        check: this.check,
+        os: { platform: platform(), release: release(), version: version() },
         outcome: passed ? 'passed' : 'failed',
         commit_sha: this.run.sha,
         playwright_version: '1.65.0',
@@ -131,11 +152,11 @@ export default class AdminReporter {
         comparisons,
       })
       process.stdout.write(
-        `MVP-13-T10 ${passed ? 'passed' : 'failed'} run.json SHA-256 ${record.sha256}\n`,
+        `${this.check} ${passed ? 'passed' : 'failed'} run.json SHA-256 ${record.sha256}\n`,
       )
       return { status: passed ? 'passed' : 'failed' }
     } catch {
-      process.stderr.write('Could not write MVP-13-T10 evidence\n')
+      process.stderr.write(`Could not write ${this.check} evidence\n`)
       return { status: 'failed' }
     }
   }

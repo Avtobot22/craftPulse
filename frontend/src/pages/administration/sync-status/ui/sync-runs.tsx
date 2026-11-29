@@ -1,4 +1,5 @@
 import { Button, Flex } from '@gravity-ui/uikit'
+import { useRef } from 'react'
 import { Link, generatePath } from 'react-router'
 import {
   replaceSyncCredentials,
@@ -55,10 +56,43 @@ export function SyncRuns({
     connectionId,
     refresh,
   )
+  const announcement = useRef<HTMLDivElement>(null)
+  function run(
+    kind: Schema['SyncRunRequest']['kind'],
+    dataKind: Schema['DataKind'],
+  ) {
+    announcement.current?.focus()
+    start({ kind, data_kind: dataKind })
+  }
   const conflict =
     requestError instanceof ApiError &&
     requestError.problem?.status === 409 &&
     requestError.problem.code === 'state_conflict'
+  let notice = ''
+  if (requestError) {
+    notice =
+      conflict || status === 'access_lost'
+        ? replaceSyncCredentials
+        : 'Не удалось запросить запуск сбора.'
+  } else if (operation.isError) {
+    notice = 'Исход запрошенной попытки пока неизвестен.'
+  } else if (result?.status === 'queued') {
+    notice = 'Попытка ожидает запуска'
+  } else if (result?.status === 'running') {
+    notice = 'Попытка выполняется'
+  } else if (busy) {
+    notice = 'Запрашиваем запуск сбора'
+  } else if (result?.status === 'succeeded') {
+    notice = 'Запрошенная попытка завершилась'
+  } else if (result?.status === 'failed') {
+    notice = [
+      'Запрошенная попытка завершилась ошибкой.',
+      result.error && contractLabel(runFailure, result.error.code),
+      result.error?.correlation_id,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
   const blocked =
     status === 'access_lost'
       ? replaceSyncCredentials
@@ -74,13 +108,9 @@ export function SyncRuns({
 
   return (
     <>
-      {requestError && status !== 'access_lost' && (
-        <p role="alert">
-          {conflict
-            ? replaceSyncCredentials
-            : 'Не удалось запросить запуск сбора.'}
-        </p>
-      )}
+      <div ref={announcement} role="status" tabIndex={-1}>
+        {notice}
+      </div>
       {operation.isError && (
         <ErrorState
           reason="Не удалось узнать исход запрошенной попытки"
@@ -88,20 +118,9 @@ export function SyncRuns({
           onRetry={() => void operation.refetch({ cancelRefetch: false })}
         />
       )}
-      {result?.status === 'queued' && (
-        <p role="status">Попытка ожидает запуска</p>
-      )}
-      {result?.status === 'running' && <p role="status">Попытка выполняется</p>}
-      {result?.status === 'failed' && (
-        <p role="alert">
-          Запрошенная попытка завершилась ошибкой.{' '}
-          {result.error ? contractLabel(runFailure, result.error.code) : null}{' '}
-          {result.error?.correlation_id}
-        </p>
-      )}
-      {blocked && (kinds.length > 0 || status === 'access_lost') && (
-        <p>{blocked}</p>
-      )}
+      {blocked &&
+        blocked !== notice &&
+        (kinds.length > 0 || status === 'access_lost') && <p>{blocked}</p>}
       {kinds.map((kind) => {
         const dataKind = kind.data_kind
         const label = contractLabel(adminLabels.dataKind, dataKind)
@@ -135,8 +154,7 @@ export function SyncRuns({
               <Button
                 disabled={disabled}
                 onClick={() => {
-                  if (!disabled && isDataKind(dataKind))
-                    start({ kind: 'resume', data_kind: dataKind })
+                  if (!disabled && isDataKind(dataKind)) run('resume', dataKind)
                 }}
               >
                 Продолжить сбор
@@ -145,7 +163,7 @@ export function SyncRuns({
                 disabled={disabled}
                 onClick={() => {
                   if (!disabled && isDataKind(dataKind))
-                    start({ kind: 'reconcile', data_kind: dataKind })
+                    run('reconcile', dataKind)
                 }}
               >
                 Сверить с источником

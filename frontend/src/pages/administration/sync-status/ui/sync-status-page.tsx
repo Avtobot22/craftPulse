@@ -1,4 +1,3 @@
-import { Text } from '@gravity-ui/uikit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router'
@@ -141,13 +140,7 @@ function SyncStatusContent({
 
   return (
     <section className="cp-sync-status" aria-label="Состояние сбора">
-      {resource && effectiveStatus ? (
-        <ConnectionHeader connection={resource.data} status={effectiveStatus} />
-      ) : (
-        <Text as="h1" variant="header-1">
-          Состояние сбора
-        </Text>
-      )}
+      <ConnectionHeader connection={resource?.data} status={effectiveStatus} />
       {!resource && effectiveStatus === 'access_lost' && (
         <p role="status">
           Доступ к источнику потерян. Текущие результаты этого источника

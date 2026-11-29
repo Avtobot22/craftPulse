@@ -8,6 +8,20 @@ import { StatusTime } from '@/shared/ui'
 
 type Receipt = OpenCodes<components['schemas']['Receipt']>
 
+export function ReceiptOutcome({ receipt }: { receipt: Receipt | undefined }) {
+  return (
+    <div role="status" aria-atomic="true">
+      {receipt && <ReceiptStatusBadge status={receipt.status} />}
+      {receipt?.status === 'duplicate' && (
+        <p>Повтор доставки: пакет уже принят, новых записей нет</p>
+      )}
+      {receipt?.status === 'rejected' && (
+        <p>Прежний принятый результат не изменён</p>
+      )}
+    </div>
+  )
+}
+
 export function ReceiptDetails({
   receipt,
   actions,
@@ -29,15 +43,6 @@ export function ReceiptDetails({
 
   return (
     <>
-      <div role="status" aria-atomic="true">
-        <ReceiptStatusBadge status={receipt.status} />
-        {duplicate && (
-          <p>Повтор доставки: пакет уже принят, новых записей нет</p>
-        )}
-        {receipt.status === 'rejected' && (
-          <p>Прежний принятый результат не изменён</p>
-        )}
-      </div>
       {receipt.status === 'rejected' && receipt.reason_code && (
         <p>
           {Object.hasOwn(adminLabels.receiptReason, receipt.reason_code) && (

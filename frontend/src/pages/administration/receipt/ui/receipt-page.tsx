@@ -6,7 +6,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { readTechnicalId } from '@/shared/config'
 import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
-import { ReceiptDetails } from './receipt-details'
+import { ReceiptDetails, ReceiptOutcome } from './receipt-details'
 import { ReceiptRecords } from './receipt-records'
 import './receipt-page.css'
 
@@ -48,6 +48,7 @@ export function ReceiptPage({ api }: { api: ApiClient }) {
           </Button>
         )}
       </Flex>
+      <ReceiptOutcome receipt={receipt} />
       {query.isPending && <LoadingState />}
       {query.isError && (
         <ErrorState

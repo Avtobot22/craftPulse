@@ -80,7 +80,7 @@ function mount({
   operations = vi.fn<() => Response>(),
   actions = ['connections.manage', 'sync.read'],
 }: {
-  detail?: () => Response
+  detail?: () => Response | Promise<Response>
   sync?: () => Response | Promise<Response>
   writes?: (init: RequestInit, path: string) => Response | Promise<Response>
   operations?: () => Response
@@ -161,9 +161,31 @@ function timeAt(card: BoundFunctions<typeof queries>, label: string) {
     .nextElementSibling?.querySelector('time')
 }
 
+it('keeps the page heading focused when connection details finish loading', async () => {
+  let respond: (response: Response) => void = () => {
+    throw new Error('Connection detail request is unavailable')
+  }
+  const detail = new Promise<Response>((resolve) => {
+    respond = resolve
+  })
+  mount({ detail: () => detail })
+  const heading = await screen.findByRole('heading', {
+    name: 'Состояние сбора',
+  })
+  expect(heading).toHaveFocus()
+
+  respond(jsonResponse(connectionExample, 200, { ETag: '"v1"' }))
+
+  expect(
+    await screen.findByRole('heading', { name: connectionExample.name }),
+  ).toBeVisible()
+  expect(heading).toHaveFocus()
+})
+
 it('retains the old success, watermark, history boundary and metric IDs alongside a failed page', async () => {
   mount()
   const card = await taskCard()
+  expect(card.getByText('Сбой сбора')).toBeVisible()
   expect(card.getByText('Источник не ответил вовремя')).toBeVisible()
   expect(card.getByText(/повтор продолжит с неё/)).toBeVisible()
   expect(card.getByText('частично')).toBeVisible()
@@ -416,7 +438,9 @@ it.each([
     const button = card.getByRole('button', { name: label })
     fireEvent.click(button)
     fireEvent.click(button)
-    await screen.findByText('Попытка ожидает запуска')
+    const progress = await screen.findByText('Попытка ожидает запуска')
+    expect(progress).toHaveAttribute('role', 'status')
+    expect(progress).toHaveFocus()
     expect(
       card.getByRole('button', { name: 'Сверить с источником' }),
     ).toBeDisabled()
@@ -442,6 +466,8 @@ it.each([
       updatedAt,
     )
     expect(await screen.findByText('Сверка завершена')).toBeVisible()
+    expect(progress).toHaveTextContent('Запрошенная попытка завершилась')
+    expect(progress).toHaveFocus()
   },
 )
 
@@ -451,11 +477,11 @@ it('explains 409 state_conflict without sending another request', async () => {
   fireEvent.click(
     (await taskCard()).getByRole('button', { name: 'Продолжить сбор' }),
   )
-  expect(
-    await screen.findByText(
-      'Сбор недоступен. Для восстановления доступа замените учётные данные.',
-    ),
-  ).toBeVisible()
+  const outcome = await screen.findByText(
+    'Сбор недоступен. Для восстановления доступа замените учётные данные.',
+  )
+  expect(outcome).toHaveAttribute('role', 'status')
+  expect(outcome).toHaveFocus()
   expect(writes).toHaveBeenCalledTimes(1)
 })
 
@@ -479,10 +505,12 @@ it.each([
     trigger.focus()
     fireEvent.click(trigger)
     const dialog = within(screen.getByRole('dialog'))
-    if (!paused)
+    if (!paused) {
+      expect(dialog.getByRole('button', { name: 'Отмена' })).toHaveFocus()
       expect(
         dialog.getByText(/сохранится как незавершённая загрузка/),
       ).toBeVisible()
+    }
     expect(writes).not.toHaveBeenCalled()
     fireEvent.click(dialog.getByRole('button', { name: 'Отмена' }))
     await waitFor(() => {
@@ -544,6 +572,9 @@ it('focuses the safe disconnect action, cancels without DELETE, and returns to t
   fireEvent.click(confirm)
   expect(
     await screen.findByRole('heading', { name: 'Подключения', level: 1 }),
+  ).toHaveFocus()
+  expect(
+    screen.getByText('Источник отключён.').closest('[role="status"]'),
   ).toBeVisible()
   expect(writes).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ method: 'DELETE' }),

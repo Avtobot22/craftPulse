@@ -32,6 +32,7 @@ export function ConflictResolution({
   const [invalid, setInvalid] = useState(false)
   const [saved, setSaved] = useState<IngestConflict | null>(null)
   const [rejected, setRejected] = useState(false)
+  const resolution = useRef<HTMLSpanElement>(null)
   const field = useRef<HTMLSelectElement>(null)
   const id = useId()
 
@@ -62,6 +63,10 @@ export function ConflictResolution({
     if (editing) field.current?.focus()
   }, [editing])
 
+  useLayoutEffect(() => {
+    if (saved) resolution.current?.focus()
+  }, [saved])
+
   function markListsStale() {
     // Preserve the current open page and refresh it when the user returns.
     void queryClient.invalidateQueries({
@@ -75,13 +80,12 @@ export function ConflictResolution({
     <>
       <td>{contractLabel(statusLabels, row.status)}</td>
       <td>
-        {row.resolution && (
-          <span role={saved || checked ? 'status' : undefined}>
-            {isResolution(row.resolution)
+        <span ref={resolution} tabIndex={-1} role="status">
+          {row.resolution &&
+            (isResolution(row.resolution)
               ? resolutions[row.resolution].label
-              : 'Неизвестное решение'}
-          </span>
-        )}
+              : 'Неизвестное решение')}
+        </span>
         {rejected && (
           <div className="cp-ingest-conflicts__editor">
             {checked?.status === 'resolved' && (

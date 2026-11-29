@@ -1,6 +1,6 @@
 import { Button, Container, Grid, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
   Link,
@@ -261,10 +261,17 @@ export function HomePage({
     typeof state.scopeMessage === 'string'
       ? state.scopeMessage
       : null
+  const statusMessage =
+    state &&
+    typeof state === 'object' &&
+    'statusMessage' in state &&
+    typeof state.statusMessage === 'string'
+      ? state.statusMessage
+      : null
   const hasRememberedTeam = scope.remembered?.has(teamParam) ?? false
   const restoring = Boolean(hasRememberedTeam && scope.ready && scope.team)
   const focusId = readTaskReturnFocus(state)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const main = content.current
     const heading = main?.querySelector('h1')
     if (heading) heading.tabIndex = -1
@@ -636,6 +643,12 @@ export function HomePage({
                 </p>
               )}
               {areaMessage && <p role="status">{areaMessage}</p>}
+              <div
+                aria-live="polite"
+                role={statusMessage ? 'status' : undefined}
+              >
+                {statusMessage && <p>{statusMessage}</p>}
+              </div>
               {!isUnavailable && (teamError || projectError) && (
                 <ErrorState
                   reason={

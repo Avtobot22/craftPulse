@@ -1,7 +1,7 @@
-import { Button } from '@gravity-ui/uikit'
-import type { RefObject } from 'react'
+import { Button, Flex, Spin } from '@gravity-ui/uikit'
+import { useRef, type RefObject } from 'react'
 import type { useConnectionProbe } from '../api/use-connection-probe'
-import { ProbeProgress, ProbeResult } from './probe-result'
+import { ProbeResult } from './probe-result'
 
 export function ConnectionProbePanel({
   probe,
@@ -22,6 +22,26 @@ export function ConnectionProbePanel({
   check: () => void
   open: () => void
 }) {
+  const result = useRef<HTMLDivElement>(null)
+  const outdated = probe.obsolete && Boolean(probe.data)
+  const checking =
+    !probe.readError && (probe.inProgress || probe.pending === 'start')
+  const showResult = !outdated && !probe.readError && !checking
+  let status = ''
+  if (checking) {
+    status =
+      probe.data?.status === 'running'
+        ? 'Пробное чтение источника'
+        : 'Ожидание пробного чтения'
+  } else if (outdated) {
+    status =
+      'Результат проверки устарел. ' +
+      (probe.versionChanged
+        ? 'Загрузите актуальные настройки и повторите проверку.'
+        : 'Запустите новую проверку.')
+  } else if (showResult && probe.data?.status === 'succeeded') {
+    status = 'Проверка завершена'
+  }
   return (
     <fieldset className="cp-connection__section">
       <legend>Проверка подключения</legend>
@@ -32,31 +52,32 @@ export function ConnectionProbePanel({
         </p>
       )}
       {saveFirst && <p>Сохраните настройки перед проверкой подключения.</p>}
-      {probe.notice && <p role="alert">{probe.notice}</p>}
-      {probe.obsolete && probe.data && (
-        <p role="status">
-          Результат проверки устарел.{' '}
-          {probe.versionChanged
-            ? 'Загрузите актуальные настройки и повторите проверку.'
-            : 'Запустите новую проверку.'}
-        </p>
-      )}
-      {probe.readError ? (
-        <div role="alert">
-          <p>Не удалось загрузить результат проверки.</p>
-          <Button
-            type="button"
-            onClick={probe.refresh}
-            disabled={probe.reading}
-          >
-            Перечитать результат
-          </Button>
-        </div>
-      ) : probe.inProgress || probe.pending === 'start' ? (
-        <ProbeProgress running={probe.data?.status === 'running'} />
-      ) : (
-        probe.data && !probe.obsolete && <ProbeResult probe={probe.data} />
-      )}
+      <div
+        role="group"
+        tabIndex={-1}
+        ref={result}
+        aria-label="Ход и результат проверки"
+      >
+        {probe.notice && <p role="alert">{probe.notice}</p>}
+        <Flex role="status" alignItems="center" gap="spacing-2">
+          {checking && <Spin size="m" />}
+          {status}
+        </Flex>
+        {probe.readError ? (
+          <div role="alert">
+            <p>Не удалось загрузить результат проверки.</p>
+            <Button
+              type="button"
+              onClick={probe.refresh}
+              disabled={probe.reading}
+            >
+              Перечитать результат
+            </Button>
+          </div>
+        ) : (
+          showResult && probe.data && <ProbeResult probe={probe.data} />
+        )}
+      </div>
       <div className="cp-connection__actions">
         <Button
           type="button"
@@ -64,7 +85,10 @@ export function ConnectionProbePanel({
           view="outlined"
           ref={probeButton}
           disabled={blocked || probe.inProgress}
-          onClick={check}
+          onClick={() => {
+            check()
+            result.current?.focus()
+          }}
         >
           Проверить подключение
         </Button>

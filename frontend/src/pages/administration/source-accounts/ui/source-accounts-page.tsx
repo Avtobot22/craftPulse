@@ -165,6 +165,9 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
           </Button>
           <span role="status">
             Выбрано решений: {batch.drafts.size} из {batchLimit}
+            {batch.lastReceipt && (
+              <> · Получены исходы решений: {batch.lastReceipt.items.length}</>
+            )}
           </span>
         </div>
         {writeError && (

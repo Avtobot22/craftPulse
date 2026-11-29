@@ -503,6 +503,9 @@ it('предупреждает о возврате в черновик пере�
   fireEvent.click(
     within(group).getByRole('button', { name: 'Добавить область' }),
   )
+  expect(
+    within(group).getAllByRole('combobox', { name: 'Вид области' })[1],
+  ).toHaveFocus()
   fireEvent.change(
     within(group).getAllByLabelText('Идентификатор области в источнике')[1] ??
       group,
@@ -511,6 +514,9 @@ it('предупреждает о возврате в черновик пере�
   fireEvent.click(
     within(group).getByRole('button', { name: 'Удалить область 1' }),
   )
+  expect(
+    within(group).getByRole('combobox', { name: 'Вид области' }),
+  ).toHaveFocus()
   save('Сохранить')
   const dialog = await screen.findByRole('dialog', {
     name: 'Подтвердите изменение подключения',
@@ -597,8 +603,15 @@ async function openActivation() {
 
 it('ожидает интервал пробы и показывает возможности по группам до активации', async () => {
   const { starts, probeReads } = mount({ path: detailPath })
+  const panel = await screen.findByRole('group', {
+    name: 'Проверка подключения',
+  })
+  const status = within(panel).getByRole('status')
+  expect(status).toBeEmptyDOMElement()
   const check = await startCheck()
-  expect(await screen.findByText('Ожидание пробного чтения')).toBeVisible()
+  await waitFor(() => {
+    expect(status).toHaveTextContent('Ожидание пробного чтения')
+  })
   expect(check).toBeDisabled()
   expect(beginActivation()).toBeDisabled()
   expect(starts).toHaveBeenCalledTimes(1)
@@ -607,7 +620,10 @@ it('ожидает интервал пробы и показывает возм�
   expect(
     await screen.findByText('1001.0.0-SNAPSHOT', {}, { timeout: 3000 }),
   ).toBeVisible()
-  const panel = screen.getByRole('group', { name: 'Проверка подключения' })
+  expect(status).toHaveTextContent('Проверка завершена')
+  expect(
+    within(panel).getByRole('group', { name: 'Ход и результат проверки' }),
+  ).toHaveFocus()
   expect(within(panel).getByText('cloud')).toBeVisible()
   expect(within(panel).getByText('1')).toBeVisible()
   expect(probeReads).toHaveBeenCalledWith(probeExample.id)
@@ -740,6 +756,9 @@ it('подтверждает показанную пробу с If-Match и от
     await screen.findByRole('heading', { name: 'Состояние сбора' }),
   ).toBeVisible()
   expect(await screen.findByText('Загрузка истории')).toBeVisible()
+  expect(
+    screen.getByText('Подключение подтверждено.').closest('[role="status"]'),
+  ).toBeVisible()
   expect(router.state.location.pathname).toBe(detailPath + '/sync')
   const request = activations.mock.calls[0]?.[0]
   expect(new Headers(request?.headers).get('If-Match')).toBe('"1"')

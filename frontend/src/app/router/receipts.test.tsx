@@ -141,6 +141,31 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('announces the first receipt outcome in the live region mounted during loading', async () => {
+  let resolveReceipt: (response: Response) => void = () => {
+    throw new Error('Receipt request is unavailable')
+  }
+  const response = new Promise<Response>((resolve) => {
+    resolveReceipt = resolve
+  })
+  mount({
+    respond: ({ pathname }) => (pathname === receiptApi ? response : undefined),
+  })
+
+  const receipt = within(
+    await screen.findByRole('region', { name: 'Квитанция приёма' }),
+  )
+  const outcome = receipt
+    .getAllByRole('status')
+    .find((element) => element.getAttribute('aria-atomic') === 'true')
+  expect(outcome).toBeEmptyDOMElement()
+
+  resolveReceipt(jsonResponse(receiptExample))
+
+  expect(await receipt.findByText('Принят частично')).toBeVisible()
+  expect(outcome).toHaveTextContent('Принят частично')
+})
+
 it('waits for the server delay before showing the partial receipt and the reason for the rejected record', async () => {
   vi.useFakeTimers()
   let calls = 0

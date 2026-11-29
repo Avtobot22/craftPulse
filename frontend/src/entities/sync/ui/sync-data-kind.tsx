@@ -1,15 +1,35 @@
+import {
+  ArrowRotateRight,
+  CircleCheck,
+  CircleQuestion,
+  CircleXmark,
+  Clock,
+  CirclePause,
+  Square,
+} from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import type { components, OpenCodes } from '@/shared/api'
 import { adminLabels, contractLabel } from '@/shared/config'
 import {
   ContractReason,
   DataStateBadge,
+  StatusLabel,
   StatusTime,
   TechnicalValue,
 } from '@/shared/ui'
 import './sync-data-kind.css'
 
 const hours = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
+
+const unknown = { icon: CircleQuestion, theme: 'unknown' } as const
+const phases: Readonly<
+  Record<string, Omit<Parameters<typeof StatusLabel>[0], 'text'> | undefined>
+> = {
+  backfill: { icon: Clock, theme: 'info' },
+  incremental: { icon: ArrowRotateRight, theme: 'info' },
+  paused: { icon: CirclePause, theme: 'warning' },
+  stopped: { icon: Square, theme: 'normal' },
+} as const
 
 function formatLag(seconds: number | null) {
   if (seconds === null) return 'Нет данных'
@@ -30,6 +50,9 @@ export function SyncDataKind({
   data: OpenCodes<components['schemas']['SyncDataKindStatus']>
   summary?: boolean
 }) {
+  const phase = Object.hasOwn(phases, data.phase)
+    ? phases[data.phase]
+    : undefined
   return (
     <section>
       <Text as="h2" variant={summary ? 'subheader-1' : 'subheader-2'}>
@@ -37,7 +60,12 @@ export function SyncDataKind({
       </Text>
       <dl className="cp-sync-data-kind">
         <dt>Фаза</dt>
-        <dd>{contractLabel(adminLabels.syncPhase, data.phase)}</dd>
+        <dd>
+          <StatusLabel
+            {...(phase ?? unknown)}
+            text={contractLabel(adminLabels.syncPhase, data.phase)}
+          />
+        </dd>
         {!summary && (
           <>
             <dt>Последняя попытка</dt>
@@ -54,19 +82,26 @@ export function SyncDataKind({
         )}
         <dt>Ошибка</dt>
         <dd>
-          {data.last_error_code === null ? (
-            data.last_outcome === 'error' ? (
-              'Причина не указана'
-            ) : data.last_outcome === 'success' ? (
-              'Нет ошибок'
-            ) : (
-              'Нет данных'
-            )
+          {data.last_error_code !== null || data.last_outcome === 'error' ? (
+            <>
+              <StatusLabel
+                icon={CircleXmark}
+                theme="danger"
+                text="Сбой сбора"
+              />
+              {data.last_error_code === null ? (
+                <div>Причина не указана</div>
+              ) : (
+                <ContractReason
+                  code={data.last_error_code}
+                  labels={adminLabels.syncError}
+                />
+              )}
+            </>
+          ) : data.last_outcome === 'success' ? (
+            'Нет ошибок'
           ) : (
-            <ContractReason
-              code={data.last_error_code}
-              labels={adminLabels.syncError}
-            />
+            'Нет данных'
           )}
         </dd>
         <dt>Страница с ошибкой</dt>
@@ -109,10 +144,22 @@ export function SyncDataKind({
         <dd>
           {data.completeness === 'partial' ? (
             <DataStateBadge state="PROVISIONAL" />
+          ) : data.completeness === 'complete' ? (
+            <StatusLabel
+              icon={CircleCheck}
+              theme="success"
+              text={adminLabels.syncCompleteness.complete}
+            />
           ) : data.completeness === 'unknown' ? (
             <DataStateBadge state="UNKNOWN" />
           ) : (
-            contractLabel(adminLabels.syncCompleteness, data.completeness)
+            <StatusLabel
+              {...unknown}
+              text={contractLabel(
+                adminLabels.syncCompleteness,
+                data.completeness,
+              )}
+            />
           )}
         </dd>
         {!summary && data.unknown_fields.length > 0 && (

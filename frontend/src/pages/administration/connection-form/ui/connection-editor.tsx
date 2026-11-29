@@ -63,6 +63,7 @@ export function ConnectionEditor({
   const form = useRef<HTMLFormElement>(null)
   const summary = useRef<HTMLDivElement>(null)
   const submitButton = useRef<HTMLButtonElement>(null)
+  const saveStatus = useRef<HTMLSpanElement>(null)
   const sending = useRef(false)
   const probeButton = useRef<HTMLButtonElement>(null)
   const activationButton = useRef<HTMLButtonElement>(null)
@@ -216,6 +217,8 @@ export function ConnectionEditor({
       setDialog('draft')
       return
     }
+    if (form.current?.contains(document.activeElement))
+      saveStatus.current?.focus()
     void send(write)
   }
 
@@ -454,7 +457,13 @@ export function ConnectionEditor({
           >
             Отмена
           </Button>
-          {saved && <span role="status">Подключение сохранено</span>}
+          <span ref={saveStatus} role="status" tabIndex={-1}>
+            {mutation.isPending
+              ? 'Сохраняем подключение'
+              : saved
+                ? 'Подключение сохранено'
+                : null}
+          </span>
         </footer>
       </form>
       <UnsavedChangesDialog
@@ -500,7 +509,10 @@ export function ConnectionEditor({
                   generatePath(routePaths.syncStatus, {
                     connectionId: connection.id,
                   }),
-                  { replace: true },
+                  {
+                    replace: true,
+                    state: { statusMessage: 'Подключение подтверждено.' },
+                  },
                 )
               },
               onVersionConflict: () => {

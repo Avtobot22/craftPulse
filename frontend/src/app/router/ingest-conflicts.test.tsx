@@ -246,6 +246,11 @@ it.each([
     const { fetcher } = mount({
       submit: () => jsonResponse(resolved(resolution)),
     })
+    const row = await screen.findByRole('row', {
+      name: new RegExp(conflict.native_key),
+    })
+    const outcome = within(row).getByRole('status')
+    expect(outcome).toBeEmptyDOMElement()
     const dialog = await choose(resolution)
     expect(within(dialog).getByRole('heading')).toHaveFocus()
     expect(within(dialog).getByText(consequence)).toBeVisible()
@@ -260,9 +265,10 @@ it.each([
     fireEvent.click(confirm)
     fireEvent.click(confirm)
 
-    expect(
-      await screen.findByText(label, { selector: 'td span' }),
-    ).toBeVisible()
+    await waitFor(() => {
+      expect(outcome).toHaveTextContent(label)
+    })
+    expect(outcome).toHaveFocus()
     expect(screen.getByText('Решён')).toBeVisible()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(postRequests(fetcher)).toEqual([

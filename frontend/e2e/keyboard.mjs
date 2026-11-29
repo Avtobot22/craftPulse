@@ -4,7 +4,15 @@ import { expect } from '@playwright/test'
 // would silently focus its target even when the target is unreachable by Tab.
 export async function tabTo(page, control, direction = 'Tab') {
   await expect(control).toBeVisible()
-  for (let step = 0; step < 160; step++) {
+  // Long tables can contain more than 160 controls. Count potential stops
+  // and allow extra presses for native controls with internal focus stops.
+  const controls = await page
+    .locator(
+      'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]',
+    )
+    .count()
+  const maxSteps = Math.max(160, 2 * controls)
+  for (let step = 0; step < maxSteps; step++) {
     if (
       await control.evaluate(
         (element) => element === element.ownerDocument.activeElement,
@@ -23,6 +31,19 @@ export async function activate(page, control, key = 'Enter') {
 
 export async function choose(page, control, value) {
   await expect(control).toBeEnabled()
+  await expect
+    .poll(
+      () =>
+        control
+          .locator('option')
+          .evaluateAll(
+            (options, value) =>
+              options.some((option) => option.value === value),
+            value,
+          ),
+      { message: 'Requested select option is available' },
+    )
+    .toBe(true)
   await tabTo(page, control)
   const { selected, desired } = await control.evaluate(
     (select, value) => ({

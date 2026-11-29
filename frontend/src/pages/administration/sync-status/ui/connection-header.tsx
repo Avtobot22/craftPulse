@@ -14,16 +14,32 @@ export function ConnectionHeader({
   connection,
   status,
 }: {
+  connection: OpenCodes<components['schemas']['Connection']> | undefined
+  status: string | undefined
+}) {
+  return (
+    <header>
+      {connection && <Link to={routePaths.connections}>Подключения</Link>}
+      <Text as="h1" variant="header-1">
+        Состояние сбора
+      </Text>
+      {connection && status && (
+        <ConnectionDetails connection={connection} status={status} />
+      )}
+    </header>
+  )
+}
+
+function ConnectionDetails({
+  connection,
+  status,
+}: {
   connection: OpenCodes<components['schemas']['Connection']>
   status: string
 }) {
   const { instance, scopes, capabilities } = connection
   return (
-    <header>
-      <Link to={routePaths.connections}>Подключения</Link>
-      <Text as="h1" variant="header-1">
-        Состояние сбора
-      </Text>
+    <>
       <Text as="h2" variant="header-2">
         {connection.name}
       </Text>
@@ -90,6 +106,6 @@ export function ConnectionHeader({
       ) : (
         <p>Нет данных о возможностях</p>
       )}
-    </header>
+    </>
   )
 }

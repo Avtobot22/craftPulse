@@ -51,6 +51,7 @@ export function ConnectionActions({
   const navigate = useNavigate()
   const [proposal, setProposal] = useState<ChangeProposal<Draft> | null>(null)
   const [error, setError] = useState(false)
+  const [notice, setNotice] = useState('')
   const opener = useRef<HTMLElement | null>(null)
   const connection = resource.data
   const key = getConnection(api, connection.id).queryKey
@@ -60,6 +61,7 @@ export function ConnectionActions({
   function open(draft: Draft, trigger: HTMLElement) {
     opener.current = trigger
     setError(false)
+    setNotice('')
     setProposal(makeProposal(resource, draft))
   }
 
@@ -84,6 +86,7 @@ export function ConnectionActions({
           Отключить источник
         </Button>
       </Flex>
+      <div role="status">{notice && <p>{notice}</p>}</div>
       {error && (
         <p role="alert">
           Не удалось изменить подключение. Перечитайте состояние и повторите
@@ -107,7 +110,10 @@ export function ConnectionActions({
                 ? 'Загруженная часть сохранится как незавершённая загрузка. Полная история станет доступна после продолжения сбора и сверки.'
                 : 'Сбор продолжится с сохранённой точки. Полнота истории определяется после сверки.'
           }
-          dangerous={disconnect}
+          dangerous={
+            disconnect ||
+            (proposal.draft.kind === 'pause' && proposal.draft.paused)
+          }
           initialWrite={disconnect}
           openerRef={opener}
           proposal={proposal}
@@ -157,8 +163,16 @@ export function ConnectionActions({
           onSaved={(result) => {
             void client.invalidateQueries({ queryKey: ['connections', 'list'] })
             if (result.kind === 'disconnect') {
-              void navigate(routePaths.connections, { replace: true })
+              void navigate(routePaths.connections, {
+                replace: true,
+                state: { statusMessage: 'Источник отключён.' },
+              })
             } else {
+              setNotice(
+                proposal.draft.kind === 'pause' && proposal.draft.paused
+                  ? 'Загрузка остановлена.'
+                  : 'Сбор возобновлён.',
+              )
               void refresh()
             }
           }}
