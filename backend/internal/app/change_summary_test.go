@@ -46,9 +46,15 @@ func (a *summaryTestAdapter) Fetch(_ context.Context, _, _ entity.ID, in entity.
 	return io.NopCloser(bytes.NewReader(a.fetch(in))), nil
 }
 
-type summaryAccessSource struct{ *connect.UseCase }
+type summaryAccessSource struct {
+	*connect.UseCase
+	checkedConnection entity.ID
+}
 
-func (summaryAccessSource) CheckAccess(context.Context, entity.ID, entity.ID, entity.SourceAccessInput) (entity.SourceAccessResult, error) {
+func (s summaryAccessSource) CheckAccess(ctx context.Context, org, conn entity.ID, in entity.SourceAccessInput) (entity.SourceAccessResult, error) {
+	if conn == s.checkedConnection {
+		return s.UseCase.CheckAccess(ctx, org, conn, in)
+	}
 	return entity.SourceAccessResult{Decisions: []entity.SourceAccessDecision{{Decision: entity.SourceAllowed}}}, nil
 }
 
@@ -75,12 +81,17 @@ func summaryReadAPI(t *testing.T, e *identityEnv, instance entity.ID, readers ..
 		require.NoError(t, err)
 	}
 
-	orgs, rights, err := newOrgAccess(e.app, e.clock, summaryAccessSource{e.connect}, nil)
+	serveSummaryReads(t, e, summaryAccessSource{UseCase: e.connect})
+}
+
+func serveSummaryReads(t *testing.T, e *identityEnv, sources summaryAccessSource) {
+	t.Helper()
+	orgs, rights, err := newOrgAccess(e.app, e.clock, sources, nil)
 	require.NoError(t, err)
 	views := newView(e.app, viewModules{code: e.norm, rights: rights}, e.clock)
 	reg := prometheus.NewRegistry()
 	api := newAPI(e.app, e.keyring, oidc.New(e.idp.srv.Client()), e.clock, _site, reg,
-		apiModules{orgs: orgs, access: rights, connections: e.connect, code: views})
+		apiModules{orgs: orgs, access: rights, connections: sources.UseCase, code: views})
 	e.router = httpctrl.NewRouter(zerolog.New(e.logs), reg, health.Probes{Ready: &health.Readiness{}}, api)
 }
 

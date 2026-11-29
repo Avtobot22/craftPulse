@@ -6388,7 +6388,7 @@ type ImportUpload struct {
 	// CommitSha Ревизия, к которой относится отчёт; обязательна для `findings`, `junit` и `coverage`. Без неё отчёт отклоняется: результат не привязывается к head по догадке.
 	CommitSha *string `json:"commit_sha,omitempty"`
 
-	// File Отчёт передаётся как JSON, XML или текст LCOV. Для других схем JSON содержит массив записей `Record` из `envelope.yaml`, а CSV содержит снимок текущих задач по `TaskCsvRow`.
+	// File Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.
 	File      openapi_types.File `json:"file"`
 	ProjectId openapi_types.UUID `json:"project_id"`
 
@@ -6405,7 +6405,7 @@ type ImportUpload struct {
 	SchemaId      ImportUploadSchemaId `json:"schema_id"`
 	SchemaVersion string               `json:"schema_version"`
 
-	// Snapshot Файл содержит только текущее состояние без истории (CSV); прошлый WIP из него не строится.
+	// Snapshot Файл содержит только текущее состояние без истории. Для архива снимок объявляется в его манифесте.
 	Snapshot *bool `json:"snapshot,omitempty"`
 
 	// SourceDir Каталог от корня репозитория, относительно которого указаны пути в отчёте покрытия. По умолчанию используется корень.
@@ -8832,6 +8832,15 @@ type StartSourceLinkParams struct {
 	ReturnTo *string `form:"return_to,omitempty" json:"return_to,omitempty"`
 }
 
+// PutJenkinsSourceLinkJSONBody defines parameters for PutJenkinsSourceLink.
+type PutJenkinsSourceLinkJSONBody struct {
+	// Login Имя пользователя Jenkins.
+	Login string `json:"login"`
+
+	// Token Личный API-токен Jenkins.
+	Token *string `json:"token,omitempty"`
+}
+
 // ListMergeRequestsParams defines parameters for ListMergeRequests.
 type ListMergeRequestsParams struct {
 	ProjectId  *openapi_types.UUID                `form:"project_id,omitempty" json:"project_id,omitempty"`
@@ -9566,6 +9575,9 @@ type DecideLinkJSONRequestBody = LinkDecision
 // SetReviewParticipationJSONRequestBody defines body for SetReviewParticipation for application/json ContentType.
 type SetReviewParticipationJSONRequestBody = ReviewParticipation
 
+// PutJenkinsSourceLinkJSONRequestBody defines body for PutJenkinsSourceLink for application/json ContentType.
+type PutJenkinsSourceLinkJSONRequestBody PutJenkinsSourceLinkJSONBody
+
 // CreateReviewRouteFeedbackJSONRequestBody defines body for CreateReviewRouteFeedback for application/json ContentType.
 type CreateReviewRouteFeedbackJSONRequestBody = RecommendationFeedbackInput
 
@@ -9805,6 +9817,9 @@ type ServerInterface interface {
 	// StartSourceLink Начать разрешение доступа к источнику через OAuth 2.0
 	// (POST /me/source-links/{connection_id}/authorization)
 	StartSourceLink(c *gin.Context, connectionId ConnectionId, params StartSourceLinkParams)
+	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins
+	// (PUT /me/source-links/{connection_id}/authorization)
+	PutJenkinsSourceLink(c *gin.Context, connectionId ConnectionId)
 	// ListMergeRequests MR в доступной области и очередь ревью
 	// (GET /merge-requests)
 	ListMergeRequests(c *gin.Context, params ListMergeRequestsParams)
@@ -12105,6 +12120,31 @@ func (siw *ServerInterfaceWrapper) StartSourceLink(c *gin.Context) {
 	}
 
 	siw.Handler.StartSourceLink(c, connectionId, params)
+}
+
+// PutJenkinsSourceLink operation middleware
+func (siw *ServerInterfaceWrapper) PutJenkinsSourceLink(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "connection_id" -------------
+	var connectionId ConnectionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "connection_id", c.Param("connection_id"), &connectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter connection_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PutJenkinsSourceLink(c, connectionId)
 }
 
 // ListMergeRequests operation middleware
@@ -16162,6 +16202,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/me/source-links", wrapper.ListSourceLinks)
 	router.DELETE(options.BaseURL+"/me/source-links/:connection_id/authorization", wrapper.DeleteSourceLink)
 	router.POST(options.BaseURL+"/me/source-links/:connection_id/authorization", wrapper.StartSourceLink)
+	router.PUT(options.BaseURL+"/me/source-links/:connection_id/authorization", wrapper.PutJenkinsSourceLink)
 	router.GET(options.BaseURL+"/source-links/callback", wrapper.CompleteSourceLink)
 	router.GET(options.BaseURL+"/organization/structure", wrapper.GetOrganizationStructure)
 	router.PUT(options.BaseURL+"/organization/structure", wrapper.ReplaceOrganizationStructure)
@@ -21244,6 +21285,138 @@ func (response StartSourceLink409ApplicationProblemPlusJSONResponse) VisitStartS
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutJenkinsSourceLinkRequestObject struct {
+	ConnectionId ConnectionId `json:"connection_id"`
+	Body         *PutJenkinsSourceLinkJSONRequestBody
+}
+
+type PutJenkinsSourceLinkResponseObject interface {
+	VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error
+}
+
+type PutJenkinsSourceLink204Response struct {
+}
+
+func (response PutJenkinsSourceLink204Response) VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PutJenkinsSourceLink400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PutJenkinsSourceLink400ApplicationProblemPlusJSONResponse) VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutJenkinsSourceLink401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response PutJenkinsSourceLink401ApplicationProblemPlusJSONResponse) VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutJenkinsSourceLink403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PutJenkinsSourceLink403ApplicationProblemPlusJSONResponse) VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutJenkinsSourceLink404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PutJenkinsSourceLink404ApplicationProblemPlusJSONResponse) VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutJenkinsSourceLink409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response PutJenkinsSourceLink409ApplicationProblemPlusJSONResponse) VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutJenkinsSourceLink422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PutJenkinsSourceLink422ApplicationProblemPlusJSONResponse) VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutJenkinsSourceLink503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response PutJenkinsSourceLink503ApplicationProblemPlusJSONResponse) VisitPutJenkinsSourceLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29310,6 +29483,9 @@ type StrictServerInterface interface {
 	// StartSourceLink Начать разрешение доступа к источнику через OAuth 2.0
 	// (POST /me/source-links/{connection_id}/authorization)
 	StartSourceLink(ctx context.Context, request StartSourceLinkRequestObject) (StartSourceLinkResponseObject, error)
+	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins
+	// (PUT /me/source-links/{connection_id}/authorization)
+	PutJenkinsSourceLink(ctx context.Context, request PutJenkinsSourceLinkRequestObject) (PutJenkinsSourceLinkResponseObject, error)
 	// ListMergeRequests MR в доступной области и очередь ревью
 	// (GET /merge-requests)
 	ListMergeRequests(ctx context.Context, request ListMergeRequestsRequestObject) (ListMergeRequestsResponseObject, error)
@@ -31491,6 +31667,50 @@ func (sh *strictHandler) StartSourceLink(ctx *gin.Context, connectionId Connecti
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(StartSourceLinkResponseObject); ok {
 		if err := validResponse.VisitStartSourceLinkResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutJenkinsSourceLink operation middleware
+func (sh *strictHandler) PutJenkinsSourceLink(ctx *gin.Context, connectionId ConnectionId) {
+	var request PutJenkinsSourceLinkRequestObject
+
+	request.ConnectionId = connectionId
+
+	var body PutJenkinsSourceLinkJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PutJenkinsSourceLink(ctx, request.(PutJenkinsSourceLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutJenkinsSourceLink")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PutJenkinsSourceLinkResponseObject); ok {
+		if err := validResponse.VisitPutJenkinsSourceLinkResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

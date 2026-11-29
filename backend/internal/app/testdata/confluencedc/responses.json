@@ -1,6 +1,11 @@
 {
   "system": {"version":"9.2.4","serverId":"fixture-dc-server"},
   "space": {"key":"ORGA"},
+  "user": {"type":"known","userKey":"fixture-user","username":"fixture-user"},
+  "oauth_exchange": {"access_token":"fixture-dc-user","refresh_token":"fixture-dc-refresh","token_type":"bearer","expires_in":3600,"scope":"READ"},
+  "oauth_refresh": {"access_token":"fixture-dc-rotated","refresh_token":"fixture-dc-rotated-refresh","token_type":"Bearer","expires_in":3600,"scope":"READ"},
+  "oauth_denied": {"error":"invalid_grant","error_description":"fixture-dc-client-secret fixture-dc-code-refused fixture-dc-refresh"},
+  "denied": {"message":"Page or space unavailable"},
   "pages": [
     {"id":"103","type":"page","status":"current","space":{"key":"ORGA"},"version":{"number":1,"when":"2026-11-21T09:00:00Z","by":{"userKey":"user-3"}},"ancestors":[{"id":"105"}]},
     {"id":"101","type":"page","status":"current","space":{"key":"ORGA"},"version":{"number":3,"when":"2026-11-20T08:00:00Z","by":{"userKey":"user-1"}},"ancestors":[]},

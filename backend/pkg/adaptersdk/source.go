@@ -3,6 +3,7 @@ package adaptersdk
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
@@ -48,6 +49,32 @@ func (c Call) Credential(ctx context.Context, purpose CredentialsInputPurpose) (
 // UserToken returns the token of a user, or ErrNoCredential when the user has not linked an account.
 func (c Call) UserToken(ctx context.Context, user uuid.UUID) (UserToken, error) {
 	return c.store.UserToken(ctx, c.Organization, c.Connection, user)
+}
+
+// RefreshUserToken refreshes a still-expired token under a row lock and deletes it on exchange failure.
+// The callback runs in the lock transaction and must only call the source.
+func (c Call) RefreshUserToken(ctx context.Context, user uuid.UUID, budget time.Duration, refresh func(context.Context, UserToken) (UserToken, error)) (UserToken, error) {
+	if err := ctx.Err(); err != nil {
+		return UserToken{}, err
+	}
+	key := c.Organization.String() + "/" + c.Connection.String() + "/" + user.String()
+	// A caller can stop waiting without interrupting a rotation other callers depend on.
+	work := context.WithoutCancel(ctx)
+	pending := c.store.refreshes.DoChan(key, func() (any, error) {
+		work, cancel := context.WithTimeout(work, budget)
+		defer cancel()
+		return c.store.refreshUserToken(work, c.Organization, c.Connection, user, refresh)
+	})
+	select {
+	case <-ctx.Done():
+		return UserToken{}, ctx.Err()
+	case result := <-pending:
+		if result.Err != nil {
+			return UserToken{}, result.Err
+		}
+		tok, _ := result.Val.(UserToken)
+		return tok, nil
+	}
 }
 
 // SaveUserToken keeps a refreshed token of a user.

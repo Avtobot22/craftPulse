@@ -59,9 +59,11 @@ Job без привязки и сборки без SHA доступны для �
 Протокол MVP-09-T01 (`deploy/source-checks/protocol.md`)
 проверил `user_token` на синтетических ответах. После подтверждения режима
 владельцем продукта оператор включает его на подключении через
-`"user_token_enabled": "true"` в `collect` и повторяет `Probe`. Для
-`PutCredentials` с назначением `user_token` передаются JSON с `login`
-и `token` API пользователя и его `user_id` в craftPulse.
+`"user_token_enabled": "true"` в `collect` и повторяет `Probe`. Пользователь
+вводит имя и личный API-токен Jenkins на экране доступа к источникам. Запрос
+`PUT /api/v1/me/source-links/{connection_id}/authorization` передаёт их в адаптер
+для пользователя текущей сессии. После сохранения токена craftPulse отмечает
+подключение как `linked`.
 
 `CheckAccess` сверяет личность через `/whoAmI/api/json` и читает указанную
 job с пользовательским токеном. Читаемая job даёт `allowed`, HTTP 403 или 404

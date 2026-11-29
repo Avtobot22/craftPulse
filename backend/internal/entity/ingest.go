@@ -184,8 +184,9 @@ type ConflictPage struct {
 type ImportFormat string
 
 const (
-	ImportJSON ImportFormat = "json"
-	ImportCSV  ImportFormat = "csv"
+	ImportJSON    ImportFormat = "json"
+	ImportCSV     ImportFormat = "csv"
+	ImportArchive ImportFormat = "tar.gz"
 )
 
 // ImportFile is a file of the universal import with the fields of its form (ImportUpload).

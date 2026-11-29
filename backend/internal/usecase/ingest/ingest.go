@@ -4,6 +4,7 @@
 package ingest
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -82,6 +83,10 @@ func packageKey(orgID, receiptID entity.ID) string {
 // that breaks a limit, a path rule or the envelope is refused, one equal to a stored package is a duplicate,
 // and both lose their quarantine object; a valid one waits for the job ingest.package (TZ 10.5.2).
 func (u *UseCase) SubmitImport(ctx context.Context, s entity.Subject, projectID entity.ID, pkg io.Reader) (entity.Receipt, error) {
+	return u.quarantineImport(ctx, s, projectID, pkg, nil)
+}
+
+func (u *UseCase) quarantineImport(ctx context.Context, s entity.Subject, projectID entity.ID, pkg io.Reader, form *entity.ImportFile) (entity.Receipt, error) {
 	id, err := u.d.NewID()
 	if err != nil {
 		return entity.Receipt{}, err
@@ -91,7 +96,7 @@ func (u *UseCase) SubmitImport(ctx context.Context, s entity.Subject, projectID 
 		ID: id, OrganizationID: s.OrganizationID, Channel: entity.ChannelImport, ProjectID: &project, RequestedBy: &user,
 		ReceivedAt: u.d.Clock.Now(), QuarantineKey: quarantineKey(s.OrganizationID, id),
 	}
-	return u.submit(ctx, s, rc, pkg)
+	return u.submit(ctx, s, rc, pkg, form)
 }
 
 func (u *UseCase) SubmitCI(ctx context.Context, s entity.Subject, pkg io.Reader) (entity.Receipt, error) {
@@ -107,7 +112,7 @@ func (u *UseCase) SubmitCI(ctx context.Context, s entity.Subject, pkg io.Reader)
 		ID: id, OrganizationID: s.OrganizationID, Channel: entity.ChannelCI, ProjectID: &project,
 		UploadTokenID: &token, ReceivedAt: u.d.Clock.Now(), QuarantineKey: quarantineKey(s.OrganizationID, id),
 	}
-	out, err := u.submit(ctx, s, rc, pkg)
+	out, err := u.submit(ctx, s, rc, pkg, nil)
 	if err == nil && out.Status != entity.ReceiptQuarantined {
 		u.d.Metrics.CIPackage(string(out.Status), out.ReasonCode)
 	}
@@ -117,7 +122,7 @@ func (u *UseCase) SubmitCI(ctx context.Context, s entity.Subject, pkg io.Reader)
 	return out, err
 }
 
-func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receipt, pkg io.Reader) (out entity.Receipt, err error) {
+func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receipt, pkg io.Reader, form *entity.ImportFile) (out entity.Receipt, err error) {
 	defer func() {
 		if err != nil {
 			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
@@ -137,7 +142,12 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 		return entity.Receipt{}, fmt.Errorf("%w: %w", entity.ErrObjectStoreUnavailable, err)
 	}
 	verified := &countingReader{r: body}
-	res, err := u.clean(ctx, rc.Channel, verified, io.Discard)
+	var cleaned bytes.Buffer
+	output := io.Discard
+	if rc.Channel == entity.ChannelImport && (form == nil || isMRorCIImport(form.SchemaID)) {
+		output = &cleaned
+	}
+	res, err := u.clean(ctx, rc.Channel, verified, output)
 	_ = body.Close()
 	if verified.err != nil {
 		return entity.Receipt{}, fmt.Errorf("%w: %w", entity.ErrObjectStoreUnavailable, verified.err)
@@ -149,8 +159,13 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 	if res.Envelope != nil {
 		return u.refuse(ctx, s, rc, res.Manifest, packageReason(res.Envelope.Code))
 	}
-	if projectReportImport(rc, res.Manifest) {
-		allowed, err := u.importScope(ctx, rc, res.Manifest)
+	if form != nil {
+		if err := validateImportManifest(form, res.Manifest); err != nil {
+			return entity.Receipt{}, err
+		}
+	}
+	if projectReportImport(rc, res.Manifest) || rc.Channel == entity.ChannelImport && isMRorCIImport(string(res.Manifest.SchemaId)) {
+		allowed, err := u.importScope(ctx, rc, res, &cleaned)
 		if err != nil {
 			return entity.Receipt{}, err
 		}

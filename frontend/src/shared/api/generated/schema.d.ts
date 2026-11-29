@@ -136,7 +136,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Сохранить личный API-токен Jenkins
+         * @description Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение Jenkins в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
+         */
+        put: operations["putJenkinsSourceLink"];
         /**
          * Начать разрешение доступа к источнику через OAuth 2.0
          * @description Возвращает адрес авторизации источника с одноразовым `state` (раздел 13.6). Адрес строит адаптер подключения (`AuthorizeUrl`): идентификатор клиента OAuth и адрес авторизации знает только он. Браузер переходит по адресу, источник возвращает код на `completeSourceLink`. `return_to` принимается только как относительный путь сайта; без него возврат идёт на UI-73.
@@ -886,12 +890,13 @@ export interface paths {
         put?: never;
         /**
          * Передать файл универсального импорта
-         * @description Форма UI-12: файл и поля манифеста. Факты задач, событий, связей, MR, запусков CI и
-         *     документов передаются JSON или CSV; отчёты находок, тестов и покрытия - файлом
-         *     поддержанного формата с `report_format` и `commit_sha`. `api` упаковывает файл в такой же
-         *     пакет, как из CI, и дальше он проходит общий приём (раздел 10.5.2). Неподдержанная
-         *     схема отклоняет пакет целиком, прежний результат сохраняется (FR-016). Записи
-         *     принимаются только для областей, где у пользователя есть право импорта.
+         * @description Форма UI-12 принимает JSON-массив записей, CSV со снимком задач или отчёт
+         *     находок, тестов и покрытия с `report_format` и `commit_sha`. API упаковывает эти файлы
+         *     для общего приёма (раздел 10.5.2). Для `merge_requests` и `ci_runs` можно передать
+         *     готовый архив tar.gz. Его схема, версия, провайдер и ключ экземпляра должны
+         *     совпадать с полями формы. Период, полнота и границы истории берутся из манифеста
+         *     архива. Неподдержанная схема отклоняет пакет целиком (FR-016). Записи принимаются
+         *     только для областей, где у пользователя есть право импорта.
          */
         post: operations["createImport"];
         delete?: never;
@@ -3836,7 +3841,7 @@ export interface components {
         /** @enum {string} */
         AnalysisKind: "code" | "sast" | "sca" | "secrets" | "iac" | "image" | "junit" | "coverage" | "docs" | "openapi" | "sonar";
         ImportUpload: {
-            /** @description Отчёт передаётся как JSON, XML или текст LCOV. Для других схем JSON содержит массив записей `Record` из `envelope.yaml`, а CSV содержит снимок текущих задач по `TaskCsvRow`. */
+            /** @description Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`. */
             file: string;
             /**
              * @description `merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.
@@ -3869,7 +3874,7 @@ export interface components {
             /** Format: uuid */
             project_id: string;
             /**
-             * @description Файл содержит только текущее состояние без истории (CSV); прошлый WIP из него не строится.
+             * @description Файл содержит только текущее состояние без истории. Для архива снимок объявляется в его манифесте.
              * @default false
              */
             snapshot: boolean;
@@ -6521,6 +6526,42 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    putJenkinsSourceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Имя пользователя Jenkins. */
+                    login: string;
+                    /** @description Личный API-токен Jenkins. */
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Токен сохранён */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     startSourceLink: {

@@ -32,6 +32,11 @@ type SourceLinkAttempt struct {
 	ExpiresAt    time.Time
 }
 
+type JenkinsCredentials struct {
+	Login string
+	Token Secret
+}
+
 type SourceLinkCallback struct {
 	State string
 	Code  Secret

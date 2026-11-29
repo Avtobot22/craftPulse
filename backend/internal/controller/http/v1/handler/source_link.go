@@ -48,6 +48,21 @@ func (h *sourceLinks) StartSourceLink(ctx context.Context, req openapi.StartSour
 	return openapi.StartSourceLink200JSONResponse{AuthorizationUrl: address}, nil
 }
 
+func (h *sourceLinks) PutJenkinsSourceLink(ctx context.Context, req openapi.PutJenkinsSourceLinkRequestObject) (openapi.PutJenkinsSourceLinkResponseObject, error) {
+	s, ok := middleware.SubjectFrom(ctx)
+	if !ok {
+		return nil, entity.ErrAuthRequired
+	}
+	if req.Body == nil {
+		return nil, &entity.ValidationError{Fields: []entity.FieldError{{Field: "/body", Code: entity.FieldRequired}}}
+	}
+	in := entity.JenkinsCredentials{Login: req.Body.Login, Token: entity.Secret(value(req.Body.Token))}
+	if err := h.uc.PutJenkinsSourceLink(ctx, s, entity.ID(req.ConnectionId), in); err != nil {
+		return nil, err
+	}
+	return openapi.PutJenkinsSourceLink204Response{}, nil
+}
+
 func (h *sourceLinks) CompleteSourceLink(ctx context.Context, req openapi.CompleteSourceLinkRequestObject) (openapi.CompleteSourceLinkResponseObject, error) {
 	s, ok := middleware.SubjectFrom(ctx)
 	if !ok {

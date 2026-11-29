@@ -41,6 +41,7 @@ const (
 var _jenkinsBuildAPI []byte
 
 type jenkinsFixture struct {
+	adapter   http.Handler
 	details   map[string]json.RawMessage
 	artifacts map[string][]byte
 	finished  atomic.Bool
@@ -201,6 +202,7 @@ func newJenkinsFixture(t *testing.T) (gitLabTestEnv, *jenkinsFixture) {
 		ServiceKeys: []string{_adapterKey}, Log: zerolog.New(logs), Probes: health.Probes{Ready: &health.Readiness{}}, SpoolDir: t.TempDir(),
 	})
 	require.NoError(t, err)
+	f.adapter = handler
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
 	t.Cleanup(func() {

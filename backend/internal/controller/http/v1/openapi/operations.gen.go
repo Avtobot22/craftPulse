@@ -155,6 +155,7 @@ var Operations = map[string]Operation{
 	"POST /users/:user_id/unblock":                                 {ID: "unblockUser", Action: "users.manage", Query: []string{}, IfMatch: false},
 	"POST /webhooks/:route_id":                                     {ID: "receiveWebhook", Action: "public", Query: []string{}, IfMatch: false},
 	"PUT /me/review-participation":                                 {ID: "setReviewParticipation", Action: "profile.manage", Query: []string{}, IfMatch: false},
+	"PUT /me/source-links/:connection_id/authorization":            {ID: "putJenkinsSourceLink", Action: "profile.manage", Query: []string{}, IfMatch: false},
 	"PUT /organization/structure":                                  {ID: "replaceOrganizationStructure", Action: "org.manage", Query: []string{}, IfMatch: true},
 	"PUT /services/:service_id/documentation-roots":                {ID: "replaceDocumentationRoots", Action: "docs.manage", Query: []string{}, IfMatch: true},
 	"PUT /test-selection-experiments/:experiment_id/termination":   {ID: "stopTestSelectionExperiment", Action: "experiments.manage", Query: []string{}, IfMatch: false},

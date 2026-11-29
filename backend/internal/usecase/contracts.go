@@ -256,6 +256,7 @@ type ServiceDocumentation interface {
 type SourceLinks interface {
 	ListSourceLinks(context.Context, entity.Subject) ([]entity.SourceLink, error)
 	StartSourceLink(context.Context, entity.Subject, entity.ID, string, string) (string, error)
+	PutJenkinsSourceLink(context.Context, entity.Subject, entity.ID, entity.JenkinsCredentials) error
 	CompleteSourceLink(context.Context, entity.Subject, entity.SourceLinkCallback) string
 	DeleteSourceLink(context.Context, entity.Subject, entity.ID) error
 }

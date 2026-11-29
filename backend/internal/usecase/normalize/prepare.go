@@ -79,12 +79,16 @@ type entryCandidate struct {
 // wins by the order of the source, so a transaction writes one new version of an object (TZ 12.6).
 func prepare(rc entity.Receipt, pkg *envelope.Package, part []entity.IngestRecord, via entity.ObservedVia, first bool) (*input, error) {
 	m := pkg.Manifest
+	areaKind := entity.ObjectKind(m.Area.Kind)
+	if m.SchemaId == envelope.ManifestSchemaIdCiRuns && m.Source.Provider == envelope.SourceProviderGitlab {
+		areaKind = entity.ObjectRepository
+	}
 	in := &input{
 		receipt:   rc.ID,
 		scopeID:   rc.ScopeID,
 		instance:  *rc.SourceInstanceID,
 		provider:  string(m.Source.Provider),
-		area:      entity.SourceKey{InstanceID: *rc.SourceInstanceID, Kind: entity.ObjectKind(m.Area.Kind), NativeID: m.Area.NativeId},
+		area:      entity.SourceKey{InstanceID: *rc.SourceInstanceID, Kind: areaKind, NativeID: m.Area.NativeId},
 		truncated: truncatedRuns(m.Selection),
 		accounts:  map[string]entity.SourceAccount{},
 	}
@@ -167,7 +171,7 @@ func prepare(rc entity.Receipt, pkg *envelope.Package, part []entity.IngestRecor
 			}
 			in.mrDiffs = append(in.mrDiffs, c)
 		case kind == "ci_run":
-			c, err := in.ciRun(rec, base, entity.ObjectKind(m.Area.Kind))
+			c, err := in.ciRun(rec, base)
 			if err != nil {
 				return nil, err
 			}

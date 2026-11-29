@@ -1282,6 +1282,9 @@ type ClientInterface interface {
 	// прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
 	// `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
 	// возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+	// Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+	// `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+	// Confluence DC принимает только код авторизации.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -1294,6 +1297,9 @@ type ClientInterface interface {
 	// прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
 	// `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
 	// возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+	// Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+	// `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+	// Confluence DC принимает только код авторизации.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -1545,6 +1551,9 @@ func (c *Client) DeleteCredentials(ctx context.Context, connectionId ConnectionI
 // прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
 // `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
 // возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+// Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+// `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+// Confluence DC принимает только код авторизации.
 //
 // Takes any type of body and a specified content type.
 //
@@ -1567,6 +1576,9 @@ func (c *Client) PutCredentialsWithBody(ctx context.Context, connectionId Connec
 // прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
 // `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
 // возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+// Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+// `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+// Confluence DC принимает только код авторизации.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -2749,6 +2761,9 @@ type ClientWithResponsesInterface interface {
 	// прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
 	// `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
 	// возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+	// Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+	// `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+	// Confluence DC принимает только код авторизации.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -2761,6 +2776,9 @@ type ClientWithResponsesInterface interface {
 	// прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
 	// `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
 	// возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+	// Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+	// `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+	// Confluence DC принимает только код авторизации.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -2904,6 +2922,11 @@ type ClientWithResponsesInterface interface {
 	ParseWebhookWithResponse(ctx context.Context, connectionId ConnectionId, params *ParseWebhookParams, body ParseWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*ParseWebhookResponse, error)
 }
 
+// AuthorizeUrlResponse503Headers the declared response headers of an HTTP 503 response for AuthorizeUrl
+type AuthorizeUrlResponse503Headers struct {
+	RetryAfter *int
+}
+
 type AuthorizeUrlResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -2913,8 +2936,14 @@ type AuthorizeUrlResponse struct {
 	JSON400 *BadRequest
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *SourceForbidden
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *NotSupported
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Unavailable
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *AuthorizeUrlResponse503Headers
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -2932,9 +2961,19 @@ func (r AuthorizeUrlResponse) GetJSON401() *Unauthorized {
 	return r.JSON401
 }
 
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AuthorizeUrlResponse) GetJSON403() *SourceForbidden {
+	return r.JSON403
+}
+
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
 func (r AuthorizeUrlResponse) GetJSON409() *NotSupported {
 	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r AuthorizeUrlResponse) GetJSON503() *Unavailable {
+	return r.JSON503
 }
 
 // GetBody returns the raw response body bytes
@@ -3130,6 +3169,8 @@ type PutCredentialsResponse struct {
 	JSON400 *BadRequest
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *SourceForbidden
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Unavailable
 	// Headers503 the parsed response headers for an HTTP 503 response
@@ -3144,6 +3185,11 @@ func (r PutCredentialsResponse) GetJSON400() *BadRequest {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r PutCredentialsResponse) GetJSON401() *Unauthorized {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r PutCredentialsResponse) GetJSON403() *SourceForbidden {
+	return r.JSON403
 }
 
 // GetJSON503 returns the response for an HTTP 503 `application/json` response
@@ -3880,6 +3926,9 @@ func (c *ClientWithResponses) DeleteCredentialsWithResponse(ctx context.Context,
 // прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
 // `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
 // возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+// Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+// `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+// Confluence DC принимает только код авторизации.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -3898,6 +3947,9 @@ func (c *ClientWithResponses) PutCredentialsWithBodyWithResponse(ctx context.Con
 // прав. Для `user_token` передаются `user_id` и либо `secret`, либо одноразовый
 // `oauth_code` с `redirect_uri`: код адаптер сам обменивает на токены. Значение не
 // возвращается и не пишется в журналы. Повтор заменяет прежнее значение.
+// Для Confluence DC передайте в `secret` назначения `oauth_client` JSON-объект с
+// `client_id` и `client_secret` входящей ссылки с правом READ. Для `user_token`
+// Confluence DC принимает только код авторизации.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -4153,6 +4205,13 @@ func ParseAuthorizeUrlResponse(rsp *http.Response) (*AuthorizeUrlResponse, error
 		}
 		response.JSON401 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest SourceForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest NotSupported
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -4160,6 +4219,26 @@ func ParseAuthorizeUrlResponse(rsp *http.Response) (*AuthorizeUrlResponse, error
 		}
 		response.JSON409 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers AuthorizeUrlResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
 	}
 
 	return response, nil
@@ -4335,6 +4414,13 @@ func ParsePutCredentialsResponse(rsp *http.Response) (*PutCredentialsResponse, e
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest SourceForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest Unavailable

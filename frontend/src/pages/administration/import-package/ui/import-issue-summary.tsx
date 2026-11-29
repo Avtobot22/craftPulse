@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { adminLinks } from '@/shared/config'
 import { fieldLabels } from '../model/import-issues'
@@ -13,7 +13,8 @@ export function ImportIssueSummary({
   journalAllowed: boolean
 }) {
   const summary = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  // Focus after the confirmation dialog closes in the same commit.
+  useLayoutEffect(() => {
     summary.current?.focus()
   }, [])
 

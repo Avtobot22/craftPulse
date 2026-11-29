@@ -16,10 +16,13 @@ import (
 
 type Adapter struct {
 	adaptersdk.Unimplemented
-	client *adaptersdk.SourceClient
+	client      *adaptersdk.SourceClient
+	accessSlots chan struct{}
 }
 
-func New(client *adaptersdk.SourceClient) *Adapter { return &Adapter{client: client} }
+func New(client *adaptersdk.SourceClient) *Adapter {
+	return &Adapter{client: client, accessSlots: make(chan struct{}, _accessWorkers)}
+}
 
 var _ adaptersdk.Source = (*Adapter)(nil)
 

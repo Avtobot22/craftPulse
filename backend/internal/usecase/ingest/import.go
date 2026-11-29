@@ -24,12 +24,13 @@ var _importAreas = map[string]envelope.AreaRefKind{
 	"ci_runs": envelope.AreaRefKindCiProject, "documents": envelope.AreaRefKindWikiSpace,
 }
 
-// Import packs a file of the universal import into the package CI sends and passes it to the intake of
-// the import channel (TZ 10.5.2). Reports preserve the original file. Other JSON files are arrays
-// of envelope records, and CSV is a snapshot of current tasks without history (FR-016 A1).
+// Import submits MR and CI archives directly and wraps other files in a canonical package (TZ 10.5.2).
 func (u *UseCase) Import(ctx context.Context, s entity.Subject, f entity.ImportFile) (entity.Receipt, error) {
 	if err := validateImport(f); err != nil {
 		return entity.Receipt{}, err
+	}
+	if f.Format == entity.ImportArchive {
+		return u.quarantineImport(ctx, s, f.ProjectID, bytes.NewReader(f.Content), &f)
 	}
 	area := _importAreas[f.SchemaID]
 	if isReportImport(f.SchemaID) {
@@ -88,6 +89,30 @@ func addJSONRecords(w *envelope.Writer, content []byte) error {
 	return w.AddRecordsFrom(&lines, int64(lines.Len()))
 }
 
+func isMRorCIImport(schema string) bool {
+	return schema == string(envelope.ManifestSchemaIdMergeRequests) || schema == string(envelope.ManifestSchemaIdCiRuns)
+}
+
+func validateImportManifest(f *entity.ImportFile, m *envelope.Manifest) error {
+	v := &entity.ValidationError{}
+	for _, field := range []struct {
+		name, form, manifest string
+	}{
+		{"/schema_id", f.SchemaID, string(m.SchemaId)},
+		{"/schema_version", f.SchemaVersion, m.SchemaVersion},
+		{"/source_provider", string(f.Provider), string(m.Source.Provider)},
+		{"/source_instance_key", f.InstanceKey, m.Source.InstanceKey},
+	} {
+		if field.form != field.manifest {
+			v.Add(field.name, entity.FieldNotAllowedValue, "must match the archive manifest")
+		}
+	}
+	if len(v.Fields) > 0 {
+		return v
+	}
+	return nil
+}
+
 var _providers = []entity.Provider{
 	entity.ProviderJiraCloud, entity.ProviderGitLab, entity.ProviderGitHub, entity.ProviderJenkins, entity.ProviderSonarQube,
 	entity.ProviderConfluenceCloud, entity.ProviderConfluenceDC, entity.ProviderGit, entity.ProviderUniversal, entity.ProviderClient,
@@ -121,6 +146,14 @@ func validateImport(f entity.ImportFile) error {
 		}
 	}
 	validateImportPaths(f, v)
+	if f.Format == entity.ImportArchive {
+		if !isMRorCIImport(f.SchemaID) {
+			v.Add("/file", entity.FieldNotAllowedValue, "archives are supported for merge_requests and ci_runs")
+		}
+		if f.Snapshot {
+			v.Add("/snapshot", entity.FieldNotAllowedValue, "the archive manifest declares snapshots")
+		}
+	}
 	if f.Format == entity.ImportCSV && f.SchemaID != "tasks" {
 		v.Add("/file", entity.FieldNotAllowedValue, "CSV is a snapshot of tasks")
 	}

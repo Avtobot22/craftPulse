@@ -91,7 +91,7 @@ func (in *input) runKey(job, id string) entity.SourceKey {
 	return k
 }
 
-func (in *input) ciRun(rec *envelope.Record, b baseFact, areaKind entity.ObjectKind) (*ciRunCandidate, error) {
+func (in *input) ciRun(rec *envelope.Record, b baseFact) (*ciRunCandidate, error) {
 	var p envelope.CiRunV2
 	if err := json.Unmarshal(rec.Payload, &p); err != nil {
 		return nil, errorf("decode CI run %s: %w", rec.NativeId, err)
@@ -109,7 +109,7 @@ func (in *input) ciRun(rec *envelope.Record, b baseFact, areaKind entity.ObjectK
 		outcome = entity.CIRunning
 	}
 	c := &ciRunCandidate{
-		key: in.runKey(rec.NativeNs, rec.NativeId), area: entity.SourceKey{InstanceID: in.instance, Kind: areaKind, NativeID: p.ProjectNativeId},
+		key: in.runKey(rec.NativeNs, rec.NativeId), area: entity.SourceKey{InstanceID: in.instance, Kind: in.area.Kind, NativeID: p.ProjectNativeId},
 		mr: deref(p.MrNativeId), runnerClass: deref(p.RunnerClass),
 		version: entity.CIRunVersion{
 			Record: b.ref, Revision: b.revision, ObservedAt: b.observed, ObservedVia: b.via, SourceUpdatedAt: p.UpdatedAt,

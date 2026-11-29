@@ -11,12 +11,17 @@ import {
   sourceLinkReturnPath,
   takeSourceLinkRetry,
 } from '../model/source-link-return'
+import { JenkinsAuthorizationForm } from './jenkins-authorization-form'
 
-function startErrorMessage(error: unknown) {
+function startErrorMessage(error: unknown, jenkins: boolean) {
   const status = error instanceof ApiError ? error.problem?.status : undefined
   if (status === 409) return 'Источник сейчас не принимает разрешения.'
   if (status === 404) return 'Подключение больше недоступно.'
-  return 'Не удалось начать разрешение доступа. Попробуйте ещё раз.'
+  if (jenkins && (status === 400 || status === 422))
+    return 'Проверьте имя пользователя и формат API-токена Jenkins.'
+  return jenkins
+    ? 'Не удалось сохранить токен Jenkins. Попробуйте ещё раз.'
+    : 'Не удалось начать разрешение доступа. Попробуйте ещё раз.'
 }
 
 export function SourceLinkAccess({
@@ -42,8 +47,11 @@ export function SourceLinkAccess({
   })
   const offers =
     links.data?.filter(
-      ({ state }) =>
-        state === 'not_linked' || state === 'expired' || state === 'revoked',
+      ({ state, provider }) =>
+        state === 'not_linked' ||
+        state === 'expired' ||
+        state === 'revoked' ||
+        (provider === 'jenkins' && state === 'linked'),
     ) ?? []
   const request = useRef<AbortController | null>(null)
   const [pending, setPending] = useState<string>()
@@ -51,50 +59,108 @@ export function SourceLinkAccess({
 
   useEffect(() => () => request.current?.abort(), [])
 
-  async function authorize(connectionId: string) {
+  async function authorize(
+    connectionId: string,
+    credentials?: { login: string; token: string },
+  ) {
     if (request.current) return
     const controller = new AbortController()
     request.current = controller
     setPending(connectionId)
     setFailure(undefined)
+    let redirecting = false
     try {
-      const { data } = await api.startSourceLink(
-        connectionId,
-        returnPath,
-        controller.signal,
-      )
+      let authorizationUrl: string | undefined
+      if (credentials) {
+        await api.putJenkinsSourceLink(
+          connectionId,
+          credentials,
+          controller.signal,
+        )
+      } else {
+        const { data } = await api.startSourceLink(
+          connectionId,
+          returnPath,
+          controller.signal,
+        )
+        authorizationUrl = data.authorization_url
+      }
       if (controller.signal.aborted) return
-      if (identity && location.pathname === routePaths.unavailable && !result) {
+      if (
+        identity &&
+        !result &&
+        (location.pathname === routePaths.unavailable ||
+          location.pathname === routePaths.sourceLinks) &&
+        deniedFrom !== undefined
+      ) {
         rememberSourceLinkRetry(identity, deniedFrom)
       }
-      window.location.replace(data.authorization_url)
+      if (authorizationUrl) {
+        window.location.replace(authorizationUrl)
+        redirecting = true
+      } else {
+        const state: unknown = location.state
+        const search = new URLSearchParams(location.search)
+        search.set('source_link_result', 'jenkins_linked')
+        void navigate(
+          {
+            pathname: location.pathname,
+            search: search.toString(),
+            hash: location.hash,
+          },
+          { replace: true, state },
+        )
+      }
     } catch (error) {
       if (controller.signal.aborted) return
-      request.current = null
-      setPending(undefined)
       if (error instanceof ApiError && error.kind === 'auth-required') return
-      setFailure({ id: connectionId, message: startErrorMessage(error) })
+      setFailure({
+        id: connectionId,
+        message: startErrorMessage(error, credentials !== undefined),
+      })
+    } finally {
+      if (!controller.signal.aborted && !redirecting) {
+        request.current = null
+        setPending(undefined)
+      }
     }
   }
 
   function retryTransition() {
     const usesStoredRetry =
       location.pathname === routePaths.unavailable ||
-      location.pathname === '/source-links'
+      location.pathname === routePaths.sourceLinks
     const path = usesStoredRetry
       ? identity && takeSourceLinkRetry(identity)
       : returnPath
     void navigate(path ?? routePaths.home, { replace: true })
   }
 
-  if (!result && offers.length === 0) return null
+  if (!result && offers.length === 0) {
+    if (location.pathname !== routePaths.sourceLinks) return null
+    if (links.isError)
+      return <Text role="alert">Не удалось загрузить подключения.</Text>
+    return (
+      <Text role="status">
+        {links.isPending
+          ? 'Загружаем подключения.'
+          : 'Нет источников, которым требуется личное разрешение.'}
+      </Text>
+    )
+  }
 
   return (
     <>
-      {result === 'linked' && (
+      {(result === 'linked' || result === 'jenkins_linked') && (
         <Alert
           theme="success"
-          title={<span role="status">Доступ к источнику разрешён.</span>}
+          title={
+            <span role="status">
+              {result === 'jenkins_linked'
+                ? 'Токен Jenkins сохранён.'
+                : 'Доступ к источнику разрешён.'}
+            </span>
+          }
           actions={
             <Alert.Actions>
               <Alert.Action view="outlined" onClick={retryTransition}>
@@ -127,41 +193,64 @@ export function SourceLinkAccess({
           }
         />
       )}
-      {offers.map(({ connection_id, display_name }) => (
+      {offers.map(({ connection_id, display_name, provider, state }) => (
         <section key={connection_id} aria-label={display_name}>
-          <Alert
-            theme="info"
-            title={display_name}
-            message={
-              <Flex direction="column" gap="spacing-2">
-                <Text>
-                  Разрешите craftPulse читать документы от вашего имени.
-                </Text>
-                {failure?.id === connection_id && (
-                  <Text role="alert">{failure.message}</Text>
-                )}
-                {pending === connection_id && (
-                  <Text role="status">Подготавливаем переход к источнику.</Text>
-                )}
-              </Flex>
-            }
-            actions={
-              <Alert.Actions>
-                <Alert.Action
-                  view="outlined"
-                  loading={pending === connection_id}
+          {provider === 'jenkins' ? (
+            <Alert
+              theme="info"
+              title={display_name}
+              message={
+                <JenkinsAuthorizationForm
+                  key={location.key}
+                  linked={state === 'linked'}
+                  pending={pending === connection_id}
                   disabled={pending !== undefined}
-                  onClick={() => {
-                    void authorize(connection_id)
+                  error={
+                    failure?.id === connection_id ? failure.message : undefined
+                  }
+                  authorize={(credentials) => {
+                    void authorize(connection_id, credentials)
                   }}
-                >
-                  {result === 'link_failed'
-                    ? 'Повторить разрешение'
-                    : 'Разрешить доступ'}
-                </Alert.Action>
-              </Alert.Actions>
-            }
-          />
+                />
+              }
+            />
+          ) : (
+            <Alert
+              theme="info"
+              title={display_name}
+              message={
+                <Flex direction="column" gap="spacing-2">
+                  <Text>
+                    Разрешите craftPulse читать документы от вашего имени.
+                  </Text>
+                  {failure?.id === connection_id && (
+                    <Text role="alert">{failure.message}</Text>
+                  )}
+                  {pending === connection_id && (
+                    <Text role="status">
+                      Подготавливаем переход к источнику.
+                    </Text>
+                  )}
+                </Flex>
+              }
+              actions={
+                <Alert.Actions>
+                  <Alert.Action
+                    view="outlined"
+                    loading={pending === connection_id}
+                    disabled={pending !== undefined}
+                    onClick={() => {
+                      void authorize(connection_id)
+                    }}
+                  >
+                    {result === 'link_failed'
+                      ? 'Повторить разрешение'
+                      : 'Разрешить доступ'}
+                  </Alert.Action>
+                </Alert.Actions>
+              }
+            />
+          )}
         </section>
       ))}
     </>

@@ -5,6 +5,7 @@ import { readArray, readEnum, readRecord, readString } from './response'
 type SourceLinkSchema = components['schemas']['SourceLink']
 type SourceLink = Pick<SourceLinkSchema, 'connection_id' | 'display_name'> & {
   state: SourceLinkSchema['state'] | 'unknown'
+  provider: 'jenkins' | 'unknown'
 }
 
 function readSourceLink(value: unknown): SourceLink {
@@ -12,6 +13,7 @@ function readSourceLink(value: unknown): SourceLink {
   return {
     connection_id: readString(raw.connection_id),
     display_name: readString(raw.display_name),
+    provider: readEnum(raw.provider, ['jenkins']),
     state: readEnum<SourceLinkSchema['state']>(raw.state, [
       'not_linked',
       'linked',

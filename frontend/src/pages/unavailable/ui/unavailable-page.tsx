@@ -61,6 +61,7 @@ export function UnavailablePage({
       : undefined)
   const denied =
     forbidden ?? ('forbidden' in navigation && navigation.forbidden === true)
+  const sourceLinks = location.pathname === routePaths.sourceLinks
   const back = context?.unavailableReturn
   const user = currentUser ?? context
   const identity =
@@ -69,34 +70,40 @@ export function UnavailablePage({
       : undefined
   return (
     <Flex direction="column" gap="spacing-4">
-      <ErrorState
-        title={
-          <Text as="h1" variant="header-1" ref={heading} tabIndex={-1}>
-            Объект или область недоступны
-          </Text>
-        }
-        reason={
-          denied
-            ? 'Это действие недоступно вашей роли.'
-            : 'Не удалось открыть объект или область.'
-        }
-        {...(code ? { correlationId: code } : {})}
-        action={{
-          label: 'К списку',
-          onClick: () => {
-            if (back?.viaHistory) {
-              void navigate(-1)
-              return
-            }
-            void navigate(back?.to ?? routePaths.home, {
-              replace: true,
-              state: back?.focusId
-                ? { taskReturnFocus: back.focusId }
-                : undefined,
-            })
-          },
-        }}
-      />
+      {sourceLinks ? (
+        <Text as="h1" variant="header-1" ref={heading} tabIndex={-1}>
+          Доступ к источникам
+        </Text>
+      ) : (
+        <ErrorState
+          title={
+            <Text as="h1" variant="header-1" ref={heading} tabIndex={-1}>
+              Объект или область недоступны
+            </Text>
+          }
+          reason={
+            denied
+              ? 'Это действие недоступно вашей роли.'
+              : 'Не удалось открыть объект или область.'
+          }
+          {...(code ? { correlationId: code } : {})}
+          action={{
+            label: 'К списку',
+            onClick: () => {
+              if (back?.viaHistory) {
+                void navigate(-1)
+                return
+              }
+              void navigate(back?.to ?? routePaths.home, {
+                replace: true,
+                state: back?.focusId
+                  ? { taskReturnFocus: back.focusId }
+                  : undefined,
+              })
+            },
+          }}
+        />
+      )}
       <SourceLinkAccess
         key={location.key}
         api={api}

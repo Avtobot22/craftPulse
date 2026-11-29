@@ -58,6 +58,10 @@ export function createAppRoutes(runtime: AppRuntime): RouteObject[] {
                   element: <UnavailablePage api={runtime.api} />,
                 },
                 {
+                  path: routePaths.sourceLinks,
+                  element: <UnavailablePage api={runtime.api} />,
+                },
+                {
                   path: routePaths.installation,
                   element: <InstallationPage api={runtime.api} />,
                 },

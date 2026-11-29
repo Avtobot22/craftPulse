@@ -3,6 +3,7 @@ export const routePaths = Object.freeze({
   login: '/login',
   sessionExpired: '/session-expired',
   unavailable: '/access-denied',
+  sourceLinks: '/source-links',
   installation: '/installation',
   welcome: '/welcome',
   mergeRequestSummary: '/merge-requests/:mr/summary',

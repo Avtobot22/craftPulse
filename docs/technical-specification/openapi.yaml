@@ -279,6 +279,36 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+    put:
+      operationId: putJenkinsSourceLink
+      summary: Сохранить личный API-токен Jenkins
+      description: Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение Jenkins в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
+      tags: [credentials]
+      x-craftpulse-action: profile.manage
+      x-craftpulse-delivery: M1
+      x-craftpulse-trace: [FR-001, UC-03, UI-04, UI-73]
+      parameters:
+        - $ref: '#/components/parameters/ConnectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [login, token]
+              properties:
+                login: {type: string, minLength: 1, maxLength: 255, description: Имя пользователя Jenkins.}
+                token: {type: string, minLength: 1, maxLength: 4096, writeOnly: true, description: Личный API-токен Jenkins.}
+      responses:
+        '204': {description: Токен сохранён, подключение связано.}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
     delete:
       operationId: deleteSourceLink
       summary: Отозвать доступ craftPulse к источнику от имени пользователя
@@ -1497,12 +1527,13 @@ paths:
       operationId: createImport
       summary: Передать файл универсального импорта
       description: |
-        Форма UI-12: файл и поля манифеста. Факты задач, событий, связей, MR, запусков CI и
-        документов передаются JSON или CSV; отчёты находок, тестов и покрытия - файлом
-        поддержанного формата с `report_format` и `commit_sha`. `api` упаковывает файл в такой же
-        пакет, как из CI, и дальше он проходит общий приём (раздел 10.5.2). Неподдержанная
-        схема отклоняет пакет целиком, прежний результат сохраняется (FR-016). Записи
-        принимаются только для областей, где у пользователя есть право импорта.
+        Форма UI-12 принимает JSON-массив записей, CSV со снимком задач или отчёт
+        находок, тестов и покрытия с `report_format` и `commit_sha`. API упаковывает эти файлы
+        для общего приёма (раздел 10.5.2). Для `merge_requests` и `ci_runs` можно передать
+        готовый архив tar.gz. Его схема, версия, провайдер и ключ экземпляра должны
+        совпадать с полями формы. Период, полнота и границы истории берутся из манифеста
+        архива. Неподдержанная схема отклоняет пакет целиком (FR-016). Записи принимаются
+        только для областей, где у пользователя есть право импорта.
       tags: [ingest]
       x-craftpulse-action: imports.create
       x-craftpulse-delivery: M0
@@ -1513,7 +1544,7 @@ paths:
           multipart/form-data:
             schema: {$ref: '#/components/schemas/ImportUpload'}
             encoding:
-              file: {contentType: 'application/json, application/sarif+json, text/csv, application/xml, text/xml, text/plain, application/octet-stream'}
+              file: {contentType: 'application/json, application/gzip, application/sarif+json, text/csv, application/xml, text/xml, text/plain, application/octet-stream'}
       responses:
         '202':
           description: Пакет принят к разбору.
@@ -6419,7 +6450,7 @@ components:
           report_format: {type: string}
         required: [commit_sha, report_format]
       properties:
-        file: {type: string, contentMediaType: application/octet-stream, description: 'Отчёт передаётся как JSON, XML или текст LCOV. Для других схем JSON содержит массив записей `Record` из `envelope.yaml`, а CSV содержит снимок текущих задач по `TaskCsvRow`.'}
+        file: {type: string, contentMediaType: application/octet-stream, description: 'Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.'}
         schema_id: {type: string, enum: [tasks, task_events, relations, merge_requests, ci_runs, findings, junit, coverage, documents], description: '`merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.'}
         report_format:
           type: string
@@ -6446,7 +6477,7 @@ components:
         source_provider: {$ref: '#/components/schemas/Provider'}
         source_instance_key: {type: string, maxLength: 512, description: Экземпляр системы-источника; совпадение с подключённым экземпляром даёт те же идентичности (раздел 12.4).}
         project_id: {type: string, format: uuid}
-        snapshot: {type: boolean, default: false, description: Файл содержит только текущее состояние без истории (CSV); прошлый WIP из него не строится.}
+        snapshot: {type: boolean, default: false, description: Файл содержит только текущее состояние без истории. Для архива снимок объявляется в его манифесте.}
     Receipt:
       type: object
       required: [id, channel, status, received_at, schema_id, schema_version, record_count, accepted_count, rejected_count, replay_count, conflict_count, reason_code, duplicate_of, affected_metrics, retry_after_seconds, result_url]

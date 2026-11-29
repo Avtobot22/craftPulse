@@ -22,6 +22,7 @@ import (
 
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/adapterapi"
 	changerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/change"
 	connectrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/connect"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/calc"
@@ -532,6 +533,86 @@ func TestJenkinsSummary_RepositoryBindingAndAccess(t *testing.T) {
 	out := decode[openapi.MergeRequestSummary](t, res)
 	assert.True(t, out.AccessLimited)
 	assert.Nil(t, out.Ci)
+
+	e.checkJenkinsSummaryLink(t, conn, entity.ID(demo), mr)
+}
+
+func (e *identityEnv) checkJenkinsSummaryLink(t *testing.T, conn, area, mr entity.ID) {
+	t.Helper()
+	fixture, jenkins := newJenkinsFixture(t)
+	fixture.target.Organization, fixture.target.Connection = e.orgID.String(), conn.String()
+	require.NotNil(t, fixture.probe(t).AccessMode)
+
+	ca := newTestCA(t, "Jenkins adapter")
+	tls, _ := ca.serverTLS(t, time.Now().Add(time.Hour))
+	server := serveTLSAdapter(t, tls, jenkins.adapter)
+	caller, err := adapterapi.NewCaller(adapterapi.Config{
+		Builtin:    map[entity.Provider]adapterapi.Builtin{entity.ProviderJenkins: {URL: server.URL, Key: _adapterKey}},
+		InternalCA: ca.pool,
+	})
+	require.NoError(t, err)
+	connection, err := newConnect(e.app, e.keyring, caller, e.clock)
+	require.NoError(t, err)
+	_, err = e.owner.Exec(t.Context(), "UPDATE connect.connection SET access_mode = 'user_token', status = 'active' WHERE id = $1", conn)
+	require.NoError(t, err)
+	_, err = e.owner.Exec(t.Context(), "UPDATE connect.connection_scope SET area_id = $2 WHERE connection_id = $1", conn, area)
+	require.NoError(t, err)
+	_, err = e.owner.Exec(t.Context(), `INSERT INTO org.project_area (organization_id,project_id,area_id,valid,known_seq)
+		VALUES ($1,$2,$3,tstzrange($4,NULL,'[)'),1)`, e.orgID, e.project, area, e.clock.Now())
+	require.NoError(t, err)
+	serveSummaryReads(t, e, summaryAccessSource{UseCase: connection, checkedConnection: conn})
+
+	summaryPath := "/api/v1/merge-requests/" + mr.String() + "/summary"
+	read := func(b *browser, wantCI bool) {
+		t.Helper()
+		rec := e.do(t, b, http.MethodGet, summaryPath, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		out := decode[openapi.MergeRequestSummary](t, rec)
+		require.NotNil(t, out.Tests)
+		if !wantCI {
+			assert.True(t, out.AccessLimited)
+			assert.Nil(t, out.Ci)
+			assert.Nil(t, out.Tests.Passed.Value)
+			return
+		}
+		require.NotNil(t, out.Ci)
+		assert.Equal(t, openapi.MergeRequestSummaryCiOutcome("success"), out.Ci.Outcome)
+		require.NotNil(t, out.Tests.Passed.Value)
+		assert.InDelta(t, 1, *out.Tests.Passed.Value, 1e-9)
+	}
+
+	path := "/api/v1/me/source-links/" + conn.String() + "/authorization"
+	headers := http.Header{"Origin": {_site}, "Content-Type": {"application/json"}}
+	secret := `{"login":"alice","token":"` + _jenkinsUserToken + `"}`
+
+	read(e.lead, false)
+	assert.Zero(t, server.hits.Load(), "without a link the core does not call CheckAccess")
+	rec := e.send(t, e.lead, http.MethodPut, path, http.Header{"Content-Type": {"application/json"}}, strings.NewReader(secret))
+	assert.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	rec = e.send(t, e.lead, http.MethodPut, path, headers, strings.NewReader(`{"login":"alice","token":""}`))
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	rec = e.send(t, e.lead, http.MethodPut, path, headers, strings.NewReader(secret))
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	assert.Empty(t, rec.Body.String())
+	links := e.do(t, e.lead, http.MethodGet, "/api/v1/me/source-links", nil)
+	require.Equal(t, http.StatusOK, links.Code, links.Body.String())
+	require.Contains(t, links.Body.String(), `"state":"linked"`)
+	read(e.lead, true)
+	other := newBrowser()
+	require.Equal(t, http.StatusFound, e.login(t, other, _adminSub).Code)
+	read(other, false)
+
+	jenkins.userACL.Store(http.StatusForbidden)
+	e.clock.Advance(61 * time.Second)
+	read(e.lead, false)
+	jenkins.userACL.Store(0)
+	rec = e.send(t, e.lead, http.MethodPut, path, headers, strings.NewReader(secret))
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	read(e.lead, true)
+	rec = e.do(t, e.lead, http.MethodDelete, path, headers)
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	read(e.lead, false)
+	assert.NotContains(t, e.logs.String(), _jenkinsUserToken)
 }
 
 func (e *identityEnv) jenkinsSummaryBuild(t *testing.T, conn, scope entity.ID, repository *entity.ID, job, number, sha string, at time.Time) {
