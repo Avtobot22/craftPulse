@@ -6548,7 +6548,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Токен сохранён */
+            /** @description Токен сохранён, подключение связано. */
             204: {
                 headers: {
                     [name: string]: unknown;

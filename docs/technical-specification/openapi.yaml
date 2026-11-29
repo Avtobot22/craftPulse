@@ -301,7 +301,7 @@ paths:
                 login: {type: string, minLength: 1, maxLength: 255, description: Имя пользователя Jenkins.}
                 token: {type: string, minLength: 1, maxLength: 4096, writeOnly: true, description: Личный API-токен Jenkins.}
       responses:
-        '204': {description: Токен сохранён, подключение связано.}
+        '204': {description: 'Токен сохранён, подключение связано.'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
