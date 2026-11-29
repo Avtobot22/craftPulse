@@ -64,3 +64,18 @@ func SignGitHubAppJWT(clientID, privateKey string, now time.Time) (string, error
 	}
 	return token, nil
 }
+
+// DoGitHubArtifact follows a single signed download redirect without the API
+// headers. The guarded transport checks the destination before connecting.
+func (c *SourceClient) DoGitHubArtifact(req *http.Request, maxBody int64) (*http.Response, error) {
+	client := *c.http
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if len(via) != 1 || next.Response.StatusCode != http.StatusFound ||
+			next.URL.Scheme != "https" || next.URL.User != nil || next.URL.Host == "" {
+			return http.ErrUseLastResponse
+		}
+		clear(next.Header)
+		return nil
+	}
+	return c.send(&client, req, min(c.maxBody, maxBody), classifyGitHubStatus)
+}

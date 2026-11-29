@@ -204,7 +204,7 @@ func TestGitLabAdapterCIRetryReportsAndManifest(t *testing.T) {
 	require.Equal(t, "success", decodeGitLabCIRun(t, records["ci_run/500"]).NativeStatus)
 	require.Equal(t, "failed", first.NativeStatus)
 	require.Equal(t, "success", second.NativeStatus)
-	require.True(t, decodeGitLabCIAttempt(t, records["ci_attempt/73"]).AllowFailure)
+	require.Equal(t, new(true), decodeGitLabCIAttempt(t, records["ci_attempt/73"]).AllowFailure)
 	require.Equal(t, "job_execution_timeout", *decodeGitLabCIAttempt(t, records["ci_attempt/74"]).FailureReason)
 	require.Equal(t, "project_type", *first.RunnerClass)
 	require.Equal(t, "2026-11-12T05:39:00Z", first.CreatedAt.Format(time.RFC3339))
@@ -389,7 +389,7 @@ func TestGitLabAdapterCIRecordedStand(t *testing.T) {
 	require.Equal(t, "success", retry.NativeStatus)
 	require.Equal(t, first.ConfigFingerprint, retry.ConfigFingerprint)
 	require.NotEqual(t, windows.ConfigFingerprint, retry.ConfigFingerprint)
-	require.True(t, decodeGitLabCIAttempt(t, records["ci_attempt/7"]).AllowFailure)
+	require.Equal(t, new(true), decodeGitLabCIAttempt(t, records["ci_attempt/7"]).AllowFailure)
 	expired := decodeGitLabCIAttempt(t, records["ci_attempt/8"]).ArtifactStatus
 	require.NotNil(t, expired)
 	require.Equal(t, envelope.CiAttemptV2ArtifactStatusExpired, *expired)

@@ -171,7 +171,7 @@ func (s source) addPipelineAttempts(ctx context.Context, run pipeline, parent *s
 		payload := envelope.CiAttemptV2{
 			RunNativeId: id(run.ID), ParentRunNativeId: parent, JobKey: config.name, JobName: job.Name, ConfigFingerprint: config.fingerprint,
 			AttemptNo: numbers[config], NativeStatus: job.Status, Outcome: envelope.CiAttemptV2Outcome(ciOutcome(job.Status)),
-			AllowFailure: *job.AllowFailure, FailureKind: failureKind, FailureReason: optional(job.FailureReason),
+			AllowFailure: job.AllowFailure, FailureKind: failureKind, FailureReason: optional(job.FailureReason),
 			RunnerClass: optional(job.Runner.Type), CreatedAt: &job.CreatedAt, StartedAt: job.StartedAt, FinishedAt: job.FinishedAt,
 			DurationS: duration, DurationSeconds: job.Duration, ArtifactStatus: artifactStatus,
 		}
