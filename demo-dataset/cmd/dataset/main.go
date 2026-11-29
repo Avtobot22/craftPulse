@@ -1,12 +1,14 @@
 package main
 
 import (
+	"crypto/sha256"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/Avtobot22/craftPulse/demo-dataset/dataset"
 	"github.com/Avtobot22/craftPulse/demo-dataset/expect"
@@ -106,6 +108,7 @@ func run(args []string, output io.Writer) error {
 		modelPath := flags.String("model", "model.json", "generated model")
 		sourcesDir := flags.String("sources", "", "directory of source manifest parts")
 		objectsDir := flags.String("objects", "", "directory of per-kind object files")
+		importsPath := flags.String("imports", "", "separate import manifest part")
 		path := flags.String("out", "manifest.json", "output manifest")
 		if err := flags.Parse(args[1:]); err != nil {
 			return fmt.Errorf("invalid manifest arguments")
@@ -129,10 +132,51 @@ func run(args []string, output io.Writer) error {
 		if err != nil {
 			return err
 		}
+		if *importsPath != "" {
+			if err := attachImports(manifest, *path, *importsPath); err != nil {
+				return err
+			}
+		}
 		return dataset.WriteJSON(*path, manifest)
 	default:
 		return fmt.Errorf("unknown command; use generate, compare, expect or manifest")
 	}
+}
+
+func attachImports(manifest *dataset.Manifest, output, partPath string) error {
+	target, err := filepath.Abs(output)
+	if err != nil {
+		return fmt.Errorf("resolve dataset manifest: %w", err)
+	}
+	source, err := filepath.Abs(partPath)
+	if err != nil {
+		return fmt.Errorf("resolve import manifest: %w", err)
+	}
+	relative, err := filepath.Rel(filepath.Dir(target), source)
+	if err != nil || relative == "." || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("import manifest must be inside the output manifest directory")
+	}
+	if source == target {
+		return fmt.Errorf("dataset and import manifests must have different paths")
+	}
+	data, err := os.ReadFile(source)
+	if err != nil {
+		return fmt.Errorf("read import manifest: %w", err)
+	}
+	var part struct {
+		SchemaVersion string         `json:"schema_version"`
+		Period        dataset.Window `json:"period"`
+		AsOf          string         `json:"as_of"`
+		Bundles       map[string]any `json:"bundles"`
+	}
+	if err := dataset.Decode(data, &part); err != nil {
+		return fmt.Errorf("decode import manifest: %w", err)
+	}
+	if part.SchemaVersion != "1" || part.Period != manifest.Period || part.AsOf != manifest.AsOf || part.Bundles["tasks"] == nil {
+		return fmt.Errorf("import manifest must contain the tasks bundle and match the dataset version, period and as_of")
+	}
+	manifest.Imports = &dataset.ManifestPart{Path: filepath.ToSlash(relative), SHA256: fmt.Sprintf("%x", sha256.Sum256(data))}
+	return nil
 }
 
 type outputs struct {

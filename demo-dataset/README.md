@@ -136,6 +136,50 @@ Jenkinsfile рассчитан на агент `demo-go` с Go 1.27.4, Git и HT
 
 Синтаксис сверён 2026-11-17 с первоисточниками: [GitLab Jobs API](https://docs.gitlab.com/api/jobs/), [GitLab CI YAML](https://docs.gitlab.com/ci/yaml/), [Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [Actions variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables), [Jenkins retry и шаги](https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/).
 
+## Пакеты универсального импорта
+
+Каждый архив содержит канонический `manifest.json` и записи одной схемы. Комплект
+задач включает 20 задач со справочниками и 200 событий. У проекта импорта свой
+`source_instance_key` (`universal-1`). Ключ `PA-7` совпадает с ключом задачи Jira
+Cloud. Для `IMP-5` отсутствующая страница истории объявлена в `selection.truncated`.
+У события старта `IMP-7` время наблюдения на пять дней позже времени события.
+Контроль V-13 передавайте отдельно в пустую область импорта. Он содержит одну
+допустимую запись и одну без исходного ID.
+
+Из корня репозитория:
+
+```sh
+work="$(mktemp -d)"
+(cd backend && go build -o "$work/envelope" ./cmd/envelope)
+(cd demo-dataset && go run ./cmd/dataset generate --out "$work/model.json" \
+  --tasks "$work/tasks.json" --task-objects "$work/task-objects.json")
+python3 demo-dataset/universal-import/build.py --tasks "$work/tasks.json" \
+  --checker "$work/envelope" --out "$work/import"
+```
+
+Чтобы собрать также резервные пакеты MR, CI и отчётов, добавьте
+`--gitlab-manifest <source-manifest.json> --gitlab-export <export-dir>`. В
+манифесте GitLab укажите ключ экземпляра из Probe в `versions.source_instance_key`.
+Выгрузка выбранного GitLab-проекта содержит каталоги `merge_requests/` и `ci_runs/`
+с `manifest.json` и `records.jsonl`. Каталог `ci_runs/` также содержит JUnit,
+Cobertura и их `scan-manifest.json`. Исходный SHA отчёта берётся из данных
+сбора T07. Отчёт для другого SHA выделяется по сравнению с head связанного MR.
+Сборщик сверяет исходные ID и SHA MR, запусков, попыток и отчётов с манифестом
+GitLab. Обе выгрузки должны покрывать период набора.
+
+Сборка проверяет архивы командой `envelope check` и лимиты 25 MiB, 100 MiB после
+распаковки и 1 000 файлов на архив. Повторите команду с теми же входами и новым
+`--out`, затем сравните `import-manifest.json` и архивы. В манифесте импорта
+записаны SHA-256, варианты, ожидаемые квитанции первой загрузки и затронутые
+показатели. Квитанция контроля V-13 учитывает отклонение второй записи.
+
+Соседние JSON-массивы задач, истории, MR и CI подходят как поле `file` для
+`createImport`. Передайте `project_id` проекта craftPulse и поля
+`source_provider`, `source_instance_key`, `schema_id` и `schema_version` из
+манифеста пакета. Канонические архивы сохраняют период,
+полноту, границы истории и координаты попыток отчётов. Multipart-форма
+`createImport` собирает собственный конверт из переданных полей.
+
 ## Сборка manifest
 
 Схемы JSON находятся в `schemas/`: модель, объекты видов данных, часть manifest источника, общий manifest и ожидаемые значения. Поля обязательны, неизвестные поля, повторные ключи и пропущенные nullable-поля отклоняются CLI. Семантические проверки дополнительно проверяют время, уникальность и связи. Схемы не заменяют эти проверки.
@@ -152,6 +196,11 @@ go run ./cmd/dataset manifest --model /tmp/model.json \
 ```
 
 Пустые каталоги дают каркас manifest с пустыми источниками и связями. Это не подтверждение загрузки или покрытия вариантов. После появления моделей и загрузчиков команда объединяет их части; модель, период и as-of должны совпадать.
+
+Добавьте `--imports <каталог>/import-manifest.json`, чтобы записать в общий
+манифест относительный путь и SHA-256 части импорта. Храните часть импорта рядом
+с общим манифестом или в его подкаталоге, отдельно от каталогов `--sources`
+и `--objects`.
 
 ## Сверка ожиданий
 
