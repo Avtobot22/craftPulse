@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 )
@@ -142,9 +143,13 @@ func requiredFields(data []byte, shape reflect.Type) error {
 		}
 		for i := 0; i < shape.NumField(); i++ {
 			field := shape.Field(i)
-			name := strings.Split(field.Tag.Get("json"), ",")[0]
+			tag := strings.Split(field.Tag.Get("json"), ",")
+			name := tag[0]
 			value, exists := fields[name]
 			if !exists {
+				if slices.Contains(tag[1:], "omitempty") {
+					continue
+				}
 				return fmt.Errorf("missing required field %s", name)
 			}
 			if string(value) == "null" {
