@@ -868,10 +868,13 @@ type ProbeResult struct {
 	Edition          *string                `json:"edition"`
 
 	// InstanceKey Стабильный ID экземпляра или нормализованный базовый адрес (раздел 12.4).
-	InstanceKey string              `json:"instance_key"`
-	Provider    ProbeResultProvider `json:"provider"`
-	Scopes      []ScopeCheck        `json:"scopes"`
-	Version     *string             `json:"version"`
+	InstanceKey string `json:"instance_key"`
+
+	// Plugins Известный список установленных плагинов Jenkins, где ключ - shortName, значение - версия.
+	Plugins  *map[string]string  `json:"plugins,omitempty"`
+	Provider ProbeResultProvider `json:"provider"`
+	Scopes   []ScopeCheck        `json:"scopes"`
+	Version  *string             `json:"version"`
 }
 
 // ProbeResultAccessMode Доступный режим `CheckAccess`; `null` - проверка прав недоступна.

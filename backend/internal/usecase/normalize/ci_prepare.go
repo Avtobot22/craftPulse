@@ -46,10 +46,11 @@ var _jenkinsOutcomes = map[string]entity.CIOutcome{
 }
 
 type ciRunCandidate struct {
-	key, area entity.SourceKey
-	parent    *entity.SourceKey
-	mr        string
-	version   entity.CIRunVersion
+	key, area   entity.SourceKey
+	runnerClass string
+	parent      *entity.SourceKey
+	mr          string
+	version     entity.CIRunVersion
 }
 
 type ciAttemptCandidate struct {
@@ -99,17 +100,21 @@ func (in *input) ciRun(rec *envelope.Record, b baseFact) (*ciRunCandidate, error
 		return nil, errorf("CI run %s finished before it started", rec.NativeId)
 	}
 	history := entity.AttemptHistoryComplete
-	if in.truncated[rec.NativeId] {
+	if in.truncated[rec.NativeId] || p.AttemptHistoryTruncated != nil && *p.AttemptHistoryTruncated {
 		history = entity.AttemptHistoryTruncated
 	}
 	native := in.nativeCIStatus(p.NativeStatus, p.NativeConclusion)
+	outcome := in.outcome(native, entity.CIOutcome(p.Outcome))
+	if in.provider == _providerJenkins && p.FinishedAt == nil && p.Outcome == envelope.CiRunV2OutcomeRunning {
+		outcome = entity.CIRunning
+	}
 	c := &ciRunCandidate{
 		key: in.runKey(rec.NativeNs, rec.NativeId), area: entity.SourceKey{InstanceID: in.instance, Kind: in.area.Kind, NativeID: p.ProjectNativeId},
-		mr: deref(p.MrNativeId),
+		mr: deref(p.MrNativeId), runnerClass: deref(p.RunnerClass),
 		version: entity.CIRunVersion{
 			Record: b.ref, Revision: b.revision, ObservedAt: b.observed, ObservedVia: b.via, SourceUpdatedAt: p.UpdatedAt,
 			RefName: p.RefName, SHA: p.Sha, DefinitionVersion: deref(p.DefinitionVersion), NativeStatus: native,
-			Outcome: in.outcome(native, entity.CIOutcome(p.Outcome)), StartedAt: p.StartedAt, FinishedAt: p.FinishedAt,
+			Outcome: outcome, StartedAt: p.StartedAt, FinishedAt: p.FinishedAt,
 			StartOffsetS: sourceTimeOffset(p.StartedAt), FinishOffsetS: sourceTimeOffset(p.FinishedAt),
 			AttemptHistory: history, AllowFailureSemantics: in.provider == _providerGitLab || p.AllowFailureSemantics != nil && *p.AllowFailureSemantics,
 		},

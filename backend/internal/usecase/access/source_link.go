@@ -5,9 +5,12 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/pkg/logger"
@@ -54,7 +57,7 @@ func (u *UseCase) ListSourceLinks(ctx context.Context, s entity.Subject) ([]enti
 }
 
 func (u *UseCase) StartSourceLink(ctx context.Context, s entity.Subject, conn entity.ID, returnTo, redirectURI string) (string, error) {
-	if err := u.sourceForLink(ctx, s, conn, true); err != nil {
+	if _, err := u.sourceForLink(ctx, s, conn, true); err != nil {
 		return "", err
 	}
 	raw := make([]byte, 32)
@@ -98,7 +101,7 @@ func (u *UseCase) CompleteSourceLink(ctx context.Context, s entity.Subject, cb e
 	if cb.Error != "" || cb.Code == "" || !u.clock.Now().Before(a.ExpiresAt) {
 		return failed
 	}
-	if err := u.sourceForLink(ctx, s, a.ConnectionID, true); err != nil {
+	if _, err := u.sourceForLink(ctx, s, a.ConnectionID, true); err != nil {
 		return failed
 	}
 	prepared := false
@@ -110,32 +113,89 @@ func (u *UseCase) CompleteSourceLink(ctx context.Context, s entity.Subject, cb e
 	if err != nil || !prepared {
 		return failed
 	}
-	// A replaced adapter token cannot open the old grant if confirmation or its audit fails.
-	u.checks.invalidate(s.OrganizationID, s.UserID, a.ConnectionID)
-	err = u.links.PutCredentials(ctx, s.OrganizationID, a.ConnectionID, entity.CredentialsInput{
-		Purpose: "user_token", UserID: &s.UserID, OAuthCode: cb.Code, RedirectURI: a.RedirectURI,
-	})
-	if err != nil {
-		return failed
-	}
-	confirmed := false
-	err = u.tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
-		var err error
-		confirmed, err = u.linkRepo.ConfirmSourceLink(ctx, s.OrganizationID, s.UserID, a.ConnectionID, a.Version, u.clock.Now())
-		if err != nil || !confirmed {
-			return err
-		}
-		return u.linkAudit(ctx, s, a.ConnectionID, "source_link.link", "linked")
-	})
-	u.checks.invalidate(s.OrganizationID, s.UserID, a.ConnectionID)
-	if err != nil || !confirmed {
+	if err := u.saveSourceLink(ctx, s, a.ConnectionID, a.Version, entity.CredentialsInput{
+		OAuthCode: cb.Code, RedirectURI: a.RedirectURI,
+	}); err != nil {
 		return failed
 	}
 	return linkResult(a.ReturnPath, "linked")
 }
 
+func (u *UseCase) PutJenkinsSourceLink(ctx context.Context, s entity.Subject, conn entity.ID, credentials entity.JenkinsCredentials) error {
+	provider, err := u.sourceForLink(ctx, s, conn, true)
+	if err != nil {
+		return err
+	}
+	if provider != entity.ProviderJenkins {
+		return entity.ErrStateConflict
+	}
+	secret, err := jenkinsToken(credentials)
+	if err != nil {
+		return err
+	}
+
+	var version int64
+	err = u.tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
+		var err error
+		version, err = u.linkRepo.ReserveSourceLink(ctx, s.OrganizationID, s.UserID, conn)
+		if err != nil {
+			return err
+		}
+		prepared, err := u.linkRepo.PrepareSourceLinkExchange(ctx, s.OrganizationID, s.UserID, conn, version)
+		if err == nil && !prepared {
+			return entity.ErrStateConflict
+		}
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return u.saveSourceLink(ctx, s, conn, version, entity.CredentialsInput{Secret: secret})
+}
+
+func jenkinsToken(in entity.JenkinsCredentials) (entity.Secret, error) {
+	v := &entity.ValidationError{}
+	login, token := in.Login, in.Token.Value()
+	if strings.TrimSpace(login) == "" || len([]rune(login)) > 255 ||
+		strings.Contains(login, ":") || strings.ContainsFunc(login, unicode.IsControl) {
+		v.Add("/login", entity.FieldInvalidFormat, "invalid Jenkins login")
+	}
+	if strings.TrimSpace(token) == "" || len([]rune(token)) > 4096 || strings.ContainsFunc(token, unicode.IsControl) {
+		v.Add("/token", entity.FieldInvalidFormat, "invalid Jenkins API token")
+	}
+	if len(v.Fields) > 0 {
+		return "", v
+	}
+	data, err := json.Marshal(struct {
+		Login string `json:"login"`
+		Token string `json:"token"`
+	}{Login: login, Token: token})
+	return entity.Secret(data), err
+}
+
+func (u *UseCase) saveSourceLink(ctx context.Context, s entity.Subject, conn entity.ID, version int64, in entity.CredentialsInput) error {
+	// Close cached reads throughout replacement, including when confirmation or audit fails.
+	u.checks.invalidate(s.OrganizationID, s.UserID, conn)
+	defer u.checks.invalidate(s.OrganizationID, s.UserID, conn)
+	in.Purpose = "user_token"
+	in.UserID = &s.UserID
+	if err := u.links.PutCredentials(ctx, s.OrganizationID, conn, in); err != nil {
+		return err
+	}
+	return u.tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
+		confirmed, err := u.linkRepo.ConfirmSourceLink(ctx, s.OrganizationID, s.UserID, conn, version, u.clock.Now())
+		if err != nil {
+			return err
+		}
+		if !confirmed {
+			return entity.ErrStateConflict
+		}
+		return u.linkAudit(ctx, s, conn, "source_link.link", "linked")
+	})
+}
+
 func (u *UseCase) DeleteSourceLink(ctx context.Context, s entity.Subject, conn entity.ID) error {
-	if err := u.sourceForLink(ctx, s, conn, false); err != nil {
+	if _, err := u.sourceForLink(ctx, s, conn, false); err != nil {
 		return err
 	}
 	// Close reads before the remote deletion; an unavailable adapter must not leave cached access open.
@@ -182,10 +242,10 @@ func (u *UseCase) visibleSources(ctx context.Context, s entity.Subject) ([]entit
 	}), nil
 }
 
-func (u *UseCase) sourceForLink(ctx context.Context, s entity.Subject, conn entity.ID, active bool) error {
+func (u *UseCase) sourceForLink(ctx context.Context, s entity.Subject, conn entity.ID, active bool) (entity.Provider, error) {
 	connections, err := u.visibleSources(ctx, s)
 	if err != nil {
-		return err
+		return "", err
 	}
 	for _, c := range connections {
 		if c.ID != conn {
@@ -193,16 +253,16 @@ func (u *UseCase) sourceForLink(ctx context.Context, s entity.Subject, conn enti
 		}
 		if c.AccessMode != entity.AccessUserToken {
 			if !active {
-				return entity.ErrNotFound
+				return "", entity.ErrNotFound
 			}
-			return entity.ErrStateConflict
+			return "", entity.ErrStateConflict
 		}
 		if active && c.Status != entity.ConnectionActive {
-			return entity.ErrStateConflict
+			return "", entity.ErrStateConflict
 		}
-		return nil
+		return c.Provider, nil
 	}
-	return entity.ErrNotFound
+	return "", entity.ErrNotFound
 }
 
 func (u *UseCase) savedLinks(ctx context.Context, s entity.Subject) ([]entity.SourceLink, error) {

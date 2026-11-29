@@ -68,6 +68,10 @@ func (u *UseCase) MergeRequestSummary(ctx context.Context, s entity.Subject, sco
 		allowed = rights[target]
 	}
 	out.FilterSecurity(allowed)
+	if out.CISourceAreaID != nil && !scope.Area(*out.CISourceAreaID) {
+		out.PipelineState = "running"
+		out.LastGood = nil
+	}
 	if out.SourceRestricted && !slices.Contains(out.Redactions, "items") {
 		out.Redactions = append(out.Redactions, "items")
 	}

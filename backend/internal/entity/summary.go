@@ -68,6 +68,7 @@ type SummaryCodePair struct {
 
 // SummaryRevision is the persisted lifecycle and content of one MR summary.
 type SummaryRevision struct {
+	CISourceAreaID        *ID
 	Technical             TechnicalSummary
 	ComparableBase        bool
 	ExpectedReports       []ExpectedReport
@@ -124,6 +125,7 @@ type SummaryReportEvidence struct {
 
 // SummaryRead is the revision and its persisted publication outcome. View filters Items before mapping them.
 type SummaryRead struct {
+	CISourceAreaID                                       *ID
 	ID, MRID, ProjectID                                  ID
 	No                                                   int
 	HeadSHA, BaseSHA, Status, PipelineState, StaleReason string

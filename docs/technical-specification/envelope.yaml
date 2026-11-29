@@ -555,7 +555,7 @@ components:
       properties:
         project_native_id: {type: string, minLength: 1, maxLength: 255}
         ref_name: {type: string, maxLength: 1024}
-        sha: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'}
+        sha: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})?$', description: Пустая строка для сборки Jenkins без подтверждённого checkout.}
         mr_native_id: {type: [string, 'null'], maxLength: 255}
         parent_run_native_id: {type: [string, 'null'], maxLength: 255}
         source: {type: string, maxLength: 64}
@@ -571,6 +571,8 @@ components:
         outcome: {type: string, enum: [running, success, failed, canceled, skipped, unknown]}
         started_at: {type: [string, 'null'], format: date-time}
         finished_at: {type: [string, 'null'], format: date-time}
+        duration_ms: {type: integer, format: int64, minimum: 0}
+        runner_class: {type: string, maxLength: 255}
         updated_at: {type: [string, 'null'], format: date-time}
       example: {project_native_id: '42', ref_name: refs/merge-requests/7/head, sha: d2126fca9ecbc14c5b15c22bdd35268aabb5cdac, mr_native_id: '9001', parent_run_native_id: null, definition_version: null, native_status: failed, outcome: failed, started_at: '2026-10-01T09:05:00+03:00', finished_at: '2026-10-01T09:12:00+03:00', updated_at: '2026-10-01T09:12:00+03:00'}
     CiAttemptV2:
@@ -611,6 +613,7 @@ components:
       description: |
         Файл отчёта (класс `file`). `native_ns` - ID попытки CI, а без неё SHA или digest;
         `native_id` - вид отчёта и путь файла в пакете через `:` (раздел 12.6). Задан SHA или digest.
+        Для Jenkins `native_ns` - полное имя job, путь файла включает номер сборки.
         Для страницы SonarQube (`findings`, область `analysis_project`, вид `sonar`, формат `envelope`)
         `native_ns` - ключ проекта, `native_id` - ключ анализа. В `sha` передаётся revision анализа,
         в `finished_at` - его время, в `completeness` - полнота выдачи. Файл соответствует
@@ -698,7 +701,7 @@ components:
       properties:
         job: {type: string, minLength: 1, maxLength: 255, description: Полное имя job.}
         build_number: {type: integer, minimum: 1}
-        sha: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$', description: SHA сборки по данным Jenkins.}
+        sha: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})?$', description: SHA сборки по данным Jenkins или пустая строка при отсутствии данных checkout.}
       example: {job: demo, build_number: 7, sha: d2126fca9ecbc14c5b15c22bdd35268aabb5cdac}
     FindingV1:
       type: object

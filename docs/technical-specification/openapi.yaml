@@ -279,6 +279,36 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+    put:
+      operationId: putJenkinsSourceLink
+      summary: Сохранить личный API-токен Jenkins
+      description: Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение Jenkins в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
+      tags: [credentials]
+      x-craftpulse-action: profile.manage
+      x-craftpulse-delivery: M1
+      x-craftpulse-trace: [FR-001, UC-03, UI-04, UI-73]
+      parameters:
+        - $ref: '#/components/parameters/ConnectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [login, token]
+              properties:
+                login: {type: string, minLength: 1, maxLength: 255, description: Имя пользователя Jenkins.}
+                token: {type: string, minLength: 1, maxLength: 4096, writeOnly: true, description: Личный API-токен Jenkins.}
+      responses:
+        '204': {description: 'Токен сохранён, подключение связано.'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
     delete:
       operationId: deleteSourceLink
       summary: Отозвать доступ craftPulse к источнику от имени пользователя

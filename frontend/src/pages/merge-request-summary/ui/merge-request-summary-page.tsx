@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   generatePath,
+  Link,
+  useLocation,
   useOutletContext,
   useParams,
   useSearchParams,
@@ -78,6 +80,7 @@ function SummaryContent({
   head: string | undefined
 }) {
   const query = useQuery(getSummaryQuery(api, mr, revision, head))
+  const { pathname, search, hash } = useLocation()
   const user = useOutletContext<CurrentUser | undefined>()
   const [params] = useSearchParams()
   useInspectionReturn(query.isSuccess)
@@ -198,6 +201,14 @@ function SummaryContent({
         </section>
         <section>
           <h2>Проверки и структура изменения</h2>
+          {canReadCI && s.access_limited && !s.ci && (
+            <Link
+              to={routePaths.sourceLinks}
+              state={{ deniedFrom: pathname + search + hash }}
+            >
+              Доступ к источникам
+            </Link>
+          )}
           <SummaryAttempts api={api} ci={s.ci} canReadCI={canReadCI} />
           <h3>Покрытие изменённых строк</h3>
           <SummaryCoverage value={s.coverage_changed_lines} />

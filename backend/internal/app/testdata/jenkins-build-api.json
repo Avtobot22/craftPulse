@@ -1,0 +1,50 @@
+{
+  "retry_matrix": {
+    "number": 7,
+    "timestamp": 1794909600000,
+    "building": false,
+    "duration": 72000,
+    "result": "UNSTABLE",
+    "builtOn": "linux",
+    "actions": [
+      {},
+      {"lastBuiltRevision":{"SHA1":"d2126fca9ecbc14c5b15c22bdd35268aabb5cdac","branch":[{"name":"refs/remotes/origin/main","SHA1":"d2126fca9ecbc14c5b15c22bdd35268aabb5cdac"}]}}
+    ],
+    "artifacts": [
+      {"relativePath":"execution-manifest.json"},
+      {"relativePath":"reports/fast-a1/junit.xml"},
+      {"relativePath":"reports/fast-a2/junit.xml"},
+      {"relativePath":"reports/full-a1/junit.xml"},
+      {"relativePath":"reports/fast-a2/coverage.xml"},
+      {"relativePath":"unrelated.txt"}
+    ]
+  },
+  "without_manifest": {
+    "number": 7,
+    "timestamp": 1794909600000,
+    "building": false,
+    "duration": 6000,
+    "result": "ABORTED",
+    "builtOn": "linux",
+    "actions": [],
+    "artifacts": []
+  },
+  "running": {
+    "number": 6,
+    "timestamp": 1794909500000,
+    "building": true,
+    "duration": 0,
+    "result": null,
+    "artifacts": [],
+    "actions": []
+  },
+  "finished": {
+    "number": 6,
+    "timestamp": 1794909500000,
+    "building": false,
+    "duration": 200000,
+    "result": "SUCCESS",
+    "artifacts": [],
+    "actions": []
+  }
+}

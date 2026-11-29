@@ -136,7 +136,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Сохранить личный API-токен Jenkins
+         * @description Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение Jenkins в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
+         */
+        put: operations["putJenkinsSourceLink"];
         /**
          * Начать разрешение доступа к источнику через OAuth 2.0
          * @description Возвращает адрес авторизации источника с одноразовым `state` (раздел 13.6). Адрес строит адаптер подключения (`AuthorizeUrl`): идентификатор клиента OAuth и адрес авторизации знает только он. Браузер переходит по адресу, источник возвращает код на `completeSourceLink`. `return_to` принимается только как относительный путь сайта; без него возврат идёт на UI-73.
@@ -6522,6 +6526,42 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    putJenkinsSourceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: components["parameters"]["ConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Имя пользователя Jenkins. */
+                    login: string;
+                    /** @description Личный API-токен Jenkins. */
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Токен сохранён, подключение связано. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     startSourceLink: {

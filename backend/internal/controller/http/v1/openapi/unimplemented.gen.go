@@ -236,6 +236,10 @@ func (Unimplemented) StartSourceLink(context.Context, StartSourceLinkRequestObje
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) PutJenkinsSourceLink(context.Context, PutJenkinsSourceLinkRequestObject) (PutJenkinsSourceLinkResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) ListMergeRequests(context.Context, ListMergeRequestsRequestObject) (ListMergeRequestsResponseObject, error) {
 	return nil, ErrNotImplemented
 }

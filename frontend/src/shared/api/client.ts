@@ -197,6 +197,26 @@ export class ApiClient {
     )
   }
 
+  putJenkinsSourceLink(
+    connectionId: string,
+    credentials: MutationBody<
+      '/me/source-links/{connection_id}/authorization',
+      'PUT'
+    >,
+    signal: AbortSignal,
+  ) {
+    return this.request(
+      'PUT',
+      '/me/source-links/{connection_id}/authorization',
+      credentials,
+      (value) => {
+        if (value !== undefined) throw new InvalidResponse()
+      },
+      { pathParams: { connection_id: connectionId }, signal },
+      false,
+    )
+  }
+
   resolveIngestConflict<T>(
     conflictId: operations['resolveIngestConflict']['parameters']['path']['conflict_id'],
     body: MutationBody<'/ingest-conflicts/{conflict_id}/resolution', 'POST'>,

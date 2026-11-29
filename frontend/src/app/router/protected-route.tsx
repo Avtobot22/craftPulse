@@ -51,6 +51,7 @@ function SessionGate({ runtime }: { runtime: AppRuntime }) {
   // before mounting the original route and querying its data.
   if (
     location.pathname !== routePaths.unavailable &&
+    location.pathname !== routePaths.sourceLinks &&
     readSourceLinkResult(location.search)
   ) {
     return <UnavailablePage api={runtime.api} currentUser={query.data} />

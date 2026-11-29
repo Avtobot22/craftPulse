@@ -1954,6 +1954,65 @@ describe('MR summary and technical comparison', () => {
     ).toBeNull()
   })
 
+  it('возвращает к той же ревизии сводки MR после привязки Jenkins', async () => {
+    const connectionId = '0193a5b0-5555-7000-8000-000000000003'
+    const summaryUrl = summaryPath + '?revision_no=3#checks'
+    const fetcher = technicalApi(
+      { ...readySummary, access_limited: true, ci: null },
+      comparison,
+      ({ pathname }) => {
+        if (pathname === '/api/v1/me/source-links') {
+          return jsonResponse({
+            data: [
+              {
+                connection_id: connectionId,
+                display_name: 'Jenkins',
+                provider: 'jenkins',
+                state: 'not_linked',
+                linked_at: null,
+              },
+            ],
+          })
+        }
+        if (
+          pathname === `/api/v1/me/source-links/${connectionId}/authorization`
+        ) {
+          return new Response(null, { status: 204 })
+        }
+        return undefined
+      },
+    )
+    const { router } = mount(summaryUrl, fetcher)
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Доступ к источникам' }),
+    )
+    expect(router.state.location.pathname).toBe(routePaths.sourceLinks)
+    fireEvent.change(await screen.findByLabelText('Имя пользователя Jenkins'), {
+      target: { value: 'alice' },
+    })
+    fireEvent.change(screen.getByLabelText('Личный API-токен Jenkins'), {
+      target: { value: 'synthetic-api-token' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить токен' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Повторить переход' }),
+    )
+    const { pathname, search, hash } = router.state.location
+    expect(pathname + search + hash).toBe(summaryUrl)
+    await waitFor(() => {
+      expect(
+        fetcher.mock.calls.filter(([input]) => {
+          if (typeof input !== 'string') return false
+          const url = new URL(input, window.location.origin)
+          return (
+            url.pathname === '/api/v1' + summaryPath &&
+            url.searchParams.get('revision_no') === '3'
+          )
+        }),
+      ).toHaveLength(2)
+    })
+  })
+
   it('подтверждает смену исхода по попыткам одного задания и конфигурации', async () => {
     const pipelineId = '0193a5b0-c0c0-7000-8000-000000000001'
     const failed = {

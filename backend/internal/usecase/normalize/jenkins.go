@@ -84,7 +84,7 @@ func (in *input) jenkinsBuilds(rc entity.Receipt, pkg *envelope.Package, part []
 		v := r.version
 		a := entity.CIAttemptVersion{
 			Record: v.Record, Revision: v.Revision, ObservedAt: v.ObservedAt, JobKey: _buildJobKey, ConfigFingerprint: buildFingerprint(),
-			AttemptNo: 1, NativeStatus: v.NativeStatus, Outcome: v.Outcome, StartedAt: v.StartedAt, FinishedAt: v.FinishedAt,
+			AttemptNo: 1, NativeStatus: v.NativeStatus, Outcome: v.Outcome, RunnerClass: r.runnerClass, StartedAt: v.StartedAt, FinishedAt: v.FinishedAt,
 		}
 		if v.StartedAt != nil {
 			d := int64(v.FinishedAt.Sub(*v.StartedAt) / time.Second)

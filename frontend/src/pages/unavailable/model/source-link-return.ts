@@ -6,7 +6,11 @@ const resultParam = 'source_link_result'
 
 export function readSourceLinkResult(search: string) {
   const value = new URLSearchParams(search).get(resultParam)
-  return value === 'linked' || value === 'link_failed' ? value : undefined
+  return value === 'linked' ||
+    value === 'jenkins_linked' ||
+    value === 'link_failed'
+    ? value
+    : undefined
 }
 
 function safeSourceLinkPath(value: unknown): string {

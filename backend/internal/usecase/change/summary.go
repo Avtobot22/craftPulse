@@ -154,7 +154,7 @@ func (u *UseCase) finishSummary(ctx context.Context, job entity.ChangeSummaryJob
 		if err := d.Queue.Enqueue(ctx, entity.CalcRecountJob{OrganizationID: org, AreaID: current.AreaID}, entity.QueueBulk); err != nil {
 			return err
 		}
-		if v.PipelineState != "running" {
+		if v.PipelineState != "running" && v.CISourceAreaID == nil {
 			if err := d.Queue.Enqueue(ctx, entity.OutboundPublishJob{OrganizationID: org, MRID: mr, SummaryRevisionID: v.ID}, entity.QueueInteractive); err != nil {
 				return err
 			}
@@ -254,6 +254,9 @@ func (u *UseCase) buildSummary(ctx context.Context, org entity.ID, mr entity.Sum
 	v := &entity.SummaryRevision{
 		MRID: mr.MRID, HeadSHA: mr.HeadSHA, BaseSHA: mr.BaseSHA,
 		ProfileVersionID: profile, KnowledgeSeq: mr.KnowledgeSeq, PipelineState: "complete",
+	}
+	if !run.Run.AreaID.IsZero() && run.Run.AreaID != mr.AreaID {
+		v.CISourceAreaID = &run.Run.AreaID
 	}
 	v.Technical.EffectiveAt = mr.ObservedAt
 	if mr.SourceUpdatedAt != nil {
