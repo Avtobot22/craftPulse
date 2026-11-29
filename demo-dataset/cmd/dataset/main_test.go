@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -50,6 +51,26 @@ func TestGenerateAndManifestCLI(t *testing.T) {
 	}
 	if len(manifest.Variants) == 0 || len(manifest.Sources) != 0 {
 		t.Fatal("scaffold manifest output")
+	}
+	imports := filepath.Join(dir, "imports")
+	if err := os.Mkdir(imports, 0700); err != nil {
+		t.Fatal(err)
+	}
+	partPath := filepath.Join(imports, "import-manifest.json")
+	part := fmt.Appendf(nil, `{"schema_version":"1","period":{"from":%q,"to":%q},"as_of":%q,"bundles":{"tasks":{}}}`,
+		manifest.Period.From, manifest.Period.To, manifest.AsOf)
+	if err := os.WriteFile(partPath, part, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"manifest", "--model", first, "--sources", parts, "--objects", parts, "--out", path, "--imports", partPath}, &output); err != nil {
+		t.Fatal(err)
+	}
+	if err := dataset.ReadJSON(path, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	want := dataset.ManifestPart{Path: "imports/import-manifest.json", SHA256: fmt.Sprintf("%x", sha256.Sum256(part))}
+	if manifest.Imports == nil || *manifest.Imports != want {
+		t.Fatalf("import manifest reference: got %+v, want %+v", manifest.Imports, want)
 	}
 }
 
