@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	_oauthAuthorize    = "/plugins/servlet/oauth2/authorize"
+	_oauthAuthorize    = "/rest/oauth2/latest/authorize"
 	_oauthExchangePath = "/rest/oauth2/latest/token"
 	_currentUser       = "/rest/api/user/current"
 	_readScope         = "READ"

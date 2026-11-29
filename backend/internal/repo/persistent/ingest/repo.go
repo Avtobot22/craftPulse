@@ -57,8 +57,10 @@ func (r *Repo) LockReceipt(ctx context.Context, orgID, id entity.ID) (entity.Rec
 }
 
 // FirstReceiptOfHash is the stored package an equal one repeats.
-func (r *Repo) FirstReceiptOfHash(ctx context.Context, orgID entity.ID, hash []byte) (entity.ID, bool, error) {
-	id, err := New(postgres.Conn(ctx, r.pool)).FirstReceiptOfHash(ctx, FirstReceiptOfHashParams{OrganizationID: uuid.UUID(orgID), PackageHash: hash})
+func (r *Repo) FirstReceiptOfHash(ctx context.Context, orgID entity.ID, hash []byte, importProject *entity.ID) (entity.ID, bool, error) {
+	id, err := New(postgres.Conn(ctx, r.pool)).FirstReceiptOfHash(ctx, FirstReceiptOfHashParams{
+		OrganizationID: uuid.UUID(orgID), PackageHash: hash, ImportProject: nullID(importProject),
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return entity.ID{}, false, nil
 	}

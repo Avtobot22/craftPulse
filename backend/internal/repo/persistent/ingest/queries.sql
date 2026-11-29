@@ -23,6 +23,7 @@ SELECT * FROM ingest.receipt WHERE organization_id = $1 AND id = $2 FOR UPDATE;
 -- name: FirstReceiptOfHash :one
 SELECT id FROM ingest.receipt
 WHERE organization_id = $1 AND package_hash = $2 AND status IN ('accepted', 'partial')
+    AND (sqlc.narg(import_project)::uuid IS NULL OR (channel = 'import' AND project_id = sqlc.narg(import_project)::uuid))
 ORDER BY received_at, id
 LIMIT 1;
 

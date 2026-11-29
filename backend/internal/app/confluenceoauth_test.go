@@ -202,7 +202,7 @@ func checkConfluenceAuthorize(t *testing.T, e gitLabTestEnv) {
 	require.NoError(t, err)
 	assert.Equal(t, "https", target.Scheme)
 	assert.Equal(t, _confluenceHost, target.Host)
-	assert.Equal(t, _confluenceContext+"/plugins/servlet/oauth2/authorize", target.Path)
+	assert.Equal(t, _confluenceContext+"/rest/oauth2/latest/authorize", target.Path)
 	assert.Equal(t, url.Values{
 		"client_id": {_confluenceClientID}, "redirect_uri": {_confluenceRedirect},
 		"response_type": {"code"}, "state": {state}, "scope": {"READ"},

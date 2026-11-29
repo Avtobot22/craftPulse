@@ -97,7 +97,11 @@ func (u *UseCase) firstReceiptOfHash(ctx context.Context, rc entity.Receipt, has
 	if rc.Channel == entity.ChannelCI {
 		return u.d.Repo.FirstCIReceiptOfHash(ctx, rc.OrganizationID, *rc.ProjectID, rc.ID, hash)
 	}
-	return u.d.Repo.FirstReceiptOfHash(ctx, rc.OrganizationID, hash)
+	var importProject *entity.ID
+	if rc.Channel == entity.ChannelImport && isMRorCIImport(rc.SchemaID) {
+		importProject = rc.ProjectID
+	}
+	return u.d.Repo.FirstReceiptOfHash(ctx, rc.OrganizationID, hash, importProject)
 }
 
 func ciReason(p *entity.PreparedPackage) string {

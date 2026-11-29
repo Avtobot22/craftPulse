@@ -165,15 +165,20 @@ func reportFileMedia(contentType string) bool {
 	return false
 }
 
-// fileFormat takes the media type of the part, and for a generic one looks at the first character.
+// fileFormat uses the opening bytes when the part has a generic media type.
 func fileFormat(contentType string, content []byte) (entity.ImportFormat, error) {
 	media, _, _ := mime.ParseMediaType(contentType)
 	switch media {
 	case "application/json":
 		return entity.ImportJSON, nil
+	case "application/gzip":
+		return entity.ImportArchive, nil
 	case "text/csv":
 		return entity.ImportCSV, nil
 	case "", "application/octet-stream", "text/plain":
+		if bytes.HasPrefix(content, []byte{0x1f, 0x8b}) {
+			return entity.ImportArchive, nil
+		}
 		trimmed := bytes.TrimLeft(content, " \t\r\n\ufeff")
 		if len(trimmed) > 0 && trimmed[0] == '[' {
 			return entity.ImportJSON, nil

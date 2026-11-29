@@ -6388,7 +6388,7 @@ type ImportUpload struct {
 	// CommitSha Ревизия, к которой относится отчёт; обязательна для `findings`, `junit` и `coverage`. Без неё отчёт отклоняется: результат не привязывается к head по догадке.
 	CommitSha *string `json:"commit_sha,omitempty"`
 
-	// File Отчёт передаётся как JSON, XML или текст LCOV. Для других схем JSON содержит массив записей `Record` из `envelope.yaml`, а CSV содержит снимок текущих задач по `TaskCsvRow`.
+	// File Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.
 	File      openapi_types.File `json:"file"`
 	ProjectId openapi_types.UUID `json:"project_id"`
 
@@ -6405,7 +6405,7 @@ type ImportUpload struct {
 	SchemaId      ImportUploadSchemaId `json:"schema_id"`
 	SchemaVersion string               `json:"schema_version"`
 
-	// Snapshot Файл содержит только текущее состояние без истории (CSV); прошлый WIP из него не строится.
+	// Snapshot Файл содержит только текущее состояние без истории. Для архива снимок объявляется в его манифесте.
 	Snapshot *bool `json:"snapshot,omitempty"`
 
 	// SourceDir Каталог от корня репозитория, относительно которого указаны пути в отчёте покрытия. По умолчанию используется корень.
