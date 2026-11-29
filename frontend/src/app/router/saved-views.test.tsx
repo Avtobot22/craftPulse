@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -210,6 +211,44 @@ afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose()
   localStorage.clear()
 })
+
+it.each([false, true])(
+  'периодически читает актуальный срез и сохраняет закреплённый (pinned=%s)',
+  async (pinned) => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      let publication = firstRevision
+      const view = {
+        ...descriptor(),
+        pinned_revision_id: pinned ? firstRevision : null,
+      }
+      const { reads } = mount(savedPath + '/' + savedId, () =>
+        jsonResponse({
+          ...view,
+          report: report(view.pinned_revision_id ?? publication),
+        }),
+      )
+      const region = () =>
+        screen.findByRole('region', { name: 'Ревизия отчёта' })
+      expect(await region()).toHaveTextContent('Ревизия17')
+      const originalReads = reads.mock.calls.length
+
+      publication = latestRevision
+      await act(() => vi.advanceTimersByTimeAsync(15_000))
+
+      if (pinned) {
+        expect(reads).toHaveBeenCalledTimes(originalReads)
+        expect(await region()).toHaveTextContent('Ревизия17')
+      } else {
+        await waitFor(async () => {
+          expect(await region()).toHaveTextContent('Ревизия18')
+        })
+      }
+    } finally {
+      vi.useRealTimers()
+    }
+  },
+)
 
 it('сохраняет открытый черновик при перечитывании отчёта с новой ревизией', async () => {
   const waitOptions = { timeout: 3_000 }

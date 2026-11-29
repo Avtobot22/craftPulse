@@ -111,3 +111,6 @@ export function formatTime(value: string, timeZone: string) {
     timeZone,
   }).format(new Date(value))
 }
+
+// Re-read the published pointer without requesting a new calculation.
+export const reportRevisionPollMs = 15_000

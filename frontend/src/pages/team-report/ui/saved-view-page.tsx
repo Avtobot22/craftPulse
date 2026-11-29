@@ -13,6 +13,7 @@ import type { ReportParams, TeamReportScope } from '@/shared/config'
 import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
 import { getSavedView, savedViewKey } from '../api/saved-views'
 import type { OpenedSavedView } from '../api/saved-views'
+import { reportRevisionPollMs } from '../model/metrics'
 import { useReportPointNavigation } from '../model/use-report-point-navigation'
 import { CopySavedView } from './copy-saved-view'
 import { ReportBlocks } from './report-blocks'
@@ -26,6 +27,10 @@ export function SavedViewPage({ api }: { api: ApiClient }) {
     queryKey: savedViewKey(savedViewId),
     queryFn: ({ signal }) => getSavedView(api, savedViewId, signal),
     refetchOnMount: 'always',
+    refetchInterval: ({ state }) =>
+      state.data?.pinned_revision_id === null && !state.error
+        ? reportRevisionPollMs
+        : false,
   })
   if (isUnavailableError(view.error))
     return <UnavailableRedirect error={view.error} />
