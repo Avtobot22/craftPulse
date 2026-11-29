@@ -23,6 +23,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -57,6 +58,7 @@ type gitFixture struct {
 	sshPort    string
 	privateKey string
 	knownHosts string
+	breakHTTPS atomic.Bool
 	mu         sync.Mutex
 	clock      time.Time
 }
@@ -157,6 +159,9 @@ func (fx *gitFixture) serveHTTPS(t *testing.T) {
 			w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
 			http.Error(w, "authentication required", http.StatusUnauthorized)
 			return
+		}
+		if fx.breakHTTPS.Load() && r.Method == http.MethodPost {
+			panic(http.ErrAbortHandler) // Close the transport without an HTTP response.
 		}
 		backend.ServeHTTP(w, r)
 	}))
@@ -412,9 +417,14 @@ type fetched struct {
 
 func (e *gitAdapterEnv) fetch(t *testing.T, scope string, cursor *adaptersdk.Cursor, keys ...adaptersdk.ObjectKey) fetched {
 	t.Helper()
+	return e.fetchPage(t, scope, cursor, 100, keys...)
+}
+
+func (e *gitAdapterEnv) fetchPage(t *testing.T, scope string, cursor *adaptersdk.Cursor, limit int, keys ...adaptersdk.ObjectKey) fetched {
+	t.Helper()
 	status, body := e.call(t, "fetch", adaptersdk.FetchInput{
 		SchemaId: adaptersdk.FetchInputSchemaIdDocuments, Scope: adaptersdk.ScopeRef{Kind: adaptersdk.ScopeRefKindRepository, NativeScopeId: scope},
-		Cursor: cursor, Limit: 100, ObjectKeys: append([]adaptersdk.ObjectKey{}, keys...),
+		Cursor: cursor, Limit: limit, ObjectKeys: append([]adaptersdk.ObjectKey{}, keys...),
 	})
 	out := fetched{status: status}
 	if status != http.StatusOK {
@@ -469,13 +479,14 @@ func (e *gitAdapterEnv) selection(t *testing.T, scope string, cursor *adaptersdk
 	t.Helper()
 	var all []pkgRecord
 	for range 50 {
-		page := e.fetch(t, scope, cursor)
+		page := e.fetchPage(t, scope, cursor, 2)
 		require.Equal(t, http.StatusOK, page.status, "%+v", page.err)
 		all = append(all, page.records...)
 		sel := page.manifest.Selection
 		if sel.End {
 			return all, page.manifest
 		}
+		require.NotNil(t, sel.NextCursor)
 		cursor = &adaptersdk.Cursor{ModifiedAt: sel.NextCursor.ModifiedAt, NativeId: sel.NextCursor.NativeId}
 	}
 	t.Fatal("the selection does not end")
@@ -515,6 +526,8 @@ func (e *gitAdapterEnv) manifestItems(t *testing.T, scope string) map[string]str
 		var page adaptersdk.ManifestPage
 		require.NoError(t, json.Unmarshal(body, &page))
 		for _, it := range page.Items {
+			require.NotContains(t, out, it.NativeId, "duplicate manifest identity")
+			require.NotNil(t, it.Version)
 			out[it.NativeId] = *it.Version
 		}
 		if page.NextCursor == nil {
@@ -663,27 +676,59 @@ func TestGitAdapter_IncrementReadsOnlyChangedPaths(t *testing.T) {
 	e := newGitAdapterEnv(t, fx)
 	e.credentials(t, httpsSecret())
 	scope := e.httpsScope("group/docs")
-	_, m := e.selection(t, scope, nil)
+	checkInventory := func(t *testing.T, records []pkgRecord, rev string) {
+		t.Helper()
+		versions := map[string]string{}
+		for _, record := range records {
+			if record.RecordKind == envelope.RecordRecordKindDocument {
+				require.NotContains(t, versions, record.NativeId, "duplicate document identity")
+				require.NotNil(t, record.SourceRevision)
+				versions[record.NativeId] = *record.SourceRevision
+			}
+		}
+		want := fx.lsTree(t, "group/docs", rev)
+		require.Equal(t, want, versions)
+		require.Equal(t, want, e.manifestItems(t, scope))
+	}
+	first, m := e.selection(t, scope, nil)
+	require.NotNil(t, m.ReadId)
 	oldHead := *m.ReadId
+	checkInventory(t, first, oldHead)
 	require.True(t, m.Selection.End)
 
 	head := fx.commit(t, "group/docs", "edit docs", map[string]string{"docs/guide.md": "Guide v2\n", "docs/new.md": "New\n", "src/main.go": "package main // v2\n"},
 		"api/openapi.yaml")
 
-	changed, m2 := e.selection(t, scope, &adaptersdk.Cursor{ModifiedAt: time.Now(), NativeId: oldHead})
-	assert.Equal(t, head, *m2.ReadId)
-	docs := documents(changed)
-	require.ElementsMatch(t, []string{"docs/guide.md", "docs/new.md", "api/openapi.yaml"}, keys(docs), "only changed and deleted documents are read")
-	assert.Nil(t, docs["docs/guide.md"].document.Deleted)
-	deleted := docs["api/openapi.yaml"].document
-	require.NotNil(t, deleted.Deleted)
-	assert.True(t, *deleted.Deleted)
-	assert.Equal(t, head, deleted.VersionRef, "a deleted document has the commit of its deletion as the version")
-	assert.NotEmpty(t, refsOf(changed), "refs come with every selection")
+	increment := &adaptersdk.Cursor{ModifiedAt: m.Selection.Cursor.ModifiedAt, NativeId: oldHead}
+	pathVersions := fx.lsTree(t, "group/docs", head)
+	wantChanged := []string{"docs/guide.md", "docs/new.md", "api/openapi.yaml"}
+	for range 4 {
+		changed, page := e.selection(t, scope, increment)
+		require.Equal(t, &head, page.ReadId)
+		var paths []string
+		for _, record := range changed {
+			if record.RecordKind == envelope.RecordRecordKindDocument {
+				paths = append(paths, record.NativeId)
+			}
+		}
+		require.ElementsMatch(t, wantChanged, paths, "the increment and every replay contain the same paths once")
+		docs := documents(changed)
+		for _, path := range []string{"docs/guide.md", "docs/new.md"} {
+			assert.Nil(t, docs[path].document.Deleted)
+			assert.Equal(t, new(pathVersions[path]), docs[path].SourceRevision)
+		}
+		deleted := docs["api/openapi.yaml"].document
+		assert.Equal(t, new(true), deleted.Deleted)
+		assert.Equal(t, head, deleted.VersionRef, "a deleted document has the commit of its deletion as the version")
+		assert.NotEmpty(t, refsOf(changed), "refs come with every selection")
+	}
+	live, page := e.selection(t, scope, nil)
+	require.Equal(t, &head, page.ReadId)
+	checkInventory(t, live, head)
 
 	// sync keeps the cursor of the last page, the time of the old head, and starts the next round from it.
 	byTime, _ := e.selection(t, scope, &adaptersdk.Cursor{ModifiedAt: m.Selection.Cursor.ModifiedAt})
-	assert.ElementsMatch(t, keys(docs), keys(documents(byTime)), "a cursor of sync without a SHA diffs from the last commit before its time")
+	assert.ElementsMatch(t, wantChanged, keys(documents(byTime)), "a cursor of sync without a SHA diffs from the last commit before its time")
 
 	reread := e.fetch(t, scope, nil,
 		adaptersdk.ObjectKey{ObjectKind: adaptersdk.ObjectKeyObjectKindDocument, NativeNs: scope, NativeId: "docs/new.md"},
@@ -691,6 +736,30 @@ func TestGitAdapter_IncrementReadsOnlyChangedPaths(t *testing.T) {
 	require.Equal(t, http.StatusOK, reread.status)
 	assert.Equal(t, []string{"docs/new.md"}, keys(documents(reread.records)), "a key with a path like an option is skipped")
 	assert.True(t, reread.manifest.Selection.End)
+}
+
+func TestGitAdapter_InterruptedCloneRecovers(t *testing.T) {
+	t.Parallel()
+	fx := newGitFixture(t)
+	repo := fx.repo(t, "group/docs", docsRepo())
+	head := fx.git(t, repo, "rev-parse", "HEAD")
+	e := newGitAdapterEnv(t, fx, func(c *gitadapter.Config) { c.FailureHold = time.Nanosecond })
+	e.credentials(t, httpsSecret())
+	scope := e.httpsScope("group/docs")
+	status, _, _ := e.probe(t, e.httpsBase(), scope)
+	require.Equal(t, http.StatusOK, status)
+
+	fx.breakHTTPS.Store(true)
+	failure := e.fetch(t, scope, nil)
+	require.Equal(t, http.StatusServiceUnavailable, failure.status)
+	require.Equal(t, adaptersdk.AdapterErrorCodeUnavailable, failure.err.Code)
+	fx.breakHTTPS.Store(false)
+
+	actual, m := e.selection(t, scope, nil)
+	require.Equal(t, &head, m.ReadId)
+	require.ElementsMatch(t, keys(fx.lsTree(t, "group/docs", head)), keys(documents(actual)))
+	require.Equal(t, fx.lsTree(t, "group/docs", head), e.manifestItems(t, scope))
+	e.secretsAbsent(t, _gitToken)
 }
 
 func keys[V any](m map[string]V) []string {

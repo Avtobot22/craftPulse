@@ -137,8 +137,13 @@ func TestNormalizeSonar_AnalysisReports(t *testing.T) {
 	assert.Equal(t, 3, e.normalized.n(t, `SELECT count(*) FROM change.finding_identity WHERE rule_id IN ('go:S1','go:S2','go:S3')`))
 
 	// Replay both the page and its normalize job, then send an analysis missing revision.
-	e.page(t, conn, scope, candidate)
-	e.normalized.renormalize(t, accepted.ID)
+	for range 3 {
+		require.Equal(t, entity.ReceiptDuplicate, e.page(t, conn, scope, candidate).Status)
+		e.normalized.renormalize(t, accepted.ID)
+		e.drain(t)
+		require.Equal(t, 2, e.normalized.n(t, `SELECT count(*) FROM normalize.report WHERE report_kind='sonar'`))
+		require.Equal(t, 6, e.normalized.n(t, `SELECT count(*) FROM normalize.finding_occurrence`))
+	}
 	broken := e.page(t, conn, scope, sonarPage(t, project, "analysis-3", "", at.Add(2*time.Second), _sonarIssues))
 	e.drain(t)
 	records := e.records(t, broken.ID)

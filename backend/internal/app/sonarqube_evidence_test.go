@@ -3,6 +3,7 @@ package app
 import (
 	_ "embed"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"os"
 	"testing"
@@ -76,7 +77,24 @@ func TestSonarQubeLocalEvidence(t *testing.T) {
 	require.Equal(t, adaptersdk.ScopeCheckStateVerified, probe.Scopes[0].State)
 	in := e.target.Fetch
 	in.Limit = 2
-	_, records, reports := sonarRecords(t, e, in)
+	first, records, reports := sonarRecords(t, e, e.target.Fetch)
+	require.Len(t, records, 1)
+	require.False(t, first.Manifest.Selection.End)
+	next := first.Manifest.Selection.NextCursor
+	require.NotNil(t, next)
+	secondIn := e.target.Fetch
+	secondIn.Cursor = &adaptersdk.Cursor{ModifiedAt: next.ModifiedAt, NativeId: next.NativeId}
+	second, remaining, remainingReports := sonarRecords(t, e, secondIn)
+	require.True(t, second.Manifest.Selection.End)
+	require.Len(t, remaining, 1)
+	for id := range remaining {
+		require.NotContains(t, records, id)
+	}
+	for path := range remainingReports {
+		require.NotContains(t, reports, path)
+	}
+	maps.Copy(records, remaining)
+	maps.Copy(reports, remainingReports)
 
 	latest := evidence.Analyses[1]
 	require.NotEmpty(t, latest.Issues)
