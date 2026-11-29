@@ -243,7 +243,7 @@ type IngestRepo interface {
 	SaveReceipt(ctx context.Context, r entity.Receipt) error
 	Receipt(ctx context.Context, orgID, id entity.ID) (entity.Receipt, error)
 	LockReceipt(ctx context.Context, orgID, id entity.ID) (entity.Receipt, error)
-	FirstReceiptOfHash(ctx context.Context, orgID entity.ID, hash []byte) (entity.ID, bool, error)
+	FirstReceiptOfHash(ctx context.Context, orgID entity.ID, hash []byte, importProject *entity.ID) (entity.ID, bool, error)
 	FirstCIReceiptOfHash(ctx context.Context, orgID, projectID, exclude entity.ID, hash []byte) (entity.ID, bool, error)
 	LockPackageHash(ctx context.Context, orgID entity.ID, hash []byte) error
 	AcceptRecords(ctx context.Context, orgID, receiptID entity.ID, recs []entity.IngestRecord) ([]bool, error)

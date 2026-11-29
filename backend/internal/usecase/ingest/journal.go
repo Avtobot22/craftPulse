@@ -69,7 +69,7 @@ func (u *UseCase) prepare(ctx context.Context, rc entity.Receipt, r io.Reader) (
 	if jenkinsCI && allowed {
 		allowed = jenkinsAreaMatches(res)
 	}
-	if !allowed && (jenkinsCI || projectReportImport(rc, res.Manifest)) {
+	if !allowed && (jenkinsCI || projectReportImport(rc, res.Manifest) || rc.Channel == entity.ChannelImport && isMRorCIImport(p.Receipt.SchemaID)) {
 		p.Receipt.Status, p.Receipt.ReasonCode = entity.ReceiptRejected, entity.PackageOutsideScope
 		return p, nil
 	}
@@ -86,7 +86,7 @@ func (u *UseCase) prepare(ctx context.Context, rc entity.Receipt, r io.Reader) (
 		}
 	}
 	err = u.d.Tx.InOrgTx(ctx, rc.OrganizationID, func(ctx context.Context) error {
-		_, p.Duplicate, err = u.firstReceiptOfHash(ctx, rc, p.Receipt.PackageHash)
+		_, p.Duplicate, err = u.firstReceiptOfHash(ctx, p.Receipt, p.Receipt.PackageHash)
 		return err
 	})
 	if err != nil || p.Duplicate {

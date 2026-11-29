@@ -200,6 +200,7 @@ func (q *Queries) FirstCIReceiptOfHash(ctx context.Context, arg FirstCIReceiptOf
 const firstReceiptOfHash = `-- name: FirstReceiptOfHash :one
 SELECT id FROM ingest.receipt
 WHERE organization_id = $1 AND package_hash = $2 AND status IN ('accepted', 'partial')
+    AND ($3::uuid IS NULL OR (channel = 'import' AND project_id = $3::uuid))
 ORDER BY received_at, id
 LIMIT 1
 `
@@ -207,10 +208,11 @@ LIMIT 1
 type FirstReceiptOfHashParams struct {
 	OrganizationID uuid.UUID
 	PackageHash    []byte
+	ImportProject  uuid.NullUUID
 }
 
 func (q *Queries) FirstReceiptOfHash(ctx context.Context, arg FirstReceiptOfHashParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, firstReceiptOfHash, arg.OrganizationID, arg.PackageHash)
+	row := q.db.QueryRow(ctx, firstReceiptOfHash, arg.OrganizationID, arg.PackageHash, arg.ImportProject)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
