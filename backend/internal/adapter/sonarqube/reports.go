@@ -57,7 +57,7 @@ func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	ctx, cancel := context.WithTimeout(ctx, adaptersdk.SourceTimeout)
 	defer cancel()
 	if !validScope(in.Scope) || in.Limit < 1 || in.Limit > 1000 ||
-		in.Cursor != nil && (in.Cursor.ModifiedAt.IsZero() || in.Cursor.NativeId == "" || !textFits(in.Cursor.NativeId, 255)) {
+		in.Cursor != nil && (in.Cursor.ModifiedAt.IsZero() || !textFits(in.Cursor.NativeId, 255)) {
 		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidRequest, "invalid SonarQube fetch scope, limit or cursor")
 	}
 	s, err := a.bound(ctx, call)

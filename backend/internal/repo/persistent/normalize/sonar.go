@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -53,4 +54,28 @@ func (r *Repo) setSonarReport(ctx context.Context, org entity.ID, id uuid.UUID, 
 		return fmt.Errorf("normalize: persist Sonar metadata: %w", err)
 	}
 	return nil
+}
+
+func (r *Repo) CurrentSonarAnalyses(ctx context.Context, org, area entity.ID, ids []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error) {
+	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, `
+SELECT a.native_id, r.sonar_analysis_id, r.finished_at
+FROM normalize.report r
+JOIN normalize.source_object a ON a.organization_id = r.organization_id AND a.id = r.area_id
+WHERE r.organization_id = $1 AND r.area_id = $2 AND r.sonar_analysis_id = ANY($3::text[]) AND a.deleted_at IS NULL
+`, uuid.UUID(org), uuid.UUID(area), ids)
+	if err != nil {
+		return nil, fmt.Errorf("normalize: query Sonar analyses for reconciliation: %w", err)
+	}
+	var project, analysis string
+	var finished *time.Time
+	out := make(map[entity.ObjectKey]entity.SyncObjectVersion, len(ids))
+	_, err = pgx.ForEachRow(rows, []any{&project, &analysis, &finished}, func() error {
+		key := entity.ObjectKey{ObjectKind: "report_file", NativeNS: project, NativeID: analysis}
+		out[key] = entity.SyncObjectVersion{UpdatedAt: finished}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("normalize: scan Sonar analyses for reconciliation: %w", err)
+	}
+	return out, nil
 }

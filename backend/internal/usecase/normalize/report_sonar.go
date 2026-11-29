@@ -216,3 +216,13 @@ func (w *writer) recordSonarRun(ctx context.Context, in *input, r *entity.ScanRe
 	in.sonarRuns = true
 	return nil
 }
+
+func (u *UseCase) CurrentSonarAnalyses(ctx context.Context, org, area entity.ID, ids []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error) {
+	var out map[entity.ObjectKey]entity.SyncObjectVersion
+	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		var err error
+		out, err = u.d.Repo.CurrentSonarAnalyses(ctx, org, area, ids)
+		return err
+	})
+	return out, err
+}
