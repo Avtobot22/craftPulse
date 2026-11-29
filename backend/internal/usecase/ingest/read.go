@@ -43,6 +43,7 @@ func (u *UseCase) RejectRecords(ctx context.Context, orgID, receiptID entity.ID,
 			}
 			if rejected {
 				n++
+				rc.ReasonCode = mergeRejectionReason(rc.ReasonCode, reasons[no])
 			}
 		}
 		if n == 0 {

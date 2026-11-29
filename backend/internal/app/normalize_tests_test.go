@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"net/http"
 	"slices"
 	"testing"
 
@@ -182,10 +183,18 @@ func lineMaps(t *testing.T, body io.ReadCloser) []string {
 
 func TestNormalizeTests_BrokenReportsKeepTheFormerOnes(t *testing.T) {
 	t.Parallel()
-	e := newNormalizeEnv(t)
-	first := e.imported(t, e.admin, reportPackage(t, _reportSHA, v40()[0], v40()[2]))
-	e.drain(t)
-	require.Equal(t, entity.ReceiptAccepted, e.receipt(t, first.ID).Status)
+	ci := newCIEnv(t)
+	e := reportNormalization(t, ci.ingestEnv)
+	upload := func(specs ...reportSpec) entity.ID {
+		resp := ci.uploadCI(t, ci.token.Value, reportPackageOf(t, "gitlab.example", _reportSHA, specs...))
+		require.Equal(t, http.StatusAccepted, resp.Code, resp.Body.String())
+		id := entity.ID(decode[acceptedBody](t, resp).ReceiptID)
+		require.NoError(t, ci.uc.ProcessPackage(t.Context(), ci.orgID, id))
+		e.drain(t)
+		return id
+	}
+	first := upload(v40()[0], v40()[2])
+	require.Equal(t, entity.ReceiptAccepted, e.receipt(t, first).Status)
 	junit := reportFixture(t, "junit-gotestsum.xml")
 	cobertura := reportFixture(t, "coverage-py.xml")
 	old := bytes.Replace(cobertura, []byte(`<?xml version="1.0" ?>`),
@@ -202,16 +211,16 @@ func TestNormalizeTests_BrokenReportsKeepTheFormerOnes(t *testing.T) {
 	for _, tt := range cases {
 		spec := tt.spec
 		spec.content, spec.ci = tt.content, gitlabCI("5002", "7009")
-		rc := e.imported(t, e.admin, reportPackage(t, _reportSHA, spec))
-		require.Equal(t, entity.ReceiptAccepted, rc.Status, "%s: %s", tt.name, rc.ReasonCode)
-		e.drain(t)
-		assert.Equal(t, entity.ReceiptPartial, e.receipt(t, rc.ID).Status, tt.name)
-		recs := e.records(t, rc.ID)
+		id := upload(spec)
+		rejected := e.receipt(t, id)
+		assert.Equal(t, entity.ReceiptPartial, rejected.Status, tt.name)
+		assert.Equal(t, tt.reason, rejected.ReasonCode, tt.name)
+		recs := e.records(t, id)
 		require.Len(t, recs, 1)
 		assert.Equal(t, tt.reason, recs[0].ReasonCode, tt.name)
 	}
 	assert.Equal(t, 2, e.n(t, "SELECT count(*) FROM normalize.report WHERE sha = $1", _reportSHA), "the former reports of the SHA stay in force")
-	assert.Equal(t, 2, e.n(t, "SELECT count(*) FROM normalize.report WHERE receipt_id = $1", uuid.UUID(first.ID)))
+	assert.Equal(t, 2, e.n(t, "SELECT count(*) FROM normalize.report WHERE receipt_id = $1", uuid.UUID(first)))
 	assert.Equal(t, 7, e.n(t, "SELECT count(*) FROM normalize.test_execution"))
 	assert.Equal(t, 6, e.n(t, "SELECT count(*) FROM normalize.coverage_fact"))
 	unknown := hex.EncodeToString(attemptConfig("7001"))

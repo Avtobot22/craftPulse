@@ -225,6 +225,7 @@ func (u *UseCase) record(ctx context.Context, p *entity.PreparedPackage) (entity
 			rc.AcceptedCount++
 		case entity.RecordRejected:
 			rc.RejectedCount++
+			rc.ReasonCode = mergeRejectionReason(rc.ReasonCode, journal[i].ReasonCode)
 		case entity.RecordReplay, entity.RecordConflict:
 		}
 	}
