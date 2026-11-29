@@ -224,14 +224,25 @@ acceptance('probe-history', async ({ page, fixture }, info) => {
   await expect(activate(page)).toBeEnabled()
   const { data: result } = await api(page, run, path)
   expect(result.status).toBe('succeeded')
-  expect(result.capabilities).toHaveLength(5)
-  for (const capability of result.capabilities) {
-    if (capability.capability.endsWith('_history')) {
-      expect(['partial', 'missing']).toContain(capability.state)
-      expect(capability.reason_code).toBe('permission_missing')
-    } else {
-      expect(capability.state).toBe('verified')
-    }
+  // The API also returns missing/not_checked for capabilities the adapter did not check.
+  for (const name of [
+    'read_status_history',
+    'read_field_history',
+    'read_resolution_history',
+  ]) {
+    expect(
+      result.capabilities.find(({ capability }) => capability === name),
+      name,
+    ).toMatchObject({
+      state: expect.stringMatching(/^(partial|missing)$/),
+      reason_code: 'permission_missing',
+    })
+  }
+  for (const name of ['read_current', 'read_permissions']) {
+    expect(
+      result.capabilities.find(({ capability }) => capability === name),
+      name,
+    ).toMatchObject({ state: 'verified' })
   }
   const history = page
     .getByRole('listitem')
