@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "seed": "cp-demo-v1",
+  "source": {
+    "url": "https://craftpulse-mvp.atlassian.net/wiki",
+    "edition": "premium",
+    "cloud_id": "c03cf9de-d764-469d-963e-4632d196bef9",
+    "observed_build": "809f177f9f6ad842ace420edee8427ef8d5fde02",
+    "api_versions": [
+      "v2",
+      "v1"
+    ]
+  },
+  "collector_account_id": "712020:1b00b045-c1aa-431a-8663-806c22e921d1",
+  "spaces": {
+    "ORGA": "360451",
+    "ORGB": "360600"
+  },
+  "queries": {
+    "system_info": "/wiki/rest/api/settings/systemInfo",
+    "current_user": "/wiki/rest/api/user/current",
+    "space_pages": "/wiki/api/v2/spaces/{space_id}/pages?limit=10",
+    "page": "/wiki/api/v2/pages/{page_id}?body-format=storage",
+    "versions": "/wiki/api/v2/pages/{page_id}/versions?body-format=storage&limit=10",
+    "read_restrictions": "/wiki/rest/api/content/{page_id}/restriction/byOperation/read?expand=restrictions.user,restrictions.group&limit=100"
+  },
+  "restricted_page_id": "1441837",
+  "read_restrictions": {
+    "groups": [
+      "cp88-a-restricted",
+      "cp88-collectors"
+    ],
+    "account_ids": [
+      "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4"
+    ]
+  },
+  "secret_marker": {
+    "page_id": "1441815",
+    "pattern": "ghp_[a-f0-9]{36}",
+    "value_sha256": "4cc78760856d0c7b337bd9f6c7071bdc53e6fe5375f0a0d98440fdb85684167b",
+    "parts": [
+      {
+        "offset": 4,
+        "length": 12,
+        "pattern": "[a-f0-9]{12}",
+        "sha256": "5863c434ca328382ba4a31d1f2b071e5cf94a3f04915441a62823b53da2290ad"
+      },
+      {
+        "offset": 16,
+        "length": 12,
+        "pattern": "[a-f0-9]{12}",
+        "sha256": "0d5d8748b65b06be897188a7871c444b27d1bb71d63c8c3d3198f77d46cbf65e"
+      },
+      {
+        "offset": 28,
+        "length": 12,
+        "pattern": "[a-f0-9]{12}",
+        "sha256": "1fbd1f1018f009787f4c75f1d792957b781c446a16ab72c01c79ae3f1b5fa672"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "node": "a-root",
+      "id": "1376257",
+      "space": "ORGA",
+      "title": "[CP DEMO] Демонстрационный корпус A",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1376257",
+      "parent_id": "360481",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "b9cfd114789852d9bee4b9d955b499b61e56f7d7c8cd8a2068ee16680221cddb",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:49:57.295Z"
+        },
+        {
+          "version": 2,
+          "sha256": "cbc138943287821f0b18cc891b9f39955ca815c05e47874668f247c5a512e490",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:05.026Z"
+        },
+        {
+          "version": 3,
+          "sha256": "16da116fa36bb7e3f24309bac8969982336639cb9639e0eb39216222a96edf3a",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:06.638Z"
+        }
+      ]
+    },
+    {
+      "node": "a-api-1",
+      "id": "1310742",
+      "space": "ORGA",
+      "title": "[CP DEMO] Обзор API источников",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1310742",
+      "parent_id": "1343493",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "31c147f7b61f34eb5edfd5c780e30fd3cbc469e3953aa0ff741810e1efe45f44",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:03.096Z"
+        },
+        {
+          "version": 2,
+          "sha256": "c851901fe77cee253de9eeb9d086935337489a1314f0e25df79dfaa13f965a37",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:16.094Z"
+        },
+        {
+          "version": 3,
+          "sha256": "de8584724bb048755543eefe8eae62110223a51c107fed851307616d9efe8934",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:17.660Z"
+        }
+      ]
+    },
+    {
+      "node": "a-api-2",
+      "id": "1343515",
+      "space": "ORGA",
+      "title": "[CP DEMO] Пагинация Jira changelog",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1343515",
+      "parent_id": "1343493",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "516770ffb0da5419d8c382a00211ede54c5519d995724e968120bb8ecbd89d94",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:04.666Z"
+        },
+        {
+          "version": 2,
+          "sha256": "66d2d95725043cb84311ae63e53d94aacbe73059ca40a943bd33f05867701c4c",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:19.701Z"
+        },
+        {
+          "version": 3,
+          "sha256": "6024ae9ad671721983bc395a382dcccbf2a5ed9f129da6fed9d35c3ec5f0f0b1",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:21.327Z"
+        }
+      ]
+    },
+    {
+      "node": "a-api-4",
+      "id": "1441793",
+      "space": "ORGA",
+      "title": "[CP DEMO] Обработка 429 и Retry-After",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1441793",
+      "parent_id": "1343493",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "bc299f03da36b186c37a21ca95be6ab9c1d71c1cb3777a8ac636bb136a672a4a",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:07.592Z"
+        },
+        {
+          "version": 2,
+          "sha256": "fa0bfedc057f65fa99f47240b8246ac9e344b092c20485188ba20ac32ac06347",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:27.199Z"
+        },
+        {
+          "version": 3,
+          "sha256": "0d8a3ab90040e1c6ebc3200e25100b76a218fb73b0d79327047c63188e590828",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:28.826Z"
+        }
+      ]
+    },
+    {
+      "node": "a-product-1",
+      "id": "1474561",
+      "space": "ORGA",
+      "title": "[CP DEMO] Спецификация отчёта команды",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1474561",
+      "parent_id": "1409069",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "5fc64b752d71fdc76449f212825f56ea3c007358dc581b0e68dfc6199c71fd97",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:14.744Z"
+        },
+        {
+          "version": 2,
+          "sha256": "23e275fe8e7f2fb8f7bb54bd980ebcdbee7adb9d2eb9a7abb640e990d25c49f8",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:42.436Z"
+        },
+        {
+          "version": 3,
+          "sha256": "6bce12898006129a53078d5a37d09bbb47626f3d580b72dd44f5637057ce54ed",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:44.113Z"
+        }
+      ]
+    },
+    {
+      "node": "a-product-2",
+      "id": "1409091",
+      "space": "ORGA",
+      "title": "[CP DEMO] Правила расчёта cycle time",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1409091",
+      "parent_id": "1409069",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "f50337cddd809a78a45f562feb463b5f660d57b78cb91cac3ef327fbb8750ff0",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:16.396Z"
+        },
+        {
+          "version": 2,
+          "sha256": "147279657e282be1ba846966d3f071dcb8331c6e420bec169529113003ec5e30",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:46.274Z"
+        },
+        {
+          "version": 3,
+          "sha256": "8f3c3c2b13bd7a26a0697eb89116c3b8e35ff766866ad6b06a4f6682890af958",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:47.896Z"
+        }
+      ]
+    },
+    {
+      "node": "a-product-6",
+      "id": "1376302",
+      "space": "ORGA",
+      "title": "[CP DEMO] Поиск документации и Unicode",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1376302",
+      "parent_id": "1409069",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "d25ad745fe380c55279d86be3260bc53eee831537f8faf7a58534920692f6909",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:22.477Z"
+        },
+        {
+          "version": 2,
+          "sha256": "0e9252738326cfc3dbffd4221e5c22a836f17edec1b597d4ce216faf562f150c",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:52:01.717Z"
+        },
+        {
+          "version": 3,
+          "sha256": "5cf5df82633264c310cb2fcc6aca84a8113771d0b11c7dad3a74c871aeabee79",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:52:03.315Z"
+        }
+      ]
+    },
+    {
+      "node": "a-ops-1",
+      "id": "1540097",
+      "space": "ORGA",
+      "title": "[CP DEMO] Runbook сбора данных",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1540097",
+      "parent_id": "1409113",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "75bc73ccca6bed9aade478866792fe32c768000a19fa6a14398dc418331d1ce4",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:25.459Z"
+        },
+        {
+          "version": 2,
+          "sha256": "347721e63cb66b06302070b6f39679853894d30f93a7cc0e625e0d4285a1cbde",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:52:09.441Z"
+        },
+        {
+          "version": 3,
+          "sha256": "aa648274127a2032b6c9cd158eaa8b3ea02f179ef4af22af0207fefe72a39416",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:52:11.003Z"
+        }
+      ]
+    },
+    {
+      "node": "a-ops-6",
+      "id": "1441815",
+      "space": "ORGA",
+      "title": "[CP DEMO] Учебный пример для детектора секретов",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1441815",
+      "parent_id": "1409113",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "6ee0b8c40b65e24cef3b38ae182e1f31b0967f64d5d8c20f8a379fe6848711ba",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:33.297Z"
+        },
+        {
+          "version": 2,
+          "sha256": "a495f299dcb0af934dfe8866c229ef87e53f82a1cd84640d57385ac5eb9658bd",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:52:28.217Z"
+        },
+        {
+          "version": 3,
+          "sha256": "ebe69b8c6367a36c092ec3bd566df06bd95cdb695fdf715d21814d3b70e594f8",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:52:29.821Z"
+        }
+      ]
+    },
+    {
+      "node": "a-private",
+      "id": "1441837",
+      "space": "ORGA",
+      "title": "[CP DEMO] Ограниченные документы",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGA/pages/1441837",
+      "parent_id": "1376257",
+      "restricted": true,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "f2fdb879f36e0c4d580bf3776b2ffffdf8ae15bffb761fca29db824b45219243",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:50:34.726Z"
+        },
+        {
+          "version": 2,
+          "sha256": "444df86f7d0fd3e619c59c2ca1fb1c519d34095c4e264d433b6f543f21c20adf",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:52:31.852Z"
+        },
+        {
+          "version": 3,
+          "sha256": "dbc64fdbd97c3eb0430b2350a3c3430b4facc17aba61f41cb8f94e83b6b23b48",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:52:33.539Z"
+        }
+      ]
+    },
+    {
+      "node": "b-root",
+      "id": "1409025",
+      "space": "ORGB",
+      "title": "[CP DEMO] Демонстрационный корпус B",
+      "url": "https://craftpulse-mvp.atlassian.net/wiki/spaces/ORGB/pages/1409025",
+      "parent_id": "360631",
+      "restricted": false,
+      "versions": [
+        {
+          "version": 1,
+          "sha256": "9069fc4e2936556f603929477c0bf06242b89b7f9698adc1295ad6395ced4a8a",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:49:59.411Z"
+        },
+        {
+          "version": 2,
+          "sha256": "6458aada368bf1fd8d50934b9e1a69146198d271d1efde2d5cf6ea244af1b45a",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:08.782Z"
+        },
+        {
+          "version": 3,
+          "sha256": "e0eb2d84d810ee139d1525a7cfc6c25c5c4ecc2e95a5e4caf073ee328b95cfd7",
+          "author_id": "712020:756056a3-1e5d-4165-a5fd-6f8d8d4ebfd4",
+          "created_at": "2026-11-17T12:51:10.338Z"
+        }
+      ]
+    }
+  ]
+}
