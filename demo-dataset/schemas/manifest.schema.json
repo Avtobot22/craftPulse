@@ -301,6 +301,18 @@
         "additionalProperties": false
       }
     },
+    "generator_version": {"type": "string", "minLength": 1},
+    "cleaned_files": {"$ref": "#/$defs/file_hashes"},
+    "expected_files": {"$ref": "#/$defs/file_hashes"},
+    "import_packages": {"$ref": "#/$defs/file_hashes"},
+    "accounts": {"$ref": "#/properties/imports"},
+    "variant_bindings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {"$ref": "#/properties/sources/items/properties/objects/items"}
+      }
+    },
     "imports": {
       "type": "object",
       "properties": {
@@ -344,5 +356,11 @@
     "sources",
     "variants"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "file_hashes": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+    }
+  }
 }

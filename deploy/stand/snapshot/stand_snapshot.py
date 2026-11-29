@@ -14,7 +14,7 @@ from uuid import uuid4
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from stand_sources import (
-    HERE, Sources, StandError, apply_cloud, build_manifest, cloud_plan, differences,
+    HERE, Sources, StandError, apply_cloud, build_manifest, cloud_plan, demo_sonar_state, differences, fingerprint,
     github, github_call, json_bytes, read_json, require,
 )
 from stand_storage import (
@@ -61,7 +61,7 @@ class Stand:
             print(error, file=sys.stderr, flush=True)
         require(not errors, "stand version check failed")
 
-    def capture(self, root, recipient):
+    def capture(self, root, recipient, dataset_manifest=None, sonar_evidence=None):
         self.verify_versions()
         databases = self.postgres.databases()
         services = self.postgres.product_services(databases)
@@ -73,6 +73,18 @@ class Stand:
         local = self.sources.local_state(clients)
         github_state = github_call(github.snapshot)
         github.validate(github_state)
+        dataset_checkpoint = None
+        if dataset_manifest:
+            evidence = read_json(sonar_evidence)
+            project = evidence["project"]
+            sonar = demo_sonar_state(clients["sonarqube"], project)
+            revisions = {row["revision"] for row in evidence["analyses"]}
+            require(len(revisions) >= 2 and all(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", rev or "") for rev in revisions)
+                    and revisions <= {row[1] for row in sonar["analyses"].values()},
+                    "sonarqube: dataset revisions are missing")
+            require(sonar["issues"], "sonarqube: dataset has no issues")
+            dataset_checkpoint = {"manifest_sha256": digest(dataset_manifest),
+                                  "sonar_project": project, "sonar_sha256": fingerprint(sonar)}
 
         require(not root.exists(), "snapshot directory already exists")
         temporary = root.with_name(f".{root.name}.{uuid4().hex}")
@@ -94,11 +106,17 @@ class Stand:
                 await_check("Atlassian fixture checkpoint",
                             lambda: verify_equal(cloud, self.sources.cloud_state(clients)))
                 github_call(lambda api: verify_equal(github_state, github.snapshot(api)))
+                if dataset_checkpoint:
+                    await_check("SonarQube dataset checkpoint", lambda: verify_equal(
+                        dataset_checkpoint["sonar_sha256"],
+                        fingerprint(demo_sonar_state(clients["sonarqube"], dataset_checkpoint["sonar_project"]))))
             (temporary / "manifest.json").write_bytes(json_bytes(self.manifest))
             checkpoint = {
                 "format": 1, "rows": rows, "object_count": objects, "sources": local,
                 "files": {path.name: digest(path) for path in sorted(temporary.iterdir())},
             }
+            if dataset_checkpoint:
+                checkpoint["dataset"] = dataset_checkpoint
             (temporary / CHECKPOINT).write_bytes(json_bytes(checkpoint))
             temporary.rename(root)
         finally:
@@ -106,7 +124,7 @@ class Stand:
                 shutil.rmtree(temporary)
         print(json.dumps({"snapshot": "captured", "objects": objects, "checkpoint_sha256": digest(root / CHECKPOINT)}))
 
-    def restore(self, archive, checkpoint):
+    def restore(self, archive, checkpoint, defer_github=False):
         started = time.monotonic()
         databases = sorted(checkpoint["rows"])
         require("craftpulse" in databases and all(DB_NAME.fullmatch(name) for name in databases),
@@ -156,11 +174,16 @@ class Stand:
         await_check("self-managed source checkpoint",
                     lambda: verify_equal(checkpoint["sources"], self.sources.local_state(clients)), timeout=900)
 
-        print("Resetting Atlassian and GitHub demo fixtures", flush=True)
+        if dataset_checkpoint := checkpoint.get("dataset"):
+            await_check("SonarQube dataset checkpoint", lambda: verify_equal(
+                dataset_checkpoint["sonar_sha256"],
+                fingerprint(demo_sonar_state(clients["sonarqube"], dataset_checkpoint["sonar_project"]))), timeout=900)
+
+        print("Resetting Atlassian smoke fixtures", flush=True)
         apply_cloud(clients, cloud_plan(cloud, self.sources.cloud_state(clients)))
         await_check("Atlassian fixture checkpoint", lambda: verify_equal(cloud, self.sources.cloud_state(clients)))
-        github_call(lambda api: github.reset(api, github_state, True, (COMMENT_AUTHOR,)))
-        github_call(lambda api: verify_equal(github_state, github.snapshot(api)))
+        if not defer_github:
+            github_call(lambda api: github.reset(api, github_state, True, (COMMENT_AUTHOR,)))
 
         self.product.up(*services)
         for plant, pins in images:
@@ -169,6 +192,7 @@ class Stand:
         self.verify_versions()
         print(json.dumps({"snapshot": "restored", "seconds": round(time.monotonic() - started, 3),
                           "rows": checkpoint["rows"], "objects": len(objects),
+                          "github": "pending" if defer_github else "matched",
                           "source_checkpoints": "matched", "version_check": "matched"}))
 
 
@@ -236,11 +260,18 @@ def main():
     capture.add_argument("--manifest", type=Path, default=MANIFEST)
     capture.add_argument("--snapshot", required=True, type=Path)
     capture.add_argument("--recipient", required=True)
+    capture.add_argument("--dataset-manifest", type=Path, help="bind the loaded dataset manifest to this snapshot")
+    capture.add_argument("--sonar-evidence", type=Path, help="fixture project and expected SonarQube revisions")
     restore = commands.add_parser("restore", help="restore and verify initial stand state")
     restore.add_argument("--snapshot", required=True, type=Path)
     restore.add_argument("--checkpoint-sha256", required=True)
     restore.add_argument("--identity", required=True, type=Path)
     restore.add_argument("--apply", action="store_true", help="replace the demo stand state")
+    restore.add_argument("--defer-github", action="store_true", help="run reset-github as a separate step")
+    reset = commands.add_parser("reset-github", help="reset GitHub to the encrypted baseline in a snapshot")
+    for name in ("snapshot", "checkpoint-sha256", "identity"):
+        reset.add_argument("--" + name, required=True, type=str if name == "checkpoint-sha256" else Path)
+    reset.add_argument("--apply", action="store_true", help="apply the GitHub fixture reset")
     for subcommand in (capture, restore):
         subcommand.add_argument("--password-directory", type=Path, default=SECRET_DIR)
     args = parser.parse_args()
@@ -260,19 +291,29 @@ def main():
 
     # Serialize snapshot operations on the Linux host even when the backup directories differ.
     import fcntl
-    for command in ("docker", "age", "tar"):
+    required_commands = ("age",) if args.command == "reset-github" else ("docker", "age", "tar")
+    for command in required_commands:
         require(shutil.which(command), f"required command is unavailable: {command}")
     with (ROOT / ".snapshot.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.command == "capture":
             require(re.fullmatch(r"age1[a-z0-9]+", args.recipient), "provide an age public recipient")
-            Stand(read_json(args.manifest), args.password_directory, local=True).capture(args.snapshot.resolve(), args.recipient)
+            require(bool(args.dataset_manifest) == bool(args.sonar_evidence),
+                    "provide dataset manifest and SonarQube evidence together")
+            Stand(read_json(args.manifest), args.password_directory, local=True).capture(
+                args.snapshot.resolve(), args.recipient, args.dataset_manifest, args.sonar_evidence)
         else:
-            require(args.apply, "restore requires --apply")
+            require(args.apply, "operation requires --apply")
             require(args.identity.is_file(), "age identity file is missing")
             checkpoint = open_snapshot(args.snapshot, args.checkpoint_sha256)
             archive = Archive(args.snapshot.resolve(), identity=args.identity.resolve())
-            Stand(read_json(args.snapshot / "manifest.json"), args.password_directory, local=True).restore(archive, checkpoint)
+            if args.command == "reset-github":
+                baseline = json.loads(archive.read("github.json"))
+                github_call(lambda api: github.reset(api, baseline, True, (COMMENT_AUTHOR,)))
+                print(json.dumps({"github": "matched"}))
+            else:
+                Stand(read_json(args.snapshot / "manifest.json"), args.password_directory, local=True).restore(
+                    archive, checkpoint, defer_github=args.defer_github)
 
 
 if __name__ == "__main__":

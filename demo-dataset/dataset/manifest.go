@@ -75,14 +75,23 @@ type ModelObject struct {
 }
 
 type Manifest struct {
-	SchemaVersion string           `json:"schema_version"`
-	ModelHash     string           `json:"model_hash"`
-	Period        Window           `json:"period"`
-	AsOf          string           `json:"as_of"`
-	Sources       []SourceManifest `json:"sources"`
-	Variants      []VariantObjects `json:"variants"`
-	Imports       *ManifestPart    `json:"imports,omitempty"`
+	GeneratorVersion string               `json:"generator_version,omitempty"`
+	CleanedFiles     map[string]string    `json:"cleaned_files,omitempty"`
+	ExpectedFiles    map[string]string    `json:"expected_files,omitempty"`
+	Accounts         *ManifestPart        `json:"accounts,omitempty"`
+	ImportPackages   map[string]string    `json:"import_packages,omitempty"`
+	VariantBindings  map[string][]Binding `json:"variant_bindings,omitempty"`
+	SchemaVersion    string               `json:"schema_version"`
+	ModelHash        string               `json:"model_hash"`
+	Period           Window               `json:"period"`
+	AsOf             string               `json:"as_of"`
+	Sources          []SourceManifest     `json:"sources"`
+	Variants         []VariantObjects     `json:"variants"`
+	Imports          *ManifestPart        `json:"imports,omitempty"`
 }
+
+// GeneratorVersion identifies the deterministic demo dataset generator.
+const GeneratorVersion = "1"
 
 // ManifestPart refers to a separately built part by its path relative to the dataset manifest.
 type ManifestPart struct {
@@ -204,6 +213,7 @@ func Assemble(model *Model, sources []SourceManifest, files []ObjectFile) (*Mani
 	}
 	seenSources := make(map[[2]string]bool)
 	seenBindings := make(map[[3]string]bool)
+	bindings := make(map[string][]Binding)
 	sources = slices.Clone(sources)
 	for i := range sources {
 		source := &sources[i]
@@ -239,6 +249,12 @@ func Assemble(model *Model, sources []SourceManifest, files []ObjectFile) (*Mani
 		}
 		return sources[i].InstanceID < sources[j].InstanceID
 	})
+	for _, source := range sources {
+		for _, binding := range source.Objects {
+			bindings[binding.DatasetID] = append(bindings[binding.DatasetID], binding)
+		}
+	}
+	variantBindings := make(map[string][]Binding)
 	summary := make([]VariantObjects, 0, len(variants))
 	for id, members := range variants {
 		ids := make([]string, 0, len(members))
@@ -246,13 +262,18 @@ func Assemble(model *Model, sources []SourceManifest, files []ObjectFile) (*Mani
 			ids = append(ids, member)
 		}
 		sort.Strings(ids)
+		for _, member := range ids {
+			if len(bindings[member]) > 0 {
+				variantBindings[id] = append(variantBindings[id], bindings[member]...)
+			}
+		}
 		summary = append(summary, VariantObjects{VariantID: id, ObjectIDs: ids})
 	}
 	sort.Slice(summary, func(i, j int) bool { return summary[i].VariantID < summary[j].VariantID })
 	if sources == nil {
 		sources = []SourceManifest{}
 	}
-	return &Manifest{SchemaVersion: "1", ModelHash: hash, Period: model.Period, AsOf: model.AsOf, Sources: sources, Variants: summary}, nil
+	return &Manifest{SchemaVersion: "1", GeneratorVersion: GeneratorVersion, VariantBindings: variantBindings, ModelHash: hash, Period: model.Period, AsOf: model.AsOf, Sources: sources, Variants: summary}, nil
 }
 
 func validHash(value string) bool {

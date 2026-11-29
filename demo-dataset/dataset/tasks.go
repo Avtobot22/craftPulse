@@ -128,9 +128,12 @@ type TaskEvent struct {
 
 // Objects is the per-kind object file that the manifest command reads.
 func (f *TaskFile) Objects() ObjectFile {
-	objects := make([]ModelObject, len(f.Tasks))
-	for i, task := range f.Tasks {
-		objects[i] = ModelObject{ID: task.ID, OrganizationID: task.OrganizationID, Kind: "task"}
+	objects := make([]ModelObject, 0, len(f.Tasks))
+	for _, task := range f.Tasks {
+		objects = append(objects, ModelObject{ID: task.ID, OrganizationID: task.OrganizationID, Kind: "task"})
+		for _, event := range task.Events {
+			objects = append(objects, ModelObject{ID: event.ID, OrganizationID: task.OrganizationID, Kind: "task_event"})
+		}
 	}
 	return ObjectFile{SchemaVersion: "1", Objects: objects, Variants: f.Variants}
 }
