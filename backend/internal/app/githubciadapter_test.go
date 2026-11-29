@@ -1,0 +1,234 @@
+package app
+
+import (
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
+	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk/contracttest"
+	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
+)
+
+// These snapshots model the documented API and MVP-09-T01 simulation.
+//
+//go:embed testdata/github/actions.json
+var githubActionsResponses []byte
+
+type githubCIFixture struct {
+	responses map[string]json.RawMessage
+	zip       []byte
+	rerun     atomic.Bool
+	cut       atomic.Int32
+}
+
+func (f *githubCIFixture) serve(w http.ResponseWriter, r *http.Request) bool {
+	const runs = "/repos/demo/project-7/actions/runs"
+	path := r.URL.Path
+	switch path {
+	case "/repos/demo/project-7/actions/artifacts/902/zip":
+		http.Redirect(w, r, "https://api.github.com/signed-report.zip?sig=fixture", http.StatusFound)
+		return true
+	case "/repos/demo/project-7/actions/artifacts/904/zip":
+		w.WriteHeader(http.StatusGone)
+		return true
+	}
+	if !strings.HasPrefix(path, runs) {
+		return false
+	}
+	query := r.URL.Query()
+	if query.Has("created") {
+		w.WriteHeader(http.StatusBadRequest)
+		return true
+	}
+	key := path
+	if page := query.Get("page"); page != "" {
+		key += "?page=" + page
+	}
+	if f.cut.Load() == 1 && key == runs+"/500/attempts/1/jobs?page=2" {
+		w.WriteHeader(http.StatusNotFound)
+		return true
+	}
+	if f.rerun.Load() {
+		separator := "?"
+		if query.Has("page") {
+			separator = "&"
+		}
+		if rerun := f.responses[key+separator+"rerun"]; rerun != nil {
+			_, _ = w.Write(rerun)
+			return true
+		}
+	}
+	if f.responses[key+"?page=2"] != nil && (f.cut.Load() != 2 || key != runs+"/500/attempts/1/jobs") {
+		alias := strings.Replace(path, "/repos/demo/project-7", "/repositories/7", 1)
+		w.Header().Set("Link", "<https://api.github.com"+alias+"?page=2>; rel=\"next\"")
+	}
+	if body := f.responses[key]; body != nil {
+		_, _ = w.Write(body)
+		return true
+	}
+	w.WriteHeader(http.StatusNotFound)
+	return true
+}
+
+func newGitHubCIEnv(t *testing.T) (gitLabTestEnv, *githubCIFixture) {
+	t.Helper()
+	f := &githubCIFixture{}
+	require.NoError(t, json.Unmarshal(githubActionsResponses, &f.responses))
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	for _, file := range [][2]string{{"test/linux/junit.xml", _ciJUnit}, {"test/linux/coverage.xml", _ciCoverage}, {"metadata.txt", "ignored"}} {
+		w, err := z.Create(file[0])
+		require.NoError(t, err)
+		_, err = io.WriteString(w, file[1])
+		require.NoError(t, err)
+	}
+	require.NoError(t, z.Close())
+	f.zip = buf.Bytes()
+	e, _ := newGitHubEnv(t, &githubFixture{ci: f})
+	e.target.Fetch.SchemaId = adaptersdk.FetchInputSchemaIdCiRuns
+	e.target.Manifest.SchemaId = adaptersdk.ManifestInputSchemaIdCiRuns
+	return e, f
+}
+
+func TestContract_GitHubAdapterCI(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubCIEnv(t)
+	f.rerun.Store(true)
+	contracttest.Run(t, e.target)
+}
+
+func TestGitHubAdapterCIRerunAndReports(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubCIEnv(t)
+	e.probe(t)
+	in := e.target.Fetch
+	before, firstResult := e.fetch(t, in)
+	original := ciRecords(t, before, firstResult)
+	require.NotNil(t, before.Manifest.Selection.NextCursor)
+	require.Equal(t, "500", before.Manifest.Selection.NextCursor.NativeId)
+
+	f.rerun.Store(true)
+	from := time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC)
+	in.Period.From = &from // Excludes creation of run 500.
+	in.Cursor = &adaptersdk.Cursor{ModifiedAt: from.Add(-10 * time.Minute)}
+	pkg, result := e.fetch(t, in)
+	require.True(t, pkg.Manifest.Selection.End)
+	require.Empty(t, pkg.Manifest.Selection.Truncated)
+	records := ciRecords(t, pkg, result)
+	require.Len(t, records, 11)
+	first := decodeGitLabCIAttempt(t, records["ci_attempt/1/701"])
+	second := decodeGitLabCIAttempt(t, records["ci_attempt/2/703"])
+	windows := decodeGitLabCIAttempt(t, records["ci_attempt/1/702"])
+	require.Equal(t, []int{1, 2, 1}, []int{first.AttemptNo, second.AttemptNo, windows.AttemptNo})
+	require.Equal(t, []int{60, 30, 40}, []int{*first.DurationS, *second.DurationS, *windows.DurationS})
+	require.Equal(t, "test", first.JobKey)
+	assert.Equal(t, first.JobKey, windows.JobKey)
+	assert.Equal(t, first.ConfigFingerprint, second.ConfigFingerprint)
+	assert.NotEqual(t, first.ConfigFingerprint, windows.ConfigFingerprint)
+	assert.Equal(t, original["ci_attempt/1/701"].SourceRevision, records["ci_attempt/1/701"].SourceRevision)
+	assert.Equal(t, "completed", first.NativeStatus)
+	require.NotNil(t, first.NativeConclusion)
+	assert.Equal(t, "failure", *first.NativeConclusion)
+	assert.Equal(t, envelope.CiAttemptV2OutcomeFailed, first.Outcome)
+	assert.Equal(t, envelope.CiAttemptV2OutcomeSuccess, second.Outcome)
+	require.NotNil(t, first.RunnerLabels)
+	assert.Equal(t, []string{"ubuntu-latest"}, *first.RunnerLabels)
+	require.NotNil(t, first.CreatedAt)
+	require.NotNil(t, first.StartedAt)
+	require.NotNil(t, first.FinishedAt)
+	assert.Equal(t, "2026-10-05T10:00:00Z", first.CreatedAt.Format(time.RFC3339))
+	assert.Equal(t, "2026-10-05T10:00:00Z", first.StartedAt.Format(time.RFC3339))
+	assert.Equal(t, "2026-10-05T10:01:00Z", first.FinishedAt.Format(time.RFC3339))
+	assert.Nil(t, first.AllowFailure)
+	require.NotNil(t, first.ArtifactStatus)
+	assert.Equal(t, envelope.CiAttemptV2ArtifactStatusExpired, *first.ArtifactStatus)
+
+	run := decodeGitLabCIRun(t, records["ci_run/500"])
+	require.NotNil(t, run.AllowFailureSemantics)
+	assert.False(t, *run.AllowFailureSemantics)
+	require.NotNil(t, run.RunAttempt)
+	assert.Equal(t, 2, *run.RunAttempt)
+	require.NotNil(t, run.WorkflowNativeId)
+	assert.Equal(t, "650", *run.WorkflowNativeId)
+	require.NotNil(t, run.MrNativeId)
+	assert.Equal(t, "5018", *run.MrNativeId)
+	require.NotNil(t, run.FinishedAt)
+	assert.Equal(t, "2026-11-25T11:00:30Z", run.FinishedAt.Format(time.RFC3339))
+
+	for n, conclusion := range []string{"timed_out", "cancelled", "skipped", "neutral", "action_required"} {
+		job := decodeGitLabCIAttempt(t, records["ci_attempt/1/"+strconv.Itoa(704+n)])
+		require.NotNil(t, job.NativeConclusion)
+		assert.Equal(t, conclusion, *job.NativeConclusion)
+	}
+	verifyGitHubReport(t, records, "junit", "0/junit.xml", _ciJUnit)
+	verifyGitHubReport(t, records, "coverage", "1/coverage.xml", _ciCoverage)
+	repeat, repeatResult := e.fetch(t, in)
+	repeated := ciRecords(t, repeat, repeatResult)
+	require.Len(t, repeated, len(records))
+	for key, rec := range records {
+		assert.Equal(t, rec.SourceRevision, repeated[key].SourceRevision, key)
+	}
+	require.Equal(t, []string{"501", "500"}, ciManifestIDs(t, e))
+	e.target.Manifest.Period = in.Period
+	require.Equal(t, []string{"500"}, ciManifestIDs(t, e))
+
+	in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindCiRun, NativeId: "501"}}
+	in.Cursor = nil
+	keyed, keyResult := e.fetch(t, in)
+	job := decodeGitLabCIAttempt(t, ciRecords(t, keyed, keyResult)["ci_attempt/1/709"])
+	require.NotNil(t, job.ArtifactStatus)
+	assert.Equal(t, envelope.CiAttemptV2ArtifactStatusExpired, *job.ArtifactStatus)
+}
+
+func verifyGitHubReport(t *testing.T, records map[string]*envelope.Record, kind, path, content string) {
+	t.Helper()
+	rec, ok := records["report_file/"+kind+":files/reports/902/"+path]
+	require.True(t, ok)
+	require.NotNil(t, rec.File)
+	sum := sha256.Sum256([]byte(content))
+	assert.Equal(t, hex.EncodeToString(sum[:]), rec.File.Sha256)
+	var payload envelope.ReportFileV1
+	require.NoError(t, json.Unmarshal(rec.Payload, &payload))
+	require.NotNil(t, payload.RunAttempt)
+	assert.Equal(t, 2, *payload.RunAttempt)
+	require.NotNil(t, payload.RunNativeId)
+	assert.Equal(t, "500", *payload.RunNativeId)
+	require.NotNil(t, payload.AttemptNativeId)
+	assert.Equal(t, "2/703", *payload.AttemptNativeId)
+	require.NotNil(t, payload.Sha)
+	assert.Equal(t, "0123456789abcdef0123456789abcdef01234567", *payload.Sha)
+}
+
+func TestGitHubAdapterCITruncatedJobs(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubCIEnv(t)
+	e.probe(t)
+	for i, scenario := range []string{"missing page", "missing next link"} {
+		t.Run(scenario, func(t *testing.T) {
+			f.cut.Store(int32(i + 1))
+			pkg, result := e.fetch(t, e.target.Fetch)
+			assert.Equal(t, []envelope.TruncatedHistory{{RecordKind: envelope.TruncatedHistoryRecordKindCiRun, NativeId: "500"}}, pkg.Manifest.Selection.Truncated)
+			records := ciRecords(t, pkg, result)
+			assert.Contains(t, records, "ci_attempt/1/701")
+			assert.NotContains(t, records, "ci_attempt/1/704")
+			run := decodeGitLabCIRun(t, records["ci_run/500"])
+			require.NotNil(t, run.AttemptHistoryTruncated)
+			assert.True(t, *run.AttemptHistoryTruncated)
+			assert.Nil(t, run.FinishedAt)
+		})
+	}
+}

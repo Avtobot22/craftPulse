@@ -91,7 +91,7 @@ func (in *input) runKey(job, id string) entity.SourceKey {
 }
 
 func (in *input) ciRun(rec *envelope.Record, b baseFact, areaKind entity.ObjectKind) (*ciRunCandidate, error) {
-	var p envelope.CiRunV1
+	var p envelope.CiRunV2
 	if err := json.Unmarshal(rec.Payload, &p); err != nil {
 		return nil, errorf("decode CI run %s: %w", rec.NativeId, err)
 	}
@@ -102,15 +102,16 @@ func (in *input) ciRun(rec *envelope.Record, b baseFact, areaKind entity.ObjectK
 	if in.truncated[rec.NativeId] {
 		history = entity.AttemptHistoryTruncated
 	}
+	native := in.nativeCIStatus(p.NativeStatus, p.NativeConclusion)
 	c := &ciRunCandidate{
 		key: in.runKey(rec.NativeNs, rec.NativeId), area: entity.SourceKey{InstanceID: in.instance, Kind: areaKind, NativeID: p.ProjectNativeId},
 		mr: deref(p.MrNativeId),
 		version: entity.CIRunVersion{
 			Record: b.ref, Revision: b.revision, ObservedAt: b.observed, ObservedVia: b.via, SourceUpdatedAt: p.UpdatedAt,
-			RefName: p.RefName, SHA: p.Sha, DefinitionVersion: deref(p.DefinitionVersion), NativeStatus: p.NativeStatus,
-			Outcome: in.outcome(p.NativeStatus, entity.CIOutcome(p.Outcome)), StartedAt: p.StartedAt, FinishedAt: p.FinishedAt,
+			RefName: p.RefName, SHA: p.Sha, DefinitionVersion: deref(p.DefinitionVersion), NativeStatus: native,
+			Outcome: in.outcome(native, entity.CIOutcome(p.Outcome)), StartedAt: p.StartedAt, FinishedAt: p.FinishedAt,
 			StartOffsetS: sourceTimeOffset(p.StartedAt), FinishOffsetS: sourceTimeOffset(p.FinishedAt),
-			AttemptHistory: history, AllowFailureSemantics: in.provider == _providerGitLab,
+			AttemptHistory: history, AllowFailureSemantics: in.provider == _providerGitLab || p.AllowFailureSemantics != nil && *p.AllowFailureSemantics,
 		},
 	}
 	if parent := deref(p.ParentRunNativeId); parent != "" && parent != rec.NativeId {
@@ -121,7 +122,7 @@ func (in *input) ciRun(rec *envelope.Record, b baseFact, areaKind entity.ObjectK
 }
 
 func (in *input) ciAttempt(rec *envelope.Record, b baseFact) (*ciAttemptCandidate, error) {
-	var p envelope.CiAttemptV1
+	var p envelope.CiAttemptV2
 	if err := json.Unmarshal(rec.Payload, &p); err != nil {
 		return nil, errorf("decode CI attempt %s: %w", rec.NativeId, err)
 	}
@@ -136,16 +137,24 @@ func (in *input) ciAttempt(rec *envelope.Record, b baseFact) (*ciAttemptCandidat
 	if in.provider == _providerGitLab && failure == _gitlabUnknownFailure {
 		failure = ""
 	}
+	native := in.nativeCIStatus(p.NativeStatus, p.NativeConclusion)
 	return &ciAttemptCandidate{
 		key: in.attemptKey(rec.NativeNs, rec.NativeId), run: in.ciKey(entity.ObjectCIRun, p.RunNativeId),
 		version: entity.CIAttemptVersion{
 			Record: b.ref, Revision: b.revision, ObservedAt: b.observed, ObservedVia: b.via, JobKey: p.JobKey, ConfigFingerprint: fingerprint,
-			AttemptNo: p.AttemptNo, NativeStatus: p.NativeStatus, Outcome: in.outcome(p.NativeStatus, entity.CIOutcome(p.Outcome)),
-			AllowFailure: p.AllowFailure, FailureKind: failure, RunnerClass: deref(p.RunnerClass),
+			AttemptNo: p.AttemptNo, NativeStatus: native, Outcome: in.outcome(native, entity.CIOutcome(p.Outcome)),
+			AllowFailure: p.AllowFailure != nil && *p.AllowFailure, FailureKind: failure, RunnerClass: deref(p.RunnerClass),
 			StartedAt: p.StartedAt, FinishedAt: p.FinishedAt,
 			StartOffsetS: sourceTimeOffset(p.StartedAt), FinishOffsetS: sourceTimeOffset(p.FinishedAt), DurationS: duration(p.DurationS),
 		},
 	}, nil
+}
+
+func (in *input) nativeCIStatus(status string, conclusion *string) string {
+	if in.provider == _providerGitHub && conclusion != nil && *conclusion != "" {
+		status = *conclusion
+	}
+	return status
 }
 
 // outcome takes the outcome of GitLab, GitHub and Jenkins from the native status by their tables; other sources

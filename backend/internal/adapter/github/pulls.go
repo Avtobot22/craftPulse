@@ -164,8 +164,9 @@ func (s source) selectPulls(ctx context.Context, repo repository, period adapter
 }
 
 func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk.FetchInput, page *adaptersdk.Page) (*envelope.Manifest, error) {
-	if in.SchemaId != adaptersdk.FetchInputSchemaIdMergeRequests && in.SchemaId != adaptersdk.FetchInputSchemaIdAccounts {
-		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "GitHub serves merge_requests and accounts")
+	if in.SchemaId != adaptersdk.FetchInputSchemaIdMergeRequests && in.SchemaId != adaptersdk.FetchInputSchemaIdAccounts &&
+		in.SchemaId != adaptersdk.FetchInputSchemaIdCiRuns {
+		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "GitHub serves merge_requests, accounts and ci_runs")
 	}
 	if in.Limit < 1 || in.Limit > 1000 {
 		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidRequest, "invalid GitHub Fetch limit")
@@ -189,6 +190,9 @@ func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	}
 	m := manifest(in)
 	m.Area.Key = &repo.FullName
+	if in.SchemaId == adaptersdk.FetchInputSchemaIdCiRuns {
+		return m, s.fetchCI(ctx, repo, in, m, page)
+	}
 	if in.SchemaId == adaptersdk.FetchInputSchemaIdMergeRequests {
 		visibility := envelope.RepositoryV1Visibility(repo.Visibility)
 		if !visibility.Valid() {

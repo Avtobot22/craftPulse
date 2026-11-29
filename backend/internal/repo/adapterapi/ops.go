@@ -190,9 +190,14 @@ func (c *Caller) Manifest(ctx context.Context, t entity.AdapterTarget, in entity
 		if it.IssueCount != nil && *it.IssueCount < 0 {
 			return entity.ManifestPage{}, c.record(t, cl.op, violation("manifest item has a negative issue count"))
 		}
+		var acl entity.WikiACLState
+		if it.WikiAclState != nil {
+			acl = entity.WikiACLState(*it.WikiAclState)
+		}
 		out.Items = append(out.Items, entity.ManifestItem{
 			RecordKind: it.RecordKind, NativeNS: it.NativeNs, NativeID: it.NativeId, Version: deref(it.Version),
 			UpdatedAt: it.UpdatedAt, IssueCount: it.IssueCount,
+			WikiACLState: acl,
 		})
 	}
 	return out, c.record(t, cl.op, nil)

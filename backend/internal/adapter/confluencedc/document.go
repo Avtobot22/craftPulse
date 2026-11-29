@@ -52,11 +52,14 @@ func (v version) author() *string {
 }
 
 type contentRef struct {
-	ID      string   `json:"id"`
-	Type    string   `json:"type"`
-	Status  string   `json:"status"`
-	Space   spaceRef `json:"space"`
-	Version version  `json:"version"`
+	ID        string   `json:"id"`
+	Type      string   `json:"type"`
+	Status    string   `json:"status"`
+	Space     spaceRef `json:"space"`
+	Version   version  `json:"version"`
+	Ancestors *boundedItems[struct {
+		ID string `json:"id"`
+	}] `json:"ancestors"`
 }
 
 func (p contentRef) valid(space string) bool {
@@ -65,11 +68,8 @@ func (p contentRef) valid(space string) bool {
 
 type pageDetail struct {
 	contentRef
-	Title     string `json:"title"`
-	Ancestors *boundedItems[struct {
-		ID string `json:"id"`
-	}] `json:"ancestors"`
-	Body struct {
+	Title string `json:"title"`
+	Body  struct {
 		Storage *struct {
 			Value *string `json:"value"`
 		} `json:"storage"`
@@ -91,7 +91,7 @@ type visibility struct {
 	ancestors   []string
 }
 
-func (s source) visibility(ctx context.Context, p pageDetail) visibility {
+func pageVisibility(ctx context.Context, p *contentRef, lookup func(context.Context, string) readRestriction) visibility {
 	v := visibility{state: envelope.DocumentV1AclStateKnown, ancestors: []string{}}
 	if p.Ancestors == nil || len(*p.Ancestors) > 256 {
 		v.state = envelope.DocumentV1AclStateUnknown
@@ -106,11 +106,11 @@ func (s source) visibility(ctx context.Context, p pageDetail) visibility {
 		v.ancestors = append(v.ancestors, ancestor.ID)
 	}
 	for _, id := range append(slices.Clone(v.ancestors), p.ID) {
-		restricted, known := s.restriction(ctx, id)
-		if !known {
+		r := lookup(ctx, id)
+		if !r.known {
 			v.state = envelope.DocumentV1AclStateUnknown
 		}
-		if restricted {
+		if r.restricted {
 			v.restriction = &id
 		}
 	}
@@ -129,7 +129,11 @@ func (p principals) known() bool {
 		(len(p.Results) > 0 || p.Links.Next == "")
 }
 
-func (s source) restriction(ctx context.Context, id string) (restricted, known bool) {
+type readRestriction struct {
+	restricted, known bool
+}
+
+func (s source) restriction(ctx context.Context, id string) readRestriction {
 	var r struct {
 		Operation    string `json:"operation"`
 		Restrictions struct {
@@ -140,10 +144,10 @@ func (s source) restriction(ctx context.Context, id string) (restricted, known b
 	q := url.Values{"expand": {"restrictions.user,restrictions.group"}, "limit": {"1"}}
 	err := s.get(ctx, "/rest/api/content/"+id+"/restriction/byOperation/read", q, &r)
 	if err != nil || r.Operation != "read" {
-		return false, false
+		return readRestriction{}
 	}
 	u, g := r.Restrictions.User, r.Restrictions.Group
-	return len(u.Results)+len(g.Results) > 0, u.known() && g.known()
+	return readRestriction{restricted: len(u.Results)+len(g.Results) > 0, known: u.known() && g.known()}
 }
 
 func (s source) revisions(ctx context.Context, p contentRef, visit func(version) error) error {

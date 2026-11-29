@@ -127,8 +127,8 @@ func targetPages(in adaptersdk.FetchInput, limit int) ([]contentRef, error) {
 	return out, nil
 }
 
-func inventoryPage(ctx context.Context, s source, space string, start, limit int) ([]contentRef, *int, error) {
-	query := url.Values{"spaceKey": {space}, "type": {"page"}, "status": {"current"}, "expand": {"space,version"}}
+func (s source) inventoryPage(ctx context.Context, space string, start, limit int, expand string) ([]contentRef, *int, error) {
+	query := url.Values{"spaceKey": {space}, "type": {"page"}, "status": {"current"}, "expand": {expand}}
 	pages, next, err := readCollection[contentRef](ctx, s, "/rest/api/content", query, start, limit)
 	if err != nil {
 		return nil, nil, err
@@ -146,7 +146,7 @@ func inventoryPage(ctx context.Context, s source, space string, start, limit int
 func (s source) selectPages(ctx context.Context, space string, in adaptersdk.FetchInput, limit int) ([]contentRef, error) {
 	selected := make([]contentRef, 0, limit)
 	for start := 0; ; {
-		rows, next, err := inventoryPage(ctx, s, space, start, _sourceLimit)
+		rows, next, err := s.inventoryPage(ctx, space, start, _sourceLimit, "space,version")
 		if err != nil {
 			return nil, err
 		}
@@ -203,7 +203,7 @@ func (s source) collectDocument(ctx context.Context, space string, expected *con
 	if !p.valid(space) {
 		return nil, adaptersdk.InvalidResponseError("invalid Confluence document identity")
 	}
-	acl := s.visibility(ctx, p)
+	acl := pageVisibility(ctx, &p.contentRef, s.restriction)
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeTimeout, "Confluence collection deadline exceeded")
 	}
@@ -266,6 +266,7 @@ func (d *document) write(page *adaptersdk.Page) error {
 }
 
 func (a *Adapter) Manifest(ctx context.Context, call adaptersdk.Call, in adaptersdk.ManifestInput) (adaptersdk.ManifestPage, error) {
+	started := time.Now()
 	if in.SchemaId != adaptersdk.ManifestInputSchemaIdDocuments {
 		return adaptersdk.ManifestPage{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "Confluence serves documents only")
 	}
@@ -292,19 +293,48 @@ func (a *Adapter) Manifest(ctx context.Context, call adaptersdk.Call, in adapter
 			return adaptersdk.ManifestPage{}, err
 		}
 	}
-	pages, next, err := inventoryPage(ctx, s, space, offset, min(in.Limit, _sourceLimit))
+	pages, next, err := s.inventoryPage(ctx, space, offset, min(in.Limit, _sourceLimit), "space,version,ancestors")
 	if err != nil {
 		return adaptersdk.ManifestPage{}, err
 	}
 	out := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, len(pages))}
+	restrictions := make(map[string]readRestriction)
+	lookup := func(ctx context.Context, id string) readRestriction {
+		if r, ok := restrictions[id]; ok {
+			return r
+		}
+		r := s.restriction(ctx, id)
+		restrictions[id] = r
+		return r
+	}
 	for i := range pages {
+		if i > 0 && time.Since(started) >= _fetchWorkBudget {
+			next = new(offset + i)
+			break
+		}
 		p := &pages[i]
+		acl := pageVisibility(ctx, p, lookup)
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return adaptersdk.ManifestPage{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeTimeout, "Confluence manifest deadline exceeded")
+		}
 		out.Items = append(out.Items, adaptersdk.ManifestItem{
 			RecordKind: "document", NativeId: p.ID, Version: new(strconv.FormatInt(p.Version.Number, 10)), UpdatedAt: &p.Version.When,
+			WikiAclState: new(manifestACLState(acl)),
 		})
 	}
 	if next != nil {
 		out.NextCursor = new(strconv.Itoa(*next))
 	}
 	return out, nil
+}
+
+func manifestACLState(acl visibility) adaptersdk.ManifestItemWikiAclState {
+	switch {
+	case acl.state == envelope.DocumentV1AclStateUnknown:
+		return adaptersdk.ManifestItemWikiAclStateUnknown
+	case acl.restriction != nil:
+		return adaptersdk.ManifestItemWikiAclStateRestricted
+	default:
+		return adaptersdk.ManifestItemWikiAclStateUnrestricted
+	}
 }

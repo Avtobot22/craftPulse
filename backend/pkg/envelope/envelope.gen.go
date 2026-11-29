@@ -1446,7 +1446,8 @@ type CiAttemptV1Outcome string
 // CiAttemptV2 Попытка job (`normalize.ci_attempt_version`). Логический job задают `job_key` и
 // `config_fingerprint` матрицы; повторная попытка получает новый ID и `attempt_no`.
 type CiAttemptV2 struct {
-	AllowFailure      bool                       `json:"allow_failure"`
+	// AllowFailure Признак разрешённого падения, если источник предоставляет его.
+	AllowFailure      *bool                      `json:"allow_failure,omitempty"`
 	ArtifactStatus    *CiAttemptV2ArtifactStatus `json:"artifact_status,omitempty"`
 	AttemptNo         int                        `json:"attempt_no"`
 	ConfigFingerprint string                     `json:"config_fingerprint"`
@@ -1458,11 +1459,14 @@ type CiAttemptV2 struct {
 	FinishedAt        *time.Time                 `json:"finished_at,omitempty"`
 	JobKey            string                     `json:"job_key"`
 	JobName           string                     `json:"job_name"`
+	NativeConclusion  *string                    `json:"native_conclusion,omitempty"`
 	NativeStatus      string                     `json:"native_status"`
 	Outcome           CiAttemptV2Outcome         `json:"outcome"`
 	ParentRunNativeId *string                    `json:"parent_run_native_id,omitempty"`
+	RunAttempt        *int                       `json:"run_attempt,omitempty"`
 	RunNativeId       string                     `json:"run_native_id"`
 	RunnerClass       *string                    `json:"runner_class,omitempty"`
+	RunnerLabels      *[]string                  `json:"runner_labels,omitempty"`
 	StartedAt         *time.Time                 `json:"started_at,omitempty"`
 }
 
@@ -1492,20 +1496,25 @@ type CiRunV1Outcome string
 
 // CiRunV2 Запуск pipeline или workflow (`normalize.ci_run_version`). `native_id` - ID запуска.
 type CiRunV2 struct {
+	AllowFailureSemantics   *bool          `json:"allow_failure_semantics,omitempty"`
 	AttemptHistoryTruncated *bool          `json:"attempt_history_truncated,omitempty"`
 	DefinitionVersion       *string        `json:"definition_version,omitempty"`
 	FinishedAt              *time.Time     `json:"finished_at,omitempty"`
 	MrNativeId              *string        `json:"mr_native_id,omitempty"`
+	NativeConclusion        *string        `json:"native_conclusion,omitempty"`
 	NativeStatus            string         `json:"native_status"`
 	Outcome                 CiRunV2Outcome `json:"outcome"`
 	ParentRunNativeId       *string        `json:"parent_run_native_id,omitempty"`
 	ProjectNativeId         string         `json:"project_native_id"`
 	RefName                 string         `json:"ref_name"`
+	RunAttempt              *int           `json:"run_attempt,omitempty"`
 	Sha                     string         `json:"sha"`
 	Source                  *string        `json:"source,omitempty"`
 	StartedAt               *time.Time     `json:"started_at,omitempty"`
 	TriggerJobNativeId      *string        `json:"trigger_job_native_id,omitempty"`
 	UpdatedAt               *time.Time     `json:"updated_at,omitempty"`
+	WorkflowName            *string        `json:"workflow_name,omitempty"`
+	WorkflowNativeId        *string        `json:"workflow_native_id,omitempty"`
 }
 
 // CiRunV2Outcome defines model for CiRunV2.Outcome.
@@ -1893,6 +1902,7 @@ type ReportFileV1 struct {
 	ReportFormat    ReportFileV1ReportFormat  `json:"report_format"`
 	ReportKind      ReportFileV1ReportKind    `json:"report_kind"`
 	RulesHash       *string                   `json:"rules_hash,omitempty"`
+	RunAttempt      *int                      `json:"run_attempt,omitempty"`
 	RunNativeId     *string                   `json:"run_native_id,omitempty"`
 	Sha             *string                   `json:"sha"`
 	StartedAt       *time.Time                `json:"started_at,omitempty"`

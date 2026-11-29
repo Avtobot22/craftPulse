@@ -663,6 +663,10 @@ components:
         version: {type: [string, 'null'], maxLength: 255, description: Номер версии источника.}
         updated_at: {type: [string, 'null'], format: date-time, description: 'Время изменения; обязательно, если номера версии нет.'}
         issue_count: {type: integer, minimum: 0, description: 'Число issues текущего состояния проекта для последнего анализа SonarQube.'}
+        wiki_acl_state:
+          type: string
+          enum: [unrestricted, restricted, unknown]
+          description: 'Состояние собственных и наследуемых ограничений просмотра страницы. unknown означает, что проверить их целиком не удалось. Если поле отсутствует, адаптер не сообщил о состоянии прав.'
     CheckAccessInput:
       type: object
       required: [user_id, account_native_id, items]

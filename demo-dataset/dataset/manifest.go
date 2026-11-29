@@ -81,6 +81,13 @@ type Manifest struct {
 	AsOf          string           `json:"as_of"`
 	Sources       []SourceManifest `json:"sources"`
 	Variants      []VariantObjects `json:"variants"`
+	Imports       *ManifestPart    `json:"imports,omitempty"`
+}
+
+// ManifestPart refers to a separately built part by its path relative to the dataset manifest.
+type ManifestPart struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
 }
 
 func (s *SourceManifest) Validate() error {

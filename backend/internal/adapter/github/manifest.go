@@ -11,8 +11,8 @@ import (
 )
 
 func (a *Adapter) Manifest(ctx context.Context, call adaptersdk.Call, in adaptersdk.ManifestInput) (adaptersdk.ManifestPage, error) {
-	if in.SchemaId != adaptersdk.ManifestInputSchemaIdMergeRequests {
-		return adaptersdk.ManifestPage{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "GitHub manifest serves merge_requests")
+	if in.SchemaId != adaptersdk.ManifestInputSchemaIdMergeRequests && in.SchemaId != adaptersdk.ManifestInputSchemaIdCiRuns {
+		return adaptersdk.ManifestPage{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "GitHub manifest serves merge_requests and ci_runs")
 	}
 	if in.Limit < 1 || in.Limit > 10000 {
 		return adaptersdk.ManifestPage{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidRequest, "invalid GitHub Manifest limit")
@@ -34,13 +34,20 @@ func (a *Adapter) Manifest(ctx context.Context, call adaptersdk.Call, in adapter
 	if err != nil {
 		return adaptersdk.ManifestPage{}, err
 	}
-	items, err := s.reconcilePulls(ctx, repo, in, cursor)
+	recordKind := "merge_request"
+	selectItems := s.reconcilePulls
+	if in.SchemaId == adaptersdk.ManifestInputSchemaIdCiRuns {
+		recordKind = "ci_run"
+		in.Limit = min(in.Limit, 100)
+		selectItems = s.manifestRuns
+	}
+	items, err := selectItems(ctx, repo, in, cursor)
 	if err != nil {
 		return adaptersdk.ManifestPage{}, err
 	}
 	out := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, min(len(items), in.Limit))}
 	for _, p := range items[:min(len(items), in.Limit)] {
-		out.Items = append(out.Items, adaptersdk.ManifestItem{RecordKind: "merge_request", NativeId: id(p.ID), UpdatedAt: &p.UpdatedAt})
+		out.Items = append(out.Items, adaptersdk.ManifestItem{RecordKind: recordKind, NativeId: id(p.ID), UpdatedAt: &p.UpdatedAt})
 	}
 	if len(items) > in.Limit {
 		last := items[in.Limit-1]

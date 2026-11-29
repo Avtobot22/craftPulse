@@ -1169,6 +1169,16 @@
             }
           },
           {
+            "name": "native_conclusion",
+            "schema": {
+              "types": [
+                "string",
+                "null"
+              ],
+              "max_length": 64
+            }
+          },
+          {
             "name": "outcome",
             "schema": {
               "types": [
@@ -1210,6 +1220,28 @@
                 "null"
               ],
               "max_length": 255
+            }
+          },
+          {
+            "name": "runner_labels",
+            "schema": {
+              "types": [
+                "array"
+              ],
+              "items": {
+                "types": [
+                  "string"
+                ]
+              }
+            }
+          },
+          {
+            "name": "run_attempt",
+            "schema": {
+              "types": [
+                "integer"
+              ],
+              "minimum": 1
             }
           },
           {
@@ -1304,8 +1336,7 @@
           "config_fingerprint",
           "attempt_no",
           "native_status",
-          "outcome",
-          "allow_failure"
+          "outcome"
         ],
         "closed": true
       },
@@ -1550,6 +1581,42 @@
             }
           },
           {
+            "name": "workflow_native_id",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "min_length": 1,
+              "max_length": 255
+            }
+          },
+          {
+            "name": "workflow_name",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "max_length": 1024
+            }
+          },
+          {
+            "name": "run_attempt",
+            "schema": {
+              "types": [
+                "integer"
+              ],
+              "minimum": 1
+            }
+          },
+          {
+            "name": "allow_failure_semantics",
+            "schema": {
+              "types": [
+                "boolean"
+              ]
+            }
+          },
+          {
             "name": "trigger_job_native_id",
             "schema": {
               "types": [
@@ -1574,6 +1641,16 @@
             "schema": {
               "types": [
                 "string"
+              ],
+              "max_length": 64
+            }
+          },
+          {
+            "name": "native_conclusion",
+            "schema": {
+              "types": [
+                "string",
+                "null"
               ],
               "max_length": 64
             }
@@ -3169,6 +3246,15 @@
                 "null"
               ],
               "max_length": 255
+            }
+          },
+          {
+            "name": "run_attempt",
+            "schema": {
+              "types": [
+                "integer"
+              ],
+              "minimum": 1
             }
           },
           {

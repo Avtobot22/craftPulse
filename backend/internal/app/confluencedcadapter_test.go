@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -48,11 +49,12 @@ const (
 var confluenceResponses []byte
 
 type confluenceFixture struct {
-	responses map[string]json.RawMessage
-	pages     []map[string]json.RawMessage
-	history   []json.RawMessage
-	failure   atomic.Int32
-	movePage  atomic.Bool
+	responses    map[string]json.RawMessage
+	pages        []map[string]json.RawMessage
+	history      []json.RawMessage
+	failure      atomic.Int32
+	movePage     atomic.Bool
+	openAncestor atomic.Bool
 }
 
 func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -97,7 +99,15 @@ func (f *confluenceFixture) inventory(w http.ResponseWriter, r *http.Request) {
 	case status == -2:
 		<-r.Context().Done()
 	default:
-		writeConfluenceCollection(w, r, "content", f.pages)
+		rows := f.pages
+		if !strings.Contains(r.URL.Query().Get("expand"), "ancestors") {
+			rows = make([]map[string]json.RawMessage, len(f.pages))
+			for i, page := range f.pages {
+				rows[i] = maps.Clone(page)
+				delete(rows[i], "ancestors")
+			}
+		}
+		writeConfluenceCollection(w, r, "content", rows)
 	}
 }
 
@@ -117,13 +127,17 @@ func writeConfluenceCollection[T any](w http.ResponseWriter, r *http.Request, en
 }
 
 func (f *confluenceFixture) content(w http.ResponseWriter, path string, asUser bool) {
-	if asUser && path == "content/102" {
+	if asUser && path == "content/102" && !f.openAncestor.Load() {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
 	switch path {
 	case "content/101/restriction/byOperation/read":
-		_, _ = w.Write(f.responses["restricted"])
+		key := "restricted"
+		if f.openAncestor.Load() {
+			key = "unrestricted"
+		}
+		_, _ = w.Write(f.responses[key])
 	case "content/105/restriction/byOperation/read":
 		w.WriteHeader(http.StatusForbidden)
 	case "content/102/restriction/byOperation/read", "content/103/restriction/byOperation/read", "content/104/restriction/byOperation/read":
@@ -140,16 +154,6 @@ func (f *confluenceFixture) content(w http.ResponseWriter, path string, asUser b
 				if id == "104" && f.movePage.Load() {
 					payload["space"] = map[string]string{"key": "OTHER"}
 				}
-				var ancestors []map[string]string
-				switch id {
-				case "102":
-					ancestors = []map[string]string{{"id": "101"}}
-				case "103":
-					ancestors = []map[string]string{{"id": "105"}}
-				default:
-					ancestors = []map[string]string{}
-				}
-				payload["ancestors"] = ancestors
 				payload["title"] = _confluenceTitle
 				payload["body"] = map[string]any{"storage": map[string]string{"value": _confluenceStorage}}
 				_ = json.NewEncoder(w).Encode(payload)
@@ -217,13 +221,22 @@ func TestConfluenceDCInventory(t *testing.T) {
 	require.Len(t, probe.Capabilities, 1)
 	assert.Equal(t, adaptersdk.CapabilityStateVerified, probe.Capabilities[0].State)
 	inventory := confluenceManifest(t, e)
-	require.Equal(t, map[string]string{"101": "3", "102": "1", "103": "1", "104": "1"}, inventory)
+	require.Len(t, inventory, 4)
+	for id, state := range map[string]adaptersdk.ManifestItemWikiAclState{
+		"101": adaptersdk.ManifestItemWikiAclStateRestricted,
+		"102": adaptersdk.ManifestItemWikiAclStateRestricted,
+		"103": adaptersdk.ManifestItemWikiAclStateUnknown,
+		"104": adaptersdk.ManifestItemWikiAclStateUnrestricted,
+	} {
+		assert.Equal(t, &state, inventory[id].WikiAclState, id)
+	}
 
 	first := confluenceFetch(t, e)
 	second := confluenceFetch(t, e)
 	assert.Equal(t, first, second)
 	require.Len(t, first, 6)
-	for id, revision := range inventory {
+	for id, revision := range map[string]string{"101": "3", "102": "1", "103": "1", "104": "1"} {
+		assert.Equal(t, &revision, inventory[id].Version, id)
 		p := first[id+"/"+revision]
 		assert.Equal(t, new("https://confluence.example/wiki/pages/viewpage.action?pageId="+id), p.SourceUrl)
 		assert.Equal(t, new(_confluenceTitle), p.Title)
@@ -242,6 +255,35 @@ func TestConfluenceDCInventory(t *testing.T) {
 	assert.Equal(t, new("user-3"), first["101/1"].AuthorNativeId)
 	assert.Nil(t, first["101/2"].ContentPath)
 	assert.Nil(t, first["101/1"].ContentSha256)
+
+	t.Run("an inherited restriction changes without a page edit", func(t *testing.T) {
+		f.openAncestor.Store(true)
+		open := confluenceManifest(t, e)["102"]
+		assert.Equal(t, new(adaptersdk.ManifestItemWikiAclStateUnrestricted), open.WikiAclState)
+		f.openAncestor.Store(false)
+		closed := confluenceManifest(t, e)["102"]
+		assert.Equal(t, new(adaptersdk.ManifestItemWikiAclStateRestricted), closed.WikiAclState)
+		assert.Equal(t, open.Version, closed.Version)
+		assert.Equal(t, open.UpdatedAt, closed.UpdatedAt)
+
+		in := e.target.Fetch
+		in.Cursor = &adaptersdk.Cursor{ModifiedAt: open.UpdatedAt.Add(time.Hour), NativeId: "102"}
+		page, _ := e.fetch(t, in)
+		assert.True(t, page.Manifest.Selection.End)
+
+		in.Cursor = nil
+		in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindDocument, NativeId: "102"}}
+		page, res := e.fetch(t, in)
+		require.Len(t, res.Records, 1)
+		rec, found, err := page.Record(res.Records[0].No)
+		require.NoError(t, err)
+		require.True(t, found)
+		var child envelope.DocumentV1
+		require.NoError(t, json.Unmarshal(rec.Payload, &child))
+		assert.Equal(t, new("101"), child.Restriction)
+		assert.Equal(t, open.Version, rec.SourceRevision)
+		assert.Equal(t, first["102/1"].ContentSha256, child.ContentSha256)
+	})
 
 	f.movePage.Store(true)
 	target := e.target.Fetch
@@ -272,10 +314,10 @@ func effectiveAccess(t *testing.T, e gitLabTestEnv) {
 	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, access.Decisions[1].Decision)
 }
 
-func confluenceManifest(t *testing.T, e gitLabTestEnv) map[string]string {
+func confluenceManifest(t *testing.T, e gitLabTestEnv) map[string]adaptersdk.ManifestItem {
 	t.Helper()
 	in := e.target.Manifest
-	out := map[string]string{}
+	out := map[string]adaptersdk.ManifestItem{}
 	for range 3 {
 		status, body := e.call(t, http.MethodPost, "manifest", in)
 		require.Equal(t, http.StatusOK, status, string(body))
@@ -283,8 +325,9 @@ func confluenceManifest(t *testing.T, e gitLabTestEnv) map[string]string {
 		require.NoError(t, json.Unmarshal(body, &m))
 		for _, item := range m.Items {
 			require.NotNil(t, item.Version)
+			require.NotNil(t, item.UpdatedAt)
 			require.NotContains(t, out, item.NativeId)
-			out[item.NativeId] = *item.Version
+			out[item.NativeId] = item
 		}
 		if m.NextCursor == nil {
 			return out

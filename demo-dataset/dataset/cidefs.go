@@ -50,13 +50,23 @@ func gitlabDefinition(run *CIRun, s ciScenario) string {
 
 func githubDefinition(run *CIRun, s ciScenario) string {
 	var b strings.Builder
-	b.WriteString("name: Demo CI\non:\n  workflow_dispatch:\npermissions:\n  contents: read\njobs:\n  test:\n    name: test\n    runs-on: ubuntu-24.04\n    timeout-minutes: 1\n")
+	b.WriteString("name: Demo CI\non:\n  workflow_dispatch:\npermissions:\n  contents: read\njobs:\n  test:\n")
+	if s.matrix {
+		b.WriteString("    name: test (${{ matrix.mode }})\n")
+	} else {
+		b.WriteString("    name: test\n")
+	}
+	b.WriteString("    runs-on: ubuntu-24.04\n    timeout-minutes: 1\n")
 	if s.matrix {
 		b.WriteString("    strategy:\n      fail-fast: false\n      matrix:\n        mode: [fast, full]\n    env:\n      DEMO_MODE: ${{ matrix.mode }}\n")
 	}
 	b.WriteString("    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e\n        with:\n          go-version: '1.27.4'\n          cache: false\n      - run: go run ./.demo-ci -job test\n")
 	if s.junit || s.coverage {
-		b.WriteString("      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        if: always()\n        with:\n          name: reports-${{ strategy.job-index }}-a${{ github.run_attempt }}\n          path: reports/\n          if-no-files-found: error\n")
+		index := "0"
+		if s.matrix {
+			index = "${{ strategy.job-index }}"
+		}
+		fmt.Fprintf(&b, "      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        if: always()\n        with:\n          name: reports-%s-a${{ github.run_attempt }}\n          path: reports/\n          if-no-files-found: error\n", index)
 	}
 	return b.String()
 }
