@@ -8,7 +8,10 @@ import re
 from time import monotonic, sleep
 from uuid import UUID, uuid4
 
-from evidence import CheckFailed, check, load_bundle, now, product_session, read_snapshot, run_report, timestamp
+from evidence import (
+    CheckFailed, check, load_bundle, now, product_session, protect_gitlab_credentials,
+    read_snapshot, run_report, timestamp,
+)
 from jira_cloud import get_sync_status
 from universal_import import SQL as IMPORT_SQL
 from universal_import import get_receipt, receipt, receipt_journal, reconcile
@@ -225,9 +228,14 @@ def scan_log_export(path, evidence):
 
 
 def credentials(client, headers, source, options, evidence):
-    check("jira_token" in source, "expected a dedicated test token")
-    client.request("getConnection", "GET", API + "/connections/" + options.connection, [200], headers=headers)
-    task_sync(client, headers, options.connection)
+    if options.provider == "jira_cloud":
+        check("jira_token" in source, "expected a dedicated test token")
+    active = client.request("getConnection", "GET", API + "/connections/" + options.connection, [200], headers=headers)
+    check(active["id"] == options.connection and active["provider"] == options.provider,
+          "unexpected connection or provider for credential scan")
+    get_sync_status(client, headers, options.connection)
+    evidence.results["provider"] = options.provider
+    evidence.results["connection"] = options.connection
     exports = evidence.results["exports_checked"] = {}
     exports["victorialogs"] = scan_log_export(options.victorialogs, evidence)
     exports["core_dump"] = scan_file(options.core_dump, evidence)
@@ -235,6 +243,8 @@ def credentials(client, headers, source, options, evidence):
 
 def run(options, evidence):
     source = load_bundle(options.bundle)
+    if options.command == "credentials" and options.provider == "gitlab":
+        protect_gitlab_credentials(source, evidence)
     client, headers = product_session(source, evidence, options.sha)
     if options.command == "daily":
         daily(client, headers, options, evidence)
@@ -268,6 +278,7 @@ def main():
     schedule = commands.add_parser("daily")
     schedule.add_argument("--baseline", type=Path, required=True)
     leaks = commands.add_parser("credentials")
+    leaks.add_argument("--provider", choices=("jira_cloud", "gitlab"), default="jira_cloud")
     for command in (schedule, leaks):
         command.add_argument("--connection", required=True, type=lambda value: str(UUID(value)))
     for name in ("victorialogs", "core-dump"):
