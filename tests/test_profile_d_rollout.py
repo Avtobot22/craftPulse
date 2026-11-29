@@ -28,9 +28,7 @@ NEW_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencedc", "git")
 
 
 def stand_settings():
-    settings = json.loads((PROFILE / "rollout.example.json").read_bytes())
-    settings["adapter_source_hosts"]["confluencedc"] = ["wiki.example.test"]
-    return settings
+    return json.loads((PROFILE / "rollout.example.json").read_bytes())
 
 
 def manifest(sha, schema, adapter=False, adapter_name="git"):
@@ -248,18 +246,26 @@ class RolloutTest(unittest.TestCase):
 
     def test_mvp09_adapters_render_runtime_migrations_and_core_services(self):
         settings = stand_settings()
+        release = manifest(FIRST, 1)
+        for name in settings["required_adapters"]:
+            release["images"].update(manifest(FIRST, 1, adapter=True, adapter_name=name)["images"])
+        services = rollout_host.overrides(settings, settings["required_adapters"], release, "/run/test/secrets")["services"]
         scrape = (PROFILE / "observability/scrape.yaml").read_text(encoding="utf-8")
         for name in NEW_ADAPTERS:
             with self.subTest(adapter=name):
-                release = manifest(FIRST, 1, adapter=True, adapter_name=name)
-                services = rollout_host.overrides(settings, [name], release, "/run/test/secrets")["services"]
                 service = f"adapter-{name}"
                 adapter, migration = services[service], services[service + "-migrate"]
                 self.assertIn(name, settings["required_adapters"])
                 self.assertEqual(adapter["image"], release["images"][f"craftpulse-{service}"])
                 self.assertEqual(adapter["image"], migration["image"])
-                self.assertEqual(adapter["environment"]["SOURCE_ALLOWED_HOSTS"],
-                                 ",".join(settings["adapter_source_hosts"][name]))
+                env = adapter["environment"]
+                if name == "confluencedc":
+                    self.assertNotIn("SOURCE_ALLOWED_HOSTS", env)
+                    self.assertEqual(env["INSTALLATION_NETWORKS"], "0.0.0.0/0,::/0")
+                    self.assertEqual(env["SOURCE_PRIVATE_NETWORKS"], "")
+                else:
+                    self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], ",".join(settings["adapter_source_hosts"][name]))
+                    self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
                 self.assertEqual(adapter["environment"]["ADAPTER_METRICS_ADDR"], ":9090")
                 self.assertEqual(adapter["environment"]["GOMEMLIMIT"], "96MiB" if name == "git" else "36MiB")
                 self.assertEqual(adapter["mem_limit"], "256m" if name == "git" else "48m")
@@ -275,8 +281,8 @@ class RolloutTest(unittest.TestCase):
                                   mode["volumes"])
                 provider = "confluence_dc" if name == "confluencedc" else name
                 for core in ("api", "worker"):
-                    self.assertEqual(services[core]["environment"]["BUILTIN_ADAPTERS"],
-                                     f"{provider}=https://{service}:8443")
+                    self.assertIn(f"{provider}=https://{service}:8443",
+                                  services[core]["environment"]["BUILTIN_ADAPTERS"].split(","))
                     self.assertIn(f"/run/test/secrets/adapters/{name}/service-key:/run/secrets/adapter-keys/{provider}:ro",
                                   services[core]["volumes"])
         git = services["adapter-git"]
@@ -290,13 +296,29 @@ class RolloutTest(unittest.TestCase):
         }, git["volumes"])
         self.assertNotIn("entrypoint", services["adapter-git-migrate"])
 
+    def test_confluence_dc_with_a_configured_host_uses_the_stand_network_policy(self):
+        settings = stand_settings()
+        settings["adapter_source_hosts"]["confluencedc"] = ["wiki.example.test"]
+        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencedc")
+        services = rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")["services"]
+        env = services["adapter-confluencedc"]["environment"]
+        self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], "wiki.example.test")
+        self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
+
     def test_rollout_requires_exact_source_hosts(self):
         settings = stand_settings()
         release = manifest(FIRST, 1, adapter=True, adapter_name="confluencedc")
-        for hosts in ([], ["*.example.test"], ["https://wiki.example.test"], ["127.0.0.1"]):
+        for hosts in (None, ["*.example.test"], ["https://wiki.example.test"], ["127.0.0.1"]):
             with self.subTest(hosts=hosts), self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencedc"):
                 settings["adapter_source_hosts"]["confluencedc"] = hosts
                 rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")
+        del settings["adapter_source_hosts"]["confluencedc"]
+        with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencedc"):
+            rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")
+        settings["adapter_source_hosts"]["jenkins"] = []
+        release = manifest(FIRST, 1, adapter=True, adapter_name="jenkins")
+        with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.jenkins"):
+            rollout_host.overrides(settings, ["jenkins"], release, "/run/test")
 
     def test_git_cache_must_be_a_separate_bounded_filesystem(self):
         with patch.object(os.path, "ismount", return_value=False):

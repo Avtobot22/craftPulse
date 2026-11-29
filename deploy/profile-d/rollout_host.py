@@ -112,8 +112,8 @@ def install_config(settings, files):
 def source_hosts(settings, name):
     sources = settings.get("adapter_source_hosts", {})
     require(isinstance(sources, dict), "adapter_source_hosts must map adapters to DNS names")
-    hosts = sources.get(name, [])
-    require(isinstance(hosts, list) and hosts and all(
+    hosts = sources.get(name)
+    require(isinstance(hosts, list) and (hosts or name == "confluencedc") and all(
         isinstance(host, str) and len(host) <= 253 and SOURCE_HOST.fullmatch(host) for host in hosts
     ), f"provide adapter_source_hosts.{name} with the exact DNS names of the stand sources")
     return ",".join(hosts)
@@ -196,7 +196,13 @@ def overrides(settings, adapters, manifest, secret_dir):
             services[service]["environment"]["ADAPTER_PREVIOUS_SERVICE_KEY_FILE"] = f"/run/secrets/{PREVIOUS_SERVICE_KEY}"
             services[service]["volumes"].append(volume(PREVIOUS_SERVICE_KEY, PREVIOUS_SERVICE_KEY))
         if name in MVP09_ADAPTERS:
-            services[service]["environment"]["SOURCE_ALLOWED_HOSTS"] = source_hosts(settings, name)
+            hosts = source_hosts(settings, name)
+            environment = services[service]["environment"]
+            if hosts:
+                environment["SOURCE_ALLOWED_HOSTS"] = hosts
+            else:
+                # An empty host allowlist alone would permit public source addresses.
+                environment.update(INSTALLATION_NETWORKS="0.0.0.0/0,::/0", SOURCE_PRIVATE_NETWORKS="")
         if name == "git":
             cache = Path(settings["git_cache_path"])
             require(cache.is_absolute(), "git_cache_path must be absolute")
