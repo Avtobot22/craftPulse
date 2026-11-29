@@ -1,0 +1,394 @@
+package app
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/adapter/confluencedc"
+	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
+	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk/contracttest"
+	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
+	"github.com/Avtobot22/craftPulse/backend/pkg/health"
+)
+
+const (
+	_confluenceHost      = "confluence.example"
+	_confluenceToken     = "fixture-dc-collect"
+	_confluenceUserToken = "fixture-dc-user"
+	_confluenceSpace     = "ORGA"
+	_confluenceContext   = "/wiki"
+	_confluenceTitle     = "Fixture private page title"
+	_confluenceText      = "Guide & notes. TRAINING-SECRET-MARKER-233"
+	_confluenceStorage   = `<h2>Guide &amp; notes.</h2><ac:structured-macro ac:name="code"><ac:rich-text-body>OMIT MACRO</ac:rich-text-body></ac:structured-macro><ac:image><ri:attachment ri:filename="OMIT ATTACHMENT"/></ac:image><p>TRAINING-SECRET-MARKER-233</p>`
+)
+
+// These synthetic REST responses exercise DC wire shapes. The published dataset describes Cloud.
+//
+//go:embed testdata/confluencedc/responses.json
+var confluenceResponses []byte
+
+type confluenceFixture struct {
+	responses map[string]json.RawMessage
+	pages     []map[string]json.RawMessage
+	history   []json.RawMessage
+	failure   atomic.Int32
+	movePage  atomic.Bool
+}
+
+func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	token := r.Header.Get("Authorization")
+	if token != "Bearer "+_confluenceToken && token != "Bearer "+_confluenceUserToken {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	path, ok := strings.CutPrefix(r.URL.Path, _confluenceContext+"/rest/api/")
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	switch path {
+	case "settings/systemInfo":
+		_, _ = w.Write(f.responses["system"])
+	case "user/current":
+		_, _ = io.WriteString(w, `{"userKey":"fixture-user"}`)
+	case "space/" + _confluenceSpace:
+		_, _ = w.Write(f.responses["space"])
+	case "content":
+		f.inventory(w, r)
+	case "content/101/version":
+		writeConfluenceCollection(w, r, "content/101/version", f.history)
+	default:
+		f.content(w, path, token == "Bearer "+_confluenceUserToken)
+	}
+}
+
+func (f *confluenceFixture) inventory(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("spaceKey") != _confluenceSpace {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	switch status := f.failure.Load(); {
+	case status > 0:
+		w.Header().Set("Retry-After", "60")
+		w.WriteHeader(int(status))
+	case status == -1 && r.URL.Query().Get("start") != "0":
+		_, _ = io.WriteString(w, `{"results":[`)
+	case status == -2:
+		<-r.Context().Done()
+	default:
+		writeConfluenceCollection(w, r, "content", f.pages)
+	}
+}
+
+func writeConfluenceCollection[T any](w http.ResponseWriter, r *http.Request, endpoint string, rows []T) {
+	start, _ := strconv.Atoi(r.URL.Query().Get("start"))
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	if start < 0 || start > len(rows) || limit < 1 {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	end := min(start+min(limit, 2), len(rows))
+	links := map[string]string{}
+	if end < len(rows) {
+		links["next"] = _confluenceContext + "/rest/api/" + endpoint + "?start=" + strconv.Itoa(end)
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"results": rows[start:end], "start": start, "size": end - start, "_links": links})
+}
+
+func (f *confluenceFixture) content(w http.ResponseWriter, path string, asUser bool) {
+	if asUser && path == "content/102" {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	switch path {
+	case "content/101/restriction/byOperation/read":
+		_, _ = w.Write(f.responses["restricted"])
+	case "content/105/restriction/byOperation/read":
+		w.WriteHeader(http.StatusForbidden)
+	case "content/102/restriction/byOperation/read", "content/103/restriction/byOperation/read", "content/104/restriction/byOperation/read":
+		_, _ = w.Write(f.responses["unrestricted"])
+	default:
+		for _, page := range f.pages {
+			var id string
+			_ = json.Unmarshal(page["id"], &id)
+			if path == "content/"+id {
+				payload := make(map[string]any, len(page)+3)
+				for k, v := range page {
+					payload[k] = v
+				}
+				if id == "104" && f.movePage.Load() {
+					payload["space"] = map[string]string{"key": "OTHER"}
+				}
+				var ancestors []map[string]string
+				switch id {
+				case "102":
+					ancestors = []map[string]string{{"id": "101"}}
+				case "103":
+					ancestors = []map[string]string{{"id": "105"}}
+				default:
+					ancestors = []map[string]string{}
+				}
+				payload["ancestors"] = ancestors
+				payload["title"] = _confluenceTitle
+				payload["body"] = map[string]any{"storage": map[string]string{"value": _confluenceStorage}}
+				_ = json.NewEncoder(w).Encode(payload)
+				return
+			}
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}
+}
+
+func newConfluenceTestEnv(t *testing.T) (gitLabTestEnv, *confluenceFixture) {
+	t.Helper()
+	f := &confluenceFixture{}
+	require.NoError(t, json.Unmarshal(confluenceResponses, &f.responses))
+	require.NoError(t, json.Unmarshal(f.responses["pages"], &f.pages))
+	require.NoError(t, json.Unmarshal(f.responses["history"], &f.history))
+	ca := newTestCA(t, "Confluence fixtures")
+	upstream := httptest.NewUnstartedServer(f)
+	upstream.TLS, _ = ca.serverTLS(t, time.Now().Add(time.Hour), _confluenceHost)
+	upstream.StartTLS()
+	t.Cleanup(upstream.Close)
+	client := adaptersdk.NewSourceClient(adaptersdk.ClientConfig{
+		RootCAs: ca.pool, Timeout: time.Second, Resolver: mapResolver{_confluenceHost: _gitPublic},
+		Connect: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, network, upstream.Listener.Addr().String())
+		},
+	})
+	db := newAdapterDB(t, true)
+	logs := &lockedBuffer{}
+	handler, err := adaptersdk.NewHandler(adaptersdk.Options{
+		Source: confluencedc.New(client), Store: adaptersdk.NewStore(db.pool(t, "app"), adapterKeyring(t)),
+		ServiceKeys: []string{_adapterKey}, Log: zerolog.New(logs), Probes: health.Probes{Ready: &health.Readiness{}}, SpoolDir: t.TempDir(),
+	})
+	require.NoError(t, err)
+	srv := httptest.NewServer(handler)
+	t.Cleanup(srv.Close)
+	scope := adaptersdk.ScopeRef{Kind: adaptersdk.ScopeRefKindWikiSpace, NativeScopeId: _confluenceSpace}
+	return gitLabTestEnv{logs: logs, target: contracttest.Target{
+		BaseURL: srv.URL, ServiceKey: _adapterKey, Organization: uuid.NewString(), Connection: uuid.NewString(),
+		Secret:   `{"token":"` + _confluenceToken + `","edition":"Data Center","version":"9.2.4","oauth2_incoming":true}`,
+		Probe:    adaptersdk.ProbeInput{BaseUrl: "https://CONFLUENCE.example:443" + _confluenceContext + "/", Scopes: []adaptersdk.ScopeRef{scope}},
+		Fetch:    adaptersdk.FetchInput{SchemaId: adaptersdk.FetchInputSchemaIdDocuments, Scope: scope, Limit: 2, ObjectKeys: []adaptersdk.ObjectKey{}},
+		Manifest: adaptersdk.ManifestInput{SchemaId: adaptersdk.ManifestInputSchemaIdDocuments, Scope: scope, Limit: 2},
+		CheckAccess: &adaptersdk.CheckAccessInput{UserId: uuid.New(), AccountNativeId: "fixture-user", Items: []adaptersdk.AccessItem{
+			{ItemKind: adaptersdk.AccessItemItemKindArea, AreaKind: new(adaptersdk.AccessItemAreaKindWikiSpace), NativeId: _confluenceSpace},
+			{ItemKind: adaptersdk.AccessItemItemKindObject, ObjectKind: new(adaptersdk.AccessItemObjectKindDocument), NativeId: "102"},
+		}},
+	}}, f
+}
+
+func TestContract_ConfluenceDCAdapter(t *testing.T) {
+	t.Parallel()
+	e, _ := newConfluenceTestEnv(t)
+	contracttest.Run(t, e.target)
+}
+
+func TestConfluenceDCInventory(t *testing.T) {
+	t.Parallel()
+	e, f := newConfluenceTestEnv(t)
+	probe := e.probe(t)
+	assert.Equal(t, "fixture-dc-server", probe.InstanceKey)
+	assert.Equal(t, new("9.2.4"), probe.Version)
+	assert.Equal(t, new("Data Center"), probe.Edition)
+	assert.Equal(t, new(adaptersdk.ProbeResultAccessModeUserToken), probe.AccessMode)
+	require.Len(t, probe.Capabilities, 1)
+	assert.Equal(t, adaptersdk.CapabilityStateVerified, probe.Capabilities[0].State)
+	inventory := confluenceManifest(t, e)
+	require.Equal(t, map[string]string{"101": "3", "102": "1", "103": "1", "104": "1"}, inventory)
+
+	first := confluenceFetch(t, e)
+	second := confluenceFetch(t, e)
+	assert.Equal(t, first, second)
+	require.Len(t, first, 6)
+	for id, revision := range inventory {
+		p := first[id+"/"+revision]
+		assert.Equal(t, new("https://confluence.example/wiki/pages/viewpage.action?pageId="+id), p.SourceUrl)
+		assert.Equal(t, new(_confluenceTitle), p.Title)
+		sum := sha256.Sum256([]byte(_confluenceText))
+		assert.Equal(t, new(hex.EncodeToString(sum[:])), p.ContentSha256)
+	}
+	assert.Equal(t, new("101"), first["101/3"].Restriction)
+	assert.Equal(t, new("101"), first["102/1"].Restriction)
+	assert.Equal(t, new([]string{"101"}), first["102/1"].AncestorNativeIds)
+	assert.Equal(t, envelope.DocumentV1AclStateUnknown, first["103/1"].AclState)
+	assert.Equal(t, new([]string{"105"}), first["103/1"].AncestorNativeIds)
+	assert.Equal(t, envelope.DocumentV1AclStateKnown, first["104/1"].AclState)
+	assert.Nil(t, first["104/1"].Restriction)
+	assert.Equal(t, new("user-1"), first["101/3"].AuthorNativeId)
+	assert.Equal(t, new("user-2"), first["101/2"].AuthorNativeId)
+	assert.Equal(t, new("user-3"), first["101/1"].AuthorNativeId)
+	assert.Nil(t, first["101/2"].ContentPath)
+	assert.Nil(t, first["101/1"].ContentSha256)
+
+	f.movePage.Store(true)
+	target := e.target.Fetch
+	target.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindDocument, NativeId: "104"}}
+	pack, _ := e.fetch(t, target)
+	assert.Equal(t, envelope.ManifestCompletenessPartial, pack.Manifest.Completeness)
+	effectiveAccess(t, e)
+	logs := e.logs.String()
+	assert.Contains(t, logs, "Confluence request")
+	for _, value := range []string{_confluenceToken, _confluenceUserToken, _confluenceTitle, _confluenceText, "TRAINING-SECRET-MARKER-233", "spaceKey="} {
+		assert.NotContains(t, logs, value)
+	}
+}
+
+func effectiveAccess(t *testing.T, e gitLabTestEnv) {
+	t.Helper()
+	in := e.target.CheckAccess
+	status, body := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{
+		Purpose: adaptersdk.CredentialsInputPurposeUserToken, UserId: &in.UserId, Secret: new(_confluenceUserToken),
+	})
+	require.Equal(t, http.StatusNoContent, status, string(body))
+	status, body = e.call(t, http.MethodPost, "check-access", in)
+	require.Equal(t, http.StatusOK, status, string(body))
+	var access adaptersdk.CheckAccessResult
+	require.NoError(t, json.Unmarshal(body, &access))
+	require.Len(t, access.Decisions, 2)
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, access.Decisions[0].Decision)
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, access.Decisions[1].Decision)
+}
+
+func confluenceManifest(t *testing.T, e gitLabTestEnv) map[string]string {
+	t.Helper()
+	in := e.target.Manifest
+	out := map[string]string{}
+	for range 3 {
+		status, body := e.call(t, http.MethodPost, "manifest", in)
+		require.Equal(t, http.StatusOK, status, string(body))
+		var m adaptersdk.ManifestPage
+		require.NoError(t, json.Unmarshal(body, &m))
+		for _, item := range m.Items {
+			require.NotNil(t, item.Version)
+			require.NotContains(t, out, item.NativeId)
+			out[item.NativeId] = *item.Version
+		}
+		if m.NextCursor == nil {
+			return out
+		}
+		in.Cursor = m.NextCursor
+	}
+	t.Fatal("manifest did not terminate")
+	return nil
+}
+
+func confluenceFetch(t *testing.T, e gitLabTestEnv) map[string]envelope.DocumentV1 {
+	t.Helper()
+	in := e.target.Fetch
+	out := map[string]envelope.DocumentV1{}
+	for range 4 {
+		status, body := e.call(t, http.MethodPost, "fetch", in)
+		require.Equal(t, http.StatusOK, status, string(body))
+		res := envelope.CheckPage(bytes.NewReader(body), envelope.DefaultLimits)
+		require.Nil(t, res.Envelope)
+		p, err := envelope.ReadCleaned(bytes.NewReader(body), envelope.DefaultLimits)
+		require.NoError(t, err)
+		for _, row := range res.Records {
+			require.Nil(t, row.Rejection)
+			rec, found, err := p.Record(row.No)
+			require.True(t, found)
+			require.NoError(t, err)
+			var d envelope.DocumentV1
+			require.NoError(t, json.Unmarshal(rec.Payload, &d))
+			require.Equal(t, &d.VersionRef, rec.SourceRevision)
+			key := rec.NativeId + "/" + d.VersionRef
+			require.NotContains(t, out, key)
+			out[key] = d
+		}
+		checkConfluenceFiles(t, body, len(res.Records))
+		if p.Manifest.Selection.End {
+			return out
+		}
+		cursor := p.Manifest.Selection.NextCursor
+		require.NotNil(t, cursor)
+		in.Cursor = &adaptersdk.Cursor{ModifiedAt: cursor.ModifiedAt, NativeId: cursor.NativeId}
+	}
+	t.Fatal("fetch did not terminate")
+	return nil
+}
+
+func checkConfluenceFiles(t *testing.T, body []byte, records int) {
+	t.Helper()
+	z, err := gzip.NewReader(bytes.NewReader(body))
+	require.NoError(t, err)
+	defer z.Close()
+	reader := tar.NewReader(z)
+	n := 0
+	for {
+		h, err := reader.Next()
+		if err == io.EOF {
+			break
+		}
+		require.NoError(t, err)
+		if strings.HasPrefix(h.Name, "files/") {
+			n++
+			data, err := io.ReadAll(reader)
+			require.NoError(t, err)
+			assert.Equal(t, _confluenceText, string(data))
+		}
+	}
+	require.Equal(t, min(records, 2), n)
+}
+
+func TestConfluenceDCFailures(t *testing.T) {
+	t.Parallel()
+	e, f := newConfluenceTestEnv(t)
+	for _, tt := range []struct {
+		source int32
+		status int
+		code   adaptersdk.AdapterErrorCode
+	}{
+		{401, 403, adaptersdk.AdapterErrorCodeAuth},
+		{403, 403, adaptersdk.AdapterErrorCodePermissionMissing},
+		{429, 429, adaptersdk.AdapterErrorCodeRateLimited},
+		{500, 503, adaptersdk.AdapterErrorCodeUnavailable},
+		{-1, 503, adaptersdk.AdapterErrorCodeUnavailable},
+		{-2, 504, adaptersdk.AdapterErrorCodeTimeout},
+	} {
+		t.Run(string(tt.code)+"/"+strconv.Itoa(int(tt.source)), func(t *testing.T) {
+			e.probe(t)
+			f.failure.Store(tt.source)
+			defer f.failure.Store(0)
+			status, body := e.call(t, http.MethodPost, "fetch", e.target.Fetch)
+			require.Equal(t, tt.status, status, string(body))
+			var failure adaptersdk.AdapterError
+			require.NoError(t, json.Unmarshal(body, &failure))
+			assert.Equal(t, tt.code, failure.Code)
+			if tt.source == 429 {
+				require.NotNil(t, failure.RetryAt)
+				assert.WithinDuration(t, time.Now().Add(time.Minute), *failure.RetryAt, 2*time.Second)
+			}
+		})
+	}
+	t.Run("without incoming OAuth", func(t *testing.T) {
+		secret := strings.Replace(e.target.Secret, `"oauth2_incoming":true`, `"oauth2_incoming":false`, 1)
+		status, body := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{Purpose: adaptersdk.CredentialsInputPurposeCollect, Secret: &secret})
+		require.Equal(t, http.StatusNoContent, status, string(body))
+		status, body = e.call(t, http.MethodPost, "probe", e.target.Probe)
+		require.Equal(t, http.StatusUnprocessableEntity, status, string(body))
+		assert.Contains(t, string(body), "incoming OAuth 2.0")
+	})
+}

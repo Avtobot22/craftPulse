@@ -133,6 +133,7 @@ linters:
           files: ["**/internal/adapter/**"]
           list-mode: strict
           allow:
+            - golang.org/x/net/html$ # tokenizer for Confluence storage markup
             - "$gostd"
             - "github.com/Avtobot22/craftPulse/backend/pkg/envelope$"
             - "github.com/Avtobot22/craftPulse/backend/pkg/envelope/"

@@ -110,6 +110,16 @@ python3 ../scripts/ci_shards.py run --count 2 --index 0 \
 
 Устаревшие прогоны отменяются только на PR. Каждый push в `main` проверяется отдельно.
 
+## Адаптер Confluence Data Center
+
+Бинарник `adapter-confluencedc` обслуживает `documents` для областей `wiki_space`.
+В `base_url` укажи HTTPS-адрес экземпляра с его контекстным путём, например
+`https://wiki.example/confluence`. В учётных данных `collect` передай JSON-поля
+`token` (служебный Bearer-токен), `edition` (`Data Center`), `version` (версия
+из протокола проверки экземпляра) и `oauth2_incoming` (`true`, если протокол
+подтверждает входящую ссылку OAuth 2.0). `Probe` сверяет версию и читает пространство
+по его ключу. Проверка прав использует сохранённый токен пользователя.
+
 ## Frontend
 
 Нужны Node.js 24.18.0+ и npm 11.16.0. В CI и Docker используется Node.js 26.3.0.

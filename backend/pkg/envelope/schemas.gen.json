@@ -1793,6 +1793,16 @@
             }
           },
           {
+            "name": "author_native_id",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "min_length": 1,
+              "max_length": 255
+            }
+          },
+          {
             "name": "updated_at",
             "schema": {
               "types": [
