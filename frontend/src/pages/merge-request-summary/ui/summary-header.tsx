@@ -19,21 +19,33 @@ export function SummaryHeader({
   api,
   summary,
   refresh,
+  refreshing,
 }: {
   api: ApiClient
   summary: Summary
   refresh: () => void
+  refreshing: boolean
 }) {
-  const { search } = useLocation()
+  const location = useLocation()
+  const origin: unknown = location.state
+  const replace =
+    typeof origin === 'object' &&
+    origin !== null &&
+    'fromInspection' in origin &&
+    origin.fromInspection === true
   const navigate = useNavigate()
   const query = useQuery({
     ...getMergeRequest(api, summary.merge_request_id),
     retry: false,
   })
   const mr =
-    query.data?.id === summary.merge_request_id ? query.data : undefined
+    query.isSuccess &&
+    !(query.isFetching && !query.isFetchedAfterMount) &&
+    query.data.id === summary.merge_request_id
+      ? query.data
+      : undefined
   const source = sourceUrl(mr?.source_url)
-  const params = new URLSearchParams(search)
+  const params = new URLSearchParams(location.search)
   const pinned = params.has('revision_no') || params.has('head_sha')
   const currentHead = mr?.head_sha
   const newHead = currentHead !== undefined && currentHead !== summary.head_sha
@@ -43,7 +55,10 @@ export function SummaryHeader({
   const currentParams = new URLSearchParams(params)
   currentParams.delete('head_sha')
   currentParams.delete('revision_no')
-  if (newHead) currentParams.set('head_sha', currentHead)
+  if (currentHead !== undefined) currentParams.set('head_sha', currentHead)
+  const canOpenCurrent =
+    (pinned || newHead) &&
+    (params.has('revision_no') || params.get('head_sha') !== currentHead)
 
   function openRevision(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -52,7 +67,7 @@ export function SummaryHeader({
     const next = new URLSearchParams(params)
     next.delete('head_sha')
     next.set('revision_no', revision)
-    void navigate({ search: next.toString() })
+    void navigate({ search: next.toString() }, { replace, state: origin })
   }
 
   const lastGood = summary.last_good
@@ -116,27 +131,35 @@ export function SummaryHeader({
           )}
         </div>
       )}
-      {(pinned || newHead) && (
-        <Link to={{ search: currentParams.toString(), hash: '' }}>
+      {canOpenCurrent && (
+        <Link
+          to={{ search: currentParams.toString(), hash: '' }}
+          replace={replace}
+          state={origin}
+        >
           Открыть актуальную сводку
         </Link>
       )}
-      {historical && !pinned && !newHead && (
-        <button
-          type="button"
-          onClick={() => {
-            refresh()
-            void query.refetch()
-          }}
-        >
-          Обновить сводку
-        </button>
-      )}
+      <button
+        type="button"
+        aria-disabled={refreshing}
+        onClick={() => {
+          if (refreshing) return
+          refresh()
+          void query.refetch({ cancelRefetch: false })
+        }}
+      >
+        Обновить сводку
+      </button>
       {lastGood && (
         <aside aria-label="Последний хороший результат">
           <LastGoodResult result={lastGood} />
           {lastGood.revision_no !== summary.revision_no && (
-            <Link to={{ search: lastGoodParams.toString(), hash: '' }}>
+            <Link
+              to={{ search: lastGoodParams.toString(), hash: '' }}
+              replace={replace}
+              state={origin}
+            >
               Открыть ревизию {lastGood.revision_no}
             </Link>
           )}

@@ -1,16 +1,17 @@
 import { useQueries } from '@tanstack/react-query'
-import { generatePath, useSearchParams } from 'react-router'
+import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import { ActivityTime, ActorKindBadge, SourceLink } from '@/entities/activity'
 import { ReviewWaitDetails } from '@/entities/merge-request'
 import { getMergeRequest } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
-import { contractLabel, routePaths, taskAnalysisLinks } from '@/shared/config'
+import type { CurrentUser } from '@/shared/auth'
 import {
-  ErrorState,
-  InspectionLink,
-  LoadingState,
-  useInspectionReturn,
-} from '@/shared/ui'
+  contractLabel,
+  routePaths,
+  taskAnalysisLinks,
+  technicalScope,
+} from '@/shared/config'
+import { ErrorState, InspectionLink, LoadingState } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import type { TaskDetail } from '../model/task-evidence'
 import { taskLinks } from '../model/task-links'
@@ -36,6 +37,10 @@ function MergeRequestDetails({
   task: TaskDetail
 }) {
   const [search] = useSearchParams()
+  const user = useOutletContext<CurrentUser | undefined>()
+  const canReadMR = user?.actions.includes('mr.read')
+  const summarySearch = technicalScope(search)
+  summarySearch.set('head_sha', mr.head_sha)
   const from = search.get('from')
   const to = search.get('to')
   const label = [mr.iid === null ? null : `!${String(mr.iid)}`, mr.title]
@@ -86,21 +91,22 @@ function MergeRequestDetails({
           </dd>
         </div>
       </dl>
-      <p>
-        <InspectionLink
-          id={`task-mr-${mr.id}`}
-          to={
-            generatePath(routePaths.mergeRequestSummary, {
-              mr: encodeURIComponent(mr.id),
-            }) +
-            '?' +
-            new URLSearchParams({ head_sha: mr.head_sha }).toString()
-          }
-        >
-          Сводка MR
-        </InspectionLink>
-      </p>
-      {task.project_id && (
+      {canReadMR && (
+        <p>
+          <InspectionLink
+            id={`task-mr-${mr.id}`}
+            to={{
+              pathname: generatePath(routePaths.mergeRequestSummary, {
+                mr: encodeURIComponent(mr.id),
+              }),
+              search: summarySearch.toString(),
+            }}
+          >
+            Сводка MR
+          </InspectionLink>
+        </p>
+      )}
+      {canReadMR && task.project_id && (
         <p>
           <InspectionLink
             id={`task-review-queue-${mr.id}`}
@@ -134,7 +140,6 @@ export function TaskChangeDetails({
   const requests = useQueries({
     queries: confirmed.map(({ to }) => getMergeRequest(api, to.id)),
   })
-  useInspectionReturn(requests.every((request) => !request.isPending))
   const heads = new Map<string, string>()
   const linkedRunMRs = new Set(runs.map(({ from_object_id }) => from_object_id))
   let waitingForHead = false
@@ -202,6 +207,7 @@ export function TaskChangeDetails({
         heads={heads}
         waitingForHead={waitingForHead}
         headUnavailable={headUnavailable}
+        mergeRequestsReady={requests.every((request) => !request.isPending)}
       />
     </>
   )
