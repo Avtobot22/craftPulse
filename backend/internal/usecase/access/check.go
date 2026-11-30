@@ -25,12 +25,12 @@ const (
 )
 
 type checkKey struct {
-	version                     int64
-	org, user, connection, item entity.ID
+	version                              int64
+	org, user, connection, item, account entity.ID
 }
 
 func (k checkKey) String() string {
-	return k.org.String() + "/" + k.user.String() + "/" + k.connection.String() + "/" + k.item.String() + "/" + strconv.FormatInt(k.version, 10)
+	return k.org.String() + "/" + k.user.String() + "/" + k.connection.String() + "/" + k.item.String() + "/" + k.account.String() + "/" + strconv.FormatInt(k.version, 10)
 }
 
 type verdict struct {
@@ -78,7 +78,10 @@ func newChecks(s Sources, m Metrics, c clock.Clock, size int, timeout time.Durat
 // decide returns allowed, denied or unknown; a failed or late check is unknown and is not kept, so the next
 // read checks again.
 func (c *checks) decide(ctx context.Context, org, user entity.ID, t target) string {
-	key := checkKey{org: org, user: user, connection: t.source.ConnectionID, item: t.id, version: t.linkVersion}
+	key := checkKey{
+		org: org, user: user, connection: t.source.ConnectionID, item: t.id,
+		account: t.account.SourceAccountID, version: t.linkVersion,
+	}
 	if v, ok := c.cache.Get(key); ok && c.clock.Now().Before(v.expires) {
 		c.metrics.CacheLookup(true)
 		return v.decision
@@ -111,16 +114,19 @@ func (c *checks) check(ctx context.Context, key checkKey, t target) string {
 		return entity.SourceUnknown
 	}
 	decision := res.Decisions[0].Decision
-	if decision == entity.SourceUnknown {
-		c.metrics.CheckFailed(t.source.ConnectionID)
-	}
 	if t.source.UserToken && res.Mode != entity.AccessUserToken {
+		c.metrics.CheckFailed(t.source.ConnectionID)
 		return entity.SourceUnknown
 	}
 	if t.source.UserToken && (res.Decisions[0].ReasonCode == "expired" || res.Decisions[0].ReasonCode == "token_expired") {
+		c.metrics.CheckFailed(t.source.ConnectionID)
 		if c.expired != nil {
 			c.expired(ctx, key, t)
 		}
+		return entity.SourceUnknown
+	}
+	if decision != entity.SourceAllowed && decision != entity.SourceDenied {
+		c.metrics.CheckFailed(t.source.ConnectionID)
 		return entity.SourceUnknown
 	}
 	ttl := _maxAge
