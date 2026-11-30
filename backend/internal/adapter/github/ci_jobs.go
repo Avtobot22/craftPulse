@@ -23,6 +23,7 @@ type workflowJob struct {
 	ID           int64      `json:"id"`
 	RunID        int64      `json:"run_id"`
 	RunAttempt   int        `json:"run_attempt"`
+	HeadSHA      string     `json:"head_sha"`
 	Name         string     `json:"name"`
 	Status       string     `json:"status"`
 	Conclusion   *string    `json:"conclusion"`
@@ -52,6 +53,7 @@ type workflowAttempt struct {
 	number         int
 	jobs           []workflowJob
 	complete       bool
+	mismatched     bool
 	artifactStatus *envelope.CiAttemptV2ArtifactStatus
 }
 
@@ -72,13 +74,19 @@ func (s source) workflowHistory(ctx context.Context, path string, run workflowRu
 		if err != nil && retryCI(ctx, err) {
 			return h, err
 		}
-		valid := err == nil && detail.ID == run.ID && detail.Attempt == n && detail.HeadSHA == run.HeadSHA
-		if !valid {
-			h.cut = true
-		}
 		attempt := workflowAttempt{number: n}
+		if err != nil {
+			h.cut = true
+		} else if detail.ID != run.ID || detail.Attempt != n || detail.HeadSHA != run.HeadSHA {
+			h.cut = true
+			attempt.mismatched = true
+			h.attempts = append(h.attempts, attempt)
+			continue
+		}
+		verified := err == nil
 		err = walkCI(ctx, s, attemptPath+"/jobs", "jobs", func(job workflowJob) error {
-			if job.RunID != run.ID || job.RunAttempt != 0 && job.RunAttempt != n || job.Name == "" ||
+			if job.RunID != run.ID || job.RunAttempt != 0 && job.RunAttempt != n ||
+				job.HeadSHA != "" && job.HeadSHA != run.HeadSHA || job.Name == "" ||
 				utf8.RuneCountInString(job.Name) > 1024 || job.Status == "" ||
 				job.StartedAt != nil && job.CompletedAt != nil && job.CompletedAt.Before(*job.StartedAt) {
 				return invalidCI("GitHub Actions job has invalid metadata")
@@ -95,7 +103,7 @@ func (s source) workflowHistory(ctx context.Context, path string, run workflowRu
 		}
 		attempt.complete = err == nil
 		h.cut = h.cut || !attempt.complete
-		if valid && n == run.Attempt {
+		if verified && n == run.Attempt {
 			h.useLatestAttempt(run, detail, attempt, err == nil)
 		}
 		h.attempts = append(h.attempts, attempt)

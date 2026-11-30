@@ -22,6 +22,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -331,22 +332,35 @@ func (a *Adapter) update(ctx context.Context, cl *clone, rem Remote, creds crede
 }
 
 // cursor is the position in a selection: the base commit the documents are diffed from (empty for all of
-// them), the head commit and the number of items already given. native_id carries it as base..head/offset.
+// them), the head commit and the number of items already given. native_id carries it as base..head/offset[/refs_digest].
 type cursor struct {
 	base, head string
+	refs       string
 	offset     int
 }
 
-func (c cursor) String() string { return c.base + ".." + c.head + "/" + strconv.Itoa(c.offset) }
+func (c cursor) String() string {
+	raw := c.base + ".." + c.head + "/" + strconv.Itoa(c.offset)
+	if c.refs != "" {
+		raw += "/" + c.refs
+	}
+	return raw
+}
 
 func parseCursor(raw string) (cursor, bool) {
 	span, off, ok := strings.Cut(raw, "/")
 	base, head, ok2 := strings.Cut(span, "..")
+	off, refs, hasRefs := strings.Cut(off, "/")
 	n, err := strconv.Atoi(off)
 	if !ok || !ok2 || err != nil || n < 0 || !_sha.MatchString(head) || (base != "" && !_sha.MatchString(base)) {
 		return cursor{}, false
 	}
-	return cursor{base: base, head: head, offset: n}, true
+	if hasRefs {
+		if digest, err := hex.DecodeString(refs); err != nil || len(digest) != sha256.Size {
+			return cursor{}, false
+		}
+	}
+	return cursor{base: base, head: head, refs: refs, offset: n}, true
 }
 
 // item is one record of a selection.
@@ -382,11 +396,22 @@ func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	if err != nil {
 		return nil, err
 	}
-	added, err := a.addRecords(ctx, page, cl.dir, rem, cur.head, items[min(cur.offset, len(items)):], in.Limit)
+	targeted := len(in.ObjectKeys) > 0
+	if !targeted {
+		refs := refDigest(items)
+		if cur.refs != "" && cur.refs != refs {
+			// Replaying the selection is safe. Applying the old offset could skip a ref or a document.
+			cur.offset = 0
+		}
+		cur.refs = refs
+	}
+	offset := min(cur.offset, len(items))
+	added, err := a.addRecords(ctx, page, cl.dir, rem, cur.head, items[offset:], in.Limit)
 	if err != nil {
 		return nil, err
 	}
-	sel := envelope.Selection{End: len(in.ObjectKeys) > 0 || cur.offset >= len(items), Truncated: []envelope.TruncatedHistory{}}
+	end := offset == len(items) || targeted && offset+added == len(items)
+	sel := envelope.Selection{End: end, Truncated: []envelope.TruncatedHistory{}}
 	total := len(items)
 	sel.TotalCount = &total
 	if in.Cursor != nil {
@@ -394,7 +419,7 @@ func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	}
 	if !sel.End {
 		next := cur
-		next.offset += added
+		next.offset = offset + added
 		sel.NextCursor = &envelope.Cursor{ModifiedAt: headTime.UTC(), NativeId: next.String()}
 	}
 	return a.packageManifest(rem, cur.head, envelope.Period{From: in.Period.From, To: in.Period.To}, sel), nil
@@ -405,7 +430,7 @@ func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk
 // names, or from the last commit before its time; without a cursor every document is read. The last page of
 // a selection is empty, so the cursor sync keeps after it carries the time of head.
 func (a *Adapter) position(ctx context.Context, cl *clone, rem Remote, creds credentials, in adaptersdk.FetchInput) (cursor, time.Time, error) {
-	if in.Cursor != nil && len(in.ObjectKeys) == 0 {
+	if in.Cursor != nil {
 		if c, ok := parseCursor(in.Cursor.NativeId); ok {
 			cl.mu.RLock()
 			defer cl.mu.RUnlock()
@@ -470,7 +495,8 @@ func (a *Adapter) items(ctx context.Context, dir string, c cursor, keys []adapte
 				paths = append(paths, k.NativeId)
 			}
 		}
-		pick(paths)
+		slices.Sort(paths)
+		pick(slices.Compact(paths))
 		return items, nil
 	}
 	refs, err := a.refs(ctx, dir)
@@ -492,6 +518,18 @@ func (a *Adapter) items(ctx context.Context, dir string, c cursor, keys []adapte
 	}
 	pick(paths)
 	return items, nil
+}
+
+// refDigest fingerprints the mutable prefix of a documents selection.
+func refDigest(items []item) string {
+	h := sha256.New()
+	for _, it := range items {
+		if it.ref == nil {
+			break
+		}
+		_, _ = fmt.Fprintf(h, "%s %s %t\n", it.ref.full, it.ref.commit, it.ref.isDefault)
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // addRecords adds up to limit items to the page and returns how many fit.
@@ -629,9 +667,10 @@ func (a *Adapter) Manifest(ctx context.Context, call adaptersdk.Call, in adapter
 	if err != nil {
 		return adaptersdk.ManifestPage{}, err
 	}
-	end := min(len(docs), offset+max(in.Limit, 1))
-	res := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, max(end-offset, 0))}
-	for _, d := range docs[min(offset, end):end] {
+	offset = min(offset, len(docs))
+	end := offset + min(len(docs)-offset, max(in.Limit, 1))
+	res := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, end-offset)}
+	for _, d := range docs[offset:end] {
 		version := d.blob
 		res.Items = append(res.Items, adaptersdk.ManifestItem{RecordKind: "document", NativeNs: rem.ID, NativeId: d.path, Version: &version})
 	}

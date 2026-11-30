@@ -15,19 +15,17 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 
 	s, reason := a.accessSource(ctx, call, in)
 	decisions := make([]adaptersdk.AccessDecision, len(in.Items))
-	if reason == "" {
-		for i, item := range in.Items {
-			if ctx.Err() != nil {
-				break
-			}
-			decisions[i] = s.jobAccess(ctx, item)
+	for i, item := range in.Items {
+		if ctx.Err() != nil {
+			reason = "jenkins_access_timeout"
 		}
-	}
-	if ctx.Err() != nil {
-		reason = "jenkins_access_timeout"
-	}
-	if reason != "" {
-		for i := range decisions {
+		if reason != "" {
+			decisions[i] = decision(adaptersdk.AccessDecisionDecisionUnknown, reason)
+			continue
+		}
+		decisions[i] = s.jobAccess(ctx, item)
+		if ctx.Err() != nil {
+			reason = "jenkins_access_timeout"
 			decisions[i] = decision(adaptersdk.AccessDecisionDecisionUnknown, reason)
 		}
 	}
