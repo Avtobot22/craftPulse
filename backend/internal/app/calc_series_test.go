@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -263,7 +264,21 @@ func TestCalcSeries_BuildsAndPublishesRevisionInParts(t *testing.T) {
 	require.NotNil(t, page.Next, "the cohort pages by object")
 	rest, err := e.calc.PointContributions(t.Context(), e.orgID, first.ID, entity.ContributionQuery{MetricID: "T12", PointStart: wip.Start, After: page.Next})
 	require.NoError(t, err)
-	assert.ElementsMatch(t, wip.Contributions, append(page.Items, rest.Items...), "the cohort of a point is the cohort of the formula")
+	byTask := make(map[entity.ID]entity.Contribution, len(wip.Contributions))
+	for _, contribution := range wip.Contributions {
+		byTask[contribution.ObjectID] = contribution
+	}
+	items := slices.Concat(page.Items, rest.Items)
+	require.Len(t, items, len(byTask))
+	for _, got := range items {
+		want, ok := byTask[got.ObjectID]
+		require.True(t, ok)
+		// PostgreSQL JSONB normalizes the order and whitespace of object fields.
+		assert.JSONEq(t, string(want.Evidence), string(got.Evidence))
+		want.Evidence, got.Evidence = nil, nil
+		assert.Equal(t, want, got)
+		delete(byTask, got.ObjectID)
+	}
 
 	task := res.Tasks[slicesIndex(res.Tasks, "20003", e)]
 	intervals, err := e.calc.TaskIntervals(t.Context(), e.orgID, first.ID, task.TaskID)
