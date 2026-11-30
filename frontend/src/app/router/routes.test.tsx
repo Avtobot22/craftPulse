@@ -2247,7 +2247,7 @@ describe('MR summary and technical comparison', () => {
     expect(read).toHaveBeenCalledTimes(2)
   })
 
-  it('подтверждает смену исхода по попыткам одного задания и конфигурации', async () => {
+  it('подтверждает смену исхода в пределах одного pipeline, задания и конфигурации', async () => {
     const pipelineId = '0193a5b0-c0c0-7000-8000-000000000001'
     const failed = {
       id: '0193a5b0-c1c1-7000-8000-000000000001',
@@ -2271,6 +2271,11 @@ describe('MR summary and technical comparison', () => {
       outcome: 'success',
       native_status: 'success',
     } satisfies Schema['Attempt']
+    const childFailure = {
+      ...failed,
+      id: '0193a5b0-c1c1-7000-8000-000000000003',
+      pipeline_id: '0193a5b0-c0c0-7000-8000-000000000002',
+    } satisfies Schema['Attempt']
     const attempts = '/api/v1/pipelines/' + pipelineId + '/attempts'
     const fetcher = technicalApi(
       {
@@ -2278,7 +2283,7 @@ describe('MR summary and technical comparison', () => {
         ci: {
           pipeline_id: pipelineId,
           outcome: 'success',
-          attempts: 3,
+          attempts: 4,
           retried_jobs: 1,
         },
       },
@@ -2290,7 +2295,11 @@ describe('MR summary and technical comparison', () => {
           // UUID pagination can put a successful attempt before its failed predecessor.
           data: next
             ? [failed]
-            : [{ ...success, config_fingerprint: 'b'.repeat(64) }, success],
+            : [
+                { ...success, config_fingerprint: 'b'.repeat(64) },
+                childFailure,
+                success,
+              ],
           next_cursor: next ? null : 'next',
           usage_seconds: {
             ...readySummary.coverage_changed_lines,
@@ -2311,6 +2320,34 @@ describe('MR summary and technical comparison', () => {
       ),
     ).toBeVisible()
     expect(screen.queryByText(/flaky/iu)).toBeNull()
+  })
+
+  it('показывает число попыток из ревизии в ссылке из комментария', async () => {
+    const pipelineId = '0193a5b0-c0c0-7000-8000-000000000001'
+    const attempts = vi.fn(() => problemResponse('forbidden', 403))
+    const fetcher = technicalApi(
+      {
+        ...readySummary,
+        ci: {
+          pipeline_id: pipelineId,
+          outcome: 'success',
+          attempts: 2,
+          retried_jobs: 1,
+        },
+      },
+      comparison,
+      (url) =>
+        url.pathname === '/api/v1/pipelines/' + pipelineId + '/attempts'
+          ? attempts()
+          : undefined,
+    )
+
+    mount(summaryPath + '?revision_no=3&org_slug=demo', fetcher)
+    expect(
+      await screen.findByText(/Попыток 2, заданий с повтором 1/u),
+    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Открыть pipeline' })).toBeVisible()
+    expect(attempts).not.toHaveBeenCalled()
   })
 
   it('показывает причины и стороны несопоставимого сравнения без числовой дельты', async () => {

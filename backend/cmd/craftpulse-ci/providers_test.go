@@ -98,6 +98,41 @@ func TestUpload_AdditionalCIProviders(t *testing.T) {
 	}
 }
 
+func TestUpload_RejectsStoredReportFromPreviousActionsAttempt(t *testing.T) {
+	api := newFakeAPI(t)
+	api.uploads = []reply{api.accepted("quarantined", 1)}
+	api.receipts = []reply{api.receipt("accepted", nil)}
+	c := newCLI(t, api)
+	delete(c.env, "CI_MERGE_REQUEST_ID")
+	c.env["GITHUB_ACTIONS"] = "true"
+	c.env["GITHUB_REPOSITORY_ID"], c.env["GITHUB_REPOSITORY"] = "42", "demo/billing"
+	c.env["GITHUB_RUN_ID"], c.env["GITHUB_RUN_ATTEMPT"], c.env["GITHUB_JOB"] = "5001", "1", "scan"
+	c.env["GITHUB_SHA"], c.env["GITHUB_REF"] = _sha, "refs/heads/main"
+	runCIProvider(t, c, c.goTool(c.copyReport("1")...)...)
+
+	// An explicitly configured work directory can survive a rerun at the same SHA.
+	c.env["GITHUB_RUN_ATTEMPT"] = "2"
+	code, out := runProviderCLI(t, c, "upload")
+	assert.Equal(t, _exitFailed, code, out)
+	assert.Contains(t, out, "belongs to a different CI execution")
+	assert.Len(t, api.bodies, 0)
+}
+
+func TestUpload_RejectsStoredBuiltinReportFromPreviousGitLabJob(t *testing.T) {
+	api := newFakeAPI(t)
+	api.uploads = []reply{api.accepted("quarantined", 1)}
+	api.receipts = []reply{api.receipt("accepted", nil)}
+	c := newCLI(t, api)
+	runCIProvider(t, c, c.goTool(c.copyReport("1")...)...)
+
+	// GitLab allocates a new job ID on retry within the same pipeline.
+	c.env["CI_JOB_ID"] = "7003"
+	code, out := runProviderCLI(t, c, "upload")
+	assert.Equal(t, _exitFailed, code, out)
+	assert.Contains(t, out, "belongs to a different CI execution")
+	assert.Len(t, api.bodies, 0)
+}
+
 func runCIProvider(t *testing.T, c *cli, args ...string) string {
 	t.Helper()
 	code, out := runProviderCLI(t, c, args...)

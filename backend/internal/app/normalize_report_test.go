@@ -45,6 +45,7 @@ type reportSpec struct {
 	mode                                     envelope.ScanToolRunMode
 	excludedTargets                          *[]envelope.ScanExcludedTarget
 	history                                  *envelope.ScanHistory
+	reportTimeOffset                         time.Duration
 	omitScannedCount                         bool
 }
 
@@ -101,12 +102,13 @@ func reportPackageOf(t *testing.T, instance, sha string, specs ...reportSpec) []
 		if language == "" {
 			language = "go"
 		}
+		reportTime := started.Add(time.Duration(i)*time.Minute + s.reportTimeOffset)
 		tool := envelope.ScanToolRun{
 			Id: s.kind + "-" + name, Producer: s.producer, ProducerVersion: s.version, Mode: envelope.ScanToolRunModeBuiltin,
 			ProfileId: &profileID, ProfileImageDigest: ptr(_imageHash), ReportKind: envelope.ScanToolRunReportKind(s.kind),
 			Component: s.component, Language: &language, RulesHash: ptr(_rulesHash), ConfigHash: ptr(_configHash), DbVersion: ptr("2026-11-16"),
 			DbPublishedAt: ptr(started.Add(-24 * time.Hour)), ScopeHash: _scopeHash, Sha: &sha, Ci: s.ci,
-			StartedAt: started.Add(time.Duration(i) * time.Minute), FinishedAt: started.Add(time.Duration(i)*time.Minute + 10*time.Second),
+			StartedAt: reportTime, FinishedAt: reportTime.Add(10 * time.Second),
 			ExitClass: envelope.ScanToolRunExitClassFindings, Completeness: envelope.ScanToolRunCompletenessPartial,
 			ScannedCount: ptr(12), SkippedCount: ptr(1),
 			SkippedTargets: []envelope.ScanSkippedTarget{{Path: "app/generated.go", Reason: envelope.ScanSkippedTargetReasonUnsupported}},
