@@ -190,6 +190,17 @@ func TestTaskViews_PagesTargetsAndSourceRights(t *testing.T) {
 	assert.NotContains(t, taskPageIDs(visible), secure)
 	assert.Contains(t, taskPageIDs(visible), task)
 
+	other := e.loginEnv.admin(t, "other")
+	assert.Empty(t, taskPage(t, e.loginEnv, other, nil).Data)
+	for _, suffix := range []string{"", "/events"} {
+		foreign := e.do(t, other, http.MethodGet, _tasksPath+"/"+task.String()+suffix, nil)
+		missing := e.do(t, other, http.MethodGet, _tasksPath+"/"+uuid.NewString()+suffix, nil)
+		assert.Equal(t, http.StatusNotFound, foreign.Code)
+		assert.Equal(t, missing.Code, foreign.Code)
+		assert.Equal(t, "not_found", problemCode(t, foreign))
+		assert.Equal(t, problemCode(t, missing), problemCode(t, foreign))
+	}
+
 	base := url.Values{"team_id": {e.team.String()}, "sort": {"-age"}}
 	want := taskPage(t, e.loginEnv, e.admin, base)
 	require.Greater(t, len(want.Data), 2)

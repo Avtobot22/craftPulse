@@ -33,7 +33,7 @@ type gate struct {
 // An area no connection collected came only from an import and has no source rights to check. An object with
 // its own restriction is checked by itself and needs its area open as well. Closed data adds a note without
 // the number and names of what is hidden; a refusal of a requested area or object is audited. The result keeps
-// what the given scope already allows, so a read first opens its areas and then the objects found in them.
+// previous grants for unchecked items, so a read first opens its areas and then the objects found in them.
 func (u *UseCase) Decide(ctx context.Context, s entity.Subject, scope entity.Scope, q entity.SourceQuery) (entity.Scope, error) {
 	if !s.UploadTokenID.IsZero() {
 		return scope, nil
@@ -254,6 +254,8 @@ func (u *UseCase) grant(ctx context.Context, s entity.Subject, scope entity.Scop
 			}
 		}
 	}
+	g.Areas = slices.DeleteFunc(g.Areas, func(id entity.ID) bool { return areas[id].closure != open })
+	g.Objects = slices.DeleteFunc(g.Objects, func(id entity.ID) bool { return objects[id].closure != open })
 	for id, gt := range areas {
 		if gt.closure == open && !slices.Contains(g.Areas, id) {
 			g.Areas = append(g.Areas, id)

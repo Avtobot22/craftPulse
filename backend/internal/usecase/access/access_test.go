@@ -105,3 +105,22 @@ func TestProjectManagerDecidesInOwnProjects(t *testing.T) {
 	assert.True(t, managedScope(whole).Whole())
 	assert.ElementsMatch(t, []entity.ID{core, other}, managedScope(whole).Projects())
 }
+
+func TestDecide_HidesDirectObjectsWithoutReadableArea(t *testing.T) {
+	t.Parallel()
+	requests := []entity.AccessRequest{
+		{Operation: "getTask", Action: "tasks.read"},
+		{Operation: "listTaskEvents", Action: "tasks.read"},
+		{Operation: "getMergeRequest", Action: "mr.read"},
+		{Operation: "getMergeRequestSummary", Action: "mr.read"},
+		{Operation: "getPipeline", Action: "ci.read"},
+		{Operation: "listPipelineAttempts", Action: "ci.read"},
+		{Operation: "listTestExecutions", Action: "ci.read"},
+		{Operation: "getFinding", Action: "findings.read"},
+	}
+	for _, req := range requests {
+		reason, err := decide(entity.Profile{}, req)
+		assert.ErrorIs(t, err, entity.ErrNotFound, req.Operation)
+		assert.Equal(t, ReasonOutsideScope, reason, req.Operation)
+	}
+}
