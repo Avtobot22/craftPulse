@@ -69,6 +69,23 @@ func (fakeAccess) CurrentUser(context.Context, entity.Subject) (entity.CurrentUs
 	return entity.CurrentUser{}, nil
 }
 
+type fakeStructure struct{}
+
+func (fakeStructure) Structure(context.Context, entity.Subject) (entity.Structure, error) {
+	return entity.Structure{Version: 7}, nil
+}
+
+func (fakeStructure) ReplaceStructure(_ context.Context, _ entity.Subject, base int64, _ entity.StructureInput) (entity.Structure, error) {
+	if base != 7 {
+		return entity.Structure{}, entity.ErrVersionConflict
+	}
+	return entity.Structure{Version: 8}, nil
+}
+
+func (fakeStructure) ListAreas(context.Context, entity.Subject, entity.Scope, entity.AreaKind, entity.AreaFilter, entity.PageRequest) (entity.Page, error) {
+	return entity.Page{}, entity.ErrNotFound
+}
+
 type problem struct {
 	Type          string    `json:"type"`
 	Status        int       `json:"status"`
@@ -90,7 +107,7 @@ func newFixture(t *testing.T, access fakeAccess) fixture {
 	reg := prometheus.NewRegistry()
 	logins := &fakeLogins{}
 	router := httpctrl.NewRouter(zerolog.New(&logs), reg, health.Probes{Ready: &health.Readiness{}}, v1.Deps{
-		Handler:    handler.New(handler.Deps{Logins: logins, Access: access, Registerer: reg}),
+		Handler:    handler.New(handler.Deps{Logins: logins, Access: access, Structure: fakeStructure{}, Registerer: reg}),
 		Logins:     logins,
 		Access:     access,
 		SiteOrigin: _site,
@@ -223,6 +240,72 @@ func TestApp_ErrorResponses(t *testing.T) {
 			assert.Equal(t, tt.wantStatus, rec.Code)
 			assert.Equal(t, tt.wantCode, decodeProblem(t, rec).Code)
 			assert.NotContains(t, rec.Body.String(), "MARKER")
+		})
+	}
+}
+
+func TestApp_VersionedJSON(t *testing.T) {
+	t.Parallel()
+
+	const (
+		resource = "/api/v1/organization/structure"
+		body     = `{"teams":[],"projects":[],"services":[],"components":[],"team_projects":[],"project_areas":[],"team_members":[]}`
+	)
+
+	tests := []struct {
+		name, ifMatch, body, code string
+		status                    int
+	}{
+		{"strong current ETag", `"7"`, body + " \n", "", http.StatusOK},
+		{"stale ETag", `"6"`, body, "version_conflict", http.StatusPreconditionFailed},
+		{"weak ETag", `W/"7"`, body, "version_conflict", http.StatusPreconditionFailed},
+		{"unquoted ETag", "7", body, "version_conflict", http.StatusPreconditionFailed},
+		{"different opaque ETag", `"07"`, body, "version_conflict", http.StatusPreconditionFailed},
+		{"trailing JSON value", `"7"`, body + " {}", "malformed_request", http.StatusBadRequest},
+		{"trailing invalid JSON", `"7"`, body + " !", "malformed_request", http.StatusBadRequest},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t, fakeAccess{})
+			get := withSession(httptest.NewRequestWithContext(t.Context(), http.MethodGet, resource, http.NoBody))
+			require.Equal(t, `"7"`, f.do(t, get).Header().Get("ETag"))
+			put := withOrigin(withSession(httptest.NewRequestWithContext(t.Context(), http.MethodPut, resource, strings.NewReader(tt.body))), _site)
+			put.Header.Set("Content-Type", "application/json")
+			put.Header.Set("If-Match", tt.ifMatch)
+
+			rec := f.do(t, put)
+			require.Equal(t, tt.status, rec.Code)
+			if tt.code == "" {
+				assert.Equal(t, `"8"`, rec.Header().Get("ETag"))
+			} else {
+				assert.Equal(t, tt.code, decodeProblem(t, rec).Code)
+			}
+		})
+	}
+}
+
+func TestApp_MergePatchMediaType(t *testing.T) {
+	t.Parallel()
+	const resource = "/api/v1/connections/0193a5b0-5555-7000-8000-000000000001"
+	tests := []struct {
+		mediaType, code string
+		status          int
+	}{
+		{"application/json", "unsupported_media_type", http.StatusUnsupportedMediaType},
+		{"application/merge-patch+json; charset=utf-8", "version_conflict", http.StatusPreconditionFailed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.mediaType, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t, fakeAccess{})
+			req := withOrigin(withSession(httptest.NewRequestWithContext(t.Context(), http.MethodPatch, resource, strings.NewReader(`{"sync_paused":true}`))), _site)
+			req.Header.Set("Content-Type", tt.mediaType)
+			req.Header.Set("If-Match", `"0"`)
+			rec := f.do(t, req)
+			require.Equal(t, tt.status, rec.Code)
+			assert.Equal(t, tt.code, decodeProblem(t, rec).Code)
 		})
 	}
 }

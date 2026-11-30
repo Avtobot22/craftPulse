@@ -5399,7 +5399,7 @@ components:
       name: If-Match
       in: header
       required: true
-      description: Значение `ETag` прочитанной версии ресурса.
+      description: Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
       schema: {type: string, minLength: 1, maxLength: 64}
     From:
       name: from
@@ -5635,7 +5635,9 @@ components:
       type: object
       required: [field, code]
       properties:
-        field: {type: string, description: JSON Pointer поля в теле или имя параметра.}
+        field:
+          type: string
+          description: JSON Pointer поля в теле или имя параметра. Для unknown_field может передаваться имя неизвестного поля.
         code:
           type: string
           description: Причина ошибки поля.
