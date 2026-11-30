@@ -1,6 +1,7 @@
 import { Card } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { formatValue, metricReason } from '@/entities/metric'
+import { teamTargetVersionsKey } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { loadTargetVersions } from '../api/metric-details'
 import type { ReportSeries } from '@/shared/api'
@@ -159,7 +160,7 @@ function CurrentTargetVersions({
 }) {
   const teamId = block.report.team_id
   const query = useQuery({
-    queryKey: ['team-report', 'target-versions', teamId],
+    queryKey: teamTargetVersionsKey(teamId),
     queryFn: ({ signal }) => loadTargetVersions(api, teamId, signal),
     enabled: canRead,
   })
