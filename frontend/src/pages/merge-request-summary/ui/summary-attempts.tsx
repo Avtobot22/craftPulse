@@ -93,10 +93,12 @@ export function SummaryAttempts({
   api,
   ci,
   canReadCI,
+  scope,
 }: {
   api: ApiClient
   ci: CI | null
   canReadCI: boolean
+  scope: URLSearchParams
 }) {
   if (!ci)
     return (
@@ -117,9 +119,12 @@ export function SummaryAttempts({
         <>
           <InspectionLink
             id="summary-pipeline"
-            to={generatePath(routePaths.pipeline, {
-              pipelineId: ci.pipeline_id,
-            })}
+            to={{
+              pathname: generatePath(routePaths.pipeline, {
+                pipelineId: ci.pipeline_id,
+              }),
+              search: scope.toString(),
+            }}
           >
             Открыть pipeline
           </InspectionLink>

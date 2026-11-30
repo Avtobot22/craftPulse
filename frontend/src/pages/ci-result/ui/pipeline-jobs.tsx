@@ -1,7 +1,7 @@
 import { Card, Text } from '@gravity-ui/uikit'
 import { useSearchParams } from 'react-router'
 import { contractLabel, contractLabels } from '@/shared/config'
-import { InspectionLink, useInspectionReturn } from '@/shared/ui'
+import { InspectionLink } from '@/shared/ui'
 import {
   attemptUsage,
   configParam,
@@ -31,7 +31,6 @@ export function PipelineJobs({
     query.hasNextPage ||
     pipeline.attempt_history !== 'complete' ||
     attempts.length < pipeline.attempts_total
-  useInspectionReturn(pages !== undefined)
 
   return (
     <Card className="cp-ci-panel">

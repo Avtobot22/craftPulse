@@ -1,4 +1,4 @@
-import { generatePath, Link } from 'react-router'
+import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime, ActorKindBadge, SourceLink } from '@/entities/activity'
 import { ReviewWaitDetails } from '@/entities/merge-request'
 import type {
@@ -6,7 +6,8 @@ import type {
   MergeRequestListParams,
   OpenCodes,
 } from '@/shared/api'
-import { routePaths } from '@/shared/config'
+import { routePaths, technicalScope } from '@/shared/config'
+import { InspectionLink } from '@/shared/ui'
 
 type MergeRequest = OpenCodes<components['schemas']['MergeRequest']>
 
@@ -19,6 +20,8 @@ export function QueueRows({
   labelledBy: string
   sort: MergeRequestListParams['sort']
 }) {
+  const [params] = useSearchParams()
+  const scope = technicalScope(params)
   return (
     <div className="cp-mr-queue__table-wrap">
       <table
@@ -55,19 +58,21 @@ export function QueueRows({
               (mr.review_wait?.fallback_open === false
                 ? mr.review_wait.since
                 : null)
-            const summary =
-              generatePath(routePaths.mergeRequestSummary, {
+            const search = new URLSearchParams(scope)
+            search.set('head_sha', mr.head_sha)
+            const summary = {
+              pathname: generatePath(routePaths.mergeRequestSummary, {
                 mr: encodeURIComponent(mr.id),
-              }) +
-              '?' +
-              new URLSearchParams({ head_sha: mr.head_sha }).toString()
+              }),
+              search: search.toString(),
+            }
             return (
               <tr key={mr.id} role="row">
                 <th scope="row" role="rowheader">
-                  <Link to={summary}>
+                  <InspectionLink id={`${labelledBy}-mr-${mr.id}`} to={summary}>
                     {key}
                     {mr.title ?? 'Запрос на слияние'}
-                  </Link>
+                  </InspectionLink>
                 </th>
                 <td role="cell">
                   <span
