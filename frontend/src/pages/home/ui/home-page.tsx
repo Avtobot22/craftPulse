@@ -477,6 +477,9 @@ export function HomePage({
                     null ||
                     matchPath(routePaths.metricCohort, location.pathname) !==
                       null)
+                const keepRouteState =
+                  inspectingReport ||
+                  matchPath(routePaths.savedView, location.pathname) !== null
                 void navigate(
                   {
                     pathname: location.pathname,
@@ -486,7 +489,7 @@ export function HomePage({
                   {
                     replace: inspectingReport,
                     state: {
-                      ...(inspectingReport && state && typeof state === 'object'
+                      ...(keepRouteState && state && typeof state === 'object'
                         ? state
                         : {}),
                       scopeMessage: areaMessage,

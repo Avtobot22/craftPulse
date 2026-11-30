@@ -249,6 +249,39 @@ it('возвращает из списка срезов к тем же филь�
   expect(params.get('revision_id')).toBe(firstRevision)
 })
 
+it('возвращает в исходный отчёт после смены вида панели в сохранённом срезе', async () => {
+  const search = new URLSearchParams(reportSearch)
+  search.set('revision_id', firstRevision)
+  const view = descriptor()
+  const reportUrl = '/reports/team?' + search.toString()
+  const { router } = mount(reportUrl, (url) =>
+    url.pathname === savedApi
+      ? jsonResponse({ data: [view], next_cursor: null })
+      : jsonResponse({ ...view, report: report() }),
+  )
+
+  await screen.findByRole('region', { name: 'Ревизия отчёта' })
+  fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
+  fireEvent.click(await screen.findByRole('link', { name: view.name }))
+  await screen.findByRole('heading', { name: 'Отчёт команды', level: 1 })
+  await screen.findByRole('heading', { name: view.name })
+
+  fireEvent.change(screen.getByLabelText('Вид панели'), {
+    target: { value: 'overview' },
+  })
+  expect(router.state.location.search).toBe('?view=overview')
+  fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
+  const backToReport = await screen.findByRole('link', {
+    name: 'К отчёту команды',
+  })
+  expect(backToReport).toHaveAttribute('href', reportUrl)
+  fireEvent.click(backToReport)
+  await screen.findByRole('region', { name: 'Ревизия отчёта' })
+  expect(router.state.location.pathname + router.state.location.search).toBe(
+    reportUrl,
+  )
+})
+
 it.each([false, true])(
   'периодически читает актуальный срез и сохраняет закреплённый (pinned=%s)',
   async (pinned) => {
