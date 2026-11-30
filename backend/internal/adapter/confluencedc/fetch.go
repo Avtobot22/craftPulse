@@ -91,7 +91,8 @@ func (s source) fetch(ctx context.Context, in adaptersdk.FetchInput, page *adapt
 			}
 			budget -= doc.bytes
 			at = doc.at
-		} else {
+		}
+		if doc == nil || !doc.historyComplete {
 			m.Completeness = envelope.ManifestCompletenessPartial
 		}
 		if at.IsZero() {
@@ -185,10 +186,11 @@ func afterCursor(page *contentRef, cursor *adaptersdk.Cursor) bool {
 }
 
 type document struct {
-	at      time.Time
-	text    string
-	records []envelope.Record
-	bytes   int
+	at              time.Time
+	text            string
+	records         []envelope.Record
+	bytes           int
+	historyComplete bool
 }
 
 func (s source) collectDocument(ctx context.Context, space string, expected *contentRef) (*document, error) {
@@ -211,12 +213,12 @@ func (s source) collectDocument(ctx context.Context, space string, expected *con
 	if err != nil {
 		return nil, adaptersdk.InvalidResponseError("invalid Confluence storage body")
 	}
-	doc := &document{at: p.Version.When, text: text, bytes: len(text) + 2048}
+	doc := &document{at: p.Version.When, text: text, bytes: len(text) + 2048, historyComplete: true}
 	if err := doc.add(p.ID, s.documentPayload(p, acl, p.Version)); err != nil {
 		return nil, err
 	}
 	if p.Version.Number > 1 {
-		err = s.revisions(ctx, p.contentRef, func(v version) error {
+		doc.historyComplete, err = s.revisions(ctx, p.contentRef, func(v version) error {
 			payload := s.documentPayload(p, acl, v)
 			payload.Title = nil
 			return doc.add(p.ID, payload)

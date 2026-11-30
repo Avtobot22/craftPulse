@@ -34,16 +34,17 @@ const (
 )
 
 type jiraFixture struct {
-	responses     map[string]json.RawMessage
-	searchPages   [2]jiraSearchFixture
-	changelog     map[string]json.RawMessage
-	probeHistory  []json.RawMessage
-	failure       atomic.Int32
-	historyDenied atomic.Bool
-	dc            atomic.Bool
-	updated       atomic.Bool
-	renamed       atomic.Bool
-	requests      atomic.Int32
+	responses        map[string]json.RawMessage
+	searchPages      [2]jiraSearchFixture
+	changelog        map[string]json.RawMessage
+	probeHistory     []json.RawMessage
+	failure          atomic.Int32
+	historyStatus    atomic.Int32
+	historyTailTotal atomic.Int32
+	dc               atomic.Bool
+	updated          atomic.Bool
+	renamed          atomic.Bool
+	requests         atomic.Int32
 }
 
 type jiraSearchFixture struct {
@@ -187,14 +188,20 @@ func (f *jiraFixture) history(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(f.responses["emptyHistory"])
 		return
 	}
-	if f.historyDenied.Load() {
-		w.WriteHeader(http.StatusForbidden)
+	if status := f.historyStatus.Load(); status != 0 {
+		w.WriteHeader(int(status))
 		_, _ = w.Write(f.responses["error"])
 		return
 	}
 	q := r.URL.Query()
 	if q.Get("maxResults") == "1" && q.Get("startAt") == "0" {
 		_ = json.NewEncoder(w).Encode(map[string]any{"startAt": 0, "total": 122, "isLast": false, "values": f.probeHistory[:1]})
+		return
+	}
+	if total := int(f.historyTailTotal.Load()); total != 0 && q.Get("startAt") == "100" {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"startAt": 100, "total": total, "isLast": true, "values": f.probeHistory[:total-100],
+		})
 		return
 	}
 	if body := f.changelog[q.Get("startAt")]; body != nil && q.Get("maxResults") == "50" {
@@ -339,7 +346,7 @@ func TestJiraCloudAdapterProbeAndFailures(t *testing.T) {
 	assert.Contains(t, *probe.Version, "100296")
 	require.NotNil(t, probe.Edition)
 	assert.Equal(t, "cloud", *probe.Edition)
-	e.fixture.historyDenied.Store(true)
+	e.fixture.historyStatus.Store(http.StatusForbidden)
 	probe = e.probe(t)
 	for _, capability := range probe.Capabilities {
 		switch capability.Capability {
@@ -357,8 +364,38 @@ func TestJiraCloudAdapterProbeAndFailures(t *testing.T) {
 	assert.Equal(t, envelope.ManifestCompletenessPartial, got.Manifest.Completeness)
 	require.Len(t, got.Manifest.Selection.Truncated, 1)
 	assert.Equal(t, "10010", got.Manifest.Selection.Truncated[0].NativeId)
+	e.fixture.historyStatus.Store(http.StatusUnauthorized)
+	status, _, body := e.call(t, http.MethodPost, "fetch", in)
+	require.Equal(t, http.StatusForbidden, status, string(body))
+	var expired adaptersdk.AdapterError
+	require.NoError(t, json.Unmarshal(body, &expired))
+	assert.Equal(t, adaptersdk.AdapterErrorCodeAuth, expired.Code)
+
+	e.fixture.historyStatus.Store(0)
+	in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindTask, NativeId: "10010"}}
+	first, _ := e.fetch(t, in)
+	next := first.Manifest.Selection.NextCursor
+	require.NotNil(t, next)
+	in.Cursor = &adaptersdk.Cursor{NativeId: next.NativeId, ModifiedAt: next.ModifiedAt}
+	for _, total := range []int32{100, 101} {
+		e.fixture.historyTailTotal.Store(total)
+		status, _, body = e.call(t, http.MethodPost, "fetch", in)
+		require.Equal(t, http.StatusServiceUnavailable, status, "changed total %d", total)
+		var incomplete adaptersdk.AdapterError
+		require.NoError(t, json.Unmarshal(body, &incomplete))
+		assert.Equal(t, adaptersdk.AdapterErrorCodeUnavailable, incomplete.Code)
+	}
+	e.fixture.historyTailTotal.Store(0)
+	last, _ := e.fetch(t, in)
+	assert.True(t, last.Manifest.Selection.End)
+
+	in.Cursor.NativeId = "10010/100"
+	legacy, _ := e.fetch(t, in)
+	assert.True(t, legacy.Manifest.Selection.End)
+	in.Cursor, in.ObjectKeys = nil, nil
+
 	count := e.fixture.requests.Load()
-	status, _, body := e.call(t, http.MethodPost, "check-access", e.target.CheckAccess)
+	status, _, body = e.call(t, http.MethodPost, "check-access", e.target.CheckAccess)
 	require.Equal(t, http.StatusOK, status, string(body))
 	var access adaptersdk.CheckAccessResult
 	require.NoError(t, json.Unmarshal(body, &access))
