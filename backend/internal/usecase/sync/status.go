@@ -110,23 +110,7 @@ func (u *UseCase) RequestRun(ctx context.Context, orgID, connectionID entity.ID,
 	if req.Kind == entity.SyncReconcile {
 		return u.queueReconcile(ctx, orgID, connectionID, req.DataKind, corr, 0, now)
 	}
-	st, found, err := u.d.Repo.State(ctx, orgID, connectionID, req.DataKind)
-	if err != nil {
-		return err
-	}
-	busy, err := u.busy(ctx, orgID, connectionID, st, found)
-	if err != nil || busy {
-		return err
-	}
-	if st.Phase == entity.SyncStopped {
-		st.Phase = entity.SyncBackfill
-		if st.LastSuccessAt != nil {
-			st.Phase = entity.SyncIncremental
-		}
-		if err := u.d.Repo.SaveState(ctx, orgID, st); err != nil {
-			return err
-		}
-	}
+	// The queue deduplicates active jobs. A checkpoint alone may belong to a discarded job.
 	job := entity.SyncPageJob{OrganizationID: orgID, ConnectionID: connectionID, DataKind: req.DataKind, CorrelationID: corr}
 	return u.d.Queue.Enqueue(ctx, job, entity.QueueBulk)
 }
@@ -224,5 +208,5 @@ func safeCode(code string) string {
 // unsupported tells a data kind the adapter does not serve: its collection stopped for good.
 func unsupported(st *entity.SyncState) bool {
 	return st.Phase == entity.SyncStopped && (st.LastErrorCode == string(entity.CallSource)+":not_supported" ||
-		strings.HasPrefix(st.LastErrorCode, string(entity.CallContractUnsupported)+":"))
+		st.LastErrorCode == string(entity.CallContractUnsupported) || strings.HasPrefix(st.LastErrorCode, string(entity.CallContractUnsupported)+":"))
 }

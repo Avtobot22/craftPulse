@@ -260,7 +260,7 @@ func answerError(resp *http.Response) *entity.AdapterError {
 		return violation
 	}
 	var body AdapterError
-	if err := json.NewDecoder(io.LimitReader(resp.Body, _maxJSONBytes)).Decode(&body); err != nil || !body.Code.Valid() {
+	if err := decodeJSON(resp, &body); err != nil || !body.Code.Valid() {
 		return violation
 	}
 	out := &entity.AdapterError{Class: entity.CallSource, Code: string(body.Code), RetryAt: body.RetryAt, Detail: body.Detail}
@@ -281,13 +281,26 @@ func violation(detail string) *entity.AdapterError {
 	return &entity.AdapterError{Class: entity.CallAdapterUnavailable, Code: entity.AdapterContractViolation, Detail: detail}
 }
 
-// decodeJSON reads the body of a success; a body that does not decode breaks the contract.
+// decodeJSON requires one complete JSON value within the response size limit.
 func decodeJSON(resp *http.Response, v any) error {
-	if err := json.NewDecoder(io.LimitReader(resp.Body, _maxJSONBytes)).Decode(v); err != nil {
-		if errors.Is(err, context.DeadlineExceeded) {
-			return &entity.AdapterError{Class: entity.CallAdapterUnavailable, Code: entity.AdapterTimeout, Detail: err.Error()}
+	limited := &io.LimitedReader{R: resp.Body, N: _maxJSONBytes + 1}
+	dec := json.NewDecoder(limited)
+	err := dec.Decode(v)
+	if err == nil {
+		// The end of the JSON value is not necessarily the end of the HTTP body.
+		err = dec.Decode(new(json.RawMessage))
+		if limited.N == 0 {
+			return violation("answer body exceeds size limit")
 		}
-		return violation("answer body does not decode: " + err.Error())
+		switch {
+		case errors.Is(err, io.EOF):
+			return nil
+		case err == nil:
+			return violation("answer body has trailing JSON")
+		}
 	}
-	return nil
+	if errors.Is(err, context.DeadlineExceeded) {
+		return transportError(err)
+	}
+	return violation("answer body does not decode: " + err.Error())
 }

@@ -261,10 +261,9 @@ func (u *UseCase) invoke(ctx context.Context, c entity.Connection, op entity.Ada
 		return nil
 	}
 	logFailure(ctx, c, op, err)
-	// Publication operations use a separate credential. Its refusal says
-	// nothing about the collector's access to the source.
+	// Credential management, webhook parsing and publication do not use the collection credential.
 	if ae, ok := errors.AsType[*entity.AdapterError](err); ok && ae.Class == entity.CallSource &&
-		ae.Code == entity.SourceAuth && (op == entity.OpFindPublished || op == entity.OpPublish) {
+		ae.Code == entity.SourceAuth && (!reachesSource || op == entity.OpFindPublished || op == entity.OpPublish) {
 		return err
 	}
 	return u.settle(ctx, c, err)
@@ -307,7 +306,16 @@ func (u *UseCase) settle(ctx context.Context, c entity.Connection, err error) er
 			return errors.Join(err, perr)
 		}
 	case entity.SourceAuth:
+		var stale bool
 		if lerr := u.d.Tx.InOrgTx(ctx, c.OrganizationID, func(ctx context.Context) error {
+			current, err := u.d.Repo.LockConnection(ctx, c.OrganizationID, c.ID)
+			if err != nil {
+				return err
+			}
+			stale = current.RowVersion != c.RowVersion
+			if stale {
+				return nil
+			}
 			changed, err := u.d.Repo.MarkAccessLost(ctx, c.OrganizationID, c.ID, now)
 			if err != nil || !changed {
 				return err
@@ -318,7 +326,10 @@ func (u *UseCase) settle(ctx context.Context, c entity.Connection, err error) er
 				CorrelationID: entity.ID(logger.CorrelationID(ctx)),
 			})
 		}); lerr != nil {
-			return errors.Join(err, lerr)
+			return lerr
+		}
+		if stale {
+			return &entity.AdapterError{Class: entity.CallSource, Code: "unavailable", Detail: "connection configuration changed during the call"}
 		}
 	}
 	return err
