@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ApiClient } from '@/shared/api'
 import { ApiError } from '@/shared/api'
-import { readCurrentUser, sessionIdentity } from './current-user'
+import { readCurrentUser, sessionAccessKey } from './current-user'
 import {
   readLoginOrganization,
   rememberLoginOrganization,
@@ -15,7 +15,7 @@ export type SessionState =
 
 export class SessionController {
   private state: SessionState = 'checking'
-  private identity?: string
+  private accessKey?: string
   private listeners = new Set<() => void>()
   private unsubscribe: () => void
   private loginOrganization = readLoginOrganization()
@@ -51,9 +51,9 @@ export class SessionController {
         if (this.state === 'expired' || this.state === 'signed-out')
           throw new ApiError('session-ended')
         const user = response.data
-        const identity = sessionIdentity(user)
-        // A sign-in in another tab can replace the cookie while this runtime is active.
-        if (this.identity !== undefined && this.identity !== identity) {
+        const accessKey = sessionAccessKey(user)
+        // A new session or a permission change invalidates reads started with the previous rights.
+        if (this.accessKey !== undefined && this.accessKey !== accessKey) {
           this.api.clearSessionData()
           const currentUserQuery = this.queries
             .getQueryCache()
@@ -63,7 +63,7 @@ export class SessionController {
           })
           this.queries.getMutationCache().clear()
         }
-        this.identity = identity
+        this.accessKey = accessKey
         this.loginOrganization = rememberLoginOrganization(
           user.organization.slug,
         )

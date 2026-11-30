@@ -27,12 +27,22 @@ export type CurrentUser = Omit<
   areas: { teams: Team[]; projects: Team[]; services: Team[] }
 }
 
-export function sessionIdentity(user: CurrentUser): string {
-  // The absolute expiry is fixed at login. The idle deadline can move on each request.
+export function sessionAccessKey(user: CurrentUser): string {
+  // Use only effective access fields. Ordering and idle renewal do not change access.
+  const roles = user.roles.map(({ role, team_id, project_id, service_id }) =>
+    JSON.stringify([role, team_id, project_id, service_id]),
+  )
   return JSON.stringify([
     user.user.id,
     user.organization.id,
     user.session.expires_at,
+    user.user.status,
+    user.organization.status,
+    [...user.actions].sort(),
+    roles.sort(),
+    user.areas.teams.map(({ id }) => id).sort(),
+    user.areas.projects.map(({ id }) => id).sort(),
+    user.areas.services.map(({ id }) => id).sort(),
   ])
 }
 

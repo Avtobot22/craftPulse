@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { readSourceLinkResult, UnavailablePage } from '@/pages/unavailable'
 import { ApiError, isUnavailableError } from '@/shared/api'
-import { sessionIdentity } from '@/shared/auth'
+import { sessionAccessKey } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
 import { ErrorState, LoadingState } from '@/shared/ui'
 import type { AppRuntime } from '../initialization/runtime'
@@ -57,5 +57,5 @@ function SessionGate({ runtime }: { runtime: AppRuntime }) {
   ) {
     return <UnavailablePage api={runtime.api} currentUser={query.data} />
   }
-  return <Outlet key={sessionIdentity(query.data)} context={query.data} />
+  return <Outlet key={sessionAccessKey(query.data)} context={query.data} />
 }

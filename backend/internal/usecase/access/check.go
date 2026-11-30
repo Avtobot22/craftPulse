@@ -109,7 +109,7 @@ func (c *checks) check(ctx context.Context, key checkKey, t target) string {
 	res, err := c.sources.CheckAccess(ctx, key.org, t.source.ConnectionID, entity.SourceAccessInput{
 		UserID: key.user, AccountNativeID: t.account.NativeID, Items: []entity.SourceAccessItem{t.item()},
 	})
-	if err != nil || len(res.Decisions) != 1 {
+	if err != nil || ctx.Err() != nil || len(res.Decisions) != 1 {
 		c.metrics.CheckFailed(t.source.ConnectionID)
 		return entity.SourceUnknown
 	}
@@ -129,16 +129,49 @@ func (c *checks) check(ctx context.Context, key checkKey, t target) string {
 		c.metrics.CheckFailed(t.source.ConnectionID)
 		return entity.SourceUnknown
 	}
-	ttl := _maxAge
-	if res.MaxAgeSeconds != nil {
-		ttl = min(ttl, time.Duration(*res.MaxAgeSeconds)*time.Second)
+	expires, fresh := sourceExpiry(res, start, c.clock.Now())
+	if !fresh {
+		c.metrics.CheckFailed(t.source.ConnectionID)
+		return entity.SourceUnknown
 	}
 	c.mu.Lock()
-	if ttl > 0 && c.generation == generation {
-		c.cache.Add(key, verdict{decision: decision, expires: start.Add(ttl)})
+	if !expires.IsZero() && c.generation == generation {
+		c.cache.Add(key, verdict{decision: decision, expires: expires})
 	}
 	c.mu.Unlock()
 	return decision
+}
+
+// sourceExpiry bounds reuse by the age of the item's evidence. A timestamp
+// ahead of the core clock cannot extend the lifetime past the start of the check.
+func sourceExpiry(res entity.SourceAccessResult, start, now time.Time) (time.Time, bool) {
+	checked := res.Decisions[0].CheckedAt
+	if checked.IsZero() {
+		return time.Time{}, false
+	}
+	if checked.After(start) {
+		checked = start
+	}
+
+	ttl := int(_maxAge / time.Second)
+	age := res.MaxAgeSeconds
+	switch {
+	case age != nil && *age < 0:
+		return time.Time{}, false
+	case res.Mode == entity.AccessSynced:
+		// In synced mode the adapter reports how far behind the source it is.
+		if age == nil || *age >= ttl {
+			return time.Time{}, false
+		}
+		ttl -= *age
+	case age != nil:
+		if *age == 0 {
+			return time.Time{}, now.Before(checked.Add(_maxAge))
+		}
+		ttl = min(ttl, *age)
+	}
+	expires := checked.Add(time.Duration(ttl) * time.Second)
+	return expires, now.Before(expires)
 }
 
 type noMetrics struct{}

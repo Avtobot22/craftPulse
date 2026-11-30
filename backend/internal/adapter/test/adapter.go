@@ -45,6 +45,11 @@ type Adapter struct {
 }
 
 func New(cfg Config) (*Adapter, error) {
+	return NewWithClock(cfg, time.Now)
+}
+
+// NewWithClock shares a clock with the core in integration tests.
+func NewWithClock(cfg Config, now func() time.Time) (*Adapter, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, fmt.Errorf("testadapter: scenario: %w", err)
 	}
@@ -52,7 +57,7 @@ func New(cfg Config) (*Adapter, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Adapter{data: data, now: time.Now, cfg: cfg, attempts: map[string]int{}}, nil
+	return &Adapter{data: data, now: now, cfg: cfg, attempts: map[string]int{}}, nil
 }
 
 // NewFromFile serves the scenario of path and follows its changes; an empty path is the default scenario.
