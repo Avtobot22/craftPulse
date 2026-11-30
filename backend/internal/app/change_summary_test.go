@@ -49,13 +49,18 @@ func (a *summaryTestAdapter) Fetch(_ context.Context, _, _ entity.ID, in entity.
 type summaryAccessSource struct {
 	*connect.UseCase
 	checkedConnection entity.ID
+	now               func() time.Time
 }
 
 func (s summaryAccessSource) CheckAccess(ctx context.Context, org, conn entity.ID, in entity.SourceAccessInput) (entity.SourceAccessResult, error) {
 	if conn == s.checkedConnection {
 		return s.UseCase.CheckAccess(ctx, org, conn, in)
 	}
-	return entity.SourceAccessResult{Decisions: []entity.SourceAccessDecision{{Decision: entity.SourceAllowed}}}, nil
+	now := s.now()
+	return entity.SourceAccessResult{
+		Mode: entity.AccessServiceAccount, CheckedAt: now,
+		Decisions: []entity.SourceAccessDecision{{Decision: entity.SourceAllowed, CheckedAt: now}},
+	}, nil
 }
 
 func summaryReadAPI(t *testing.T, e *identityEnv, instance entity.ID, readers ...entity.ID) {
@@ -86,6 +91,7 @@ func summaryReadAPI(t *testing.T, e *identityEnv, instance entity.ID, readers ..
 
 func serveSummaryReads(t *testing.T, e *identityEnv, sources summaryAccessSource) {
 	t.Helper()
+	sources.now = e.clock.Now
 	orgs, rights, err := newOrgAccess(e.app, e.clock, sources, nil)
 	require.NoError(t, err)
 	views := newView(e.app, viewModules{code: e.norm, rights: rights}, e.clock)

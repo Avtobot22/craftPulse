@@ -497,6 +497,7 @@ func TestReport_AccessNarrowsAggregateAndCohort(t *testing.T) {
 	t.Parallel()
 	e := newReportEnv(t, true)
 	r := e.publish(t)
+	saved := e.save(t, e.savedInput(t, r.Revision.ID, true))
 	org := uuid.UUID(e.orgID)
 	rec := e.do(t, e.admin, http.MethodGet, "/api/v1/users/"+e.memberID.String()+"/roles", nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -571,11 +572,16 @@ func TestReport_AccessNarrowsAggregateAndCohort(t *testing.T) {
 	assert.Equal(t, 0.0, *unavailable.value(t, "T05", "", e.next).Value)
 	require.NotEmpty(t, unavailable.AccessNotes)
 	assert.Equal(t, "access_check_unavailable", unavailable.AccessNotes[0].Code)
+	savedReport := e.openSaved(t, e.member, saved).Report
+	assert.True(t, savedReport.AccessLimited)
+	assert.Equal(t, unavailable.AccessNotes, savedReport.AccessNotes)
+	assert.Equal(t, unavailable.value(t, "T05", "", e.next), savedReport.value(t, "T05", "", e.next))
 
 	e.rights(t, testadapter.Access{Default: "allowed"})
 	assert.Contains(t, taskPageIDs(taskPage(t, e.loginEnv, e.member, nil)), task)
 	assert.Equal(t, http.StatusOK, e.do(t, e.member, http.MethodGet, taskPath, nil).Code)
 	assert.Equal(t, 1.0, *e.readReport(t, e.member, nil).value(t, "T05", "", e.next).Value)
+	assert.Equal(t, 1.0, *e.openSaved(t, e.member, saved).Report.value(t, "T05", "", e.next).Value)
 }
 
 func TestReport_WithoutMappingIsNotEvaluated(t *testing.T) {

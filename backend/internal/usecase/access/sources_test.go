@@ -53,13 +53,14 @@ func (f *fakeOrg) UserSourceAccount(_ context.Context, _, user, instance entity.
 
 // fakeSources answers CheckAccess by the native ID of the item; block holds every check until it is closed.
 type fakeSources struct {
-	areas    []entity.AreaSource
-	mu       sync.Mutex
-	decision map[string]string
-	err      error
-	maxAge   *int
-	block    chan struct{}
-	calls    atomic.Int64
+	areas     []entity.AreaSource
+	mu        sync.Mutex
+	decision  map[string]string
+	err       error
+	maxAge    *int
+	checkedAt func() time.Time
+	block     chan struct{}
+	calls     atomic.Int64
 }
 
 func (f *fakeSources) AreaSources(_ context.Context, _ entity.ID, ids []entity.ID) ([]entity.AreaSource, error) {
@@ -93,7 +94,10 @@ func (f *fakeSources) CheckAccess(ctx context.Context, _, _ entity.ID, in entity
 	if !ok {
 		d = entity.SourceUnknown
 	}
-	return entity.SourceAccessResult{MaxAgeSeconds: f.maxAge, Decisions: []entity.SourceAccessDecision{{Decision: d}}}, nil
+	return entity.SourceAccessResult{
+		MaxAgeSeconds: f.maxAge,
+		Decisions:     []entity.SourceAccessDecision{{Decision: d, CheckedAt: f.checkedAt()}},
+	}, nil
 }
 
 func (f *fakeSources) set(native, decision string) {
@@ -145,6 +149,7 @@ func newDecideEnv(edit ...func(*Deps)) *decideEnv {
 		metrics: &fakeMetrics{},
 		clock:   clock.NewManual(time.Date(2026, 11, 14, 10, 0, 0, 0, time.UTC)),
 	}
+	e.sources.checkedAt = e.clock.Now
 	d := Deps{
 		Tx: fakeTx{}, Profiles: e.org, Structure: e.org, Accounts: e.org, Sources: e.sources, Auditor: e.audit,
 		Metrics: e.metrics, Clock: e.clock,
@@ -357,6 +362,61 @@ func TestDecide_FreshnessOfTheModeShortensTheCache(t *testing.T) {
 	e.decide(t, roleScope(project), q)
 
 	assert.Equal(t, int64(2), e.sources.calls.Load())
+}
+
+func TestDecide_UsesRemainingFreshnessOfSourceDecision(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	project := entity.ID{1}
+	area := e.area(project, "A-1")
+	q := entity.SourceQuery{Areas: []entity.ID{area}}
+	e.sources.set("A-1", entity.SourceAllowed)
+	checked := e.clock.Now().Add(-50 * time.Second)
+	e.sources.checkedAt = func() time.Time { return checked }
+
+	require.True(t, e.decide(t, roleScope(project), q).Area(area))
+	e.clock.Advance(9 * time.Second)
+	require.True(t, e.decide(t, roleScope(project), q).Area(area))
+	assert.Equal(t, int64(1), e.sources.calls.Load())
+
+	e.clock.Advance(time.Second)
+	got := e.decide(t, roleScope(project), q)
+	assert.False(t, got.Area(area), "a repeated stale allow does not open the area")
+	assert.Equal(t, []entity.AccessNote{{Code: entity.NoteCheckUnavailable, ConnectionID: _conn}}, got.Notes())
+	assert.Equal(t, int64(2), e.sources.calls.Load())
+
+	e.sources.checkedAt = e.clock.Now
+	assert.True(t, e.decide(t, roleScope(project), q).Area(area), "a fresh answer opens the area immediately")
+	assert.Equal(t, int64(3), e.sources.calls.Load())
+}
+
+func TestSourceExpiry(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 11, 14, 10, 0, 0, 0, time.UTC)
+	for _, tt := range []struct {
+		name    string
+		mode    entity.AccessMode
+		maxAge  *int
+		checked time.Time
+		expires time.Time
+		fresh   bool
+	}{
+		{name: "no cache", maxAge: new(0), checked: now, fresh: true},
+		{name: "missing timestamp", maxAge: new(60)},
+		{name: "negative max age", maxAge: new(-1), checked: now},
+		{name: "clock ahead", checked: now.Add(time.Second), expires: now.Add(time.Minute), fresh: true},
+		{name: "synced", mode: entity.AccessSynced, maxAge: new(59), checked: now, expires: now.Add(time.Second), fresh: true},
+		{name: "sync lag exhausts budget", mode: entity.AccessSynced, maxAge: new(60), checked: now},
+		{name: "missing sync lag", mode: entity.AccessSynced, checked: now},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			res := entity.SourceAccessResult{Mode: tt.mode, MaxAgeSeconds: tt.maxAge, Decisions: []entity.SourceAccessDecision{{CheckedAt: tt.checked}}}
+			expires, fresh := sourceExpiry(res, now, now)
+			assert.Equal(t, tt.expires, expires)
+			assert.Equal(t, tt.fresh, fresh)
+		})
+	}
 }
 
 func TestDecide_CountsRepeatedUnknownSourceChecks(t *testing.T) {

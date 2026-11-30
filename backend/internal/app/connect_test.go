@@ -150,8 +150,13 @@ func serveTLSAdapter(t *testing.T, cfg *tls.Config, h http.Handler) *adapterServ
 // testAdapter is the test adapter with its own database behind TLS, accepting the given service key.
 func testAdapter(t *testing.T, tlsCfg *tls.Config, scenario testadapter.Config, key string) *adapterServer {
 	t.Helper()
+	return testAdapterWithClock(t, tlsCfg, scenario, key, time.Now)
+}
+
+func testAdapterWithClock(t *testing.T, tlsCfg *tls.Config, scenario testadapter.Config, key string, now func() time.Time) *adapterServer {
+	t.Helper()
 	db := newAdapterDB(t, true)
-	src, err := testadapter.New(scenario)
+	src, err := testadapter.NewWithClock(scenario, now)
 	require.NoError(t, err)
 	journal := &lockedBuffer{}
 	h, err := adaptersdk.NewHandler(adaptersdk.Options{

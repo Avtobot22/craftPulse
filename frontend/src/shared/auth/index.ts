@@ -7,6 +7,6 @@ export {
   isOrganizationSlug,
 } from './return-to'
 export { navigateToLogin } from './login-navigation'
-export { readCurrentUser, sessionIdentity } from './current-user'
+export { readCurrentUser } from './current-user'
 export type { CurrentUser, RoleAssignment } from './current-user'
 export { canManageDocumentation } from './documentation-access'
