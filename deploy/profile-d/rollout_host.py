@@ -41,6 +41,10 @@ GIT_NETWORK_SCRIPT = "git-network.sh"
 PROBE_TIMEOUT = 90
 
 
+class RollbackKeyConflict(RolloutError):
+    pass
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -263,6 +267,10 @@ def probe_http(ip, dns, port, path, tls):
                 return response.read(65536)
 
 
+def adapter_sources(*releases):
+    return {name: release for release in reversed(releases) if release for name in release["adapters"]}
+
+
 class Stand:
     def __init__(self, root, config_dir=HERE):
         self.root = root
@@ -316,18 +324,23 @@ class Stand:
         release["backup_recipient"] = settings["backup_recipient"]
         require(isinstance(release["backup_recipient"], str) and
                 release["backup_recipient"].startswith("age1"), "provide the public age backup recipient")
-        current = self.state["current"]
+        previous = [*self.pending_sources(), self.state["current"]]
+        current = previous[0]
         if current:
             old = self.path(current) / "secrets"
-            stable = ["postgres-password", "postgres-owner-password", "postgres-app-password",
-                      "postgres-backup-password", "core-master-key", "seaweedfs.json", "grafana-password"]
-            for adapter in set(current["adapters"]) & set(release["adapters"]):
-                stable.extend(f"adapters/{adapter}/{name}" for name in ("owner-password", "app-password", "master-key"))
+            stable = ("postgres-password", "postgres-owner-password", "postgres-app-password",
+                      "postgres-backup-password", "core-master-key", "seaweedfs.json", "grafana-password")
             require(all((old / name).read_bytes() == files[name][1] for name in stable),
                     "database, storage or master keys differ from the active release; rotate separately")
-            require(all(self.adapter_key_version(current, name) == str(versions.get(name, 1))
-                        for name in set(current["adapters"]) & set(release["adapters"])),
-                    "adapter master key versions differ from the active release; rotate separately")
+            sources = adapter_sources(*previous)
+            for name in sources.keys() & set(release["adapters"]):
+                source = sources[name]
+                keys = self.path(source) / "secrets"
+                stable_keys = (f"adapters/{name}/{file}" for file in ("owner-password", "app-password", "master-key"))
+                require(all((keys / key).read_bytes() == files[key][1] for key in stable_keys),
+                        "database, storage or master keys differ from the active release; rotate separately")
+                require(self.adapter_key_version(source, name) == str(versions.get(name, 1)),
+                        "adapter master key versions differ from the active release; rotate separately")
         secret_dir = path / "secrets"
         materialize_files(secret_dir, files)
         catalog_snapshot = path / "check-profiles.yaml"
@@ -389,16 +402,21 @@ class Stand:
         compose = json.loads((self.path(release) / "compose.json").read_bytes())
         return compose["services"][f"adapter-{name}"]["environment"]["ADAPTER_MASTER_KEY_VERSION"]
 
-    def check_rollback_keys(self, release, current):
-        for name in set(release["adapters"]) & set(current["adapters"]):
+    def check_rollback_keys(self, release, *previous):
+        sources = adapter_sources(*previous)
+        for name in sources.keys() & set(release["adapters"]):
+            source = sources[name]
             previous_keys = self.path(release) / "secrets/adapters" / name
-            active_keys = self.path(current) / "secrets/adapters" / name
-            require(self.adapter_key_version(release, name) == self.adapter_key_version(current, name)
-                    and (previous_keys / "master-key").read_bytes() == (active_keys / "master-key").read_bytes(),
+            active_keys = self.path(source) / "secrets/adapters" / name
+            if (self.adapter_key_version(release, name) != self.adapter_key_version(source, name)
+                    or (previous_keys / "master-key").read_bytes() != (active_keys / "master-key").read_bytes()):
+                raise RollbackKeyConflict(
                     f"adapter {name} master key was rotated; deploy the older SHA with the active bundle")
-            require((previous_keys / "service-key").read_bytes() == (active_keys / "service-key").read_bytes(),
+            if (previous_keys / "service-key").read_bytes() != (active_keys / "service-key").read_bytes():
+                raise RollbackKeyConflict(
                     f"adapter {name} service key was rotated; deploy the older SHA with the active bundle")
-            require(previous_service_key(previous_keys) in (None, previous_service_key(active_keys)),
+            if previous_service_key(previous_keys) not in (None, previous_service_key(active_keys)):
+                raise RollbackKeyConflict(
                     f"adapter {name} would accept a retired service key; deploy the older SHA with the active bundle")
 
     def database(self, release, name, sql):
@@ -540,7 +558,7 @@ class Stand:
                 return
         raise RolloutError("installation check did not issue a passed protocol for the release")
 
-    def switch(self, release, previous):
+    def switch(self, release, previous, *interrupted):
         if (self.path(release) / GIT_NETWORK_SCRIPT).is_file():
             compose = json.loads((self.path(release) / "compose.json").read_bytes())
             git = compose["services"]["adapter-git"]
@@ -551,14 +569,13 @@ class Stand:
         runtime = {}
         for name in release["adapters"]:
             service = f"adapter-{name}"
-            if self.adapter_changed(release, previous, name):
+            if interrupted or self.adapter_changed(release, previous, name):
                 self.compose(release, f"restart {service}", "up", "-d", "--no-deps", "--pull", "never",
                              "--force-recreate", service)
             runtime[service] = self.verify(release, service)
-        if previous:
-            removed = sorted(set(previous["adapters"]) - set(release["adapters"]))
-            for name in removed:
-                self.compose(previous, f"stop removed adapter-{name}", "stop", f"adapter-{name}")
+        sources = adapter_sources(*interrupted, previous)
+        for name in sorted(sources.keys() - set(release["adapters"])):
+            self.compose(sources[name], f"stop removed adapter-{name}", "stop", f"adapter-{name}")
         self.compose(release, "start frontend", "up", "-d", "--no-deps", "--pull", "never", "--wait",
                      "--wait-timeout", str(PROBE_TIMEOUT), "nginx")
         nginx = self.container(release, "nginx")
@@ -585,7 +602,11 @@ class Stand:
             return True
         return not self.compose(release, f"find adapter-{name}", "ps", "-q", f"adapter-{name}").strip()
 
-    def recover(self):
+    def pending_sources(self):
+        pending = self.state["pending"]
+        return [pending, *self.state.get("superseded_pending", [])] if pending else []
+
+    def recover(self, *, allow_replacement=False):
         pending = self.state["pending"]
         if pending is None:
             return
@@ -595,27 +616,33 @@ class Stand:
                          *(f"adapter-{name}" for name in pending["adapters"]))
             self.journal(pending, "recover", "stopped")
         else:
-            print(f"Restoring {previous['commit_sha']}", flush=True)
             try:
-                runtime = self.switch(previous, pending)
+                sources = self.pending_sources()
+                self.check_rollback_keys(previous, *sources)
+                print(f"Restoring {previous['commit_sha']}", flush=True)
+                runtime = self.switch(previous, pending, *sources[1:])
             except (RolloutError, OSError, ValueError, KeyError, TypeError) as exc:
                 reason = str(exc) if isinstance(exc, RolloutError) else "could not read release configuration or state"
                 self.journal(previous, "automatic-rollback", "failed", rollback=True, reason=reason)
+                if allow_replacement and isinstance(exc, RollbackKeyConflict):
+                    return
                 raise RolloutError("automatic rollback failed; pending release retained for retry") from None
             self.journal(previous, "automatic-rollback", "passed", rollback=True, runtime=runtime)
         self.state["pending"] = None
+        self.state.pop("superseded_pending", None)
         self.save()
 
     def apply(self, request):
         action, sha = request["action"], request["sha"]
         require(action in ("deploy", "rollback") and SHA.fullmatch(sha), "invalid release request")
-        self.recover()
+        self.recover(allow_replacement=True)
+        interrupted = self.pending_sources()
+        current = self.state["current"]
         rollback = action == "rollback"
         if rollback:
             release = self.state["releases"].get(sha)
             require(release is not None, "rollback requires a previously successful release on this stand")
-            if self.state["current"]:
-                self.check_rollback_keys(release, self.state["current"])
+            self.check_rollback_keys(release, *interrupted, current)
         else:
             release = validate_manifest(request["manifest"], sha)
             adapters = request["adapters"]
@@ -623,20 +650,35 @@ class Stand:
                     {ADAPTER + name for name in adapters} <= release["adapter_schema_versions"].keys(), "invalid deployed adapters")
             release.update(adapters=adapters, snapshot=f"{sha}-{uuid4().hex[:12]}")
         self.journal(release, action, "started", rollback=rollback)
+        switch_started = False
         try:
             self.fetch(release)
             if not rollback:
                 self.prepare(release, decode_files(request["files"], release["adapters"]))
+                self.check_rollback_keys(release, *interrupted)
                 self.migrate(release)
+
+            # Keep the last key snapshot for adapters omitted by an interrupted replacement.
+            seen = set(release["adapters"])
+            superseded = []
+            for source in interrupted:
+                if not seen.issuperset(source["adapters"]):
+                    superseded.append(source)
+                    seen.update(source["adapters"])
+            if superseded:
+                self.state["superseded_pending"] = superseded
+            else:
+                self.state.pop("superseded_pending", None)
             self.state["pending"] = release
             self.save()
-            runtime = self.switch(release, self.state["current"])
+            switch_started = True
+            runtime = self.switch(release, current, *interrupted)
             self.check_installation(release)
         except (RolloutError, OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
             reason = (str(exc) if isinstance(exc, RolloutError)
                       else "deployment failed while preparing configuration or accessing stand state")
             self.journal(release, action, "failed", rollback=rollback, reason=reason)
-            if self.state["pending"] is not None:
+            if switch_started:
                 self.recover()
             if isinstance(exc, RolloutError):
                 raise
@@ -644,6 +686,7 @@ class Stand:
         self.state["current"] = release
         self.state["releases"][sha] = release
         self.state["pending"] = None
+        self.state.pop("superseded_pending", None)
         self.save()
         self.journal(release, action, "passed", rollback=rollback, runtime=runtime)
         print(f"{action} {sha} passed", flush=True)

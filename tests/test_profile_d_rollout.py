@@ -82,7 +82,7 @@ class SimulatedStand(rollout_host.Stand):
     def backup(self, release, database):
         self.events.append(("backup", self.version))
 
-    def switch(self, release, previous):
+    def switch(self, release, previous, *interrupted):
         self.running = release["commit_sha"]
         self.events.append(("running", self.running))
         return {"api": {"image": release["images"]["craftpulse-server"], "schema_version": self.version}}
@@ -235,6 +235,11 @@ class RolloutTest(unittest.TestCase):
             self.assertEqual([(event["action"], event["reason"]) for event in events[-2:]], [
                 ("deploy", "worker schema unavailable"), ("automatic-rollback", "api readiness HTTP 503"),
             ])
+            with patch.object(restarted, "switch", side_effect=rollout.RolloutError("api readiness HTTP 503")), \
+                 patch.object(restarted, "fetch") as fetch:
+                with self.assertRaisesRegex(rollout.RolloutError, "pending release retained"):
+                    restarted.apply(request(BROKEN, 3))
+                fetch.assert_not_called()
             restarted.recover()
             self.assertIsNone(restarted.state["pending"])
             self.assertEqual(restarted.running, FIRST)
@@ -244,7 +249,7 @@ class RolloutTest(unittest.TestCase):
             root = Path(directory)
             stand = SimulatedStand(root)
             stand.apply(request(FIRST, 1))
-            stand.state["pending"] = manifest(SECOND, 2)
+            stand.state["pending"] = {**manifest(SECOND, 2), "adapters": []}
             stand.save()
             restarted = SimulatedStand(root)
             restarted.recover()
@@ -271,6 +276,23 @@ class RolloutTest(unittest.TestCase):
             self.assertEqual([args for label, args in calls if label == "verify"], ["adapter-git", "worker", "api"])
             self.assertEqual(calls[-1][1], ("up", "-d", "--no-deps", "--wait", "--wait-timeout", "180",
                                             "victoriametrics", "victorialogs", "grafana", "cadvisor"))
+
+    def test_switch_reconciles_adapters_from_interrupted_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stand = rollout_host.Stand(Path(directory))
+            current = {**manifest(FIRST, 1), "adapters": ["git"], "snapshot": FIRST}
+            pending = {**manifest(SECOND, 1), "adapters": ["git", "jiracloud"], "snapshot": SECOND}
+            release = {**current, "snapshot": "replacement"}
+            with patch.object(stand, "compose") as compose, \
+                 patch.object(stand, "verify"), patch.object(stand, "container"), \
+                 patch.object(stand, "verify_image"), \
+                 patch.object(stand, "adapter_changed", return_value=False):
+                stand.switch(release, current, pending)
+
+            calls = [entry.args for entry in compose.call_args_list]
+            self.assertIn((release, "restart adapter-git", "up", "-d", "--no-deps", "--pull", "never",
+                           "--force-recreate", "adapter-git"), calls)
+            self.assertIn((pending, "stop removed adapter-jiracloud", "stop", "adapter-jiracloud"), calls)
 
     def test_source_network_policy_reaches_core_and_adapters(self):
         settings = stand_settings()
@@ -639,7 +661,7 @@ class RolloutTest(unittest.TestCase):
                               if args[1] == service], [FIRST, SECOND, FIRST])
             self.assertEqual(observability, [FIRST, SECOND, FIRST])
 
-    def test_jira_cloud_rollback_rejects_old_keys_before_switching(self):
+    def test_jira_cloud_rollbacks_reject_old_keys_before_switching(self):
         for rotated in ("master key", "service key", "retired service key"):
             with self.subTest(rotated=rotated), tempfile.TemporaryDirectory() as directory:
                 stand = rollout_host.Stand(Path(directory))
@@ -664,6 +686,99 @@ class RolloutTest(unittest.TestCase):
                     with self.assertRaisesRegex(rollout.RolloutError, rotated):
                         stand.apply({"action": "rollback", "sha": FIRST})
                     switch.assert_not_called()
+                    with self.assertRaisesRegex(rollout.RolloutError, rotated):
+                        stand.check_rollback_keys(stand.state["releases"][FIRST],
+                                                  {"adapters": []}, stand.state["current"])
+
+                    stand.state["current"] = stand.state["releases"][FIRST]
+                    stand.state["pending"] = stand.state["releases"][SECOND]
+                    stand.save()
+                    with self.assertRaisesRegex(rollout.RolloutError, "pending release retained"):
+                        stand.recover()
+                    switch.assert_not_called()
+                    self.assertEqual(stand.state["pending"]["commit_sha"], SECOND)
+                    entries = (stand.root / "journal.jsonl").read_text().splitlines()
+                    event = json.loads(entries[-1])
+                    self.assertEqual((event["action"], event["outcome"]), ("automatic-rollback", "failed"))
+                    self.assertIn(rotated, event["reason"])
+
+    def test_explicit_request_replaces_pending_after_jira_service_key_rotation(self):
+        for action, target in (("deploy", FIRST), ("rollback", SECOND)):
+            with self.subTest(action=action), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                adapter = "jiracloud"
+                key_path = f"adapters/{adapter}/service-key"
+
+                def deploy(sha, key):
+                    payload = request(sha, 1)
+                    payload["manifest"] = manifest(sha, 1, adapter=True, adapter_name=adapter)
+                    payload["adapters"] = [adapter]
+                    payload["files"]["adapter-ca.pem"] = "Y2E="
+                    for filename in rollout.ADAPTER_FILES:
+                        value = key if filename == "service-key" else filename.encode()
+                        payload["files"][f"adapters/{adapter}/{filename}"] = base64.b64encode(value).decode()
+                    return payload
+
+                def prepare(release, files):
+                    snapshot = stand.path(release)
+                    secrets = snapshot / "secrets"
+                    rollout_host.materialize_files(secrets, files)
+                    compose = rollout_host.overrides({"tls_dir": "/etc/craftpulse/tls"},
+                                                     release["adapters"], release, secrets)
+                    rollout_host.write_json(snapshot / "compose.json", compose)
+
+                with patch.object(os, "fchown"), patch.object(SimulatedStand, "migrate"):
+                    stand = SimulatedStand(root)
+                    with patch.object(stand, "prepare", side_effect=prepare):
+                        # Save a previously confirmed snapshot using the new key too.
+                        stand.apply(deploy(SECOND, b"active"))
+                        stand.apply(deploy(FIRST, b"old"))
+                        with self.assertRaisesRegex(rollout.RolloutError, "pending release retained"):
+                            stand.apply(deploy(BROKEN, b"active"))
+                    self.assertEqual(stand.running, BROKEN)
+
+                    stand = SimulatedStand(root)
+                    pending = stand.state["pending"]
+                    current = stand.state["current"]
+                    self.assertEqual(pending["commit_sha"], BROKEN)
+                    self.assertEqual(current["commit_sha"], FIRST)
+                    if action == "deploy":
+                        # A failed replacement omitting Jira must still remember its last keys.
+                        with patch.object(stand, "prepare", side_effect=prepare):
+                            with self.assertRaisesRegex(rollout.RolloutError, "pending release retained"):
+                                stand.apply(request(BROKEN, 1))
+                        stand = SimulatedStand(root)
+                        self.assertEqual(stand.state["current"], current)
+                        self.assertEqual(stand.state["pending"]["adapters"], [])
+                        self.assertEqual(stand.state["superseded_pending"], [pending])
+                        pending = stand.state["pending"]
+
+                    payload = deploy(target, b"active") if action == "deploy" else {"action": action, "sha": target}
+                    with patch.object(stand, "prepare", side_effect=prepare), \
+                         patch.object(stand, "switch", wraps=stand.switch) as switch:
+                        with self.assertRaisesRegex(rollout.RolloutError, "service key was rotated"):
+                            stand.apply({"action": "rollback", "sha": FIRST})
+                        with self.assertRaisesRegex(rollout.RolloutError, "service key was rotated"):
+                            stand.apply(deploy(FIRST, b"old"))
+                        with patch.object(stand, "fetch", side_effect=rollout.RolloutError("pull failed")):
+                            with self.assertRaisesRegex(rollout.RolloutError, "pull failed"):
+                                stand.apply(payload)
+                        switch.assert_not_called()
+                        self.assertEqual(rollout_host.Stand(root).state["pending"], pending)
+
+                        stand.apply(payload)
+                        switch.assert_called_once()
+                        self.assertEqual(switch.call_args.args[1:3], (current, pending))
+
+                saved = rollout_host.Stand(root).state
+                self.assertIsNone(saved["pending"])
+                self.assertNotIn("superseded_pending", saved)
+                self.assertEqual(saved["current"], saved["releases"][target])
+                self.assertEqual(stand.running, target)
+                self.assertIn(("check", target), stand.events)
+                self.assertEqual((stand.path(saved["current"]) / "secrets" / key_path).read_bytes(), b"active")
+                last = json.loads((root / "journal.jsonl").read_text().splitlines()[-1])
+                self.assertEqual((last["action"], last["sha"], last["outcome"]), (action, target, "passed"))
 
     def test_process_file_allowlist_rejects_operator_key_and_path_traversal(self):
         files = request(FIRST, 1)["files"]

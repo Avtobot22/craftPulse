@@ -10,11 +10,44 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import check_demo_findings as demo
+import check_release_server as server
 import oci_release as release
 
 
 SHA = "a" * 40
 DIGEST = "sha256:" + "b" * 64
+
+
+class ServerProbeTests(unittest.TestCase):
+    def test_worker_waits_for_readiness_then_checks_version(self):
+        version = {"commit_sha": SHA, "schema_version": 72}
+        with patch.object(server, "docker", side_effect=[
+            Mock(stdout=DIGEST), Mock(returncode=1), Mock(returncode=0), Mock(stdout=json.dumps(version)),
+        ]) as docker, patch.object(server.time, "sleep") as sleep:
+            self.assertEqual(server.verify_process("db", "job", "worker", DIGEST, SHA, 72), version)
+        self.assertEqual([call.args[-1] for call in docker.call_args_list[1:]], [
+            "http://job:8080/readyz", "http://job:8080/readyz", "http://job:8080/version",
+        ])
+        sleep.assert_called_once_with(1)
+
+    def test_worker_with_unavailable_readiness_fails(self):
+        with patch.object(server, "docker", side_effect=[
+            Mock(stdout=DIGEST), *[Mock(returncode=1)] * 60, Mock(stdout="", stderr="database unavailable"),
+        ]) as docker, patch.object(server.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "worker did not become ready: database unavailable"):
+                server.verify_process("db", "job", "worker", DIGEST, SHA, 72)
+        self.assertTrue(all(not call.args[-1].endswith("/version") for call in docker.call_args_list))
+
+    def test_worker_with_wrong_image_or_schema_fails(self):
+        with patch.object(server, "docker", return_value=Mock(stdout="other-image")) as docker:
+            with self.assertRaisesRegex(RuntimeError, "worker runs other-image"):
+                server.verify_process("db", "job", "worker", DIGEST, SHA, 72)
+        docker.assert_called_once()
+        with patch.object(server, "docker", side_effect=[
+            Mock(stdout=DIGEST), Mock(returncode=0), Mock(stdout=json.dumps({"commit_sha": SHA, "schema_version": 71})),
+        ]):
+            with self.assertRaisesRegex(RuntimeError, "worker version disagrees"):
+                server.verify_process("db", "job", "worker", DIGEST, SHA, 72)
 
 
 class ReleaseTests(unittest.TestCase):
