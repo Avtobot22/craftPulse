@@ -180,6 +180,12 @@ func (u *UseCase) RunPage(ctx context.Context, job entity.SyncPageJob, holder st
 		i = 0
 	}
 	cur := steps[i]
+	if st.Phase == entity.SyncStopped {
+		st.Phase = entity.SyncBackfill
+		if st.LastSuccessAt != nil {
+			st.Phase = entity.SyncIncremental
+		}
+	}
 	isHistory := cur.schema == "task_events" || cur.schema == "merge_requests"
 	backfill := st.Phase == entity.SyncBackfill
 	cursor := p.Cursors[cur.key()]
@@ -330,7 +336,24 @@ func (u *UseCase) fetch(ctx context.Context, org, conn, scope entity.ID, holder 
 	if err := json.Unmarshal(page.Receipt.Manifest, &m); err != nil {
 		return nil, envelope.Selection{}, nil, err
 	}
-	return page, m.Selection, nil, nil
+	selection := m.Selection
+	if string(m.SchemaId) != in.SchemaID || string(m.Area.Kind) != string(in.Scope.Kind) || m.Area.NativeId != in.Scope.NativeScopeID ||
+		!sameCursor(selection.Cursor, in.Cursor) ||
+		selection.End != (selection.NextCursor == nil) || !selection.End && sameCursor(selection.NextCursor, in.Cursor) {
+		return nil, envelope.Selection{}, &failure{code: "invalid_response", class: "invalid_response", backoff: true}, nil
+	}
+	if slices.ContainsFunc(page.Records, func(r entity.IngestRecord) bool { return r.Outcome == entity.RecordRejected }) {
+		// Journal the rejected records without accepting the page's checkpoint.
+		return page, envelope.Selection{}, &failure{code: "invalid_response", class: "invalid_response", backoff: true}, nil
+	}
+	return page, selection, nil, nil
+}
+
+func sameCursor(a *envelope.Cursor, b *entity.SourceCursor) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return a.NativeId == b.NativeID && a.ModifiedAt.Equal(b.ModifiedAt)
 }
 
 // failure is what a refused page means for the collection.
@@ -391,6 +414,9 @@ func Pause(retry int, jitter float64) time.Duration {
 func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.SyncState, page *entity.PreparedPackage, f *failure, holder string, complete Complete) error {
 	org, conn := job.OrganizationID, job.ConnectionID
 	st.FailedCursor, st.LastOutcome, st.LastErrorCode, st.Completeness = st.Cursor, "failed", f.code, completePartial
+	if st.FailedCursor == "" {
+		st.FailedCursor = "{}" // The first page has no saved checkpoint yet.
+	}
 	retry := job
 	switch {
 	case f.stop:

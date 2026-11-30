@@ -38,7 +38,9 @@ func (u *UseCase) RunDirty(ctx context.Context, job entity.SyncDirtyJob, holder 
 		return err
 	}
 	if len(keys) == 0 {
-		return u.finish(ctx, org, conn, holder, complete)
+		return u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+			return u.finishDirty(ctx, org, conn, holder, complete)
+		})
 	}
 	scopes, err := u.d.Connect.Scopes(ctx, org, conn)
 	if err != nil {
@@ -68,15 +70,20 @@ func (u *UseCase) RunDirty(ctx context.Context, job entity.SyncDirtyJob, holder 
 		if err := u.d.Repo.DeleteDirtyKeys(ctx, org, conn, hashes, started); err != nil {
 			return err
 		}
-		if err := u.end(ctx, org, conn, holder, complete); err != nil {
-			return err
-		}
-		if len(keys) < _dirtyBatch {
-			return nil
-		}
-		// The next run is queued after this one is completed: an equal job is unique only among active ones.
-		return u.d.Queue.Enqueue(ctx, entity.SyncDirtyJob{OrganizationID: org, ConnectionID: conn}, entity.QueueBulk)
+		return u.finishDirty(ctx, org, conn, holder, complete)
 	})
+}
+
+func (u *UseCase) finishDirty(ctx context.Context, org, conn entity.ID, holder string, complete Complete) error {
+	// A webhook can add keys even for a small batch, while its enqueue is absorbed by this job.
+	if err := u.end(ctx, org, conn, holder, complete); err != nil {
+		return err
+	}
+	remaining, err := u.d.Repo.CountDirtyKeys(ctx, org, conn)
+	if err != nil || remaining == 0 {
+		return err
+	}
+	return u.d.Queue.Enqueue(ctx, entity.SyncDirtyJob{OrganizationID: org, ConnectionID: conn}, entity.QueueBulk)
 }
 
 // groups puts the keys by scope and data kind; a key of a scope no longer collected goes alone and is
@@ -128,9 +135,6 @@ func (u *UseCase) readGroup(ctx context.Context, job entity.SyncDirtyJob, holder
 					break
 				}
 				next := sourceCursor(selection.NextCursor)
-				if next == nil {
-					return nil, &failure{code: "invalid_response", class: "invalid_response", backoff: true}, nil
-				}
 				key := entity.SourceCursor{NativeID: next.NativeID, ModifiedAt: next.ModifiedAt.UTC()}
 				if _, repeated := seen[key]; repeated {
 					return nil, &failure{code: "invalid_response", class: "invalid_response", backoff: true}, nil

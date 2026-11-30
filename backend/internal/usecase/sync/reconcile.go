@@ -24,6 +24,8 @@ const (
 	_maxRounds = 3
 )
 
+var errConflictingManifestItem = errors.New("sync: manifest contains conflicting versions of an object")
+
 // _manifestSchemas are the schemas whose objects a reconciliation compares.
 var _manifestSchemas = map[string]string{"tasks": "tasks", "merge_requests": "merge_requests", "ci": "ci_runs", "documents": "documents", "reports": "findings"}
 
@@ -44,7 +46,7 @@ type tally struct {
 	dirty                                []entity.DirtyKey
 	checks                               []entity.ActivityHistoryCheck
 	wiki                                 []entity.WikiReconcileScope
-	documentsSeen                        map[entity.ObjectKey]bool
+	objectsSeen                          map[entity.ObjectKey]entity.ManifestItem
 }
 
 // RunReconcile compares the identities and versions of the manifest of the source with the current versions
@@ -94,9 +96,6 @@ func (u *UseCase) RunReconcile(ctx context.Context, job entity.SyncReconcileJob,
 		matched = true
 		wiki := job.DataKind == "documents" && scope.Kind == entity.ScopeWikiSpace
 		expected, read := t.expected, t.observed-t.changed
-		if job.DataKind == "documents" {
-			t.documentsSeen = make(map[entity.ObjectKey]bool)
-		}
 		f, err := u.compare(ctx, org, conn, scope, job.DataKind, schema, t)
 		if err != nil {
 			return u.releaseBeforeSnooze(ctx, org, conn, holder, err)
@@ -117,7 +116,7 @@ func (u *UseCase) RunReconcile(ctx context.Context, job entity.SyncReconcileJob,
 			t.wiki = append(t.wiki, entity.WikiReconcileScope{ScopeID: scope.ID, Expected: t.expected - expected, Read: t.observed - t.changed - read})
 		}
 	}
-	if !matched && (job.DataKind == "documents" || job.DataKind == "reports") {
+	if !matched {
 		return u.closeRun(ctx, job, run, nil, &failure{code: "not_supported", stop: true}, holder, complete)
 	}
 	return u.closeRun(ctx, job, run, t, nil, holder, complete)
@@ -158,6 +157,9 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 		in.Period = entity.Period{} // The corpus includes pages last edited before a history cutoff.
 	}
 	var total *int
+	seenCursors := make(map[string]struct{})
+	t.objectsSeen = make(map[entity.ObjectKey]entity.ManifestItem)
+	expected := t.expected
 	for {
 		page, err := u.d.Connect.Manifest(ctx, org, conn, in)
 		if err != nil {
@@ -166,7 +168,7 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 			}
 			return nil, err
 		}
-		if dataKind == "documents" && page.TotalCount != nil {
+		if page.TotalCount != nil {
 			if total != nil && *total != *page.TotalCount {
 				return &failure{code: "invalid_response", stop: true}, nil
 			}
@@ -174,13 +176,17 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 		}
 		for start := 0; start < len(page.Items); start += _compareBatch {
 			batch := page.Items[start:min(start+_compareBatch, len(page.Items))]
-			if err := u.compareBatch(ctx, org, area, scope, dataKind, batch, t); err != nil {
+			err := u.compareBatch(ctx, org, area, scope, dataKind, batch, t)
+			if errors.Is(err, errConflictingManifestItem) {
+				return &failure{code: "invalid_response", stop: true}, nil
+			}
+			if err != nil {
 				return nil, err
 			}
 		}
 		if page.NextCursor == "" {
 			if total != nil {
-				missing := *total - len(t.documentsSeen)
+				missing := *total - (t.expected - expected)
 				if missing < 0 {
 					return &failure{code: "invalid_response", stop: true}, nil
 				}
@@ -189,6 +195,10 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 			}
 			return nil, nil
 		}
+		if _, seen := seenCursors[page.NextCursor]; seen {
+			return &failure{code: "invalid_response", stop: true}, nil
+		}
+		seenCursors[page.NextCursor] = struct{}{}
 		in.Cursor = page.NextCursor
 	}
 }
@@ -205,12 +215,16 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area entity.ID, scope *
 	for i := range items {
 		it := &items[i]
 		key := entity.ObjectKey{ObjectKind: it.RecordKind, NativeNS: it.NativeNS, NativeID: it.NativeID}
-		if dataKind == "documents" {
-			if key.ObjectKind != string(entity.ObjectDocument) || t.documentsSeen[key] {
-				continue
-			}
-			t.documentsSeen[key] = true
+		if dataKind == "documents" && key.ObjectKind != string(entity.ObjectDocument) {
+			continue
 		}
+		if previous, seen := t.objectsSeen[key]; seen {
+			if !sameManifestVersion(previous, *it) {
+				return errConflictingManifestItem
+			}
+			continue
+		}
+		t.objectsSeen[key] = *it
 		t.expected++
 		cur, ok := current[key]
 		matches := ok && (it.Version != "" && it.Version == cur.Revision ||
@@ -237,6 +251,19 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area entity.ID, scope *
 		})
 	}
 	return nil
+}
+
+func sameManifestVersion(a, b entity.ManifestItem) bool {
+	if a.Version != b.Version || a.WikiACLState != b.WikiACLState {
+		return false
+	}
+	if a.Version != "" {
+		return true
+	}
+	if a.UpdatedAt == nil || b.UpdatedAt == nil {
+		return a.UpdatedAt == nil && b.UpdatedAt == nil
+	}
+	return a.UpdatedAt.Equal(*b.UpdatedAt)
 }
 
 func (u *UseCase) collectedVersions(ctx context.Context, org, area entity.ID, scope *entity.ConnectionScope, dataKind string,
@@ -308,13 +335,21 @@ func (u *UseCase) closeRun(ctx context.Context, job entity.SyncReconcileJob, run
 		if !found {
 			st = entity.SyncState{ConnectionID: conn, DataKind: job.DataKind, Phase: entity.SyncIncremental, Completeness: completeUnknown}
 		}
+		p, err := decode(st.Cursor)
+		if err != nil {
+			return err
+		}
+		roundComplete := p.NewRound && st.CheckpointAt != nil && st.LastOutcome != "failed" && st.Phase == entity.SyncIncremental
 		recheck := false
 		switch {
 		case f != nil:
 			run.Outcome, run.ReasonCode = entity.ReconcileFailed, f.code
-		case t.missing+t.changed == 0:
+		case roundComplete && t.missing+t.changed == 0:
 			run.Outcome = entity.ReconcileComplete
 			st.Watermark, st.LastSuccessAt, st.Completeness = &run.AsOf, &now, completeComplete
+		case t.missing+t.changed == 0:
+			// A manual reconciliation may run between pages. The last page queues a new one.
+			run.Outcome, st.Completeness = entity.ReconcileIncomplete, completePartial
 		default:
 			run.Outcome, st.Completeness, recheck = entity.ReconcileIncomplete, completePartial, true
 		}
