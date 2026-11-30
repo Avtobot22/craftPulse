@@ -2,17 +2,20 @@ import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ApiClient } from '@/shared/api'
 import { ApiError } from '@/shared/api'
-import { readCurrentUser } from './current-user'
+import { readCurrentUser, sessionIdentity } from './current-user'
 import {
   readLoginOrganization,
   rememberLoginOrganization,
 } from './login-organization'
+
+const currentUserQueryKey = ['session', 'current-user'] as const
 
 export type SessionState =
   'checking' | 'authenticated' | 'expired' | 'signed-out'
 
 export class SessionController {
   private state: SessionState = 'checking'
+  private identity?: string
   private listeners = new Set<() => void>()
   private unsubscribe: () => void
   private loginOrganization = readLoginOrganization()
@@ -39,7 +42,7 @@ export class SessionController {
 
   currentUserOptions() {
     return queryOptions({
-      queryKey: ['session', 'current-user'],
+      queryKey: currentUserQueryKey,
       staleTime: 0,
       refetchOnWindowFocus: 'always',
       retry: false,
@@ -47,11 +50,25 @@ export class SessionController {
         const response = await this.api.read('/me', readCurrentUser, { signal })
         if (this.state === 'expired' || this.state === 'signed-out')
           throw new ApiError('session-ended')
+        const user = response.data
+        const identity = sessionIdentity(user)
+        // A sign-in in another tab can replace the cookie while this runtime is active.
+        if (this.identity !== undefined && this.identity !== identity) {
+          this.api.clearSessionData()
+          const currentUserQuery = this.queries
+            .getQueryCache()
+            .find({ queryKey: currentUserQueryKey })
+          this.queries.removeQueries({
+            predicate: (query) => query !== currentUserQuery,
+          })
+          this.queries.getMutationCache().clear()
+        }
+        this.identity = identity
         this.loginOrganization = rememberLoginOrganization(
-          response.data.organization.slug,
+          user.organization.slug,
         )
         this.setState('authenticated')
-        return response.data
+        return user
       },
     })
   }

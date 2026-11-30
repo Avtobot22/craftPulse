@@ -13,6 +13,7 @@ import {
   problemResponse,
   correlationId,
 } from '../../../test/fixtures'
+import { deferred } from '../../../test/deferred'
 
 function readVersion(
   value: unknown,
@@ -150,6 +151,93 @@ describe('ApiClient', () => {
     },
   )
 
+  it.each([
+    { newerETag: '"8"', olderETag: '"7"' },
+    { newerETag: '"8"', olderETag: null },
+    { newerETag: null, olderETag: '"7"' },
+  ])(
+    'caches only the latest started read ($newerETag after $olderETag)',
+    async ({ newerETag, olderETag }) => {
+      const older = deferred<Response>()
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockReturnValueOnce(older.promise)
+        .mockResolvedValueOnce(
+          jsonResponse(
+            { ...structure, version: 8 },
+            200,
+            newerETag ? { ETag: newerETag } : {},
+          ),
+        )
+        .mockResolvedValueOnce(jsonResponse({ ...structure, version: 9 }))
+      const api = new ApiClient(fetcher)
+      const path = '/organization/structure'
+      const pending = api.read(path, readVersion)
+      await expect(api.read(path, readVersion)).resolves.toMatchObject({
+        etag: newerETag,
+      })
+      older.resolve(
+        jsonResponse(structure, 200, olderETag ? { ETag: olderETag } : {}),
+      )
+      await expect(pending).resolves.toMatchObject({ etag: olderETag })
+
+      const update = api.update('PUT', path, structureInput, readVersion)
+      if (newerETag) {
+        await update
+        expect(
+          new Headers(fetcher.mock.calls[2]?.[1]?.headers).get('If-Match'),
+        ).toBe(newerETag)
+      } else {
+        await expect(update).rejects.toMatchObject({ kind: 'missing-version' })
+        expect(fetcher).toHaveBeenCalledTimes(2)
+      }
+    },
+  )
+
+  it('sends the explicit ETag from confirmation even after a newer read', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(structure, 200, { ETag: '"7"' }))
+      .mockResolvedValueOnce(
+        jsonResponse({ ...structure, version: 8 }, 200, { ETag: '"8"' }),
+      )
+      .mockResolvedValueOnce(problemResponse('version_conflict', 412))
+    const api = new ApiClient(fetcher)
+    const path = '/organization/structure'
+    const { etag } = await api.read(path, readVersion)
+    if (etag === null) throw new Error('Missing confirmation ETag')
+    await api.read(path, readVersion)
+    await expect(
+      api.update('PUT', path, structureInput, readVersion, { ifMatch: etag }),
+    ).rejects.toMatchObject({ kind: 'version-conflict' })
+    expect(
+      new Headers(fetcher.mock.calls[2]?.[1]?.headers).get('If-Match'),
+    ).toBe('"7"')
+  })
+
+  it('does not let a read started before a write restore the old ETag', async () => {
+    const older = deferred<Response>()
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockReturnValueOnce(older.promise)
+      .mockResolvedValueOnce(
+        jsonResponse({ ...structure, version: 8 }, 200, { ETag: '"8"' }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ ...structure, version: 9 }))
+    const api = new ApiClient(fetcher)
+    const path = '/organization/structure'
+    const pending = api.read(path, readVersion)
+    await api.update('PUT', path, structureInput, readVersion, {
+      ifMatch: '"7"',
+    })
+    older.resolve(jsonResponse(structure, 200, { ETag: '"7"' }))
+    await pending
+    await api.update('PUT', path, structureInput, readVersion)
+    expect(
+      new Headers(fetcher.mock.calls[2]?.[1]?.headers).get('If-Match'),
+    ).toBe('"8"')
+  })
+
   it('never sends a versioned mutation without a previously read ETag', async () => {
     const fetcher = vi.fn<typeof fetch>()
     const api = new ApiClient(fetcher)
@@ -245,6 +333,37 @@ describe('ApiClient', () => {
       })
     },
   )
+
+  it('ignores a 401 that finishes decoding after cancellation', async () => {
+    const body = deferred<unknown>()
+    const response = problemResponse('auth_required', 401)
+    const decodeProblem = vi
+      .spyOn(response, 'json')
+      .mockReturnValue(body.promise)
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce(jsonResponse(teams))
+    const api = new ApiClient(fetcher)
+    const onAuthRequired = vi.fn()
+    api.onAuthRequired(onAuthRequired)
+    const controller = new AbortController()
+
+    const pending = api.read('/teams', readTeamPage, {
+      signal: controller.signal,
+    })
+    await vi.waitFor(() => {
+      expect(decodeProblem).toHaveBeenCalledOnce()
+    })
+    controller.abort()
+    body.resolve(problem('auth_required', 401))
+
+    await expect(pending).rejects.toBe(controller.signal.reason)
+    expect(onAuthRequired).not.toHaveBeenCalled()
+    await expect(api.read('/teams', readTeamPage)).resolves.toMatchObject({
+      data: teams,
+    })
+  })
 
   it('distinguishes network failure from a server problem', async () => {
     const api = new ApiClient(

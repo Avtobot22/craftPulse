@@ -3023,7 +3023,7 @@ export interface components {
             errors?: components["schemas"]["FieldError"][];
         };
         FieldError: {
-            /** @description JSON Pointer поля в теле или имя параметра. */
+            /** @description JSON Pointer поля в теле или имя параметра. Для unknown_field может передаваться имя неизвестного поля. */
             field: string;
             /**
              * @description Причина ошибки поля.
@@ -6260,7 +6260,7 @@ export interface components {
         Cursor: string;
         /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
         IdempotencyKey: string;
-        /** @description Значение `ETag` прочитанной версии ресурса. */
+        /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
         IfMatch: string;
         /** @description Начало периода включительно, RFC 3339. */
         From: string;
@@ -6735,7 +6735,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path?: never;
@@ -7135,7 +7135,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -8132,7 +8132,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -8316,7 +8316,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {
@@ -9205,7 +9205,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
@@ -9385,7 +9385,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
@@ -9629,7 +9629,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
@@ -11404,7 +11404,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
@@ -12175,7 +12175,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
@@ -12288,7 +12288,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
@@ -12413,7 +12413,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
@@ -13017,7 +13017,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
@@ -13435,7 +13435,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Значение `ETag` прочитанной версии ресурса. */
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
                 "If-Match": components["parameters"]["IfMatch"];
                 /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];

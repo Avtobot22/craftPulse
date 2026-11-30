@@ -53,7 +53,7 @@ export function isStrongETag(
 export class ApiClient {
   private epoch = 0
   private ended = false
-  private versions = new Map<string, string>()
+  private versions = new Map<string, { etag: string | null }>()
   private authListeners = new Set<() => void>()
 
   private readonly fetcher: typeof fetch
@@ -70,8 +70,12 @@ export class ApiClient {
   }
 
   endSession(): void {
-    this.epoch += 1
     this.ended = true
+    this.clearSessionData()
+  }
+
+  clearSessionData(): void {
+    this.epoch += 1
     this.versions.clear()
   }
 
@@ -463,38 +467,61 @@ export class ApiClient {
     mediaType = 'application/json',
   ): Promise<ApiResponse<T>> {
     if (this.ended) throw new ApiError('session-ended')
+    options.signal?.throwIfAborted()
     const epoch = this.epoch
     const url = this.url(path, options)
-    if (method === 'GET') this.versions.delete(url)
+    const cached = this.versions.get(url)?.etag ?? null
     const headers = new Headers({ Accept: 'application/json' })
     const multipart = body instanceof FormData
     if (body !== undefined && !multipart) headers.set('Content-Type', mediaType)
     if (versioned) {
-      const etag = options.ifMatch ?? this.versions.get(url)
+      const etag = options.ifMatch ?? cached
       if (!isStrongETag(etag)) throw new ApiError('missing-version')
       headers.set('If-Match', etag)
-      this.versions.delete(url)
     }
     if (options.idempotencyKey !== undefined)
       headers.set('Idempotency-Key', options.idempotencyKey)
-    let response: Response
+    // Each request owns its cache entry. An older response can still return its
+    // own ETag to the caller without changing the version used by later writes.
+    const version = { etag: method === 'GET' || versioned ? null : cached }
+    this.versions.set(url, version)
     try {
-      response = await this.fetcher(url, {
-        method,
-        headers,
-        credentials: 'same-origin',
-        cache: 'no-store',
-        ...(options.signal === undefined ? {} : { signal: options.signal }),
-        ...(body === undefined
-          ? {}
-          : { body: multipart ? body : JSON.stringify(body) }),
-      })
-    } catch (error) {
+      let response: Response
+      try {
+        response = await this.fetcher(url, {
+          method,
+          headers,
+          credentials: 'same-origin',
+          cache: 'no-store',
+          ...(options.signal === undefined ? {} : { signal: options.signal }),
+          ...(body === undefined
+            ? {}
+            : { body: multipart ? body : JSON.stringify(body) }),
+        })
+      } catch (error) {
+        this.assertSession(epoch)
+        if (options.signal?.aborted) throw error
+        throw new ApiError('network')
+      }
+      const result = await this.decodeResponse(response, decode, options, epoch)
       this.assertSession(epoch)
-      if (options.signal?.aborted) throw error
-      throw new ApiError('network')
+      options.signal?.throwIfAborted()
+      version.etag = isStrongETag(result.etag) ? result.etag : null
+      return result
+    } finally {
+      if (version.etag === null && this.versions.get(url) === version)
+        this.versions.delete(url)
     }
+  }
+
+  private async decodeResponse<T>(
+    response: Response,
+    decode: Decoder<T>,
+    options: { signal?: AbortSignal; expectedStatus?: number },
+    epoch: number,
+  ): Promise<ApiResponse<T>> {
     this.assertSession(epoch)
+    options.signal?.throwIfAborted()
     if (!response.ok) {
       let error: ApiError
       try {
@@ -505,17 +532,16 @@ export class ApiClient {
           throw new InvalidResponse()
         }
         const raw: unknown = await response.json()
-        this.assertSession(epoch)
         error = classifyProblem(readProblem(raw, response.status))
-      } catch (cause) {
-        this.assertSession(epoch)
-        if (options.signal?.aborted) throw cause
+      } catch {
         error = new ApiError(
           response.status === 401 ? 'auth-required' : 'invalid-response',
           null,
           response.status,
         )
       }
+      this.assertSession(epoch)
+      options.signal?.throwIfAborted()
       if (response.status === 401) {
         this.endSession()
         for (const listener of this.authListeners) listener()
@@ -542,8 +568,6 @@ export class ApiClient {
       options.signal?.throwIfAborted()
       const data = decode(raw)
       const etag = response.headers.get('ETag')
-      if (isStrongETag(etag)) this.versions.set(url, etag)
-      else this.versions.delete(url)
       return { data, etag }
     } catch (error) {
       if (error instanceof ApiError) throw error
