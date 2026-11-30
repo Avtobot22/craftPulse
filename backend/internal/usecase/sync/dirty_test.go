@@ -26,7 +26,14 @@ type dirtySource struct {
 func (s *dirtySource) Fetch(_ context.Context, _, _ entity.ID, in entity.FetchInput) (io.ReadCloser, error) {
 	index := len(s.fetches)
 	s.fetches = append(s.fetches, in)
-	body, err := json.Marshal(envelope.Manifest{Selection: s.pages[index]})
+	selection := s.pages[index]
+	if in.Cursor != nil {
+		selection.Cursor = &envelope.Cursor{ModifiedAt: in.Cursor.ModifiedAt, NativeId: in.Cursor.NativeID}
+	}
+	body, err := json.Marshal(envelope.Manifest{
+		SchemaId: envelope.ManifestSchemaId(in.SchemaID), Selection: selection,
+		Area: envelope.AreaRef{Kind: envelope.AreaRefKind(in.Scope.Kind), NativeId: in.Scope.NativeScopeID},
+	})
 	return io.NopCloser(bytes.NewReader(body)), err
 }
 
@@ -76,5 +83,32 @@ func TestDirtyReadFollowsTargetPages(t *testing.T) {
 	assert.Equal(t, 3, lease.leases)
 	for _, page := range pages {
 		assert.Equal(t, entity.ViaReconcile, page.ObservedVia)
+	}
+}
+
+func TestDirtyReadRejectsNonAdvancingPage(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 11, 21, 0, 0, 0, 0, time.UTC)
+	cursor := &envelope.Cursor{NativeId: "1", ModifiedAt: at}
+	for _, tc := range []struct {
+		name      string
+		selection envelope.Selection
+	}{
+		{name: "missing cursor"},
+		{name: "terminal page with cursor", selection: envelope.Selection{End: true, NextCursor: cursor}},
+		{name: "same cursor", selection: envelope.Selection{NextCursor: cursor}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			source := &dirtySource{pages: []envelope.Selection{{NextCursor: cursor}, tc.selection}}
+			u := New(Deps{Connect: source, Ingest: dirtyIntake{}, Repo: &dirtyLease{}, Tx: collectionTx{}, Clock: clock.NewManual(at)})
+			g := dirtyGroup{scope: &entity.ConnectionScope{}, dataKind: "tasks", keys: []entity.DirtyKey{{}}}
+			pages, f, err := u.readGroup(t.Context(), entity.SyncDirtyJob{}, "dirty", g)
+			require.NoError(t, err)
+			require.NotNil(t, f)
+			assert.Equal(t, "invalid_response", f.code)
+			assert.Empty(t, pages)
+			assert.Len(t, source.fetches, 2)
+		})
 	}
 }

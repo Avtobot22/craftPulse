@@ -76,6 +76,7 @@ func TestUnsupported(t *testing.T) {
 		want  bool
 	}{
 		{name: "not served", giveS: entity.SyncState{Phase: entity.SyncStopped, LastErrorCode: "source:not_supported"}, want: true},
+		{name: "unsupported contract", giveS: entity.SyncState{Phase: entity.SyncStopped, LastErrorCode: "contract_unsupported"}, want: true},
 		{name: "old contract", giveS: entity.SyncState{Phase: entity.SyncStopped, LastErrorCode: "contract_unsupported:version"}, want: true},
 		{name: "stopped by auth", giveS: entity.SyncState{Phase: entity.SyncStopped, LastErrorCode: "auth"}, want: false},
 		{name: "collecting", giveS: entity.SyncState{Phase: entity.SyncIncremental}, want: false},

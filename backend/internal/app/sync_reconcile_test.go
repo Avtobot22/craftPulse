@@ -355,12 +355,22 @@ func TestSync_KeyAddedDuringTheReadIsKept(t *testing.T) {
 		Ingest: e.intake, Normalize: e.norm, Queue: queue.New(jobs), Tx: persistent.NewTransactor(e.app), Metrics: e.metrics,
 		Clock: e.clock, Rand: func() float64 { return 0 }, PageSize: 3,
 	})
-	require.NoError(t, hooked.RunDirty(t.Context(), entity.SyncDirtyJob{OrganizationID: e.org, ConnectionID: conn}, "test", nil))
+	job := entity.SyncDirtyJob{OrganizationID: e.org, ConnectionID: conn}
+	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.org), func(ctx context.Context) error {
+		return queue.New(jobs).Enqueue(ctx, job, entity.QueueBulk)
+	}))
+	first := e.runner().next(t)
+	require.NotNil(t, first)
+	require.Equal(t, entity.KindSyncDirty, first.kind)
+	require.NoError(t, hooked.RunDirty(t.Context(), job, "test", completeJob(first.id)))
 
 	left := count(t, t.Context(), e.owner, "SELECT count(*) FROM sync.dirty_key")
 	assert.Equal(t, 2, left, "20002 added again and 20003 added during the read stay; 20001 is read")
 	assert.Equal(t, 1, count(t, t.Context(), e.owner, `SELECT count(*) FROM sync.dirty_key WHERE native_ref LIKE '%"native_id":"20002"%'`))
-	require.NoError(t, e.uc.RunDirty(t.Context(), entity.SyncDirtyJob{OrganizationID: e.org, ConnectionID: conn}, "test", nil))
+	next := e.runner().next(t)
+	require.NotNil(t, next, "keys preserved from a small batch must have a follow-up job")
+	require.Equal(t, entity.KindSyncDirty, next.kind)
+	require.NoError(t, e.runner().run(t, next))
 	assert.Zero(t, count(t, t.Context(), e.owner, "SELECT count(*) FROM sync.dirty_key"), "the next read takes them")
 }
 
@@ -413,4 +423,79 @@ func gauge(t *testing.T, e *syncEnv, name string) float64 {
 	}
 	t.Fatalf("metric %s is not reported", name)
 	return 0
+}
+
+func TestSync_ResumeQueuesAnAbandonedCheckpoint(t *testing.T) {
+	t.Parallel()
+	e := newSyncEnv(t, testadapter.Config{})
+	conn := e.connection(t, "10000")
+	runner := e.runner()
+	require.NoError(t, runner.run(t, e.next(t, conn)))
+	before := e.state(t, conn)
+	require.NotEmpty(t, before.Cursor)
+	abandoned := e.next(t, conn)
+	require.NotNil(t, abandoned)
+	_, err := e.owner.Exec(t.Context(), "UPDATE river_job SET state = 'discarded', finalized_at = now() WHERE id = $1", abandoned.id)
+	require.NoError(t, err)
+
+	e.clock.Advance(time.Second)
+	since := e.clock.Now()
+	req := entity.SyncRunRequest{Kind: entity.SyncResume, DataKind: "tasks"}
+	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.org), func(ctx context.Context) error {
+		if err := e.uc.RequestRun(ctx, e.org, conn, req, entity.ID{}); err != nil {
+			return err
+		}
+		return e.uc.RequestRun(ctx, e.org, conn, req, entity.ID{})
+	}))
+	assert.Equal(t, before.Cursor, e.state(t, conn).Cursor)
+	assert.Equal(t, 1, count(t, t.Context(), e.owner, "SELECT count(*) FROM river_job WHERE kind = 'sync.page' AND state = 'available'"))
+	status, err := e.uc.RunStatus(t.Context(), e.org, conn, req, since)
+	require.NoError(t, err)
+	assert.Equal(t, entity.OperationQueued, status.Status)
+
+	runner.settle(t)
+	status, err = e.uc.RunStatus(t.Context(), e.org, conn, req, since)
+	require.NoError(t, err)
+	assert.Equal(t, entity.OperationSucceeded, status.Status)
+	assert.Equal(t, e.manifest(t, conn), e.currentTaskIDs(t))
+	assert.NotNil(t, e.state(t, conn).Watermark)
+}
+
+func TestSync_ManualReconcileCannotAdvanceWatermarkBetweenPages(t *testing.T) {
+	t.Parallel()
+	e := newSyncEnv(t, testadapter.Config{})
+	conn := e.connection(t, "10000")
+	e.runner().settle(t)
+	before := e.state(t, conn)
+	require.NotNil(t, before.Watermark)
+
+	e.clock.Advance(24 * time.Hour)
+	require.NoError(t, e.uc.Schedule(t.Context(), e.org))
+	page := e.runner().next(t)
+	require.NotNil(t, page)
+	require.Equal(t, entity.KindSyncPage, page.kind)
+	require.NoError(t, e.runner().run(t, page))
+	checkpoint := e.state(t, conn)
+	require.NotEqual(t, before.Cursor, checkpoint.Cursor, "the round is between pages")
+
+	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.org), func(ctx context.Context) error {
+		return e.uc.RequestRun(ctx, e.org, conn, entity.SyncRunRequest{Kind: entity.SyncReconcile, DataKind: "tasks"}, entity.ID{})
+	}))
+	var q queued
+	require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT id, kind, args, scheduled_at FROM river_job
+		WHERE kind = 'sync.reconcile' AND state IN ('available', 'scheduled')`).Scan(&q.id, &q.kind, &q.args, &q.scheduledAt))
+	require.NoError(t, e.runner().run(t, &q))
+	after := e.state(t, conn)
+	assert.Equal(t, checkpoint.Cursor, after.Cursor)
+	assert.Equal(t, before.LastSuccessAt, after.LastSuccessAt)
+	assert.Equal(t, before.Watermark, after.Watermark)
+	status, _ := e.status(t, conn)
+	require.NotNil(t, status.LastReconcile)
+	assert.Equal(t, entity.ReconcileIncomplete, status.LastReconcile.Outcome)
+	assert.Equal(t, new(0), status.LastReconcile.MissingCount, "the source versions matched")
+
+	e.runner().settle(t)
+	done := e.state(t, conn)
+	require.NotNil(t, done.Watermark)
+	assert.True(t, done.Watermark.After(*before.Watermark))
 }
