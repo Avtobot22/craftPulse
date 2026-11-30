@@ -16,21 +16,21 @@ import (
 )
 
 type publicationFixture struct {
-	summary                  entity.SummaryPublication
-	result                   entity.Publication
-	actions                  []entity.Publication
-	audit                    []entity.AuditEvent
-	calls                    []string
-	note                     string
-	last                     entity.PublishInput
-	creates, completed       int
-	loseReply, denied, stale bool
-	denyLookup               bool
-	delayVisibility          bool
-	pendingCreate            entity.ID
-	publishErr               error
-	savedID                  string
-	lookupMiss               bool
+	summary                         entity.SummaryPublication
+	result                          entity.Publication
+	actions                         []entity.Publication
+	audit                           []entity.AuditEvent
+	calls                           []string
+	note                            string
+	last                            entity.PublishInput
+	creates, completed              int
+	loseReply, denied, stale        bool
+	denyLookup                      bool
+	delayVisibility                 bool
+	pendingCreate                   entity.ID
+	publishErr, headErr             error
+	savedID                         string
+	lookupMiss, reservedAtHeadCheck bool
 }
 
 func (*publicationFixture) InOrgTx(ctx context.Context, _ entity.ID, fn func(context.Context) error) error {
@@ -47,6 +47,10 @@ func (*publicationFixture) LoginSlug(context.Context, entity.ID) (string, error)
 
 func (f *publicationFixture) CheckPublicationHead(context.Context, entity.ID, *entity.SummaryPublication) (bool, error) {
 	f.calls = append(f.calls, "head")
+	f.reservedAtHeadCheck = !f.pendingCreate.IsZero()
+	if f.headErr != nil {
+		return false, f.headErr
+	}
 	if f.stale {
 		return false, entity.ErrPublicationHeadChanged
 	}
@@ -286,6 +290,35 @@ func TestPublicationFinalUnknownUpdateDoesNotConfirmExistingNoteBody(t *testing.
 		f.result.Status != entity.PublicationUnknown ||
 		!slices.Equal(f.calls, []string{"find", "head", "publish"}) {
 		t.Fatalf("ambiguous update: err=%v, outcome=%+v, calls=%v", err, f.result, f.calls)
+	}
+}
+
+func TestPublicationHeadReadDoesNotReserveCreate(t *testing.T) {
+	t.Parallel()
+	f := newPublicationFixture()
+	f.headErr = errors.New("head read timed out")
+	if err := f.run(t, false); !errors.Is(err, f.headErr) {
+		t.Fatalf("head check: %v", err)
+	}
+	if f.reservedAtHeadCheck || !f.pendingCreate.IsZero() || f.creates != 0 {
+		t.Fatalf("create reserved before head verification: pending=%v, creates=%d", f.pendingCreate, f.creates)
+	}
+}
+
+func TestPublicationKeepsUnknownAfterFailedRetry(t *testing.T) {
+	t.Parallel()
+	f := newPublicationFixture()
+	f.note, f.loseReply = "1", true
+	if err := f.run(t, false); !errors.Is(err, errUnknown) {
+		t.Fatalf("first update: %v", err)
+	}
+	f.denyLookup = true
+	if err := f.run(t, true); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	if f.result.Status != entity.PublicationUnknown || f.actions[1].Status != entity.PublicationFailed ||
+		f.actions[1].ErrorCode != entity.WritePermissionMissing || f.completed != 1 {
+		t.Fatalf("failed retry: outcome=%+v, actions=%+v, completed=%d", f.result, f.actions, f.completed)
 	}
 }
 

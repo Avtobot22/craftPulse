@@ -135,6 +135,16 @@ func TestLink_ConfirmIsIdempotentAndKeepsTheSlice(t *testing.T) {
 	assert.Equal(t, entity.LinkMethod("branch_key"), now[0].Method)
 	assert.Equal(t, entity.LinkConfirmed, now[1].Status)
 	assert.Equal(t, 1, e.count(t, "SELECT count(*) FROM audit.event WHERE organization_id = $1 AND operation = 'link.decide'"))
+
+	// The branch no longer contains the task key. A retry still returns the
+	// already recorded confirmation even after the candidate disappears.
+	require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(t.Context(), e.orgID, func(ctx context.Context) error {
+		return e.links.ReconcileCandidates(ctx, e.orgID, entity.ID(mr), nil)
+	}))
+	again = e.decide(t, e.member, candidate.ID, "confirm", key)
+	require.Equal(t, http.StatusOK, again.Code, again.Body.String())
+	assert.Equal(t, link.Id, decode[openapi.Link](t, again).Id)
+	assert.Equal(t, 1, e.count(t, "SELECT count(*) FROM audit.event WHERE organization_id = $1 AND operation = 'link.decide'"))
 }
 
 func TestLink_RejectedCandidateStaysRejected(t *testing.T) {
