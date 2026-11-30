@@ -73,10 +73,7 @@ func (u *UseCase) Schedule(ctx context.Context, orgID entity.ID) error {
 // startDue queues the increment of a data kind under the organization when no attempt of it is active.
 func (u *UseCase) startDue(ctx context.Context, orgID entity.ID, st entity.SyncState) error {
 	return u.d.Tx.InOrgTx(ctx, orgID, func(ctx context.Context) error {
-		busy, err := u.busy(ctx, orgID, st.ConnectionID, st, true)
-		if err != nil || busy {
-			return err
-		}
+		// An active page absorbs this job, while an abandoned checkpoint can resume.
 		job := entity.SyncPageJob{OrganizationID: orgID, ConnectionID: st.ConnectionID, DataKind: st.DataKind}
 		return u.d.Queue.Enqueue(ctx, job, entity.QueueBulk)
 	})

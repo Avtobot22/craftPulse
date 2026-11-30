@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -267,7 +268,7 @@ func TestCalcSeries_BuildsAndPublishesRevisionInParts(t *testing.T) {
 	for _, contribution := range wip.Contributions {
 		byTask[contribution.ObjectID] = contribution
 	}
-	items := append(page.Items, rest.Items...)
+	items := slices.Concat(page.Items, rest.Items)
 	require.Len(t, items, len(byTask))
 	for _, got := range items {
 		want, ok := byTask[got.ObjectID]

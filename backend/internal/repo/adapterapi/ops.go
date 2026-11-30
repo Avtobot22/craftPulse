@@ -2,6 +2,7 @@ package adapterapi
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
@@ -178,14 +179,24 @@ func (c *Caller) Manifest(ctx context.Context, t entity.AdapterTarget, in entity
 		_ = resp.Body.Close()
 		cancel()
 	}()
-	var page ManifestPage
+	var page struct {
+		Items      []ManifestItem  `json:"items"`
+		NextCursor json.RawMessage `json:"next_cursor"`
+		TotalCount json.RawMessage `json:"total_count"`
+	}
 	if err := decodeJSON(resp, &page); err != nil {
 		return entity.ManifestPage{}, c.record(t, cl.op, err)
 	}
-	out := entity.ManifestPage{Items: make([]entity.ManifestItem, 0, len(page.Items)), NextCursor: deref(page.NextCursor), TotalCount: page.TotalCount}
+	var cursor *string
+	var total *int
+	if page.Items == nil || json.Unmarshal(page.NextCursor, &cursor) != nil || json.Unmarshal(page.TotalCount, &total) != nil ||
+		cursor != nil && (*cursor == "" || len(*cursor) > 1024) || total != nil && *total < 0 {
+		return entity.ManifestPage{}, c.record(t, cl.op, violation("manifest has invalid items, next_cursor or total_count"))
+	}
+	out := entity.ManifestPage{Items: make([]entity.ManifestItem, 0, len(page.Items)), NextCursor: deref(cursor), TotalCount: total}
 	for _, it := range page.Items {
-		if it.NativeId == "" || (it.Version == nil && it.UpdatedAt == nil) {
-			return entity.ManifestPage{}, c.record(t, cl.op, violation("manifest item has no ID or neither version nor update time"))
+		if it.RecordKind == "" || it.NativeId == "" || (deref(it.Version) == "" && it.UpdatedAt == nil) {
+			return entity.ManifestPage{}, c.record(t, cl.op, violation("manifest item needs a kind, ID, and version or update time"))
 		}
 		if it.IssueCount != nil && *it.IssueCount < 0 {
 			return entity.ManifestPage{}, c.record(t, cl.op, violation("manifest item has a negative issue count"))

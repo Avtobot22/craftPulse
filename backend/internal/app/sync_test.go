@@ -440,6 +440,7 @@ func TestSync_NextPageFailureKeepsTheCursorAndJournal(t *testing.T) {
 			assert.Equal(t, tc.code, failed.LastErrorCode)
 			assert.Equal(t, "failed", failed.LastOutcome)
 			assert.Equal(t, before.LastSuccessAt, failed.LastSuccessAt)
+			assert.Equal(t, before.Watermark, failed.Watermark)
 			assert.Equal(t, journal, e.intakeJournal(t), "the failed page cannot change the intake journal")
 
 			e.runner().settle(t)
@@ -447,6 +448,30 @@ func TestSync_NextPageFailureKeepsTheCursorAndJournal(t *testing.T) {
 				"collection resumes without missing or duplicate current tasks")
 		})
 	}
+}
+
+func TestSync_RejectedRecordDoesNotAdvanceCheckpoint(t *testing.T) {
+	t.Parallel()
+	e := newSyncEnv(t, testadapter.Config{Faults: []testadapter.Fault{
+		{Operation: testadapter.OpFetch, SchemaID: "tasks", Page: 2, Attempts: []int{1}, Kind: testadapter.FaultSchemaViolation},
+	}})
+	conn := e.connection(t, "10000")
+	require.NoError(t, e.run(t, e.next(t, conn), false))
+	before := e.state(t, conn)
+	require.NoError(t, e.run(t, e.next(t, conn), false))
+
+	failed := e.state(t, conn)
+	assert.Equal(t, before.Cursor, failed.Cursor)
+	assert.Equal(t, before.Cursor, failed.FailedCursor)
+	assert.Equal(t, before.Watermark, failed.Watermark)
+	assert.Equal(t, before.LastSuccessAt, failed.LastSuccessAt)
+	assert.Equal(t, "invalid_response", failed.LastErrorCode)
+	assert.Equal(t, 1, count(t, t.Context(), e.owner, "SELECT count(*) FROM ingest.receipt WHERE status = 'partial'"))
+
+	e.runner().settle(t)
+	assert.Equal(t, e.manifest(t, conn), e.currentTaskIDs(t))
+	assert.Empty(t, e.state(t, conn).FailedCursor)
+	assert.NotNil(t, e.state(t, conn).Watermark)
 }
 
 func TestSync_AuthStopsCollection(t *testing.T) {
