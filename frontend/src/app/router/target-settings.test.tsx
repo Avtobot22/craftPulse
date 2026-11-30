@@ -498,6 +498,35 @@ describe('Целевые сроки команды', () => {
     expect(second?.[1]).toEqual(first?.[1])
   })
 
+  it('проверяет потерянный ответ тем же ключом после появления новой версии', async () => {
+    const write = vi.fn<(headers: Headers) => Response>()
+    const { posts, replaceVersions } = mount({ write })
+    const v3 = { ...v2, version_no: 3, duration_seconds: 864000 }
+    write.mockImplementationOnce(() => {
+      replaceVersions([v3, v2, v1])
+      return problemResponse('internal_error', 500)
+    })
+    write.mockReturnValueOnce(jsonResponse(v2, 201, { ETag: '"2"' }))
+
+    const dialog = await openConfirmation()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
+    const retry = await within(dialog).findByRole('button', {
+      name: 'Повторить сохранение',
+    })
+    expect(posts).toHaveBeenCalledTimes(1)
+    fireEvent.click(retry)
+    expect(await screen.findByText('Целевой срок подтверждён')).toBeVisible()
+    expect(screen.getByText(/Действующий срок.*версия v3/u)).toBeVisible()
+    expect(posts).toHaveBeenCalledTimes(2)
+    const [first, second] = posts.mock.calls
+    expect(first?.[0].get('Idempotency-Key')).toBeTruthy()
+    expect(second?.[0].get('Idempotency-Key')).toBe(
+      first?.[0].get('Idempotency-Key'),
+    )
+    expect(second?.[0].get('If-Match')).toBe('"1"')
+    expect(second?.[1]).toEqual(first?.[1])
+  })
+
   it('защищает ввод при смене периода и возвращает фокус к форме по UI-18', async () => {
     mount()
     await selectGroup()

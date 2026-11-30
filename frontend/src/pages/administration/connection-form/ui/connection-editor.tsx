@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { generatePath, useNavigate } from 'react-router'
 import { getConnection, isStrongETag } from '@/shared/api'
@@ -26,11 +26,12 @@ import type {
   ConnectionDraft,
   Credentials,
 } from '../model/connection-draft'
-import { editablePaths, fieldId, formIssues } from '../model/connection-issues'
+import { editablePaths, formIssues } from '../model/connection-issues'
 import type { Issue } from '../model/connection-issues'
 import { ActivationDialog } from './activation-dialog'
 import { ConnectionProbePanel } from './connection-probe-panel'
 import { ConnectionDialog } from './connection-dialog'
+import { ConnectionErrorSummary } from './connection-error-summary'
 import {
   CredentialFields,
   InputField,
@@ -58,10 +59,10 @@ export function ConnectionEditor({
   const [dialog, setDialog] = useState<'draft' | 'conflict' | 'activation'>()
   const [reloading, setReloading] = useState(false)
   const [reloadFailed, setReloadFailed] = useState(false)
+  const [createUncertain, setCreateUncertain] = useState(false)
   const [createdId, setCreatedId] = useState<string>()
   const [saved, setSaved] = useState(false)
   const form = useRef<HTMLFormElement>(null)
-  const summary = useRef<HTMLDivElement>(null)
   const submitButton = useRef<HTMLButtonElement>(null)
   const sending = useRef(false)
   const probeButton = useRef<HTMLButtonElement>(null)
@@ -89,10 +90,6 @@ export function ConnectionEditor({
     connection && (connection.adapter_kind !== 'builtin' || !adapter),
   )
 
-  useLayoutEffect(() => {
-    if (issues.length) summary.current?.focus()
-  }, [issues])
-
   useEffect(() => {
     if (createdId)
       void navigate(
@@ -113,6 +110,7 @@ export function ConnectionEditor({
     edit(connectionDraft(response?.data))
     setReplacing(false)
     setCredentials({})
+    setCreateUncertain(false)
   }
 
   function showConflict(opener: HTMLButtonElement | null) {
@@ -181,6 +179,10 @@ export function ConnectionEditor({
         return
       }
       setDialog(undefined)
+      if (result.kind === 'create-uncertain') {
+        setCreateUncertain(true)
+        return
+      }
       if (result.kind === 'issues') {
         setIssues(result.issues)
         return
@@ -205,10 +207,15 @@ export function ConnectionEditor({
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!createUncertain) saveDraft()
+  }
+
+  function saveDraft() {
     if (busy || readonly || dialog || sending.current) return
     if (baseline && !dirty && !replacing) return
     const write = prepareWrite()
     if (!write) return
+    setCreateUncertain(false)
     if (
       connection?.status === 'active' &&
       (changes.base_url || changes.scopes)
@@ -261,45 +268,10 @@ export function ConnectionEditor({
         autoComplete="off"
         noValidate
       >
-        {issues.length > 0 && (
-          <div
-            className="cp-connection__summary"
-            ref={summary}
-            role="alert"
-            tabIndex={-1}
-          >
-            <strong>Не удалось сохранить подключение</strong>
-            <ul>
-              {issues.map(({ field, message }, index) => (
-                <li key={index}>
-                  {field ? (
-                    <a
-                      href={'#' + fieldId(field)}
-                      onClick={(event) => {
-                        event.preventDefault()
-                        const target = document.getElementById(fieldId(field))
-                        if (target?.matches(':disabled')) {
-                          target
-                            .closest('.cp-connection__field')
-                            ?.querySelector<HTMLInputElement>(
-                              'input:not(:disabled)',
-                            )
-                            ?.focus()
-                        } else {
-                          target?.focus()
-                        }
-                      }}
-                    >
-                      {message}
-                    </a>
-                  ) : (
-                    message
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <ConnectionErrorSummary
+          issues={issues}
+          createUncertain={createUncertain}
+        />
         {readonly && (
           <p role="status">
             Встроенный адаптер этого подключения недоступен для редактирования.
@@ -427,7 +399,8 @@ export function ConnectionEditor({
           )}
         <footer className="cp-connection__actions">
           <Button
-            type="submit"
+            type={createUncertain ? 'button' : 'submit'}
+            onClick={createUncertain ? saveDraft : undefined}
             size="xl"
             view="action"
             ref={submitButton}
@@ -439,9 +412,11 @@ export function ConnectionEditor({
               Boolean(connection && !dirty && !replacing)
             }
           >
-            {connection?.status === 'active'
-              ? 'Сохранить'
-              : 'Сохранить черновик'}
+            {createUncertain
+              ? 'Создать после проверки списка'
+              : connection?.status === 'active'
+                ? 'Сохранить'
+                : 'Сохранить черновик'}
           </Button>
           <Button
             type="button"

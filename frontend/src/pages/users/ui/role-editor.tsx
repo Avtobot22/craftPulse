@@ -122,7 +122,12 @@ export function RoleEditor({
     if (!isStrongETag(current.etag)) return { kind: 'unknown' }
     if (reason === 'uncertain' && !rolesChanged(current.data, attempt.draft))
       return { kind: 'applied', result: current }
-    if (current.etag === attempt.etag) return { kind: 'unknown' }
+    if (current.etag === attempt.etag) {
+      // If-Match protects the full replacement if an earlier write is still in flight.
+      return reason === 'uncertain'
+        ? { kind: 'retryable' }
+        : { kind: 'unknown' }
+    }
 
     const next = rebaseRoles(snapshot.data, attempt.draft, current.data).map(
       roleInput,
