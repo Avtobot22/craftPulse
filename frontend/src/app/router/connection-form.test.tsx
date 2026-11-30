@@ -126,6 +126,7 @@ function mount({
   path = newPath,
   connection = draft,
   cachedConnection,
+  adapters = [adapter],
   read = () =>
     jsonResponse(connection, 200, { ETag: path === newPath ? '"2"' : '"1"' }),
   write = () =>
@@ -145,6 +146,7 @@ function mount({
   path?: string
   connection?: Schema['Connection']
   cachedConnection?: Schema['Connection']
+  adapters?: Schema['Adapter'][]
   read?: () => Response | Promise<Response>
   write?: (request: RequestInit) => Response | Promise<Response>
   start?: () => Response
@@ -184,7 +186,7 @@ function mount({
       case '/api/v1/projects':
         return jsonResponse(projects)
       case '/api/v1/adapters':
-        return jsonResponse({ data: [adapter] })
+        return jsonResponse({ data: adapters })
       case detailApi + '/sync-status':
         return sync()
       case detailApi:
@@ -353,6 +355,50 @@ it('убирает учётные данные после ответа, сохр
   expect(JSON.stringify(window.sessionStorage)).not.toContain(token)
   expect(document.cookie).not.toContain(token)
   expect(JSON.stringify(router.state.location)).not.toContain(token)
+})
+
+it('очищает учётные данные при смене адаптера с теми же полями', async () => {
+  const secondAdapter = {
+    ...adapter,
+    provider: 'git',
+    display_name: 'Git',
+  } satisfies Schema['Adapter']
+  const { saves } = mount({ adapters: [adapter, secondAdapter] })
+  await fillDraft()
+  fireEvent.click(screen.getByRole('combobox', { name: 'Адаптер' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'Git' }))
+  expect(screen.getByLabelText('Email Atlassian')).toHaveValue('')
+  expect(screen.getByLabelText('API token Atlassian')).toHaveValue('')
+  expect(screen.getByLabelText('Имя подключения')).toHaveValue(draft.name)
+  expect(saves).not.toHaveBeenCalled()
+})
+
+it('после неизвестного исхода создания сохраняет черновик и требует явного повтора', async () => {
+  const { saves } = mount()
+  saves.mockImplementationOnce(() => problemResponse('internal_error', 500))
+  await fillDraft()
+  save()
+
+  const summary = await screen.findByRole('alert')
+  expect(summary).toHaveFocus()
+  expect(
+    within(summary).getByRole('link', { name: 'Проверить список подключений' }),
+  ).toHaveAttribute('target', '_blank')
+  expect(screen.getByLabelText('Имя подключения')).toHaveValue(draft.name)
+  expect(screen.getByLabelText('API token Atlassian')).toHaveValue('')
+  fillCredentials()
+  const form = screen.getByLabelText('Имя подключения').closest('form')
+  if (!form) throw Error('Expected a connection form')
+  fireEvent.submit(form)
+  expect(saves).toHaveBeenCalledOnce()
+
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Создать после проверки списка' }),
+  )
+  expect(
+    await screen.findByRole('heading', { name: 'Настройки подключения' }),
+  ).toBeVisible()
+  expect(saves).toHaveBeenCalledTimes(2)
 })
 
 it('помечает адрес при 422 outside_scope и сохраняет несекретный ввод', async () => {
@@ -530,6 +576,28 @@ it('предупреждает о возврате в черновик пере�
   })
 })
 
+it('после отклонения изменения активного подключения переводит фокус из диалога к ошибке поля', async () => {
+  mount({
+    path: detailPath,
+    connection: active,
+    write: () => problemResponse('outside_scope', 422),
+  })
+  await screen.findByDisplayValue(active.name)
+  fill('Базовый адрес источника', 'https://other.example.org')
+  save('Сохранить')
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Подтвердите изменение подключения',
+  })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
+  const message = 'Адрес вне разрешённой сетевой области установки'
+  const link = await screen.findByRole('link', { name: message })
+  expect(link.closest('[role="alert"]')).toHaveFocus()
+  fireEvent.click(link)
+  const address = screen.getByLabelText('Базовый адрес источника')
+  expect(address).toHaveFocus()
+  expect(address).toHaveValue('https://other.example.org')
+})
+
 it('открывает конфликт версии при 412 и перечитывает данные по явному действию', async () => {
   const { saves, readConnection } = mount({
     path: detailPath,
@@ -554,6 +622,41 @@ it('открывает конфликт версии при 412 и перечи�
     within(dialog).getByRole('button', { name: 'Загрузить актуальную версию' }),
   )
   expect(await screen.findByDisplayValue('Имя с сервера')).toBeVisible()
+  expect(saves).toHaveBeenCalledOnce()
+})
+
+it('после ошибки загрузки сохраняет черновик и закрывает конфликт клавишей Escape', async () => {
+  const { saves, readConnection } = mount({
+    path: detailPath,
+    write: () => problemResponse('version_conflict', 412),
+  })
+  await screen.findByDisplayValue(draft.name)
+  fill('Имя подключения', 'Локальное имя')
+  const opener = screen.getByRole('button', { name: 'Сохранить черновик' })
+  save()
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Данные подключения изменились',
+  })
+  const cancel = within(dialog).getByRole('button', { name: 'Отмена' })
+  const reload = within(dialog).getByRole('button', {
+    name: 'Загрузить актуальную версию',
+  })
+  expect(cancel).toHaveFocus()
+  fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true })
+  expect(reload).toHaveFocus()
+  fireEvent.keyDown(reload, { key: 'Tab' })
+  expect(cancel).toHaveFocus()
+
+  readConnection.mockImplementation(() =>
+    problemResponse('internal_error', 500),
+  )
+  fireEvent.click(reload)
+  expect(await within(dialog).findByRole('alert')).toBeVisible()
+  expect(screen.getByLabelText('Имя подключения')).toHaveValue('Локальное имя')
+  fireEvent(dialog, new Event('cancel', { cancelable: true }))
+  await waitFor(() => {
+    expect(opener).toHaveFocus()
+  })
   expect(saves).toHaveBeenCalledOnce()
 })
 

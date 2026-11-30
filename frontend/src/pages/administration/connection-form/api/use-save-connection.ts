@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
-import { readConnection } from '@/shared/api'
+import { ApiError, readConnection } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import type { Credentials } from '../model/connection-draft'
 import { writeFailure } from '../model/connection-issues'
@@ -49,6 +49,15 @@ export function useSaveConnection(api: ApiClient) {
               )
         return { kind: 'saved', response } as const
       } catch (error) {
+        if (
+          write.kind === 'create' &&
+          (!(error instanceof ApiError) ||
+            error.kind === 'network' ||
+            (error.kind === 'invalid-response' && error.status === undefined) ||
+            (error.status ?? 0) >= 500)
+        ) {
+          return { kind: 'create-uncertain' } as const
+        }
         return writeFailure(error, write.fields)
       }
     },

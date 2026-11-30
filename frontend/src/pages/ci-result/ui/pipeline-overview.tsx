@@ -1,10 +1,5 @@
 import { Card, Label, Text } from '@gravity-ui/uikit'
-import {
-  generatePath,
-  Link,
-  useOutletContext,
-  useSearchParams,
-} from 'react-router'
+import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { CheckReportState } from '@/entities/check-report'
 import { MetricValue } from '@/entities/metric'
@@ -14,8 +9,9 @@ import {
   contractLabels,
   routePaths,
   technicalLabels,
+  technicalScope,
 } from '@/shared/config'
-import { DataStateBadge } from '@/shared/ui'
+import { DataStateBadge, InspectionLink } from '@/shared/ui'
 import type { Pipeline, Usage } from '../model/pipeline'
 import { secondsText } from '../model/pipeline'
 
@@ -29,11 +25,8 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
   const user = useOutletContext<CurrentUser | undefined>()
   const [params] = useSearchParams()
   const mr = pipeline.merge_request_id
-  const mrParams = new URLSearchParams({ head_sha: pipeline.sha })
-  for (const key of ['org_slug', 'team_id', 'project_id']) {
-    const value = params.get(key)
-    if (value) mrParams.set(key, value)
-  }
+  const mrParams = technicalScope(params)
+  mrParams.set('head_sha', pipeline.sha)
   return (
     <Card className="cp-ci-panel">
       <Text as="h2" variant="subheader-2">
@@ -68,7 +61,8 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
           <dt>Merge request</dt>
           <dd>
             {mr && user?.actions.includes('mr.read') ? (
-              <Link
+              <InspectionLink
+                id="pipeline-mr"
                 to={{
                   pathname: generatePath(routePaths.mergeRequestSummary, {
                     mr,
@@ -77,7 +71,7 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
                 }}
               >
                 <code>{mr}</code>
-              </Link>
+              </InspectionLink>
             ) : mr ? (
               <code>{mr}</code>
             ) : (

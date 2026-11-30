@@ -351,6 +351,31 @@ it('shows the latest set on 412 and waits for explicit confirmation of the rebas
   expect(second?.body).toContain('"role":"wiki_access"')
 })
 
+it('retries the same conditional roles update after rereading the original version', async () => {
+  let attempts = 0
+  const { fetcher } = mount(detailPath, (url, init) => {
+    if (url.pathname !== rolesPath || init?.method !== 'PUT') return
+    if (++attempts === 1) return problemResponse('internal_error', 500)
+    return jsonResponse(
+      { data: [original, { ...processOwner, assigned_at: date }] },
+      200,
+      { ETag: '"2"' },
+    )
+  })
+  await stageProcessOwner()
+  const dialog = preview()
+  confirm(dialog)
+  const retry = await within(dialog).findByRole('button', {
+    name: 'Повторить сохранение',
+  })
+  expect(writes(fetcher)).toHaveLength(1)
+  fireEvent.click(retry)
+  expect(await screen.findByText('Версия набора ролей: "2"')).toBeVisible()
+  const [first, second] = writes(fetcher)
+  expect(new Headers(second?.headers).get('If-Match')).toBe('"1"')
+  expect(second?.body).toBe(first?.body)
+})
+
 it('shows the 422 JSON Pointer error next to the corresponding area and preserves the draft', async () => {
   mount(detailPath, (url, init) => {
     if (url.pathname !== rolesPath || init?.method !== 'PUT') return

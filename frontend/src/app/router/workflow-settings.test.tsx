@@ -258,7 +258,13 @@ function mount({
     runtime.queryClient.clear()
     runtime.session.dispose()
   })
-  return { request, router }
+  return {
+    request,
+    router,
+    replaceMappingVersion: (next: Schemas['MappingVersion']) => {
+      current = next
+    },
+  }
 }
 
 function intake() {
@@ -454,6 +460,45 @@ it('retries a mapping POST with the original key after rereading the same versio
   expect(key).toBeTruthy()
   expect(headers[1]?.get('Idempotency-Key')).toBe(key)
   expect(attempts[1]?.[2]).toEqual(attempts[0]?.[2])
+})
+
+it('replays the original mapping attempt after a later version has become current', async () => {
+  const createMapping = vi.fn<() => Response>()
+  const { request, replaceMappingVersion } = mount({
+    initial: version(1, 'active'),
+    createMapping,
+  })
+  createMapping
+    .mockImplementationOnce(() => {
+      replaceMappingVersion(version(3, 'wait'))
+      return problemResponse('internal_error', 500)
+    })
+    .mockReturnValueOnce(
+      jsonResponse(version(2, 'intake'), 201, { ETag: '"2"' }),
+    )
+
+  fireEvent.change(await intake(), { target: { value: 'intake' } })
+  await runPreview()
+  const dialog = openConfirmation()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
+  const retry = await within(dialog).findByRole('button', {
+    name: 'Повторить сохранение',
+  })
+  expect(createMapping).toHaveBeenCalledOnce()
+  fireEvent.click(retry)
+
+  expect(await screen.findByText('Соответствие подтверждено')).toBeVisible()
+  expect(screen.getByText('Действующая версия 3')).toBeVisible()
+  expect(await intake()).toHaveValue('wait')
+  const attempts = request.mock.calls.filter(([name]) => name === 'mapping')
+  expect(attempts).toHaveLength(2)
+  const [first, second] = attempts
+  expect(second?.[1].get('If-Match')).toBe('"1"')
+  expect(first?.[1].get('Idempotency-Key')).toBeTruthy()
+  expect(second?.[1].get('Idempotency-Key')).toBe(
+    first?.[1].get('Idempotency-Key'),
+  )
+  expect(second?.[2]).toEqual(first?.[2])
 })
 
 it('returns to the calendar draft after a manual reread recovers the same version', async () => {
