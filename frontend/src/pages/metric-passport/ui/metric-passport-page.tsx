@@ -1,6 +1,6 @@
-import { Card, Text } from '@gravity-ui/uikit'
+import { Button, Card, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import {
   InspectionReturn,
   isRevisionAccessDenied,
@@ -36,7 +36,16 @@ const irreproducibleReasons: Readonly<Record<string, string>> = {
 
 export function MetricPassportPage({ api }: { api: ApiClient }) {
   const selection = useMetricInspection()
-  const depth = reportHistoryDepth(useLocation().state)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const navigationState: unknown = location.state
+  const depth = reportHistoryDepth(navigationState)
+  const fromSameCohort =
+    depth > 1 &&
+    navigationState !== null &&
+    typeof navigationState === 'object' &&
+    'cohortRevision' in navigationState &&
+    navigationState.cohortRevision === selection.revisionId
   const revision = useMetricRevision(api, selection.revisionId)
   const data = revision.isError ? undefined : revision.data
   const point = useMetricPoint(api, selection, data)
@@ -126,8 +135,8 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                 Есть более новая ревизия.{' '}
                 {current && (
                   <Link
-                    replace={depth === 1}
-                    state={depth === 1 ? { fromTeamReport: true } : undefined}
+                    replace={depth > 0}
+                    state={depth ? { reportHistoryDepth: depth } : undefined}
                     to={metricDetailsLink(selection, 'metricPassport', current)}
                   >
                     Открыть актуальную ревизию
@@ -236,14 +245,21 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                 ))}
               {selection.validPoint &&
                 data.published_at &&
-                !data.irreproducible_reason && (
+                !data.irreproducible_reason &&
+                (fromSameCohort ? (
+                  <Button size="xl" onClick={() => void navigate(-1)}>
+                    Открыть когорту точки
+                  </Button>
+                ) : (
                   <Link
                     to={metricDetailsLink(selection, 'metricCohort')}
-                    state={depth === 1 ? { reportHistoryDepth: 2 } : undefined}
+                    state={
+                      depth ? { reportHistoryDepth: depth + 1 } : undefined
+                    }
                   >
                     Открыть когорту точки
                   </Link>
-                )}
+                ))}
             </Card>
             <RevisionInputs
               revision={data}

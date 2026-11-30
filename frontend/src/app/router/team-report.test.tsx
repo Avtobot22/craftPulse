@@ -750,6 +750,30 @@ describe('UI-20', () => {
     })
   })
 
+  it('возвращает в отчёт после смены вида панели в паспорте', async () => {
+    const { router } = mount({ path: reportUrl + '&task_type=bug' })
+    const chart = await screen.findByRole('region', {
+      name: 'Начало и завершение работы',
+    })
+    const reportLocation = router.state.location
+    fireEvent.click(
+      within(chart).getByRole('button', {
+        name: /Впервые завершённые задачи,/,
+      }),
+    )
+    await screen.findByRole('heading', { name: 'Паспорт показателя' })
+    fireEvent.change(screen.getByLabelText('Вид панели'), {
+      target: { value: 'overview' },
+    })
+    expect(new URLSearchParams(router.state.location.search).get('view')).toBe(
+      'overview',
+    )
+
+    fireEvent.click(screen.getByText('Вернуться к отчёту'))
+    await reportReady()
+    expect(router.state.location).toEqual(reportLocation)
+  })
+
   it('preserves the URL after a read error and retries the same report', async () => {
     const read = vi
       .fn(() => jsonResponse(report()))
@@ -1684,7 +1708,7 @@ describe('Раскрытие точки отчёта', () => {
 
   it('показывает в группе без размера только вклады этой группы', async () => {
     const groupedCompletion = { ...completion, group: { size_label: null } }
-    mount({
+    const { fetcher } = mount({
       path:
         inspectionPath('T05', revisionId, true) +
         '&group_by=size_label&group_value=',
@@ -1703,6 +1727,10 @@ describe('Раскрытие точки отчёта', () => {
       screen.queryByRole('row', { name: /Задача OTHER/u }),
     ).not.toBeInTheDocument()
     expect(await screen.findByText(/Числитель: 1/u)).toBeInTheDocument()
+    expect(fetcher).toHaveBeenCalledWith(
+      expect.stringMatching(/\/cohort\?.*size_label=unknown/u),
+      expect.anything(),
+    )
   })
 
   it('показывает пустое состояние, когда в точке нет объектов', async () => {
@@ -2325,6 +2353,71 @@ describe('UI-20 technical checks', () => {
         }),
       ).toHaveFocus()
     })
+  })
+
+  it('возвращает из паспорта через когорту к исходной записи отчёта', async () => {
+    const { router } = mount({
+      path: reportUrl + '&min_task_age_seconds=86400&over_target=true',
+      read: () => technicalReport(technicalMetric('X03', 'warning')),
+    })
+    const card = within(await technicalWarning())
+    const reportLocation = router.state.location
+    fireEvent.click(card.getByRole('button', { name: /25\s*%/u }))
+    await screen.findByRole('heading', { name: 'Когорта точки' })
+    const cohortLocation = router.state.location
+    fireEvent.click(screen.getByText('Паспорт показателя'))
+    await screen.findByRole('heading', { name: 'Паспорт показателя' })
+    fireEvent.click(await screen.findByText('Открыть когорту точки'))
+    await screen.findByRole('heading', { name: 'Когорта точки' })
+    expect(router.state.location).toEqual(cohortLocation)
+
+    fireEvent.click(screen.getByText('Паспорт показателя'))
+    await screen.findByRole('heading', { name: 'Паспорт показателя' })
+    fireEvent.click(screen.getByText('Вернуться к отчёту'))
+    await reportReady()
+    expect(router.state.location).toEqual(reportLocation)
+  })
+
+  it('сохраняет возврат к исходному отчёту после открытия актуальной ревизии паспорта', async () => {
+    const series = technicalMetric('X03', 'warning')
+    const { router } = mount({
+      path: reportUrl + '&revision_id=' + oldRevisionId,
+      read: (url) =>
+        jsonResponse({
+          ...report(url.searchParams.get('revision_id') ?? oldRevisionId),
+          metrics: [series],
+        }),
+      readRevision: (id) => ({
+        ...revision(id),
+        status: id === oldRevisionId ? 'superseded' : 'published',
+      }),
+      extraRead: (url) =>
+        url.pathname === '/api/v1/series/' + seriesId + '/data'
+          ? jsonResponse({
+              series_id: seriesId,
+              revision: report().revision,
+              metrics: [series],
+              access_limited: false,
+              access_notes: [],
+            } satisfies Schemas['SeriesData'])
+          : undefined,
+    })
+    const card = within(await technicalWarning())
+    const reportLocation = router.state.location
+    fireEvent.click(card.getByRole('button', { name: /25\s*%/u }))
+    await screen.findByRole('heading', { name: 'Когорта точки' })
+    fireEvent.click(screen.getByText('Паспорт показателя'))
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Открыть актуальную ревизию' }),
+    )
+    fireEvent.click(await screen.findByText('Открыть когорту точки'))
+    await screen.findByRole('heading', { name: 'Когорта точки' })
+    expect(router.state.location.pathname).toContain(
+      '/' + revisionId + '/metrics/',
+    )
+    fireEvent.click(screen.getByText('Вернуться к отчёту'))
+    await reportReady()
+    expect(router.state.location).toEqual(reportLocation)
   })
 
   it('shows an empty cohort and suppresses percentages with no denominator', async () => {

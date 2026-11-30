@@ -12,6 +12,7 @@ import {
   useOutlet,
   useOutletContext,
 } from 'react-router'
+import { reportHistoryDepth } from '@/entities/metric'
 import { isUnavailableError } from '@/shared/api'
 import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser, SessionController } from '@/shared/auth'
@@ -318,7 +319,12 @@ export function HomePage({
   }
 
   function goTo(pathname: string) {
-    if (pathname === location.pathname && analysisSection) {
+    if (
+      (pathname === location.pathname && analysisSection) ||
+      (pathname === report.path &&
+        (location.pathname === report.path ||
+          location.pathname === routePaths.savedViews))
+    ) {
       return { pathname, search: location.search, hash: location.hash }
     }
     const { params: next } = changeScope(
@@ -465,6 +471,15 @@ export function HomePage({
                 const value = event.target.value
                 if (value) params.set('view', value)
                 else params.delete('view')
+                const inspectingReport =
+                  reportHistoryDepth(state) > 0 &&
+                  (matchPath(routePaths.metricPassport, location.pathname) !==
+                    null ||
+                    matchPath(routePaths.metricCohort, location.pathname) !==
+                      null)
+                const keepRouteState =
+                  inspectingReport ||
+                  matchPath(routePaths.savedView, location.pathname) !== null
                 void navigate(
                   {
                     pathname: location.pathname,
@@ -472,7 +487,11 @@ export function HomePage({
                     hash: location.hash,
                   },
                   {
+                    replace: inspectingReport,
                     state: {
+                      ...(keepRouteState && state && typeof state === 'object'
+                        ? state
+                        : {}),
                       scopeMessage: areaMessage,
                       skipScopeRestore: true,
                     },
