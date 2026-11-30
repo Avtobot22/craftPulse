@@ -94,12 +94,11 @@ func (r *Runner) Run(ctx context.Context, t *Tool) (*envelope.ScanToolRun, error
 	return run, nil
 }
 
-// record sets the outcome of the run, attaches the report of a finished run, complete or with skipped targets,
-// and saves the run.
+// record saves the outcome and attaches t.Report if a finished run has a report to package.
 func (r *Runner) record(run *envelope.ScanToolRun, t *Tool, o toolOutcome) error {
 	run.ExitClass, run.Completeness = o.exit, o.completeness
 	var reports []string
-	if o.finished() {
+	if o.finished() && t.Report != "" {
 		reports = []string{t.Report}
 		run.Reports = []envelope.ScanReport{{
 			ReportKind: envelope.ScanReportReportKind(t.Kind), ReportFormat: envelope.ScanReportReportFormat(t.Format),
@@ -114,7 +113,7 @@ type toolOutcome struct {
 	completeness envelope.ScanToolRunCompleteness
 }
 
-// finished tells whether the tool wrote its report: a run that ran out of time or failed has none.
+// finished tells whether the tool returned a result rather than a crash or timeout.
 func (o toolOutcome) finished() bool {
 	switch o.exit {
 	case envelope.ScanToolRunExitClassSuccess, envelope.ScanToolRunExitClassFindings, envelope.ScanToolRunExitClassPartial:

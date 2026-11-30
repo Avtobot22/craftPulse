@@ -2,7 +2,7 @@ import { Button } from '@gravity-ui/uikit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
 import type { RefObject, SubmitEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ApiError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
@@ -30,6 +30,8 @@ export function SaveReportActions({
   api: ApiClient
   current: SaveDraft | undefined
 }) {
+  const { search } = useLocation()
+  const savedViews = { pathname: routePaths.savedViews, search }
   const opener = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState<SaveDraft>()
   const [saved, setSaved] = useState<SavedView>()
@@ -47,11 +49,16 @@ export function SaveReportActions({
           Сохранить срез
         </Button>
       )}
-      <Link to={routePaths.savedViews}>Сохранённые срезы</Link>
+      <Link to={savedViews}>Сохранённые срезы</Link>
       {saved && (
         <span role="status">
           Срез сохранён.{' '}
-          <Link to={savedViewPath(saved.id)}>Открыть «{saved.name}»</Link>
+          <Link
+            to={savedViewPath(saved.id)}
+            state={{ savedViewsSearch: search }}
+          >
+            Открыть «{saved.name}»
+          </Link>
         </span>
       )}
       {draft && (
@@ -59,6 +66,7 @@ export function SaveReportActions({
           api={api}
           draft={draft}
           opener={opener}
+          savedViews={savedViews}
           onClose={() => {
             setDraft(undefined)
           }}
@@ -76,12 +84,14 @@ function SaveViewDialog({
   api,
   draft,
   opener,
+  savedViews,
   onClose,
   onSaved,
 }: {
   api: ApiClient
   draft: SaveDraft
   opener: RefObject<HTMLButtonElement | null>
+  savedViews: { pathname: string; search: string }
   onClose: () => void
   onSaved: (view: SavedView) => void
 }) {
@@ -216,7 +226,7 @@ function SaveViewDialog({
               <>
                 Не удалось подтвердить сохранение. Проверьте список перед
                 повторной попыткой.{' '}
-                <Link to={routePaths.savedViews}>Проверить список</Link>
+                <Link to={savedViews}>Проверить список</Link>
               </>
             ) : (
               'Не удалось сохранить срез. Проверьте параметры и повторите попытку.'

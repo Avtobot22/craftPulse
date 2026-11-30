@@ -7,7 +7,7 @@ import {
 import type { InfiniteData } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import { DialogFrame, ErrorState, LoadingState } from '@/shared/ui'
@@ -19,6 +19,7 @@ import { CopySavedView } from './copy-saved-view'
 import './team-report.css'
 
 export function SavedViewsPage({ api }: { api: ApiClient }) {
+  const { search } = useLocation()
   const heading = useRef<HTMLHeadingElement>(null)
   const [announcement, setAnnouncement] = useState('')
   const [selection, setSelection] = useState<{
@@ -49,7 +50,9 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
       <h1 ref={heading} tabIndex={-1}>
         Сохранённые срезы
       </h1>
-      <Link to={routePaths.teamReport}>К отчёту команды</Link>
+      <Link to={{ pathname: routePaths.teamReport, search }}>
+        К отчёту команды
+      </Link>
       {announcement && <p role="status">{announcement}</p>}
       {list.isPending && <LoadingState />}
       {(list.isRefetchError || list.isLoadingError) && (
@@ -66,7 +69,12 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
           {rows.map((view) => (
             <li className="cp-team-report__panel" key={view.id}>
               <Text as="h2" variant="subheader-2">
-                <Link to={savedViewPath(view.id)}>{view.name}</Link>
+                <Link
+                  to={savedViewPath(view.id)}
+                  state={{ savedViewsSearch: search }}
+                >
+                  {view.name}
+                </Link>
               </Text>
               <p>
                 {view.pinned_revision_id
