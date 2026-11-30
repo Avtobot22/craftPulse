@@ -27,6 +27,15 @@ export type CurrentUser = Omit<
   areas: { teams: Team[]; projects: Team[]; services: Team[] }
 }
 
+export function sessionIdentity(user: CurrentUser): string {
+  // The absolute expiry is fixed at login. The idle deadline can move on each request.
+  return JSON.stringify([
+    user.user.id,
+    user.organization.id,
+    user.session.expires_at,
+  ])
+}
+
 function readRole(value: unknown): RoleAssignment {
   const raw = readRecord(value)
   return {

@@ -6196,7 +6196,7 @@ type FieldError struct {
 	Code   FieldErrorCode `json:"code"`
 	Detail *string        `json:"detail,omitempty"`
 
-	// Field JSON Pointer поля в теле или имя параметра.
+	// Field JSON Pointer поля в теле или имя параметра. Для unknown_field может передаваться имя неизвестного поля.
 	Field string `json:"field"`
 }
 
@@ -8658,13 +8658,13 @@ type ListConnectionsParamsStatus string
 
 // UpdateConnectionParams defines parameters for UpdateConnection.
 type UpdateConnectionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 }
 
 // ActivateConnectionParams defines parameters for ActivateConnection.
 type ActivateConnectionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 }
 
@@ -8741,7 +8741,7 @@ type CreateExceptionParams struct {
 
 // DecideExceptionParams defines parameters for DecideException.
 type DecideExceptionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -8750,7 +8750,7 @@ type DecideExceptionParams struct {
 
 // CreateExceptionVersionParams defines parameters for CreateExceptionVersion.
 type CreateExceptionVersionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -8930,7 +8930,7 @@ type GetOrganizationReportParamsStep string
 
 // ReplaceOrganizationStructureParams defines parameters for ReplaceOrganizationStructure.
 type ReplaceOrganizationStructureParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 }
 
@@ -9021,7 +9021,7 @@ type ListCheckPolicyVersionsParams struct {
 
 // CreateCheckPolicyVersionParams defines parameters for CreateCheckPolicyVersion.
 type CreateCheckPolicyVersionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -9030,7 +9030,7 @@ type CreateCheckPolicyVersionParams struct {
 
 // CreateCheckProfileVersionParams defines parameters for CreateCheckProfileVersion.
 type CreateCheckProfileVersionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -9232,7 +9232,7 @@ type GetDeliveryStabilityParams struct {
 
 // ReplaceDocumentationRootsParams defines parameters for ReplaceDocumentationRoots.
 type ReplaceDocumentationRootsParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -9331,7 +9331,7 @@ type ListCalendarVersionsParams struct {
 
 // CreateCalendarVersionParams defines parameters for CreateCalendarVersion.
 type CreateCalendarVersionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -9352,7 +9352,7 @@ type ListDodVersionsParams struct {
 
 // CreateDodVersionParams defines parameters for CreateDodVersion.
 type CreateDodVersionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -9370,7 +9370,7 @@ type ListMappingVersionsParams struct {
 
 // CreateMappingVersionParams defines parameters for CreateMappingVersion.
 type CreateMappingVersionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -9440,7 +9440,7 @@ type ListTargetVersionsParams struct {
 
 // CreateTargetVersionParams defines parameters for CreateTargetVersion.
 type CreateTargetVersionParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -9505,7 +9505,7 @@ type ListUsersParamsSort string
 
 // ReplaceUserRolesParams defines parameters for ReplaceUserRoles.
 type ReplaceUserRolesParams struct {
-	// IfMatch Значение `ETag` прочитанной версии ресурса.
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
 	IfMatch IfMatch `json:"If-Match"`
 }
 
