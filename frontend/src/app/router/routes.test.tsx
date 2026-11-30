@@ -935,6 +935,42 @@ describe('UI-01', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 
+  it('hides an open task while rechecking it after a role change', async () => {
+    let user: CurrentUserResponse = admin
+    const nextUser = { ...admin, roles: currentUser.roles }
+    const denied = deferred<Response>()
+    const recheckTask = vi.fn(() => denied.promise)
+    const fetcher = mockApi(admin)
+    const { runtime } = mount(
+      taskAnalysisLinks.taskDetail(taskId, { project_id: project.id }),
+      (input, init) => {
+        if (input === '/api/v1/me') return Promise.resolve(jsonResponse(user))
+        if (user === nextUser && input === `/api/v1/tasks/${taskId}`) {
+          return recheckTask()
+        }
+        return fetcher(input, init)
+      },
+    )
+    await screen.findByRole('heading', { name: taskTitle })
+    user = nextUser
+
+    await act(async () => {
+      await runtime.queryClient.refetchQueries({ queryKey: ['session'] })
+    })
+
+    await waitFor(() => {
+      expect(recheckTask).toHaveBeenCalledTimes(1)
+    })
+    expect(screen.queryByRole('heading', { name: taskTitle })).toBeNull()
+    denied.resolve(problemResponse('not_found', 404))
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Объект или область недоступны',
+      }),
+    ).toBeVisible()
+    expect(runtime.session.getSnapshot()).toBe('authenticated')
+  })
+
   it('reloads the area lists when another organization replaces the session', async () => {
     const nextUser = {
       ...currentUser,

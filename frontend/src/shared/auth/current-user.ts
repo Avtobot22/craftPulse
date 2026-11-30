@@ -27,13 +27,48 @@ export type CurrentUser = Omit<
   areas: { teams: Team[]; projects: Team[]; services: Team[] }
 }
 
-export function sessionIdentity(user: CurrentUser): string {
-  // The absolute expiry is fixed at login. The idle deadline can move on each request.
-  return JSON.stringify([
-    user.user.id,
-    user.organization.id,
-    user.session.expires_at,
-  ])
+export interface SessionAccess {
+  identity: string
+  grants: ReadonlySet<string>
+  hasUnknownRole: boolean
+}
+
+export function sessionAccess(user: CurrentUser): SessionAccess {
+  return {
+    identity: JSON.stringify([
+      user.user.id,
+      user.organization.id,
+      user.session.expires_at,
+      user.user.status,
+      user.organization.status,
+    ]),
+    grants: new Set([
+      ...user.roles.map(({ role, team_id, project_id, service_id }) =>
+        JSON.stringify([role, team_id, project_id, service_id]),
+      ),
+      ...user.actions.map((action) => 'action:' + action),
+      ...user.areas.teams.map(({ id }) => 'team:' + id),
+      ...user.areas.projects.map(({ id }) => 'project:' + id),
+      ...user.areas.services.map(({ id }) => 'service:' + id),
+    ]),
+    hasUnknownRole: user.roles.some(({ role }) => role === 'unknown'),
+  }
+}
+
+export function compareSessionAccess(
+  previous: SessionAccess | undefined,
+  current: SessionAccess,
+): 'unchanged' | 'expanded' | 'reset' {
+  if (!previous) return 'unchanged'
+  if (previous.identity !== current.identity) return 'reset'
+
+  for (const grant of previous.grants) {
+    if (!current.grants.has(grant)) return 'reset'
+  }
+  if (current.grants.size === previous.grants.size) return 'unchanged'
+
+  // An unrecognized role prevents us from classifying the change as a grant.
+  return current.hasUnknownRole ? 'reset' : 'expanded'
 }
 
 function readRole(value: unknown): RoleAssignment {

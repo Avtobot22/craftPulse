@@ -222,7 +222,8 @@ func (r *Repo) SummaryReports(ctx context.Context, org entity.ID, mr entity.Summ
 				COALESCE(a.outcome = 'canceled', false) AS interrupted, false AS rejected,
 				COALESCE(r.dependency_delta,'') AS delta, COALESCE(r.dependency_base_sha,'') AS delta_base,
 				COALESCE(r.finished_at,r.started_at,i.received_at) AS observed_at, r.known_seq, r.record_no,
-				CASE WHEN r.report_kind = 'sonar' THEN COALESCE((SELECT path_prefix FROM sonar_component), '') ELSE '' END AS component_path
+				CASE WHEN r.report_kind = 'sonar' THEN COALESCE((SELECT path_prefix FROM sonar_component), '') ELSE '' END AS component_path,
+				a.run_id, a.job_key, a.config_fingerprint, a.attempt_no
 			FROM normalize.report r
 			JOIN ingest.receipt i ON (i.organization_id, i.id) = (r.organization_id, r.receipt_id)
 			LEFT JOIN normalize.ci_attempt_version a ON (a.organization_id, a.attempt_id) = (r.organization_id, r.attempt_id)
@@ -239,17 +240,26 @@ func (r *Repo) SummaryReports(ctx context.Context, org entity.ID, mr entity.Summ
 			UNION ALL
 			SELECT r.id, r.sha, COALESCE(r.report_format,''), r.language, COALESCE(r.producer,''), '',
 				CAST(NULL AS bytea), NULL, r.scope_hash, '', 'unknown', '', false, true, '', '',
-				i.received_at, r.known_seq, r.record_no, ''
+				i.received_at, r.known_seq, r.record_no, '', NULL::uuid, NULL::text, NULL::bytea, NULL::integer
 			FROM normalize.rejected_report r
 			JOIN ingest.receipt i ON (i.organization_id, i.id) = (r.organization_id, r.receipt_id)
 			WHERE r.organization_id = $1 AND r.area_id = $2 AND r.component_id = $3 AND r.report_kind = $4
 				AND ($5 = '' OR r.language = $5) AND COALESCE(r.profile_id,'') = $6 AND r.mode = $7
 				AND r.sha = ANY($8::text[]) AND r.known_seq <= $9
 				AND (cardinality($11::uuid[]) = 0 OR r.run_id = ANY($11))
+		), chronological AS (
+			SELECT *, row_number() OVER (ORDER BY observed_at, known_seq, record_no, id) AS observation_no
+			FROM observations
 		)
 		SELECT id, sha, format, language, producer, producer_version, rules_hash, config_hash, scope_hash, db_version,
 			completeness, exit_class, interrupted, rejected, delta, delta_base, observed_at, component_path
-		FROM observations ORDER BY observed_at DESC, known_seq DESC, record_no DESC, id DESC`,
+		FROM chronological
+		-- An imported file can keep an older mtime. Promote a retry only past earlier
+		-- attempts of the same job and report stream, without changing the report time.
+		ORDER BY GREATEST(observation_no, max(observation_no) OVER (
+			PARTITION BY sha, run_id, job_key, config_fingerprint, format, language, producer
+			ORDER BY attempt_no GROUPS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+		)) DESC, attempt_no DESC NULLS LAST, observation_no DESC`,
 		uuid.UUID(org), uuid.UUID(mr.AreaID), uuid.UUID(e.ComponentID), e.AnalysisKind, e.Language, e.ProfileID, e.Mode,
 		[]string{mr.HeadSHA, mr.BaseSHA}, mr.KnowledgeSeq, e.RulesHash, ids(runs))
 	if err != nil {

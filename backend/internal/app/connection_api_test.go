@@ -80,7 +80,7 @@ func newConnectionsEnv(t *testing.T, scenario testadapter.Config) *connectionsEn
 	e := newLoginEnv(t)
 	ca := newTestCA(t, "internal CA")
 	cfg, _ := ca.serverTLS(t, time.Now().Add(time.Hour))
-	srv := testAdapter(t, cfg, scenario, _adapterKey)
+	srv := testAdapterWithClock(t, cfg, scenario, _adapterKey, e.clock.Now)
 	reg := prometheus.NewRegistry()
 	caller, err := adapterapi.NewCaller(adapterapi.Config{
 		Builtin:    map[entity.Provider]adapterapi.Builtin{entity.ProviderJiraCloud: {URL: srv.URL, Key: _adapterKey}},

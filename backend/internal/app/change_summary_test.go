@@ -49,13 +49,18 @@ func (a *summaryTestAdapter) Fetch(_ context.Context, _, _ entity.ID, in entity.
 type summaryAccessSource struct {
 	*connect.UseCase
 	checkedConnection entity.ID
+	now               func() time.Time
 }
 
 func (s summaryAccessSource) CheckAccess(ctx context.Context, org, conn entity.ID, in entity.SourceAccessInput) (entity.SourceAccessResult, error) {
 	if conn == s.checkedConnection {
 		return s.UseCase.CheckAccess(ctx, org, conn, in)
 	}
-	return entity.SourceAccessResult{Decisions: []entity.SourceAccessDecision{{Decision: entity.SourceAllowed}}}, nil
+	now := s.now()
+	return entity.SourceAccessResult{
+		Mode: entity.AccessServiceAccount, CheckedAt: now,
+		Decisions: []entity.SourceAccessDecision{{Decision: entity.SourceAllowed, CheckedAt: now}},
+	}, nil
 }
 
 func summaryReadAPI(t *testing.T, e *identityEnv, instance entity.ID, readers ...entity.ID) {
@@ -86,6 +91,7 @@ func summaryReadAPI(t *testing.T, e *identityEnv, instance entity.ID, readers ..
 
 func serveSummaryReads(t *testing.T, e *identityEnv, sources summaryAccessSource) {
 	t.Helper()
+	sources.now = e.clock.Now
 	orgs, rights, err := newOrgAccess(e.app, e.clock, sources, nil)
 	require.NoError(t, err)
 	views := newView(e.app, viewModules{code: e.norm, rights: rights}, e.clock)
@@ -279,13 +285,13 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	assert.Equal(t, 1, count(t, `SELECT count(*) FROM change.summary_input
 		WHERE summary_revision_id = $1 AND input_kind = 'decision_version' AND input_id = $2`, ready, uuid.UUID(decision)))
 
-	sast := func(sha, name string, content []byte, ci *envelope.ScanCiCoordinates) []byte {
+	sast := func(sha, name string, content []byte, ci *envelope.ScanCiCoordinates, reportTimeOffset time.Duration) []byte {
 		t.Helper()
 		return reportPackageOf(t, _checksInstance, sha, reportSpec{
 			name: name + ".sarif", kind: "sast", format: "sarif", producer: "opengrep", version: "1.33.1",
 			profileID: "sarif-import", mode: envelope.ScanToolRunModeImport, ci: ci,
 			component: &envelope.ScanComponent{Id: &e.goComponent, PathPrefix: "services/billing"},
-			content:   content, exit: "findings", completeness: "complete",
+			content:   content, exit: "findings", completeness: "complete", reportTimeOffset: reportTimeOffset,
 		})
 	}
 	sastCI := func(job string, attempt int) *envelope.ScanCiCoordinates {
@@ -293,7 +299,7 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 		ci.RefName, ci.MrNativeId, ci.AttemptNo = "feature", new("9001"), &attempt
 		return ci
 	}
-	e.submit(t, sast(h1, "h1", sarifOf(), nil))
+	e.submit(t, sast(h1, "h1", sarifOf(), nil, 0))
 	e.clock.Advance(time.Second)
 	fetches := 0
 	page2 := mrPage(h2, "v2", e.clock.Now())
@@ -342,7 +348,7 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 		AND item_kind = 'ci_attempts' AND jsonb_array_length(value->'run_versions') = 2`, withChild))
 
 	e.submit(t, e.codeReport(t, h2, "feature", "8104", sarifOf(), "failed", "partial"))
-	e.submit(t, sast(h2, "rejected", []byte(`{"version":"2.0.0","runs":[]}`), nil))
+	e.submit(t, sast(h2, "rejected", []byte(`{"version":"2.0.0","runs":[]}`), nil, 0))
 	run()
 	ready = checkReady(h2, "reports_missing")
 	assertItem(ready, "not_evaluated", "scan_failed", 1)
@@ -353,13 +359,13 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 		hits = append(hits, hit{rule: fmt.Sprintf("new-%d", i), path: "src/main.go", line: i + 10})
 	}
 	// A comparable SAST base makes the six findings new. The head report lands while the job is active.
-	e.submit(t, sast(base, "base", sarifOf(), nil))
+	e.submit(t, sast(base, "base", sarifOf(), nil, 0))
 	e.submit(t, e.codeReport(t, h2, "feature", "8105", sarifOf(), "success", "complete"))
 	fetches = 0
 	onFetch = func() {
 		fetches++
 		if fetches == 2 {
-			e.submit(t, sast(h2, "h2", sarifOf(hits...), sastCI("70101", 1)))
+			e.submit(t, sast(h2, "h2", sarifOf(hits...), sastCI("70101", 1), 0))
 		}
 	}
 	run()
@@ -580,7 +586,8 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 		RunNativeId: "58101", JobKey: "craftpulse-go-default", JobName: "craftpulse-go-default",
 		ConfigFingerprint: strings.Repeat("a", 64), AttemptNo: 2, NativeStatus: "success", Outcome: "success",
 	})))
-	retryReport := e.submit(t, sast(h2, "h2-retry", sarifOf(hits[:5]...), sastCI("70102", 2)))
+	// Imported SARIF retains the artifact mtime, which can predate the previous job's report.
+	retryReport := e.submit(t, sast(h2, "h2-retry", sarifOf(hits[:5]...), sastCI("70102", 2), -time.Minute))
 	run()
 	afterRetry := checkReady(h2, "complete")
 	require.NotEqual(t, afterDecision, afterRetry)
@@ -600,21 +607,31 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	prior := read(security, fmt.Sprintf("?revision_no=%d", refreshed.No))
 	require.NotNil(t, prior.Ci)
 	assert.Equal(t, 1, prior.Ci.Attempts)
+	assert.Len(t, prior.Items, len(read(e.lead, fmt.Sprintf("?revision_no=%d", refreshed.No)).Items)+6)
 	require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT id FROM river_job
 		WHERE kind = 'outbound.publish' AND state = 'available'`).Scan(&publishJobID))
 	require.NoError(t, publisher.RunPublish(t.Context(), publishJob, completeJob(publishJobID), false))
 	assert.Equal(t, "101", adapter.externalID)
 	assert.Contains(t, adapter.body, h2)
-	assert.Contains(t, adapter.body, fmt.Sprintf("revision_no=%d", retrySummary.RevisionNo))
+	retrySelector := fmt.Sprintf("?revision_no=%d", retrySummary.RevisionNo)
+	assert.Contains(t, adapter.body, fmt.Sprintf("%s/merge-requests/%s/summary%s&org_slug=demo", _site, mr, retrySelector))
+	linked := read(security, retrySelector)
+	assert.Equal(t, retrySummary.Id, linked.Id)
+	assert.Equal(t, h2, linked.HeadSha)
+	assert.Len(t, linked.Items, len(read(e.lead, retrySelector).Items)+5)
+	assert.Equal(t, new("101"), linked.Publication.ExternalId)
+	assert.Equal(t, openapi.MergeRequestSummaryPublicationStatus(entity.PublicationSucceeded), linked.Publication.Status)
 	assert.Contains(t, adapter.body, "CI, смена fail → pass:")
 	assert.Contains(t, adapter.body, "1 из 1 проверок")
 	assert.NotContains(t, adapter.body, "new-0")
 
 	e.clock.Advance(time.Second)
-	e.submit(t, sast(h2, "h2-denied", sarifOf(hits[:4]...), nil))
+	e.submit(t, sast(h2, "h2-denied", sarifOf(hits[:4]...), nil, 0))
 	run()
 	latestReady := checkReady(h2, "complete")
 	require.NotEqual(t, afterRetry, latestReady)
+	assert.Equal(t, 4, count(t, `SELECT count(*) FROM change.summary_item
+		WHERE summary_revision_id = $1 AND item_kind = 'new' AND required_right = 'security'`, latestReady))
 	adapter.found, adapter.denied = "", true
 	require.NoError(t, publisher.RunPublish(t.Context(), publishJob, nil, false))
 	assert.Equal(t, "101", adapter.externalID)

@@ -1,8 +1,13 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { QueryClient } from '@tanstack/react-query'
+import type { Query, QueryClient } from '@tanstack/react-query'
 import type { ApiClient } from '@/shared/api'
 import { ApiError } from '@/shared/api'
-import { readCurrentUser, sessionIdentity } from './current-user'
+import {
+  compareSessionAccess,
+  readCurrentUser,
+  sessionAccess,
+} from './current-user'
+import type { SessionAccess } from './current-user'
 import {
   readLoginOrganization,
   rememberLoginOrganization,
@@ -15,7 +20,8 @@ export type SessionState =
 
 export class SessionController {
   private state: SessionState = 'checking'
-  private identity?: string
+  private access?: SessionAccess
+  private accessRevision = 0
   private listeners = new Set<() => void>()
   private unsubscribe: () => void
   private loginOrganization = readLoginOrganization()
@@ -51,24 +57,31 @@ export class SessionController {
         if (this.state === 'expired' || this.state === 'signed-out')
           throw new ApiError('session-ended')
         const user = response.data
-        const identity = sessionIdentity(user)
-        // A sign-in in another tab can replace the cookie while this runtime is active.
-        if (this.identity !== undefined && this.identity !== identity) {
-          this.api.clearSessionData()
+        const access = sessionAccess(user)
+        const accessChange = compareSessionAccess(this.access, access)
+        if (accessChange !== 'unchanged') {
           const currentUserQuery = this.queries
             .getQueryCache()
-            .find({ queryKey: currentUserQueryKey })
-          this.queries.removeQueries({
-            predicate: (query) => query !== currentUserQuery,
-          })
-          this.queries.getMutationCache().clear()
+            .find({ queryKey: currentUserQueryKey, exact: true })
+          const otherQueries = {
+            predicate: (query: Query) => query !== currentUserQuery,
+          }
+          if (accessChange === 'reset') {
+            this.api.clearSessionData()
+            this.queries.removeQueries(otherQueries)
+            this.queries.getMutationCache().clear()
+            this.accessRevision += 1
+          } else {
+            // Revalidate under the new grants while keeping mounted forms and their drafts.
+            void this.queries.invalidateQueries(otherQueries)
+          }
         }
-        this.identity = identity
+        this.access = access
         this.loginOrganization = rememberLoginOrganization(
           user.organization.slug,
         )
         this.setState('authenticated')
-        return user
+        return { ...user, accessRevision: this.accessRevision }
       },
     })
   }
