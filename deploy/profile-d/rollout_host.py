@@ -20,11 +20,14 @@ from rollout import (ADAPTER, ADAPTER_FILES, CORE_FILES, HERE, PREVIOUS_SERVICE_
                      require, run, validate_manifest)
 
 
-INFRASTRUCTURE = ("postgres", "seaweedfs")
+INFRASTRUCTURE = ("victorialogs", "postgres", "seaweedfs")
 OBSERVABILITY = ("victoriametrics", "victorialogs", "grafana", "cadvisor")
 OBSERVABILITY_CONFIG = {
     "victoriametrics": {"scrape.yaml": "/etc/victoriametrics/scrape.yaml"},
     "grafana": {
+        "grafana-datasources.yaml": "/etc/grafana/provisioning/datasources/craftpulse.yaml",
+        "grafana-dashboards.yaml": "/etc/grafana/provisioning/dashboards/craftpulse.yaml",
+        "grafana-overview.json": "/etc/grafana/craftpulse-dashboards/overview.json",
         "grafana-alerts.yaml": "/etc/grafana/provisioning/alerting/craftpulse.yaml",
         "grafana-collection.json": "/etc/grafana/craftpulse-dashboards/collection.json",
     },
@@ -256,7 +259,7 @@ def probe_http(ip, dns, port, path, tls):
             with http.client.HTTPResponse(conn) as response:
                 response.begin()
                 if response.status != 200:
-                    raise ValueError("unexpected status")
+                    raise RolloutError(f"{path} returned HTTP {response.status}")
                 return response.read(65536)
 
 
@@ -271,9 +274,13 @@ class Stand:
     def save(self):
         write_json(self.state_path, self.state)
 
-    def journal(self, release, action, outcome, *, rollback=False):
+    def journal(self, release, action, outcome, *, rollback=False, runtime=None, reason=None):
         event = {"time": now(), "action": action, "outcome": outcome, "rollback": rollback,
                  "sha": release["commit_sha"], "images": release["images"]}
+        if runtime is not None:
+            event["runtime"] = runtime
+        if reason is not None:
+            event["reason"] = reason
         with (self.root / "journal.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(event, sort_keys=True) + "\n")
             stream.flush()
@@ -448,15 +455,27 @@ class Stand:
             targets.append((database, f"adapter-{name}-migrate", release["adapter_schema_versions"][ADAPTER + name]))
         for database, service, expected in targets:
             current = self.schema(release, database)
-            if current < expected:
-                self.backup(release, database)
+            # The core command can apply River migrations even when Goose is current.
             if current < expected or (service == "migrate" and current == expected):
+                self.backup(release, database)
                 self.compose(release, f"migrate {database}", "run", "--rm", "--no-deps", "-T", service, timeout=900)
                 require(self.schema(release, database) == expected, f"migration did not reach expected schema: {database}")
 
-    def address(self, release, service):
+    def container(self, release, service):
         container = self.compose(release, "find service", "ps", "-q", service).decode().strip()
         require(container, f"{service} is not running")
+        return container
+
+    def verify_image(self, container, service, expected):
+        image_id = run("inspect running image ID", ["docker", "inspect", "--format", "{{.Image}}", container],
+                       timeout=10).decode().strip()
+        digests = json.loads(run("inspect running image digests", [
+            "docker", "image", "inspect", "--format", "{{json .RepoDigests}}", image_id,
+        ], timeout=10))
+        require(expected in (digests or []), f"{service} is running an image other than {expected}")
+        return expected
+
+    def address(self, container, service):
         networks = json.loads(run("inspect service network", ["docker", "inspect", "--format",
                               "{{json .NetworkSettings.Networks}}", container], timeout=10))
         for name, network in networks.items():
@@ -471,21 +490,32 @@ class Stand:
             tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
             tls.load_verify_locations(cafile=str(self.path(release) / "secrets/adapter-ca.pem"))
         minimum = release["adapter_schema_versions"][ADAPTER + adapter] if adapter else release["core_schema_version"]
+        expected = release["images"][ADAPTER + adapter if adapter else "craftpulse-server"]
         deadline = time.monotonic() + PROBE_TIMEOUT
+        reason = "no response"
         while time.monotonic() < deadline:
             try:
-                ip = self.address(release, service)
+                container = self.container(release, service)
+                ip = self.address(container, service)
                 port = 8443 if adapter else 8080
                 version = json.loads(probe_http(ip, service, port, "/version", tls))
-                schema = version["schema_version"]
-                if (version["commit_sha"] == release["commit_sha"] and type(schema) is int and schema >= minimum
-                        and (not adapter or version["contract_version"] == release["adapter_contract_version"])):
-                    probe_http(ip, service, port, "/readyz", tls)
-                    return
-            except (OSError, ValueError, KeyError, http.client.HTTPException, RolloutError):
-                pass
+                require(isinstance(version, dict), "invalid /version response")
+                require(version.get("commit_sha") == release["commit_sha"], "unexpected release SHA")
+                schema = version.get("schema_version")
+                require(type(schema) is int and schema >= minimum, f"schema unavailable or below {minimum}")
+                require(not adapter or version.get("contract_version") == release["adapter_contract_version"],
+                        "unexpected adapter contract")
+                probe_http(ip, service, port, "/readyz", tls)
+            except RolloutError as exc:
+                reason = str(exc)
+            except ssl.SSLError:
+                reason = "TLS check failed"
+            except (OSError, ValueError, http.client.HTTPException):
+                reason = "probe unreachable or invalid"
+            else:
+                return {"image": self.verify_image(container, service, expected), "schema_version": schema}
             time.sleep(1)
-        raise RolloutError(f"{service} did not pass release version and readiness checks")
+        raise RolloutError(f"{service} did not pass release version and readiness checks: {reason}")
 
     def check_installation(self, release):
         flags = ["-e", "RELEASE_IMAGES=" + ",".join(f"{key}={value}" for key, value in release["images"].items())]
@@ -518,22 +548,26 @@ class Stand:
                                  if volume["target"] == GIT_CACHE_TARGET))
         for core in ("worker", "api"):
             self.compose(release, f"restart {core}", "up", "-d", "--no-deps", "--pull", "never", "--force-recreate", core)
+        runtime = {}
         for name in release["adapters"]:
             service = f"adapter-{name}"
             if self.adapter_changed(release, previous, name):
                 self.compose(release, f"restart {service}", "up", "-d", "--no-deps", "--pull", "never",
                              "--force-recreate", service)
-            self.verify(release, service)
+            runtime[service] = self.verify(release, service)
         if previous:
             removed = sorted(set(previous["adapters"]) - set(release["adapters"]))
             for name in removed:
                 self.compose(previous, f"stop removed adapter-{name}", "stop", f"adapter-{name}")
         self.compose(release, "start frontend", "up", "-d", "--no-deps", "--pull", "never", "--wait",
                      "--wait-timeout", str(PROBE_TIMEOUT), "nginx")
+        nginx = self.container(release, "nginx")
+        runtime["nginx"] = {"image": self.verify_image(nginx, "nginx", release["images"]["craftpulse-frontend"])}
         for core in ("worker", "api"):
-            self.verify(release, core)
+            runtime[core] = self.verify(release, core)
         self.compose(release, "apply observability configuration", "up", "-d", "--no-deps", "--wait",
                      "--wait-timeout", "180", *OBSERVABILITY, timeout=210)
+        return runtime
 
     def adapter_changed(self, release, previous, name):
         if not previous or name not in previous["adapters"]:
@@ -563,11 +597,12 @@ class Stand:
         else:
             print(f"Restoring {previous['commit_sha']}", flush=True)
             try:
-                self.switch(previous, pending)
-            except (RolloutError, OSError, ValueError, KeyError, TypeError):
-                self.journal(previous, "automatic-rollback", "failed", rollback=True)
+                runtime = self.switch(previous, pending)
+            except (RolloutError, OSError, ValueError, KeyError, TypeError) as exc:
+                reason = str(exc) if isinstance(exc, RolloutError) else "could not read release configuration or state"
+                self.journal(previous, "automatic-rollback", "failed", rollback=True, reason=reason)
                 raise RolloutError("automatic rollback failed; pending release retained for retry") from None
-            self.journal(previous, "automatic-rollback", "passed", rollback=True)
+            self.journal(previous, "automatic-rollback", "passed", rollback=True, runtime=runtime)
         self.state["pending"] = None
         self.save()
 
@@ -595,20 +630,22 @@ class Stand:
                 self.migrate(release)
             self.state["pending"] = release
             self.save()
-            self.switch(release, self.state["current"])
+            runtime = self.switch(release, self.state["current"])
             self.check_installation(release)
         except (RolloutError, OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
-            self.journal(release, action, "failed", rollback=rollback)
+            reason = (str(exc) if isinstance(exc, RolloutError)
+                      else "deployment failed while preparing configuration or accessing stand state")
+            self.journal(release, action, "failed", rollback=rollback, reason=reason)
             if self.state["pending"] is not None:
                 self.recover()
             if isinstance(exc, RolloutError):
                 raise
-            raise RolloutError("deployment failed while preparing configuration or accessing stand state") from None
+            raise RolloutError(reason) from None
         self.state["current"] = release
         self.state["releases"][sha] = release
         self.state["pending"] = None
         self.save()
-        self.journal(release, action, "passed", rollback=rollback)
+        self.journal(release, action, "passed", rollback=rollback, runtime=runtime)
         print(f"{action} {sha} passed", flush=True)
 
 

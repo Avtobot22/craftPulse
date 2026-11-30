@@ -85,6 +85,7 @@ class SimulatedStand(rollout_host.Stand):
     def switch(self, release, previous):
         self.running = release["commit_sha"]
         self.events.append(("running", self.running))
+        return {"api": {"image": release["images"]["craftpulse-server"], "schema_version": self.version}}
 
     def check_installation(self, release):
         self.events.append(("check", release["commit_sha"]))
@@ -147,6 +148,55 @@ class RolloutTest(unittest.TestCase):
                 (BROKEN, "failed", False), (SECOND, "passed", True), (FIRST, "started", True), (FIRST, "passed", True),
             ])
             self.assertEqual(events[-1]["images"], manifest(FIRST, 1)["images"])
+            for event in events[-3], events[-1]:
+                self.assertEqual(event["runtime"]["api"], {
+                    "image": event["images"]["craftpulse-server"], "schema_version": 3,
+                })
+
+    def test_backups_cover_river_migration_when_goose_is_current(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stand = SimulatedStand(Path(directory))
+            stand.apply(request(FIRST, 1))
+            stand.events.clear()
+            stand.apply(request(SECOND, 1))
+            index = next(i for i, event in enumerate(stand.events) if event[0] == "migrate craftpulse")
+            self.assertEqual(stand.events[index - 1], ("backup", 1))
+            self.assertIn("victorialogs", stand.events[index - 2][1])
+            stand.events.clear()
+            with patch.object(stand, "backup", side_effect=rollout.RolloutError("backup failed")):
+                with self.assertRaisesRegex(rollout.RolloutError, "backup failed"):
+                    stand.apply(request(BROKEN, 1))
+            self.assertNotIn("migrate craftpulse", [event[0] for event in stand.events])
+            self.assertEqual(stand.running, SECOND)
+
+    def test_verify_image_uses_digest_of_running_image(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stand = rollout_host.Stand(Path(directory))
+            expected = manifest(FIRST, 1)["images"]["craftpulse-server"]
+            image_id = "sha256:" + "d" * 64
+            with patch.object(rollout_host, "run", side_effect=[image_id.encode(), json.dumps([expected]).encode()]) as run:
+                self.assertEqual(stand.verify_image("container-id", "worker", expected), expected)
+                self.assertEqual(run.call_args_list[0].args[1][-1], "container-id")
+                self.assertEqual(run.call_args_list[1].args[1][-1], image_id)
+            for digests in (None, [manifest(SECOND, 1)["images"]["craftpulse-server"]]):
+                with patch.object(rollout_host, "run", side_effect=[image_id.encode(), json.dumps(digests).encode()]):
+                    with self.assertRaisesRegex(rollout.RolloutError, "worker is running an image other than"):
+                        stand.verify_image("container-id", "worker", expected)
+
+    def test_verify_reports_failed_readiness_without_accepting_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stand = rollout_host.Stand(Path(directory))
+            version = json.dumps({"commit_sha": FIRST, "schema_version": 2}).encode()
+            probe_error = rollout.RolloutError("/readyz returned HTTP 503")
+            with patch.object(stand, "container", return_value="container-id"), \
+                 patch.object(stand, "address", return_value="127.0.0.1"), \
+                 patch.object(stand, "verify_image") as verify_image, \
+                 patch.object(rollout_host, "probe_http", side_effect=[version, probe_error]), \
+                 patch.object(rollout_host.time, "monotonic", side_effect=[0, 1, rollout_host.PROBE_TIMEOUT]), \
+                 patch.object(rollout_host.time, "sleep"):
+                with self.assertRaisesRegex(rollout.RolloutError, "worker.* /readyz returned HTTP 503"):
+                    stand.verify(manifest(FIRST, 1), "worker")
+            verify_image.assert_not_called()
 
     def test_readiness_failure_restores_previous_images_without_migrating_again(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -155,9 +205,10 @@ class RolloutTest(unittest.TestCase):
             switch = stand.switch
 
             def fail_readiness(release, previous):
-                switch(release, previous)
+                runtime = switch(release, previous)
                 if release["commit_sha"] == SECOND:
                     raise rollout.RolloutError("api did not pass release version and readiness checks")
+                return runtime
 
             with patch.object(stand, "switch", side_effect=fail_readiness):
                 with self.assertRaisesRegex(rollout.RolloutError, "readiness checks"):
@@ -165,6 +216,28 @@ class RolloutTest(unittest.TestCase):
             self.assertEqual((stand.running, stand.version), (FIRST, 2))
             self.assertEqual(sum(e[0] == "migrate craftpulse" for e in stand.events), 2)
             self.assertNotIn(("check", SECOND), stand.events)
+
+    def test_failed_automatic_rollback_keeps_pending_and_both_failure_reasons(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stand = SimulatedStand(root)
+            stand.apply(request(FIRST, 1))
+            with patch.object(stand, "switch", side_effect=[
+                rollout.RolloutError("worker schema unavailable"),
+                rollout.RolloutError("api readiness HTTP 503"),
+            ]):
+                with self.assertRaisesRegex(rollout.RolloutError, "pending release retained"):
+                    stand.apply(request(SECOND, 2))
+
+            restarted = SimulatedStand(root)
+            self.assertEqual(restarted.state["pending"]["commit_sha"], SECOND)
+            events = [json.loads(line) for line in (root / "journal.jsonl").read_text().splitlines()]
+            self.assertEqual([(event["action"], event["reason"]) for event in events[-2:]], [
+                ("deploy", "worker schema unavailable"), ("automatic-rollback", "api readiness HTTP 503"),
+            ])
+            restarted.recover()
+            self.assertIsNone(restarted.state["pending"])
+            self.assertEqual(restarted.running, FIRST)
 
     def test_recovers_interrupted_switch_from_state(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -184,11 +257,14 @@ class RolloutTest(unittest.TestCase):
             release = {**manifest(FIRST, 1, adapter=True), "adapters": ["git"], "snapshot": FIRST}
             calls = []
             with patch.object(stand, "compose", side_effect=lambda _, label, *args, **kw: calls.append((label, args))), \
+                 patch.object(stand, "container", return_value="nginx-id"), \
+                 patch.object(stand, "verify_image", side_effect=lambda _, service, image: calls.append(("verify image", service)) or image), \
                  patch.object(stand, "verify", side_effect=lambda _, service: calls.append(("verify", service))):
-                stand.switch(release, None)
+                runtime = stand.switch(release, None)
+            self.assertEqual(runtime["nginx"]["image"], release["images"]["craftpulse-frontend"])
             self.assertEqual([label for label, _ in calls], [
                 "restart worker", "restart api", "restart adapter-git", "verify", "start frontend",
-                "verify", "verify", "apply observability configuration",
+                "verify image", "verify", "verify", "apply observability configuration",
             ])
             for _, args in calls[:3]:
                 self.assertIn("--no-deps", args)
@@ -455,7 +531,7 @@ class RolloutTest(unittest.TestCase):
             root = Path(directory)
             config = root / "config"
             (config / "observability").mkdir(parents=True)
-            for name in ("scrape.yaml", "grafana-alerts.yaml", "grafana-collection.json"):
+            for name in (name for files in rollout_host.OBSERVABILITY_CONFIG.values() for name in files):
                 shutil.copyfile(PROFILE / "observability" / name, config / "observability" / name)
             settings = json.loads((PROFILE / "rollout.example.json").read_bytes())
             settings = {
@@ -501,6 +577,9 @@ class RolloutTest(unittest.TestCase):
             services = json.loads((snapshot / "compose.json").read_bytes())["services"]
             for service, name, target in (
                 ("victoriametrics", "scrape.yaml", "/etc/victoriametrics/scrape.yaml"),
+                ("grafana", "grafana-overview.json", "/etc/grafana/craftpulse-dashboards/overview.json"),
+                ("grafana", "grafana-datasources.yaml", "/etc/grafana/provisioning/datasources/craftpulse.yaml"),
+                ("grafana", "grafana-dashboards.yaml", "/etc/grafana/provisioning/dashboards/craftpulse.yaml"),
                 ("grafana", "grafana-alerts.yaml", "/etc/grafana/provisioning/alerting/craftpulse.yaml"),
                 ("grafana", "grafana-collection.json", "/etc/grafana/craftpulse-dashboards/collection.json"),
             ):
@@ -546,7 +625,8 @@ class RolloutTest(unittest.TestCase):
 
             with patch.object(stand, "compose", side_effect=compose), \
                  patch.object(stand, "schema", side_effect=lambda _, db: schema[db]), \
-                 patch.object(stand, "backup"), patch.object(stand, "verify") as verify:
+                 patch.object(stand, "backup"), patch.object(stand, "verify") as verify, \
+                 patch.object(stand, "container", return_value="nginx-id"), patch.object(stand, "verify_image"):
                 stand.migrate(releases[0])
                 self.assertLess(calls.index(f"prepare database for {name}"), calls.index(f"migrate {database}"))
                 stand.switch(releases[0], None)
@@ -641,9 +721,14 @@ class RolloutTest(unittest.TestCase):
                 self.assertNotIn(key_env, services[name]["environment"])
                 self.assertFalse(any("previous-service-key" in volume for volume in services[name]["volumes"]))
             version = json.dumps({"commit_sha": FIRST, "contract_version": "1", "schema_version": 3}).encode()
-            with patch.object(stand, "address", return_value="127.0.0.1"), \
+            expected = release["images"][rollout.ADAPTER + "jiracloud"]
+            with patch.object(stand, "container", return_value="adapter-id"), \
+                 patch.object(stand, "address", return_value="127.0.0.1"), \
+                 patch.object(stand, "verify_image", return_value=expected) as verify_image, \
                  patch.object(rollout_host, "probe_http", side_effect=[version, b""]) as probe:
-                stand.verify(release, "adapter-jiracloud")
+                self.assertEqual(stand.verify(release, "adapter-jiracloud"),
+                                 {"image": expected, "schema_version": 3})
+            verify_image.assert_called_once_with("adapter-id", "adapter-jiracloud", expected)
             self.assertEqual([args[3] for args, _ in probe.call_args_list], ["/version", "/readyz"])
             context = probe.call_args.args[4]
             self.assertTrue(context.check_hostname)
