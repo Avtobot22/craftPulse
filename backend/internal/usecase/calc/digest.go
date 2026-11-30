@@ -67,9 +67,9 @@ func (d *digest) sum() []byte { return d.h.Sum(nil) }
 func (pr *prepared) partHash(scopeHash []byte, step entity.Step, from, to time.Time) []byte {
 	d := newDigest()
 	if pr.in.validation {
-		d.text("task-export-points-v2")
+		d.text("task-export-points-v3")
 	} else {
-		d.text("task-cohort-intervals-v1")
+		d.text("task-cohort-intervals-v2")
 	}
 	for i := range _definitions {
 		d.text(_definitions[i].ID)
@@ -155,9 +155,7 @@ func (tl *timeline) digestPart(d *digest, x *pointContext, from, to time.Time) {
 	d.flag(tl.preCompletion)
 	if s.FirstStart != nil && s.FirstStart.Before(from) {
 		d.optTime(s.FirstStart)
-		if x.validation {
-			d.int(int64(tl.sourceOffset(*s.FirstStart)))
-		}
+		d.int(int64(tl.sourceOffset(*s.FirstStart)))
 	} else {
 		d.optTime(nil)
 	}
@@ -174,11 +172,14 @@ func (tl *timeline) digestPart(d *digest, x *pointContext, from, to time.Time) {
 	if ep := tl.episodeAt(from); ep != nil {
 		d.flag(true)
 		d.time(ep.start)
-		if x.validation {
-			d.int(int64(tl.sourceOffset(ep.start)))
-		}
+		d.int(int64(tl.sourceOffset(ep.start)))
 		d.flag(ep.startKnown)
-		d.text(string(ep.classAt(from)))
+		seg := ep.segmentAt(from)
+		d.text(string(seg.class))
+		if seg.class == entity.IntervalBlocked {
+			d.time(seg.from)
+			d.int(int64(tl.sourceOffset(seg.from)))
+		}
 	} else {
 		d.flag(false)
 	}

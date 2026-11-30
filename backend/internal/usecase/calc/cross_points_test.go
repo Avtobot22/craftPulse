@@ -150,3 +150,12 @@ func TestCohort_VisibilityOfEventGroup(t *testing.T) {
 	assert.True(t, c.visibleEventGroup(&v, estimator))
 	assert.False(t, c.visibleEventGroup(&v, "bot:mr:review"))
 }
+
+func TestReportKeyIncludesProjectAreasUsedToFilterMRs(t *testing.T) {
+	project, area := idOf("project"), idOf("repository")
+	v := visibility{whole: true, areas: []entity.ID{area}}
+	f := entity.ReportFilter{Projects: []entity.ID{project}}
+	before := reportKey(idOf("revision"), &v, &f)
+	v.areaProjects = map[entity.ID][]entity.ID{area: {project}}
+	assert.NotEqual(t, before, reportKey(idOf("revision"), &v, &f))
+}

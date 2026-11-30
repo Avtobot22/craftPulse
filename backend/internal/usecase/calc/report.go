@@ -39,12 +39,13 @@ func keyOf(metric, estimator string, start time.Time) pointKey {
 // cohort is a published revision as a reader sees it: its stored points, its contributions with the
 // attributes of their tasks and where the objects are now. Nothing in it changes after it is built.
 type cohort struct {
-	at      time.Time
-	points  []entity.SeriesPoint
-	rows    map[pointKey][]entity.CohortRow
-	objects map[entity.ID]entity.LinkEnd
-	tasks   map[entity.ID]entity.CohortRow
-	cross   map[crossKey]crossEvidence
+	at       time.Time
+	points   []entity.SeriesPoint
+	versions map[string]int
+	rows     map[pointKey][]entity.CohortRow
+	objects  map[entity.ID]entity.LinkEnd
+	tasks    map[entity.ID]entity.CohortRow
+	cross    map[crossKey]crossEvidence
 }
 
 // visibility is what the sources and the roles let a reader see of a cohort now.
@@ -142,7 +143,7 @@ func (u *UseCase) VisibleCohort(ctx context.Context, s entity.Subject, scope ent
 			hidden = true
 			continue
 		}
-		if !selected(row, &filter, group) {
+		if !c.rowSelected(&v, row, &filter, group) {
 			continue
 		}
 		contribution := row.Contribution
@@ -177,7 +178,7 @@ func (u *UseCase) VisibleCohort(ctx context.Context, s entity.Subject, scope ent
 	page.Notes = notesOf(&v, hidden)
 	if _stateMetrics[q.MetricID] && q.Estimator != ageMax && q.Estimator != ageFullMax && q.Estimator != ageBeforeWindow &&
 		len(page.Items) > 0 {
-		if err := u.openIntervals(ctx, org, rev.ID, end, page.Items); err != nil {
+		if err := u.openIntervals(ctx, org, rev.ID, q.MetricID, end, page.Items); err != nil {
 			return entity.CohortPage{}, err
 		}
 	}
@@ -196,16 +197,27 @@ func (u *UseCase) cohortOf(ctx context.Context, org, revisionID entity.ID) (*coh
 			tasks: map[entity.ID]entity.CohortRow{}, cross: map[crossKey]crossEvidence{},
 		}
 		var rows []entity.CohortRow
+		var inputs []entity.RevisionInput
 		err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
 			var err error
 			if c.points, err = u.d.Repo.RevisionPoints(ctx, org, revisionID); err != nil {
 				return err
 			}
-			rows, err = u.d.Repo.RevisionCohort(ctx, org, revisionID)
+			if rows, err = u.d.Repo.RevisionCohort(ctx, org, revisionID); err != nil {
+				return err
+			}
+			inputs, err = u.d.Repo.RevisionInputs(ctx, org, revisionID)
 			return err
 		})
 		if err != nil {
 			return nil, err
+		}
+		c.versions = make(map[string]int)
+		for _, in := range inputs {
+			if in.Kind == entity.InputKindDefinition {
+				version, _ := strconv.Atoi(in.Version) // calc writes numeric definition versions
+				c.versions[in.ID] = version
+			}
 		}
 		ids, err := c.index(rows)
 		if err != nil {
@@ -370,10 +382,7 @@ func (c *cohort) series(v *visibility, f *entity.ReportFilter) (out []entity.Ser
 		for i := range c.points {
 			sp := &c.points[i]
 			if cur == nil || cur.MetricID != sp.MetricID || cur.Estimator != sp.Estimator {
-				version := 0
-				if def, ok := lookup(sp.MetricID); ok {
-					version = def.Version
-				}
+				version := c.versions[sp.MetricID]
 				group := g
 				if isTechnicalCross(sp.MetricID, sp.Estimator) {
 					signal := entity.SeriesGroup{Signal: sp.Estimator}
@@ -414,7 +423,7 @@ func (c *cohort) point(v *visibility, f *entity.ReportFilter, g *entity.SeriesGr
 			hidden = true
 			continue
 		}
-		if !selected(r, f, g) || r.ObjectKind == entity.ObjectMergeRequest && !crossNeedsMR(r) && !c.mrSelected(v, r, f, g) {
+		if !c.rowSelected(v, r, f, g) {
 			continue
 		}
 		row := r.Contribution
@@ -437,6 +446,14 @@ func (c *cohort) point(v *visibility, f *entity.ReportFilter, g *entity.SeriesGr
 	}
 	pt.Contributions = nil
 	return pt, hidden
+}
+
+// rowSelected applies the same report filter to the aggregate and its drill-down.
+func (c *cohort) rowSelected(v *visibility, r *entity.CohortRow, f *entity.ReportFilter, g *entity.SeriesGroup) bool {
+	if r.ObjectKind == entity.ObjectMergeRequest && !crossNeedsMR(r) {
+		return c.mrSelected(v, r, f, g)
+	}
+	return selected(r, f, g)
 }
 
 // selected tells whether a contribution of a task passes the filter and belongs to the group; a connection
@@ -515,11 +532,14 @@ func (c *cohort) item(r *entity.CohortRow) entity.CohortItem {
 	return it
 }
 
-// openIntervals sets on every item the interval of its task open at the end of the point.
-func (u *UseCase) openIntervals(ctx context.Context, org, revisionID entity.ID, end time.Time, items []entity.CohortItem) error {
+// openIntervals fills in intervals for contributions published before the measured interval was stored.
+func (u *UseCase) openIntervals(ctx context.Context, org, revisionID entity.ID, metric string, end time.Time, items []entity.CohortItem) error {
+	needsInterval := func(item *entity.CohortItem) bool {
+		return !item.Object.Deleted && item.Role != entity.RoleMissing && item.Interval == nil
+	}
 	var tasks []entity.ID
 	for i := range items {
-		if !items[i].Object.Deleted && !slices.Contains(tasks, items[i].ObjectID) {
+		if needsInterval(&items[i]) && !slices.Contains(tasks, items[i].ObjectID) {
 			tasks = append(tasks, items[i].ObjectID)
 		}
 	}
@@ -536,8 +556,12 @@ func (u *UseCase) openIntervals(ctx context.Context, org, revisionID entity.ID, 
 		return err
 	}
 	for i := range items {
+		if !needsInterval(&items[i]) {
+			continue
+		}
 		j := slices.IndexFunc(ivs, func(iv entity.WorkflowInterval) bool {
-			return iv.TaskID == items[i].ObjectID && iv.From.Before(end) && !iv.To.Before(end)
+			return iv.TaskID == items[i].ObjectID && iv.From.Before(end) && !iv.To.Before(end) &&
+				(metric != "T13" || items[i].Role != entity.RoleNumerator || iv.Class == entity.IntervalBlocked)
 		})
 		if j >= 0 {
 			iv := ivs[j]
@@ -568,7 +592,7 @@ func reportKey(revisionID entity.ID, v *visibility, f *entity.ReportFilter) stri
 	}
 	for _, area := range v.areas {
 		for _, project := range sortedIDs(v.areaProjects[area]) {
-			if slices.Contains(v.security, project) {
+			if slices.Contains(v.security, project) || slices.Contains(f.Projects, project) {
 				b.WriteString("|" + area.String() + "/" + project.String())
 			}
 		}
@@ -577,6 +601,7 @@ func reportKey(revisionID entity.ID, v *visibility, f *entity.ReportFilter) stri
 	for _, label := range []*string{f.TaskType, f.SizeLabel} {
 		b.WriteByte('|')
 		if label != nil {
+			b.WriteByte('=')
 			b.WriteString(hex.EncodeToString([]byte(*label)))
 		}
 	}

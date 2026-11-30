@@ -137,3 +137,93 @@ func TestTaskValidationFreshnessAndHistoryWithNoMapping(t *testing.T) {
 	assert.Equal(t, 1.0, *filtered.Denominator)
 	assert.Equal(t, entity.StateNotEvaluated, point(t, r, "T15", blockedCompleted).State)
 }
+
+func TestTaskValidationHistoryAndCoverageWithoutMapping(t *testing.T) {
+	clean := task("clean", d(0), _intake, status(d(2), _active)).input()
+	partial := task("partial", d(0), _active).knownFrom(d(3)).input()
+	in := input{
+		location: time.UTC, validation: true, asOf: d(9),
+		window: entity.Window{From: d(0), To: d(8), Step: entity.StepMonth},
+		tasks:  []taskInput{clean, partial},
+	}
+	r := compute(in)
+	history := point(t, r, "T39", "")
+	require.Equal(t, 0.5, value(t, history))
+	require.Equal(t, 2.0, *history.Denominator)
+	for _, c := range history.Contributions {
+		iv := measuredInterval(&entity.CohortRow{MetricID: "T39", Contribution: c})
+		if c.Role == entity.RoleNumerator {
+			require.Equal(t, clean.version.TaskID, c.ObjectID)
+			require.NotNil(t, iv)
+			assert.Equal(t, d(0), iv.From)
+			assert.Equal(t, in.asOf, iv.To)
+		} else {
+			assert.Nil(t, iv)
+		}
+	}
+	for _, estimator := range []string{CoverageTasks, CoverageTransition} {
+		coverage := point(t, r, "T41", estimator)
+		require.Equal(t, 0.0, value(t, coverage))
+		require.NotNil(t, coverage.Denominator)
+		assert.Positive(t, *coverage.Denominator)
+		sp := entity.SeriesPoint{MetricID: "T41", Estimator: estimator, Point: coverage}
+		empty := regather(&sp, nil)
+		assert.Equal(t, entity.StateNotApplicable, empty.State)
+		assert.Nil(t, empty.Value)
+		assert.Nil(t, empty.Denominator)
+	}
+	assert.Equal(t, r, compute(in))
+}
+
+func TestStateCohortKeepsEpisodeAndBlockedInterval(t *testing.T) {
+	open := task("open", d(0), _active, status(d(1), _done), status(d(2), _active), status(d(3), _blocked)).input()
+	open.events[len(open.events)-1].EventOffsetS = 5*60*60 + 30*60
+	in := input{
+		mapping: m1(), location: time.UTC, asOf: d(11),
+		window: entity.Window{From: d(5), To: d(10), Step: entity.StepMonth},
+		tasks:  []taskInput{open},
+	}
+	r := compute(in)
+	for _, tc := range []struct {
+		metric, estimator string
+		item              int
+		from              time.Time
+		offset            string
+	}{
+		{"T12", "", 0, d(2), "+00:00"},
+		{"T13", "", 0, d(2), "+00:00"},
+		{"T13", "", 1, d(3), "+05:30"},
+		{"T14", EstimatorP50, 0, d(2), "+00:00"},
+		{"T14", EstimatorP50, 1, d(0), "+00:00"},
+	} {
+		p := point(t, r, tc.metric, tc.estimator)
+		require.Greater(t, len(p.Contributions), tc.item, tc.metric)
+		iv := measuredInterval(&entity.CohortRow{MetricID: tc.metric, Contribution: p.Contributions[tc.item]})
+		require.NotNil(t, iv, tc.metric)
+		assert.True(t, iv.From.Equal(tc.from), tc.metric)
+		assert.Equal(t, tc.offset, iv.From.Format("-07:00"), tc.metric)
+		assert.True(t, iv.To.Equal(in.window.To), tc.metric)
+	}
+	hash := prepare(in).partHash(nil, entity.StepMonth, in.window.From, in.window.To)
+	in.tasks[0].events[len(open.events)-1].EventTime = d(4)
+	assert.NotEqual(t, hash, prepare(in).partHash(nil, entity.StepMonth, in.window.From, in.window.To))
+}
+
+func TestCycleContributionPreservesFractionAndSourceOffset(t *testing.T) {
+	start := d(1).Add(250 * time.Millisecond)
+	finish := d(2).Add(500 * time.Millisecond)
+	ti := task("complete", d(0), _intake, status(start, _active), status(finish, _done)).input()
+	ti.events[0].EventOffsetS = 5*60*60 + 30*60
+	in := input{
+		mapping: m1(), location: time.UTC, asOf: d(3),
+		window: entity.Window{From: d(0), To: d(3), Step: entity.StepMonth},
+		tasks:  []taskInput{ti},
+	}
+	p := point(t, compute(in), "T08", EstimatorP50)
+	require.Len(t, p.Contributions, 1)
+	assert.InDelta(t, _day+0.25, value(t, p), time.Microsecond.Seconds())
+	iv := measuredInterval(&entity.CohortRow{MetricID: "T08", Contribution: p.Contributions[0]})
+	require.NotNil(t, iv)
+	assert.Equal(t, "+05:30", iv.From.Format("-07:00"))
+	assert.InDelta(t, value(t, p), iv.To.Sub(iv.From).Seconds(), time.Microsecond.Seconds())
+}
