@@ -180,14 +180,16 @@ func TestSonarQubeCheckAccess_Timeout(t *testing.T) {
 	in := *e.target.CheckAccess
 	slow := in.Items[0]
 	slow.NativeId = "slow"
-	in.Items = append(append([]adaptersdk.AccessItem{}, in.Items...), slow)
+	in.Items = append(append([]adaptersdk.AccessItem{}, in.Items...), slow, in.Items[0])
 	start := time.Now()
 	got := checkSonarAccess(t, e, in)
 	elapsed := time.Since(start)
 	assert.GreaterOrEqual(t, elapsed, 2*time.Second)
 	assert.Less(t, elapsed, 2800*time.Millisecond)
 	assert.EqualValues(t, 2, f.projectReads.Load())
-	for _, decision := range got {
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, got[0].Decision)
+	assert.Equal(t, new("sonarqube_browse_denied"), got[0].ReasonCode)
+	for _, decision := range got[1:] {
 		assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, decision.Decision)
 		assert.Equal(t, new("sonarqube_access_timeout"), decision.ReasonCode)
 	}

@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -50,20 +51,23 @@ const (
 var confluenceResponses []byte
 
 type confluenceFixture struct {
-	responses     map[string]json.RawMessage
-	pages         []map[string]json.RawMessage
-	history       []json.RawMessage
-	failure       atomic.Int32
-	spaceStatus   atomic.Int32
-	pageSlow      atomic.Bool
-	userRevoked   atomic.Bool
-	refuseRefresh atomic.Bool
-	refreshDelay  atomic.Bool
-	refreshCalls  atomic.Int32
-	exchangeCalls atomic.Int32
-	movePage      atomic.Bool
-	openAncestor  atomic.Bool
-	revisedPage   atomic.Bool
+	responses      map[string]json.RawMessage
+	pages          []map[string]json.RawMessage
+	history        []json.RawMessage
+	failure        atomic.Int32
+	spaceStatus    atomic.Int32
+	userStatus     atomic.Int32
+	historyGap     atomic.Bool
+	historyChanged atomic.Bool
+	pageSlow       atomic.Bool
+	userRevoked    atomic.Bool
+	refuseRefresh  atomic.Bool
+	refreshDelay   atomic.Bool
+	refreshCalls   atomic.Int32
+	exchangeCalls  atomic.Int32
+	movePage       atomic.Bool
+	openAncestor   atomic.Bool
+	revisedPage    atomic.Bool
 }
 
 func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -91,6 +95,10 @@ func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "settings/systemInfo":
 		_, _ = w.Write(f.responses["system"])
 	case "user/current":
+		if status := f.userStatus.Load(); asUser && status != 0 {
+			writeConfluenceResponse(w, int(status), f.responses["denied"])
+			return
+		}
 		_, _ = w.Write(f.responses["user"])
 	case "space/" + _confluenceSpace:
 		if status := f.spaceStatus.Load(); asUser && status != 0 {
@@ -109,7 +117,15 @@ func (f *confluenceFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "content/104/version":
 		writeConfluenceCollection(w, r, "content/104/version", []json.RawMessage{f.pages[2]["version"]})
 	case "content/101/version":
-		writeConfluenceCollection(w, r, "content/101/version", f.history)
+		rows := f.history
+		if f.historyGap.Load() {
+			rows = []json.RawMessage{f.history[0], f.history[2]}
+		}
+		if f.historyChanged.Load() {
+			rows = slices.Clone(rows)
+			rows[0] = json.RawMessage(`{"number":3,"when":"2026-11-23T08:00:00Z"}`)
+		}
+		writeConfluenceCollection(w, r, "content/101/version", rows)
 	default:
 		f.content(w, path, asUser)
 	}
@@ -349,6 +365,25 @@ func TestConfluenceDCInventory(t *testing.T) {
 		assert.Equal(t, open.Version, rec.SourceRevision)
 		assert.Equal(t, first["102/1"].ContentSha256, child.ContentSha256)
 	})
+
+	in := e.target.Fetch
+	in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindDocument, NativeId: "101"}}
+	f.historyGap.Store(true)
+	partial, result := e.fetch(t, in)
+	assert.Equal(t, envelope.ManifestCompletenessPartial, partial.Manifest.Completeness)
+	require.Len(t, result.Records, 2)
+	f.historyGap.Store(false)
+	full, result := e.fetch(t, in)
+	assert.Equal(t, envelope.ManifestCompletenessComplete, full.Manifest.Completeness)
+	require.Len(t, result.Records, 3)
+
+	f.historyChanged.Store(true)
+	status, body := e.call(t, http.MethodPost, "fetch", in)
+	require.Equal(t, http.StatusServiceUnavailable, status)
+	var unavailable adaptersdk.AdapterError
+	require.NoError(t, json.Unmarshal(body, &unavailable))
+	assert.Equal(t, adaptersdk.AdapterErrorCodeUnavailable, unavailable.Code)
+	f.historyChanged.Store(false)
 
 	f.movePage.Store(true)
 	target := e.target.Fetch

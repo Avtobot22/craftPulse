@@ -107,7 +107,8 @@ func hasCode(err error, code adaptersdk.AdapterErrorCode) bool {
 }
 
 func hidden(err error) bool {
-	return hasCode(err, adaptersdk.AdapterErrorCodeAuth) || hasCode(err, adaptersdk.AdapterErrorCodeNotFound)
+	e, ok := errors.AsType[*adaptersdk.Error](err)
+	return ok && (e.SourceStatusCode() == http.StatusForbidden || e.SourceStatusCode() == http.StatusNotFound)
 }
 
 func numericID(raw string) (int64, bool) {
