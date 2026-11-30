@@ -89,7 +89,7 @@ func (im *Importer) Add(in *Import) ([]envelope.ScanToolRun, error) {
 		run.ScopeHash = scopeHash(&run)
 		var files []string
 		info, err := os.Stat(spec.Path)
-		if err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+		if err == nil && usableReport(info) {
 			// The client tool finished before the step; the file time is the best known time of the run.
 			run.StartedAt, run.FinishedAt = info.ModTime().UTC(), info.ModTime().UTC()
 			run.ExitClass, run.Completeness = envelope.ScanToolRunExitClassSuccess, envelope.ScanToolRunCompletenessComplete

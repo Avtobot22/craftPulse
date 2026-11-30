@@ -31,7 +31,7 @@ printf 'craftpulse-lizard,2\nfile,services/billing/main.go,3\n' > "$out"
 echo '3,1,10,1,3,"Run@5-7@services/billing/main.go","services/billing/main.go","Run","Run name",5,7' >> "$out"`,
 	"jscpd": `while [ $# -gt 0 ]; do case "$1" in --output) out=$2;; --config) cp "$2" "$FAKE_LOG/jscpd.json";; esac; shift; done
 mkdir -p "$out"
-printf '%s' '{"duplicates":[{"format":"go","lines":12,"tokens":120,"fragment":"FIXTURE_CODE_FRAGMENT","firstFile":{"name":"services/billing/a.go","start":1,"end":12},"secondFile":{"name":"services/billing/b.go","start":1,"end":12}}],"statistics":{}}' > "$out/jscpd-report.json"`,
+printf '%s' '{"duplicates":[{"format":"go","lines":12,"tokens":120,"fragment":"FIXTURE_CODE_FRAGMENT","firstFile":{"name":"services/billing/a.go","start":1,"end":12},"secondFile":{"name":"services/billing/b.go","start":1,"end":12}}],"statistics":{"total":{"lines":24}}}' > "$out/jscpd-report.json"`,
 }
 
 func fakeCodeTools(t *testing.T) (logDir string) {
@@ -155,6 +155,8 @@ func TestCode_TimeoutOfProfileGivesTimeoutAndPartial(t *testing.T) {
 		assert.Equal(t, envelope.ScanToolRunExitClassTimeout, run.ExitClass, run.Id)
 		assert.Equal(t, envelope.ScanToolRunCompletenessPartial, run.Completeness, run.Id)
 		assert.Empty(t, run.Reports, run.Id)
+		assert.Nil(t, run.ScannedCount, run.Id)
+		assert.Nil(t, run.SkippedCount, run.Id)
 		assert.Less(t, run.FinishedAt.Sub(run.StartedAt).Seconds(), 4.0, run.Id)
 	}
 }

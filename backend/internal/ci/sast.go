@@ -272,12 +272,8 @@ type opengrepDetails struct {
 // readDetails lists the files Opengrep did not analyze in full: a file that ran out of time is a timeout,
 // a file it could not parse is unsupported.
 func readDetails(name string) (scanned int, skipped []envelope.ScanSkippedTarget, err error) {
-	data, err := os.ReadFile(name) //nolint:gosec // the run names its own output
-	if err != nil {
-		return 0, nil, fmt.Errorf("read Opengrep output: %w", err)
-	}
 	var d opengrepDetails
-	if err := json.Unmarshal(data, &d); err != nil {
+	if err := readJSON(name, &d); err != nil {
 		return 0, nil, fmt.Errorf("output of opengrep is not JSON: %w", err)
 	}
 	seen := map[string]bool{}
@@ -311,7 +307,10 @@ func cleanSARIF(src, dst string) error {
 	if report["version"] != _sarifVersion {
 		return fmt.Errorf("report has SARIF version %v", report["version"])
 	}
-	runs, _ := report["runs"].([]any)
+	runs, ok := report["runs"].([]any)
+	if !ok {
+		return errors.New("SARIF report must have a runs array")
+	}
 	for _, r := range runs {
 		run, _ := r.(map[string]any)
 		tool, _ := run["tool"].(map[string]any)

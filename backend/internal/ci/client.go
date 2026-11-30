@@ -135,8 +135,11 @@ func (c *Client) Upload(ctx context.Context, pkg []byte) (*ciapi.ReceiptAccepted
 		return nil, &RefusedError{Status: resp.StatusCode}
 	case parsed.StatusCode() != http.StatusAccepted:
 		return nil, refusal(parsed.StatusCode(), parsed.Body)
-	case parsed.JSON202 == nil:
-		return nil, fmt.Errorf("%w: the answer to the upload has no receipt", ErrOutcomeUnknown)
+	case parsed.JSON202 == nil || parsed.JSON202.ReceiptId == uuid.Nil || !parsed.JSON202.Status.Valid():
+		return nil, fmt.Errorf("%w: the answer to the upload has no valid receipt", ErrOutcomeUnknown)
+	case parsed.JSON202.Status == ciapi.ReceiptAcceptedStatusDuplicate &&
+		(parsed.JSON202.DuplicateOf == nil || *parsed.JSON202.DuplicateOf == uuid.Nil || *parsed.JSON202.DuplicateOf == parsed.JSON202.ReceiptId):
+		return nil, fmt.Errorf("%w: duplicate upload has no original receipt", ErrOutcomeUnknown)
 	case parsed.JSON202.Status == ciapi.ReceiptAcceptedStatusRejected:
 		return nil, &RefusedError{Status: http.StatusAccepted, Code: "rejected", Detail: "receipt " + parsed.JSON202.ReceiptId.String()}
 	}
@@ -154,7 +157,7 @@ func (c *Client) Await(ctx context.Context, accepted *ciapi.ReceiptAccepted, wai
 	}
 	delay := seconds(accepted.RetryAfterSeconds, 0)
 	for {
-		if err := c.sleep(ctx, delay); err != nil {
+		if err := c.sleep(ctx, delay); err != nil || ctx.Err() != nil {
 			return nil, fmt.Errorf("%w: no result in %s", ErrOutcomeUnknown, wait)
 		}
 		delay = _pollDelay
@@ -164,11 +167,13 @@ func (c *Client) Await(ctx context.Context, accepted *ciapi.ReceiptAccepted, wai
 			return nil, err
 		case r == nil:
 			delay = max(delay, retryAfter)
+		case r.Status == ciapi.ReceiptStatusDuplicate:
+			if r.DuplicateOf != nil && *r.DuplicateOf != uuid.Nil && *r.DuplicateOf != id {
+				id, delay = *r.DuplicateOf, 0
+			}
 		case r.Status == ciapi.ReceiptStatusQuarantined ||
 			(r.Channel == ciapi.ReceiptChannelCi && r.RetryAfterSeconds != nil && r.ResultUrl == nil):
 			delay = seconds(r.RetryAfterSeconds, _pollDelay)
-		case r.Status == ciapi.ReceiptStatusDuplicate && r.DuplicateOf != nil && *r.DuplicateOf != id:
-			id, delay = *r.DuplicateOf, 0
 		default:
 			return r, nil
 		}
@@ -186,8 +191,10 @@ func (c *Client) receipt(ctx context.Context, id uuid.UUID) (*ciapi.Receipt, tim
 	switch {
 	case err != nil || resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError:
 		return nil, retryAfter(resp.Header), nil //nolint:nilerr // an unreadable or busy answer is asked again
-	case parsed.StatusCode() != http.StatusOK || parsed.JSON200 == nil:
+	case parsed.StatusCode() != http.StatusOK:
 		return nil, 0, fmt.Errorf("read receipt: %w", refusal(parsed.StatusCode(), parsed.Body))
+	case parsed.JSON200 == nil || parsed.JSON200.Id != id || !parsed.JSON200.Status.Valid():
+		return nil, retryAfter(resp.Header), nil
 	}
 	return parsed.JSON200, 0, nil
 }

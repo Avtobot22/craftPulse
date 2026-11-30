@@ -1,8 +1,10 @@
 package ci
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -192,6 +194,9 @@ func readJSON(name string, v any) error {
 	data, err := os.ReadFile(name) //nolint:gosec // the step names its own output
 	if err != nil {
 		return err
+	}
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		return errors.New("tool output is null")
 	}
 	return json.Unmarshal(data, v)
 }

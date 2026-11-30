@@ -34,6 +34,9 @@ func mergeSARIF(parts []string, dst string) error {
 		if part.Version != _sarifVersion {
 			return fmt.Errorf("linter report has SARIF version %q", part.Version)
 		}
+		if part.Runs == nil {
+			return errors.New("linter report has no SARIF runs array")
+		}
 		merged.Schema = part.Schema
 		merged.Runs = append(merged.Runs, part.Runs...)
 	}
@@ -104,6 +107,11 @@ type jscpdReport struct {
 		FirstFile  jscpdLocation `json:"firstFile"`  //nolint:tagliatelle // jscpd wire format.
 		SecondFile jscpdLocation `json:"secondFile"` //nolint:tagliatelle // jscpd wire format.
 	} `json:"duplicates"`
+	Statistics struct {
+		Total struct {
+			Lines *int64 `json:"lines"`
+		} `json:"total"`
+	} `json:"statistics"`
 }
 
 type jscpdLocation struct {

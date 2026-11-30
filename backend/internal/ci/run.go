@@ -80,8 +80,15 @@ func (r *Runner) Run(ctx context.Context, t *Tool) (*envelope.ScanToolRun, error
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
-	finished := err == nil && reportReady(t.Report)
-	if err := r.record(run, t, outcome(timedOut, finished, code, t.FindingsCodes)); err != nil {
+	o := outcome(timedOut, err == nil, code, t.FindingsCodes)
+	switch {
+	case o.finished() && !reportReady(t.Report):
+		fmt.Fprintf(r.Stderr, "craftpulse-ci: %s: no usable report written\n", t.ID)
+		o = outcome(false, false, code, t.FindingsCodes)
+	case !timedOut && err == nil && !o.finished():
+		fmt.Fprintf(r.Stderr, "craftpulse-ci: %s: tool exited with code %d\n", t.ID, code)
+	}
+	if err := r.record(run, t, o); err != nil {
 		return nil, err
 	}
 	return run, nil
@@ -180,7 +187,11 @@ func (r *Runner) exec(ctx context.Context, t *Tool) (code int, timedOut bool, er
 	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
-		return exit.ExitCode(), false, nil
+		if exit.ExitCode() >= 0 {
+			return exit.ExitCode(), false, nil
+		}
+		fmt.Fprintf(r.Stderr, "craftpulse-ci: tool terminated: %v\n", exit)
+		return -1, false, err
 	}
 	if err != nil {
 		fmt.Fprintf(r.Stderr, "craftpulse-ci: tool did not start: %v\n", err)
@@ -223,7 +234,11 @@ func checkReport(kind, format string) error {
 
 func reportReady(path string) bool {
 	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular() && info.Size() > 0
+	return err == nil && usableReport(info)
+}
+
+func usableReport(info fs.FileInfo) bool {
+	return info.Mode().IsRegular() && info.Size() > 0
 }
 
 func mediaType(format string) string {
