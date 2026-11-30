@@ -305,8 +305,7 @@ func (r *Runner) execute(ctx context.Context, step *codeStep, deadline time.Time
 			return outcome(false, false, 0, nil), nil, nil
 		}
 	}
-	info, err := os.Stat(step.tool.Report)
-	finished := err == nil && info.Mode().IsRegular() && info.Size() > 0
+	finished := reportReady(step.tool.Report)
 	code := 0
 	if findings {
 		code = 1
@@ -387,7 +386,7 @@ func (c *CodeRunner) component(ctx context.Context, row Entry, suffix string, de
 			return runs, err
 		}
 		run.FinishedAt = c.Now().UTC()
-		setScope(run, scope, skipped)
+		setScope(run, scope, skipped, o.finished())
 		if step.tool.Producer == ToolFunctions {
 			run.FunctionThresholds = &envelope.ScanFunctionThresholds{CcnThreshold: c.Code.Functions.CCN, NlocThreshold: c.Code.Functions.NLOC}
 		}
@@ -401,8 +400,7 @@ func (c *CodeRunner) component(ctx context.Context, row Entry, suffix string, de
 
 // setScope records the scope of the run: the files analyzed in full, the skipped ones, the excluded paths and
 // the test code.
-func setScope(run *envelope.ScanToolRun, s *Scope, skippedTargets []envelope.ScanSkippedTarget) {
-	scanned, skipped := len(s.Files)-len(skippedTargets), len(skippedTargets)
+func setScope(run *envelope.ScanToolRun, s *Scope, skippedTargets []envelope.ScanSkippedTarget, finished bool) {
 	excluded, tests := s.Excluded, s.Tests
 	if excluded == nil {
 		excluded = []envelope.ScanExcludedTarget{}
@@ -413,8 +411,12 @@ func setScope(run *envelope.ScanToolRun, s *Scope, skippedTargets []envelope.Sca
 	if skippedTargets == nil {
 		skippedTargets = []envelope.ScanSkippedTarget{}
 	}
-	run.ScannedCount, run.SkippedCount, run.SkippedTargets = &scanned, &skipped, skippedTargets
-	run.EligibleFileCount = new(scanned + skipped)
+	if finished {
+		skipped := len(skippedTargets)
+		run.ScannedCount, run.SkippedCount = new(len(s.Files)-skipped), &skipped
+	}
+	run.SkippedTargets = skippedTargets
+	run.EligibleFileCount = new(len(s.Files))
 	run.ExcludedTargets, run.TestTargets = &excluded, &tests
 }
 

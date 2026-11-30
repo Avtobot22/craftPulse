@@ -221,8 +221,8 @@ func (a *app) runCmd() *cobra.Command {
 		Short: "run a profile tool within the profile timeout and record its run",
 		Long: `run executes a tool of a builtin profile and records the run in the scan manifest of the job. A
 tool that runs out of time is recorded as timeout and partial, a crash or a missing report as failed;
-only a finished report is success or findings and complete. The tool outcome does not fail the step:
-the run is uploaded with the package.`,
+a report whose content fails local validation is attached with unknown completeness. The tool
+outcome does not fail the step: the run is uploaded with the package.`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.ArgsLenAtDash() != 0 {
@@ -602,7 +602,8 @@ func (a *app) importCmd() *cobra.Command {
 		Short: "record ready reports of the client pipeline",
 		Long: `import records reports that the client pipeline already produces. Reports from the artifacts of
 another job carry the pipeline ID and the SHA; pass --producer-job when the step knows the job that
-produced them. A missing or empty report is recorded as failed, never as a clean result.`,
+produced them. A missing or empty report is recorded as failed. A report whose content fails local
+validation is attached with unknown completeness.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			for _, raw := range specs {
@@ -726,10 +727,7 @@ func (a *app) uploadCmd() *cobra.Command {
 }
 
 func (a *app) fixturesCmd() *cobra.Command {
-	fx := ci.Fixtures{Stdout: a.stdout, Stderr: a.stderr}
-	if a.secretScan != nil {
-		fx.Stdout, fx.Stderr = io.Discard, io.Discard
-	}
+	var fx ci.Fixtures
 	cmd := &cobra.Command{
 		Use:   "fixtures DIR -- command [args...]",
 		Short: "run a profile on its rule fixtures and compare the findings",
@@ -742,13 +740,17 @@ subdirectory, fixtures/<profile-id>/<case>/:
                 # starts a comment
 
 The command writes a SARIF report to the file named by CRAFTPULSE_REPORT. A missing or extra finding
-fails the command.`,
+fails the command. Use --findings-exit-code for a tool that reports findings with a nonzero exit code.`,
 		Args: cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.ArgsLenAtDash() != 1 {
 				return errors.New("expected DIR -- command [args...]")
 			}
 			fx.Dir, fx.Command = args[0], args[1:]
+			fx.Stdout, fx.Stderr = a.stdout, a.stderr
+			if a.secretScan != nil {
+				fx.Stdout, fx.Stderr = io.Discard, io.Discard
+			}
 			results, err := fx.Run(cmd.Context())
 			if err != nil {
 				return err
@@ -756,6 +758,7 @@ fails the command.`,
 			return ci.PrintFixtures(a.stdout, results)
 		},
 	}
+	cmd.Flags().IntSliceVar(&fx.FindingsCodes, "findings-exit-code", nil, "additional exit codes that allow reports to be compared")
 	cmd.Flags().DurationVar(&fx.Timeout, "timeout", _defaultTimeout, "time limit of one case")
 	return cmd
 }

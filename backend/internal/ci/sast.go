@@ -196,9 +196,10 @@ func (p *SASTProfile) Sources() []RuleSource { return slices.Clone(p.sources) }
 
 // sastScan is one Opengrep run on a target of the repository and what it found out of the analysis.
 type sastScan struct {
-	excluded []envelope.ScanExcludedTarget
-	skipped  []envelope.ScanSkippedTarget
-	scanned  int
+	excluded  []envelope.ScanExcludedTarget
+	skipped   []envelope.ScanSkippedTarget
+	scanned   *int
+	hasReport bool
 }
 
 // excludedDirs walks the target for the excluded directories of the profile and the directories starting with
@@ -272,12 +273,8 @@ type opengrepDetails struct {
 // readDetails lists the files Opengrep did not analyze in full: a file that ran out of time is a timeout,
 // a file it could not parse is unsupported.
 func readDetails(name string) (scanned int, skipped []envelope.ScanSkippedTarget, err error) {
-	data, err := os.ReadFile(name) //nolint:gosec // the run names its own output
-	if err != nil {
-		return 0, nil, fmt.Errorf("read Opengrep output: %w", err)
-	}
 	var d opengrepDetails
-	if err := json.Unmarshal(data, &d); err != nil {
+	if err := readJSON(name, &d); err != nil {
 		return 0, nil, fmt.Errorf("output of opengrep is not JSON: %w", err)
 	}
 	seen := map[string]bool{}
@@ -297,6 +294,8 @@ func readDetails(name string) (scanned int, skipped []envelope.ScanSkippedTarget
 	return len(d.Paths.Scanned), skipped, nil
 }
 
+var errInvalidSARIF = errors.New("invalid SARIF report")
+
 // cleanSARIF writes the SARIF report with the bare IDs of the rules and without the code of the findings:
 // Opengrep prefixes a rule with the path of its file and copies the matched lines into the report.
 func cleanSARIF(src, dst string) error {
@@ -306,12 +305,15 @@ func cleanSARIF(src, dst string) error {
 	}
 	var report map[string]any
 	if err := json.Unmarshal(data, &report); err != nil {
-		return fmt.Errorf("report is not SARIF JSON: %w", err)
+		return fmt.Errorf("%w: %w", errInvalidSARIF, err)
 	}
 	if report["version"] != _sarifVersion {
-		return fmt.Errorf("report has SARIF version %v", report["version"])
+		return fmt.Errorf("%w: report has SARIF version %v", errInvalidSARIF, report["version"])
 	}
-	runs, _ := report["runs"].([]any)
+	runs, ok := report["runs"].([]any)
+	if !ok {
+		return fmt.Errorf("%w: SARIF report must have a runs array", errInvalidSARIF)
+	}
 	for _, r := range runs {
 		run, _ := r.(map[string]any)
 		tool, _ := run["tool"].(map[string]any)
@@ -380,14 +382,24 @@ func (p *SASTProfile) scan(ctx context.Context, r *Runner, root, target, report 
 	case err != nil, code != 0 && code != 1:
 		return s, outcome(false, false, code, nil), nil //nolint:nilerr // a tool that cannot start is a failed run, not a failed step
 	}
-	if s.scanned, s.skipped, err = readDetails(details); err == nil {
-		err = cleanSARIF(raw, report)
+	o := outcome(false, true, code, []int{1})
+	if err := cleanSARIF(raw, report); err != nil {
+		fmt.Fprintf(r.Stderr, "craftpulse-ci: opengrep: %v\n", err)
+		if errors.Is(err, errInvalidSARIF) {
+			o.completeness = envelope.ScanToolRunCompletenessUnknown
+			return s, o, nil
+		}
+		return s, outcome(false, false, code, nil), nil
 	}
+	s.hasReport = true
+
+	scanned, skipped, err := readDetails(details)
 	if err != nil {
 		fmt.Fprintf(r.Stderr, "craftpulse-ci: opengrep: %v\n", err)
-		return s, outcome(false, false, 0, nil), nil
+		o.completeness = envelope.ScanToolRunCompletenessUnknown
+		return s, o, nil
 	}
-	o := outcome(false, true, code, []int{1})
+	s.scanned, s.skipped = &scanned, skipped
 	if len(s.skipped) > 0 {
 		o = toolOutcome{envelope.ScanToolRunExitClassPartial, envelope.ScanToolRunCompletenessPartial}
 	}
@@ -432,9 +444,10 @@ func (s *SASTRunner) component(ctx context.Context, row Entry, several bool, dea
 		return nil, fmt.Errorf("create work directory: %w", err)
 	}
 	defer os.RemoveAll(work)
+	report := filepath.Join(work, "sast.sarif")
 	t := Tool{
 		ID: p.ID + "-" + ToolSAST, ProfileID: p.ID, Kind: string(envelope.ScanReportReportKindSast), Format: string(envelope.ScanReportReportFormatSarif),
-		FormatVersion: _sarifVersion, Producer: ToolSAST, ProducerVersion: p.Tools[ToolSAST], Report: filepath.Join(work, "sast.sarif"),
+		FormatVersion: _sarifVersion, Producer: ToolSAST, ProducerVersion: p.Tools[ToolSAST],
 		ConfigFile: filepath.Join(p.dir, CodeProfileFile), RulesHash: p.rulesHash,
 	}
 	if several {
@@ -452,15 +465,18 @@ func (s *SASTRunner) component(ctx context.Context, row Entry, several bool, dea
 		target = "."
 	}
 	run.StartedAt = s.Now().UTC()
-	scan, o, err := p.scan(ctx, s.Runner, s.Root, target, t.Report, deadline)
+	scan, o, err := p.scan(ctx, s.Runner, s.Root, target, report, deadline)
 	if err != nil {
 		return nil, err
 	}
 	run.FinishedAt = s.Now().UTC()
-	skipped := len(scan.skipped)
-	if o.finished() {
-		run.ScannedCount, run.SkippedCount, run.SkippedTargets = &scan.scanned, &skipped, scan.skipped
-		run.EligibleFileCount = new(scan.scanned + skipped)
+	if scan.hasReport {
+		t.Report = report
+	}
+	if scan.scanned != nil {
+		skipped := len(scan.skipped)
+		run.ScannedCount, run.SkippedCount, run.SkippedTargets = scan.scanned, &skipped, scan.skipped
+		run.EligibleFileCount = new(*scan.scanned + skipped)
 	}
 	excluded := append([]envelope.ScanExcludedTarget{}, scan.excluded...)
 	run.ExcludedTargets = &excluded
@@ -470,16 +486,18 @@ func (s *SASTRunner) component(ctx context.Context, row Entry, several bool, dea
 	return run, s.record(run, &t, o)
 }
 
-// Fixture runs the profile on the current directory and writes the SARIF report where the fixtures command
-// expects it; a run that does not finish fails the case.
+// Fixture runs the profile on the current directory; the case requires usable SARIF and scan details.
 func (p *SASTProfile) Fixture(ctx context.Context, stdout, stderr io.Writer, report string) error {
 	r := &Runner{Stdout: stdout, Stderr: stderr, Now: time.Now}
-	_, o, err := p.scan(ctx, r, ".", ".", report, time.Now().Add(p.limit))
+	scan, o, err := p.scan(ctx, r, ".", ".", report, time.Now().Add(p.limit))
 	if err != nil {
 		return err
 	}
-	if !o.finished() {
-		return fmt.Errorf("opengrep: %s", o.exit)
+	if !scan.hasReport {
+		return fmt.Errorf("opengrep: no usable SARIF report (%s)", o.exit)
+	}
+	if scan.scanned == nil {
+		return errors.New("opengrep: scan details are unavailable")
 	}
 	return nil
 }

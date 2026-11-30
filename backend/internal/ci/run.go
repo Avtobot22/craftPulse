@@ -80,19 +80,25 @@ func (r *Runner) Run(ctx context.Context, t *Tool) (*envelope.ScanToolRun, error
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
-	finished := err == nil && reportReady(t.Report)
-	if err := r.record(run, t, outcome(timedOut, finished, code, t.FindingsCodes)); err != nil {
+	o := outcome(timedOut, err == nil, code, t.FindingsCodes)
+	switch {
+	case o.finished() && !reportReady(t.Report):
+		fmt.Fprintf(r.Stderr, "craftpulse-ci: %s: no usable report written\n", t.ID)
+		o = outcome(false, false, code, t.FindingsCodes)
+	case !timedOut && err == nil && !o.finished():
+		fmt.Fprintf(r.Stderr, "craftpulse-ci: %s: tool exited with code %d\n", t.ID, code)
+	}
+	if err := r.record(run, t, o); err != nil {
 		return nil, err
 	}
 	return run, nil
 }
 
-// record sets the outcome of the run, attaches the report of a finished run, complete or with skipped targets,
-// and saves the run.
+// record saves the outcome and attaches t.Report if a finished run has a report to package.
 func (r *Runner) record(run *envelope.ScanToolRun, t *Tool, o toolOutcome) error {
 	run.ExitClass, run.Completeness = o.exit, o.completeness
 	var reports []string
-	if o.finished() {
+	if o.finished() && t.Report != "" {
 		reports = []string{t.Report}
 		run.Reports = []envelope.ScanReport{{
 			ReportKind: envelope.ScanReportReportKind(t.Kind), ReportFormat: envelope.ScanReportReportFormat(t.Format),
@@ -107,7 +113,7 @@ type toolOutcome struct {
 	completeness envelope.ScanToolRunCompleteness
 }
 
-// finished tells whether the tool wrote its report: a run that ran out of time or failed has none.
+// finished tells whether the tool returned a result rather than a crash or timeout.
 func (o toolOutcome) finished() bool {
 	switch o.exit {
 	case envelope.ScanToolRunExitClassSuccess, envelope.ScanToolRunExitClassFindings, envelope.ScanToolRunExitClassPartial:
@@ -180,7 +186,11 @@ func (r *Runner) exec(ctx context.Context, t *Tool) (code int, timedOut bool, er
 	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
-		return exit.ExitCode(), false, nil
+		if exit.ExitCode() >= 0 {
+			return exit.ExitCode(), false, nil
+		}
+		fmt.Fprintf(r.Stderr, "craftpulse-ci: tool terminated: %v\n", exit)
+		return -1, false, err
 	}
 	if err != nil {
 		fmt.Fprintf(r.Stderr, "craftpulse-ci: tool did not start: %v\n", err)
@@ -223,7 +233,11 @@ func checkReport(kind, format string) error {
 
 func reportReady(path string) bool {
 	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular() && info.Size() > 0
+	return err == nil && usableReport(info)
+}
+
+func usableReport(info fs.FileInfo) bool {
+	return info.Mode().IsRegular() && info.Size() > 0
 }
 
 func mediaType(format string) string {

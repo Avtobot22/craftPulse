@@ -183,11 +183,17 @@ func cleanTrivy(name, root, prefix string) (report map[string]any, targets int, 
 	if err := readJSON(name, &report); err != nil {
 		return nil, 0, false, fmt.Errorf("report is not Trivy JSON: %w", err)
 	}
-	results, _ := report["Results"].([]any)
+	if report["SchemaVersion"] != float64(2) {
+		return nil, 0, false, errors.New("report must use Trivy schema version 2")
+	}
+	results, ok := report["Results"].([]any)
+	if !ok && report["Results"] != nil {
+		return nil, 0, false, errors.New("report results must be an array")
+	}
 	for _, item := range results {
 		res, ok := item.(map[string]any)
 		if !ok {
-			continue
+			return nil, 0, false, errors.New("report result must be an object")
 		}
 		file, _ := res["Target"].(string)
 		file = path.Join(prefix, file)
@@ -200,7 +206,11 @@ func cleanTrivy(name, root, prefix string) (report map[string]any, targets int, 
 		findings = findings || len(vulns) > 0 || len(misconfigs) > 0
 		kind, _ := res["Type"].(string)
 		for _, m := range misconfigs {
-			cause, _ := m.(map[string]any)["CauseMetadata"].(map[string]any)
+			misconfig, ok := m.(map[string]any)
+			if !ok {
+				return nil, 0, false, errors.New("report misconfiguration must be an object")
+			}
+			cause, _ := misconfig["CauseMetadata"].(map[string]any)
 			if cause == nil {
 				continue
 			}

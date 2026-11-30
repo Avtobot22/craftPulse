@@ -88,6 +88,25 @@ func TestCheckDocs_LinksInventoryAndCounts(t *testing.T) {
 	}
 }
 
+func TestCheckDocs_ExpiredDeadlineDoesNotProduceInventory(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"README.md": "# Docs"})
+	p, err := LoadDocsProfile("profiles/git-markdown-openapi")
+	require.NoError(t, err)
+	doc := func(string, string, []byte) envelope.DocumentV1 {
+		t.Fatal("expired deadline must stop before building the inventory")
+		return envelope.DocumentV1{}
+	}
+	now := time.Now()
+
+	res, o, err := p.analyze(t.Context(), &Runner{Now: func() time.Time { return now }}, root, DocsRoot{Kind: "docs"}, doc, now)
+
+	require.NoError(t, err)
+	assert.Equal(t, envelope.ScanToolRunExitClassTimeout, o.exit)
+	assert.Equal(t, envelope.ScanToolRunCompletenessPartial, o.completeness)
+	assert.Empty(t, res.inventory.Documents)
+}
+
 func TestSpecTitle_YAMLAndJSON(t *testing.T) {
 	assert.Equal(t, "Orders", specTitle([]byte("openapi: 3.1.0\ninfo:\n  version: 1\n  title: \"Orders\" # API\npaths: {}\n")))
 	assert.Equal(t, "JSON", specTitle([]byte(`{"info":{"title":"JSON"}}`)))
