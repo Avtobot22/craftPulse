@@ -21,10 +21,24 @@ SELECT * FROM ingest.receipt WHERE organization_id = $1 AND id = $2;
 SELECT * FROM ingest.receipt WHERE organization_id = $1 AND id = $2 FOR UPDATE;
 
 -- name: FirstReceiptOfHash :one
-SELECT id FROM ingest.receipt
-WHERE organization_id = $1 AND package_hash = $2 AND status IN ('accepted', 'partial')
-    AND (sqlc.narg(import_project)::uuid IS NULL OR (channel = 'import' AND project_id = sqlc.narg(import_project)::uuid))
-ORDER BY received_at, id
+SELECT r.id FROM ingest.receipt r
+WHERE r.organization_id = $1 AND r.package_hash = $2 AND r.status IN ('accepted', 'partial')
+    AND (sqlc.narg(import_project)::uuid IS NULL OR (r.channel = 'import' AND r.project_id = sqlc.narg(import_project)::uuid))
+    AND r.reason_code IS DISTINCT FROM 'outside_scope'
+    AND NOT EXISTS (
+        SELECT 1 FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.reason_code = 'outside_scope'
+    )
+    AND COALESCE((
+        SELECT jsonb_object_agg(rec.record_no, jsonb_build_array(
+            COALESCE(rec.record_class, ''), COALESCE(rec.record_kind, ''), rec.payload_schema,
+            rec.native_ns, COALESCE(rec.native_id, ''), rec.reason_code))
+        FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.content_hash IS NULL AND rec.reason_code <> 'outside_scope'
+    ), '{}'::jsonb) = sqlc.arg(rejections)::jsonb
+ORDER BY r.received_at, r.id
 LIMIT 1;
 
 -- name: LockPackageHash :exec
@@ -105,10 +119,29 @@ UPDATE ingest.record SET outcome = sqlc.arg(outcome), first_receipt_id = sqlc.na
 WHERE organization_id = sqlc.arg(organization_id) AND receipt_id = sqlc.arg(receipt_id) AND record_no = sqlc.arg(record_no);
 
 -- name: FirstCIReceiptOfHash :one
-SELECT id FROM ingest.receipt
-WHERE organization_id = $1 AND project_id = $2 AND id <> $3 AND package_hash = $4
-    AND channel = 'ci' AND upload_token_id IS NOT NULL AND status IN ('quarantined', 'accepted', 'partial')
-ORDER BY received_at, id LIMIT 1;
+SELECT r.id FROM ingest.receipt r
+WHERE r.organization_id = $1 AND r.project_id = $2 AND r.id <> $3 AND r.package_hash = $4
+    AND r.channel = 'ci' AND r.upload_token_id IS NOT NULL AND r.status IN ('quarantined', 'accepted', 'partial')
+    AND (r.status <> 'quarantined' OR r.record_count = sqlc.arg(record_count)::integer)
+    AND (r.reason_code IS DISTINCT FROM 'outside_scope' OR EXISTS (
+        SELECT 1 FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.reason_code = 'outside_scope' AND rec.content_hash IS NOT NULL
+    ))
+    AND NOT EXISTS (
+        SELECT 1 FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.reason_code = 'outside_scope' AND rec.content_hash IS NULL
+    )
+    AND COALESCE((
+        SELECT jsonb_object_agg(rec.record_no, jsonb_build_array(
+            COALESCE(rec.record_class, ''), COALESCE(rec.record_kind, ''), rec.payload_schema,
+            rec.native_ns, COALESCE(rec.native_id, ''), rec.reason_code))
+        FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.content_hash IS NULL AND rec.reason_code <> 'outside_scope'
+    ), '{}'::jsonb) = sqlc.arg(rejections)::jsonb
+ORDER BY r.received_at, r.id LIMIT 1;
 
 -- name: RejectAcceptedRecord :execrows
 UPDATE ingest.record SET outcome = 'rejected', reason_code = sqlc.arg(reason_code)

@@ -179,7 +179,10 @@ func parseLCOV(r io.Reader, in parseInput) (*parsedReport, error) {
 	)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
-		key, value, _ := strings.Cut(line, ":")
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, hasValue := strings.Cut(line, ":")
 		switch {
 		case line == "end_of_record":
 			if !open {
@@ -204,6 +207,8 @@ func parseLCOV(r io.Reader, in parseInput) (*parsedReport, error) {
 			if err := f.lcovRecord(key, value); err != nil {
 				return nil, err
 			}
+		case !open && (key != "TN" || !hasValue):
+			return nil, invalidReport("lcov: unexpected line outside a record")
 		}
 	}
 	if err := sc.Err(); err != nil {
@@ -288,7 +293,10 @@ func parseCobertura(r io.Reader, in parseInput) (*parsedReport, error) {
 				out.formatVersion = string(m[1])
 			}
 		case xml.StartElement:
-			if !root {
+			if len(c.stack) == 0 {
+				if root {
+					return nil, invalidReport("cobertura: multiple root elements")
+				}
 				if t.Name.Local != "coverage" {
 					return nil, invalidReport("cobertura: root %.32q is not coverage", t.Name.Local)
 				}
@@ -305,6 +313,9 @@ func parseCobertura(r io.Reader, in parseInput) (*parsedReport, error) {
 			}
 			c.stack = append(c.stack, t.Name.Local)
 		case xml.CharData:
+			if len(c.stack) == 0 && outsideXMLText(t, dec.InputOffset()) {
+				return nil, invalidReport("cobertura: text outside the root element")
+			}
 			text.Write(t)
 		case xml.EndElement:
 			c.stack = c.stack[:len(c.stack)-1]
@@ -392,6 +403,7 @@ func parseJaCoCo(r io.Reader, in parseInput) (*parsedReport, error) {
 		stack []string
 		pkg   string
 		file  *fileCoverage
+		root  bool
 	)
 	for {
 		tok, err := dec.Token()
@@ -403,15 +415,24 @@ func parseJaCoCo(r io.Reader, in parseInput) (*parsedReport, error) {
 		}
 		switch t := tok.(type) {
 		case xml.Directive:
-			if m := _jacocoDTD.FindSubmatch(t); m != nil && len(stack) == 0 {
+			if m := _jacocoDTD.FindSubmatch(t); m != nil && !root {
 				out.formatVersion = string(m[1])
 			}
 		case xml.StartElement:
-			if len(stack) == 0 && out.formatVersion == "" {
-				return nil, invalidReport("jacoco: no DOCTYPE of the JaCoCo report")
-			}
-			if len(stack) == 0 && out.formatVersion != _jacocoVersion {
-				return out, nil
+			if len(stack) == 0 {
+				if root {
+					return nil, invalidReport("jacoco: multiple root elements")
+				}
+				if t.Name.Local != "report" {
+					return nil, invalidReport("jacoco: root %.32q is not report", t.Name.Local)
+				}
+				if out.formatVersion == "" {
+					return nil, invalidReport("jacoco: no DOCTYPE of the JaCoCo report")
+				}
+				if out.formatVersion != _jacocoVersion {
+					return out, nil
+				}
+				root = true
 			}
 			parent := ""
 			if len(stack) > 0 {
@@ -448,6 +469,10 @@ func parseJaCoCo(r io.Reader, in parseInput) (*parsedReport, error) {
 					}
 				}
 			}
+		case xml.CharData:
+			if len(stack) == 0 && outsideXMLText(t, dec.InputOffset()) {
+				return nil, invalidReport("jacoco: text outside the root element")
+			}
 		case xml.EndElement:
 			stack = stack[:len(stack)-1]
 			switch t.Name.Local {
@@ -458,7 +483,7 @@ func parseJaCoCo(r io.Reader, in parseInput) (*parsedReport, error) {
 			}
 		}
 	}
-	if out.formatVersion == "" {
+	if !root {
 		return nil, invalidReport("jacoco: no root element")
 	}
 	return out, set.report(out)

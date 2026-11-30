@@ -57,9 +57,9 @@ func (r *Repo) LockReceipt(ctx context.Context, orgID, id entity.ID) (entity.Rec
 }
 
 // FirstReceiptOfHash is the stored package an equal one repeats.
-func (r *Repo) FirstReceiptOfHash(ctx context.Context, orgID entity.ID, hash []byte, importProject *entity.ID) (entity.ID, bool, error) {
+func (r *Repo) FirstReceiptOfHash(ctx context.Context, orgID entity.ID, hash []byte, importProject *entity.ID, rejections []byte) (entity.ID, bool, error) {
 	id, err := New(postgres.Conn(ctx, r.pool)).FirstReceiptOfHash(ctx, FirstReceiptOfHashParams{
-		OrganizationID: uuid.UUID(orgID), PackageHash: hash, ImportProject: nullID(importProject),
+		OrganizationID: uuid.UUID(orgID), PackageHash: hash, ImportProject: nullID(importProject), Rejections: rejections,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return entity.ID{}, false, nil
@@ -423,9 +423,10 @@ func record(row *IngestRecord) entity.IngestRecord {
 	return rec
 }
 
-func (r *Repo) FirstCIReceiptOfHash(ctx context.Context, orgID, projectID, exclude entity.ID, hash []byte) (entity.ID, bool, error) {
+func (r *Repo) FirstCIReceiptOfHash(ctx context.Context, orgID, projectID, exclude entity.ID, hash []byte, recordCount int, rejections []byte) (entity.ID, bool, error) {
 	id, err := New(postgres.Conn(ctx, r.pool)).FirstCIReceiptOfHash(ctx, FirstCIReceiptOfHashParams{
 		OrganizationID: uuid.UUID(orgID), ProjectID: uuid.NullUUID{UUID: uuid.UUID(projectID), Valid: true}, ID: uuid.UUID(exclude), PackageHash: hash,
+		RecordCount: number(recordCount), Rejections: rejections,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return entity.ID{}, false, nil

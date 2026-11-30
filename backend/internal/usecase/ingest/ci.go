@@ -93,15 +93,27 @@ func restrictCI(recs []entity.IngestRecord, pkg *envelope.Package) error {
 	return nil
 }
 
-func (u *UseCase) firstReceiptOfHash(ctx context.Context, rc entity.Receipt, hash []byte) (entity.ID, bool, error) {
+func (u *UseCase) firstReceiptOfHash(ctx context.Context, rc entity.Receipt, hash []byte, records []entity.IngestRecord) (entity.ID, bool, error) {
+	// The object hash omits rejected lines. Compare their journal fields separately.
+	rejected := map[int][6]string{}
+	for i := range records {
+		r := &records[i]
+		if r.Outcome == entity.RecordRejected && r.ContentHash == nil && r.ReasonCode != entity.RecordOutsideScope {
+			rejected[r.No] = [6]string{r.Class, r.Kind, r.PayloadSchema, r.NativeNS, r.NativeID, r.ReasonCode}
+		}
+	}
+	rejections, err := json.Marshal(rejected)
+	if err != nil {
+		return entity.ID{}, false, errorf("encode package rejections: %w", err)
+	}
 	if rc.Channel == entity.ChannelCI {
-		return u.d.Repo.FirstCIReceiptOfHash(ctx, rc.OrganizationID, *rc.ProjectID, rc.ID, hash)
+		return u.d.Repo.FirstCIReceiptOfHash(ctx, rc.OrganizationID, *rc.ProjectID, rc.ID, hash, rc.RecordCount, rejections)
 	}
 	var importProject *entity.ID
 	if rc.Channel == entity.ChannelImport && isMRorCIImport(rc.SchemaID) {
 		importProject = rc.ProjectID
 	}
-	return u.d.Repo.FirstReceiptOfHash(ctx, rc.OrganizationID, hash, importProject)
+	return u.d.Repo.FirstReceiptOfHash(ctx, rc.OrganizationID, hash, importProject, rejections)
 }
 
 func ciReason(p *entity.PreparedPackage) string {

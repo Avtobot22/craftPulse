@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
 
@@ -47,7 +48,11 @@ func (u *UseCase) PageCommitted(rc entity.Receipt) {
 
 func (u *UseCase) prepare(ctx context.Context, rc entity.Receipt, r io.Reader) (*entity.PreparedPackage, error) {
 	var cleaned bytes.Buffer
-	res, err := u.clean(ctx, rc.Channel, r, &cleaned)
+	verified := &countingReader{r: r}
+	res, err := u.clean(ctx, rc.Channel, verified, &cleaned)
+	if verified.err != nil && rc.Channel != entity.ChannelSync {
+		return nil, fmt.Errorf("%w: %w", entity.ErrObjectStoreUnavailable, verified.err)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -85,12 +90,16 @@ func (u *UseCase) prepare(ctx context.Context, rc entity.Receipt, r io.Reader) (
 			return nil, err
 		}
 	}
-	err = u.d.Tx.InOrgTx(ctx, rc.OrganizationID, func(ctx context.Context) error {
-		_, p.Duplicate, err = u.firstReceiptOfHash(ctx, p.Receipt, p.Receipt.PackageHash)
-		return err
-	})
-	if err != nil || p.Duplicate {
-		return p, err
+	if allowed {
+		err = u.d.Tx.InOrgTx(ctx, rc.OrganizationID, func(ctx context.Context) error {
+			_, p.Duplicate, err = u.firstReceiptOfHash(ctx, p.Receipt, p.Receipt.PackageHash, p.Records)
+			return err
+		})
+		if err != nil || p.Duplicate {
+			return p, err
+		}
+	} else {
+		p.Receipt.ReasonCode = entity.PackageOutsideScope
 	}
 	return p, u.d.Objects.Put(ctx, p.Receipt.ObjectKey, bytes.NewReader(cleaned.Bytes()))
 }
@@ -197,19 +206,22 @@ func (u *UseCase) record(ctx context.Context, p *entity.PreparedPackage) (entity
 		u.d.Metrics.SecretsRedacted(rc.Channel, rc.RedactionCount)
 		return rc, nil
 	}
-	if err := u.d.Repo.LockPackageHash(ctx, org, rc.PackageHash); err != nil {
-		return entity.Receipt{}, err
-	}
-	first, dup, err := u.firstReceiptOfHash(ctx, rc, rc.PackageHash)
-	if err != nil {
-		return entity.Receipt{}, err
-	}
-	if dup {
-		rc.Status, rc.DuplicateOf, rc.ObjectKey = entity.ReceiptDuplicate, &first, ""
-		return rc, u.d.Repo.SaveReceipt(ctx, rc)
-	}
-	if p.Duplicate {
-		return entity.Receipt{}, errStoredPackageGone
+	scopeDenied := rc.ReasonCode == entity.PackageOutsideScope
+	if !scopeDenied {
+		if err := u.d.Repo.LockPackageHash(ctx, org, rc.PackageHash); err != nil {
+			return entity.Receipt{}, err
+		}
+		first, dup, err := u.firstReceiptOfHash(ctx, rc, rc.PackageHash, p.Records)
+		if err != nil {
+			return entity.Receipt{}, err
+		}
+		if dup {
+			rc.Status, rc.DuplicateOf, rc.ObjectKey = entity.ReceiptDuplicate, &first, ""
+			return rc, u.d.Repo.SaveReceipt(ctx, rc)
+		}
+		if p.Duplicate {
+			return entity.Receipt{}, errStoredPackageGone
+		}
 	}
 	rc.Status = entity.ReceiptQuarantined
 	if err := u.d.Repo.SaveReceipt(ctx, rc); err != nil {
@@ -225,12 +237,14 @@ func (u *UseCase) record(ctx context.Context, p *entity.PreparedPackage) (entity
 			rc.AcceptedCount++
 		case entity.RecordRejected:
 			rc.RejectedCount++
-			rc.ReasonCode = mergeRejectionReason(rc.ReasonCode, journal[i].ReasonCode)
+			if !scopeDenied {
+				rc.ReasonCode = mergeRejectionReason(rc.ReasonCode, journal[i].ReasonCode)
+			}
 		case entity.RecordReplay, entity.RecordConflict:
 		}
 	}
 	rc.Status = entity.ReceiptAccepted
-	if rc.RejectedCount > 0 {
+	if rc.RejectedCount > 0 || scopeDenied {
 		rc.Status = entity.ReceiptPartial
 	}
 	if err := u.d.Repo.SaveReceipt(ctx, rc); err != nil {

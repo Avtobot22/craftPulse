@@ -164,18 +164,23 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 			return entity.Receipt{}, err
 		}
 	}
-	if projectReportImport(rc, res.Manifest) || rc.Channel == entity.ChannelImport && isMRorCIImport(string(res.Manifest.SchemaId)) {
-		allowed, err := u.importScope(ctx, rc, res, &cleaned)
+	allowed := true
+	if rc.Channel == entity.ChannelImport {
+		allowed, err = u.importScope(ctx, rc, res, &cleaned)
 		if err != nil {
 			return entity.Receipt{}, err
 		}
-		if !allowed {
+		if !allowed && (projectReportImport(rc, res.Manifest) || isMRorCIImport(string(res.Manifest.SchemaId))) {
 			return u.refuse(ctx, s, rc, res.Manifest, entity.PackageOutsideScope)
 		}
 	}
 	rc.Status, rc.RecordCount = entity.ReceiptQuarantined, len(res.Records)
 	if err := describe(&rc, res.Manifest); err != nil {
 		return entity.Receipt{}, err
+	}
+	var journal []entity.IngestRecord
+	if allowed && res.Rejected() > 0 {
+		journal = records(res, entity.ID{}, rc.ID, false)
 	}
 	initialReceipt := rc
 	err = u.d.Tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
@@ -186,13 +191,15 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 				return err
 			}
 		}
-		first, dup, err := u.firstReceiptOfHash(ctx, rc, res.ContentHash)
-		if err != nil {
-			return err
-		}
-		if dup {
-			rc.Status, rc.DuplicateOf, rc.PackageHash = entity.ReceiptDuplicate, &first, res.ContentHash
-			return u.saveSubmitted(ctx, s, rc)
+		if allowed {
+			first, dup, err := u.firstReceiptOfHash(ctx, rc, res.ContentHash, journal)
+			if err != nil {
+				return err
+			}
+			if dup {
+				rc.Status, rc.DuplicateOf, rc.PackageHash = entity.ReceiptDuplicate, &first, res.ContentHash
+				return u.saveSubmitted(ctx, s, rc)
+			}
 		}
 		if err := u.saveSubmitted(ctx, s, rc); err != nil {
 			return err
@@ -265,11 +272,11 @@ func (u *UseCase) ProcessPackage(ctx context.Context, orgID, receiptID entity.ID
 	}
 	key := quarantineKey(orgID, receiptID)
 	if rc.Status != entity.ReceiptQuarantined {
-		return u.d.Objects.Delete(ctx, key)
+		return u.cleanupProcessedPackage(ctx, rc)
 	}
 	body, err := u.d.Objects.Get(ctx, key)
 	if errors.Is(err, entity.ErrNotFound) {
-		body = io.NopCloser(&brokenReader{})
+		body = io.NopCloser(bytes.NewReader(nil))
 	} else if err != nil {
 		return err
 	}
@@ -283,8 +290,12 @@ func (u *UseCase) ProcessPackage(ctx context.Context, orgID, receiptID entity.ID
 	err = u.d.Tx.InOrgTx(ctx, orgID, func(ctx context.Context) error {
 		processed = false
 		locked, err := u.d.Repo.LockReceipt(ctx, orgID, receiptID)
-		if err != nil || locked.Status != entity.ReceiptQuarantined {
+		if err != nil {
 			return err
+		}
+		if locked.Status != entity.ReceiptQuarantined {
+			recorded = locked
+			return nil
 		}
 		recorded, err = u.record(ctx, p)
 		processed = err == nil
@@ -299,7 +310,16 @@ func (u *UseCase) ProcessPackage(ctx context.Context, orgID, receiptID entity.ID
 			u.d.Metrics.CIPackage(string(recorded.Status), ciReason(p))
 		}
 	}
-	return u.d.Objects.Delete(ctx, key)
+	return u.cleanupProcessedPackage(ctx, recorded)
+}
+
+func (u *UseCase) cleanupProcessedPackage(ctx context.Context, rc entity.Receipt) error {
+	err := u.d.Objects.Delete(ctx, quarantineKey(rc.OrganizationID, rc.ID))
+	if rc.Status == entity.ReceiptDuplicate || rc.Status == entity.ReceiptRejected {
+		// A previous attempt may have written the cleaned object before the outcome committed.
+		err = errors.Join(err, u.d.Objects.Delete(ctx, packageKey(rc.OrganizationID, rc.ID)))
+	}
+	return err
 }
 
 type countingReader struct {
@@ -315,13 +335,6 @@ func (c *countingReader) Read(p []byte) (int, error) {
 		c.err = err
 	}
 	return n, err
-}
-
-// brokenReader stands for a quarantine object that is gone: the package is refused as unreadable.
-type brokenReader struct{}
-
-func (*brokenReader) Read([]byte) (int, error) {
-	return 0, errors.New("ingest: quarantine object is missing")
 }
 
 // packageReason maps a rejection of the envelope to the reason of the receipt.

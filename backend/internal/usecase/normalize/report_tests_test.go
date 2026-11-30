@@ -226,6 +226,8 @@ func TestParseCoverage_Rejected(t *testing.T) {
 	}{
 		{"truncated Cobertura", "cobertura", entity.RecordReportInvalid, cobertura[:len(cobertura)/2]},
 		{"Cobertura coverage-03", "cobertura", entity.RecordReportVersionUnsupported, old},
+		{"Cobertura with multiple roots", "cobertura", entity.RecordReportInvalid, []byte("<coverage/><coverage/>")},
+		{"Cobertura with trailing text", "cobertura", entity.RecordReportInvalid, []byte("<coverage/>garbage")},
 		{"not Cobertura", "cobertura", entity.RecordReportInvalid, jacoco},
 		{"conditions above total", "cobertura", entity.RecordReportInvalid, []byte(`<coverage><packages><package><classes><class filename="a.py"><lines>` +
 			`<line number="1" hits="1" branch="true" condition-coverage="300% (3/1)"/></lines></class></classes></package></packages></coverage>`)},
@@ -234,10 +236,15 @@ func TestParseCoverage_Rejected(t *testing.T) {
 			`<line number="2" hits="1" branch="true" condition-coverage="50% (1/2147483647)"/></lines></class></classes></package></packages></coverage>`)},
 		{"line number zero", "cobertura", entity.RecordReportInvalid, []byte(`<coverage><packages><package><classes><class filename="a.py"><lines>` +
 			`<line number="0" hits="1"/></lines></class></classes></package></packages></coverage>`)},
+		{"LCOV with foreign content", "lcov", entity.RecordReportInvalid, []byte("<coverage/>")},
 		{"LCOV without end_of_record", "lcov", entity.RecordReportInvalid, []byte("SF:a.go\nDA:1,1\n")},
 		{"LCOV negative hits", "lcov", entity.RecordReportInvalid, []byte("SF:a.go\nDA:1,-1\nend_of_record\n")},
 		{"LCOV data outside a record", "lcov", entity.RecordReportInvalid, []byte("DA:1,1\n")},
 		{"truncated JaCoCo", "jacoco", entity.RecordReportInvalid, jacoco[:len(jacoco)/2]},
+		{"JaCoCo without root", "jacoco", entity.RecordReportInvalid, []byte(`<!DOCTYPE report PUBLIC "-//JACOCO//DTD Report 1.1//EN" "report.dtd">`)},
+		{"JaCoCo with wrong root", "jacoco", entity.RecordReportInvalid, []byte(`<!DOCTYPE report PUBLIC "-//JACOCO//DTD Report 1.1//EN" "report.dtd"><coverage/>`)},
+		{"JaCoCo with multiple roots", "jacoco", entity.RecordReportInvalid, append(bytes.Clone(jacoco), "<report/>"...)},
+		{"JaCoCo with trailing text", "jacoco", entity.RecordReportInvalid, append(bytes.Clone(jacoco), "garbage"...)},
 		{"JaCoCo without DOCTYPE", "jacoco", entity.RecordReportInvalid, []byte(`<report name="x"/>`)},
 		{"JaCoCo 1.0", "jacoco", entity.RecordReportVersionUnsupported, bytes.Replace(jacoco, []byte("Report 1.1"), []byte("Report 1.0"), 1)},
 	}

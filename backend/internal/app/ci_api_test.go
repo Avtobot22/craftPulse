@@ -262,6 +262,34 @@ func TestCIUpload_AcceptRepeatAndProjectReceipts(t *testing.T) {
 	assert.NotContains(t, e.logs.String(), e.token.Value)
 }
 
+func TestCIUpload_RepeatAfterSourceIsLinked(t *testing.T) {
+	t.Parallel()
+	e := newCIEnv(t)
+	data := ciPackage(t, func(files map[string][]byte) {
+		files[envelope.ManifestName] = bytes.ReplaceAll(files[envelope.ManifestName],
+			[]byte("gitlab.example"), []byte("other.gitlab.example"))
+	})
+	first := e.uploadCI(t, e.token.Value, data)
+	require.Equal(t, http.StatusAccepted, first.Code, first.Body.String())
+	denied := decode[acceptedBody](t, first)
+	require.NoError(t, e.uc.ProcessPackage(t.Context(), e.orgID, entity.ID(denied.ReceiptID)))
+	reason := e.readCI(t, denied.ReceiptID, e.token.Value).ReasonCode
+	require.NotNil(t, reason)
+	assert.Equal(t, entity.PackageOutsideScope, *reason)
+
+	e.bindCISource(t, e.project, entity.ProviderGitLab, "other.gitlab.example", entity.ScopeRepository, "42")
+	repeat := e.uploadCI(t, e.token.Value, data)
+	require.Equal(t, http.StatusAccepted, repeat.Code, repeat.Body.String())
+	retry := decode[acceptedBody](t, repeat)
+	require.Equal(t, "quarantined", retry.Status)
+	require.NoError(t, e.uc.ProcessPackage(t.Context(), e.orgID, entity.ID(retry.ReceiptID)))
+	assert.Equal(t, 1, e.readCI(t, retry.ReceiptID, e.token.Value).AcceptedCount)
+
+	again := e.uploadCI(t, e.token.Value, data)
+	require.Equal(t, http.StatusAccepted, again.Code, again.Body.String())
+	assert.Equal(t, &retry.ReceiptID, decode[acceptedBody](t, again).DuplicateOf)
+}
+
 func TestCIUpload_PartialChannelAndRepository(t *testing.T) {
 	t.Parallel()
 	e := newCIEnv(t)
