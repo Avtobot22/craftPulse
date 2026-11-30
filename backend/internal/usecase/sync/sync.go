@@ -413,6 +413,7 @@ func Pause(retry int, jitter float64) time.Duration {
 // with a new job, so the repeat spends no attempt; auth and an unsupported adapter stop the collection.
 func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.SyncState, page *entity.PreparedPackage, f *failure, holder string, complete Complete) error {
 	org, conn := job.OrganizationID, job.ConnectionID
+	previousCompleteness, previousPhase := st.Completeness, st.Phase
 	st.FailedCursor, st.LastOutcome, st.LastErrorCode, st.Completeness = st.Cursor, "failed", f.code, completePartial
 	if st.FailedCursor == "" {
 		st.FailedCursor = "{}" // The first page has no saved checkpoint yet.
@@ -425,6 +426,14 @@ func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.Sy
 		retry.Retry++
 		f.at = u.d.Clock.Now().Add(Pause(job.Retry, u.d.Rand()))
 	}
+	var areas []entity.ID
+	if st.Completeness != previousCompleteness || st.Phase != previousPhase {
+		var err error
+		areas, err = u.reconciledAreas(ctx, org, conn, job.DataKind)
+		if err != nil {
+			return err
+		}
+	}
 	u.d.Metrics.CollectionFailed(f.class)
 	zerolog.Ctx(ctx).Warn().Str("connection_id", conn.String()).Str("operation", "fetch").Str("data_kind", job.DataKind).
 		Str("reason", f.code).Int("retry", job.Retry).Str("checkpoint", st.Cursor).Time("repeat_at", f.at).Bool("stopped", f.stop).
@@ -436,6 +445,9 @@ func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.Sy
 			}
 		}
 		if err := u.d.Repo.SaveState(ctx, org, st); err != nil {
+			return err
+		}
+		if err := u.recountAreas(ctx, org, areas, job.CorrelationID); err != nil {
 			return err
 		}
 		if err := u.recountActivity(ctx, org, conn, job.CorrelationID); err != nil {

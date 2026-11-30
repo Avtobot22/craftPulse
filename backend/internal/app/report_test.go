@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	testadapter "github.com/Avtobot22/craftPulse/backend/internal/adapter/test"
+	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
@@ -120,7 +121,8 @@ func (c *cohortBody) keys() []string {
 // is cancelled, C completes the week after; nothing of the test adapter falls there.
 type reportEnv struct {
 	*seriesEnv
-	week, next time.Time
+	week, next    time.Time
+	fixtureEvents entity.Receipt
 }
 
 // day is a time of the week of the set: Monday plus days, at 10:00 in Moscow.
@@ -153,7 +155,7 @@ func newReportEnv(t *testing.T, mapped bool) *reportEnv {
 	now := p.clock.Now().In(moscow)
 	monday := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, moscow).AddDate(0, 0, -(int(now.Weekday())+6)%7-42)
 	e := &reportEnv{seriesEnv: &seriesEnv{processEnv: p}, week: monday.UTC(), next: monday.AddDate(0, 0, 7).UTC()}
-	e.collectV03(t)
+	e.fixtureEvents = e.collectV03(t, entity.ReceiptAccepted)
 	orgs, _, err := newOrgAccess(p.app, p.clock, nil, nil)
 	require.NoError(t, err)
 	e.calc, err = newCalc(p.app, calcModules{structure: orgs, facts: p.runner.norm, settings: p.process}, p.clock, prometheus.NewRegistry())
@@ -163,7 +165,7 @@ func newReportEnv(t *testing.T, mapped bool) *reportEnv {
 
 // collectV03 writes R-A of size S done on Thursday, R-B without a size cancelled on Wednesday and R-C of size M
 // done on the next Tuesday, all created on Monday and started on Tuesday of the week.
-func (e *reportEnv) collectV03(t *testing.T) {
+func (e *reportEnv) collectV03(t *testing.T, expected entity.ReceiptStatus) entity.Receipt {
 	t.Helper()
 	at := e.day
 	task := func(id, key, kind, status string, size *string) *envelope.Record {
@@ -188,15 +190,18 @@ func (e *reportEnv) collectV03(t *testing.T) {
 		}
 	}
 	open, active, done, cancelled, accepted, small, medium := "1", "3", "5", _cancelStatus, "10000", "S", "M"
-	e.collect(t, manifestOf(envelope.ManifestSchemaIdTasks, envelope.SourceProviderJiraCloud, _jiraInstance, "10000"),
+	tasks := e.collectReceipt(t, "", manifestOf(envelope.ManifestSchemaIdTasks, envelope.SourceProviderJiraCloud, _jiraInstance, "10000"),
 		task("31001", "R-A", "10001", done, &small), task("31002", "R-B", "10002", cancelled, nil), task("31003", "R-C", "10001", done, &medium))
-	e.collect(t, manifestOf(envelope.ManifestSchemaIdTaskEvents, envelope.SourceProviderJiraCloud, _jiraInstance, "10000"),
+	events := e.collectReceipt(t, "", manifestOf(envelope.ManifestSchemaIdTaskEvents, envelope.SourceProviderJiraCloud, _jiraInstance, "10000"),
 		change("31001", "70001", "status", 1, &open, &active), change("31001", "70002", "status", 3, &active, &done),
 		change("31001", "70002", "resolution", 3, nil, &accepted),
 		change("31002", "70003", "status", 1, &open, &active), change("31002", "70004", "status", 2, &active, &cancelled),
 		change("31003", "70005", "status", 1, &open, &active), change("31003", "70006", "status", 8, &active, &done),
 		change("31003", "70006", "resolution", 8, nil, &accepted),
 	)
+	require.Equal(t, expected, tasks.Status)
+	require.Equal(t, expected, events.Status)
+	return events
 }
 
 // report asks for the weekly report of the team over the two weeks of the tasks with extra query values.
@@ -265,6 +270,77 @@ func reportRoute(t *testing.T, path string) *routers.Route {
 	item := _contractDoc.Paths.Value(pattern)
 	require.NotNil(t, item, pattern)
 	return &routers.Route{Spec: _contractDoc, Path: pattern, PathItem: item, Method: http.MethodGet, Operation: item.Get}
+}
+
+func TestReport_ImportReplayKeepsPinnedValueAndEvents(t *testing.T) {
+	t.Parallel()
+	e := newReportEnv(t, true)
+	first := e.publish(t)
+	revisionPath := "/api/v1/revisions/" + first.Revision.ID.String()
+	readPassport := func() openapi.Revision {
+		t.Helper()
+		res := e.checked(t, e.admin, revisionPath)
+		require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+		return decode[openapi.Revision](t, res)
+	}
+	passport := readPassport()
+	require.Equal(t, first.Revision.ID, passport.Id)
+	require.NotZero(t, passport.AsOf)
+	require.Equal(t, 8, e.fixtureEvents.AcceptedCount)
+
+	query := url.Values{"metric_id": {"T05"}, "point_start": {e.week.Format(time.RFC3339)}, "role": {"numerator"}}
+	cohort := e.cohort(t, e.admin, passport.Id, query)
+	require.Equal(t, []string{"R-A:numerator"}, cohort.keys())
+	taskID := entity.ID(cohort.Data[0].Object.ID)
+	readFacts := func() entity.AreaFacts {
+		t.Helper()
+		facts, err := e.runner.norm.AreaFacts(t.Context(), e.orgID, entity.ID(e.area), int64(passport.KnowledgeSeq))
+		require.NoError(t, err)
+		return facts
+	}
+	facts := readFacts()
+	var eventIDs []uuid.UUID
+	for _, event := range facts.Events {
+		if event.TaskID == taskID {
+			assert.Equal(t, e.fixtureEvents.ID, event.Record.ReceiptID)
+			assert.False(t, event.EventTime.After(passport.AsOf))
+			eventIDs = append(eventIDs, uuid.UUID(event.ID))
+		}
+	}
+	require.Len(t, eventIDs, 3)
+	var externalIDs []string
+	require.NoError(t, e.owner.QueryRow(t.Context(), `
+		SELECT array_agg(native_id ORDER BY native_id)
+		FROM ingest.record WHERE receipt_id = $1 AND native_ns = '31001' AND outcome = 'accepted'
+	`, uuid.UUID(e.fixtureEvents.ID)).Scan(&externalIDs))
+	assert.Equal(t, []string{"70001/status", "70002/resolution", "70002/status"}, externalIDs)
+	historyPath := _tasksPath + "/" + taskID.String() + "/events"
+	history := decode[openapi.TimelinePage](t, codeRead(t, e.loginEnv, e.admin, historyPath, "TimelinePage"))
+	visibleIDs := make([]uuid.UUID, 0, len(history.Data))
+	for _, event := range history.Data {
+		visibleIDs = append(visibleIDs, event.Id)
+	}
+	assert.ElementsMatch(t, eventIDs, visibleIDs)
+
+	replay := e.collectV03(t, entity.ReceiptDuplicate)
+	require.NotNil(t, replay.DuplicateOf)
+	assert.Equal(t, e.fixtureEvents.ID, *replay.DuplicateOf)
+	assert.Zero(t, replay.AcceptedCount)
+	e.recount(t)
+
+	latest := e.readReport(t, e.admin, nil)
+	assert.Equal(t, first.Revision.ID, latest.Revision.ID)
+	value := latest.value(t, "T05", "", e.week)
+	require.NotNil(t, value.Value)
+	assert.Equal(t, 1.0, *value.Value)
+	after := readPassport()
+	assert.Equal(t, passport.AsOf, after.AsOf)
+	assert.Equal(t, passport.KnowledgeSeq, after.KnowledgeSeq)
+	assert.Equal(t, facts, readFacts())
+	assert.Equal(t, cohort, e.cohort(t, e.admin, passport.Id, query))
+	assert.Equal(t, history, decode[openapi.TimelinePage](t, codeRead(t, e.loginEnv, e.admin, historyPath, "TimelinePage")))
+	t.Logf("receipt=%s replay=%s revision=%s as_of=%s knowledge_seq=%d task=31001 events=%v T05=%v",
+		e.fixtureEvents.ID, replay.ID, passport.Id, passport.AsOf.Format(time.RFC3339), passport.KnowledgeSeq, externalIDs, *value.Value)
 }
 
 func TestReport_V03ValuesCohortFiltersAndPassport(t *testing.T) {
