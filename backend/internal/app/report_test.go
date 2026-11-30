@@ -477,6 +477,28 @@ func TestReport_AccessNarrowsAggregateAndCohort(t *testing.T) {
 	assert.Equal(t, 0.0, *e.readReport(t, e.member, nil).value(t, "T05", "", e.next).Value, "a decision lives 60 s")
 	e.clock.Advance(61 * time.Second)
 	assert.Equal(t, 1.0, *e.readReport(t, e.member, nil).value(t, "T05", "", e.next).Value)
+
+	task := uuid.UUID(e.objectID(t, "task", "31003"))
+	taskPath := _tasksPath + "/" + task.String()
+	e.clock.Advance(60 * time.Second)
+	e.rights(t, testadapter.Access{Default: "allowed", Rules: []testadapter.AccessRule{
+		{UserID: e.memberID.String(), ItemKind: "object", NativeID: "31003", Decision: "unknown"},
+	}})
+	list := taskPage(t, e.loginEnv, e.member, nil)
+	assert.True(t, list.AccessLimited)
+	assert.NotContains(t, taskPageIDs(list), task)
+	assert.Equal(t, http.StatusNotFound, e.do(t, e.member, http.MethodGet, taskPath, nil).Code)
+	assert.Equal(t, http.StatusNotFound, e.do(t, e.member, http.MethodGet, taskPath+"/events", nil).Code)
+	unavailable := e.readReport(t, e.member, nil)
+	assert.True(t, unavailable.AccessLimited)
+	assert.Equal(t, 0.0, *unavailable.value(t, "T05", "", e.next).Value)
+	require.NotEmpty(t, unavailable.AccessNotes)
+	assert.Equal(t, "access_check_unavailable", unavailable.AccessNotes[0].Code)
+
+	e.rights(t, testadapter.Access{Default: "allowed"})
+	assert.Contains(t, taskPageIDs(taskPage(t, e.loginEnv, e.member, nil)), task)
+	assert.Equal(t, http.StatusOK, e.do(t, e.member, http.MethodGet, taskPath, nil).Code)
+	assert.Equal(t, 1.0, *e.readReport(t, e.member, nil).value(t, "T05", "", e.next).Value)
 }
 
 func TestReport_WithoutMappingIsNotEvaluated(t *testing.T) {
