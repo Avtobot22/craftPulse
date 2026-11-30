@@ -134,7 +134,7 @@ func (u *UseCase) Decide(ctx context.Context, orgID, actor, linkID entity.ID, d 
 	if err := u.d.Repo.LockEdgeWrites(ctx, orgID); err != nil {
 		return entity.LinkEdge{}, err
 	}
-	e, err := u.current(ctx, orgID, linkID)
+	e, err := u.d.Repo.Edge(ctx, orgID, linkID)
 	if err != nil {
 		return entity.LinkEdge{}, err
 	}
@@ -147,6 +147,12 @@ func (u *UseCase) Decide(ctx context.Context, orgID, actor, linkID entity.ID, d 
 	}
 	if !errors.Is(err, entity.ErrNotFound) {
 		return entity.LinkEdge{}, err
+	}
+	if e.SupersededSeq != nil {
+		e, err = u.d.Repo.CurrentEdge(ctx, orgID, e.Type, e.From, e.To, e.Method)
+		if err != nil {
+			return entity.LinkEdge{}, err
+		}
 	}
 	if d == entity.LinkReject {
 		return u.reject(ctx, orgID, actor, &e, key)
@@ -168,15 +174,6 @@ func (u *UseCase) Decide(ctx context.Context, orgID, actor, linkID entity.ID, d 
 		Knowledge: entity.Knowledge{KnownSeq: seq}, Evidence: e.Evidence, ActorUserID: &actor, ConfirmationID: &key, DecidedAt: &at,
 	}
 	return u.save(ctx, orgID, &e, &out, d)
-}
-
-// current is the link or, when it was replaced, the current version of the same pair and method.
-func (u *UseCase) current(ctx context.Context, orgID, linkID entity.ID) (entity.LinkEdge, error) {
-	e, err := u.d.Repo.Edge(ctx, orgID, linkID)
-	if err != nil || e.SupersededSeq == nil {
-		return e, err
-	}
-	return u.d.Repo.CurrentEdge(ctx, orgID, e.Type, e.From, e.To, e.Method)
 }
 
 func (u *UseCase) reject(ctx context.Context, orgID, actor entity.ID, e *entity.LinkEdge, key entity.ID) (entity.LinkEdge, error) {

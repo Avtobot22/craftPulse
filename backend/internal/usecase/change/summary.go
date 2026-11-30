@@ -27,6 +27,8 @@ type SummaryStore interface {
 // SummaryFacts reads normalize facts and locks their knowledge counter at finalization.
 type SummaryFacts interface {
 	SummaryMR(context.Context, entity.ID, entity.ID, bool) (entity.SummaryMR, error)
+	// SummaryExceptionTargets locks the organization clock until the caller enqueues the affected MRs.
+	SummaryExceptionTargets(ctx context.Context, org, area entity.ID) ([]entity.ID, error)
 	SummarySeverities(context.Context, entity.ID, []entity.ID) (map[entity.ID]string, error)
 	SummaryReportReadyAt(context.Context, entity.ID, entity.ID) (time.Time, error)
 	SummaryReports(context.Context, entity.ID, entity.SummaryMR, entity.ProfileEntry, []entity.ID) ([]entity.TechnicalReport, error)
@@ -131,10 +133,11 @@ func (u *UseCase) finishSummary(ctx context.Context, job entity.ChangeSummaryJob
 		}
 		// A head change seen by either read invalidates the snapshot. Prefer an explicit
 		// live change when normalize has advanced to an intermediate head.
-		if head == state.HeadSHA && current.HeadSHA != state.HeadSHA {
-			head = current.HeadSHA
+		currentHead := head
+		if currentHead == state.HeadSHA && current.HeadSHA != state.HeadSHA {
+			currentHead = current.HeadSHA
 		}
-		if err := d.Store.StaleSummaries(ctx, org, mr, head); err != nil {
+		if err := d.Store.StaleSummaries(ctx, org, mr, currentHead); err != nil {
 			return err
 		}
 		if err := complete(ctx); err != nil {
@@ -143,10 +146,19 @@ func (u *UseCase) finishSummary(ctx context.Context, job entity.ChangeSummaryJob
 		if current.HeadSHA != state.HeadSHA || current.FactsSeq != state.FactsSeq {
 			return d.Queue.Enqueue(ctx, job, entity.QueueInteractive)
 		}
-		if v == nil || head != v.HeadSHA {
+		if v == nil || currentHead != v.HeadSHA {
 			return nil
 		}
-		v.BuiltAt, v.ReportsReadyAt = u.d.Clock.Now(), last
+		now := u.d.Clock.Now()
+		active, err := u.d.Decisions.ActiveAt(ctx, org, current.AreaID, current.KnowledgeSeq, now)
+		if err != nil {
+			return err
+		}
+		// An expiry changes the effective inputs without advancing the normalize watermark.
+		if !sameSummaryDecisions(v.Inputs, active) {
+			return d.Queue.Enqueue(ctx, job, entity.QueueInteractive)
+		}
+		v.BuiltAt, v.ReportsReadyAt = now, last
 		saved, err := d.Store.SaveSummary(ctx, org, v)
 		if err != nil || !saved {
 			return err
@@ -166,6 +178,23 @@ func (u *UseCase) finishSummary(ctx context.Context, job entity.ChangeSummaryJob
 		d.ObserveLatency(max(0, v.BuiltAt.Sub(last).Seconds()))
 	}
 	return err
+}
+
+func sameSummaryDecisions(inputs []entity.SummaryInput, active []entity.ExceptionVersion) bool {
+	versions := make(map[entity.ID]bool, len(active))
+	for i := range active {
+		versions[active[i].ID] = true
+	}
+	for _, input := range inputs {
+		if input.Kind != "decision_version" {
+			continue
+		}
+		if !versions[input.ID] {
+			return false
+		}
+		delete(versions, input.ID)
+	}
+	return len(versions) == 0
 }
 
 func (u *UseCase) fetchSummaryHead(ctx context.Context, org entity.ID, mr entity.SummaryMR) (string, error) {

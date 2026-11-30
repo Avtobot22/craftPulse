@@ -114,6 +114,10 @@ func (u *UseCase) RunPublish(ctx context.Context, job entity.OutboundPublishJob,
 			outcome = entity.Publication{Status: entity.PublicationSucceeded, ExternalID: id}
 		}
 	}
+	// A later rejected attempt does not settle whether an earlier write committed.
+	if outcome.Status == entity.PublicationFailed && s.Revision.Publication.Status == entity.PublicationUnknown {
+		outcome = s.Revision.Publication
+	}
 	if ae, ok := errors.AsType[*entity.AdapterError](retry); ok && ae.RetryAt != nil &&
 		(ae.Class == entity.CallPaused || isSourceError(retry, entity.SourceRateLimited)) {
 		retry = &entity.RetryLaterError{At: *ae.RetryAt, Err: retry}
@@ -199,6 +203,16 @@ func (u *UseCase) publish(ctx context.Context, org, action entity.ID, s *entity.
 		}
 		return failed, false, err
 	}
+	current, err := u.d.Changes.CheckPublicationHead(ctx, org, s)
+	if errors.Is(err, entity.ErrPublicationHeadChanged) {
+		return stale, false, nil
+	}
+	if err != nil {
+		return failed, false, err
+	}
+	if !current {
+		return entity.Publication{Status: entity.PublicationStale}, false, nil
+	}
 	var reserved bool
 	if externalID == "" {
 		err = u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
@@ -209,16 +223,6 @@ func (u *UseCase) publish(ctx context.Context, org, action entity.ID, s *entity.
 		if err != nil {
 			return failed, false, err
 		}
-	}
-	current, err := u.d.Changes.CheckPublicationHead(ctx, org, s)
-	if errors.Is(err, entity.ErrPublicationHeadChanged) {
-		return stale, false, nil
-	}
-	if err != nil {
-		return failed, false, err
-	}
-	if !current {
-		return entity.Publication{Status: entity.PublicationStale}, false, nil
 	}
 	// A missed marker does not prove that the earlier POST cannot still commit.
 	if externalID == "" && !reserved {

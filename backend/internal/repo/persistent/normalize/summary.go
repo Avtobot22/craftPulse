@@ -90,6 +90,29 @@ func (r *Repo) SummaryTargets(ctx context.Context, org entity.ID, seq int64) ([]
 	})
 }
 
+// SummaryExceptionTargets selects the open MRs affected by a decision boundary.
+func (r *Repo) SummaryExceptionTargets(ctx context.Context, org, area entity.ID) ([]entity.ID, error) {
+	conn := postgres.Conn(ctx, r.pool)
+	// Use the same lock as summary finalization so enqueue cannot race with the final decision check.
+	var seq int64
+	if err := conn.QueryRow(ctx, `SELECT last_seq FROM platform.org_clock WHERE organization_id = $1 FOR UPDATE`,
+		uuid.UUID(org)).Scan(&seq); err != nil {
+		return nil, err
+	}
+	rows, err := conn.Query(ctx, `SELECT m.mr_id FROM normalize.mr_version m
+		JOIN normalize.source_object o ON (o.organization_id, o.id) = (m.organization_id, m.mr_id)
+		WHERE m.organization_id = $1 AND m.area_id = $2 AND m.superseded_seq IS NULL
+		AND m.state = 'open' AND o.deleted_at IS NULL ORDER BY m.mr_id`, uuid.UUID(org), uuid.UUID(area))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (entity.ID, error) {
+		var id uuid.UUID
+		err := row.Scan(&id)
+		return entity.ID(id), err
+	})
+}
+
 // SummaryMR reads the current normalized head and the knowledge cut used by a summary.
 func (r *Repo) SummaryMR(ctx context.Context, org, mr entity.ID, lock bool) (entity.SummaryMR, error) {
 	conn := postgres.Conn(ctx, r.pool)

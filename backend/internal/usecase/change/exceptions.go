@@ -162,6 +162,10 @@ func (u *UseCase) RunExceptionRecount(ctx context.Context, job entity.ChangeReco
 		if err := u.d.Repo.LockExceptionProjection(ctx, org, job.AreaID); err != nil {
 			return err
 		}
+		mrs, err := u.d.Summary.Facts.SummaryExceptionTargets(ctx, org, job.AreaID)
+		if err != nil {
+			return err
+		}
 		seq, _, err := u.d.Tenants.Clock(ctx, org)
 		if err != nil {
 			return err
@@ -177,6 +181,11 @@ func (u *UseCase) RunExceptionRecount(ctx context.Context, job entity.ChangeReco
 		}
 		if err := u.d.Repo.ProjectExceptions(ctx, org, job.AreaID, seq, at, versions); err != nil {
 			return err
+		}
+		for _, mr := range mrs {
+			if err := u.d.Summary.Queue.Enqueue(ctx, entity.ChangeSummaryJob{OrganizationID: org, MRID: mr}, entity.QueueInteractive); err != nil {
+				return err
+			}
 		}
 		return complete(ctx)
 	})

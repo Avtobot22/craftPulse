@@ -11,11 +11,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/internal/usecase/calc"
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
@@ -235,7 +237,9 @@ func (e *identityEnv) activeExceptions(t *testing.T, area uuid.UUID, at time.Tim
 
 func (e *identityEnv) projectExceptionJobs(t *testing.T, area uuid.UUID, want ...entity.ID) {
 	t.Helper()
-	worker := newIdentifier(e.app, e.norm, e.orgs, e.clock, e.decisions)
+	deps, err := newSummaryDeps(e.app, e.connect, e.norm, new(calc.UseCase), e.store, prometheus.NewRegistry())
+	require.NoError(t, err)
+	worker := newSummarizer(e.app, e.norm, e.orgs, e.clock, e.decisions, deps, e.catalog)
 	var id int64
 	var raw []byte
 	require.NoError(t, e.owner.QueryRow(t.Context(),

@@ -529,6 +529,43 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	assert.Equal(t, 1, count(t, `SELECT count(*) FROM outbound.action WHERE status = 'succeeded'`))
 	assert.Equal(t, 1, count(t, `SELECT count(*) FROM audit.event WHERE operation = 'outbound.publish' AND outcome = 'succeeded'`))
 
+	// Recount can run while a summary already occupies the unique job slot.
+	// Simulate an exception expiring during the second live head read.
+	recount := func() {
+		t.Helper()
+		require.NoError(t, u.RunExceptionRecount(t.Context(), entity.ChangeRecountJob{
+			OrganizationID: e.orgID, AreaID: entity.ID(e.areas["42"]),
+		}, func(context.Context) error { return nil }))
+	}
+	recount()
+	fetches = 0
+	onFetch = func() {
+		fetches++
+		if fetches == 2 {
+			e.clock.Advance(time.Second)
+			decisions.active = nil
+			recount()
+		}
+	}
+	run()
+	require.Equal(t, ready, checkReady(h2, "complete"))
+	onFetch = func() {}
+	run()
+	afterDecision := checkReady(h2, "complete")
+	require.NotEqual(t, ready, afterDecision)
+	assert.Zero(t, count(t, `SELECT count(*) FROM change.summary_input
+		WHERE summary_revision_id = $1 AND input_kind = 'decision_version'`, afterDecision))
+	require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT id FROM river_job
+		WHERE kind = 'outbound.publish' AND state = 'available'`).Scan(&publishJobID))
+	require.NoError(t, publisher.RunPublish(t.Context(), publishJob, completeJob(publishJobID), false))
+	refreshed, err := u.ReadSummary(t.Context(), e.orgID, mr, nil)
+	require.NoError(t, err)
+	assert.Equal(t, afterDecision, uuid.UUID(refreshed.ID))
+	assert.Equal(t, "101", refreshed.Publication.ExternalID)
+	assert.Equal(t, "101", adapter.externalID)
+	assert.Contains(t, adapter.body, h2)
+	assert.Contains(t, adapter.body, fmt.Sprintf("revision_no=%d", refreshed.No))
+
 	e.clock.Advance(time.Second)
 	e.submit(t, sast(h2, "h2-retry", sarifOf(hits[:5]...)))
 	run()
@@ -558,7 +595,7 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	assert.Equal(t, new("new_head"), stale.StaleReason)
 	assert.Equal(t, openapi.MergeRequestSummaryPublicationStatus(entity.PublicationStale), stale.Publication.Status)
 	assert.Equal(t, publishedBody, adapter.body)
-	assert.Equal(t, 3, adapter.writes)
+	assert.Equal(t, 4, adapter.writes)
 
 	// An unrelated base SHA leaves complete head findings newly observed and keeps the last good revision.
 	e.submit(t, page)
