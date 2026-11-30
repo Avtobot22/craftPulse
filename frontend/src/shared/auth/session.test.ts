@@ -18,6 +18,7 @@ import {
   jsonResponse,
   problemResponse,
 } from '../../../test/fixtures'
+import { deferred } from '../../../test/deferred'
 
 const clients: QueryClient[] = []
 const sessions: SessionController[] = []
@@ -118,6 +119,69 @@ describe('session and query infrastructure', () => {
     respond(jsonResponse({ ...teams, next_cursor: 'late' }))
     expect(await request).toMatchObject({ kind: 'session-ended' })
     expect(queries.getQueryCache().getAll()).toHaveLength(0)
+  })
+
+  it.each([
+    {
+      ...currentUser,
+      organization: { ...currentUser.organization, id: 'another-org' },
+    },
+    { ...currentUser, user: { ...currentUser.user, id: 'another-user' } },
+    {
+      ...currentUser,
+      session: { ...currentUser.session, expires_at: '2026-11-09T21:00:00Z' },
+    },
+  ])(
+    'replaces the previous client session when /me reports a different session',
+    async (nextUser) => {
+      const late = deferred<Response>()
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(jsonResponse(currentUser))
+        .mockReturnValueOnce(late.promise)
+        .mockResolvedValueOnce(jsonResponse(nextUser))
+      const { queries, api, session } = setup(fetcher)
+      await queries.query(session.currentUserOptions())
+      queries.setQueryData(['teams'], teams)
+      const mutation = queries.getMutationCache().build(queries, {
+        mutationFn: () => Promise.resolve({ private: true }),
+      })
+      await mutation.execute(undefined)
+      const pending = api.read('/teams', () => undefined)
+
+      await expect(
+        queries.query(session.currentUserOptions()),
+      ).resolves.toMatchObject(nextUser)
+      late.resolve(jsonResponse(teams))
+      await expect(pending).rejects.toMatchObject({ kind: 'session-ended' })
+      expect(session.getSnapshot()).toBe('authenticated')
+      expect(queries.getQueryCache().getAll()).toHaveLength(1)
+      expect(queries.getQueryData(['teams'])).toBeUndefined()
+      expect(queries.getMutationCache().getAll()).toHaveLength(0)
+    },
+  )
+
+  it('retains the active session when only the idle deadline changes', async () => {
+    const nextUser = {
+      ...currentUser,
+      session: {
+        ...currentUser.session,
+        idle_expires_at: '2026-11-08T10:30:00Z',
+      },
+    }
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(currentUser))
+      .mockResolvedValueOnce(jsonResponse(nextUser))
+    const { queries, session } = setup(fetcher)
+    await queries.query(session.currentUserOptions())
+    queries.setQueryData(['teams'], teams)
+
+    await expect(
+      queries.query(session.currentUserOptions()),
+    ).resolves.toMatchObject(nextUser)
+    expect(session.getSnapshot()).toBe('authenticated')
+    expect(queries.getQueryData(['teams'])).toEqual(teams)
   })
 
   it('logs out through the contract endpoint, then clears state and blocks late requests', async () => {

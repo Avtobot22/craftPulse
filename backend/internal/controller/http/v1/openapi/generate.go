@@ -9,12 +9,14 @@ import "errors"
 var ErrNotImplemented = errors.New("operation is not implemented")
 
 // Operation is a contract operation: Action is the x-craftpulse-action that access checks (TZ 13.4),
-// Query lists the accepted query parameters, IfMatch marks a versioned change.
+// Query lists accepted query parameters, IfMatch marks a versioned change,
+// and JSONMediaType describes the request body handled by the generated JSON binder.
 type Operation struct {
-	ID      string
-	Action  string
-	Query   []string
-	IfMatch bool
+	ID            string
+	Action        string
+	Query         []string
+	IfMatch       bool
+	JSONMediaType string
 }
 
 const ActionPublic = "public"

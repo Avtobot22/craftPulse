@@ -123,6 +123,7 @@ def check_runtime_images(runtime, images, errors):
     if any(name.startswith(profile) for name in runtime):
         services = {f"{profile}{service}-1": image for service, image in (
             ("api", "craftpulse-server"), ("worker", "craftpulse-server"), ("nginx", "craftpulse-frontend"),
+            ("adapter-git", "craftpulse-adapter-git"),
         )}
         for name in runtime:
             adapter = re.fullmatch(r"craftpulse-profile-d-adapter-([a-z0-9]+)-1", name)

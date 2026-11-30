@@ -43,6 +43,7 @@ import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import type { AppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
+import { deferred } from '../../../test/deferred'
 
 beforeAll(async () => {
   // Keep the first transform of the lazy route outside DOM assertion timeouts.
@@ -427,6 +428,41 @@ describe('application routes', () => {
       await screen.findByRole('heading', { name: 'Вход' }),
     ).toBeInTheDocument()
     expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('aborts a pending task read when navigating away from its route', async () => {
+    const pending = deferred<Response>()
+    const aborted = vi.fn()
+    const baseFetch = mockApi({
+      ...currentUser,
+      actions: ['session.read', 'tasks.read'],
+    })
+    const fetcher = vi.fn<typeof fetch>((url, options) => {
+      if (url !== `/api/v1/tasks/${taskId}`) return baseFetch(url, options)
+      options?.signal?.addEventListener('abort', aborted, { once: true })
+      return pending.promise
+    })
+    const { runtime, router } = mount(
+      taskAnalysisLinks.taskDetail(taskId, { project_id: project.id }),
+      fetcher,
+    )
+    await waitFor(() => {
+      expect(
+        fetcher.mock.calls.find(
+          ([url]) => url === `/api/v1/tasks/${taskId}`,
+        )?.[1]?.signal,
+      ).toBeInstanceOf(AbortSignal)
+    })
+    await act(async () => {
+      await router.navigate(routePaths.login)
+    })
+    await screen.findByRole('heading', { name: 'Вход' })
+    expect(aborted).toHaveBeenCalledOnce()
+    await act(async () => {
+      pending.resolve(problemResponse('auth_required', 401))
+      await pending.promise
+    })
+    expect(runtime.session.getSnapshot()).toBe('authenticated')
   })
 
   it('redirects a protected deep link without a session and preserves its complete relative URL', async () => {

@@ -268,9 +268,9 @@ func etag(version int64) string {
 }
 
 func parseETag(raw string) (int64, bool) {
-	raw = strings.TrimPrefix(strings.TrimSpace(raw), "W/")
+	raw = strings.TrimSpace(raw)
 	v, err := strconv.ParseInt(strings.Trim(raw, `"`), 10, 64)
-	return v, err == nil && v >= 0
+	return v, err == nil && v >= 0 && etag(v) == raw
 }
 
 // structureInput maps the body; a missing collection is reported like the other field errors.

@@ -44,7 +44,7 @@ func RegisterRoutes(root, api *gin.RouterGroup, d Deps) {
 		middleware.Contract(),
 	}
 	api.Use(guard...)
-	api.Use(middleware.LimitBody(_maxBodyBytes))
+	api.Use(middleware.LimitBody(_maxBodyBytes), middleware.ValidateJSONBody)
 	openapi.RegisterHandlersWithOptions(api, webhookServer{ServerInterface: strict, handler: d.Handler}, openapi.GinServerOptions{ErrorHandler: handler.ParameterError})
 
 	// The contract serves login from the site root; the generated routes also answer under api.

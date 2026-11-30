@@ -142,6 +142,24 @@ class AcceptanceMatrixTest(unittest.TestCase):
         self.assertEqual(missing.returncode, 1)
         self.assertIn("требуется runtime_images", missing.stderr)
 
+    def test_profile_d_requires_running_git_adapter(self):
+        images = self.stand["craftpulse"]["images"]
+        self.stand["runtime_images"] = {
+            "craftpulse-profile-d-api-1": images["craftpulse-server"],
+            "craftpulse-profile-d-worker-1": images["craftpulse-server"],
+            "craftpulse-profile-d-nginx-1": images["craftpulse-frontend"],
+        }
+        stand_file = self.root / "stand-manifest.json"
+        write_json(stand_file, self.stand)
+        self.hashes["stand"] = matrix.digest(stand_file)
+        for requirement in matrix.REQUIREMENTS:
+            self.write_package(requirement)
+
+        failed = self.run_matrix()
+        self.assertEqual(failed.returncode, 1, failed.stderr)
+        self.assertIn("digest craftpulse-profile-d-adapter-git-1 отсутствует или отличается", failed.stderr)
+        self.assertIn("Нарушений: 1.", failed.stderr)
+
     def test_secret_scan_redacts_known_values_and_token_patterns(self):
         secret = 'quote"and-backslash\\-fixture'
         token = "ghp_" + "x" * 36
