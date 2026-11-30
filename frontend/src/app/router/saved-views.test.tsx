@@ -155,10 +155,12 @@ function mount(
   path: string,
   saved: (url: URL, init: RequestInit | undefined) => Response,
   {
+    readUser = () => currentUser,
     tasks = () => [],
     readReport = report,
     readRevision = (id) => jsonResponse(revision(id)),
   }: {
+    readUser?: () => Schemas['CurrentUser']
     tasks?: () => Schemas['CohortPage']['data']
     readReport?: () => Schemas['TeamReport']
     readRevision?: (id: string) => Response | Promise<Response>
@@ -168,7 +170,7 @@ function mount(
   function respond(...[input, init]: Parameters<typeof fetch>) {
     if (typeof input !== 'string') throw new Error('Expected a request URL')
     const url = new URL(input, 'https://craftpulse.test')
-    if (url.pathname === '/api/v1/me') return jsonResponse(currentUser)
+    if (url.pathname === '/api/v1/me') return jsonResponse(readUser())
     if (url.pathname === '/api/v1/teams') return jsonResponse(teams)
     if (url.pathname === '/api/v1/projects') return jsonResponse(projects)
     if (url.pathname === reportApi) return jsonResponse(readReport())
@@ -204,7 +206,7 @@ function mount(
     runtime.session.dispose()
     runtime.queryClient.clear()
   })
-  return { fetcher, reads, router }
+  return { fetcher, reads, router, runtime }
 }
 
 afterEach(() => {
@@ -390,6 +392,63 @@ it('сохраняет открытый черновик при перечиты
   ).toBeVisible()
   expect(screen.getByRole('button', { name: 'Сохранить срез' })).toHaveFocus()
   expect(reads).toHaveBeenCalledTimes(1)
+  const request = reads.mock.calls[0]?.[1]
+  expect(request?.method).toBe('POST')
+  if (typeof request?.body !== 'string') throw new Error('Expected a JSON body')
+  expect(JSON.parse(request.body)).toEqual(input)
+})
+
+it('сохраняет открытый черновик среза при добавлении роли владельца процесса', async () => {
+  let user: Schemas['CurrentUser'] = currentUser
+  const input = {
+    name: 'Поставка за октябрь',
+    series_id: seriesId,
+    filters,
+    pinned_revision_id: null,
+  } satisfies Schemas['SavedViewInput']
+  const readReport = vi.fn(report)
+  const { reads, runtime } = mount(
+    '/reports/team?' + reportSearch.toString(),
+    () => jsonResponse(descriptor(savedId, input), 201),
+    { readUser: () => user, readReport },
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Сохранить срез' }))
+  const dialog = screen.getByRole('dialog', { name: 'Сохранить срез' })
+  const name = within(dialog).getByRole('textbox', { name: 'Название среза' })
+  name.focus()
+  fireEvent.change(name, { target: { value: input.name } })
+
+  readReport.mockClear()
+  user = {
+    ...user,
+    actions: [...user.actions, 'process.manage'],
+    roles: [
+      ...user.roles,
+      {
+        role: 'process_owner',
+        team_id: teamId,
+        project_id: null,
+        service_id: null,
+        assigned_at: period.to,
+      },
+    ],
+  }
+  await act(async () => {
+    await runtime.queryClient.refetchQueries({ queryKey: ['session'] })
+  })
+
+  expect(
+    await screen.findByRole('link', { name: 'Настройки процесса' }),
+  ).toBeVisible()
+  expect(readReport).toHaveBeenCalled()
+  expect(dialog).toBeInTheDocument()
+  expect(dialog).toBeVisible()
+  expect(name).toHaveValue(input.name)
+  expect(name).toHaveFocus()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
+  expect(
+    await screen.findByRole('link', { name: 'Открыть «' + input.name + '»' }),
+  ).toBeVisible()
   const request = reads.mock.calls[0]?.[1]
   expect(request?.method).toBe('POST')
   if (typeof request?.body !== 'string') throw new Error('Expected a JSON body')
