@@ -379,11 +379,8 @@ func (u *UseCase) closeRun(ctx context.Context, job entity.SyncReconcileJob, run
 				return err
 			}
 		}
-		for _, area := range areas {
-			recount := entity.CalcRecountJob{OrganizationID: org, AreaID: area, CorrelationID: job.CorrelationID}
-			if err := u.d.Queue.Enqueue(ctx, recount, entity.QueueBulk); err != nil {
-				return err
-			}
+		if err := u.recountAreas(ctx, org, areas, job.CorrelationID); err != nil {
+			return err
 		}
 		if err := u.recountActivity(ctx, org, conn, job.CorrelationID); err != nil {
 			return err
@@ -394,8 +391,7 @@ func (u *UseCase) closeRun(ctx context.Context, job entity.SyncReconcileJob, run
 	})
 }
 
-// reconciledAreas are the areas whose completeness of tasks a finished reconciliation decides: calc recounts their
-// series, since the completeness of a collection is an input of T39-T42 (TZ 10.3, rule 6).
+// reconciledAreas are the areas whose series use collection state as a calculation input.
 func (u *UseCase) reconciledAreas(ctx context.Context, org, conn entity.ID, dataKind string) ([]entity.ID, error) {
 	if dataKind != _dataTasks && dataKind != "ci" && dataKind != "merge_requests" && dataKind != "documents" {
 		return nil, nil
@@ -411,6 +407,16 @@ func (u *UseCase) reconciledAreas(ctx context.Context, org, conn entity.ID, data
 		}
 	}
 	return out, nil
+}
+
+func (u *UseCase) recountAreas(ctx context.Context, org entity.ID, areas []entity.ID, corr entity.ID) error {
+	for _, area := range areas {
+		job := entity.CalcRecountJob{OrganizationID: org, AreaID: area, CorrelationID: corr}
+		if err := u.d.Queue.Enqueue(ctx, job, entity.QueueBulk); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // recheck puts the differences into the set to read again and, after the finished run, queues the next

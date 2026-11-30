@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	testadapter "github.com/Avtobot22/craftPulse/backend/internal/adapter/test"
+	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/calc"
 )
@@ -135,13 +136,33 @@ func TestQuality_TwoTargetVersionsAndStoppedCollection(t *testing.T) {
 	}}))
 	require.Equal(t, http.StatusAccepted, e.syncRun(t, e.admin, e.conn, "resume").Code)
 	e.settle(t)
-	require.NoError(t, e.calc.Refresh(t.Context(), e.orgID, e.series.ID, _seriesWindow, e.clock.Now()))
-	e.runJobs(t, 0)
+	e.recount(t)
 	r3 := e.current(t)
 	require.NotEqual(t, r2.ID, r3.ID)
 	partial := e.lastPoint(t, r3.ID, "T39", "")
+	require.NotNil(t, partial.Value)
 	assert.Equal(t, 0.0, *partial.Value, "a collection stopped on a failed page confirms no history")
-	assert.Equal(t, "partial", e.watermarks(t, r3.ID)[0].Completeness)
+	partialMarks := e.watermarks(t, r3.ID)
+	require.Len(t, partialMarks, 1)
+	assert.Equal(t, "partial", partialMarks[0].Completeness)
+	assert.Equal(t, marks[0].Watermark, partialMarks[0].Watermark)
+	res := e.do(t, e.admin, http.MethodGet, "/api/v1/revisions/"+r3.ID.String(), nil)
+	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+	passport := decode[openapi.Revision](t, res)
+	assert.True(t, r3.AsOf.Equal(passport.AsOf))
+	require.Len(t, passport.SourceWatermarks, 1)
+	assert.Equal(t, e.conn, passport.SourceWatermarks[0].ConnectionId)
+	assert.Equal(t, "partial", string(passport.SourceWatermarks[0].Completeness))
+	assert.Equal(t, marks[0].Watermark, passport.SourceWatermarks[0].Watermark)
+	basis, err := e.calc.PointContributions(t.Context(), e.orgID, r3.ID, entity.ContributionQuery{
+		MetricID: "T39", PointStart: partial.Start,
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, basis.Items)
+	for _, item := range basis.Items {
+		assert.Equal(t, entity.RoleDenominator, item.Role)
+		assert.Equal(t, entity.ReasonCollectionPartial, item.ReasonCode)
+	}
 	assert.Equal(t, entity.StateAssessed, e.lastPoint(t, r3.ID, "T40", calc.FreshnessSuccess).State,
 		"the last success before the failure stays")
 	assert.Equal(t, 1.0, *e.lastPoint(t, r2.ID, "T39", "").Value, "the earlier revision keeps its completeness")

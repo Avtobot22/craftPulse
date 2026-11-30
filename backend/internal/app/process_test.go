@@ -149,6 +149,11 @@ func (e *processEnv) collect(t *testing.T, m *envelope.Manifest, recs ...*envelo
 
 func (e *processEnv) collectVia(t *testing.T, via entity.ObservedVia, m *envelope.Manifest, recs ...*envelope.Record) entity.ReceiptStatus {
 	t.Helper()
+	return e.collectReceipt(t, via, m, recs...).Status
+}
+
+func (e *processEnv) collectReceipt(t *testing.T, via entity.ObservedVia, m *envelope.Manifest, recs ...*envelope.Record) entity.Receipt {
+	t.Helper()
 	caller, err := adapterapi.NewCaller(adapterapi.Config{Resolver: mapResolver{}})
 	require.NoError(t, err)
 	conn, err := newConnect(e.app, e.keyring, caller, e.clock)
@@ -171,7 +176,7 @@ func (e *processEnv) collectVia(t *testing.T, via entity.ObservedVia, m *envelop
 	}))
 	e.settle(t)
 	require.Equal(t, http.StatusFound, e.login(t, e.member, _otherSub).Code)
-	return rc.Status
+	return rc
 }
 
 func dictionaryRecord(t *testing.T, kind, id string, payload any) *envelope.Record {
