@@ -366,7 +366,7 @@ func TestDecide_CountsRepeatedUnknownSourceChecks(t *testing.T) {
 	area := e.area(project, "A-1")
 	q := entity.SourceQuery{Areas: []entity.ID{area}}
 	e.sources.set("A-1", entity.SourceUnknown)
-	e.sources.maxAge = new(0)
+	e.sources.maxAge = new(60)
 
 	for attempt := int64(1); attempt <= 3; attempt++ {
 		got := e.decide(t, roleScope(project), q)
@@ -524,4 +524,46 @@ func TestDecide_ObjectsAddToTheScopeOfTheirAreas(t *testing.T) {
 	assert.Equal(t, []entity.ID{obj.ID}, got.Objects())
 	assert.Equal(t, []entity.AccessNote{{Code: entity.NoteRestricted}}, got.Notes(), "the note of the first step is kept")
 	assert.Len(t, e.audit.events, 1, "a refused area is audited once per read")
+}
+
+func TestDecide_AccountChangeChecksCurrentAccount(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	project := entity.ID{1}
+	area := e.area(project, "A-1")
+	q := entity.SourceQuery{Areas: []entity.ID{area}}
+
+	e.org.accounts[_instance] = entity.UserAccount{SourceAccountID: entity.ID{1}, NativeID: "acc-1"}
+	e.sources.set("A-1", entity.SourceAllowed)
+	require.True(t, e.decide(t, roleScope(project), q).Area(area))
+
+	e.org.accounts[_instance] = entity.UserAccount{SourceAccountID: entity.ID{2}, NativeID: "acc-2"}
+	e.sources.set("A-1", entity.SourceDenied)
+	assert.False(t, e.decide(t, roleScope(project), q).Area(area))
+	assert.Equal(t, int64(2), e.sources.calls.Load())
+}
+
+func TestDecide_RecheckingRevokesPreviousGrants(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	project := entity.ID{1}
+	area := e.area(project, "A-1")
+	otherArea := e.area(project, "A-2")
+	obj := entity.RestrictedObject{ID: entity.ID{0x51}, AreaID: area, Kind: entity.ObjectTask, NativeID: "T-1"}
+	other := entity.RestrictedObject{ID: entity.ID{0x52}, AreaID: otherArea, Kind: entity.ObjectTask, NativeID: "T-2"}
+	for _, native := range []string{"A-1", "A-2", "T-1", "T-2"} {
+		e.sources.set(native, entity.SourceAllowed)
+	}
+	initial := e.decide(t, roleScope(project), entity.SourceQuery{Objects: []entity.RestrictedObject{obj, other}})
+	require.True(t, initial.Area(area))
+	require.Contains(t, initial.Objects(), obj.ID)
+
+	e.clock.Advance(_maxAge)
+	e.sources.set("A-1", entity.SourceUnknown)
+	got := e.decide(t, initial, entity.SourceQuery{Objects: []entity.RestrictedObject{obj}})
+
+	assert.False(t, got.Area(area))
+	assert.True(t, got.Area(otherArea))
+	assert.Equal(t, []entity.ID{other.ID}, got.Objects())
+	assert.Equal(t, []entity.AccessNote{{Code: entity.NoteCheckUnavailable, ConnectionID: _conn}}, got.Notes())
 }
