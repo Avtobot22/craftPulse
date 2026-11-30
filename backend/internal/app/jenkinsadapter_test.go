@@ -374,6 +374,39 @@ func TestJenkinsProbeMissingAndAccess(t *testing.T) {
 	check(adaptersdk.AccessDecisionDecisionUnknown)
 }
 
+func TestJenkinsAccessBatchPreservesCompletedDecisions(t *testing.T) {
+	t.Parallel()
+	e, _ := newJenkinsFixture(t)
+	e.probe(t)
+
+	in := *e.target.CheckAccess
+	userSecret := `{"login":"alice","token":"` + _jenkinsUserToken + `"}`
+	status, body := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{
+		Purpose: adaptersdk.CredentialsInputPurposeUserToken, UserId: &in.UserId, Secret: &userSecret,
+	})
+	require.Equal(t, http.StatusNoContent, status, string(body))
+
+	item := in.Items[0]
+	in.Items = make([]adaptersdk.AccessItem, 200)
+	for i := range in.Items {
+		in.Items[i] = item
+		in.Items[i].NativeId = "demo"
+	}
+	in.Items[1].NativeId = "missing"
+	in.Items[2].NativeId = "slow"
+	status, body = e.call(t, http.MethodPost, "check-access", in)
+	require.Equal(t, http.StatusOK, status, string(body))
+	var out adaptersdk.CheckAccessResult
+	require.NoError(t, json.Unmarshal(body, &out))
+	require.Len(t, out.Decisions, len(in.Items))
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, out.Decisions[0].Decision)
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, out.Decisions[1].Decision)
+	for _, d := range out.Decisions[2:] {
+		assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, d.Decision)
+		assert.Equal(t, new("jenkins_access_timeout"), d.ReasonCode)
+	}
+}
+
 func TestJenkinsBuildPagesAndErrors(t *testing.T) {
 	t.Parallel()
 	e, f := newJenkinsFixture(t)

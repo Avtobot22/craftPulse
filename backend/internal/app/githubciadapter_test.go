@@ -232,3 +232,58 @@ func TestGitHubAdapterCITruncatedJobs(t *testing.T) {
 		})
 	}
 }
+
+func TestGitHubAdapterCIRejectsMismatchedHead(t *testing.T) {
+	t.Parallel()
+	const attemptPath = "/repos/demo/project-7/actions/runs/500/attempts/2"
+	for _, where := range []string{"attempt", "job"} {
+		t.Run(where, func(t *testing.T) {
+			e, f := newGitHubCIEnv(t)
+			f.rerun.Store(true)
+			otherHead := json.RawMessage(`"` + strings.Repeat("f", 40) + `"`)
+			if where == "attempt" {
+				var detail map[string]json.RawMessage
+				require.NoError(t, json.Unmarshal(f.responses[attemptPath], &detail))
+				detail["head_sha"] = otherHead
+				raw, err := json.Marshal(detail)
+				require.NoError(t, err)
+				f.responses[attemptPath] = raw
+			} else {
+				var list struct {
+					Jobs  []map[string]json.RawMessage `json:"jobs"`
+					Total int                          `json:"total_count"`
+				}
+				path := attemptPath + "/jobs"
+				require.NoError(t, json.Unmarshal(f.responses[path], &list))
+				require.Len(t, list.Jobs, 1)
+				list.Jobs[0]["head_sha"] = otherHead
+				raw, err := json.Marshal(list)
+				require.NoError(t, err)
+				f.responses[path] = raw
+			}
+			e.probe(t)
+			in := e.target.Fetch
+			in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindCiRun, NativeId: "500"}}
+			pkg, result := e.fetch(t, in)
+			records := ciRecords(t, pkg, result)
+			run := decodeGitLabCIRun(t, records["ci_run/500"])
+			assert.Equal(t, "0123456789abcdef0123456789abcdef01234567", run.Sha)
+			assert.Equal(t, new(2), run.RunAttempt)
+			assert.Nil(t, run.FinishedAt)
+			assert.Equal(t, new(true), run.AttemptHistoryTruncated)
+			assert.Contains(t, records, "ci_attempt/1/701")
+			assert.NotContains(t, records, "ci_attempt/2/703")
+			report, present := records["report_file/junit:files/reports/902/0/junit.xml"]
+			if where == "attempt" {
+				assert.False(t, present)
+			} else {
+				require.True(t, present)
+				var payload envelope.ReportFileV1
+				require.NoError(t, json.Unmarshal(report.Payload, &payload))
+				assert.Nil(t, payload.AttemptNativeId)
+				assert.Equal(t, new(2), payload.RunAttempt)
+				assert.Equal(t, &run.Sha, payload.Sha)
+			}
+		})
+	}
+}
