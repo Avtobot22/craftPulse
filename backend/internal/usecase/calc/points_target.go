@@ -37,7 +37,7 @@ func withinTargetPoints(tls []*timeline, p period, x *pointContext) []entity.Poi
 		cycle := s.FirstCompletion.Sub(*s.FirstStart).Seconds()
 		eligible++
 		t.add(s.TaskID, 1, entity.RoleDenominator, num(cycle), "")
-		t.attachInterval(*s.FirstStart, *s.FirstCompletion)
+		t.attachInterval(tl.sourceClock(*s.FirstStart), *s.FirstCompletion)
 		if cycle <= float64(limit) {
 			within++
 			t.add(s.TaskID, 2, entity.RoleNumerator, num(1), "")
@@ -72,9 +72,11 @@ func overTargetPoints(tls []*timeline, p period, x *pointContext) []entity.Point
 		age := p.end.Sub(ep.start).Seconds()
 		with++
 		t.add(s.TaskID, 1, entity.RoleDenominator, num(age/float64(limit)), "")
+		t.attachInterval(tl.sourceClock(ep.start), p.end)
 		if age > float64(limit) {
 			over++
 			t.add(s.TaskID, 2, entity.RoleNumerator, num(1), "")
+			t.attachInterval(tl.sourceClock(ep.start), p.end)
 		}
 	}
 	return []entity.Point{overTarget(t, over, with)}
@@ -108,7 +110,7 @@ func reopenedPoints(tls []*timeline, p period, x *pointContext) []entity.Point {
 		}
 		mature++
 		t.add(s.TaskID, 1, entity.RoleDenominator, num(1), "")
-		t.attachInterval(first, end)
+		t.attachInterval(tl.sourceClock(first), end)
 		if tl.reopenedIn(first, end) {
 			reopened++
 			t.add(s.TaskID, 2, entity.RoleNumerator, num(1), "")

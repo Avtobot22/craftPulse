@@ -49,9 +49,10 @@ type reportBody struct {
 		SeriesID uuid.UUID `json:"series_id"`
 	} `json:"revision"`
 	Metrics []struct {
-		MetricID  string  `json:"metric_id"`
-		Estimator *string `json:"estimator"`
-		Group     *struct {
+		MetricID          string  `json:"metric_id"`
+		DefinitionVersion int     `json:"definition_version"`
+		Estimator         *string `json:"estimator"`
+		Group             *struct {
 			Signal    *string `json:"signal"`
 			TaskType  *string `json:"task_type"`
 			SizeLabel *string `json:"size_label"`
@@ -545,4 +546,37 @@ func TestReport_TaskValidationRevision(t *testing.T) {
 	})
 	require.Equal(t, []string{"R-A:denominator"}, cohort.keys())
 	require.Equal(t, new(1), report.value(t, "T15", "completed_seconds", e.next).N)
+
+	// Model a persisted definition whose version differs from the in-process registry.
+	_, err = e.owner.Exec(t.Context(), `UPDATE calc.revision_input SET version = '2'
+		WHERE organization_id = $1 AND revision_id = $2 AND input_kind = 'definition' AND input_id = 'T15'`, uuid.UUID(e.orgID), id)
+	require.NoError(t, err)
+	e.clock.Advance(61 * time.Second)
+
+	passportRec := e.checked(t, e.admin, "/api/v1/revisions/"+id.String())
+	require.Equal(t, http.StatusOK, passportRec.Code, passportRec.Body.String())
+	passport := decode[struct {
+		Definitions []struct {
+			MetricID string `json:"metric_id"`
+			Version  int    `json:"definition_version"`
+		} `json:"definitions"`
+	}](t, passportRec)
+	var version int
+	for _, d := range passport.Definitions {
+		if d.MetricID == "T15" {
+			version = d.Version
+		}
+	}
+	require.Equal(t, 2, version)
+	report = e.readReport(t, e.admin, url.Values{"revision_id": {id.String()}})
+	seriesRec := e.checked(t, e.admin, "/api/v1/series/"+uuid.UUID(series).String()+"/data?metric_id=T15&revision_id="+id.String())
+	require.Equal(t, http.StatusOK, seriesRec.Code, seriesRec.Body.String())
+	for _, r := range []reportBody{report, decode[reportBody](t, seriesRec)} {
+		assert.Equal(t, blocked, r.value(t, "T15", "completed_seconds", window.From))
+		for _, m := range r.Metrics {
+			if m.MetricID == "T15" {
+				assert.Equal(t, version, m.DefinitionVersion)
+			}
+		}
+	}
 }
