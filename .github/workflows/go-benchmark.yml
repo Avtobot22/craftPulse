@@ -37,4 +37,5 @@ jobs:
           pattern: integration-benchmark-*
           path: ${{ runner.temp }}/benchmark
       - name: Compare identical test sets and report elapsed time
+        shell: bash
         run: python3 scripts/ci_shards.py report "$RUNNER_TEMP/benchmark" | tee -a "$GITHUB_STEP_SUMMARY"
