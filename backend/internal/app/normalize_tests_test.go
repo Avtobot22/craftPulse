@@ -207,6 +207,7 @@ func TestNormalizeTests_BrokenReportsKeepTheFormerOnes(t *testing.T) {
 	}{
 		{"truncated JUnit", entity.RecordReportInvalid, v40()[0], junit[:len(junit)/2]},
 		{"Cobertura coverage-03", entity.RecordReportVersionUnsupported, v40()[2], old},
+		{"Cobertura with a second root", entity.RecordReportInvalid, v40()[2], append(bytes.Clone(cobertura), "<coverage/>"...)},
 	}
 	for _, tt := range cases {
 		spec := tt.spec
