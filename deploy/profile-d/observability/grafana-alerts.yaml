@@ -5,6 +5,45 @@ groups:
     folder: craftPulse
     interval: 30s
     rules:
+      - uid: cp-core-unavailable
+        title: Недоступен сервис ядра или его очередь
+        condition: B
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: 'Проверь /readyz и метрики {{ $labels.service }}. Для worker проверь PostgreSQL и схему River.'
+          __dashboardUid__: craftpulse-overview
+          __panelId__: "1"
+        labels:
+          severity: warning
+        data:
+          - refId: A
+            datasourceUid: craftpulse-metrics
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              datasource: {type: prometheus, uid: craftpulse-metrics}
+              editorMode: code
+              expr: >-
+                min by (service) (craftpulse_river_query_up{service="worker"} and on (service) (up{job="craftpulse"} == 1))
+                or min by (service) (up{job="craftpulse"})
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: {from: 0, to: 0}
+            model:
+              datasource: {type: __expr__, uid: __expr__}
+              expression: A
+              refId: B
+              type: threshold
+              conditions:
+                - type: query
+                  evaluator: {type: lt, params: [1]}
+                  operator: {type: and}
+                  query: {params: [B]}
+                  reducer: {type: last, params: []}
       - uid: cp85-api-p95
         title: API p95 выше 2 с
         condition: B

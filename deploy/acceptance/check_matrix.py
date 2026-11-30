@@ -115,6 +115,29 @@ def scan(root, secret_files):
     return literal_hits, token_hits, binary_files
 
 
+def check_runtime_images(runtime, images, errors):
+    if not isinstance(runtime, dict):
+        errors.append("stand-manifest.json: требуется runtime_images с образами работающих контейнеров")
+        return
+    profile = "craftpulse-profile-d-"
+    if any(name.startswith(profile) for name in runtime):
+        services = {f"{profile}{service}-1": image for service, image in (
+            ("api", "craftpulse-server"), ("worker", "craftpulse-server"), ("nginx", "craftpulse-frontend"),
+        )}
+        for name in runtime:
+            adapter = re.fullmatch(r"craftpulse-profile-d-adapter-([a-z0-9]+)-1", name)
+            if adapter:
+                services[name] = f"craftpulse-adapter-{adapter[1]}"
+    else:
+        services = {f"craftpulse-product-{service}-1": image for service, image in (
+            ("server", "craftpulse-server"), ("worker", "craftpulse-server"), ("frontend", "craftpulse-frontend"),
+        )}
+    for container, image in services.items():
+        expected = images.get(image)
+        if expected is None or runtime.get(container) != expected:
+            errors.append(f"stand-manifest.json: digest {container} отсутствует или отличается от выпуска")
+
+
 def load_metadata(root, errors):
     documents, hashes = {}, {}
     for name in (*MANIFESTS, "installation-protocol"):
@@ -148,6 +171,8 @@ def load_metadata(root, errors):
     if (not isinstance(stand, dict) or build is None
             or any(stand.get(key) != release.get(key) for key in ("commit_sha", "images", "ci_tool_versions"))):
         errors.append("stand-manifest.json: SHA, образы или версии инструментов отличаются от выпуска")
+    if isinstance(images, dict):
+        check_runtime_images(documents["stand"].get("runtime_images"), images, errors)
     protocol = documents["installation-protocol"]
     if build is None or protocol.get("release_sha") != build or protocol.get("outcome") != "passed":
         errors.append("installation-protocol.json: требуется успешный выкат с release_sha сборки приёмки")
