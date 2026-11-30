@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router'
 import { testExecutionPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
-import { InspectionBack } from '@/shared/ui'
+import { InspectionBack, useInspectionReturn } from '@/shared/ui'
 import { isAccessError, testOutcome, testOutcomeParam } from '../model/pipeline'
 import type { Pipeline } from '../model/pipeline'
 import { usePipelineAttempts } from '../model/use-pipeline-attempts'
@@ -51,6 +51,7 @@ function PipelineContent({
   const client = useQueryClient()
   const [params] = useSearchParams()
   const attempts = usePipelineAttempts(api, pipeline.id)
+  useInspectionReturn(!attempts.isPending, 'pipeline-heading')
   const canListExecutions = pipeline.reports.some(
     ({ analysis_kind, state }) =>
       analysis_kind === 'junit' &&

@@ -43,6 +43,9 @@ func PrintEntries(w io.Writer, rows []Entry) {
 func PrintRun(w io.Writer, run *envelope.ScanToolRun) {
 	fmt.Fprintf(w, "tool run %s: %s %s by %s %s, %s, %s, %d report(s)\n", run.Id, run.ReportKind, run.Mode,
 		run.Producer, run.ProducerVersion, run.ExitClass, run.Completeness, len(run.Reports))
+	if run.Completeness == envelope.ScanToolRunCompletenessUnknown && len(run.Reports) > 0 {
+		fmt.Fprintf(w, "tool run %s: report content could not be validated\n", run.Id)
+	}
 }
 
 // PrintPackage lists the tool runs of the package and the expected kinds of the profile it does not bring.

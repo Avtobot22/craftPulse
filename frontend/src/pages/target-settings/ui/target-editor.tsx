@@ -132,13 +132,10 @@ export function TargetEditor({
     const latest = await readVersionPage(api, teamId, group, signal)
     signal.throwIfAborted()
     client.setQueryData(queryKey, { pages: [latest], pageParams: [undefined] })
-    if (latest.etag === attempt.etag) {
-      return reason === 'uncertain'
-        ? { kind: 'retryable' }
-        : { kind: 'unknown' }
-    }
-    // A newer version alone cannot identify the outcome of a timed-out write.
-    if (reason === 'uncertain') return { kind: 'unknown' }
+    // The server checks the original key before If-Match. A replay can
+    // therefore resolve the attempt even if a newer version is now current.
+    if (reason === 'uncertain') return { kind: 'retryable' }
+    if (latest.etag === attempt.etag) return { kind: 'unknown' }
 
     const base = { etag: latest.etag, current: latest.data.data[0] }
     setDraft((input) => input && { ...input, base })

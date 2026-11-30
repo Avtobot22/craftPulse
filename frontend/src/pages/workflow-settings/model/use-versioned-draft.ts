@@ -107,35 +107,33 @@ export function useVersionedDraft<D, V extends Version>({
     const latest = await api.list(signal)
     signal.throwIfAborted()
     if (!isStrongETag(latest.etag)) return { kind: 'unknown' }
-    if (latest.etag === attempt.etag) {
-      // These version endpoints support replay with the original key.
-      return reason === 'uncertain'
-        ? { kind: 'retryable' }
-        : { kind: 'unknown' }
-    }
+    if (latest.etag !== attempt.etag) setSnapshot(latest)
+    // Mapping and calendar writes look up the original key before If-Match.
+    if (reason === 'uncertain') return { kind: 'retryable' }
+    if (latest.etag === attempt.etag) return { kind: 'unknown' }
+
     const version = latest.data.data[0]
-    const fresh = compare(version && fromVersion(version), attempt.draft)
-    // A lost response can be reconciled by the observed effect. A 412 always
-    // presents the newly loaded baseline and requires an explicit decision.
-    setSnapshot(latest)
-    if (reason === 'uncertain' && version && !fresh.length) {
-      return {
-        kind: 'applied',
-        result: { data: version, etag: latest.etag },
-      }
-    }
     return {
       kind: 'not-applied',
-      proposal: { etag: latest.etag, changes: fresh, draft: attempt.draft },
+      proposal: {
+        etag: latest.etag,
+        changes: compare(version && fromVersion(version), attempt.draft),
+        draft: attempt.draft,
+      },
     }
   }
 
   function accept({ data, etag }: ApiResponse<V>) {
-    const next = fromVersion(data)
-    setSnapshot((existing) => ({
-      data: includeVersion(existing.data, data),
-      etag,
-    }))
+    // Replaying a committed request can return an older version.
+    const next = fromVersion(
+      current && current.version_no > data.version_no ? current : data,
+    )
+    setSnapshot((existing) => {
+      const head = existing.data.data[0]
+      return head && head.version_no > data.version_no
+        ? existing
+        : { data: includeVersion(existing.data, data), etag }
+    })
     setOriginal(next)
     if (compare(next, draft).length) setDraft(next)
     setIssues(new Map())

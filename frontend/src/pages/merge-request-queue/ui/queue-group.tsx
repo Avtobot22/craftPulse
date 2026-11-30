@@ -11,6 +11,7 @@ import {
   LoadingState,
   StaleState,
   UnavailableRedirect,
+  useInspectionReturn,
 } from '@/shared/ui'
 import { waitGroups } from '../model/queue-search'
 import type { WaitGroup } from '../model/queue-search'
@@ -36,9 +37,6 @@ export function QueueGroup({
     refetchOnMount: 'always',
   })
   const error = query.error instanceof ApiError ? query.error : undefined
-  if (error?.kind === 'forbidden' || error?.kind === 'not-found') {
-    return <UnavailableRedirect error={error} />
-  }
   const pending =
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
   const stale =
@@ -51,6 +49,10 @@ export function QueueGroup({
     pending || (query.isError && (!stale || sourceLost))
       ? undefined
       : query.data
+  useInspectionReturn(page !== undefined)
+  if (error?.kind === 'forbidden' || error?.kind === 'not-found') {
+    return <UnavailableRedirect error={error} />
+  }
   const limited = page && (page.access_limited || page.access_notes.length > 0)
   const refreshedAt = new Date(query.dataUpdatedAt).toISOString()
   const correlationId = error?.problem?.correlation_id

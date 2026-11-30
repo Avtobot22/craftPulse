@@ -252,7 +252,7 @@ type FieldError struct {
 	Code   FieldErrorCode `json:"code"`
 	Detail *string        `json:"detail,omitempty"`
 
-	// Field JSON Pointer поля в теле или имя параметра.
+	// Field JSON Pointer поля в теле или имя параметра. Для unknown_field может передаваться имя неизвестного поля.
 	Field string `json:"field"`
 }
 

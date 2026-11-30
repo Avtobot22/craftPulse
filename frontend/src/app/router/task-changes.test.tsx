@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { getPipeline } from '@/shared/api'
 import type { components } from '@/shared/api'
 import { taskAnalysisLinks } from '@/shared/config'
 import { jsonResponse, problemResponse, teams } from '../../../test/fixtures'
@@ -84,7 +85,7 @@ function mount({
   user?: Schema['CurrentUser']
   loadTask?: () => Response
   loadMR?: () => Response
-  loadPipeline?: () => Response
+  loadPipeline?: () => Response | Promise<Response>
   loadAttempts?: (cursor: string | null) => Schema['AttemptPage']
   decide?: (request: RequestInit | undefined) => Response | Promise<Response>
 } = {}) {
@@ -130,7 +131,7 @@ function mount({
     runtime.session.dispose()
     runtime.queryClient.clear()
   })
-  return router
+  return { router, runtime }
 }
 
 async function openDecision(label = 'Подтвердить связь') {
@@ -371,10 +372,15 @@ it('shows a forbidden decision and removes decision controls', async () => {
   expect(
     screen.queryByRole('button', { name: /(?:Подтвердить|Отклонить) связь/ }),
   ).not.toBeInTheDocument()
+  await waitFor(() => {
+    expect(
+      screen.getByRole('heading', { name: new RegExp(taskTitle) }),
+    ).toHaveFocus()
+  })
 })
 
 it('redirects to UI-04 when the candidate is no longer accessible', async () => {
-  const router = mount({ decide: () => problemResponse('not_found', 404) })
+  const { router } = mount({ decide: () => problemResponse('not_found', 404) })
   const { submit } = await openDecision()
   fireEvent.click(submit)
   expect(
@@ -408,6 +414,7 @@ it.each([
 
 it('renders the merged MR and unknown review state using the task project for UI-27', async () => {
   mount({
+    user: { ...manager, actions: [...manager.actions, 'mr.read'] },
     loadTask: () => jsonResponse(taskDetail),
     loadMR: () =>
       jsonResponse({
@@ -531,4 +538,62 @@ it('waits for the MR head before deciding which linked CI runs to show', async (
   fireEvent.click(mr.getByRole('button', { name: 'Повторить' }))
   expect(await ci.findByRole('link', { name: 'Pipeline #8841' })).toBeVisible()
   expect(ci.queryByText(/пока head MR недоступен/)).not.toBeInTheDocument()
+  expect(
+    ci.queryByRole('link', { name: 'Результаты pipeline' }),
+  ).not.toBeInTheDocument()
+  expect(mr.queryByRole('link', { name: 'Сводка MR' })).not.toBeInTheDocument()
+  expect(
+    mr.queryByRole('link', { name: 'Очередь ревью проекта' }),
+  ).not.toBeInTheDocument()
+})
+
+it('restores focus to the CI link after its pipeline data is loaded again', async () => {
+  vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
+  let respond: ((response: Response) => void) | undefined
+  const response = new Promise<Response>((resolve) => {
+    respond = resolve
+  })
+  const loadPipeline = vi.fn<() => Response | Promise<Response>>(() =>
+    jsonResponse(pipeline),
+  )
+  const { runtime } = mount({
+    user: { ...manager, actions: [...manager.actions, 'ci.read'] },
+    loadTask: () =>
+      jsonResponse({ ...taskDetail, links: [...taskDetail.links, runLink] }),
+    loadPipeline,
+    loadAttempts: () => ({
+      data: [],
+      next_cursor: null,
+      usage_seconds: usageSeconds,
+    }),
+  })
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Результаты pipeline' }),
+  )
+  expect(await screen.findByRole('heading', { name: 'Pipeline' })).toBeVisible()
+  await screen.findByRole('heading', { name: 'Запуск CI' })
+  runtime.queryClient.removeQueries({
+    queryKey: getPipeline(runtime.api, pipeline.id).queryKey,
+    exact: true,
+  })
+  loadPipeline.mockReturnValue(response)
+  fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+  await screen.findByRole('heading', { name: 'CI текущего head' })
+  expect(
+    screen.queryByRole('link', { name: 'Результаты pipeline' }),
+  ).not.toBeInTheDocument()
+  await act(async () => {
+    await new Promise<void>((resolve) =>
+      window.requestAnimationFrame(() => {
+        resolve()
+      }),
+    )
+    respond?.(jsonResponse(pipeline))
+  })
+  const opener = await screen.findByRole('link', {
+    name: 'Результаты pipeline',
+  })
+  await waitFor(() => {
+    expect(opener).toHaveFocus()
+  })
 })

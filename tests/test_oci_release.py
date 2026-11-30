@@ -584,6 +584,8 @@ class ReleaseTests(unittest.TestCase):
                 release.release(SHA, output, self.root / "tools", self.root)
         self.assertEqual((output / "release-manifest.json").read_bytes(), original_bytes)
         self.assertEqual((output / "check-profiles.yaml").read_bytes(), catalog_bytes)
+        self.assertEqual((output / "ci-subjects.sha256").read_text(),
+                         f"{DIGEST.removeprefix('sha256:')}  ghcr.io/avtobot22/craftpulse-ci\n")
         build.assert_not_called()
         self.assertFalse(any(call.args[0][1] == "push" for call in run.call_args_list if len(call.args[0]) > 1))
 

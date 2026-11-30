@@ -49,7 +49,13 @@ jobs:
           name: release-source
           path: ${{ runner.temp }}/release-source
       - name: Restore source tree
-        run: tar -xf "$RUNNER_TEMP/release-source/release-source.tar"
+        run: |
+          archive="$RUNNER_TEMP/release-source/release-source.tar"
+          if ! archive_sha=$(git get-tar-commit-id < "$archive") || [ "$archive_sha" != "$GITHUB_SHA" ]; then
+            echo "Release source archive does not match $GITHUB_SHA" >&2
+            exit 1
+          fi
+          tar -xf "$archive"
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod

@@ -2,6 +2,7 @@ package ci
 
 import (
 	"bufio"
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -94,11 +95,12 @@ var _fixtureReports = []fixtureReport{
 // parse. A profile without a SARIF report writes its facts instead, such as "vulnerability <id>
 // <package>@<version> <lockfile>" and "misconfiguration <id> <path>:<line> <resource>".
 type Fixtures struct {
-	Dir     string
-	Command []string
-	Timeout time.Duration
-	Stdout  io.Writer
-	Stderr  io.Writer
+	Dir           string
+	Command       []string
+	FindingsCodes []int
+	Timeout       time.Duration
+	Stdout        io.Writer
+	Stderr        io.Writer
 }
 
 func (fx *Fixtures) Run(ctx context.Context) ([]FixtureResult, error) {
@@ -115,7 +117,10 @@ func (fx *Fixtures) Run(ctx context.Context) ([]FixtureResult, error) {
 			continue
 		}
 		if _, err := os.Stat(filepath.Join(fx.Dir, e.Name(), FixtureExpected)); err != nil {
-			continue
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			return results, fmt.Errorf("fixture %s: check expected findings: %w", e.Name(), err)
 		}
 		res, err := fx.runCase(ctx, e.Name())
 		if err != nil {
@@ -156,12 +161,17 @@ func (fx *Fixtures) runCase(ctx context.Context, name string) (FixtureResult, er
 	cmd.Env = toolEnv(env...)
 	cmd.WaitDelay = _killGrace
 	ownGroup(cmd)
-	var exit *exec.ExitError
-	if err := cmd.Run(); err != nil && !errors.As(err, &exit) {
-		return FixtureResult{}, fmt.Errorf("run profile command: %w", err)
-	}
-	if runCtx.Err() != nil {
+	runErr := cmd.Run()
+	switch {
+	case ctx.Err() != nil:
+		return FixtureResult{}, ctx.Err()
+	case errors.Is(runCtx.Err(), context.DeadlineExceeded):
 		return FixtureResult{}, errors.New("profile command ran out of time")
+	case runErr != nil:
+		var exit *exec.ExitError
+		if !errors.As(runErr, &exit) || exit.ExitCode() < 0 || !slices.Contains(fx.FindingsCodes, exit.ExitCode()) {
+			return FixtureResult{}, fmt.Errorf("run profile command: %w", runErr)
+		}
 	}
 	var got []Finding
 	data, err := os.ReadFile(report)
@@ -170,6 +180,8 @@ func (fx *Fixtures) runCase(ctx context.Context, name string) (FixtureResult, er
 		if got, err = SARIFFindings(data, src); err != nil {
 			return FixtureResult{}, err
 		}
+	case !errors.Is(err, os.ErrNotExist):
+		return FixtureResult{}, fmt.Errorf("read profile SARIF report: %w", err)
 	case !fileExists(filepath.Join(out, "facts.txt")):
 		return FixtureResult{}, fmt.Errorf("profile command wrote no report: %w", err)
 	}
@@ -323,7 +335,8 @@ func expectedFact(kind, line string) (string, bool) {
 }
 
 type sarifLog struct {
-	Runs []struct {
+	Version string `json:"version"`
+	Runs    []struct {
 		Results []struct {
 			RuleID string `json:"ruleId"` //nolint:tagliatelle // SARIF wire format.
 			Rule   *struct {
@@ -343,12 +356,23 @@ type sarifLog struct {
 	} `json:"runs"`
 }
 
+func readSARIF(data []byte) (sarifLog, error) {
+	var log sarifLog
+	if err := json.Unmarshal(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), &log); err != nil {
+		return sarifLog{}, fmt.Errorf("report is not SARIF JSON: %w", err)
+	}
+	if log.Version != _sarifVersion || log.Runs == nil {
+		return sarifLog{}, errors.New("report must be SARIF 2.1.0 with a runs array")
+	}
+	return log, nil
+}
+
 // SARIFFindings reads rule, file and line of every result of a SARIF report; file paths become relative
 // to root.
 func SARIFFindings(data []byte, root string) ([]Finding, error) {
-	var log sarifLog
-	if err := json.Unmarshal(data, &log); err != nil {
-		return nil, fmt.Errorf("report is not SARIF JSON: %w", err)
+	log, err := readSARIF(data)
+	if err != nil {
+		return nil, err
 	}
 	var out []Finding
 	for _, run := range log.Runs {

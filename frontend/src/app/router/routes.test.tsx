@@ -2049,6 +2049,168 @@ describe('MR summary and technical comparison', () => {
     })
   })
 
+  it('возвращается из выбранной ревизии через pipeline в ту же строку очереди', async () => {
+    vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
+    const oldHead = 'c'.repeat(40)
+    const older = { ...mr, head_sha: oldHead }
+    const pipeline = { ...noReports, merge_request_id: summaryMr, sha: head }
+    const pipelinePath = '/pipelines/' + pipeline.id
+    const queue = taskAnalysisLinks.mergeRequestQueue({
+      team_id: teams.data[0]?.id ?? '',
+      project_id: project.id,
+    })
+    const fetcher = technicalApi(readySummary, comparison, (url) => {
+      switch (url.pathname) {
+        case '/api/v1/merge-requests':
+          return jsonResponse({
+            data:
+              url.searchParams.get('review_wait') === 'no_reviewer'
+                ? [older]
+                : [],
+            next_cursor: null,
+            access_limited: false,
+            access_notes: [],
+          })
+        case '/api/v1' + summaryPath:
+          return url.searchParams.get('head_sha') === oldHead
+            ? jsonResponse({
+                ...readySummary,
+                revision_no: 2,
+                head_sha: oldHead,
+                status: 'stale',
+                stale_reason: 'new_head',
+              })
+            : jsonResponse({
+                ...readySummary,
+                ci: {
+                  pipeline_id: pipeline.id,
+                  outcome: 'success',
+                  attempts: 0,
+                  retried_jobs: 0,
+                },
+              })
+        case '/api/v1' + pipelinePath:
+          return jsonResponse(pipeline)
+        case '/api/v1' + pipelinePath + '/attempts':
+          return jsonResponse(emptyAttempts)
+        default:
+          return undefined
+      }
+    })
+    const { router, dispose } = mount(queue, fetcher)
+    const opener = await screen.findByRole('link', { name: /!42/ })
+    fireEvent.click(opener)
+    expect(
+      await screen.findByRole('heading', { name: 'Сводка MR, ревизия 2' }),
+    ).toBeVisible()
+    expect(
+      new URLSearchParams(router.state.location.search).get('head_sha'),
+    ).toBe(oldHead)
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Открыть актуальную сводку' }),
+    )
+    const pipelineLink = await screen.findByRole('link', {
+      name: 'Открыть pipeline',
+    })
+    const selectedSummary =
+      router.state.location.pathname + router.state.location.search
+    expect(
+      new URLSearchParams(router.state.location.search).get('head_sha'),
+    ).toBe(head)
+    fireEvent.click(pipelineLink)
+    expect(await screen.findByText(head)).toBeVisible()
+    expect(router.state.location.pathname).toBe(pipelinePath)
+    expect(
+      new URLSearchParams(router.state.location.search).get('project_id'),
+    ).toBe(project.id)
+    const directPipeline =
+      router.state.location.pathname + router.state.location.search
+    fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+    await waitFor(() => {
+      expect(
+        screen.getByRole('link', { name: 'Открыть pipeline' }),
+      ).toHaveFocus()
+    })
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      selectedSummary,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /!42/ })).toHaveFocus()
+    })
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      queue,
+    )
+
+    dispose()
+    mount(directPipeline, fetcher)
+    const mrLink = await screen.findByRole('link', { name: summaryMr })
+    expect(
+      new URL(
+        mrLink.getAttribute('href') ?? '',
+        'https://craftpulse.test',
+      ).searchParams.get('head_sha'),
+    ).toBe(head)
+    fireEvent.click(mrLink)
+    expect(
+      await screen.findByRole('heading', { name: 'Сводка MR, ревизия 3' }),
+    ).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: summaryMr })).toHaveFocus()
+    })
+  })
+
+  it('обновляет сводку, сохраняя head и номер ревизии', async () => {
+    const read = vi.fn(() =>
+      jsonResponse({
+        ...readySummary,
+        status: 'pending',
+        items: [],
+        pipeline_state: 'pending',
+      }),
+    )
+    let mrAccess = true
+    const fetcher = technicalApi(
+      readySummary,
+      comparison,
+      ({ pathname, searchParams }) => {
+        if (pathname === '/api/v1' + mrPath && !mrAccess)
+          return problemResponse('forbidden', 403)
+        if (pathname !== '/api/v1' + summaryPath) return undefined
+        expect(searchParams.get('head_sha')).toBe(head)
+        expect(searchParams.get('revision_no')).toBe('3')
+        return read()
+      },
+    )
+    mount(summaryPath + '?revision_no=3&head_sha=' + head, fetcher)
+    expect(
+      await screen.findByRole('heading', { name: 'Сводка MR, ревизия 3' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('link', { name: finding.rule_id }),
+    ).not.toBeInTheDocument()
+    await screen.findByRole('link', { name: 'Открыть MR в GitLab' })
+    expect(
+      screen.getByRole('link', { name: 'Открыть актуальную сводку' }),
+    ).toHaveAttribute('href', summaryPath + '?head_sha=' + head)
+    mrAccess = false
+    read.mockReturnValue(jsonResponse(readySummary))
+    const refresh = screen.getByRole('button', { name: /Обновить/ })
+    refresh.focus()
+    fireEvent.click(refresh)
+    expect(
+      await screen.findByRole('link', { name: finding.rule_id }),
+    ).toBeVisible()
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('link', { name: 'Открыть MR в GitLab' }),
+      ).not.toBeInTheDocument()
+    })
+    expect(refresh).toHaveFocus()
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
   it('подтверждает смену исхода по попыткам одного задания и конфигурации', async () => {
     const pipelineId = '0193a5b0-c0c0-7000-8000-000000000001'
     const failed = {

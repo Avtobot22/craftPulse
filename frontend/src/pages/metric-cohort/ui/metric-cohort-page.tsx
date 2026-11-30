@@ -20,7 +20,7 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
   const location = useLocation()
   const navigate = useNavigate()
   const navigationState: unknown = location.state
-  const fromPassport = reportHistoryDepth(navigationState) === 2
+  const depth = reportHistoryDepth(navigationState)
   const [, setSearch] = useSearchParams()
   const revision = useMetricRevision(api, selection.revisionId)
   const data = revision.isError ? undefined : revision.data
@@ -38,12 +38,22 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
       </Text>
       <nav aria-label="Навигация по показателю">
         <InspectionReturn selection={selection} />
-        {fromPassport ? (
+        {depth > 1 ? (
           <Button size="xl" onClick={() => void navigate(-1)}>
             Паспорт показателя
           </Button>
         ) : (
-          <Link to={metricDetailsLink(selection, 'metricPassport')}>
+          <Link
+            to={metricDetailsLink(selection, 'metricPassport')}
+            state={
+              depth
+                ? {
+                    reportHistoryDepth: depth + 1,
+                    cohortRevision: selection.revisionId,
+                  }
+                : undefined
+            }
+          >
             Паспорт показателя
           </Link>
         )}

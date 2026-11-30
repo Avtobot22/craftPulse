@@ -48,11 +48,8 @@ export function outsideAreas(
   projectId?: string,
 ) {
   const teams = params.getAll(teamParam).filter(Boolean)
-  const projects = [
-    ...params.getAll(projectParam),
-    ...params.getAll('report_project_id'),
-    projectId,
-  ].filter(Boolean)
+  // Report project filters can include projects the API hides from the reader.
+  const projects = [...params.getAll(projectParam), projectId].filter(Boolean)
   return (
     teams.some((team) => !areas.teams.some(({ id }) => id === team)) ||
     projects.some((project) => !areas.projects.some(({ id }) => id === project))

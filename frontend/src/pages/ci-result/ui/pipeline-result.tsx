@@ -35,9 +35,10 @@ export function PipelineResult({
       <div className="cp-ci-heading">
         <Text
           as="h1"
+          id="pipeline-heading"
           variant="header-1"
           ref={titleRef}
-          tabIndex={titleRef ? -1 : undefined}
+          tabIndex={-1}
         >
           {title}
         </Text>

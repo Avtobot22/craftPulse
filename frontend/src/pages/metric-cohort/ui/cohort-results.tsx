@@ -46,7 +46,6 @@ export function CohortResults({
     params.groupBy === 'size_label' && group !== null
       ? group || 'unknown'
       : params.size
-  const technical = /^X0[3-6]$/u.test(selection.metricId)
   const cursor = cursors[page - 1]
   const query = {
     metric_id: selection.metricId,
@@ -54,8 +53,8 @@ export function CohortResults({
     ...(selection.estimator ? { estimator: selection.estimator } : {}),
     ...(role ? { role } : {}),
     ...(projectIds.length ? { project_id: projectIds } : {}),
-    ...(technical ? technicalCohortTaskType(selection.metricId, taskType) : {}),
-    ...(technical && size ? { size_label: size } : {}),
+    ...technicalCohortTaskType(selection.metricId, taskType),
+    ...(size ? { size_label: size } : {}),
     ...(selection.metricId === 'X03' ? technicalReportFilters(params) : {}),
     limit,
     ...(cursor ? { cursor } : {}),
