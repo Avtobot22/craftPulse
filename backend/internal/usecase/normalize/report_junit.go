@@ -109,10 +109,7 @@ func parseJUnit(r io.Reader, _ parseInput) (*parsedReport, error) {
 				tc = nil
 			}
 		case xml.CharData:
-			if dec.InputOffset() == int64(len(t)) {
-				t = bytes.TrimPrefix(t, []byte("\ufeff"))
-			}
-			if depth == 0 && len(bytes.TrimSpace(t)) != 0 {
+			if depth == 0 && outsideXMLText(t, dec.InputOffset()) {
 				return nil, invalidReport("junit_xml: text outside the root element")
 			}
 		}
@@ -121,6 +118,13 @@ func parseJUnit(r io.Reader, _ parseInput) (*parsedReport, error) {
 		return nil, invalidReport("junit_xml: no root element")
 	}
 	return out, nil
+}
+
+func outsideXMLText(text xml.CharData, offset int64) bool {
+	if offset == int64(len(text)) {
+		text = bytes.TrimPrefix(text, []byte("\ufeff"))
+	}
+	return len(bytes.Trim(text, " \t\r\n")) != 0
 }
 
 func (c *junitCase) test(seen map[string]int) (parsedTest, error) {
