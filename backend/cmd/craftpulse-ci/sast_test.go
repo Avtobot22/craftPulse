@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/Avtobot22/craftPulse/backend/internal/ci"
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
@@ -18,13 +19,21 @@ const (
 )
 
 // _fakeOpengrep logs its arguments and writes a SARIF report with a prefixed rule and a snippet, and the JSON
-// details with FAKE_ERRORS; FAKE_SLEEP delays it and FAKE_EXIT ends it with another code.
+// details with FAKE_ERRORS. FAKE_SARIF and FAKE_DETAILS override the reports; FAKE_SLEEP and FAKE_EXIT simulate failures.
 const _fakeOpengrep = `echo "$PWD $*" >> "$FAKE_LOG/opengrep.log"
 for a in "$@"; do case "$a" in --sarif-output=*) sarif=${a#*=};; --json-output=*) details=${a#*=};; esac; done
 [ -n "$FAKE_SLEEP" ] && sleep "$FAKE_SLEEP"
 [ -n "$FAKE_EXIT" ] && exit "$FAKE_EXIT"
-printf '%s' '{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Opengrep OSS","semanticVersion":"1.33.1","rules":[{"id":"opt.rules.go-shell-command","properties":{"security-severity":"8.8","tags":["CWE-78"]}}]}},"results":[{"ruleId":"opt.rules.go-shell-command","locations":[{"physicalLocation":{"artifactLocation":{"uri":"services/billing/run.go"},"region":{"startLine":6,"snippet":{"text":"FIXTURE_CODE_LINE"}}}}]}]}]}' > "$sarif"
-printf '{"errors":[%s],"paths":{"scanned":["services/billing/run.go","services/billing/web/broken.js"]}}' "$FAKE_ERRORS" > "$details"
+case "$FAKE_SARIF" in
+  missing) ;;
+  damaged) printf '%s' '{"version":"2.1.0"}' > "$sarif" ;;
+  *) printf '%s' '{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Opengrep OSS","semanticVersion":"1.33.1","rules":[{"id":"opt.rules.go-shell-command","properties":{"security-severity":"8.8","tags":["CWE-78"]}}]}},"results":[{"ruleId":"opt.rules.go-shell-command","locations":[{"physicalLocation":{"artifactLocation":{"uri":"services/billing/run.go"},"region":{"startLine":6,"snippet":{"text":"FIXTURE_CODE_LINE"}}}}]}]}]}' > "$sarif" ;;
+esac
+if [ -n "$FAKE_DETAILS" ]; then
+  printf '%s' "$FAKE_DETAILS" > "$details"
+else
+  printf '{"errors":[%s],"paths":{"scanned":["services/billing/run.go","services/billing/web/broken.js"]}}' "$FAKE_ERRORS" > "$details"
+fi
 exit 1`
 
 func fakeOpengrep(t *testing.T) string {
@@ -103,6 +112,64 @@ func TestSAST_RecordsRunWithRulesHashSkippedFilesAndNoCode(t *testing.T) {
 	clean := newCLI(t, newFakeAPI(t))
 	sastJob(t, clean)
 	assert.Contains(t, clean.mustRun("sast", "--profile-dir", _sastProfile), "findings, complete, 1 report(s)")
+}
+
+func TestSAST_DistinguishesReportAndDetailsFailures(t *testing.T) {
+	fakeOpengrep(t)
+	for _, tt := range []struct {
+		name, sarif, details string
+		exit                 envelope.ScanToolRunExitClass
+		reports              int
+		fixtureError         string
+	}{
+		{
+			name: "null details with findings", details: "null", exit: envelope.ScanToolRunExitClassFindings, reports: 1,
+			fixtureError: "scan details are unavailable",
+		},
+		{
+			name: "missing SARIF", sarif: "missing", exit: envelope.ScanToolRunExitClassFailed,
+			fixtureError: "no usable SARIF report (failed)",
+		},
+		{
+			name: "SARIF without runs", sarif: "damaged", exit: envelope.ScanToolRunExitClassFindings,
+			fixtureError: "no usable SARIF report (findings)",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("FAKE_SARIF", tt.sarif)
+			t.Setenv("FAKE_DETAILS", tt.details)
+			c := newCLI(t, newFakeAPI(t))
+			sastJob(t, c)
+			c.mustRun("sast", "--profile-dir", _sastProfile)
+
+			run, data := sastPackage(t, c)
+			assert.Equal(t, tt.exit, run.ExitClass)
+			assert.Equal(t, envelope.ScanToolRunCompletenessUnknown, run.Completeness)
+			require.NotNil(t, run.Sha)
+			assert.Equal(t, _sha, *run.Sha)
+			require.Len(t, run.Reports, tt.reports)
+			require.Len(t, checkPackage(t, data).Records, tt.reports)
+
+			c.env[ci.FixtureReportEnv] = c.path("fixture-output.sarif")
+			code, out := c.run("sast", "--fixture", "--profile-dir", _sastProfile)
+			assert.Equal(t, _exitFailed, code, out)
+			assert.Contains(t, out, tt.fixtureError)
+
+			if tt.reports == 0 {
+				return
+			}
+
+			assert.Nil(t, run.ScannedCount)
+			assert.Nil(t, run.SkippedCount)
+			assert.Nil(t, run.EligibleFileCount)
+			assert.Empty(t, run.SkippedTargets)
+			report := packageFile(t, data, run.Reports[0].File.Path)
+			assert.NotContains(t, string(report), "FIXTURE_CODE_LINE")
+			findings, err := ci.SARIFFindings(report, c.path("repo"))
+			require.NoError(t, err)
+			assert.Equal(t, []ci.Finding{{Rule: "go-shell-command", File: "services/billing/run.go", Line: 6}}, findings)
+		})
+	}
 }
 
 func TestSAST_TimeoutAndCrashAreNotComplete(t *testing.T) {

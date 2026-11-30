@@ -61,6 +61,9 @@ func (p *Packer) Build(limits envelope.Limits) (*Package, error) {
 		return nil, ErrNoRuns
 	}
 	for i := range runs {
+		if runs[i].Sha == nil || *runs[i].Sha != p.Job.SHA {
+			return nil, fmt.Errorf("stored tool run %s belongs to a different commit; use a fresh work directory", runs[i].Id)
+		}
 		if runs[i].ProfileId != nil && *runs[i].ProfileId == SecretsProfileID && p.Scrubber == nil {
 			return nil, errors.New("secrets profile requires a fresh in-memory scrubber before upload")
 		}
@@ -77,6 +80,7 @@ func (p *Packer) Build(limits envelope.Limits) (*Package, error) {
 			if err != nil {
 				return nil, err
 			}
+			markReportValidity(&runs[i], report.ReportFormat, f.content)
 			files = append(files, f)
 		}
 	}
@@ -208,16 +212,23 @@ func (p *Packer) manifest(runs []envelope.ScanToolRun, now time.Time) *envelope.
 	if p.Job.Provider == envelope.SourceProviderJenkins {
 		m.Area.Kind = envelope.AreaRefKindCiProject
 	}
+	var complete, unknown bool
 	for i := range runs {
 		switch runs[i].Completeness {
 		case envelope.ScanToolRunCompletenessComplete:
+			complete = true
 		case envelope.ScanToolRunCompletenessPartial:
 			m.Completeness = envelope.ManifestCompletenessPartial
+			return m
 		case envelope.ScanToolRunCompletenessUnknown:
-			if m.Completeness == envelope.ManifestCompletenessComplete {
-				m.Completeness = envelope.ManifestCompletenessUnknown
-			}
+			unknown = true
 		}
+	}
+	switch {
+	case complete && unknown:
+		m.Completeness = envelope.ManifestCompletenessPartial
+	case unknown:
+		m.Completeness = envelope.ManifestCompletenessUnknown
 	}
 	return m
 }

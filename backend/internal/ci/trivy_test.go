@@ -80,6 +80,19 @@ func TestCleanTrivy_PrefixesTargetsDropsConfigurationLinesAndNamesResources(t *t
 	require.ErrorContains(t, err, "not Trivy JSON")
 }
 
+func TestCleanTrivy_RejectsNonReportAndInvalidResult(t *testing.T) {
+	root := t.TempDir()
+	for _, data := range []string{
+		`null`,
+		`{}`,
+		`{"SchemaVersion":2,"Results":[{"Misconfigurations":[null]}]}`,
+	} {
+		writeFiles(t, root, map[string]string{"raw.json": data})
+		_, _, _, err := cleanTrivy(filepath.Join(root, "raw.json"), root, "")
+		require.Error(t, err, data)
+	}
+}
+
 func TestMarkDelta_AddedAndChangedPackagesOfHead(t *testing.T) {
 	head := func() map[string]any {
 		var report map[string]any

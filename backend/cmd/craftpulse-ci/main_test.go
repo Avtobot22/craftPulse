@@ -361,6 +361,84 @@ func TestRun_TimeoutAndCrashAreNeverComplete(t *testing.T) {
 	assert.Equal(t, envelope.ScanToolRunCompletenessComplete, tools["clean"].Completeness)
 }
 
+func TestUpload_PreservesUsableReportsAndMarksDamagedAndMissing(t *testing.T) {
+	api := newFakeAPI(t)
+	c := newCLI(t, api)
+	c.mustRun(c.goTool(c.copyReport("0")...)...)
+	require.NoError(t, os.WriteFile(c.path("broken.xml"), []byte("<testsuites><testsuite>"), 0o600))
+	out := c.mustRun("import", "--report", "junit:junit_xml:"+c.path("broken.xml"),
+		"--report", "coverage:lcov:"+c.path("missing.info"))
+	assert.Contains(t, out, "success, unknown, 1 report(s)")
+	assert.Contains(t, out, "report content could not be validated")
+	assert.Contains(t, out, "failed, unknown, 0 report(s)")
+
+	c.mustRun("upload", "--dry-run", "--save", c.path("package.tar.gz"))
+	data, err := os.ReadFile(c.path("package.tar.gz"))
+	require.NoError(t, err)
+	result := checkPackage(t, data)
+	assert.Equal(t, envelope.ManifestCompletenessPartial, result.Manifest.Completeness)
+	require.Len(t, result.Records, 2)
+	require.Len(t, result.ScanManifest.Tools, 3)
+	for _, run := range result.ScanManifest.Tools {
+		require.NotNil(t, run.Sha)
+		assert.Equal(t, _sha, *run.Sha)
+		switch run.Id {
+		case "go-default-code":
+			assert.Equal(t, envelope.ScanToolRunCompletenessComplete, run.Completeness)
+			assert.Len(t, run.Reports, 1)
+		case "import-junit-1":
+			assert.Equal(t, envelope.ScanToolRunCompletenessUnknown, run.Completeness)
+			assert.Len(t, run.Reports, 1, "the server can diagnose the damaged report")
+		case "import-coverage-2":
+			assert.Equal(t, envelope.ScanToolRunExitClassFailed, run.ExitClass)
+			assert.Empty(t, run.Reports)
+		default:
+			t.Errorf("unexpected run %s", run.Id)
+		}
+	}
+}
+
+func TestRun_DamagedReportPreservesFindingsExitCode(t *testing.T) {
+	c := newCLI(t, newFakeAPI(t))
+	require.NoError(t, os.WriteFile(c.path("fixture.sarif"), []byte(`{"version":"2.1.0"}`), 0o600))
+
+	out := c.mustRun(c.goTool(c.copyReport("1")...)...)
+
+	assert.Contains(t, out, "findings, unknown, 1 report(s)")
+	assert.Contains(t, out, "report content could not be validated")
+}
+
+func TestUpload_RejectsRunsFromAnEarlierHead(t *testing.T) {
+	api := newFakeAPI(t)
+	c := newCLI(t, api)
+	c.mustRun(c.goTool(c.copyReport("0")...)...)
+	c.env["CI_COMMIT_SHA"] = strings.Repeat("b", 40)
+
+	code, out := c.run("upload")
+
+	assert.Equal(t, _exitFailed, code, out)
+	assert.Contains(t, out, "stored tool run go-default-code belongs to a different commit")
+	assert.Empty(t, api.bodies)
+}
+
+func TestUpload_IgnoresReceiptForDifferentID(t *testing.T) {
+	api := newFakeAPI(t)
+	api.uploads = []reply{api.accepted("quarantined", 1)}
+	api.receipts = []reply{
+		api.receipt("accepted", func(b map[string]any) {
+			b["id"] = "0193a5b0-5858-7000-8000-0000000000ff"
+		}),
+		api.receipt("partial", nil),
+	}
+	c := newCLI(t, api)
+	c.mustRun(c.goTool(c.copyReport("0")...)...)
+
+	out := c.mustRun("upload")
+
+	assert.Equal(t, 2, api.polls)
+	assert.Contains(t, out, "receipt "+_receiptID+": partial")
+}
+
 func TestUpload_ExitCodes(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -515,6 +593,58 @@ func TestFixtures_ComparesFunctionsClonesAndScopeOfCodeProfile(t *testing.T) {
 	assert.Contains(t, out, "  extra function main.go:3 Run ccn=2 nloc=5\n")
 	assert.Contains(t, out, "  extra clone a.go:4-15 b.go:1-12\n")
 	assert.Contains(t, out, "  missing excluded gen.go generated\n")
+}
+
+func TestFixtures_DistinguishesCommandFailureAndInvalidReport(t *testing.T) {
+	c := newCLI(t, newFakeAPI(t))
+	dir := t.TempDir()
+	caseDir := filepath.Join(dir, "clean")
+	require.NoError(t, os.MkdirAll(filepath.Join(caseDir, "src"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(caseDir, "expected.txt"), nil, 0o600))
+
+	tests := []struct {
+		name   string
+		flags  []string
+		script string
+		code   int
+		out    string
+	}{
+		{
+			name:   "unlisted status after writing correct SARIF",
+			script: `printf '%s' '{"version":"2.1.0","runs":[]}' > "$CRAFTPULSE_REPORT"; exit 1`,
+			code:   _exitFailed, out: "exit status 1",
+		},
+		{
+			name:   "explicit findings status",
+			flags:  []string{"--findings-exit-code", "1"},
+			script: `printf '%s' '{"version":"2.1.0","runs":[]}' > "$CRAFTPULSE_REPORT"; exit 1`,
+			out:    "fixture clean: ok",
+		},
+		{
+			name:   "malformed SARIF alongside valid facts",
+			script: `printf '%s' '{}' > "$CRAFTPULSE_REPORT"; : > "$CRAFTPULSE_FACTS_REPORT"`,
+			code:   _exitFailed, out: "report must be SARIF 2.1.0 with a runs array",
+		},
+		{
+			name:   "facts-only profile",
+			script: `: > "$CRAFTPULSE_FACTS_REPORT"`,
+			out:    "fixture clean: ok",
+		},
+		{
+			name:   "timeout after writing correct SARIF",
+			flags:  []string{"--timeout", "100ms"},
+			script: `printf '%s' '{"version":"2.1.0","runs":[]}' > "$CRAFTPULSE_REPORT"; sleep 5`,
+			code:   _exitFailed, out: "profile command ran out of time",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			args := append([]string{"fixtures", dir}, tt.flags...)
+			code, out := c.run(append(args, "--", "sh", "-c", tt.script)...)
+			assert.Equal(t, tt.code, code, out)
+			assert.Contains(t, out, tt.out)
+		})
+	}
 }
 
 func ptr[T any](v T) *T { return &v }

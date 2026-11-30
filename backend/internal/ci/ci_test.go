@@ -75,7 +75,7 @@ func TestBackoff(t *testing.T) {
 
 func TestSARIFFindings_PathsRelativeToSource(t *testing.T) {
 	root := t.TempDir()
-	report := `{"runs":[{"results":[
+	report := `{"version":"2.1.0","runs":[{"results":[
 		{"ruleId":"G104","locations":[{"physicalLocation":{"artifactLocation":{"uri":"file://` + filepath.ToSlash(root) + `/cmd/main.go"},"region":{"startLine":3}}}]},
 		{"rule":{"id":"unused"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"./pkg/../pkg/util.go"},"region":{"startLine":7}}}]}
 	]}]}`

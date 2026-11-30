@@ -102,26 +102,53 @@ func (s *Store) SaveProfile(p *ciapi.CiCheckProfile) error {
 
 // AddRun records a tool run and copies its reports into the job state; Reports carry the package path of
 // each copy, the hash and size are taken when the package is built.
-func (s *Store) AddRun(run *envelope.ScanToolRun, reports []string) error {
+func (s *Store) AddRun(run *envelope.ScanToolRun, reports []string) (err error) {
 	if !_runID.MatchString(run.Id) {
 		return errors.New("tool run ID must be 1-64 letters, digits, '.', '_' or '-'")
+	}
+	if len(reports) > 0 && len(reports) != len(run.Reports) {
+		return errors.New("report paths do not match the tool run")
 	}
 	name := path.Join(_runsDir, run.Id+".json")
 	if _, err := os.Stat(filepath.Join(s.dir, name)); err == nil {
 		return ErrRunExists
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("check existing tool run: %w", err)
 	}
+	candidate := *run
+	candidate.Reports = slices.Clone(run.Reports)
+	copies := make([]string, 0, len(reports))
+	defer func() {
+		if err != nil {
+			for _, target := range copies {
+				_ = os.Remove(filepath.Join(s.dir, filepath.FromSlash(target)))
+			}
+		}
+	}()
 	for i, local := range reports {
 		target := path.Join(_reportsDir, run.Id, fmt.Sprintf("%d-%s", i+1, _unsafeChars.ReplaceAllString(filepath.Base(local), "_")))
 		if err := s.copyIn(local, target); err != nil {
 			return err
 		}
-		run.Reports[i].File.Path = target
+		copies = append(copies, target)
+		candidate.Reports[i].File.Path = target
+		if candidate.Completeness == envelope.ScanToolRunCompletenessComplete {
+			content, err := s.ReadReport(target)
+			if err != nil {
+				return err
+			}
+			markReportValidity(&candidate, candidate.Reports[i].ReportFormat, content)
+		}
 	}
-	data, err := json.Marshal(run)
+	data, err := json.Marshal(candidate)
 	if err != nil {
 		return fmt.Errorf("encode tool run: %w", err)
 	}
-	return s.write(name, data)
+	if err := s.save(name, data, true); err != nil {
+		return err
+	}
+	*run = candidate
+	return nil
 }
 
 // Runs returns the recorded tool runs ordered by ID.
@@ -161,7 +188,7 @@ func (s *Store) ReadReport(packagePath string) ([]byte, error) {
 	return data, nil
 }
 
-func (s *Store) copyIn(local, target string) error {
+func (s *Store) copyIn(local, target string) (err error) {
 	src, err := os.Open(local) //nolint:gosec // the CI configuration names the report file
 	if err != nil {
 		return fmt.Errorf("open report: %w", err)
@@ -175,6 +202,11 @@ func (s *Store) copyIn(local, target string) error {
 	if err != nil {
 		return fmt.Errorf("create report copy: %w", err)
 	}
+	defer func() {
+		if err != nil {
+			_ = os.Remove(dst)
+		}
+	}()
 	var input io.Reader = src
 	if s.Scrubber != nil {
 		data, err := io.ReadAll(src)
@@ -197,6 +229,10 @@ func (s *Store) copyIn(local, target string) error {
 }
 
 func (s *Store) write(name string, data []byte) error {
+	return s.save(name, data, false)
+}
+
+func (s *Store) save(name string, data []byte, exclusive bool) error {
 	if s.Scrubber != nil {
 		safe, err := s.Scrubber.Redact(data)
 		if err != nil {
@@ -208,11 +244,26 @@ func (s *Store) write(name string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
 		return fmt.Errorf("create state directory: %w", err)
 	}
-	tmp := target + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".craftpulse-*")
+	if err != nil {
+		return fmt.Errorf("create temporary state: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	_, writeErr := tmp.Write(data)
+	if err := errors.Join(writeErr, tmp.Close()); err != nil {
 		return fmt.Errorf("write %s: %w", name, err)
 	}
-	if err := os.Rename(tmp, target); err != nil {
+	if exclusive {
+		// Publish the run only after all its reports are available. A concurrent
+		// writer cannot replace an already recorded run.
+		err = os.Link(tmp.Name(), target)
+		if errors.Is(err, fs.ErrExist) {
+			return ErrRunExists
+		}
+	} else {
+		err = os.Rename(tmp.Name(), target)
+	}
+	if err != nil {
 		return fmt.Errorf("save %s: %w", name, err)
 	}
 	return nil
