@@ -73,6 +73,13 @@ func historyPoints(tls []*timeline, p period, x *pointContext) []entity.Point {
 		if reason == "" {
 			full++
 			t.add(s.TaskID, 2, entity.RoleNumerator, num(1), "")
+			if x.validation {
+				end := p.end
+				if end.Equal(x.last) {
+					end = x.asOf
+				}
+				t.attachInterval(s.Created, end)
+			}
 		}
 	}
 	return []entity.Point{t.ratio(float64(full), float64(checked), checked, true)}

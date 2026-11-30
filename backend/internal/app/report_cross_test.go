@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -105,6 +106,24 @@ func TestReport_ReviewAndCIContextOnSameRevision(t *testing.T) {
 	require.Equal(t, http.StatusOK, raw.Code, raw.Body.String())
 	report := decode[openapi.TeamReport](t, raw)
 	assert.Subset(t, crossReportMetrics(&report), []string{"A05", "A06", "A07", "A10", "A22", "X01", "X02"})
+
+	// Filtering out every linked task removes the MR event from both the report and its drill-down.
+	event := slices.IndexFunc(report.Metrics, func(m openapi.MetricSeries) bool {
+		return m.MetricId == "A22" && m.Estimator != nil && strings.Contains(*m.Estimator, ":mr:review")
+	})
+	require.GreaterOrEqual(t, event, 0)
+	estimator := *report.Metrics[event].Estimator
+	filteredRec := e.report(t, e.admin, url.Values{"task_type": {"type-with-no-linked-tasks"}})
+	require.Equal(t, http.StatusOK, filteredRec.Code, filteredRec.Body.String())
+	filtered := decode[openapi.TeamReport](t, filteredRec)
+	assert.False(t, slices.ContainsFunc(filtered.Metrics, func(m openapi.MetricSeries) bool {
+		return m.MetricId == "A22" && m.Estimator != nil && *m.Estimator == estimator
+	}))
+	page := e.cohort(t, e.admin, r.Revision.ID, url.Values{
+		"metric_id": {"A22"}, "estimator": {estimator}, "point_start": {e.week.Format(time.RFC3339)},
+		"task_type": {"type-with-no-linked-tasks"},
+	})
+	assert.Empty(t, page.Data)
 
 	cohort := func(b *browser, revision uuid.UUID, metric, estimator string, role string) openapi.CohortPage {
 		t.Helper()

@@ -196,7 +196,7 @@ func cycleTimePoints(tls []*timeline, p period) []entity.Point {
 				d := s.FirstCompletion.Sub(*s.FirstStart).Seconds()
 				sample = append(sample, d)
 				t.add(s.TaskID, 1, entity.RoleNumerator, num(d), "")
-				t.attachInterval(*s.FirstStart, *s.FirstCompletion)
+				t.attachInterval(tl.sourceClock(*s.FirstStart), *s.FirstCompletion)
 			}
 		case memberUnknown:
 			t.miss(tl)
@@ -213,11 +213,13 @@ func cycleTimePoints(tls []*timeline, p period) []entity.Point {
 func wipPoint(tls []*timeline, p period) []entity.Point {
 	t := newTally(p)
 	for _, tl := range tls {
-		switch {
-		case !tl.knownAt(p.end):
+		if !tl.knownAt(p.end) {
 			t.miss(tl)
-		case tl.episodeAt(p.end) != nil:
+			continue
+		}
+		if ep := tl.episodeAt(p.end); ep != nil {
 			t.add(tl.slice.TaskID, 1, entity.RoleNumerator, num(1), "")
+			t.attachInterval(tl.sourceClock(ep.start), p.end)
 		}
 	}
 	return []entity.Point{t.count()}
@@ -238,9 +240,11 @@ func blockedWIPPoint(tls []*timeline, p period) []entity.Point {
 		}
 		wip++
 		t.add(tl.slice.TaskID, 1, entity.RoleDenominator, num(1), "")
-		if ep.classAt(p.end) == entity.IntervalBlocked {
+		t.attachInterval(tl.sourceClock(ep.start), p.end)
+		if seg := ep.segmentAt(p.end); seg.class == entity.IntervalBlocked {
 			blocked++
 			t.add(tl.slice.TaskID, 2, entity.RoleNumerator, num(1), "")
+			t.attachInterval(tl.sourceClock(seg.from), p.end)
 		}
 	}
 	return []entity.Point{t.ratio(float64(blocked), float64(wip), wip, false)}
@@ -267,8 +271,10 @@ func agePoints(tls []*timeline, p period) []entity.Point {
 		age := p.end.Sub(ep.start).Seconds()
 		sample = append(sample, age)
 		t.add(tl.slice.TaskID, 1, entity.RoleNumerator, num(age), "")
+		t.attachInterval(tl.sourceClock(ep.start), p.end)
 		if s := &tl.slice; s.HistoryFrom == nil && s.FirstStart != nil {
 			t.add(s.TaskID, 2, entity.RoleNumerator, num(p.end.Sub(*s.FirstStart).Seconds()), entity.ReasonFullAge)
+			t.attachInterval(tl.sourceClock(*s.FirstStart), p.end)
 		}
 	}
 	return t.distribution(sample, []string{EstimatorP50, EstimatorP85})

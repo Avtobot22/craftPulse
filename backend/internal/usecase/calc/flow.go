@@ -80,7 +80,7 @@ type prepared struct {
 	ctx pointContext
 }
 
-// prepare replays the tasks known at as_of. Validation also reads history and delivery without mapping.
+// prepare replays the tasks known at as_of. Validation also reads coverage, history and delivery without mapping.
 func prepare(in input) *prepared {
 	pr := &prepared{in: in, ctx: contextOf(&in)}
 	if in.mapping == nil && !in.validation {
@@ -199,14 +199,20 @@ func (pr *prepared) unmappedSeries(periods []period) []entity.Series {
 		}
 		for _, p := range periods {
 			var independent []entity.Point
-			if pr.in.validation && (def.ID == "T40" || def.ID == "T42") {
-				independent = _metrics[def.ID](pr.tls, p, &pr.ctx)
+			if pr.in.validation {
+				switch def.ID {
+				case "T39", "T40", "T41", "T42":
+					independent = _metrics[def.ID](pr.tls, p, &pr.ctx)
+				}
 			}
 			for i, est := range estimators {
 				point := entity.Point{Start: p.start, End: p.end, State: entity.StateNotEvaluated, ReasonCode: entity.ReasonMappingMissing}
-				switch est {
-				case freshnessWatermark, freshnessLastSuccess, freshnessLagP95, differenceHistory:
-					point = independent[i]
+				if independent != nil {
+					switch {
+					case def.ID == "T39", def.ID == "T41",
+						est == freshnessWatermark, est == freshnessLastSuccess, est == freshnessLagP95, est == differenceHistory:
+						point = independent[i]
+					}
 				}
 				out[start+i].Points = append(out[start+i].Points, point)
 			}

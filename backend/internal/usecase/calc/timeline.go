@@ -498,16 +498,13 @@ func (tl *timeline) episodeAt(t time.Time) *episode {
 	return nil
 }
 
-// classAt is the class of the open episode at t.
-func (ep *episode) classAt(t time.Time) entity.IntervalClass {
-	class := ep.segments[0].class
-	for _, seg := range ep.segments {
-		if seg.from.After(t) {
-			break
+func (ep *episode) segmentAt(t time.Time) segment {
+	for i := len(ep.segments) - 1; i > 0; i-- {
+		if !ep.segments[i].from.After(t) {
+			return ep.segments[i]
 		}
-		class = seg.class
 	}
-	return class
+	return ep.segments[0]
 }
 
 func utc(t *time.Time) *time.Time {
