@@ -94,6 +94,9 @@ func (s source) addWorkflowReports(ctx context.Context, repo repository, run wor
 			continue
 		}
 		attempt := &h.attempts[n-1]
+		if attempt.mismatched {
+			continue
+		}
 		if artifact.Run != nil && (artifact.Run.ID != run.ID || artifact.Run.HeadSHA != "" && artifact.Run.HeadSHA != run.HeadSHA) {
 			attempt.markArtifact(envelope.CiAttemptV2ArtifactStatusUnavailable)
 			continue

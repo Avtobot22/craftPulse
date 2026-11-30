@@ -738,6 +738,65 @@ func TestGitAdapter_IncrementReadsOnlyChangedPaths(t *testing.T) {
 	assert.True(t, reread.manifest.Selection.End)
 }
 
+func TestGitAdapter_TargetedPaginationPinsHeadAndDeduplicatesKeys(t *testing.T) {
+	t.Parallel()
+	fx := newGitFixture(t)
+	fx.repo(t, "group/docs", docsRepo())
+	e := newGitAdapterEnv(t, fx)
+	e.credentials(t, httpsSecret())
+	scope := e.httpsScope("group/docs")
+	keys := []adaptersdk.ObjectKey{
+		{ObjectKind: adaptersdk.ObjectKeyObjectKindDocument, NativeNs: scope, NativeId: "README.md"},
+		{ObjectKind: adaptersdk.ObjectKeyObjectKindDocument, NativeNs: scope, NativeId: "docs/guide.md"},
+		{ObjectKind: adaptersdk.ObjectKeyObjectKindDocument, NativeNs: scope, NativeId: "README.md"},
+	}
+
+	first := e.fetchPage(t, scope, nil, 1, keys...)
+	require.Equal(t, http.StatusOK, first.status, "%+v", first.err)
+	require.NotNil(t, first.manifest.ReadId)
+	require.NotNil(t, first.manifest.Selection.NextCursor)
+	assert.Equal(t, new(2), first.manifest.Selection.TotalCount)
+	assert.Contains(t, documents(first.records), "README.md")
+
+	head := fx.commit(t, "group/docs", "edit guide", map[string]string{"docs/guide.md": "new head"})
+	assert.NotEqual(t, head, *first.manifest.ReadId)
+	e.manifestItems(t, scope) // Refresh the same clone before resuming the targeted read.
+
+	next := first.manifest.Selection.NextCursor
+	cursor := &adaptersdk.Cursor{ModifiedAt: next.ModifiedAt, NativeId: next.NativeId}
+	for range 2 {
+		last := e.fetchPage(t, scope, cursor, 1, keys...)
+		require.Equal(t, http.StatusOK, last.status, "%+v", last.err)
+		assert.True(t, last.manifest.Selection.End)
+		assert.Equal(t, first.manifest.ReadId, last.manifest.ReadId)
+		require.Len(t, last.records, 1)
+		assert.Equal(t, "docs/guide.md", last.records[0].NativeId)
+		assert.Equal(t, new(fx.lsTree(t, "group/docs", *first.manifest.ReadId)["docs/guide.md"]), last.records[0].SourceRevision)
+	}
+}
+
+func TestGitAdapter_ReplaysSelectionWhenRefsChangeBetweenPages(t *testing.T) {
+	t.Parallel()
+	fx := newGitFixture(t)
+	repo := fx.repo(t, "group/docs", docsRepo())
+	e := newGitAdapterEnv(t, fx)
+	e.credentials(t, httpsSecret())
+	scope := e.httpsScope("group/docs")
+
+	first := e.fetchPage(t, scope, nil, 1)
+	require.Equal(t, http.StatusOK, first.status, "%+v", first.err)
+	require.NotNil(t, first.manifest.Selection.NextCursor)
+
+	fx.git(t, repo, "branch", "added-ref")
+	fx.publish(t, "group/docs")
+	e.manifestItems(t, scope)
+	next := first.manifest.Selection.NextCursor
+	records, last := e.selection(t, scope, &adaptersdk.Cursor{ModifiedAt: next.ModifiedAt, NativeId: next.NativeId})
+	assert.Equal(t, first.manifest.ReadId, last.ReadId)
+	assert.Contains(t, refsOf(records), "refs/heads/added-ref")
+	assert.Equal(t, []string{"README.md", "api/openapi.yaml", "docs/guide.md"}, keys(documents(records)))
+}
+
 func TestGitAdapter_InterruptedCloneRecovers(t *testing.T) {
 	t.Parallel()
 	fx := newGitFixture(t)

@@ -46,6 +46,7 @@ type githubFixture struct {
 	commentPageFailure  atomic.Int32
 	activityUnavailable atomic.Bool
 	activityRefChanged  atomic.Bool
+	newHead             atomic.Bool
 	firstActivity       atomic.Int32
 	forkUnavailable     atomic.Bool
 	historyScenario     atomic.Int32
@@ -163,6 +164,12 @@ func (f *githubFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if path == "/repos/demo/project-8/pulls/1" && f.activityRefChanged.Load() {
 		body = json.RawMessage(strings.ReplaceAll(string(body), `"ref": "topic"`, `"ref": "new-topic"`))
+	}
+	if path == "/repos/demo/project-8/pulls/1" && f.newHead.Load() {
+		body = json.RawMessage(strings.NewReplacer(
+			strings.Repeat("1", 40), strings.Repeat("f", 40),
+			"2026-11-21T10:05:00+03:00", "2026-11-21T10:07:00+03:00",
+		).Replace(string(body)))
 	}
 	if path == "/repos/demo/project-8/pulls/1" && f.manyReviewers.Load() {
 		var reviewers strings.Builder
@@ -888,6 +895,34 @@ func TestGitHubAdapterContinuesActivityForSameHeadRef(t *testing.T) {
 	assert.Contains(t, restarted, "mr_event/activity/9/89")
 	assert.NotContains(t, restarted, "mr_event/comments/1")
 	assert.Equal(t, int32(2), f.firstActivity.Load())
+}
+
+func TestGitHubAdapterKeepsIdentityAndEventsWhenPRHeadChanges(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubFixture(t)
+	e.probe(t)
+	in := e.target.Fetch
+	in.Scope.NativeScopeId = "8"
+	in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindMergeRequest, NativeId: "601"}}
+
+	_, first := githubRecords(t, e, in)
+	f.newHead.Store(true)
+	_, second := githubRecords(t, e, in)
+	key := "merge_request/601"
+	require.Contains(t, first, key)
+	require.Contains(t, second, key)
+	for i, rec := range []envelope.Record{first[key], second[key]} {
+		var payload envelope.MergeRequestV1
+		require.NoError(t, json.Unmarshal(rec.Payload, &payload))
+		assert.Equal(t, strings.Repeat([]string{"1", "f"}[i], 40), payload.HeadSha)
+		assert.Equal(t, "8", payload.ProjectNativeId)
+	}
+	assert.NotEqual(t, first[key].SourceRevision, second[key].SourceRevision)
+	for _, event := range []string{"mr_event/timeline/410", "mr_event/activity/9/91"} {
+		require.Contains(t, first, event)
+		require.Contains(t, second, event)
+		assert.Equal(t, first[event].SourceRevision, second[event].SourceRevision)
+	}
 }
 
 func TestGitHubAdapterKeepsReviewTeamsDistinct(t *testing.T) {
