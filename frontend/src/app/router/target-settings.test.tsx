@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -8,7 +9,9 @@ import {
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { teamTargetVersionsKey } from '@/shared/api'
 import type { components } from '@/shared/api'
+import { deferred } from '../../../test/deferred'
 import {
   currentUser,
   jsonResponse,
@@ -21,10 +24,14 @@ import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
 
+vi.mock('@gravity-ui/charts', () => ({ Chart: () => null }))
+
 type Schemas = components['schemas']
-const team = teams.data[0]
-if (!team) throw new Error('Expected a team fixture')
+const [team] = teams.data
+const [project] = projects.data
+if (!team || !project) throw new Error('Expected a team and project fixture')
 const teamId = team.id
+const projectId = project.id
 const root = `/api/v1/teams/${teamId}`
 const period = { from: '2026-08-03T00:00:00Z', to: '2026-11-02T00:00:00Z' }
 const settingsUrl =
@@ -116,6 +123,68 @@ const v2 = {
   basis_period: period,
   basis_value_seconds: 259201,
 } satisfies Schemas['TargetVersion']
+const latestRevision = '0193a5b0-a1a1-7000-8000-000000000002'
+const seriesId = '0193a5b0-a2a2-7000-8000-000000000001'
+const reportScope = { team_id: teamId, project_id: projectId, ...period }
+const pinnedReport =
+  '/reports/team?' +
+  new URLSearchParams({
+    ...reportScope,
+    ...group,
+    step: 'month',
+    revision_id: revision,
+  }).toString()
+const currentReport =
+  '/reports/team?' +
+  new URLSearchParams({ ...reportScope, ...group, step: 'week' }).toString()
+
+function reportRevision(id: string) {
+  return {
+    id,
+    series_id: seriesId,
+    revision_no: id === revision ? 1 : 2,
+    as_of: period.to,
+    published_at: confirmedAt,
+    loading: false,
+    irreproducible_reason: null,
+  } satisfies Schemas['RevisionSummary']
+}
+
+function readReport(url: URL, currentVersion: number | undefined) {
+  const pinned = url.searchParams.has('revision_id')
+  const id = pinned || currentVersion === 1 ? revision : latestRevision
+  const numerator = id === revision ? 1 : 3
+  return {
+    team_id: teamId,
+    period,
+    step: pinned ? 'month' : 'week',
+    grouping: 'current_structure',
+    revision: reportRevision(id),
+    metrics: [
+      {
+        metric_id: 'T10',
+        definition_version: 1,
+        unit: 'ratio',
+        points: [
+          {
+            point_start: period.from,
+            value: {
+              ...p85,
+              unit: 'ratio',
+              value: numerator / 4,
+              numerator,
+              denominator: 4,
+              n: 4,
+            },
+          },
+        ],
+      },
+    ],
+    access_limited: false,
+    access_notes: [],
+  } satisfies Schemas['TeamReport']
+}
+
 const otherVersion = { ...v2, duration_seconds: 345600 }
 const v3 = { ...v2, version_no: 3, base_version_no: 2 }
 
@@ -143,15 +212,23 @@ afterEach(() => {
 })
 
 function mount({
+  path = settingsUrl,
   mappingPage = mapping,
   history = [v1],
   readBaseline = () => jsonResponse(baseline),
   write,
+  readGroupTargetsError,
+  readReportTargets = (data) => jsonResponse({ data, next_cursor: null }),
 }: {
+  path?: string
   mappingPage?: Schemas['MappingVersionPage']
   history?: Schemas['TargetVersion'][]
   readBaseline?: (search: URLSearchParams) => Response
   write?: (headers: Headers) => Response
+  readGroupTargetsError?: () => Response | undefined
+  readReportTargets?: (
+    history: Schemas['TargetVersion'][],
+  ) => Response | Promise<Response>
 } = {}) {
   const posts = vi
     .fn<(headers: Headers, body: unknown) => Response>()
@@ -188,12 +265,31 @@ function mount({
         return jsonResponse(mappingPage)
       case root + '/target-baselines':
         return readBaseline(url.searchParams)
+      case root + '/report':
+        return jsonResponse(readReport(url, current[0]?.version_no))
+      case '/api/v1/revisions/' + revision:
+      case '/api/v1/revisions/' + latestRevision:
+        return jsonResponse({
+          ...reportRevision(url.pathname.split('/').at(-1) ?? ''),
+          status: 'published',
+          timezone: 'UTC',
+          knowledge_seq: 42,
+          window: period,
+          superseded_at: null,
+          definitions: [],
+          inputs: [{ input_kind: 'mapping', input_id: teamId, version: '1' }],
+          source_watermarks: [],
+        } satisfies Schemas['Revision'])
       case root + '/target-versions': {
         if (init?.method === 'POST') {
           if (typeof init.body !== 'string') throw new Error('Expected JSON')
           const body: unknown = JSON.parse(init.body)
           return posts(new Headers(init.headers), body)
         }
+        if (!url.searchParams.has('task_type'))
+          return readReportTargets(current)
+        const error = readGroupTargetsError?.()
+        if (error) return error
         const data = current.filter(
           (row) =>
             row.task_type === url.searchParams.get('task_type') &&
@@ -216,7 +312,7 @@ function mount({
   )
   const runtime = createAppRuntime(fetcher)
   const router = createMemoryRouter(createAppRoutes(runtime), {
-    initialEntries: [settingsUrl],
+    initialEntries: [path],
   })
   const view = render(
     <AppProviders runtime={runtime}>
@@ -232,6 +328,8 @@ function mount({
   return {
     fetcher,
     posts,
+    router,
+    queryClient: runtime.queryClient,
     replaceVersions: (versions: Schemas['TargetVersion'][]) => {
       current = versions
     },
@@ -399,8 +497,97 @@ describe('Целевые сроки команды', () => {
     ).toEqual(['v2 (действует)', 'v1'])
   })
 
+  it('обновляет сроки при возврате к отчёту и восстанавливает закреплённую ревизию по истории', async () => {
+    await import('@/pages/team-report')
+    const pending = deferred<Response>()
+    const respond = (data: Schemas['TargetVersion'][]) =>
+      jsonResponse({ data, next_cursor: null })
+    const readReportTargets = vi
+      .fn<(data: Schemas['TargetVersion'][]) => Response | Promise<Response>>(
+        respond,
+      )
+      .mockImplementationOnce(respond)
+      .mockReturnValueOnce(pending.promise)
+    const { fetcher, posts, router } = mount({
+      path: pinnedReport,
+      readReportTargets,
+    })
+    expect(
+      await screen.findByRole('row', { name: /^Bug · S 1 /u }),
+    ).toBeVisible()
+    expect(screen.getByText('Закреплённая ревизия')).toBeVisible()
+    fireEvent.click(screen.getByRole('link', { name: 'Целевые сроки' }))
+
+    const dialog = await openConfirmation()
+    const targetLocation = router.state.location
+    expect(targetLocation.pathname).toBe('/settings/targets')
+    expect(
+      Object.fromEntries(new URLSearchParams(targetLocation.search)),
+    ).toEqual({
+      ...reportScope,
+      ...group,
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
+    const reportLink = await screen.findByRole('link', {
+      name: 'Перейти к отчёту команды',
+    })
+    expect(reportLink).toHaveAttribute('href', currentReport)
+    expect(posts.mock.lastCall?.[0].get('If-Match')).toBe('"1"')
+    fireEvent.click(reportLink)
+    await waitFor(() => {
+      expect(readReportTargets).toHaveBeenCalledTimes(2)
+    })
+    expect(
+      screen.queryByRole('row', { name: /^Bug · S 1 /u }),
+    ).not.toBeInTheDocument()
+    pending.resolve(jsonResponse({ data: [v2, v1], next_cursor: null }))
+    expect(
+      await screen.findByRole('row', { name: /^Bug · S 2 /u }),
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: /3 из 4/u })).toBeVisible()
+
+    await act(() => router.navigate(-1))
+    expect(
+      await screen.findByRole('rowheader', { name: 'v2 (действует)' }),
+    ).toBeVisible()
+    expect(router.state.location.search).toBe(targetLocation.search)
+
+    await act(() => router.navigate(1))
+    expect(
+      await screen.findByRole('row', { name: /^Bug · S 2 /u }),
+    ).toBeVisible()
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      currentReport,
+    )
+
+    await act(() => router.navigate(-3))
+    expect(
+      await screen.findByRole('row', { name: /^Bug · S 2 /u }),
+    ).toBeVisible()
+    expect(screen.getByText('Закреплённая ревизия')).toBeVisible()
+    expect(screen.getByRole('button', { name: /1 из 4/u })).toBeVisible()
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      pinnedReport,
+    )
+
+    const reportRequests = fetcher.mock.calls
+      .map(([url]) => {
+        if (typeof url !== 'string') throw new Error('Expected a URL')
+        return new URL(url, 'https://craftpulse.test')
+      })
+      .filter(({ pathname }) => pathname === root + '/report')
+      .map(({ searchParams }) => Object.fromEntries(searchParams))
+    const filters = { ...period, ...group, project_id: projectId }
+    expect(reportRequests).toEqual([
+      { ...filters, step: 'month', revision_id: revision },
+      { ...filters, step: 'week' },
+      { ...filters, step: 'week' },
+      { ...filters, step: 'month', revision_id: revision },
+    ])
+  })
+
   it('при 412 перечитывает чужую v2 и ждёт повторного подтверждения с новым ETag', async () => {
-    const { posts, replaceVersions } = mount({
+    const { posts, replaceVersions, queryClient } = mount({
       write: (headers) => {
         if (headers.get('If-Match') === '"1"')
           return problemResponse('version_conflict', 412)
@@ -408,10 +595,16 @@ describe('Целевые сроки команды', () => {
         return jsonResponse(v3, 201, { ETag: '"3"' })
       },
     })
+    const reportTargets = teamTargetVersionsKey(teamId)
+    const otherTeamTargets = teamTargetVersionsKey('other')
+    queryClient.setQueryData(reportTargets, [v1])
+    queryClient.setQueryData(otherTeamTargets, [v1])
     const dialog = await openConfirmation()
     replaceVersions([otherVersion, v1])
     fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
     expect(await within(dialog).findByText('Было: 4 д')).toBeVisible()
+    expect(queryClient.getQueryData(reportTargets)).toBeUndefined()
+    expect(queryClient.getQueryData(otherTeamTargets)).toEqual([v1])
     expect(posts).toHaveBeenCalledTimes(1)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
     expect(
@@ -426,6 +619,27 @@ describe('Целевые сроки команды', () => {
           document.body,
       ).getByText('4 д'),
     ).toBeVisible()
+  })
+
+  it('сбрасывает сроки отчёта при 412, если перечитать историю группы не удалось', async () => {
+    let conflict = false
+    const { posts, queryClient } = mount({
+      write: () => {
+        conflict = true
+        return problemResponse('version_conflict', 412)
+      },
+      readGroupTargetsError: () =>
+        conflict ? problemResponse('internal_error', 500) : undefined,
+    })
+    const reportTargets = teamTargetVersionsKey(teamId)
+    queryClient.setQueryData(reportTargets, [v1])
+    const dialog = await openConfirmation()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
+    expect(
+      await within(dialog).findByRole('button', { name: 'Перечитать ресурс' }),
+    ).toBeVisible()
+    expect(queryClient.getQueryData(reportTargets)).toBeUndefined()
+    expect(posts).toHaveBeenCalledTimes(1)
   })
 
   it('возвращает ошибку 422 к полю основания и сохраняет введённый срок', async () => {

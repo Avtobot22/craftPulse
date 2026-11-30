@@ -1,5 +1,6 @@
 export { listSourceLinks } from './source-link-queries'
 export { ApiClient, isStrongETag } from './client'
+export { teamTargetVersionsKey } from './target-version-queries'
 export type {
   ApiPath,
   ApiResponse,
