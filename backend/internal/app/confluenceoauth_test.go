@@ -173,6 +173,16 @@ func TestContract_ConfluenceDCOAuthAccess(t *testing.T) {
 	assert.Equal(t, new("confluence_access_deadline"), access.Decisions[0].ReasonCode)
 	assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, access.Decisions[1].Decision)
 
+	for _, status := range []int32{http.StatusForbidden, http.StatusNotFound} {
+		f.userStatus.Store(status)
+		access = confluenceAccess(t, e.gitLabTestEnv, in)
+		for _, decision := range access.Decisions {
+			assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, decision.Decision)
+			assert.Equal(t, new("confluence_user_unverified"), decision.ReasonCode)
+		}
+	}
+	f.userStatus.Store(0)
+
 	f.userRevoked.Store(true)
 	access = confluenceAccess(t, e.gitLabTestEnv, in)
 	assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, access.Decisions[0].Decision)

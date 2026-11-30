@@ -74,9 +74,6 @@ func (a *Adapter) verifiedUser(ctx context.Context, call adaptersdk.Call, in ada
 	s := source{client: a.client, binding: binding, token: tok.Access, slots: a.accessSlots}
 	var user account
 	if err := s.get(ctx, _currentUser, nil, &user); err != nil {
-		if hidden(err) {
-			return source{}, _tokenExpired
-		}
 		return source{}, accessFailure(ctx, err, "confluence_user_unverified")
 	}
 	if user.Key != tok.AccountNativeID {
