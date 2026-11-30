@@ -172,10 +172,29 @@ func (q *Queries) CountOutcomes(ctx context.Context, arg CountOutcomesParams) ([
 }
 
 const firstCIReceiptOfHash = `-- name: FirstCIReceiptOfHash :one
-SELECT id FROM ingest.receipt
-WHERE organization_id = $1 AND project_id = $2 AND id <> $3 AND package_hash = $4
-    AND channel = 'ci' AND upload_token_id IS NOT NULL AND status IN ('quarantined', 'accepted', 'partial')
-ORDER BY received_at, id LIMIT 1
+SELECT r.id FROM ingest.receipt r
+WHERE r.organization_id = $1 AND r.project_id = $2 AND r.id <> $3 AND r.package_hash = $4
+    AND r.channel = 'ci' AND r.upload_token_id IS NOT NULL AND r.status IN ('quarantined', 'accepted', 'partial')
+    AND (r.status <> 'quarantined' OR r.record_count = $5::integer)
+    AND (r.reason_code IS DISTINCT FROM 'outside_scope' OR EXISTS (
+        SELECT 1 FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.reason_code = 'outside_scope' AND rec.content_hash IS NOT NULL
+    ))
+    AND NOT EXISTS (
+        SELECT 1 FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.reason_code = 'outside_scope' AND rec.content_hash IS NULL
+    )
+    AND COALESCE((
+        SELECT jsonb_object_agg(rec.record_no, jsonb_build_array(
+            COALESCE(rec.record_class, ''), COALESCE(rec.record_kind, ''), rec.payload_schema,
+            rec.native_ns, COALESCE(rec.native_id, ''), rec.reason_code))
+        FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.content_hash IS NULL AND rec.reason_code <> 'outside_scope'
+    ), '{}'::jsonb) = $6::jsonb
+ORDER BY r.received_at, r.id LIMIT 1
 `
 
 type FirstCIReceiptOfHashParams struct {
@@ -183,6 +202,8 @@ type FirstCIReceiptOfHashParams struct {
 	ProjectID      uuid.NullUUID
 	ID             uuid.UUID
 	PackageHash    []byte
+	RecordCount    int32
+	Rejections     []byte
 }
 
 func (q *Queries) FirstCIReceiptOfHash(ctx context.Context, arg FirstCIReceiptOfHashParams) (uuid.UUID, error) {
@@ -191,6 +212,8 @@ func (q *Queries) FirstCIReceiptOfHash(ctx context.Context, arg FirstCIReceiptOf
 		arg.ProjectID,
 		arg.ID,
 		arg.PackageHash,
+		arg.RecordCount,
+		arg.Rejections,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -198,10 +221,24 @@ func (q *Queries) FirstCIReceiptOfHash(ctx context.Context, arg FirstCIReceiptOf
 }
 
 const firstReceiptOfHash = `-- name: FirstReceiptOfHash :one
-SELECT id FROM ingest.receipt
-WHERE organization_id = $1 AND package_hash = $2 AND status IN ('accepted', 'partial')
-    AND ($3::uuid IS NULL OR (channel = 'import' AND project_id = $3::uuid))
-ORDER BY received_at, id
+SELECT r.id FROM ingest.receipt r
+WHERE r.organization_id = $1 AND r.package_hash = $2 AND r.status IN ('accepted', 'partial')
+    AND ($3::uuid IS NULL OR (r.channel = 'import' AND r.project_id = $3::uuid))
+    AND r.reason_code IS DISTINCT FROM 'outside_scope'
+    AND NOT EXISTS (
+        SELECT 1 FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.reason_code = 'outside_scope'
+    )
+    AND COALESCE((
+        SELECT jsonb_object_agg(rec.record_no, jsonb_build_array(
+            COALESCE(rec.record_class, ''), COALESCE(rec.record_kind, ''), rec.payload_schema,
+            rec.native_ns, COALESCE(rec.native_id, ''), rec.reason_code))
+        FROM ingest.record rec
+        WHERE rec.organization_id = r.organization_id AND rec.receipt_id = r.id
+            AND rec.outcome = 'rejected' AND rec.content_hash IS NULL AND rec.reason_code <> 'outside_scope'
+    ), '{}'::jsonb) = $4::jsonb
+ORDER BY r.received_at, r.id
 LIMIT 1
 `
 
@@ -209,10 +246,16 @@ type FirstReceiptOfHashParams struct {
 	OrganizationID uuid.UUID
 	PackageHash    []byte
 	ImportProject  uuid.NullUUID
+	Rejections     []byte
 }
 
 func (q *Queries) FirstReceiptOfHash(ctx context.Context, arg FirstReceiptOfHashParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, firstReceiptOfHash, arg.OrganizationID, arg.PackageHash, arg.ImportProject)
+	row := q.db.QueryRow(ctx, firstReceiptOfHash,
+		arg.OrganizationID,
+		arg.PackageHash,
+		arg.ImportProject,
+		arg.Rejections,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err

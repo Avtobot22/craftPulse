@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"io"
 	"strings"
 	"sync"
 	"testing"
@@ -400,6 +401,51 @@ func TestIngest_JournalOfImports(t *testing.T) {
 	assert.InDelta(t, 3, gathered(t, e.reg, "craftpulse_ingest_resolved_packages_total", "duplicate"), 0)
 }
 
+func TestIngest_DuplicatePreservesJournalRejections(t *testing.T) {
+	t.Parallel()
+	e := newIngestEnv(t)
+	valid := task(t, "IMP-1", "A", "")
+	first := e.imported(t, e.admin, pack(t, importManifest("1"), valid))
+	require.Equal(t, entity.ReceiptAccepted, first.Status)
+
+	partial := pack(t, importManifest("1"), valid, task(t, "", "B", ""))
+	second := e.imported(t, e.admin, partial)
+	require.Equal(t, entity.ReceiptPartial, second.Status)
+	rows := e.records(t, second.ID)
+	require.Len(t, rows, 2)
+	assert.Equal(t, entity.RecordReplay, rows[0].Outcome)
+	assert.Equal(t, entity.RecordMissingSourceID, rows[1].ReasonCode)
+
+	badSchema := task(t, "IMP-2", "B", "")
+	badSchema.PayloadSchema = "task/77"
+	third := e.imported(t, e.admin, pack(t, importManifest("1"), valid, badSchema))
+	require.Equal(t, entity.ReceiptPartial, third.Status)
+	require.Equal(t, first.PackageHash, third.PackageHash)
+	assert.Equal(t, envelope.ReasonUnsupportedPayloadSchema, e.records(t, third.ID)[1].ReasonCode)
+
+	repeated := e.imported(t, e.admin, partial)
+	assert.Equal(t, entity.ReceiptDuplicate, repeated.Status)
+	assert.Equal(t, &second.ID, repeated.DuplicateOf)
+}
+
+func TestIngest_DuplicateRespectsImportAccess(t *testing.T) {
+	t.Parallel()
+	e := newIngestEnv(t)
+	data := pack(t, importManifest("1"), task(t, "IMP-1", "A", ""), task(t, "", "B", ""))
+	denied := e.imported(t, e.member, data)
+	require.Equal(t, entity.ReceiptPartial, denied.Status)
+	assert.Zero(t, denied.AcceptedCount)
+	assert.Equal(t, entity.RecordOutsideScope, e.records(t, denied.ID)[0].ReasonCode)
+
+	allowed := e.imported(t, e.admin, data)
+	require.Equal(t, entity.ReceiptPartial, allowed.Status)
+	assert.Equal(t, 1, allowed.AcceptedCount)
+
+	deniedAgain := e.imported(t, e.member, data)
+	require.Equal(t, entity.ReceiptPartial, deniedAgain.Status)
+	assert.Equal(t, entity.RecordOutsideScope, e.records(t, deniedAgain.ID)[0].ReasonCode)
+}
+
 // page writes a page of sync in its own transaction, as sync does with its checkpoint.
 func (e *ingestEnv) page(t *testing.T, conn, scope entity.ID, data []byte) entity.Receipt {
 	t.Helper()
@@ -514,6 +560,44 @@ func TestIngest_ConcurrentDeliveriesOfOneRecord(t *testing.T) {
 	assert.ElementsMatch(t, []entity.RecordOutcome{entity.RecordAccepted, entity.RecordReplay}, outcomes)
 }
 
+type interruptedQuarantineRead struct {
+	repo.ObjectStore
+	fail bool
+}
+
+func (s *interruptedQuarantineRead) Get(ctx context.Context, key string) (io.ReadCloser, error) {
+	if s.fail && strings.HasPrefix(key, "quarantine/") {
+		return io.NopCloser(io.MultiReader(strings.NewReader("partial response"), errorReader{})), nil
+	}
+	return s.ObjectStore.Get(ctx, key)
+}
+
+type errorReader struct{}
+
+func (errorReader) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
+
+func TestIngest_QuarantineReadFailureCanBeRetried(t *testing.T) {
+	t.Parallel()
+	e := newIngestEnv(t)
+	store := &interruptedQuarantineRead{ObjectStore: e.store}
+	uc, err := newIngest(e.app, store, e.connect, e.rights, nil, e.clock, prometheus.NewRegistry())
+	require.NoError(t, err)
+	data := pack(t, importManifest("1"), task(t, "IMP-1", "A", ""))
+	rc, err := uc.SubmitImport(t.Context(), e.admin, e.project, bytes.NewReader(data))
+	require.NoError(t, err)
+
+	store.fail = true
+	require.ErrorIs(t, uc.ProcessPackage(t.Context(), e.orgID, rc.ID), io.ErrUnexpectedEOF)
+	assert.Equal(t, entity.ReceiptQuarantined, e.receipt(t, rc.ID).Status)
+	assert.Empty(t, e.records(t, rc.ID))
+	assert.Len(t, e.keys(t, "quarantine/"), 1)
+
+	store.fail = false
+	require.NoError(t, uc.ProcessPackage(t.Context(), e.orgID, rc.ID))
+	assert.Equal(t, entity.ReceiptAccepted, e.receipt(t, rc.ID).Status)
+	assert.Empty(t, e.keys(t, "quarantine/"))
+}
+
 // failingQueue stands for a worker stopped after the cleaned object was stored and before the commit.
 type failingQueue struct {
 	repo.JobQueue
@@ -577,6 +661,34 @@ func TestIngest_InterruptedJobGivesTheSameJournal(t *testing.T) {
 		got.InstanceID = want.InstanceID
 		assert.Equal(t, want, got, "journal record %d", i+1)
 	}
+}
+
+func TestIngest_InterruptedJobRemovesDuplicateObject(t *testing.T) {
+	t.Parallel()
+	e := newIngestEnv(t)
+	jobs, err := riverInsertClient(e.app)
+	require.NoError(t, err)
+	q := &failingQueue{JobQueue: queue.New(jobs), fail: true}
+	uc := ingest.New(ingest.Deps{
+		Repo: ingestrepo.NewRepo(e.app), Objects: e.store, Queue: q, Tx: persistent.NewTransactor(e.app),
+		Connect: e.connect, Access: e.rights, Clock: e.clock, NewID: newID,
+		Auditor: audit.New(auditrepo.NewRepo(e.app), persistent.NewTransactor(e.app), e.clock),
+	})
+
+	data := pack(t, importManifest("1"), task(t, "IMP-1", "A", ""))
+	first, err := uc.SubmitImport(t.Context(), e.admin, e.project, bytes.NewReader(data))
+	require.NoError(t, err)
+	require.ErrorContains(t, uc.ProcessPackage(t.Context(), e.orgID, first.ID), "worker stopped")
+	require.Len(t, e.keys(t, "packages/"), 1)
+
+	second := e.imported(t, e.admin, data)
+	require.Equal(t, entity.ReceiptAccepted, second.Status)
+	require.NoError(t, e.uc.ProcessPackage(t.Context(), e.orgID, first.ID))
+	repeated := e.receipt(t, first.ID)
+	assert.Equal(t, entity.ReceiptDuplicate, repeated.Status)
+	assert.Equal(t, &second.ID, repeated.DuplicateOf)
+	assert.Empty(t, e.keys(t, "quarantine/"))
+	assert.Equal(t, []string{second.ObjectKey}, e.keys(t, "packages/"))
 }
 
 func (e *ingestEnv) jobs(t *testing.T, kind string) int {
