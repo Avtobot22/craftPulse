@@ -20,6 +20,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivermigrate"
 	"github.com/rs/zerolog"
 	"golang.org/x/sync/errgroup"
 
@@ -265,6 +267,20 @@ func databaseProbes(pool *pgxpool.Pool) health.Probes {
 		}
 		if v < migrations.Latest() {
 			return fmt.Errorf("app: schema version %d is below %d", v, migrations.Latest())
+		}
+		return nil
+	})
+	migrator, migrateErr := rivermigrate.New(riverpgxv5.New(pool), nil)
+	ready.Register(func(ctx context.Context) error {
+		if migrateErr != nil {
+			return fmt.Errorf("app: river migrator: %w", migrateErr)
+		}
+		result, err := migrator.Validate(ctx, nil)
+		if err != nil {
+			return fmt.Errorf("app: validate river schema: %w", err)
+		}
+		if !result.OK {
+			return fmt.Errorf("app: river schema: %v", result.Messages)
 		}
 		return nil
 	})
