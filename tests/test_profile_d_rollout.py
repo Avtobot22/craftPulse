@@ -244,7 +244,7 @@ class RolloutTest(unittest.TestCase):
             root = Path(directory)
             stand = SimulatedStand(root)
             stand.apply(request(FIRST, 1))
-            stand.state["pending"] = manifest(SECOND, 2)
+            stand.state["pending"] = {**manifest(SECOND, 2), "adapters": []}
             stand.save()
             restarted = SimulatedStand(root)
             restarted.recover()
@@ -639,7 +639,7 @@ class RolloutTest(unittest.TestCase):
                               if args[1] == service], [FIRST, SECOND, FIRST])
             self.assertEqual(observability, [FIRST, SECOND, FIRST])
 
-    def test_jira_cloud_rollback_rejects_old_keys_before_switching(self):
+    def test_jira_cloud_rollbacks_reject_old_keys_before_switching(self):
         for rotated in ("master key", "service key", "retired service key"):
             with self.subTest(rotated=rotated), tempfile.TemporaryDirectory() as directory:
                 stand = rollout_host.Stand(Path(directory))
@@ -664,6 +664,18 @@ class RolloutTest(unittest.TestCase):
                     with self.assertRaisesRegex(rollout.RolloutError, rotated):
                         stand.apply({"action": "rollback", "sha": FIRST})
                     switch.assert_not_called()
+
+                    stand.state["current"] = stand.state["releases"][FIRST]
+                    stand.state["pending"] = stand.state["releases"][SECOND]
+                    stand.save()
+                    with self.assertRaisesRegex(rollout.RolloutError, "pending release retained"):
+                        stand.recover()
+                    switch.assert_not_called()
+                    self.assertEqual(stand.state["pending"]["commit_sha"], SECOND)
+                    entries = (stand.root / "journal.jsonl").read_text().splitlines()
+                    event = json.loads(entries[-1])
+                    self.assertEqual((event["action"], event["outcome"]), ("automatic-rollback", "failed"))
+                    self.assertIn(rotated, event["reason"])
 
     def test_process_file_allowlist_rejects_operator_key_and_path_traversal(self):
         files = request(FIRST, 1)["files"]

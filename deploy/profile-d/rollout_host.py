@@ -595,8 +595,9 @@ class Stand:
                          *(f"adapter-{name}" for name in pending["adapters"]))
             self.journal(pending, "recover", "stopped")
         else:
-            print(f"Restoring {previous['commit_sha']}", flush=True)
             try:
+                self.check_rollback_keys(previous, pending)
+                print(f"Restoring {previous['commit_sha']}", flush=True)
                 runtime = self.switch(previous, pending)
             except (RolloutError, OSError, ValueError, KeyError, TypeError) as exc:
                 reason = str(exc) if isinstance(exc, RolloutError) else "could not read release configuration or state"
