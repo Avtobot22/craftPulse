@@ -7,6 +7,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivermigrate"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	tcexec "github.com/testcontainers/testcontainers-go/exec"
@@ -129,6 +133,25 @@ func TestReadiness(t *testing.T) {
 	ctx := t.Context()
 
 	assert.False(t, probes.Ready.Ready(ctx), "schema below the expected version")
+
+	owner := db.pool(t, "craftpulse_owner")
+	sqlDB := stdlib.OpenDBFromPool(owner)
+	defer func() { _ = sqlDB.Close() }()
+	provider, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.Core())
+	require.NoError(t, err)
+	_, err = provider.Up(ctx)
+	require.NoError(t, err)
+	assert.False(t, probes.Ready.Ready(ctx), "Goose has finished but River has not started")
+
+	migrator, err := rivermigrate.New(riverpgxv5.New(owner), nil)
+	require.NoError(t, err)
+	versions := migrator.AllVersions()
+	_, err = migrator.Migrate(ctx, rivermigrate.DirectionUp, &rivermigrate.MigrateOpts{
+		TargetVersion: versions[len(versions)-2].Version,
+	})
+	require.NoError(t, err)
+	assert.False(t, probes.Ready.Ready(ctx), "the queue exists but its schema is still behind")
+
 	db.migrate(t)
 	assert.True(t, probes.Ready.Ready(ctx))
 	v, err := probes.SchemaVersion(ctx)
