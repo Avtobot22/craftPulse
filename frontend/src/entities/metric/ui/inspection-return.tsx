@@ -5,8 +5,13 @@ import type { MetricInspection } from '../model/inspection'
 
 export function reportHistoryDepth(state: unknown) {
   if (state && typeof state === 'object') {
-    if ('reportHistoryDepth' in state && state.reportHistoryDepth === 2)
-      return 2
+    if (
+      'reportHistoryDepth' in state &&
+      typeof state.reportHistoryDepth === 'number' &&
+      Number.isSafeInteger(state.reportHistoryDepth) &&
+      state.reportHistoryDepth > 0
+    )
+      return state.reportHistoryDepth
     if ('fromTeamReport' in state && state.fromTeamReport === true) return 1
   }
   return 0

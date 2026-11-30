@@ -1,6 +1,6 @@
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams } from 'react-router'
+import { Link, useLocation, useOutletContext, useParams } from 'react-router'
 import {
   allTeamProjects,
   isUnavailableError,
@@ -23,6 +23,14 @@ import './team-report.css'
 
 export function SavedViewPage({ api }: { api: ApiClient }) {
   const { savedViewId = '' } = useParams()
+  const state: unknown = useLocation().state
+  const savedViewsSearch =
+    state &&
+    typeof state === 'object' &&
+    'savedViewsSearch' in state &&
+    typeof state.savedViewsSearch === 'string'
+      ? state.savedViewsSearch
+      : ''
   const view = useQuery({
     queryKey: savedViewKey(savedViewId),
     queryFn: ({ signal }) => getSavedView(api, savedViewId, signal),
@@ -39,7 +47,9 @@ export function SavedViewPage({ api }: { api: ApiClient }) {
       <Text as="h1" variant="header-1">
         Отчёт команды
       </Text>
-      <Link to={routePaths.savedViews}>Сохранённые срезы</Link>
+      <Link to={{ pathname: routePaths.savedViews, search: savedViewsSearch }}>
+        Сохранённые срезы
+      </Link>
       {view.isError ? (
         <ErrorState
           reason="Не удалось открыть срез"
@@ -116,6 +126,9 @@ function SavedViewReport({
     projects.isFetchedAfterMount && !projects.isError
       ? projects.data
       : undefined
+  if (isUnavailableError(revision.error))
+    return <UnavailableRedirect error={revision.error} />
+
   return (
     <>
       <div className="cp-team-report__panel">

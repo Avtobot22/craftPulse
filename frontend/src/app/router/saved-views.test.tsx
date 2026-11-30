@@ -212,6 +212,43 @@ afterEach(() => {
   localStorage.clear()
 })
 
+it('возвращает из списка срезов к тем же фильтрам и ревизии отчёта', async () => {
+  const search = new URLSearchParams(reportSearch)
+  search.set('revision_id', firstRevision)
+  const pathname = '/reports/team'
+  const view = descriptor()
+  const { fetcher, router } = mount(
+    pathname + '?' + search.toString(),
+    (url) =>
+      url.pathname === savedApi
+        ? jsonResponse({ data: [view], next_cursor: null })
+        : jsonResponse({ ...view, report: report() }),
+  )
+  await screen.findByRole('region', { name: 'Ревизия отчёта' })
+  fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
+  await screen.findByRole('heading', { name: 'Сохранённые срезы' })
+  fireEvent.click(await screen.findByRole('link', { name: view.name }))
+  await screen.findByRole('heading', { name: 'Отчёт команды', level: 1 })
+  await screen.findByRole('heading', { name: view.name })
+  expect(router.state.location.search).toBe('')
+  fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
+  await screen.findByRole('heading', { name: 'Сохранённые срезы' })
+
+  fetcher.mockClear()
+  fireEvent.click(screen.getByRole('link', { name: 'К отчёту команды' }))
+  await screen.findByRole('region', { name: 'Ревизия отчёта' })
+  expect(router.state.location.pathname).toBe(pathname)
+  expect(new URLSearchParams(router.state.location.search)).toEqual(search)
+  const request = fetcher.mock.calls.find(
+    ([url]) => typeof url === 'string' && url.startsWith(reportApi + '?'),
+  )?.[0]
+  if (typeof request !== 'string') throw new Error('Expected a report request')
+  const params = new URL(request, 'https://craftpulse.test').searchParams
+  expect(params.getAll('project_id')).toEqual(filters.project_id)
+  expect(params.get('task_type')).toBe(filters.task_type)
+  expect(params.get('revision_id')).toBe(firstRevision)
+})
+
 it.each([false, true])(
   'периодически читает актуальный срез и сохраняет закреплённый (pinned=%s)',
   async (pinned) => {
@@ -467,6 +504,63 @@ it('открывает прямую ссылку в сессии получат�
       ([url]) => typeof url === 'string' && url.startsWith(reportApi),
     ),
   ).toBe(false)
+})
+
+it('открывает детализацию среза с доступными и скрытыми проектами', async () => {
+  const hiddenProject = '0193a5b0-0800-7000-8000-000000000003'
+  const view = descriptor()
+  const projectIds = [...filters.project_id, hiddenProject]
+  const snapshot = report(firstRevision, true)
+  const [sample] = snapshot.metrics
+  if (!sample) throw new Error('Expected a point fixture')
+  snapshot.metrics = [
+    { ...sample, metric_id: 'T05', group: { task_type: 'Story' } },
+  ]
+  const { fetcher, router } = mount(
+    savedPath + '/' + savedId,
+    () =>
+      jsonResponse({
+        ...view,
+        filters: { ...view.filters, project_id: projectIds },
+        report: snapshot,
+      } satisfies Schemas['SavedView']),
+    { readReport: () => snapshot },
+  )
+  const block = await screen.findByRole('region', {
+    name: 'Начало и завершение работы',
+  })
+  fireEvent.click(
+    within(block).getByRole('button', {
+      name: /Впервые завершённые задачи · Story,/,
+    }),
+  )
+
+  await screen.findByRole('heading', { name: 'Паспорт показателя' })
+  expect(await screen.findByText('Есть закрытые результаты.')).toBeVisible()
+  expect(fetcher).toHaveBeenCalledWith(
+    expect.stringContaining('project_id=' + hiddenProject),
+    expect.anything(),
+  )
+  fireEvent.click(screen.getByText('Вернуться к отчёту'))
+  await screen.findByRole('heading', { name: view.name })
+  expect(router.state.location.pathname).toBe(savedPath + '/' + savedId)
+})
+
+it('скрывает срез после отказа в чтении ревизии', async () => {
+  const view = descriptor()
+  mount(
+    savedPath + '/' + savedId,
+    () => jsonResponse({ ...view, report: report(firstRevision, true) }),
+    { readRevision: () => problemResponse('not_found', 404) },
+  )
+  expect(
+    await screen.findByRole('heading', {
+      name: 'Объект или область недоступны',
+    }),
+  ).toBeVisible()
+  expect(
+    screen.queryByRole('heading', { name: view.name }),
+  ).not.toBeInTheDocument()
 })
 
 it('перечитывает задачи при изменении прав в том же срезе', async () => {
