@@ -17,6 +17,7 @@ import {
   readTechnicalId,
   routePaths,
   technicalLabels,
+  technicalScope,
 } from '@/shared/config'
 import {
   DataStateBadge,
@@ -101,11 +102,8 @@ function SummaryContent({
   const s = query.data
   const canReadFindings = user?.actions.includes('findings.read') ?? false
   const canReadCI = user?.actions.includes('ci.read') ?? false
-  const comparisonSearch = new URLSearchParams()
-  for (const key of ['org_slug', 'team_id', 'project_id']) {
-    const value = params.get(key)
-    if (value) comparisonSearch.set(key, value)
-  }
+  const scope = technicalScope(params)
+  const comparisonSearch = new URLSearchParams(scope)
   comparisonSearch.set('head_sha', s.head_sha)
   if (s.base_sha) comparisonSearch.set('base_sha', s.base_sha)
 
@@ -139,7 +137,8 @@ function SummaryContent({
       <SummaryHeader
         api={api}
         summary={s}
-        refresh={() => void query.refetch()}
+        refresh={() => void query.refetch({ cancelRefetch: false })}
+        refreshing={query.isFetching}
       />
       <InspectionBack />
       {canReadCI && (
@@ -209,7 +208,12 @@ function SummaryContent({
               Доступ к источникам
             </Link>
           )}
-          <SummaryAttempts api={api} ci={s.ci} canReadCI={canReadCI} />
+          <SummaryAttempts
+            api={api}
+            ci={s.ci}
+            canReadCI={canReadCI}
+            scope={scope}
+          />
           <h3>Покрытие изменённых строк</h3>
           <SummaryCoverage value={s.coverage_changed_lines} />
           <SummaryMetrics

@@ -1,16 +1,23 @@
 import { useQueries } from '@tanstack/react-query'
-import { generatePath } from 'react-router'
+import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { CheckReportState } from '@/entities/check-report'
 import { getPipeline } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
+import type { CurrentUser } from '@/shared/auth'
 import {
   contractLabel,
   contractLabels,
   routePaths,
   technicalLabels,
+  technicalScope,
 } from '@/shared/config'
-import { ErrorState, InspectionLink, LoadingState } from '@/shared/ui'
+import {
+  ErrorState,
+  InspectionLink,
+  LoadingState,
+  useInspectionReturn,
+} from '@/shared/ui'
 import type { TaskLink } from '../model/task-links'
 import { TaskPipelineAttempts } from './task-pipeline-attempts'
 
@@ -30,6 +37,8 @@ function PipelineDetails({
   pipeline: Pipeline
   reference: TaskLink['to']
 }) {
+  const [params] = useSearchParams()
+  const user = useOutletContext<CurrentUser | undefined>()
   return (
     <>
       <h3>
@@ -89,16 +98,21 @@ function PipelineDetails({
           ))}
         </ul>
       )}
-      <p>
-        <InspectionLink
-          id={`task-ci-${pipeline.id}`}
-          to={generatePath(routePaths.pipeline, {
-            pipelineId: encodeURIComponent(pipeline.id),
-          })}
-        >
-          Результаты pipeline
-        </InspectionLink>
-      </p>
+      {user?.actions.includes('ci.read') && (
+        <p>
+          <InspectionLink
+            id={`task-ci-${pipeline.id}`}
+            to={{
+              pathname: generatePath(routePaths.pipeline, {
+                pipelineId: encodeURIComponent(pipeline.id),
+              }),
+              search: technicalScope(params).toString(),
+            }}
+          >
+            Результаты pipeline
+          </InspectionLink>
+        </p>
+      )}
       <TaskPipelineAttempts api={api} pipelineId={pipeline.id} />
     </>
   )
@@ -110,12 +124,14 @@ export function TaskPipelines({
   heads,
   waitingForHead,
   headUnavailable,
+  mergeRequestsReady,
 }: {
   api: ApiClient
   links: TaskLink[]
   heads: ReadonlyMap<string, string>
   waitingForHead: boolean
   headUnavailable: boolean
+  mergeRequestsReady: boolean
 }) {
   const byPipeline = new Map<
     string,
@@ -135,6 +151,10 @@ export function TaskPipelines({
   const queries = useQueries({
     queries: pipelines.map(([id]) => getPipeline(api, id)),
   })
+  useInspectionReturn(
+    mergeRequestsReady && queries.every((query) => !query.isPending),
+    'task-detail-heading',
+  )
   const items = pipelines.flatMap(([id, { reference, shas }], index) => {
     const query = queries[index]
     if (!query) return []
