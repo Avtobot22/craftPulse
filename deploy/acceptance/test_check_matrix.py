@@ -32,7 +32,12 @@ class AcceptanceMatrixTest(unittest.TestCase):
         images = {name: f"example.test/{name}@sha256:{'c' * 64}" for name in image_names}
         release = {"commit_sha": BUILD, "images": images, "ci_tool_versions": {"example-tool": "1.2.3"}}
         write_json(self.root / "release-manifest.json", release)
-        write_json(self.root / "stand-manifest.json", {"craftpulse": release})
+        self.stand = {"craftpulse": release, "runtime_images": {
+            "craftpulse-product-server-1": images["craftpulse-server"],
+            "craftpulse-product-worker-1": images["craftpulse-server"],
+            "craftpulse-product-frontend-1": images["craftpulse-frontend"],
+        }}
+        write_json(self.root / "stand-manifest.json", self.stand)
         write_json(self.root / "dataset-manifest.json", {"as_of": AS_OF})
         write_json(self.root / "installation-protocol.json", {"release_sha": BUILD, "outcome": "passed"})
         self.hashes = {name: matrix.digest(self.root / f"{name}-manifest.json") for name in matrix.MANIFESTS}
@@ -107,6 +112,53 @@ class AcceptanceMatrixTest(unittest.TestCase):
         self.assertEqual(failed.returncode, 1)
         self.assertIn("NFR-09: SHA-256 dataset-manifest.json не совпадает", failed.stderr)
         self.assertIn("installation-protocol.json: требуется успешный выкат", failed.stderr)
+
+    def test_release_metadata_cannot_substitute_for_running_images(self):
+        images = self.stand["craftpulse"]["images"]
+        runtime = self.stand["runtime_images"]
+        runtime.update({
+            "craftpulse-profile-d-api-1": images["craftpulse-server"],
+            "craftpulse-profile-d-worker-1": images["craftpulse-server"],
+            "craftpulse-profile-d-nginx-1": images["craftpulse-frontend"],
+            "craftpulse-profile-d-adapter-git-1": images["craftpulse-adapter-git"],
+        })
+        stand_file = self.root / "stand-manifest.json"
+        write_json(stand_file, self.stand)
+        errors = []
+        matrix.load_metadata(self.root, errors)
+        self.assertEqual(errors, [])
+
+        del runtime["craftpulse-profile-d-worker-1"]
+        runtime["craftpulse-profile-d-adapter-git-1"] = images["craftpulse-server"]
+        write_json(stand_file, self.stand)
+        failed = self.run_matrix()
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("digest craftpulse-profile-d-worker-1 отсутствует или отличается", failed.stderr)
+        self.assertIn("digest craftpulse-profile-d-adapter-git-1 отсутствует или отличается", failed.stderr)
+
+        del self.stand["runtime_images"]
+        write_json(stand_file, self.stand)
+        missing = self.run_matrix()
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("требуется runtime_images", missing.stderr)
+
+    def test_profile_d_requires_running_git_adapter(self):
+        images = self.stand["craftpulse"]["images"]
+        self.stand["runtime_images"] = {
+            "craftpulse-profile-d-api-1": images["craftpulse-server"],
+            "craftpulse-profile-d-worker-1": images["craftpulse-server"],
+            "craftpulse-profile-d-nginx-1": images["craftpulse-frontend"],
+        }
+        stand_file = self.root / "stand-manifest.json"
+        write_json(stand_file, self.stand)
+        self.hashes["stand"] = matrix.digest(stand_file)
+        for requirement in matrix.REQUIREMENTS:
+            self.write_package(requirement)
+
+        failed = self.run_matrix()
+        self.assertEqual(failed.returncode, 1, failed.stderr)
+        self.assertIn("digest craftpulse-profile-d-adapter-git-1 отсутствует или отличается", failed.stderr)
+        self.assertIn("Нарушений: 1.", failed.stderr)
 
     def test_secret_scan_redacts_known_values_and_token_patterns(self):
         secret = 'quote"and-backslash\\-fixture'
