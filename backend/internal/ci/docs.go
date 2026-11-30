@@ -131,11 +131,14 @@ type docsRoot struct {
 
 // walkRoot lists the documents under prefix; directories starting with "." are not documentation, a file
 // above the size limit or unreadable is skipped.
-func (p *DocsProfile) walkRoot(root, prefix string) (docsRoot, error) {
+func (p *DocsProfile) walkRoot(ctx context.Context, root, prefix string) (docsRoot, error) {
 	var r docsRoot
 	base := filepath.Join(root, filepath.FromSlash(prefix))
 	err := filepath.WalkDir(base, func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 		rel, err := filepath.Rel(root, name)
@@ -318,10 +321,13 @@ type docsResult struct {
 }
 
 // checkDocs builds the inventory of the root and checks the local links of its Markdown documents.
-func (p *DocsProfile) checkDocs(root string, r docsRoot, doc func(path, format string, data []byte) envelope.DocumentV1) docsResult {
+func (p *DocsProfile) checkDocs(ctx context.Context, root string, r docsRoot, doc func(path, format string, data []byte) envelope.DocumentV1) (docsResult, error) {
 	c := &docsCheck{root: root, profile: p, parsed: map[string]markdownDoc{}, entries: map[string][]fs.DirEntry{}}
 	out := docsResult{skipped: r.skipped, inventory: DocsInventory{Links: &DocsLinkStat{}}}
 	for _, rel := range r.markdown {
+		if err := ctx.Err(); err != nil {
+			return out, err
+		}
 		md, data, err := c.markdown(rel)
 		if err != nil {
 			out.skipped = append(out.skipped, envelope.ScanSkippedTarget{Path: rel, Reason: envelope.ScanSkippedTargetReasonUnavailable})
@@ -334,6 +340,9 @@ func (p *DocsProfile) checkDocs(root string, r docsRoot, doc func(path, format s
 		}
 		out.inventory.Documents = append(out.inventory.Documents, entry)
 		for _, l := range md.links {
+			if err := ctx.Err(); err != nil {
+				return out, err
+			}
 			rule, resolved, external := c.link(rel, l.target)
 			switch {
 			case external:
@@ -365,6 +374,9 @@ func (p *DocsProfile) checkDocs(root string, r docsRoot, doc func(path, format s
 		}
 	}
 	for _, rel := range r.specs {
+		if err := ctx.Err(); err != nil {
+			return out, err
+		}
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))) //nolint:gosec // a file of the root
 		if err != nil {
 			out.skipped = append(out.skipped, envelope.ScanSkippedTarget{Path: rel, Reason: envelope.ScanSkippedTargetReasonUnavailable})
@@ -373,7 +385,7 @@ func (p *DocsProfile) checkDocs(root string, r docsRoot, doc func(path, format s
 		out.scanned++
 		out.inventory.Documents = append(out.inventory.Documents, DocsEntry{Document: doc(rel, string(envelope.DocumentV1DocFormatOpenapi), data)})
 	}
-	return out
+	return out, nil
 }
 
 type spectralResult struct {
@@ -544,11 +556,12 @@ func (d *DocsRunner) root(ctx context.Context, row Entry, root DocsRoot, checks 
 	if res.skipped == nil {
 		res.skipped = []envelope.ScanSkippedTarget{}
 	}
-	skipped := len(res.skipped)
-	run.ScannedCount, run.SkippedCount, run.SkippedTargets = &res.scanned, &skipped, res.skipped
+	run.SkippedTargets = res.skipped
 	if !o.finished() {
 		return run, d.Store.AddRun(run, nil)
 	}
+	skipped := len(res.skipped)
+	run.ScannedCount, run.SkippedCount = &res.scanned, &skipped
 	inventory := filepath.Join(work, "docs.json")
 	if err := writeLintSARIF(t.Report, t.Producer, t.ProducerVersion, "https://github.com/Avtobot22/craftPulse", res.results); err != nil {
 		return nil, err
@@ -594,12 +607,28 @@ func docRecord(rel, format string, data []byte, sha, container string) envelope.
 // analyze runs one kind on the root: links and the inventory for docs, Spectral and the validity of the
 // specifications for openapi.
 func (p *DocsProfile) analyze(ctx context.Context, r *Runner, root string, dr DocsRoot, doc func(string, string, []byte) envelope.DocumentV1, deadline time.Time) (docsResult, toolOutcome, error) {
-	walked, err := p.walkRoot(root, dr.PathPrefix)
+	scanCtx, cancel := context.WithTimeout(ctx, deadline.Sub(r.Now()))
+	defer cancel()
+	res, o, err := p.analyzeRoot(scanCtx, r, root, dr, doc, deadline)
+	if ctx.Err() != nil {
+		return docsResult{}, toolOutcome{}, ctx.Err()
+	}
+	if errors.Is(scanCtx.Err(), context.DeadlineExceeded) {
+		return docsResult{}, outcome(true, false, 0, nil), nil
+	}
+	return res, o, err
+}
+
+func (p *DocsProfile) analyzeRoot(ctx context.Context, r *Runner, root string, dr DocsRoot, doc func(string, string, []byte) envelope.DocumentV1, deadline time.Time) (docsResult, toolOutcome, error) {
+	walked, err := p.walkRoot(ctx, root, dr.PathPrefix)
 	if err != nil {
 		return docsResult{}, toolOutcome{}, err
 	}
 	if dr.Kind != string(envelope.ScanReportReportKindOpenapi) {
-		res := p.checkDocs(root, walked, doc)
+		res, err := p.checkDocs(ctx, root, walked, doc)
+		if err != nil {
+			return res, toolOutcome{}, err
+		}
 		res.inventory.FormatVersion, res.inventory.PathPrefix, res.inventory.AnchorRule = "1", dr.PathPrefix, p.AnchorRule
 		res.inventory.OwnerRule = p.OwnerKey
 		if dr.ID != uuid.Nil {
@@ -617,6 +646,9 @@ func (p *DocsProfile) analyze(ctx context.Context, r *Runner, root string, dr Do
 		res.inventory.RootID = &dr.ID
 	}
 	for _, rel := range walked.specs {
+		if err := ctx.Err(); err != nil {
+			return res, toolOutcome{}, err
+		}
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))) //nolint:gosec // a file of the root
 		if err != nil {
 			res.skipped = append(res.skipped, envelope.ScanSkippedTarget{Path: rel, Reason: envelope.ScanSkippedTargetReasonUnavailable})
