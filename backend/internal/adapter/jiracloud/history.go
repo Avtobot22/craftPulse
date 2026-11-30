@@ -58,44 +58,48 @@ func (s source) changelog(ctx context.Context, id string, start, limit int) (cha
 	return out, nil
 }
 
-func (s source) writeHistory(ctx context.Context, page *adaptersdk.Page, issue *jiraIssue, start int, now time.Time) (int, error) {
+type historyPosition struct {
+	offset int
+	total  int
+}
+
+func (s source) writeHistory(ctx context.Context, page *adaptersdk.Page, issue *jiraIssue, pos historyPosition, now time.Time) (historyPosition, error) {
 	if issue.Fields.Created.IsZero() {
-		return 0, invalidResponse("Jira issue has no created timestamp")
+		return historyPosition{}, invalidResponse("Jira issue has no created timestamp")
 	}
-	if start == 0 {
+	if pos.offset == 0 {
 		if err := addRecord(page, "task_event", "event", issue.ID, issue.ID+"/created", new("created"),
 			&issue.Fields.Created.Time, now, envelope.TaskEventV1{TaskNativeId: issue.ID, EventKind: envelope.TaskEventV1EventKindCreated}); err != nil {
-			return 0, err
+			return historyPosition{}, err
 		}
 	}
-	var previousTotal *int
 	seen := make(map[string]struct{}, _inlineHistoryPages*_changelogPageSize)
 	for range _inlineHistoryPages {
-		res, err := s.changelog(ctx, issue.ID, start, _changelogPageSize)
+		res, err := s.changelog(ctx, issue.ID, pos.offset, _changelogPageSize)
 		if err != nil {
-			return 0, err
+			return historyPosition{}, err
 		}
-		if previousTotal != nil && *res.Total != *previousTotal {
-			return 0, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "Jira changelog changed during collection")
-		}
-		previousTotal = res.Total
 		rows := res.Values.items
+		if pos.total != 0 && *res.Total != pos.total || pos.offset > 0 && len(rows) == 0 {
+			return historyPosition{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "Jira changelog changed during collection")
+		}
+		pos.total = *res.Total
 		for i := range rows {
 			row := &rows[i]
 			if _, exists := seen[row.ID]; exists {
-				return 0, invalidResponse("Jira returned a duplicate changelog entry")
+				return historyPosition{}, invalidResponse("Jira returned a duplicate changelog entry")
 			}
 			seen[row.ID] = struct{}{}
 			if err := row.records(page, issue.ID, now); err != nil {
-				return 0, err
+				return historyPosition{}, err
 			}
 		}
 		if *res.IsLast {
-			return 0, nil
+			return historyPosition{}, nil
 		}
-		start += len(res.Values.items)
+		pos.offset += len(rows)
 	}
-	return start, nil
+	return pos, nil
 }
 
 func (r *change) records(page *adaptersdk.Page, issueID string, now time.Time) error {

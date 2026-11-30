@@ -150,31 +150,34 @@ func (s source) restriction(ctx context.Context, id string) readRestriction {
 	return readRestriction{restricted: len(u.Results)+len(g.Results) > 0, known: u.known() && g.known()}
 }
 
-func (s source) revisions(ctx context.Context, p contentRef, visit func(version) error) error {
+func (s source) revisions(ctx context.Context, p contentRef, visit func(version) error) (complete bool, err error) {
 	endpoint := "/rest/api/content/" + p.ID + "/version"
 	query := make(url.Values)
 	seen := make(map[int64]struct{})
 	for offset := 0; ; {
 		versions, next, err := readCollection[version](ctx, s, endpoint, query, offset, _sourceLimit)
 		if err != nil {
-			return err
+			return false, err
 		}
 		for _, v := range versions {
-			if !v.valid() || v.Number > p.Version.Number {
-				return adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "Confluence version history changed during collection")
+			if !v.valid() || v.Number > p.Version.Number ||
+				v.Number == p.Version.Number && !v.When.Equal(p.Version.When) {
+				return false, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "Confluence version history changed during collection")
 			}
 			if _, exists := seen[v.Number]; exists {
-				return adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "Confluence version history contains duplicate entries")
+				return false, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "Confluence version history contains duplicate entries")
 			}
 			seen[v.Number] = struct{}{}
 			if v.Number < p.Version.Number {
 				if err := visit(v); err != nil {
-					return err
+					return false, err
 				}
 			}
 		}
 		if next == nil {
-			return nil
+			// The current version comes from detail even if the listing omits it.
+			delete(seen, p.Version.Number)
+			return int64(len(seen)) == p.Version.Number-1, nil
 		}
 		offset = *next
 	}

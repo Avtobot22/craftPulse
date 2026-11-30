@@ -69,7 +69,7 @@ func (s source) instanceKey(ctx context.Context) (string, error) {
 		CloudID string `json:"cloudId"`
 	}
 	resp, err := s.request(ctx, "tenant_info", "/_edge/tenant_info", nil, false) //nolint:bodyclose // DecodeJSON closes the body
-	if hidden(err) {
+	if hidden(err) || hasCode(err, adaptersdk.AdapterErrorCodeAuth) {
 		return s.binding.BaseURL, nil
 	}
 	if err != nil {

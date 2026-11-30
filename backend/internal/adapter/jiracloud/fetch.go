@@ -69,11 +69,11 @@ func (s source) fetchIssues(ctx context.Context, projectID string, in adaptersdk
 		if !isHistory {
 			return issue.task(page, m.CreatedAt, projectID)
 		}
-		next, err := s.writeHistory(ctx, page, issue, 0, m.CreatedAt)
+		next, err := s.writeHistory(ctx, page, issue, historyPosition{}, m.CreatedAt)
 		if err != nil && !hidden(err) && !errors.Is(err, adaptersdk.ErrPageFull) {
 			return err
 		}
-		if next != 0 || err != nil {
+		if next.offset != 0 || err != nil {
 			m.Completeness = envelope.ManifestCompletenessPartial
 			m.Selection.Truncated = append(m.Selection.Truncated, envelope.TruncatedHistory{
 				NativeId: issue.ID, RecordKind: envelope.TruncatedHistoryRecordKindTask,
@@ -94,13 +94,17 @@ func (s source) fetchIssues(ctx context.Context, projectID string, in adaptersdk
 }
 
 type targetPosition struct {
-	id     string
-	offset int
-	at     time.Time
+	id string
+	at time.Time
+	historyPosition
 }
 
 func (p targetPosition) cursor() *envelope.Cursor {
-	return &envelope.Cursor{NativeId: p.id + "/" + strconv.Itoa(p.offset), ModifiedAt: p.at}
+	key := p.id + "/" + strconv.Itoa(p.offset)
+	if p.total > 0 {
+		key += "/" + strconv.Itoa(p.total)
+	}
+	return &envelope.Cursor{NativeId: key, ModifiedAt: p.at}
 }
 
 func targetKeys(in adaptersdk.FetchInput) ([]string, targetPosition, error) {
@@ -117,15 +121,24 @@ func targetKeys(in adaptersdk.FetchInput) ([]string, targetPosition, error) {
 		return ids, targetPosition{}, nil
 	}
 	id, raw, found := strings.Cut(in.Cursor.NativeId, "/")
-	offset, err := strconv.Atoi(raw)
+	rawOffset, rawTotal, hasTotal := strings.Cut(raw, "/")
+	offset, err := strconv.Atoi(rawOffset)
 	i, exists := slices.BinarySearch(ids, id)
 	if !found || err != nil || offset < 0 || !exists || in.Cursor.ModifiedAt.IsZero() {
 		return nil, targetPosition{}, invalidRequest("Jira target cursor is invalid")
 	}
+	pos := historyPosition{offset: offset}
+	if hasTotal {
+		total, err := strconv.Atoi(rawTotal)
+		if err != nil || offset == 0 || total <= offset {
+			return nil, targetPosition{}, invalidRequest("Jira target cursor has an invalid changelog total")
+		}
+		pos.total = total
+	}
 	if offset == 0 {
 		i++
 	}
-	return ids[i:], targetPosition{id: id, offset: offset, at: in.Cursor.ModifiedAt}, nil
+	return ids[i:], targetPosition{id: id, at: in.Cursor.ModifiedAt, historyPosition: pos}, nil
 }
 
 func (s source) fetchTargets(ctx context.Context, projectID string, in adaptersdk.FetchInput, m *envelope.Manifest, page *adaptersdk.Page) error {
@@ -169,18 +182,18 @@ func (s source) fetchTargets(ctx context.Context, projectID string, in adaptersd
 			}
 			continue
 		}
-		offset := 0
-		// Changes to the source revision invalidate the offset. Replay the immutable
+		var history historyPosition
+		// Changes to the source revision invalidate the cursor. Replay the immutable
 		// changelog entries; ingest deduplicates by their native identities.
 		if id == after.id && after.at.Equal(at.at) {
-			offset = after.offset
+			history = after.historyPosition
 		}
-		next, err := s.writeHistory(ctx, page, &issue, offset, m.CreatedAt)
+		next, err := s.writeHistory(ctx, page, &issue, history, m.CreatedAt)
 		if err != nil {
 			return err
 		}
-		if next > 0 {
-			last.offset = next
+		if next.offset > 0 {
+			last.historyPosition = next
 			break
 		}
 	}

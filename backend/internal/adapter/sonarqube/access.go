@@ -21,26 +21,15 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 
 	s, reason := a.accessSource(ctx, call, in)
 	decisions := make([]adaptersdk.AccessDecision, len(in.Items))
-	if reason == "" {
-		for i, item := range in.Items {
-			if ctx.Err() != nil {
-				break
-			}
-			decision := s.projectAccess(ctx, item)
-			if decision.Decision == adaptersdk.AccessDecisionDecisionAllowed {
-				// Enable positive decisions only after the stand verifies revocation.
-				decision = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, "sonarqube_access_revocation_unverified")
-			}
-			decisions[i] = decision
+	for i, item := range in.Items {
+		if ctx.Err() != nil {
+			reason = _accessTimeoutReason
 		}
-	}
-	if ctx.Err() != nil {
-		reason = _accessTimeoutReason
-	}
-	if reason != "" {
-		for i := range decisions {
+		if reason != "" {
 			decisions[i] = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, reason)
+			continue
 		}
+		decisions[i] = s.projectAccess(ctx, item)
 	}
 	return adaptersdk.CheckAccessResult{
 		Mode: adaptersdk.CheckAccessResultModeUserToken, CheckedAt: time.Now().UTC(),
@@ -102,7 +91,7 @@ func (s source) projectAccess(ctx context.Context, item adaptersdk.AccessItem) a
 
 	project, err := s.readProject(ctx, item.NativeId)
 	switch {
-	case hasCode(err, adaptersdk.AdapterErrorCodeTimeout):
+	case ctx.Err() != nil || hasCode(err, adaptersdk.AdapterErrorCodeTimeout):
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, _accessTimeoutReason)
 	case hasCode(err, adaptersdk.AdapterErrorCodeAuth):
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, "token_expired")
@@ -111,7 +100,8 @@ func (s source) projectAccess(ctx context.Context, item adaptersdk.AccessItem) a
 	case err != nil || project.Qualifier != "TRK":
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, "sonarqube_project_unverified")
 	default:
-		return accessDecision(adaptersdk.AccessDecisionDecisionAllowed, "")
+		// Enable positive decisions only after the stand verifies revocation.
+		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, "sonarqube_access_revocation_unverified")
 	}
 }
 
