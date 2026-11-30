@@ -279,16 +279,21 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	assert.Equal(t, 1, count(t, `SELECT count(*) FROM change.summary_input
 		WHERE summary_revision_id = $1 AND input_kind = 'decision_version' AND input_id = $2`, ready, uuid.UUID(decision)))
 
-	sast := func(sha, name string, content []byte) []byte {
+	sast := func(sha, name string, content []byte, ci *envelope.ScanCiCoordinates) []byte {
 		t.Helper()
 		return reportPackageOf(t, _checksInstance, sha, reportSpec{
 			name: name + ".sarif", kind: "sast", format: "sarif", producer: "opengrep", version: "1.33.1",
-			profileID: "sarif-import", mode: envelope.ScanToolRunModeImport,
+			profileID: "sarif-import", mode: envelope.ScanToolRunModeImport, ci: ci,
 			component: &envelope.ScanComponent{Id: &e.goComponent, PathPrefix: "services/billing"},
 			content:   content, exit: "findings", completeness: "complete",
 		})
 	}
-	e.submit(t, sast(h1, "h1", sarifOf()))
+	sastCI := func(job string, attempt int) *envelope.ScanCiCoordinates {
+		ci := gitlabCI("58101", job)
+		ci.RefName, ci.MrNativeId, ci.AttemptNo = "feature", new("9001"), &attempt
+		return ci
+	}
+	e.submit(t, sast(h1, "h1", sarifOf(), nil))
 	e.clock.Advance(time.Second)
 	fetches := 0
 	page2 := mrPage(h2, "v2", e.clock.Now())
@@ -312,11 +317,11 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	manifest := ciManifest("42")
 	manifest.Source.InstanceKey = _checksInstance
 	e.submit(t, pack(t, manifest, mrRecord(t, "ci_run", "58101", "", "v1", envelope.CiRunV1{
-		ProjectNativeId: "42", RefName: "feature", Sha: h2, MrNativeId: new("9001"), NativeStatus: "success",
-		Outcome: "success", StartedAt: new(e.clock.Now()), FinishedAt: new(e.clock.Now()),
+		ProjectNativeId: "42", RefName: "feature", Sha: h2, MrNativeId: new("9001"), NativeStatus: "failed",
+		Outcome: "failed", StartedAt: new(e.clock.Now()), FinishedAt: new(e.clock.Now()),
 	}), mrRecord(t, "ci_attempt", "70101", "", "v1", envelope.CiAttemptV1{
 		RunNativeId: "58101", JobKey: "craftpulse-go-default", JobName: "craftpulse-go-default",
-		ConfigFingerprint: strings.Repeat("a", 64), AttemptNo: 1, NativeStatus: "success", Outcome: "success",
+		ConfigFingerprint: strings.Repeat("a", 64), AttemptNo: 1, NativeStatus: "failed", Outcome: "failed",
 	})))
 	run()
 	ready = checkReady(h2, "reports_missing")
@@ -337,7 +342,7 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 		AND item_kind = 'ci_attempts' AND jsonb_array_length(value->'run_versions') = 2`, withChild))
 
 	e.submit(t, e.codeReport(t, h2, "feature", "8104", sarifOf(), "failed", "partial"))
-	e.submit(t, sast(h2, "rejected", []byte(`{"version":"2.0.0","runs":[]}`)))
+	e.submit(t, sast(h2, "rejected", []byte(`{"version":"2.0.0","runs":[]}`), nil))
 	run()
 	ready = checkReady(h2, "reports_missing")
 	assertItem(ready, "not_evaluated", "scan_failed", 1)
@@ -348,13 +353,13 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 		hits = append(hits, hit{rule: fmt.Sprintf("new-%d", i), path: "src/main.go", line: i + 10})
 	}
 	// A comparable SAST base makes the six findings new. The head report lands while the job is active.
-	e.submit(t, sast(base, "base", sarifOf()))
+	e.submit(t, sast(base, "base", sarifOf(), nil))
 	e.submit(t, e.codeReport(t, h2, "feature", "8105", sarifOf(), "success", "complete"))
 	fetches = 0
 	onFetch = func() {
 		fetches++
 		if fetches == 2 {
-			e.submit(t, sast(h2, "h2", sarifOf(hits...)))
+			e.submit(t, sast(h2, "h2", sarifOf(hits...), sastCI("70101", 1)))
 		}
 	}
 	run()
@@ -566,11 +571,50 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	assert.Contains(t, adapter.body, h2)
 	assert.Contains(t, adapter.body, fmt.Sprintf("revision_no=%d", refreshed.No))
 
+	// A CI job retry keeps the MR, head and pipeline, but publishes a new report in the next revision.
 	e.clock.Advance(time.Second)
-	e.submit(t, sast(h2, "h2-retry", sarifOf(hits[:5]...)))
+	e.submit(t, pack(t, manifest, mrRecord(t, "ci_run", "58101", "", "v2", envelope.CiRunV1{
+		ProjectNativeId: "42", RefName: "feature", Sha: h2, MrNativeId: new("9001"), NativeStatus: "success",
+		Outcome: "success", FinishedAt: new(e.clock.Now()),
+	}), mrRecord(t, "ci_attempt", "70102", "", "v1", envelope.CiAttemptV1{
+		RunNativeId: "58101", JobKey: "craftpulse-go-default", JobName: "craftpulse-go-default",
+		ConfigFingerprint: strings.Repeat("a", 64), AttemptNo: 2, NativeStatus: "success", Outcome: "success",
+	})))
+	retryReport := e.submit(t, sast(h2, "h2-retry", sarifOf(hits[:5]...), sastCI("70102", 2)))
+	run()
+	afterRetry := checkReady(h2, "complete")
+	require.NotEqual(t, afterDecision, afterRetry)
+	assert.Equal(t, 1, count(t, `SELECT count(*) FROM change.summary_input i
+		JOIN normalize.report r ON (r.organization_id, r.id) = (i.organization_id, i.input_id)
+		JOIN normalize.ci_attempt_version a ON (a.organization_id, a.attempt_id) = (r.organization_id, r.attempt_id)
+		WHERE i.summary_revision_id = $1 AND i.input_kind = 'report' AND r.receipt_id = $2
+			AND a.attempt_no = 2 AND a.superseded_seq IS NULL`, afterRetry, uuid.UUID(retryReport.ID)))
+	assert.Equal(t, 5, count(t, `SELECT count(*) FROM change.summary_item
+		WHERE summary_revision_id = $1 AND item_kind = 'new' AND required_right = 'security'`, afterRetry))
+	retrySummary := read(security, "?head_sha="+h2)
+	require.NotNil(t, retrySummary.Ci)
+	assert.Equal(t, afterRetry, retrySummary.Id)
+	assert.Equal(t, full.Ci.PipelineId, retrySummary.Ci.PipelineId)
+	assert.Equal(t, 2, retrySummary.Ci.Attempts)
+	assert.Equal(t, 1, retrySummary.Ci.RetriedJobs)
+	prior := read(security, fmt.Sprintf("?revision_no=%d", refreshed.No))
+	require.NotNil(t, prior.Ci)
+	assert.Equal(t, 1, prior.Ci.Attempts)
+	require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT id FROM river_job
+		WHERE kind = 'outbound.publish' AND state = 'available'`).Scan(&publishJobID))
+	require.NoError(t, publisher.RunPublish(t.Context(), publishJob, completeJob(publishJobID), false))
+	assert.Equal(t, "101", adapter.externalID)
+	assert.Contains(t, adapter.body, h2)
+	assert.Contains(t, adapter.body, fmt.Sprintf("revision_no=%d", retrySummary.RevisionNo))
+	assert.Contains(t, adapter.body, "CI, смена fail → pass:")
+	assert.Contains(t, adapter.body, "1 из 1 проверок")
+	assert.NotContains(t, adapter.body, "new-0")
+
+	e.clock.Advance(time.Second)
+	e.submit(t, sast(h2, "h2-denied", sarifOf(hits[:4]...), nil))
 	run()
 	latestReady := checkReady(h2, "complete")
-	require.NotEqual(t, ready, latestReady)
+	require.NotEqual(t, afterRetry, latestReady)
 	adapter.found, adapter.denied = "", true
 	require.NoError(t, publisher.RunPublish(t.Context(), publishJob, nil, false))
 	assert.Equal(t, "101", adapter.externalID)
@@ -595,7 +639,7 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	assert.Equal(t, new("new_head"), stale.StaleReason)
 	assert.Equal(t, openapi.MergeRequestSummaryPublicationStatus(entity.PublicationStale), stale.Publication.Status)
 	assert.Equal(t, publishedBody, adapter.body)
-	assert.Equal(t, 4, adapter.writes)
+	assert.Equal(t, 5, adapter.writes)
 
 	// An unrelated base SHA leaves complete head findings newly observed and keeps the last good revision.
 	e.submit(t, page)

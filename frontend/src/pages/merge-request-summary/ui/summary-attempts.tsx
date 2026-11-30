@@ -10,10 +10,14 @@ type CI = NonNullable<
 >
 type Attempt = OpenCodes<components['schemas']['Attempt']>
 
-function findSuccessfulRetries(attempts: Attempt[]) {
+function findSuccessfulRetries(pipelineId: string, attempts: Attempt[]) {
   const jobs = new Map<string, Attempt[]>()
   for (const attempt of attempts) {
-    const key = JSON.stringify([attempt.job_key, attempt.config_fingerprint])
+    const key = JSON.stringify([
+      attempt.pipeline_id ?? pipelineId,
+      attempt.job_key,
+      attempt.config_fingerprint,
+    ])
     const job = jobs.get(key)
     if (job) job.push(attempt)
     else jobs.set(key, [attempt])
@@ -43,12 +47,13 @@ function RetryOutcomes({
 }) {
   const query = useInfiniteQuery(pipelineAttemptPages(api, pipelineId))
   const retries = findSuccessfulRetries(
+    pipelineId,
     query.data?.pages.flatMap(({ data }) => data) ?? [],
   )
 
   return (
     <div>
-      <p>Повторные попытки по данным pipeline</p>
+      <p>Повторные попытки по текущим данным pipeline</p>
       {query.isPending && <LoadingState />}
       {query.isError && (
         <ErrorState
@@ -93,11 +98,13 @@ export function SummaryAttempts({
   api,
   ci,
   canReadCI,
+  showLiveAttempts,
   scope,
 }: {
   api: ApiClient
   ci: CI | null
   canReadCI: boolean
+  showLiveAttempts: boolean
   scope: URLSearchParams
 }) {
   if (!ci)
@@ -128,7 +135,7 @@ export function SummaryAttempts({
           >
             Открыть pipeline
           </InspectionLink>
-          {ci.retried_jobs > 0 && (
+          {showLiveAttempts && ci.retried_jobs > 0 && (
             <RetryOutcomes api={api} pipelineId={ci.pipeline_id} />
           )}
         </>

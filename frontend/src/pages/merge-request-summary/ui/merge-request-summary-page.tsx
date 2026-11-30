@@ -212,6 +212,7 @@ function SummaryContent({
             api={api}
             ci={s.ci}
             canReadCI={canReadCI}
+            showLiveAttempts={revision === undefined && s.status === 'ready'}
             scope={scope}
           />
           <h3>Покрытие изменённых строк</h3>

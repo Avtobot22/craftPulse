@@ -60,9 +60,13 @@ func (p *Packer) Build(limits envelope.Limits) (*Package, error) {
 	if len(runs) == 0 {
 		return nil, ErrNoRuns
 	}
+	jobCoordinates := p.Job.ci(p.Job.JobID)
 	for i := range runs {
 		if runs[i].Sha == nil || *runs[i].Sha != p.Job.SHA {
 			return nil, fmt.Errorf("stored tool run %s belongs to a different commit; use a fresh work directory", runs[i].Id)
+		}
+		if !belongsToCIExecution(&runs[i], jobCoordinates) {
+			return nil, fmt.Errorf("stored tool run %s belongs to a different CI execution; use a fresh work directory", runs[i].Id)
 		}
 		if runs[i].ProfileId != nil && *runs[i].ProfileId == SecretsProfileID && p.Scrubber == nil {
 			return nil, errors.New("secrets profile requires a fresh in-memory scrubber before upload")
@@ -136,6 +140,28 @@ func (p *Packer) Build(limits envelope.Limits) (*Package, error) {
 		return nil, err
 	}
 	return &Package{Data: buf.Bytes(), Scan: scan}, nil
+}
+
+// Check recorded coordinates before linkAttempts can assign an attempt ID from the current invocation.
+func belongsToCIExecution(run *envelope.ScanToolRun, current *envelope.ScanCiCoordinates) bool {
+	recorded := run.Ci
+	if recorded == nil {
+		return true
+	}
+	if recorded.Provider != current.Provider || recorded.ProjectNativeId != current.ProjectNativeId ||
+		recorded.RunNativeId != current.RunNativeId {
+		return false
+	}
+	sameJob := valueOrEmpty(recorded.JobNativeId) == valueOrEmpty(current.JobNativeId)
+	switch current.Provider {
+	case envelope.ScanCiCoordinatesProviderGithub:
+		return sameJob && recorded.AttemptNo != nil && *recorded.AttemptNo == *current.AttemptNo
+	case envelope.ScanCiCoordinatesProviderGitlab:
+		// Imported artifacts can come from another producer job in the same pipeline.
+		return sameJob || run.Mode == envelope.ScanToolRunModeImport
+	default:
+		return sameJob
+	}
 }
 
 func valueOrEmpty(value *string) string {
