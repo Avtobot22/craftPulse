@@ -13,12 +13,8 @@ import (
 
 // newIdentifier is change for the worker: it identifies the findings of reports and decides baselines, so it reads
 // the reports of normalize and the projects and components of org (TZ 10.3).
-func newIdentifier(pool *pgxpool.Pool, reports change.Reports, components change.Components, c clock.Clock, decisions ...change.Decisions) *change.UseCase {
-	d := changeDeps(pool, reports, components, c)
-	if len(decisions) > 0 {
-		d.Decisions = decisions[0]
-	}
-	return change.New(d)
+func newIdentifier(pool *pgxpool.Pool, reports change.Reports, components change.Components, c clock.Clock) *change.UseCase {
+	return change.New(changeDeps(pool, reports, components, c))
 }
 
 func newSummarizer(pool *pgxpool.Pool, reports change.Reports, components change.Components, c clock.Clock,
