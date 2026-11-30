@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Link } from 'react-router'
+import { teamTargetVersionsKey } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import {
   ChangeConfirmationDialog,
@@ -128,13 +129,16 @@ export function TargetEditor({
     reason: RecheckReason,
     signal: AbortSignal,
   ): Promise<ChangeRecheck<TargetDraft, TargetVersion>> {
+    if (reason === 'conflict') refreshReportTargets()
     await client.cancelQueries({ queryKey })
     const latest = await readVersionPage(api, teamId, group, signal)
     signal.throwIfAborted()
     client.setQueryData(queryKey, { pages: [latest], pageParams: [undefined] })
-    // The server checks the original key before If-Match. A replay can
-    // therefore resolve the attempt even if a newer version is now current.
-    if (reason === 'uncertain') return { kind: 'retryable' }
+    if (reason === 'uncertain') {
+      if (latest.etag !== attempt.etag) refreshReportTargets()
+      // The server checks the original key before If-Match, even after another write.
+      return { kind: 'retryable' }
+    }
     if (latest.etag === attempt.etag) return { kind: 'unknown' }
 
     const base = { etag: latest.etag, current: latest.data.data[0] }
@@ -145,7 +149,16 @@ export function TargetEditor({
     }
   }
 
+  function refreshReportTargets() {
+    // Clear cached rows so the report cannot display them as current on return.
+    void client.resetQueries({
+      queryKey: teamTargetVersionsKey(teamId),
+      exact: true,
+    })
+  }
+
   function onSaved(version: TargetVersion) {
+    refreshReportTargets()
     setDraft(null)
     setIssues([])
     setSaved(version)
