@@ -54,6 +54,7 @@ export function RootEditor({
   serviceName,
   initial,
   repositories,
+  wikiAreas,
   owners,
   onSaved,
 }: {
@@ -62,10 +63,12 @@ export function RootEditor({
   serviceName: string
   initial: ApiResponse<DocumentationRoots>
   repositories: ReadonlyMap<string, string> | undefined
+  wikiAreas: ReadonlyMap<string, string>
   owners: ReadonlyMap<string, string>
   onSaved: () => void
 }) {
   const cache = useQueryClient()
+  const sourceNames = new Map([...(repositories ?? []), ...wikiAreas])
   const [baseline, setBaseline] = useState(initial)
   const [rows, setRows] = useState(() => toRows(initial.data))
   const [proposal, setProposal] =
@@ -129,7 +132,7 @@ export function RootEditor({
     })
     setIssues(invalid)
     if (!invalid.length)
-      setProposal(rootProposal(input, baseline, repositories))
+      setProposal(rootProposal(input, baseline, sourceNames, owners))
   }
 
   useEffect(() => {
@@ -160,6 +163,11 @@ export function RootEditor({
               <option key={id} value={id} label={name} />
             ))}
         </datalist>
+        <datalist id="documentation-wiki-areas">
+          {[...wikiAreas].map(([id, name]) => (
+            <option key={id} value={id} label={name} />
+          ))}
+        </datalist>
         <datalist id="documentation-owners">
           {[...owners].map(([id, name]) => (
             <option key={id} value={id} label={name} />
@@ -171,6 +179,7 @@ export function RootEditor({
             key={row.key}
             index={index}
             fields={row.fields}
+            sourceName={sourceNames.get(row.fields.area_id)}
             issues={
               new Set(issues.map(({ field }) => validationTarget(field) ?? ''))
             }
@@ -258,7 +267,12 @@ export function RootEditor({
             setBaseline(latest)
             return {
               kind: 'not-applied',
-              proposal: rootProposal(attempt.draft, latest, repositories),
+              proposal: rootProposal(
+                attempt.draft,
+                latest,
+                sourceNames,
+                owners,
+              ),
             }
           }}
           onSaved={(result) => {
@@ -270,6 +284,9 @@ export function RootEditor({
             })
             void cache.invalidateQueries({
               queryKey: serviceDocumentPages(api, serviceId).queryKey,
+            })
+            void cache.invalidateQueries({
+              queryKey: ['documentation', 'project-preview'],
             })
           }}
           onValidation={(validation) => {

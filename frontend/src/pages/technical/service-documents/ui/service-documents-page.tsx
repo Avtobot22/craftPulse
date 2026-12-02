@@ -149,7 +149,7 @@ function ServiceCorpus({
       </nav>
       <p>
         {current.areas.services.find(({ id }) => id === serviceId)?.name ??
-          serviceId}
+          'Сервис'}
       </p>
       {waiting && <LoadingState />}
       {query.isError && (

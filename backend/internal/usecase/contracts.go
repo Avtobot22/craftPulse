@@ -251,6 +251,7 @@ type Documentation interface {
 // ServiceDocumentation exposes the service corpus and requests for repeat checks.
 type ServiceDocumentation interface {
 	ListServiceDocuments(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ID, int) (entity.ServiceDocuments, error)
+	ListProjectDocuments(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.ProjectDocuments, error)
 	RequestDocumentationCheck(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ID) (entity.Operation, error)
 }
 

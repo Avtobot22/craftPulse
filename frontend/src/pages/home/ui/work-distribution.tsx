@@ -29,6 +29,9 @@ function ProjectRow({ api, project }: { api: ApiClient; project: Team }) {
       {mix && mix.total > 0 ? (
         <>
           <td>
+            <span className="cp-ops__cell-label" aria-hidden="true">
+              Всего задач
+            </span>
             <Link
               aria-label={'Все задачи проекта ' + project.name}
               to={link(routePaths.taskList)}
@@ -36,8 +39,16 @@ function ProjectRow({ api, project }: { api: ApiClient; project: Team }) {
               {mix.total}
             </Link>
           </td>
-          <td>{mix.in_progress}</td>
           <td>
+            <span className="cp-ops__cell-label" aria-hidden="true">
+              В работе и ожидании
+            </span>
+            {mix.in_progress}
+          </td>
+          <td>
+            <span className="cp-ops__cell-label" aria-hidden="true">
+              За целевым сроком
+            </span>
             {mix.assessed_targets > 0 ? (
               <Link
                 aria-label={'Задачи за сроком в проекте ' + project.name}
@@ -84,8 +95,9 @@ export function ProjectPortfolio({
     <section className="cp-ops__panel cp-ops__portfolio">
       <h2>Портфель проектов</h2>
       <p>
-        Где скопилась работа и где задачи выходят за целевой срок. Последний
-        столбец учитывает только задачи, для которых срок удалось оценить.
+        Откройте число, чтобы увидеть задачи проекта. В последнем столбце
+        показаны превышения среди задач с известным началом работы и заданным
+        целевым сроком.
       </p>
       <div className="cp-ops__table">
         <table>
@@ -149,8 +161,8 @@ export function WorkDistribution({
       {mix && mix.total > 0 ? (
         <>
           <p>
-            Типы {mix.total} доступных задач на {shortDate(mix.as_of)}. Доля
-            показывает количество задач каждого типа.
+            Всего задач в выборке — {mix.total}. Выберите тип, чтобы открыть
+            список. Доли рассчитаны на {shortDate(mix.as_of)}
           </p>
           <ul className="cp-ops__mix">
             {mix.types.map((t) => {
@@ -190,9 +202,9 @@ export function WorkDistribution({
             ? 'Загружаем состав работ…'
             : query.isError
               ? 'Не удалось получить распределение задач.'
-              : query.data?.empty_reason === 'source_not_configured'
+              : query.data.empty_reason === 'source_not_configured'
                 ? 'К этой области ещё не подключён трекер.'
-                : query.data?.empty_reason === 'history_not_received'
+                : query.data.empty_reason === 'history_not_received'
                   ? 'Состав работ появится после первой загрузки задач.'
                   : 'В этой области пока нет доступных задач для расчёта.'}
         </p>

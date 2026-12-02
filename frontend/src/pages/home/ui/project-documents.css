@@ -1,0 +1,18 @@
+.cp-project-documents li {
+  padding: 8px 0;
+}
+
+.cp-project-documents li strong a {
+  display: inline;
+  padding: 0;
+}
+
+.cp-project-documents__details {
+  display: block;
+}
+
+.cp-project-documents__catalogs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}

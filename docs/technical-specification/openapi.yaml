@@ -4072,6 +4072,30 @@ paths:
         '412': {$ref: '#/components/responses/PreconditionFailed'}
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '428': {$ref: '#/components/responses/PreconditionRequired'}
+  /projects/{project_id}/documents:
+    get:
+      operationId: listProjectDocuments
+      summary: Документы проекта
+      description: |
+        До трёх текущих документов из подтверждённых корней доступных сервисов.
+        В выборку входят корни в областях, связанных с проектом. Применяются
+        актуальные права сервиса, области источника и отдельных документов.
+        Время проверки относится к указанной версии.
+      tags: [documentation]
+      x-craftpulse-action: docs.read
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-046, FR-047, UC-36, UI-65]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Доступные документы и их сервисы.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectDocumentCatalog'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /services/{service_id}/documents:
     get:
       operationId: listServiceDocuments
@@ -8470,6 +8494,23 @@ components:
         last_checked_at: {type: [string, 'null'], format: date-time}
         open_violations: {type: [integer, 'null'], minimum: 0}
         source_url: {type: [string, 'null'], format: uri}
+    ProjectDocumentEntry:
+      type: object
+      required: [service_id, service_name, document]
+      properties:
+        service_id: {type: string, format: uuid}
+        service_name: {type: string}
+        document: {$ref: '#/components/schemas/Document'}
+    ProjectDocumentCatalog:
+      type: object
+      required: [data, access_limited, access_notes]
+      properties:
+        data:
+          type: array
+          maxItems: 3
+          items: {$ref: '#/components/schemas/ProjectDocumentEntry'}
+        access_limited: {type: boolean}
+        access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
     DocumentPage:
       type: object
       required: [documentation_state, data, next_cursor, access_limited, access_notes]

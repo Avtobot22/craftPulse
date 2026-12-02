@@ -4,6 +4,7 @@ import type { components, operations } from './generated/schema'
 import { operationPolling } from './operation-polling'
 import type { OpenCodes } from './read-fields'
 import {
+  readAccessNotes,
   readCursorPage,
   readNullableNumber,
   readScopedPage,
@@ -11,6 +12,7 @@ import {
 import {
   InvalidResponse,
   readArray,
+  readBoolean,
   readNullableString,
   readRecord,
   readString,
@@ -26,17 +28,37 @@ function readDocumentPage(value: unknown): OpenCodes<Schema['DocumentPage']> {
   return {
     ...readScopedPage(raw),
     documentation_state: readString(raw.documentation_state),
+    data: readArray(raw.data, readDocument),
+  }
+}
+
+function readDocument(value: unknown): ServiceDocument {
+  const doc = readRecord(value)
+  return {
+    id: readString(doc.id),
+    title: readNullableString(doc.title),
+    doc_format: readString(doc.doc_format),
+    path: readNullableString(doc.path),
+    version_ref: readString(doc.version_ref),
+    last_checked_at: readNullableString(doc.last_checked_at),
+    open_violations: readNullableNumber(doc.open_violations),
+    source_url: readNullableString(doc.source_url),
+  }
+}
+
+function readProjectDocuments(
+  value: unknown,
+): OpenCodes<Schema['ProjectDocumentCatalog']> {
+  const raw = readRecord(value)
+  return {
+    access_limited: readBoolean(raw.access_limited),
+    access_notes: readAccessNotes(raw.access_notes),
     data: readArray(raw.data, (value) => {
-      const doc = readRecord(value)
+      const item = readRecord(value)
       return {
-        id: readString(doc.id),
-        title: readNullableString(doc.title),
-        doc_format: readString(doc.doc_format),
-        path: readNullableString(doc.path),
-        version_ref: readString(doc.version_ref),
-        last_checked_at: readNullableString(doc.last_checked_at),
-        open_violations: readNullableNumber(doc.open_violations),
-        source_url: readNullableString(doc.source_url),
+        service_id: readString(item.service_id),
+        service_name: readString(item.service_name),
+        document: readDocument(item.document),
       }
     }),
   }
@@ -47,6 +69,23 @@ export type DocumentationRoot = DocumentationRoots['data'][number]
 export type DocumentationRootInput =
   Schema['DocumentationRootListInput']['data'][number]
 export type ServiceDocument = OpenCodes<Schema['Document']>
+
+export function projectDocuments(api: ApiClient, project: string) {
+  return queryOptions({
+    queryKey: ['documentation', 'project-preview', project],
+    queryFn: async ({ signal }) =>
+      (
+        await api.read(
+          '/projects/{project_id}/documents',
+          readProjectDocuments,
+          {
+            pathParams: { project_id: project },
+            signal,
+          },
+        )
+      ).data,
+  })
+}
 
 function readRoots(value: unknown): DocumentationRoots {
   return {

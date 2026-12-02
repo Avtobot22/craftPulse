@@ -14,12 +14,14 @@ import type { RootFields as Fields } from '../model/root-set'
 export function RootFields({
   index,
   fields,
+  sourceName,
   issues,
   edit,
   remove,
 }: {
   index: number
   fields: Fields
+  sourceName?: string | undefined
   issues: ReadonlySet<string>
   edit: (field: keyof Fields, value: string) => void
   remove: () => void
@@ -60,9 +62,17 @@ export function RootFields({
           {...field('area_id')}
           required
           pattern={technicalIdPattern}
-          list={wiki ? undefined : 'documentation-repositories'}
+          list={
+            wiki ? 'documentation-wiki-areas' : 'documentation-repositories'
+          }
+          aria-describedby={
+            sourceName ? rootFieldId(index, 'area_id') + '-name' : undefined
+          }
         />
       </label>
+      {sourceName && (
+        <p id={rootFieldId(index, 'area_id') + '-name'}>{sourceName}</p>
+      )}
       <label>
         {wiki ? 'Корневая страница (ID)' : 'Путь в репозитории'}
         <input

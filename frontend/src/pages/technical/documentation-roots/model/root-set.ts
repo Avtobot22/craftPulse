@@ -61,7 +61,8 @@ function rootKey(root: RootFields) {
 export function rootProposal<Draft extends RootFields[]>(
   draft: Draft,
   baseline: ApiResponse<DocumentationRoots>,
-  repositories: ReadonlyMap<string, string> | undefined,
+  areas: ReadonlyMap<string, string>,
+  owners: ReadonlyMap<string, string>,
 ): ChangeProposal<Draft> {
   const before = new Map(
     baseline.data.data.map((root) => [rootKey(root), rootFields(root)]),
@@ -71,7 +72,9 @@ export function rootProposal<Draft extends RootFields[]>(
     root
       ? [
           profileLabel(root.profile_id),
-          root.owner_person_id ?? noOwner,
+          root.owner_person_id
+            ? (owners.get(root.owner_person_id) ?? root.owner_person_id)
+            : noOwner,
           audienceLabel(root.audience),
         ].join(' · ')
       : 'Корня нет'
@@ -85,7 +88,7 @@ export function rootProposal<Draft extends RootFields[]>(
         const root = oldRoot ?? newRoot
         if (!root || JSON.stringify(oldRoot) === JSON.stringify(newRoot))
           return []
-        const source = repositories?.get(root.area_id) ?? root.area_id
+        const source = areas.get(root.area_id) ?? root.area_id
         const action = oldRoot
           ? newRoot
             ? 'Изменение'

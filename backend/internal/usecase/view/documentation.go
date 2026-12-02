@@ -17,6 +17,7 @@ import (
 type DocumentationRoots interface {
 	WikiInventoryAt(context.Context, entity.Subject, entity.Scope, entity.DocumentationScope, int64) (*entity.DocumentationInventory, []entity.AccessNote, error)
 	ListRoots(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.DocumentationRootSet, error)
+	ListProjectRoots(context.Context, entity.Subject, entity.Scope, entity.ID) ([]entity.ProjectDocumentationRoot, error)
 	InventoryAt(context.Context, entity.ID, entity.Scope, entity.DocumentationScope, int64) (*entity.DocumentationInventory, error)
 }
 
@@ -42,17 +43,76 @@ type DocumentationDeps struct {
 
 // ListServiceDocuments reads current documents from confirmed and visible roots.
 func (u *UseCase) ListServiceDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, service, after entity.ID, limit int) (entity.ServiceDocuments, error) {
+	set, err := u.d.Documentation.Roots.ListRoots(ctx, s, scope, service)
+	if err != nil {
+		return entity.ServiceDocuments{}, err
+	}
+	out, err := u.currentDocuments(ctx, s, scope, set.Roots, "listServiceDocuments")
+	if err != nil {
+		return entity.ServiceDocuments{}, err
+	}
+	out.Items = slices.DeleteFunc(out.Items, func(doc entity.ServiceDocument) bool { return bytes.Compare(doc.DocumentID[:], after[:]) <= 0 })
+	slices.SortFunc(out.Items, compareDocumentID)
+	if len(out.Items) > limit {
+		out.Next = &out.Items[limit-1].DocumentID
+		out.Items = out.Items[:limit]
+	}
+	return out, nil
+}
+
+func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, project entity.ID) (entity.ProjectDocuments, error) {
+	bound, err := u.d.Documentation.Roots.ListProjectRoots(ctx, s, scope, project)
+	if err != nil {
+		return entity.ProjectDocuments{}, err
+	}
+	roots := make([]entity.DocumentationRoot, len(bound))
+	services := make(map[entity.ID]string)
+	for i := range bound {
+		roots[i] = bound[i].DocumentationRoot
+		services[roots[i].ServiceID] = bound[i].ServiceName
+	}
+	visible, err := u.currentDocuments(ctx, s, scope, roots, "listProjectDocuments")
+	if err != nil {
+		return entity.ProjectDocuments{}, err
+	}
+	slices.SortFunc(visible.Items, compareDocumentID)
+	out := entity.ProjectDocuments{Notes: visible.Notes}
+	for _, doc := range projectDocumentSample(visible.Items) {
+		out.Items = append(out.Items, entity.ProjectDocument{ServiceName: services[doc.ServiceID], Document: doc})
+	}
+	return out, nil
+}
+
+func compareDocumentID(a, b entity.ServiceDocument) int {
+	return bytes.Compare(a.DocumentID[:], b.DocumentID[:])
+}
+
+func projectDocumentSample(items []entity.ServiceDocument) []entity.ServiceDocument {
+	const previewLimit = 3
+	if len(items) <= previewLimit {
+		return items
+	}
+	otherSource := slices.IndexFunc(items[1:], func(doc entity.ServiceDocument) bool {
+		return (doc.Format == "confluence") != (items[0].Format == "confluence")
+	})
+	if otherSource >= previewLimit-1 {
+		// Keep both sources visible in the preview when their documents are accessible.
+		return []entity.ServiceDocument{items[0], items[1], items[otherSource+1]}
+	}
+	return items[:previewLimit]
+}
+
+func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, roots []entity.DocumentationRoot, operation string) (entity.ServiceDocuments, error) {
 	out := entity.ServiceDocuments{State: entity.StateUnknown}
+	if len(roots) == 0 {
+		return out, nil
+	}
 	d := u.d.Documentation
-	set, err := d.Roots.ListRoots(ctx, s, scope, service)
-	if err != nil || len(set.Roots) == 0 {
-		return out, err
+	areas := make([]entity.ID, 0, len(roots))
+	for i := range roots {
+		areas = append(areas, roots[i].AreaID)
 	}
-	areas := make([]entity.ID, 0, len(set.Roots))
-	for i := range set.Roots {
-		areas = append(areas, set.Roots[i].AreaID)
-	}
-	scope, err = d.Access.Decide(ctx, s, scope, entity.SourceQuery{Operation: "listServiceDocuments", Areas: areas})
+	scope, err := d.Access.Decide(ctx, s, scope, entity.SourceQuery{Operation: operation, Areas: areas})
 	if err != nil {
 		return out, err
 	}
@@ -67,8 +127,8 @@ func (u *UseCase) ListServiceDocuments(ctx context.Context, s entity.Subject, sc
 		if err != nil {
 			return err
 		}
-		for i := range set.Roots {
-			root := set.Roots[i]
+		for i := range roots {
+			root := roots[i]
 			if root.ProfileID == entity.WikiInventoryProfile || !scope.Area(root.AreaID) {
 				continue
 			}
@@ -93,12 +153,12 @@ func (u *UseCase) ListServiceDocuments(ctx context.Context, s entity.Subject, sc
 		return entity.ServiceDocuments{}, err
 	}
 	// Permission checks may query the source and need their own connections.
-	for i := range set.Roots {
-		root := &set.Roots[i]
+	for i := range roots {
+		root := &roots[i]
 		if root.ProfileID != entity.WikiInventoryProfile || !scope.Area(root.AreaID) {
 			continue
 		}
-		cut := entity.DocumentationScope{ServiceID: service, RootID: root.ID, RepositoryID: root.AreaID}
+		cut := entity.DocumentationScope{ServiceID: root.ServiceID, RootID: root.ID, RepositoryID: root.AreaID}
 		inventory, notes, err := d.Roots.WikiInventoryAt(ctx, s, scope, cut, seq)
 		if err != nil {
 			return entity.ServiceDocuments{}, err
@@ -114,26 +174,21 @@ func (u *UseCase) ListServiceDocuments(ctx context.Context, s entity.Subject, sc
 		observed++
 		for j := range inventory.Documents {
 			doc := &inventory.Documents[j]
-			items[doc.DocumentID] = &entity.ServiceDocument{DocumentVersion: *doc, SourceURL: doc.SourceURL}
+			if _, exists := items[doc.DocumentID]; !exists {
+				items[doc.DocumentID] = &entity.ServiceDocument{DocumentVersion: *doc, ServiceID: root.ServiceID, SourceURL: doc.SourceURL}
+			}
 		}
 	}
 	switch {
-	case completed == len(set.Roots):
+	case completed == len(roots):
 		out.State = entity.StateAssessed
 	case observed > 0:
 		out.State = entity.StateProvisional
 	case len(out.Notes) == 0:
 		out.State = entity.StateNotEvaluated
 	}
-	for id, doc := range items {
-		if bytes.Compare(id[:], after[:]) > 0 {
-			out.Items = append(out.Items, *doc)
-		}
-	}
-	slices.SortFunc(out.Items, func(a, b entity.ServiceDocument) int { return bytes.Compare(a.DocumentID[:], b.DocumentID[:]) })
-	if len(out.Items) > limit {
-		out.Next = &out.Items[limit-1].DocumentID
-		out.Items = out.Items[:limit]
+	for _, doc := range items {
+		out.Items = append(out.Items, *doc)
 	}
 	return out, nil
 }
@@ -157,7 +212,7 @@ func (u *UseCase) addRootDocuments(ctx context.Context, org entity.ID, scope ent
 		if doc.ACLState != "known" {
 			continue
 		}
-		item := &entity.ServiceDocument{DocumentVersion: *doc, LastCheckedAt: lastChecked, SourceURL: documentationURL(checks[0], doc.VersionRef, doc.Path)}
+		item := &entity.ServiceDocument{DocumentVersion: *doc, ServiceID: root.ServiceID, LastCheckedAt: lastChecked, SourceURL: documentationURL(checks[0], doc.VersionRef, doc.Path)}
 		if len(reportIDs) > 0 {
 			item.OpenViolations = new(counts[doc.Path])
 		}

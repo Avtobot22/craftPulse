@@ -122,9 +122,20 @@ type DocumentationCheck struct {
 // ServiceDocument combines an accessible Git version with the last checked state.
 type ServiceDocument struct {
 	DocumentVersion
+	ServiceID      ID
 	LastCheckedAt  *time.Time
 	OpenViolations *int
 	SourceURL      *string
+}
+
+type ProjectDocument struct {
+	ServiceName string
+	Document    ServiceDocument
+}
+
+type ProjectDocuments struct {
+	Items []ProjectDocument
+	Notes []AccessNote
 }
 
 // ServiceDocuments is a page of a service's documentation corpus.

@@ -35,3 +35,18 @@ VALUES ($1, $2, $3, $4, $5, $6);
 -- name: CurrentAreaRoots :many
 SELECT * FROM docs.root WHERE organization_id = sqlc.arg(organization_id) AND area_id = ANY(sqlc.arg(area_ids)::uuid[]) AND superseded_seq IS NULL
 ORDER BY area_id, path_prefix, id;
+
+-- name: ProjectRoots :many
+SELECT sqlc.embed(r), s.name AS service_name
+FROM docs.root r
+JOIN org.service s ON (s.organization_id, s.id) = (r.organization_id, r.service_id)
+WHERE r.organization_id = sqlc.arg(organization_id)
+    AND r.service_id = ANY(sqlc.arg(service_ids)::uuid[])
+    AND s.status = 'active' AND r.superseded_seq IS NULL
+    AND EXISTS (
+        SELECT 1 FROM org.project_area a
+        WHERE (a.organization_id, a.area_id) = (r.organization_id, r.area_id)
+            AND a.project_id = sqlc.arg(project_id)
+            AND a.superseded_seq IS NULL AND a.valid @> sqlc.arg(at)::timestamptz
+    )
+ORDER BY s.name, s.id, r.area_id, r.path_prefix, r.id;

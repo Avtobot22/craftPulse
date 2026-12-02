@@ -217,7 +217,7 @@ func (c *Caller) Manifest(ctx context.Context, t entity.AdapterTarget, in entity
 		out.Items = append(out.Items, entity.ManifestItem{
 			RecordKind: it.RecordKind, NativeNS: it.NativeNs, NativeID: it.NativeId, Version: deref(it.Version),
 			UpdatedAt: it.UpdatedAt, IssueCount: it.IssueCount,
-			WikiACLState: acl,
+			WikiACLState: acl, TaskContext: it.TaskContext != nil && *it.TaskContext,
 		})
 	}
 	return out, c.record(t, cl.op, nil)

@@ -161,6 +161,75 @@ func (q *Queries) LockRootWrites(ctx context.Context, organizationID uuid.UUID) 
 	return err
 }
 
+const projectRoots = `-- name: ProjectRoots :many
+SELECT r.organization_id, r.id, r.service_id, r.area_id, r.path_prefix, r.profile_id, r.owner_person_id, r.audience, r.known_seq, r.superseded_seq, r.superseded_at, r.confirmed_by, r.confirmed_at, r.confirmation_id, s.name AS service_name
+FROM docs.root r
+JOIN org.service s ON (s.organization_id, s.id) = (r.organization_id, r.service_id)
+WHERE r.organization_id = $1
+    AND r.service_id = ANY($2::uuid[])
+    AND s.status = 'active' AND r.superseded_seq IS NULL
+    AND EXISTS (
+        SELECT 1 FROM org.project_area a
+        WHERE (a.organization_id, a.area_id) = (r.organization_id, r.area_id)
+            AND a.project_id = $3
+            AND a.superseded_seq IS NULL AND a.valid @> $4::timestamptz
+    )
+ORDER BY s.name, s.id, r.area_id, r.path_prefix, r.id
+`
+
+type ProjectRootsParams struct {
+	OrganizationID uuid.UUID
+	ServiceIds     []uuid.UUID
+	ProjectID      uuid.UUID
+	At             time.Time
+}
+
+type ProjectRootsRow struct {
+	DocsRoot    DocsRoot
+	ServiceName string
+}
+
+func (q *Queries) ProjectRoots(ctx context.Context, arg ProjectRootsParams) ([]ProjectRootsRow, error) {
+	rows, err := q.db.Query(ctx, projectRoots,
+		arg.OrganizationID,
+		arg.ServiceIds,
+		arg.ProjectID,
+		arg.At,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProjectRootsRow
+	for rows.Next() {
+		var i ProjectRootsRow
+		if err := rows.Scan(
+			&i.DocsRoot.OrganizationID,
+			&i.DocsRoot.ID,
+			&i.DocsRoot.ServiceID,
+			&i.DocsRoot.AreaID,
+			&i.DocsRoot.PathPrefix,
+			&i.DocsRoot.ProfileID,
+			&i.DocsRoot.OwnerPersonID,
+			&i.DocsRoot.Audience,
+			&i.DocsRoot.KnownSeq,
+			&i.DocsRoot.SupersededSeq,
+			&i.DocsRoot.SupersededAt,
+			&i.DocsRoot.ConfirmedBy,
+			&i.DocsRoot.ConfirmedAt,
+			&i.DocsRoot.ConfirmationID,
+			&i.ServiceName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const rememberRootConfirmation = `-- name: RememberRootConfirmation :exec
 INSERT INTO docs.root_confirmation (organization_id, confirmation_id, service_id, version_no, actor_user_id, created_at)
 VALUES ($1, $2, $3, $4, $5, $6)

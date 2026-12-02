@@ -9,6 +9,7 @@ import {
   useSearchParams,
 } from 'react-router'
 import {
+  allConnections,
   ApiError,
   listDocumentationRoots,
   listPersons,
@@ -54,10 +55,32 @@ function ServiceRoots({
     ...listDocumentationRoots(api, serviceId),
     refetchOnMount: 'always',
   })
+  const canListRepositories = current.actions.includes('org.manage')
+  const canListConnections = current.actions.includes('connections.manage')
   const repositories = useQuery({
     ...repositoryAreas(api),
-    enabled: query.isSuccess && current.actions.includes('org.manage'),
+    enabled: query.isSuccess && canListRepositories,
   })
+  const connections = useQuery({
+    ...allConnections(api),
+    enabled: query.isSuccess && canListConnections,
+  })
+  const wikiAreas = new Map<string, string>()
+  if (canListConnections && connections.isSuccess) {
+    for (const connection of connections.data) {
+      if (connection.status !== 'active') continue
+      for (const scope of connection.scopes) {
+        if (scope.kind === 'wiki_space' && scope.area_id) {
+          const label =
+            scope.display_name && scope.display_name !== scope.native_scope_id
+              ? scope.display_name
+              : connection.name
+          wikiAreas.set(scope.area_id, label)
+        }
+      }
+    }
+  }
+  const repositoryNames = canListRepositories ? repositories.data : undefined
   const persons = useQuery({
     ...listPersons(api, { kind: 'human', limit: 100 }),
     enabled: query.isSuccess && current.actions.includes('accounts.manage'),
@@ -75,7 +98,7 @@ function ServiceRoots({
   }
   const corpus = documentationCorpus(search, serviceId)
   const serviceName =
-    current.areas.services.find(({ id }) => id === serviceId)?.name ?? serviceId
+    current.areas.services.find(({ id }) => id === serviceId)?.name ?? 'Сервис'
 
   if (
     query.error instanceof ApiError &&
@@ -110,9 +133,8 @@ function ServiceRoots({
             serviceId={serviceId}
             serviceName={serviceName}
             initial={query.data}
-            repositories={
-              repositories.isSuccess ? repositories.data : undefined
-            }
+            repositories={repositoryNames}
+            wikiAreas={wikiAreas}
             owners={owners}
             onSaved={() => void navigate(corpus)}
           />
@@ -129,7 +151,9 @@ function ServiceRoots({
                         : 'Репозиторий'}
                     </dt>
                     <dd>
-                      {repositories.data?.get(root.area_id) ?? root.area_id}
+                      {(root.profile_id === wikiProfile
+                        ? wikiAreas.get(root.area_id)
+                        : repositoryNames?.get(root.area_id)) ?? root.area_id}
                     </dd>
                     <dt>
                       {root.profile_id === wikiProfile
@@ -143,7 +167,7 @@ function ServiceRoots({
                     <dd>
                       {root.owner_person_id
                         ? (owners.get(root.owner_person_id) ??
-                          root.owner_person_id)
+                          'Владелец назначен')
                         : noOwner}
                     </dd>
                     <dt>Аудитория</dt>

@@ -47,7 +47,6 @@ type tally struct {
 	checks                               []entity.ActivityHistoryCheck
 	wiki                                 []entity.WikiReconcileScope
 	objectsSeen                          map[entity.ObjectKey]entity.ManifestItem
-	checkTaskContent                     bool
 }
 
 // RunReconcile compares the identities and versions of the manifest of the source with the current versions
@@ -83,12 +82,11 @@ func (u *UseCase) RunReconcile(ctx context.Context, job entity.SyncReconcileJob,
 	if !ok {
 		return u.closeRun(ctx, job, run, nil, &failure{code: "not_supported", stop: true}, holder, complete)
 	}
-	state, err := u.d.Connect.State(ctx, org, conn)
+	scopes, err := u.d.Connect.Scopes(ctx, org, conn)
 	if err != nil {
 		return err
 	}
-	scopes := state.Scopes
-	t := &tally{checkTaskContent: job.DataKind == _dataTasks && state.Connection.Provider == entity.ProviderJiraCloud && state.Connection.AdapterKind == entity.AdapterBuiltin}
+	t := &tally{}
 	matched := false
 	for i := range scopes {
 		scope := &scopes[i]
@@ -231,7 +229,7 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area entity.ID, scope *
 		cur, ok := current[key]
 		matches := ok && (it.Version != "" && it.Version == cur.Revision ||
 			it.Version == "" && (it.UpdatedAt == nil || cur.UpdatedAt != nil && it.UpdatedAt.Equal(*cur.UpdatedAt)))
-		if t.checkTaskContent && key.ObjectKind == string(entity.ObjectTask) {
+		if it.TaskContext && dataKind == _dataTasks && key.ObjectKind == string(entity.ObjectTask) {
 			matches = matches && cur.TaskContentCollected
 		}
 		if wiki && it.WikiACLState != "" {
@@ -259,7 +257,7 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area entity.ID, scope *
 }
 
 func sameManifestVersion(a, b entity.ManifestItem) bool {
-	if a.Version != b.Version || a.WikiACLState != b.WikiACLState {
+	if a.Version != b.Version || a.WikiACLState != b.WikiACLState || a.TaskContext != b.TaskContext {
 		return false
 	}
 	if a.Version != "" {

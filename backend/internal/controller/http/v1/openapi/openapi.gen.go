@@ -7482,6 +7482,20 @@ type ProjectAreaLink struct {
 	ValidTo   *time.Time         `json:"valid_to"`
 }
 
+// ProjectDocumentCatalog defines model for ProjectDocumentCatalog.
+type ProjectDocumentCatalog struct {
+	AccessLimited bool                   `json:"access_limited"`
+	AccessNotes   []AccessNote           `json:"access_notes"`
+	Data          []ProjectDocumentEntry `json:"data"`
+}
+
+// ProjectDocumentEntry defines model for ProjectDocumentEntry.
+type ProjectDocumentEntry struct {
+	Document    Document           `json:"document"`
+	ServiceId   openapi_types.UUID `json:"service_id"`
+	ServiceName string             `json:"service_name"`
+}
+
 // ProjectOverview defines model for ProjectOverview.
 type ProjectOverview struct {
 	AccessLimited bool         `json:"access_limited"`
@@ -10314,6 +10328,9 @@ type ServerInterface interface {
 	// GetCiConfiguration Фрагмент конфигурации CI
 	// (GET /projects/{project_id}/ci-configuration)
 	GetCiConfiguration(c *gin.Context, projectId ProjectId, params GetCiConfigurationParams)
+	// ListProjectDocuments Документы проекта
+	// (GET /projects/{project_id}/documents)
+	ListProjectDocuments(c *gin.Context, projectId ProjectId)
 	// GetHandoverPackage Комплект передачи проекта
 	// (GET /projects/{project_id}/handover)
 	GetHandoverPackage(c *gin.Context, projectId ProjectId)
@@ -13833,6 +13850,31 @@ func (siw *ServerInterfaceWrapper) GetCiConfiguration(c *gin.Context) {
 	siw.Handler.GetCiConfiguration(c, projectId, params)
 }
 
+// ListProjectDocuments operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectDocuments(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListProjectDocuments(c, projectId)
+}
+
 // GetHandoverPackage operation middleware
 func (siw *ServerInterfaceWrapper) GetHandoverPackage(c *gin.Context) {
 
@@ -17032,6 +17074,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/exceptions/:exception_id/decisions", wrapper.DecideException)
 	router.GET(options.BaseURL+"/services/:service_id/documentation-roots", wrapper.ListDocumentationRoots)
 	router.PUT(options.BaseURL+"/services/:service_id/documentation-roots", wrapper.ReplaceDocumentationRoots)
+	router.GET(options.BaseURL+"/projects/:project_id/documents", wrapper.ListProjectDocuments)
 	router.GET(options.BaseURL+"/services/:service_id/documents", wrapper.ListServiceDocuments)
 	router.POST(options.BaseURL+"/services/:service_id/documentation-checks", wrapper.RequestDocumentationCheck)
 	router.GET(options.BaseURL+"/organization/report", wrapper.GetOrganizationReport)
@@ -24645,6 +24688,76 @@ func (response GetCiConfiguration404ApplicationProblemPlusJSONResponse) VisitGet
 	return err
 }
 
+type ListProjectDocumentsRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+}
+
+type ListProjectDocumentsResponseObject interface {
+	VisitListProjectDocumentsResponse(w http.ResponseWriter) error
+}
+
+type ListProjectDocuments200JSONResponse ProjectDocumentCatalog
+
+func (response ListProjectDocuments200JSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectDocuments400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectDocuments400ApplicationProblemPlusJSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectDocuments401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectDocuments401ApplicationProblemPlusJSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectDocuments404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectDocuments404ApplicationProblemPlusJSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHandoverPackageRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
 }
@@ -31915,6 +32028,9 @@ type StrictServerInterface interface {
 	// GetCiConfiguration Фрагмент конфигурации CI
 	// (GET /projects/{project_id}/ci-configuration)
 	GetCiConfiguration(ctx context.Context, request GetCiConfigurationRequestObject) (GetCiConfigurationResponseObject, error)
+	// ListProjectDocuments Документы проекта
+	// (GET /projects/{project_id}/documents)
+	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
 	// GetHandoverPackage Комплект передачи проекта
 	// (GET /projects/{project_id}/handover)
 	GetHandoverPackage(ctx context.Context, request GetHandoverPackageRequestObject) (GetHandoverPackageResponseObject, error)
@@ -35051,6 +35167,32 @@ func (sh *strictHandler) GetCiConfiguration(ctx *gin.Context, projectId ProjectI
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetCiConfigurationResponseObject); ok {
 		if err := validResponse.VisitGetCiConfigurationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectDocuments operation middleware
+func (sh *strictHandler) ListProjectDocuments(ctx *gin.Context, projectId ProjectId) {
+	var request ListProjectDocumentsRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectDocuments(ctx, request.(ListProjectDocumentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectDocuments")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListProjectDocumentsResponseObject); ok {
+		if err := validResponse.VisitListProjectDocumentsResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

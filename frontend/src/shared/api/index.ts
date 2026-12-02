@@ -130,6 +130,7 @@ export type {
 export {
   listDocumentationRoots,
   listServiceDocuments,
+  projectDocuments,
   serviceDocumentPages,
   readDocumentationRoots,
   replaceDocumentationRoots,

@@ -221,6 +221,7 @@ type ManifestItem struct {
 	UpdatedAt    *time.Time
 	IssueCount   *int
 	WikiACLState WikiACLState
+	TaskContext  bool
 }
 
 // WikiACLState describes the effective page restrictions independently of its content version.

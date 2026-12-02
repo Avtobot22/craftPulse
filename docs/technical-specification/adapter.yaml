@@ -721,6 +721,7 @@ components:
         native_id: {type: string, minLength: 1, maxLength: 1024}
         version: {type: [string, 'null'], maxLength: 255, description: Номер версии источника.}
         updated_at: {type: [string, 'null'], format: date-time, description: 'Время изменения; обязательно, если номера версии нет.'}
+        task_context: {type: boolean, description: Запись task при чтении этой задачи включает актуальное описание при его наличии и список явно указанных связей.}
         issue_count: {type: integer, minimum: 0, description: 'Число issues текущего состояния проекта для последнего анализа SonarQube.'}
         wiki_acl_state:
           type: string

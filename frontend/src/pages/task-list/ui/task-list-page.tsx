@@ -133,6 +133,19 @@ export function TaskListPage({ api }: { api: ApiClient }) {
         Отберите задачи по статусу и целевому сроку. Откройте задачу, чтобы
         посмотреть её историю.
       </PageHeading>
+      {(params.task_type ?? params.untyped) && (
+        <div className="cp-filter-panel">
+          <strong>Тип задач · {params.task_type ?? 'Без типа'}</strong>
+          <button
+            type="button"
+            onClick={() => {
+              update({ task_type: '', untyped: '', cursor: '' })
+            }}
+          >
+            Показать все типы
+          </button>
+        </div>
+      )}
       <TaskFilters
         key={JSON.stringify([team_id, project_id, status, deadline])}
         status={status}

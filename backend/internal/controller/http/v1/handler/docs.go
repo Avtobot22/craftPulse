@@ -101,16 +101,41 @@ func (h *documentation) ListServiceDocuments(ctx context.Context, req openapi.Li
 	}
 	for i := range page.Items {
 		d := &page.Items[i]
-		out.Data[i] = openapi.Document{
-			Id: uuid.UUID(d.DocumentID), Title: optional(d.Title), Path: new(d.Path), VersionRef: d.VersionRef,
-			DocFormat: openapi.DocumentDocFormat(d.Format), LastCheckedAt: d.LastCheckedAt,
-			OpenViolations: d.OpenViolations, SourceUrl: d.SourceURL,
-		}
+		out.Data[i] = documentBody(d)
 	}
 	if page.Next != nil {
 		out.NextCursor = new(encodeCursor(cursorData{Kind: kind, Name: key, ID: uuid.UUID(*page.Next)}))
 	}
 	return openapi.ListServiceDocuments200JSONResponse(out), nil
+}
+
+func (h *documentation) ListProjectDocuments(ctx context.Context, req openapi.ListProjectDocumentsRequestObject) (openapi.ListProjectDocumentsResponseObject, error) {
+	s, scope, err := subjectScope(ctx)
+	if err != nil {
+		return nil, err
+	}
+	page, err := h.documents.ListProjectDocuments(ctx, s, scope, entity.ID(req.ProjectId))
+	if err != nil {
+		return nil, err
+	}
+	out := openapi.ProjectDocumentCatalog{
+		Data: make([]openapi.ProjectDocumentEntry, len(page.Items)), AccessNotes: accessNotes(page.Notes), AccessLimited: len(page.Notes) != 0,
+	}
+	for i := range page.Items {
+		d := &page.Items[i]
+		out.Data[i] = openapi.ProjectDocumentEntry{
+			ServiceId: uuid.UUID(d.Document.ServiceID), ServiceName: d.ServiceName, Document: documentBody(&d.Document),
+		}
+	}
+	return openapi.ListProjectDocuments200JSONResponse(out), nil
+}
+
+func documentBody(d *entity.ServiceDocument) openapi.Document {
+	return openapi.Document{
+		Id: uuid.UUID(d.DocumentID), Title: optional(d.Title), Path: new(d.Path), VersionRef: d.VersionRef,
+		DocFormat: openapi.DocumentDocFormat(d.Format), LastCheckedAt: d.LastCheckedAt,
+		OpenViolations: d.OpenViolations, SourceUrl: d.SourceURL,
+	}
 }
 
 func (h *documentation) RequestDocumentationCheck(ctx context.Context, req openapi.RequestDocumentationCheckRequestObject) (openapi.RequestDocumentationCheckResponseObject, error) {

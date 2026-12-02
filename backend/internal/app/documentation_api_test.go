@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -24,6 +25,8 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/oidc"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
 	"github.com/Avtobot22/craftPulse/backend/pkg/health"
 )
 
@@ -230,6 +233,65 @@ func TestDocumentationAPI_AddWikiRootKeepsGitEvidence(t *testing.T) {
 		}
 	}
 	assert.ElementsMatch(t, []string{"Page 100", "Page 101"}, wikiTitles)
+
+	orgs, _, err := newOrgAccess(e.app, e.clock, nil, nil)
+	require.NoError(t, err)
+	linkProjectArea := func(area entity.ID) {
+		t.Helper()
+		require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(t.Context(), e.orgID, func(ctx context.Context) error {
+			version, err := orgs.LockStructureVersion(ctx, e.orgID)
+			if err != nil {
+				return err
+			}
+			seq, err := platform.NewRepo(e.app).NextSeq(ctx, e.orgID)
+			if err != nil {
+				return err
+			}
+			return orgs.LinkReportArea(ctx, e.orgID, e.project, area, version, seq)
+		}))
+	}
+	projectPath := "/api/v1/projects/" + e.project.String() + "/documents"
+	projectCatalog := func(browser *browser) openapi.ProjectDocumentCatalog {
+		t.Helper()
+		rec := api.call(t, browser, "", http.MethodGet, projectPath, nil, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decode[openapi.ProjectDocumentCatalog](t, rec)
+	}
+	linkProjectArea(scope.RepositoryID)
+	project := projectCatalog(owner)
+	require.Len(t, project.Data, 3)
+	for _, row := range project.Data {
+		assert.NotEqual(t, "confluence", string(row.Document.DocFormat))
+		assert.Equal(t, uuid.UUID(scope.ServiceID), row.ServiceId)
+		assert.Equal(t, "Git docs", row.ServiceName)
+		assert.NotNil(t, row.Document.LastCheckedAt)
+	}
+	linkProjectArea(wikiArea)
+	project = projectCatalog(owner)
+	require.Len(t, project.Data, 3)
+	wikiPresent, gitPresent := false, false
+	for _, row := range project.Data {
+		if row.Document.DocFormat == "confluence" {
+			wikiPresent = true
+			require.NotNil(t, row.Document.Title)
+			assert.Contains(t, wikiTitles, *row.Document.Title)
+			assert.Nil(t, row.Document.LastCheckedAt)
+		} else {
+			gitPresent = true
+		}
+	}
+	assert.True(t, wikiPresent && gitPresent, "preview includes both available sources")
+
+	member := newBrowser()
+	require.Equal(t, http.StatusFound, e.login(t, member, _otherSub).Code)
+	rec := api.call(t, member, "", http.MethodGet, projectPath, nil, nil)
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	roles, err := orgs.UserRoles(t.Context(), e.admin, e.member.UserID)
+	require.NoError(t, err)
+	_, err = orgs.ReplaceUserRoles(t.Context(), e.admin, e.member.UserID, roles.Version,
+		append(roles.Roles, entity.RoleAssignment{Role: entity.RoleProjectManager, ProjectID: e.project}))
+	require.NoError(t, err)
+	assert.Empty(t, projectCatalog(member).Data, "project membership alone does not grant service access")
 
 	next, err := docs.ReplaceRoots(t.Context(), e.admin, scope.ServiceID, saved.Version, entity.ID(uuid.New()), []entity.DocumentationRoot{wiki})
 	require.NoError(t, err)

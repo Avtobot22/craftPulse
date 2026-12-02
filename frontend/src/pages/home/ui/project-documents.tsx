@@ -1,0 +1,110 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useSearchParams } from 'react-router'
+import { ActivityTime, SourceLink } from '@/entities/activity'
+import { RestrictedResults } from '@/entities/result-access'
+import { projectDocuments } from '@/shared/api'
+import type { ApiClient, ServiceDocument } from '@/shared/api'
+import { documentationCorpus, technicalScope } from '@/shared/config'
+import './project-documents.css'
+
+const origins: Readonly<Record<string, string>> = {
+  confluence: 'Confluence',
+  markdown: 'Git · Markdown',
+  openapi: 'Git · OpenAPI',
+}
+
+function DocumentCheck({ document }: { document: ServiceDocument }) {
+  if (!document.last_checked_at) return 'Нет результата проверки'
+  return (
+    <>
+      Проверено <ActivityTime instant={document.last_checked_at} />
+      {document.open_violations !== null && (
+        <> · Замечания: {document.open_violations.toLocaleString('ru-RU')}</>
+      )}
+    </>
+  )
+}
+
+export function ProjectDocuments({
+  api,
+  project,
+}: {
+  api: ApiClient
+  project: string
+}) {
+  const [search] = useSearchParams()
+  const context = technicalScope(search)
+  context.set('project_id', project)
+  const query = useQuery({
+    ...projectDocuments(api, project),
+    refetchOnMount: 'always',
+  })
+  const loading =
+    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
+  const data = query.isError || loading ? undefined : query.data
+  const services = new Map(
+    data?.data.map(({ service_id, service_name }) => [
+      service_id,
+      service_name,
+    ]),
+  )
+
+  return (
+    <section
+      className="cp-ops__panel cp-project-documents"
+      aria-labelledby="project-documents-title"
+    >
+      <h2 id="project-documents-title">Документы проекта</h2>
+      {data && data.data.length > 0 ? (
+        <>
+          <ul>
+            {data.data.map(({ document, service_name }) => (
+              <li key={document.id}>
+                <strong>
+                  <SourceLink url={document.source_url}>
+                    {document.title ?? document.path ?? 'Документ'}
+                  </SourceLink>
+                </strong>
+                <small className="cp-project-documents__details">
+                  {origins[document.doc_format] ?? 'Источник'} · {service_name}
+                </small>
+                <small className="cp-project-documents__details">
+                  <DocumentCheck document={document} />
+                </small>
+              </li>
+            ))}
+          </ul>
+          <div className="cp-project-documents__catalogs">
+            {[...services].map(([id, name]) => (
+              <Link
+                key={id}
+                className="cp-ops__more"
+                to={documentationCorpus(context, id)}
+              >
+                Каталог сервиса «{name}»
+              </Link>
+            ))}
+          </div>
+          <p className="cp-ops__note">
+            В ленте учитываются версии Git с датой из исходного отчёта. Страницы
+            Confluence доступны в каталоге.
+          </p>
+        </>
+      ) : (
+        <p role="status">
+          {query.isError
+            ? 'Не удалось загрузить документы.'
+            : loading
+              ? 'Загружаем документы…'
+              : 'Доступных документов в корнях проекта пока нет.'}
+        </p>
+      )}
+      {data && (
+        <RestrictedResults
+          access_limited={data.access_limited}
+          access_notes={data.access_notes}
+        />
+      )}
+    </section>
+  )
+}

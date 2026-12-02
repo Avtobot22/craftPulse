@@ -829,6 +829,9 @@ type ManifestItem struct {
 	NativeNs   string `json:"native_ns"`
 	RecordKind string `json:"record_kind"`
 
+	// TaskContext Запись task при чтении этой задачи включает актуальное описание при его наличии и список явно указанных связей.
+	TaskContext *bool `json:"task_context,omitempty"`
+
 	// UpdatedAt Время изменения; обязательно, если номера версии нет.
 	UpdatedAt *time.Time `json:"updated_at"`
 

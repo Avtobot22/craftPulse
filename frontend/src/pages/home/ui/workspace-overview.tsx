@@ -22,6 +22,7 @@ import { TaskFlow, TaskRisks, QualityChecks } from './operational-review'
 import { ProjectActivity } from './project-activity'
 import './workspace-overview.css'
 import { ProjectPortfolio, WorkDistribution } from './work-distribution'
+import { ProjectDocuments } from './project-documents'
 import './operations.css'
 
 const directories = [
@@ -216,6 +217,9 @@ export function WorkspaceOverview({
                 docs={current.actions.includes('docs.read')}
               />
             ))}
+          {project && current.actions.includes('docs.read') && (
+            <ProjectDocuments api={api} project={project.id} />
+          )}
         </div>
       )}
       <div

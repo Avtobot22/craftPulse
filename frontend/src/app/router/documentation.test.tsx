@@ -9,6 +9,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import type { components } from '@/shared/api'
+import { connectionExample } from '../../../test/admin-fixtures'
 import {
   acceptedCheck,
   anchorDetail,
@@ -152,6 +153,56 @@ it('подписывает корень без владельца', async () => 
   mount(rootsPath)
   expect(await screen.findByText('Владелец не назначен')).toBeVisible()
   expect(screen.getByLabelText(/Репозиторий/)).toHaveValue(root.area_id)
+})
+
+it('показывает название подключённой области Confluence в форме корня', async () => {
+  const wikiRoot = {
+    ...root,
+    profile_id: 'wiki-inventory',
+    path_prefix: '3571713',
+  }
+  mount(rootsPath, (url) => {
+    if (url.pathname === '/api/v1/me')
+      return jsonResponse({
+        ...owner,
+        actions: [...owner.actions, 'connections.manage'],
+      } satisfies Schema['CurrentUser'])
+    if (url.pathname === '/api/v1/connections')
+      return jsonResponse({
+        data: [
+          {
+            ...connectionExample,
+            name: 'Confluence · Платежи и возвраты',
+            provider: 'confluence_cloud',
+            access_mode: 'user_token',
+            scopes: [
+              {
+                id: '0193a5b0-5656-7000-8000-000000000001',
+                kind: 'wiki_space',
+                native_scope_id: '3506178',
+                display_name: '3506178',
+                area_id: wikiRoot.area_id,
+                history_from: null,
+              },
+            ],
+          } satisfies Schema['Connection'],
+        ],
+        next_cursor: null,
+      })
+    if (url.pathname === rootsApi)
+      return jsonResponse(
+        { data: [wikiRoot] } satisfies Schema['DocumentationRootList'],
+        200,
+        { ETag: '"1"' },
+      )
+    return undefined
+  })
+  expect(
+    await screen.findByText('Confluence · Платежи и возвраты'),
+  ).toBeVisible()
+  expect(
+    screen.getByLabelText('Область Confluence (ID)'),
+  ).toHaveAccessibleDescription('Confluence · Платежи и возвраты')
 })
 
 it('добавляет корневую страницу Confluence рядом с существующим Git-корнем', async () => {

@@ -2329,6 +2329,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Документы проекта
+         * @description До трёх текущих документов из подтверждённых корней доступных сервисов.
+         *     В выборку входят корни в областях, связанных с проектом. Применяются
+         *     актуальные права сервиса, области источника и отдельных документов.
+         *     Время проверки относится к указанной версии.
+         */
+        get: operations["listProjectDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/services/{service_id}/documents": {
         parameters: {
             query?: never;
@@ -5716,6 +5739,17 @@ export interface components {
             open_violations: number | null;
             /** Format: uri */
             source_url: string | null;
+        };
+        ProjectDocumentEntry: {
+            /** Format: uuid */
+            service_id: string;
+            service_name: string;
+            document: components["schemas"]["Document"];
+        };
+        ProjectDocumentCatalog: {
+            data: components["schemas"]["ProjectDocumentEntry"][];
+            access_limited: boolean;
+            access_notes: components["schemas"]["AccessNote"][];
         };
         DocumentPage: {
             documentation_state: components["schemas"]["DataState"];
@@ -13352,6 +13386,31 @@ export interface operations {
             412: components["responses"]["PreconditionFailed"];
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    listProjectDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Доступные документы и их сервисы. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDocumentCatalog"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     listServiceDocuments: {

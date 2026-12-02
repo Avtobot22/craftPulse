@@ -48,7 +48,10 @@ func TestCompareRefreshesLegacyBuiltinJiraTaskContent(t *testing.T) {
 	}
 	area := entity.ID{1}
 	for _, check := range []bool{false, true} {
-		result := &tally{checkTaskContent: check, objectsSeen: map[entity.ObjectKey]entity.ManifestItem{}}
+		for i := range items {
+			items[i].TaskContext = check
+		}
+		result := &tally{objectsSeen: map[entity.ObjectKey]entity.ManifestItem{}}
 		require.NoError(t, u.compareBatch(t.Context(), entity.ID{}, area, &entity.ConnectionScope{}, "tasks", items, result))
 		assert.Equal(t, 2, result.observed)
 		if check {
