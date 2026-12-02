@@ -388,7 +388,9 @@ it('paginates at 25, restores the cursor after details and resets it on status c
   expect(list.mock.lastCall?.[0].get('status')).toBe('draft')
   expect(list.mock.lastCall?.[0].has('cursor')).toBe(false)
   fireEvent.change(filter, { target: { value: 'all' } })
-  await waitFor(() => expect(list.mock.lastCall?.[0].has('status')).toBe(false))
+  await waitFor(() => {
+    expect(list.mock.lastCall?.[0].has('status')).toBe(false)
+  })
   expect(
     list.mock.calls.every(([search]) => search.get('limit') === '25'),
   ).toBe(true)

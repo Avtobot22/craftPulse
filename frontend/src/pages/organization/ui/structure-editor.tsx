@@ -386,7 +386,9 @@ export function StructureEditor({
             <input
               type="checkbox"
               checked={showArchived}
-              onChange={(event) => setShowArchived(event.target.checked)}
+              onChange={(event) => {
+                setShowArchived(event.target.checked)
+              }}
             />
             Показать архивные записи
           </label>

@@ -124,10 +124,14 @@ it('открывает список документов из выбранной
     name: 'Выбранные документы',
   })
   expect(
-    await within(detail).findByRole('link', { name: document.title ?? '' }),
+    await within(detail).findByRole('link', { name: document.title }),
   ).toHaveAttribute('href', document.source_url)
   const urls = fetcher.mock.calls.map(
-    ([url]) => new URL(String(url), 'https://craftpulse.test'),
+    ([url]) =>
+      new URL(
+        url instanceof Request ? url.url : url,
+        'https://craftpulse.test',
+      ),
   )
   expect(
     urls.some(
