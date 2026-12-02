@@ -16,7 +16,7 @@ import {
 const currentUserQueryKey = ['session', 'current-user'] as const
 
 export type SessionState =
-  'checking' | 'authenticated' | 'expired' | 'signed-out'
+  'checking' | 'authenticated' | 'expired' | 'signed-out' | 'anonymous'
 
 export class SessionController {
   private state: SessionState = 'checking'
@@ -32,8 +32,8 @@ export class SessionController {
   constructor(api: ApiClient, queries: QueryClient) {
     this.api = api
     this.queries = queries
-    this.unsubscribe = api.onAuthRequired(() => {
-      this.expire()
+    this.unsubscribe = api.onAuthRequired((absent) => {
+      this.expire(absent)
     })
   }
 
@@ -93,10 +93,10 @@ export class SessionController {
     this.setState('signed-out')
   }
 
-  private expire(): void {
+  private expire(absent: boolean): void {
     this.api.endSession()
     this.queries.clear()
-    this.setState('expired')
+    this.setState(absent && this.state === 'checking' ? 'anonymous' : 'expired')
   }
 
   private setState(state: SessionState): void {

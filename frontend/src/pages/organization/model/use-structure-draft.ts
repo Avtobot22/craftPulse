@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isStrongETag } from '@/shared/api'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import type {
@@ -18,6 +18,7 @@ import {
   toInput,
 } from './structure-draft'
 import type { Draft } from './structure-draft'
+import { forgetDraft, rememberDraft, restoreDraft } from './recover-draft'
 import { serverIssues, validate } from './structure-errors'
 import type { Issue } from './structure-errors'
 
@@ -30,12 +31,14 @@ type Snapshot = ApiResponse<Structure>
 export function useStructureDraft(
   api: ApiClient,
   initial: Snapshot,
+  storageKey: string,
   externalName: (id: string) => string,
   onSaved: (result: Snapshot) => void,
 ) {
   const [snapshot, setSnapshot] = useState(initial)
   const [base, setBase] = useState(() => fromStructure(initial.data))
-  const [draft, setDraft] = useState(base)
+  const [recovery, setRecovery] = useState(() => restoreDraft(storageKey, base))
+  const [draft, setDraft] = useState(recovery?.draft ?? base)
   const [issues, setIssues] = useState<Issue[]>([])
   const [proposal, setProposal] = useState<ChangeProposal<RevisionDraft>>()
   const changesBetween = (before: Draft, after: Draft) => {
@@ -52,6 +55,17 @@ export function useStructureDraft(
     return compare(before, after, (id) => names.get(id) ?? externalName(id))
   }
   const changes = changesBetween(base, draft)
+  const dirty = changes.length > 0
+  useEffect(() => {
+    if (recovery) forgetDraft(storageKey)
+  }, [storageKey, recovery])
+  useEffect(() => {
+    if (dirty)
+      return api.onAuthRequired(() => {
+        rememberDraft(storageKey, base, draft)
+      })
+    return undefined
+  }, [api, storageKey, base, draft, dirty])
 
   function edit(next: Draft) {
     setDraft(next)
@@ -70,6 +84,7 @@ export function useStructureDraft(
   }
 
   function accept(result: Snapshot) {
+    setRecovery(undefined)
     const next = fromStructure(result.data)
     setSnapshot(result)
     setBase(next)
@@ -132,10 +147,12 @@ export function useStructureDraft(
     draft,
     issues,
     proposal,
-    dirty: changes.length > 0,
+    dirty,
+    recovery,
     edit,
     openConfirmation,
     discard: () => {
+      setRecovery(undefined)
       edit(base)
     },
     closeConfirmation: () => {

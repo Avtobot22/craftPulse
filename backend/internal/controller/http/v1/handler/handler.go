@@ -18,6 +18,7 @@ import (
 
 // Domain handlers are embedded here; the fallback is one level deeper, so their methods win.
 type Handler struct {
+	localAccounts
 	webhooks usecase.Webhooks
 	sourceLinks
 	documentation
@@ -45,6 +46,7 @@ type fallback struct {
 }
 
 type Deps struct {
+	LocalAccounts   localAccountService
 	Webhooks        usecase.Webhooks
 	SourceLinks     usecase.SourceLinks
 	SiteURL         string
@@ -79,6 +81,7 @@ type Deps struct {
 
 func New(d Deps) *Handler {
 	return &Handler{
+		localAccounts:  localAccounts{uc: d.LocalAccounts},
 		webhooks:       d.Webhooks,
 		sourceLinks:    sourceLinks{uc: d.SourceLinks, callbackURL: d.SiteURL + "/source-links/callback"},
 		documentation:  documentation{uc: d.Documentation, documents: d.Documents},
@@ -132,6 +135,12 @@ func Error(c *gin.Context, err error) {
 		return
 	case errors.Is(err, openapi.ErrNotImplemented):
 		response.Write(c, response.NotImplemented)
+		return
+	case errors.Is(err, entity.ErrInvalidAccountCredentials):
+		response.Write(c, response.AuthRequired)
+		return
+	case errors.Is(err, entity.ErrUserBlocked), errors.Is(err, entity.ErrOrganizationUnavailable):
+		response.Write(c, response.Forbidden)
 		return
 	case errors.Is(err, entity.ErrAuthRequired):
 		cookie.Clear(c.Writer, cookie.Session)

@@ -24,11 +24,18 @@ vi.mock('@/shared/auth', async (importOriginal) => {
 
 const cleanups: (() => void)[] = []
 beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(jsonResponse({ local: false, sso_host: 'gitlab.test' })),
+    ),
+  )
   sessionStorage.clear()
   vi.mocked(navigateToLogin).mockClear()
 })
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
+  vi.unstubAllGlobals()
 })
 
 function mount(
@@ -54,9 +61,22 @@ function mount(
 }
 
 describe('UI-02 and login errors', () => {
+  it('lets the user copy the server diagnostic ID and retry the original route', () => {
+    const id = '0195a43a-a25d-7ca4-8238-465ed7a829fe'
+    mount(
+      '/o/example?login_error=provider_unavailable&return_to=%2Fsettings%2Fusers&correlation_id=' +
+        id,
+    )
+    expect(screen.getByLabelText('Код диагностики для поддержки')).toHaveValue(
+      id,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить вход' }))
+    expect(navigateToLogin).toHaveBeenCalledWith('example', '/settings/users')
+  })
+
   it.each(['/login/example', '/o/example'])(
     'starts login from the organization address %s',
-    (path) => {
+    async (path) => {
       const fetcher = vi.fn<typeof fetch>()
       mount(
         path + '?return_to=' + encodeURIComponent('/users/123?tab=roles#form'),
@@ -66,7 +86,7 @@ describe('UI-02 and login errors', () => {
         screen.getByRole('heading', { name: 'Вход', level: 1 }),
       ).toHaveFocus()
       fireEvent.click(
-        screen.getByRole('button', { name: 'Войти через GitLab' }),
+        await screen.findByRole('button', { name: 'Войти через GitLab' }),
       )
       expect(navigateToLogin).toHaveBeenCalledWith(
         'example',
@@ -80,7 +100,7 @@ describe('UI-02 and login errors', () => {
         'Переходим к провайдеру входа',
       )
       fireEvent.click(
-        screen.getByRole('button', { name: 'Войти через GitLab' }),
+        await screen.findByRole('button', { name: 'Войти через GitLab' }),
       )
       expect(navigateToLogin).toHaveBeenCalledOnce()
     },
@@ -91,22 +111,24 @@ describe('UI-02 and login errors', () => {
     '//evil.example',
     '/%252f%252fevil.example',
     '/\\evil.example',
-  ])('rejects unsafe return_to %s', (path) => {
+  ])('rejects unsafe return_to %s', async (path) => {
     mount('/o/example?return_to=' + encodeURIComponent(path))
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledWith('example', '/')
   })
 
-  it('does not invent an organization on the first generic visit', () => {
-    mount('/login')
+  it('lets a first visitor select an organization or register', async () => {
+    const { router } = mount('/login')
+    const field = screen.getByRole('textbox', { name: 'Адрес организации' })
     expect(
-      screen.getByRole('button', { name: 'Войти через GitLab' }),
-    ).toBeDisabled()
-    expect(
-      screen.getByText(/Откройте ссылку входа, полученную у администратора/),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+      screen.getByRole('link', { name: 'Создать организацию' }),
+    ).toHaveAttribute('href', '/register')
+    fireEvent.change(field, { target: { value: 'team-one' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
+    await screen.findByRole('button', { name: 'Войти через GitLab' })
+    expect(router.state.location.pathname).toBe('/o/team-one')
   })
 
   it('starts organization login from an MR comment with empty browser storage', async () => {
@@ -134,7 +156,9 @@ describe('UI-02 and login errors', () => {
     first.queryClient.clear()
     const second = createAppRuntime(vi.fn<typeof fetch>())
     mount('/login', second)
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledWith('example', '/')
     expect(document.body).not.toHaveTextContent(currentUser.user.display_name)
     expect(document.body).not.toHaveTextContent(currentUser.organization.name)
@@ -149,7 +173,9 @@ describe('UI-02 and login errors', () => {
     )
     await runtime.queryClient.query(runtime.session.currentUserOptions())
     mount('/o/another-org', runtime)
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledWith('another-org', '/')
   })
 
@@ -192,21 +218,25 @@ describe('UI-02 and login errors', () => {
       fireEvent.click(screen.getByRole('button', { name: action }))
       if (action === 'Вернуться к началу') {
         await screen.findByRole('heading', { name: 'Вход' })
-        expect(router.state.location.pathname).toBe('/o/example')
+        expect(router.state.location.pathname).toBe('/login')
         expect(router.state.location.search).not.toContain('login_error')
         expect(navigateToLogin).not.toHaveBeenCalled()
       } else expect(navigateToLogin).toHaveBeenCalledWith('example', '/')
     },
   )
 
-  it('allows another attempt after the browser returns from the provider', () => {
+  it('allows another attempt after the browser returns from the provider', async () => {
     mount('/o/example')
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     fireEvent(window, new Event('pageshow'))
     expect(
-      screen.getByRole('button', { name: 'Войти через GitLab' }),
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
     ).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledTimes(2)
   })
 
@@ -333,7 +363,9 @@ describe('UI-03 after a 401 on an edited form', () => {
     expect(first.runtime.queryClient.getQueryCache().getAll()).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Войти снова' }))
     await screen.findByRole('heading', { name: 'Вход' })
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledWith(
       'example',
       '/edited?tab=settings#form',

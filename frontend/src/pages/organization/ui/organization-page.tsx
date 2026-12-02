@@ -75,6 +75,7 @@ function OrganizationContent({
         <StructureEditor
           api={api}
           initial={structure.data}
+          storageKey={`craftpulse.structure-draft.${organizationId}.${current.user.id}`}
           catalog={{
             areas: areas.data ?? [],
             people: people.data ?? [],

@@ -379,7 +379,7 @@ func TestLogin_OnlyDeclaredAccountBecomesAdministrator(t *testing.T) {
 			e.evidence(t, rec)
 
 			require.Equal(t, http.StatusFound, rec.Code)
-			assert.Equal(t, "/o/demo?login_error=organization_not_configured", rec.Header().Get("Location"))
+			assert.Equal(t, "/o/demo?login_error=organization_not_configured&return_to=%2Fteams%3Ftab%3D1", rec.Header().Get("Location"))
 			assert.NotContains(t, b.cookies, "__Host-cp_session")
 			assert.Empty(t, e.sessions(t))
 			assert.Zero(t, count(t, t.Context(), e.owner, "SELECT count(*) FROM org.role_assignment"))
@@ -465,14 +465,29 @@ func TestLogin_ReplayedResponse(t *testing.T) {
 	assert.Equal(t, "invalid_response", login[1].Reason)
 }
 
-func TestLogin_UnknownOrganizationLooksLikeUnavailableProvider(t *testing.T) {
+func TestLogin_ProviderOfflineReturnsAuditCorrelation(t *testing.T) {
+	t.Parallel()
+	e := newLoginEnv(t)
+	e.idp.srv.Close()
+	location, err := url.Parse(e.startLogin(t, newBrowser(), "/settings/users"))
+	require.NoError(t, err)
+	q := location.Query()
+	require.Equal(t, "provider_unavailable", q.Get("login_error"))
+	require.Equal(t, "/settings/users", q.Get("return_to"))
+	id, err := uuid.Parse(q.Get("correlation_id"))
+	require.NoError(t, err)
+	require.NotEqual(t, uuid.Nil, id)
+	require.Contains(t, e.logs.String(), id.String())
+}
+
+func TestLogin_UnknownOrganizationHasOwnFailureClass(t *testing.T) {
 	t.Parallel()
 	e := newLoginEnv(t)
 
 	rec := e.do(t, newBrowser(), http.MethodGet, "/o/nobody/login", nil)
 
 	assert.Equal(t, http.StatusFound, rec.Code)
-	assert.Equal(t, "/o/nobody?login_error=provider_unavailable", rec.Header().Get("Location"))
+	assert.Equal(t, "/o/nobody?login_error=login_route_unavailable", rec.Header().Get("Location"))
 }
 
 func TestLogin_ReturnPathStaysOnSite(t *testing.T) {
@@ -668,7 +683,7 @@ func TestLogin_BlockedUser(t *testing.T) {
 	rec := e.login(t, b, _adminSub)
 	e.evidence(t, rec)
 
-	assert.Equal(t, "/o/demo?login_error=user_blocked", rec.Header().Get("Location"))
+	assert.Equal(t, "/o/demo?login_error=user_blocked&return_to=%2Fteams%3Ftab%3D1", rec.Header().Get("Location"))
 	assert.NotContains(t, b.cookies, "__Host-cp_session")
 	assert.Len(t, e.sessions(t), 1)
 }

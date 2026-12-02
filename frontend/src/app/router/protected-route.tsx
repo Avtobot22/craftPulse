@@ -1,3 +1,4 @@
+import { PublicHome } from '@/pages/login'
 import { useQuery } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
@@ -14,6 +15,10 @@ export function ProtectedRoute({ runtime }: { runtime: AppRuntime }) {
     runtime.session.getSnapshot,
   )
   const location = useLocation()
+  if (state === 'anonymous') {
+    if (location.pathname === '/') return <PublicHome />
+    return <Navigate to={sessionEndPath('anonymous', location)} replace />
+  }
   if (state === 'expired' || state === 'signed-out')
     return <Navigate to={sessionEndPath(state, location)} replace />
   return <SessionGate runtime={runtime} />

@@ -1,3 +1,4 @@
+import { ComponentDiscovery } from './component-discovery'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -32,10 +33,12 @@ import { StructureTable } from './structure-table'
 export function StructureEditor({
   api,
   initial,
+  storageKey,
   catalog,
   onSaved,
 }: {
   api: ApiClient
+  storageKey: string
   initial: ApiResponse<Structure>
   catalog: Catalog
   onSaved: (result: ApiResponse<Structure>) => void
@@ -54,6 +57,7 @@ export function StructureEditor({
   const editor = useStructureDraft(
     api,
     initial,
+    storageKey,
     (id) => externalNames.get(id) ?? id,
     onSaved,
   )
@@ -62,6 +66,11 @@ export function StructureEditor({
   const named = new Map(
     [...draft.teams, ...draft.projects, ...draft.services].map(
       ({ id, name }) => [id, name],
+    ),
+  )
+  const manifests = new Map(
+    snapshot.data.components.flatMap((component) =>
+      component.manifest ? [[component.id, component.manifest] as const] : [],
     ),
   )
   const nameOf = (id: string) =>
@@ -204,7 +213,13 @@ export function StructureEditor({
       <StructureTable
         key={String(proposed) + ':' + filter}
         title={proposed ? 'Предложения из манифестов' : 'Компоненты'}
-        columns={['Сервис', 'Репозиторий', 'Префикс пути', 'Статус']}
+        columns={[
+          'Сервис',
+          'Репозиторий',
+          'Префикс пути',
+          'Статус',
+          ...(proposed ? ['Манифест и ревизия'] : []),
+        ]}
         activeIndex={section === 'components' ? index : undefined}
         unavailable={proposed ? undefined : canAddComponent}
         onAdd={
@@ -232,6 +247,7 @@ export function StructureEditor({
           )
             return []
           const path = row.path_prefix || 'Весь репозиторий'
+          const manifest = manifests.get(row.id ?? '')
           return [
             {
               index: position,
@@ -240,6 +256,13 @@ export function StructureEditor({
                 nameOf(row.repository_area_id),
                 path,
                 statuses[row.status],
+                ...(proposed
+                  ? [
+                      manifest
+                        ? manifest.path + ' · ' + manifest.revision.slice(0, 12)
+                        : 'Происхождение не указано',
+                    ]
+                  : []),
               ],
               actionLabel: (proposed ? 'Исправить путь ' : 'Изменить ') + path,
               editText: proposed ? 'Исправить путь' : 'Изменить',
@@ -302,6 +325,20 @@ export function StructureEditor({
 
   return (
     <>
+      {editor.recovery && (
+        <section role="status">
+          <p>{editor.recovery.message}</p>
+          {editor.recovery.conflicts && (
+            <ul>
+              {editor.recovery.conflicts.map((item, index) => (
+                <li key={index}>
+                  {item.label} · {item.before} → {item.after}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <p role="status">Сохранённая версия структуры: {snapshot.data.version}</p>
       {editor.dirty && (
         <p>Изменения в черновике вступят в силу после подтверждения.</p>
@@ -350,11 +387,22 @@ export function StructureEditor({
             {tab.id === 'services' && (
               <>
                 {componentList(false)}
+                <ComponentDiscovery
+                  api={api}
+                  snapshot={editor.snapshot}
+                  areas={catalog.areas}
+                  dirty={editor.dirty}
+                  accept={editor.accept}
+                />
                 {componentList(true)}
               </>
             )}
           </div>
           <RecordEditor
+            manifestBound={
+              section === 'components' &&
+              manifests.has(draft.components[index]?.id ?? '')
+            }
             draft={draft}
             section={section}
             index={index}

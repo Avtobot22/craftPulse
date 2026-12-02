@@ -14,6 +14,7 @@ import (
 	changerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/change"
 	docsrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/docs"
 	installrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/install"
+	orgrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/org"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
 	viewrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/view"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase"
@@ -98,7 +99,8 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 	})
 	return v1.Deps{
 		Handler: handler.New(handler.Deps{
-			SourceLinks: decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
+			LocalAccounts: auth.NewLocalAccounts(logins, sessions, orgs, orgrepo.NewRepo(pool), newID),
+			SourceLinks:   decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
 			Links: m.links, Exceptions: m.decisions, ExceptionDrafts: checks, Comparisons: checks, Findings: findingViews,
 			UploadTokens: logins, Logins: logins, Access: decisions, Structure: orgs, Users: orgs, Audit: auditor,
 			Protocols: install.New(install.Deps{Repo: installrepo.NewRepo(pool)}), Registerer: reg, Connections: m.connections,

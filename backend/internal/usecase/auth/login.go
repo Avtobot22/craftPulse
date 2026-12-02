@@ -27,10 +27,11 @@ var _tokenLength = base64.RawURLEncoding.EncodedLen(_tokenBytes)
 
 // loginTrace collects what a failed login records in the audit: never tokens, state or nonce (TZ 13.8).
 type loginTrace struct {
-	orgID   entity.ID
-	issuer  string
-	subject string
-	userID  entity.ID
+	returnPath string
+	orgID      entity.ID
+	issuer     string
+	subject    string
+	userID     entity.ID
 }
 
 // StartLogin creates the one-time login attempt and returns the provider address (TZ 13.1, steps 1-3).
@@ -95,6 +96,7 @@ func (u *UseCase) finish(ctx context.Context, cb entity.LoginCallback, trace *lo
 	if err != nil {
 		return entity.LoginResult{}, err
 	}
+	trace.returnPath = attempt.ReturnPath
 	secret, err := u.d.Keyring.OpenEnvelope(reg.ClientSecretEnc, reg.KeyVersion, ClientSecretAAD(orgID))
 	if err != nil {
 		return entity.LoginResult{}, fmt.Errorf("auth: open client secret: %w", err)
@@ -162,7 +164,7 @@ func (u *UseCase) takeAttempt(ctx context.Context, orgID entity.ID, cb entity.Lo
 	case cb.Issuer != "" && cb.Issuer != a.Issuer:
 		return entity.LoginAttempt{}, invalidResponse("iss does not match the provider of the organization")
 	case cb.Error != "":
-		return entity.LoginAttempt{}, &entity.LoginError{Class: entity.LoginProviderRejected, Err: fmt.Errorf("provider returned error %q", cb.Error)}
+		return entity.LoginAttempt{}, &entity.LoginError{Class: entity.LoginProviderRejected, ReturnPath: a.ReturnPath, Err: fmt.Errorf("provider returned error %q", cb.Error)}
 	case cb.Code == "":
 		return entity.LoginAttempt{}, invalidResponse("provider response has no code")
 	}
@@ -195,7 +197,7 @@ func (u *UseCase) openSession(ctx context.Context, orgID, userID entity.ID, brow
 	})
 }
 
-// registration resolves the login route; an unknown organization fails like an unavailable provider.
+// registration resolves the login route and its configured provider.
 func (u *UseCase) registration(ctx context.Context, slug string) (entity.ID, entity.ProviderRegistration, error) {
 	orgID, found, err := u.d.Repo.OrganizationBySlug(ctx, slug)
 	if err != nil {
@@ -203,7 +205,7 @@ func (u *UseCase) registration(ctx context.Context, slug string) (entity.ID, ent
 	}
 	if !found {
 		return entity.ID{}, entity.ProviderRegistration{}, &entity.LoginError{
-			Class: entity.LoginProviderUnavailable, Err: errors.New("login route is not found"),
+			Class: entity.LoginRouteUnavailable, Err: errors.New("login route is not found"),
 		}
 	}
 	var reg entity.ProviderRegistration
@@ -213,7 +215,7 @@ func (u *UseCase) registration(ctx context.Context, slug string) (entity.ID, ent
 			return err
 		}
 		if !ok {
-			return &entity.LoginError{Class: entity.LoginProviderUnavailable, Err: errors.New("organization has no active provider registration")}
+			return &entity.LoginError{Class: entity.LoginRouteUnavailable, Err: errors.New("organization has no active provider registration")}
 		}
 		reg = r
 		return nil
@@ -236,6 +238,9 @@ func (u *UseCase) loginFailed(ctx context.Context, trace loginTrace, err error) 
 	le, ok := errors.AsType[*entity.LoginError](err)
 	if !ok {
 		return err
+	}
+	if le.ReturnPath == "" {
+		le.ReturnPath = trace.returnPath
 	}
 	if le.Issuer == "" {
 		le.Issuer = trace.issuer

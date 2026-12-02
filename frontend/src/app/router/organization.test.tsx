@@ -109,11 +109,13 @@ function setup({
   initial = baseline,
   areas = [area],
   onWrite,
+  proposals,
   authorized = true,
   route = '/organization/structure',
 }: {
   initial?: Structure
   areas?: Schema['AreaPage']['data']
+  proposals?: Structure['components']
   onWrite?: (
     number: number,
     snapshot: Structure,
@@ -145,6 +147,17 @@ function setup({
         data: url.searchParams.has('cursor') ? [person] : [],
         next_cursor: url.searchParams.has('cursor') ? null : 'people-next',
       } satisfies Schema['PersonPage'])
+    if (
+      url.pathname === '/api/v1/organization/structure/component-proposals' &&
+      proposals
+    ) {
+      snapshot = {
+        ...snapshot,
+        version: snapshot.version + 1,
+        components: proposals,
+      }
+      return get(snapshot)
+    }
     if (url.pathname === '/api/v1/organization/structure') {
       if (options?.method !== 'PUT') return get(snapshot)
       if (typeof options.body !== 'string')
@@ -305,6 +318,74 @@ it('сохраняет новые команду и проект, затем с�
       valid_to: null,
     },
   ])
+})
+
+it('запрашивает манифесты только после явного выбора сервиса и проверенного репозитория', async () => {
+  const repository = { ...area, component_manifest_discovery: true }
+  const manifest = {
+    path: 'services/billing/go.mod',
+    revision: 'ab'.repeat(20),
+    blob: 'cd'.repeat(20),
+  }
+  const { fetcher, writes } = setup({
+    initial: {
+      ...baseline,
+      components: [],
+      project_areas: [
+        {
+          project_id: project.id,
+          area_id: area.id,
+          valid_from: '2026-03-01T00:00:00Z',
+          valid_to: null,
+        },
+      ],
+    },
+    areas: [
+      repository,
+      {
+        ...repository,
+        id: '0193a5b0-8888-7000-8000-000000000002',
+        display_name: 'Другой репозиторий',
+      },
+    ],
+    proposals: [{ ...component, manifest }],
+  })
+  await screen.findByText('Сохранённая версия структуры: 7')
+  press('Сервисы и компоненты')
+  press('Найти предложения')
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Поиск манифестов сборки' }),
+  )
+  expect(
+    dialog.getByRole('button', { name: 'Искать манифесты' }),
+  ).toBeDisabled()
+  expect(
+    dialog.queryByRole('option', { name: 'Другой репозиторий' }),
+  ).toBeNull()
+  fireEvent.change(dialog.getByLabelText('Сервис для предложений'), {
+    target: { value: service.id },
+  })
+  fireEvent.change(dialog.getByLabelText('Репозиторий для предложений'), {
+    target: { value: area.id },
+  })
+  fireEvent.click(dialog.getByRole('button', { name: 'Искать манифесты' }))
+  expect(
+    await screen.findByText('services/billing/go.mod · abababababab'),
+  ).toBeVisible()
+  expect(writes).toHaveLength(0)
+  const requests = fetcher.mock.calls.filter(([url]) =>
+    requestUrl(url).endsWith('/component-proposals'),
+  )
+  expect(requests).toHaveLength(1)
+  const options = requests[0]?.[1]
+  expect(options?.method).toBe('POST')
+  expect(new Headers(options?.headers).get('If-Match')).toBe('"7"')
+  if (typeof options?.body !== 'string') throw new Error('Missing JSON body')
+  expect(JSON.parse(options.body)).toEqual({
+    service_id: service.id,
+    repository_area_id: area.id,
+  })
+  expect(button('Подтвердить services/billing')).toBeVisible()
 })
 
 it('сохраняет явные решения по манифестам и исправленный путь', async () => {
@@ -517,6 +598,34 @@ it('объясняет пустой список областей в разде�
   expect(await screen.findByText('Источник не настроен')).toBeVisible()
   press('Исправить путь services/billing')
   expect(await screen.findByLabelText('Репозиторий')).toBeDisabled()
+})
+
+it('восстанавливает несекретное имя после 401 и повторного входа, не отправляя его автоматически', async () => {
+  const first = setup({ onWrite: () => problemResponse('auth_required', 401) })
+  const name = await screen.findByRole('button', {
+    name: 'Изменить ' + team.name,
+  })
+  fireEvent.click(name)
+  await fill('Имя', 'Новая команда после входа')
+  await confirm()
+  await waitFor(() => {
+    expect(first.router.state.location.pathname).toBe('/session-expired')
+  })
+  cleanup.pop()?.()
+  const second = setup({
+    route: '/organization/structure?tab=teams&section=teams&record=' + team.id,
+  })
+  expect(
+    await screen.findByText(/Восстановлен черновик структуры/u),
+  ).toBeVisible()
+  expect(
+    await screen.findByDisplayValue('Новая команда после входа'),
+  ).toBeVisible()
+  expect(second.writes).toHaveLength(0)
+  await confirm()
+  await waitFor(() => {
+    expect(second.writes).toHaveLength(1)
+  })
 })
 
 it('сохраняет черновик при отмене UI-17 и отбрасывает его через UI-18 без PUT', async () => {

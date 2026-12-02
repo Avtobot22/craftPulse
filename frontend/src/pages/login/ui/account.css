@@ -1,0 +1,36 @@
+.cp-account {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--g-color-base-background);
+}
+.cp-account__card {
+  width: min(100%, 560px);
+}
+.cp-account h1,
+.cp-account p {
+  margin: 0;
+}
+.cp-account p {
+  line-height: 1.5;
+}
+.cp-account form,
+.cp-account-fields {
+  display: grid;
+  gap: 14px;
+}
+.cp-account label,
+.cp-account-fields label {
+  display: grid;
+  gap: 5px;
+}
+.cp-account form button,
+.cp-account__card a.g-button {
+  min-height: 44px;
+}
+.cp-account a:not(.g-button) {
+  color: var(--g-color-text-link);
+}

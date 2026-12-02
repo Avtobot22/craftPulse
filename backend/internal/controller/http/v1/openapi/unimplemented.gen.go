@@ -240,6 +240,10 @@ func (Unimplemented) PutJenkinsSourceLink(context.Context, PutJenkinsSourceLinkR
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) CreateMemberInvitation(context.Context, CreateMemberInvitationRequestObject) (CreateMemberInvitationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) ListMergeRequests(context.Context, ListMergeRequestsRequestObject) (ListMergeRequestsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
@@ -297,6 +301,10 @@ func (Unimplemented) GetOrganizationStructure(context.Context, GetOrganizationSt
 }
 
 func (Unimplemented) ReplaceOrganizationStructure(context.Context, ReplaceOrganizationStructureRequestObject) (ReplaceOrganizationStructureResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) DiscoverComponentProposals(context.Context, DiscoverComponentProposalsRequestObject) (DiscoverComponentProposalsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -456,7 +464,27 @@ func (Unimplemented) ListServiceDocuments(context.Context, ListServiceDocumentsR
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) AcceptMemberInvitation(context.Context, AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) CreateLocalSession(context.Context, CreateLocalSessionRequestObject) (CreateLocalSessionResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) Logout(context.Context, LogoutRequestObject) (LogoutResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) GetLoginMethods(context.Context, GetLoginMethodsRequestObject) (GetLoginMethodsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) RegisterOrganization(context.Context, RegisterOrganizationRequestObject) (RegisterOrganizationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) RecoverLocalAccount(context.Context, RecoverLocalAccountRequestObject) (RecoverLocalAccountResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

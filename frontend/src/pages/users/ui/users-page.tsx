@@ -4,6 +4,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser, SessionController } from '@/shared/auth'
 import { UnavailableRedirect } from '@/shared/ui'
 import { UserDetails } from './user-details'
+import { InviteMember } from './invite-member'
 import { UserList } from './user-list'
 import './users.css'
 
@@ -25,6 +26,7 @@ export function UsersPage({
       <Text as="h1" variant="header-1">
         Пользователи и роли
       </Text>
+      {!userId && <InviteMember slug={current.organization.slug} />}
       <div className={userId ? 'cp-users cp-users_split' : 'cp-users'}>
         <UserList api={api} selected={userId} />
         {userId && (

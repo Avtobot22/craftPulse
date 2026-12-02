@@ -11,7 +11,7 @@ import { routePaths } from '@/shared/config'
 import type { AppRuntime } from '../initialization/runtime'
 
 export function sessionEndPath(
-  state: 'expired' | 'signed-out',
+  state: 'expired' | 'signed-out' | 'anonymous',
   { pathname, search, hash }: Location,
 ): string {
   const path = pathname + search + hash
@@ -19,6 +19,7 @@ export function sessionEndPath(
     const orgSlug = new URLSearchParams(search).get('org_slug')
     if (isOrganizationSlug(orgSlug)) return createLoginPageUrl(orgSlug, path)
   }
+  if (state === 'anonymous') return createLoginPageUrl(null, path)
   if (state === 'signed-out') return routePaths.login
   return `${routePaths.sessionExpired}?${new URLSearchParams({ return_to: safeReturnTo(path) }).toString()}`
 }
@@ -33,6 +34,9 @@ export function SessionNavigation({ runtime }: { runtime: AppRuntime }) {
   const navigate = useNavigate()
   const toaster = useToaster()
   const isPublicAuthRoute = [
+    '/register',
+    '/join',
+    '/recover',
     routePaths.login,
     routePaths.login + '/:orgSlug',
     '/o/:orgSlug',

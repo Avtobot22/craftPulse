@@ -1,11 +1,16 @@
 import { CircleCheck } from '@gravity-ui/icons'
 import { Alert, Flex, Icon, Text } from '@gravity-ui/uikit'
+import { useLayoutEffect, useRef } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
 
 export function WelcomePage() {
   const { organization } = useOutletContext<CurrentUser>()
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [])
   return (
     <Flex
       as="section"
@@ -13,7 +18,7 @@ export function WelcomePage() {
       alignItems="flex-start"
       gap="spacing-4"
     >
-      <Text as="h1" variant="header-1">
+      <Text ref={heading} as="h1" tabIndex={-1} variant="header-1">
         Результат первого входа
       </Text>
       <Alert
