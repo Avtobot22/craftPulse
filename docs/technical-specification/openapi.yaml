@@ -225,6 +225,7 @@ paths:
           description: Возврат на страницу craftPulse после ответа GitHub.
           headers:
             Location: {$ref: '#/components/headers/Location'}
+        '400': {$ref: '#/components/responses/BadRequest'}
   /session/account/options:
     get:
       operationId: getAccountOptions

@@ -18639,6 +18639,22 @@ func (response CompleteGitHubLogin302Response) VisitCompleteGitHubLoginResponse(
 	return nil
 }
 
+type CompleteGitHubLogin400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CompleteGitHubLogin400ApplicationProblemPlusJSONResponse) VisitCompleteGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCiCostRequestObject struct {
 	Params GetCiCostParams
 }
