@@ -2302,6 +2302,8 @@ describe('MR summary and technical comparison', () => {
       new URLSearchParams(router.state.location.search).get('head_sha'),
     ).toBe(head)
     fireEvent.click(pipelineLink)
+    const shortSha = await screen.findByText('SHA ' + head.slice(0, 12))
+    fireEvent.click(shortSha)
     expect(await screen.findByText(head)).toBeVisible()
     expect(router.state.location.pathname).toBe(pipelinePath)
     expect(
@@ -2328,7 +2330,9 @@ describe('MR summary and technical comparison', () => {
 
     dispose()
     mount(directPipeline, fetcher)
-    const mrLink = await screen.findByRole('link', { name: summaryMr })
+    const mrLink = await screen.findByRole('link', {
+      name: '!42 · Валидация отчётов',
+    })
     expect(
       new URL(
         mrLink.getAttribute('href') ?? '',
@@ -2341,7 +2345,9 @@ describe('MR summary and technical comparison', () => {
     ).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: summaryMr })).toHaveFocus()
+      expect(
+        screen.getByRole('link', { name: '!42 · Валидация отчётов' }),
+      ).toHaveFocus()
     })
   })
 

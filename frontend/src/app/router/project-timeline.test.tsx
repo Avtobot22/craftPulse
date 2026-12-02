@@ -118,6 +118,7 @@ function mount(
             query.get('object_kind') === object.kind),
       ),
     } satisfies Schema['TimelinePage']),
+  ciRead = false,
 ) {
   const requests = vi.fn(respond)
   const runtime = createAppRuntime((input) => {
@@ -128,7 +129,12 @@ function mount(
         return Promise.resolve(
           jsonResponse({
             ...currentUser,
-            actions: [...currentUser.actions, 'tasks.read', 'report.read'],
+            actions: [
+              ...currentUser.actions,
+              'tasks.read',
+              'report.read',
+              ...(ciRead ? ['ci.read' as const] : []),
+            ],
             areas: { ...currentUser.areas, projects: projects.data },
           }),
         )
@@ -162,6 +168,51 @@ function mount(
   })
   return { router, requests, queryClient: runtime.queryClient }
 }
+
+it('shows completed builds and a direct results link for the selected outcome', async () => {
+  const completed = {
+    ...systemEvent,
+    event_kind: 'pipeline_finished',
+    after_value: 'canceled',
+  } satisfies Schema['TimelineEvent']
+  const { router, requests } = mount(
+    origin + '&pipeline_outcome=canceled',
+    (query) =>
+      jsonResponse({
+        ...emptyPage,
+        data: query.get('pipeline_outcome') === 'canceled' ? [completed] : [],
+      }),
+    true,
+  )
+  expect(
+    await screen.findByRole('heading', { name: 'Завершённые сборки' }),
+  ).toBeVisible()
+  const list = within(
+    screen.getByRole('list', { name: 'Сборки по времени завершения' }),
+  )
+  expect(list.getByRole('link', { name: /^Открыть сборку/u })).toHaveAttribute(
+    'href',
+    `/pipelines/${pipelineReference.id}?project_id=${projectId}`,
+  )
+  expect(list.getByText(/^Отменено/u)).toBeVisible()
+  expect(list.queryByText('Запуск pipeline')).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Вид объекта')).toHaveValue('pipeline')
+  expect(Object.fromEntries(requests.mock.lastCall?.[0] ?? [])).toMatchObject({
+    object_kind: 'pipeline',
+    pipeline_outcome: 'canceled',
+  })
+
+  fireEvent.change(screen.getByLabelText('Исход завершённой сборки'), {
+    target: { value: 'skipped' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
+  expect(
+    await screen.findByText('Нет сборок с выбранным исходом за этот период'),
+  ).toBeVisible()
+  expect(
+    new URLSearchParams(router.state.location.search).get('pipeline_outcome'),
+  ).toBe('skipped')
+})
 
 it('applies the People and object filters through the URL and HTTP query', async () => {
   const { router, requests } = mount()

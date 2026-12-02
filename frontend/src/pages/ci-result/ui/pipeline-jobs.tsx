@@ -18,6 +18,7 @@ import type { usePipelineAttempts } from '../model/use-pipeline-attempts'
 import { PipelineAttemptList } from './pipeline-attempt-list'
 import { AttemptTotals } from './pipeline-overview'
 import { PipelineTable } from './pipeline-table'
+import { PipelineTechnicalValue } from './pipeline-technical-value'
 
 export function PipelineJobs({
   pipeline,
@@ -106,7 +107,11 @@ function PipelineJobTable({
         >
           {first.job_key}
         </InspectionLink>,
-        <code key="config">{first.config_fingerprint}</code>,
+        <PipelineTechnicalValue
+          key="config"
+          label="Отпечаток конфигурации"
+          value={first.config_fingerprint}
+        />,
         first.attempt_no === 1
           ? contractLabel(contractLabels.ciOutcome, first.outcome)
           : 'Неизвестен',
@@ -118,12 +123,13 @@ function PipelineJobTable({
           {last.duration_seconds === null
             ? 'Нет данных'
             : secondsText(last.duration_seconds)}
-          {last.source_url && (
-            <div>
-              <SourceLink url={last.source_url}>
-                Попытка № {last.attempt_no}
-              </SourceLink>
-            </div>
+          <div>
+            <SourceLink url={last.source_url}>
+              Попытка № {last.attempt_no}
+            </SourceLink>
+          </div>
+          {last.runner_class && (
+            <span className="cp-ci-runner">{last.runner_class}</span>
           )}
         </div>,
         <>
@@ -136,7 +142,10 @@ function PipelineJobTable({
         ) : (
           <>
             <div>Дочерний pipeline</div>
-            <code>{job.pipelineId}</code>
+            <PipelineTechnicalValue
+              label="ID дочернего pipeline"
+              value={job.pipelineId}
+            />
           </>
         ),
       ],

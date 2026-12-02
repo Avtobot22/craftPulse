@@ -69,7 +69,7 @@ var Operations = map[string]Operation{
 	"GET /projects/:project_id/mirror-candidates":                  {ID: "listMirrorCandidates", Action: "mirrors.manage", Query: []string{"cursor", "limit"}, IfMatch: false},
 	"GET /projects/:project_id/overview":                           {ID: "getProjectOverview", Action: "tasks.read", Query: []string{"as_of"}, IfMatch: false},
 	"GET /projects/:project_id/sprints":                            {ID: "listSprints", Action: "tasks.read", Query: []string{"cursor", "limit"}, IfMatch: false},
-	"GET /projects/:project_id/timeline":                           {ID: "listProjectTimeline", Action: "tasks.read", Query: []string{"activity", "actor_kind", "cursor", "from", "limit", "object_kind", "revision_id", "to"}, IfMatch: false},
+	"GET /projects/:project_id/timeline":                           {ID: "listProjectTimeline", Action: "tasks.read", Query: []string{"activity", "actor_kind", "cursor", "from", "limit", "object_kind", "pipeline_outcome", "revision_id", "to"}, IfMatch: false},
 	"GET /receipts":                                                {ID: "listReceipts", Action: "sync.read", Query: []string{"channel", "connection_id", "cursor", "limit", "project_id", "status"}, IfMatch: false},
 	"GET /receipts/:receipt_id":                                    {ID: "getReceipt", Action: "receipts.read", Query: []string{}, IfMatch: false},
 	"GET /receipts/:receipt_id/records":                            {ID: "listReceiptRecords", Action: "receipts.read", Query: []string{"cursor", "limit", "outcome"}, IfMatch: false},

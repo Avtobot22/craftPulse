@@ -32,13 +32,14 @@ func summarizeActivity(page *entity.TaskEventPage, from, to, asOf time.Time) {
 			bucket.Documents++
 		case entity.ObjectCIRun, entity.ObjectCIAttempt:
 			bucket.CI++
-			if event.Object.Kind == entity.ObjectCIRun && event.Kind == "pipeline_finished" {
-				outcome := string(entity.CIUnknown)
+			if isPipelineCompletion(event.Object.Kind, event.Kind) {
+				var value string
 				if event.After != nil {
-					outcome = *event.After
+					value = *event.After
 				}
-				bucket.FinishedRuns[outcome]++
-				if outcome == string(entity.CIFailed) && newerRun(event, page.LatestFailedPipeline, lastFailure) {
+				outcome := completedPipelineOutcome(value)
+				bucket.FinishedRuns[string(outcome)]++
+				if outcome == entity.CIFailed && newerRun(event, page.LatestFailedPipeline, lastFailure) {
 					ref := event.Object
 					page.LatestFailedPipeline, lastFailure = &ref, event.EventTime
 				}
@@ -48,6 +49,19 @@ func summarizeActivity(page *entity.TaskEventPage, from, to, asOf time.Time) {
 				page.LatestPipeline, latest = &ref, event.EventTime
 			}
 		}
+	}
+}
+
+func isPipelineCompletion(kind entity.ObjectKind, event string) bool {
+	return kind == entity.ObjectCIRun && event == "pipeline_finished"
+}
+
+func completedPipelineOutcome(value string) entity.CIOutcome {
+	switch outcome := entity.CIOutcome(value); outcome {
+	case entity.CISuccess, entity.CIFailed, entity.CICanceled, entity.CISkipped:
+		return outcome
+	default:
+		return entity.CIUnknown
 	}
 }
 

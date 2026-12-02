@@ -1,8 +1,8 @@
-import type { To } from 'react-router'
+import type { Path } from 'react-router'
 export type ScopeLink = (
   pathname: string,
   filters?: Record<string, string>,
-) => To
+) => Pick<Path, 'pathname' | 'search'>
 
 export function operationsLink(project?: string, team?: string): ScopeLink {
   return (pathname, filters = {}) => {

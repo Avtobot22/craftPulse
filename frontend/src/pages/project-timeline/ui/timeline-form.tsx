@@ -1,5 +1,6 @@
 import { Button, Label, Text } from '@gravity-ui/uikit'
 import { useState } from 'react'
+import { pipelineCompletionLabels } from '@/shared/config'
 import {
   actors,
   dayWindow,
@@ -19,10 +20,15 @@ export function TimelineForm({
 }) {
   const [mode, setMode] = useState<'day' | 'interval'>(draft.mode)
   const [error, setError] = useState(issue)
+  const [pickedObject, setPickedObject] = useState<string>(draft.object)
+  const [pickedOutcome, setPickedOutcome] = useState<string>(draft.outcome)
   const actor = draft.actor && actors[draft.actor]
   const object = draft.object && objects[draft.object]
+  const outcome = draft.outcome && pipelineCompletionLabels[draft.outcome]
   const appliedRevision = uuid.test(draft.revision) ? draft.revision : ''
-  const filterCount = [actor, object, appliedRevision].filter(Boolean).length
+  const filterCount = [actor, object, outcome, appliedRevision].filter(
+    Boolean,
+  ).length
 
   return (
     <form
@@ -64,11 +70,14 @@ export function TimelineForm({
           to: mode === 'interval' ? period.to : '',
           actor_kind: reset ? '' : get('actor_kind'),
           object_kind: reset ? '' : get('object_kind'),
+          pipeline_outcome: reset ? '' : get('pipeline_outcome'),
           revision_id: revision,
           limit: get('limit') === '25' ? '' : get('limit'),
         })
         if (reset) {
-          for (const name of ['actor_kind', 'object_kind', 'revision_id']) {
+          setPickedObject('')
+          setPickedOutcome('')
+          for (const name of ['actor_kind', 'revision_id']) {
             const input = event.currentTarget.elements.namedItem(name)
             if (
               input instanceof HTMLInputElement ||
@@ -147,9 +156,36 @@ export function TimelineForm({
           </label>
           <label>
             Вид объекта
-            <select name="object_kind" defaultValue={draft.object}>
+            <select
+              name="object_kind"
+              value={pickedObject}
+              onChange={(event) => {
+                const next = event.target.value
+                setPickedObject(next)
+                if (next !== 'pipeline') setPickedOutcome('')
+              }}
+            >
               <option value="">Все объекты</option>
               {Object.entries(objects).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Исход завершённой сборки
+            <select
+              name="pipeline_outcome"
+              value={pickedOutcome}
+              onChange={(event) => {
+                const next = event.target.value
+                setPickedOutcome(next)
+                if (next) setPickedObject('pipeline')
+              }}
+            >
+              <option value="">Любой исход</option>
+              {Object.entries(pipelineCompletionLabels).map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
                 </option>
@@ -201,6 +237,7 @@ export function TimelineForm({
           <>
             {actor && <Label size="m">{actor}</Label>}
             {object && <Label size="m">{object}</Label>}
+            {outcome && <Label size="m">{outcome}</Label>}
             {appliedRevision && (
               <Label size="m">Ревизия: {appliedRevision}</Label>
             )}

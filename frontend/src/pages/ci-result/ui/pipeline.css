@@ -138,6 +138,17 @@
   font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
+.cp-ci-technical summary {
+  cursor: pointer;
+  color: var(--g-color-text-secondary);
+}
+.cp-ci-technical[open] .cp-ci-fingerprint {
+  margin-block-start: 4px;
+}
+.cp-ci-runner {
+  display: block;
+  color: var(--g-color-text-secondary);
+}
 .cp-ci-facts dt {
   font-size: 0.82rem;
 }

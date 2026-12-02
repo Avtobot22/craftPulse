@@ -135,10 +135,11 @@ type TaskHistoryEvent struct {
 type ProjectTimelineQuery struct {
 	Activity bool
 	TaskEventQuery
-	From, To   time.Time
-	RevisionID *ID
-	ActorKind  PersonKind
-	ObjectKind ObjectKind
+	From, To        time.Time
+	RevisionID      *ID
+	ActorKind       PersonKind
+	ObjectKind      ObjectKind
+	PipelineOutcome CIOutcome
 }
 
 type TimelineSource struct {

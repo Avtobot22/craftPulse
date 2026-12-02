@@ -20,6 +20,7 @@ import { PipelineAttemptList } from './pipeline-attempt-list'
 import { AttemptHistory } from './pipeline-overview'
 import { PipelineResult } from './pipeline-result'
 import { PipelineTable } from './pipeline-table'
+import { PipelineTechnicalValue } from './pipeline-technical-value'
 
 export function PipelineJobPage({ api }: { api: ApiClient }) {
   const { pipelineId = '', jobKey = '' } = useParams()
@@ -144,13 +145,15 @@ function JobAttempts({
       <Text as="h3" variant="subheader-2">
         Конфигурация
       </Text>
-      <code className="cp-ci-fingerprint">
-        {attempts[0].config_fingerprint}
-      </code>
+      <PipelineTechnicalValue
+        label="Отпечаток конфигурации"
+        value={attempts[0].config_fingerprint}
+      />
       {isChildPipeline && (
-        <p>
-          Дочерний pipeline <code>{job.pipelineId}</code>
-        </p>
+        <PipelineTechnicalValue
+          label="ID дочернего pipeline"
+          value={job.pipelineId}
+        />
       )}
       <dl className="cp-ci-facts">
         <div>

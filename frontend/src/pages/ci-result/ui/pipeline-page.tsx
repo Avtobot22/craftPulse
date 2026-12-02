@@ -85,7 +85,7 @@ function PipelineContent({
         <PipelineTests tests={pipeline.tests} junit={junit?.state} />
         <PipelineCoverage coverage={pipeline.coverage} />
       </div>
-      <PipelineOverview pipeline={pipeline} />
+      <PipelineOverview api={api} pipeline={pipeline} />
       {canListExecutions && (
         <PipelineTestExecutions
           api={api}

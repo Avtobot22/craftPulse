@@ -3,7 +3,13 @@ import { useState } from 'react'
 import { Link, generatePath } from 'react-router'
 import { getPipeline, listProjectTimeline } from '@/shared/api'
 import type { ApiClient, ProjectTimelinePageData } from '@/shared/api'
-import { contractLabel, contractLabels, routePaths } from '@/shared/config'
+import {
+  contractLabel,
+  contractLabels,
+  pipelineCompletionLabels,
+  routePaths,
+} from '@/shared/config'
+import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
@@ -102,9 +108,11 @@ function ActivityChart({
 function RunOutcomes({
   data,
   link,
+  period,
 }: {
   data: ProjectTimelinePageData
   link: ScopeLink
+  period: { from: string; to: string }
 }) {
   const weeks = data.activity
   if (!weeks?.every((w) => w.finished_runs !== undefined)) return null
@@ -112,8 +120,6 @@ function RunOutcomes({
   for (const week of weeks)
     for (const [kind, n] of Object.entries(week.finished_runs ?? {}))
       counts.set(kind, (counts.get(kind) ?? 0) + n)
-  const success = counts.get('success') ?? 0
-  const failed = counts.get('failed') ?? 0
   const finished = [...counts.values()].reduce((acc, n) => acc + n, 0)
   return (
     <section className="cp-ops__panel">
@@ -125,19 +131,31 @@ function RunOutcomes({
             попытки заданий остаются в карточке сборки.
           </p>
           <dl className="cp-ops__facts">
-            <div>
-              <dt>Успешно</dt>
-              <dd>{success}</dd>
-            </div>
-            <div>
-              <dt>С ошибкой</dt>
-              <dd>{failed}</dd>
-            </div>
-            {finished > success + failed && (
-              <div>
-                <dt>Другой исход</dt>
-                <dd>{finished - success - failed}</dd>
-              </div>
+            {Object.entries(pipelineCompletionLabels).map(
+              ([outcome, label]) => {
+                const count = counts.get(outcome) ?? 0
+                return (
+                  <div key={outcome}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {count > 0 ? (
+                        <Link
+                          aria-label={`${label}: ${String(count)}`}
+                          to={link(routePaths.projectTimeline, {
+                            ...period,
+                            object_kind: 'pipeline',
+                            pipeline_outcome: outcome,
+                          })}
+                        >
+                          {count.toLocaleString('ru-RU')}
+                        </Link>
+                      ) : (
+                        0
+                      )}
+                    </dd>
+                  </div>
+                )
+              },
             )}
           </dl>
           {data.latest_failed_pipeline && (
@@ -177,7 +195,6 @@ function PipelineCard({
 }) {
   const query = useQuery(getPipeline(api, id))
   const p = query.isError ? undefined : query.data
-  const lines = p?.coverage?.line
   return (
     <section className="cp-ops__panel">
       <h2>Последний запуск CI</h2>
@@ -193,41 +210,21 @@ function PipelineCard({
             {contractLabel(contractLabels.ciOutcome, p.outcome)} · {p.ref_name}
             {p.finished_at && ' · ' + shortDate(p.finished_at)}
           </p>
-          {p.tests.passed !== null ? (
-            <dl className="cp-ops__facts">
-              <div>
-                <dt>Тестов прошло</dt>
-                <dd>{p.tests.passed}</dd>
-              </div>
-              {p.tests.failed !== null && (
-                <div>
-                  <dt>Упало</dt>
-                  <dd>{p.tests.failed}</dd>
-                </div>
-              )}
-              {p.tests.error !== null && p.tests.error > 0 && (
-                <div>
-                  <dt>С ошибкой</dt>
-                  <dd>{p.tests.error}</dd>
-                </div>
-              )}
-              {p.tests.skipped !== null && p.tests.skipped > 0 && (
-                <div>
-                  <dt>Пропущено</dt>
-                  <dd>{p.tests.skipped}</dd>
-                </div>
-              )}
-              {lines?.numerator != null && lines.denominator != null && (
-                <div>
-                  <dt>Строк покрыто</dt>
-                  <dd>
-                    {lines.numerator} / {lines.denominator}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          ) : (
-            <p>В этом запуске нет доступного результата тестов JUnit.</p>
+          <PipelineMeasures pipeline={p} />
+          {p.reports.some(
+            (report) =>
+              report.analysis_kind === 'junit' &&
+              (report.state === 'received' || report.state === 'partial'),
+          ) && (
+            <Link
+              className="cp-ops__more"
+              to={{
+                ...link(generatePath(routePaths.pipeline, { pipelineId: id })),
+                hash: '#test-executions',
+              }}
+            >
+              Посмотреть результаты отдельных тестов →
+            </Link>
           )}
         </>
       ) : (
@@ -304,7 +301,9 @@ export function ProjectActivity({
             </p>
           )}
       </section>
-      {data && canReadCI && <RunOutcomes data={data} link={link} />}
+      {data && canReadCI && (
+        <RunOutcomes data={data} link={link} period={period} />
+      )}
       {last && canReadCI && (
         <PipelineCard
           api={api}

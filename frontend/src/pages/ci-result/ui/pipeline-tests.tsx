@@ -15,6 +15,7 @@ import {
 } from '../model/pipeline'
 import type { Attempt, Pipeline } from '../model/pipeline'
 import { PipelineTable } from './pipeline-table'
+import { PipelineTechnicalValue } from './pipeline-technical-value'
 
 const percent = new Intl.NumberFormat('ru-RU', {
   style: 'percent',
@@ -194,17 +195,34 @@ export function PipelineTestExecutions({
             : undefined
           const attemptLabel = attempt
             ? `№ ${String(attempt.attempt_no)} · ${attempt.job_key}`
-            : (execution.attempt_id ?? 'Нет связи')
+            : execution.attempt_id
+              ? 'Сведения о попытке недоступны'
+              : 'Нет связи'
           return {
             // The API does not return an execution ID. Even identical rows can
             // represent separate report executions.
             key: `${String(page)}:${String(index)}`,
             cells: [
               <code key="case">{execution.test_case.key}</code>,
-              <code key="config">{execution.config_fingerprint}</code>,
-              <SourceLink key="attempt" url={attempt?.source_url ?? null}>
-                {attemptLabel}
-              </SourceLink>,
+              <PipelineTechnicalValue
+                key="config"
+                label="Отпечаток конфигурации"
+                value={execution.config_fingerprint}
+              />,
+              <div key="attempt">
+                <SourceLink url={attempt?.source_url ?? null}>
+                  {attemptLabel}
+                </SourceLink>
+                {attempt?.runner_class && (
+                  <span className="cp-ci-runner">{attempt.runner_class}</span>
+                )}
+                {execution.attempt_id && (
+                  <PipelineTechnicalValue
+                    label="ID попытки"
+                    value={execution.attempt_id}
+                  />
+                )}
+              </div>,
               contractLabel(testOutcomeLabels, execution.outcome),
               execution.duration_ms === null
                 ? 'Неизвестно'

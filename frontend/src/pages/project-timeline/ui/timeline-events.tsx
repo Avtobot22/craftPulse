@@ -1,8 +1,20 @@
 import { Text } from '@gravity-ui/uikit'
 import { useEffect, useRef, useState } from 'react'
-import { EventRow, activitySourceName } from '@/entities/activity'
+import { Link, generatePath, useSearchParams } from 'react-router'
+import {
+  ActivityTime,
+  EventRow,
+  SourceLink,
+  activitySourceName,
+} from '@/entities/activity'
 import type { TimelineEvent, ProjectTimelineParams } from '@/shared/api'
-import { contractLabel, contractLabels } from '@/shared/config'
+import {
+  contractLabel,
+  contractLabels,
+  pipelineCompletionLabels,
+  routePaths,
+  technicalScope,
+} from '@/shared/config'
 import type { TimelineReturn } from '../model/timeline-return'
 import { objectLabel } from '../model/timeline-search'
 import { TimelineEventDetails } from './timeline-event-details'
@@ -26,6 +38,61 @@ function groupByObject(events: readonly TimelineEvent[]) {
 
 function rowId(event: TimelineEvent) {
   return 'timeline-event-' + event.id
+}
+
+export function CompletedPipelineRows({
+  events,
+  projectId,
+  outcome,
+  canReadCI,
+}: {
+  events: TimelineEvent[]
+  projectId: string
+  outcome: keyof typeof pipelineCompletionLabels
+  canReadCI: boolean
+}) {
+  const [search] = useSearchParams()
+  const context = technicalScope(search)
+  context.set('project_id', projectId)
+
+  return (
+    <ol
+      className="cp-timeline__groups"
+      aria-label="Сборки по времени завершения"
+    >
+      {events.map(({ id, object, event_time }) => (
+        <li key={id} className="cp-timeline__row">
+          <Text as="h3" variant="subheader-2">
+            Сборка {object.display_key ?? object.title ?? ''}
+          </Text>
+          <Text as="p" color="secondary">
+            {pipelineCompletionLabels[outcome]} ·{' '}
+            <ActivityTime instant={event_time} />
+          </Text>
+          <div className="cp-timeline__actions">
+            {canReadCI && (
+              <Link
+                to={{
+                  pathname: generatePath(routePaths.pipeline, {
+                    pipelineId: object.id,
+                  }),
+                  search: context.toString(),
+                }}
+              >
+                Открыть сборку {object.display_key ?? ''}
+              </Link>
+            )}
+            {object.source_url && (
+              <SourceLink
+                url={object.source_url}
+                sourceName={activitySourceName(object.source_url)}
+              />
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
 }
 
 export function TimelineEvents({

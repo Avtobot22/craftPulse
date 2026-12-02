@@ -3034,6 +3034,7 @@ paths:
         - $ref: '#/components/parameters/To'
         - {name: actor_kind, in: query, schema: {$ref: '#/components/schemas/ActorKind'}}
         - {name: object_kind, in: query, schema: {type: string, enum: [task, merge_request, pipeline, document]}}
+        - {name: pipeline_outcome, in: query, description: 'Исход завершённого запуска CI в выбранном периоде. Включает только pipeline_finished, без событий старта и попыток заданий. Допускает object_kind=pipeline или отсутствие object_kind.', schema: {type: string, enum: [success, failed, canceled, skipped, unknown]}}
         - $ref: '#/components/parameters/RevisionQuery'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'

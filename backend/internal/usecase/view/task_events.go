@@ -133,7 +133,7 @@ func (r *taskRead) relatedPipelineEvents(ctx context.Context, s entity.Subject, 
 		runAreas = addHistoryArea(runAreas, end.AreaID)
 		areas = addHistoryArea(areas, end.AreaID)
 	}
-	allowed, err = u.timelineObjectScope(ctx, s, allowed, _listTaskEvents, runAreas, entity.ObjectCIRun)
+	allowed, err = u.timelineObjectScope(ctx, s, allowed, _listTaskEvents, runAreas, entity.ObjectCIRun, true)
 	if err != nil {
 		return nil, err
 	}

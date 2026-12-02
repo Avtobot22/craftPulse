@@ -182,10 +182,20 @@ func (h *tasks) ListProjectTimeline(ctx context.Context, req openapi.ListProject
 			return nil, errMalformedPage
 		}
 	}
+	if p.PipelineOutcome != nil {
+		if !p.PipelineOutcome.Valid() || q.ObjectKind != "" && q.ObjectKind != entity.ObjectCIRun {
+			return nil, errMalformedPage
+		}
+		q.PipelineOutcome = entity.CIOutcome(*p.PipelineOutcome)
+		q.ObjectKind = entity.ObjectCIRun
+	}
 	binding := strings.Join([]string{
 		s.OrganizationID.String(), s.UserID.String(), s.APIKeyID.String(), req.ProjectId.String(),
 		q.From.UTC().Format(time.RFC3339Nano), q.To.UTC().Format(time.RFC3339Nano), queueID(q.RevisionID), string(q.ActorKind), string(q.ObjectKind),
 	}, ":")
+	if q.PipelineOutcome != "" {
+		binding += ":" + string(q.PipelineOutcome)
+	}
 	q.After, err = timelineCursor(p.Cursor, "project-timeline", binding)
 	if err != nil {
 		return nil, err

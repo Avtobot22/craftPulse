@@ -4747,6 +4747,33 @@ func (e ListProjectTimelineParamsObjectKind) Valid() bool {
 	}
 }
 
+// Defines values for ListProjectTimelineParamsPipelineOutcome.
+const (
+	ListProjectTimelineParamsPipelineOutcomeCanceled ListProjectTimelineParamsPipelineOutcome = "canceled"
+	ListProjectTimelineParamsPipelineOutcomeFailed   ListProjectTimelineParamsPipelineOutcome = "failed"
+	ListProjectTimelineParamsPipelineOutcomeSkipped  ListProjectTimelineParamsPipelineOutcome = "skipped"
+	ListProjectTimelineParamsPipelineOutcomeSuccess  ListProjectTimelineParamsPipelineOutcome = "success"
+	ListProjectTimelineParamsPipelineOutcomeUnknown  ListProjectTimelineParamsPipelineOutcome = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectTimelineParamsPipelineOutcome enum.
+func (e ListProjectTimelineParamsPipelineOutcome) Valid() bool {
+	switch e {
+	case ListProjectTimelineParamsPipelineOutcomeCanceled:
+		return true
+	case ListProjectTimelineParamsPipelineOutcomeFailed:
+		return true
+	case ListProjectTimelineParamsPipelineOutcomeSkipped:
+		return true
+	case ListProjectTimelineParamsPipelineOutcomeSuccess:
+		return true
+	case ListProjectTimelineParamsPipelineOutcomeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListReceiptsParamsChannel.
 const (
 	ListReceiptsParamsChannelCi     ListReceiptsParamsChannel = "ci"
@@ -9585,6 +9612,9 @@ type ListProjectTimelineParams struct {
 	ActorKind  *ActorKind                           `form:"actor_kind,omitempty" json:"actor_kind,omitempty"`
 	ObjectKind *ListProjectTimelineParamsObjectKind `form:"object_kind,omitempty" json:"object_kind,omitempty"`
 
+	// PipelineOutcome Исход завершённого запуска CI в выбранном периоде. Включает только pipeline_finished, без событий старта и попыток заданий. Допускает object_kind=pipeline или отсутствие object_kind.
+	PipelineOutcome *ListProjectTimelineParamsPipelineOutcome `form:"pipeline_outcome,omitempty" json:"pipeline_outcome,omitempty"`
+
 	// RevisionId Конкретная ревизия расчёта. Без параметра выдаётся актуальная ревизия ряда (FR-009).
 	RevisionId *RevisionQuery `form:"revision_id,omitempty" json:"revision_id,omitempty"`
 
@@ -9597,6 +9627,9 @@ type ListProjectTimelineParams struct {
 
 // ListProjectTimelineParamsObjectKind defines parameters for ListProjectTimeline.
 type ListProjectTimelineParamsObjectKind string
+
+// ListProjectTimelineParamsPipelineOutcome defines parameters for ListProjectTimeline.
+type ListProjectTimelineParamsPipelineOutcome string
 
 // ListReceiptsParams defines parameters for ListReceipts.
 type ListReceiptsParams struct {
@@ -14311,6 +14344,14 @@ func (siw *ServerInterfaceWrapper) ListProjectTimeline(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "object_kind", c.Request.URL.Query(), &params.ObjectKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter object_kind: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "pipeline_outcome" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "pipeline_outcome", c.Request.URL.Query(), &params.PipelineOutcome, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter pipeline_outcome: %w", err), http.StatusBadRequest)
 		return
 	}
 

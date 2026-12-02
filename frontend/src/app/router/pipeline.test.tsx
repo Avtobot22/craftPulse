@@ -17,6 +17,7 @@ import {
 } from '../../../test/fixtures'
 import {
   executionRows,
+  emptyAttempts,
   jobKey,
   linux,
   noReports,
@@ -25,6 +26,7 @@ import {
   v28Attempts,
   windows,
 } from '../../../test/pipeline-fixtures'
+import { mergeRequest } from '../../../test/task-changes-fixtures'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
@@ -40,6 +42,7 @@ const cleanups: (() => void)[] = []
 function mount({
   initial = path,
   pipeline = v28,
+  actions = ['session.read', 'ci.read', 'mr.read'],
   attempts = () => jsonResponse(v28Attempts),
   executions = (params) => {
     const outcome = params.get('outcome')
@@ -53,6 +56,7 @@ function mount({
 }: {
   initial?: string
   pipeline?: Schema['Pipeline']
+  actions?: string[]
   attempts?: (params: URLSearchParams) => Response
   executions?: (params: URLSearchParams) => Response
 } = {}) {
@@ -64,7 +68,7 @@ function mount({
         return Promise.resolve(
           jsonResponse({
             ...currentUser,
-            actions: ['session.read', 'ci.read', 'mr.read'],
+            actions,
           }),
         )
       case '/api/v1/teams':
@@ -75,6 +79,8 @@ function mount({
         return Promise.resolve(attempts(url.searchParams))
       case apiPath + '/test-executions':
         return Promise.resolve(executions(url.searchParams))
+      case `/api/v1/merge-requests/${mergeRequest.id}`:
+        return Promise.resolve(jsonResponse(mergeRequest))
       default:
         throw new Error(`Unexpected request: ${url.pathname}`)
     }
@@ -132,6 +138,14 @@ async function jobFor(config: string) {
   return { row, link: within(row).getByRole('link', { name: jobKey }) }
 }
 
+function showTechnicalValue(value: HTMLElement, label: string) {
+  expect(value).not.toBeVisible()
+  const details = value.closest('details')
+  if (!details) throw new Error('Expected technical information disclosure')
+  fireEvent.click(within(details).getByText(label))
+  expect(value).toBeVisible()
+}
+
 it('показывает V-28 с расходом 130 с, повтором 30 с и отдельными исходами matrix', async () => {
   mount()
   const failedJob = await jobFor(linux)
@@ -148,13 +162,14 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   expect(
     screen.getByText('Статус в источнике').nextElementSibling,
   ).toHaveTextContent('passed')
-  expect(screen.getByText(v28.sha)).toBeVisible()
+  showTechnicalValue(screen.getByText(v28.sha), `SHA ${v28.sha.slice(0, 12)}`)
   expect(
-    screen.getByRole('link', { name: v28.merge_request_id ?? '' }),
+    await screen.findByRole('link', { name: '!42 · Перенос отчёта' }),
   ).toHaveAttribute(
     'href',
     `/merge-requests/${v28.merge_request_id ?? ''}/summary?head_sha=${v28.sha}`,
   )
+  showTechnicalValue(screen.getByText(mergeRequest.id), 'ID связанного MR')
   expect(
     screen.getByRole('link', { name: 'Открыть запуск в источнике' }),
   ).toHaveAttribute('href', v28.source_url)
@@ -168,6 +183,7 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   expect(
     within(failedJob.row).getByText('Сбой → успех после повтора'),
   ).toBeVisible()
+  expect(within(failedJob.row).getByText('linux-medium')).toBeVisible()
   expect(within(parallelJob.row).getAllByRole('cell').slice(1, 3)).toEqual([
     expect.toHaveTextContent('Успешно'),
     expect.toHaveTextContent('Успешно'),
@@ -202,10 +218,11 @@ it('разделяет одноимённые задания родительс�
 
   for (const { origin, outcome, usage } of [
     { origin: 'Текущий pipeline', outcome: 'Сбой', usage: '60 с' },
-    { origin: childPipelineId, outcome: 'Успешно', usage: '40 с' },
+    { origin: 'Дочерний pipeline', outcome: 'Успешно', usage: '40 с' },
   ]) {
     const jobs = await screen.findByRole('table', { name: 'Задания CI' })
     expect(within(jobs).getAllByRole('rowheader')).toHaveLength(2)
+    expect(within(jobs).getByText(childPipelineId)).not.toBeVisible()
     const row = within(jobs).getByText(origin).closest('tr')
     if (!row) throw new Error('Expected a job row')
     expect(within(row).getAllByText(outcome)).toHaveLength(2)
@@ -265,7 +282,7 @@ it.each([
       ),
     ).toBe(config)
     const table = await screen.findByRole('table', { name: 'Попытки задания' })
-    expect(screen.getByText(config)).toBeVisible()
+    showTechnicalValue(screen.getByText(config), 'Отпечаток конфигурации')
     expect(
       screen.queryByText(config === linux ? windows : linux),
     ).not.toBeInTheDocument()
@@ -435,8 +452,9 @@ it('сохраняет два выполнения одного теста и п
   expect(
     within(table).getAllByRole('rowheader', { name: 'billing.TestExport/csv' }),
   ).toHaveLength(2)
-  expect(within(table).getByText(linux)).toBeVisible()
-  expect(within(table).getByText(windows)).toBeVisible()
+  showTechnicalValue(within(table).getByText(linux), 'Отпечаток конфигурации')
+  expect(within(table).getByText(windows)).not.toBeVisible()
+  expect(within(table).getByText('linux-medium')).toBeVisible()
   expect(within(table).getAllByText('1840 мс')).toHaveLength(2)
   activateFromKeyboard(
     screen.getByRole('link', { name: 'Перейти к выполнениям тестов' }),
@@ -456,6 +474,25 @@ it('сохраняет два выполнения одного теста и п
   expect(fetcher.mock.calls.map(([url]) => url)).toContain(
     apiPath + '/test-executions?limit=100&outcome=failed',
   )
+})
+
+it('не открывает сведения MR без прав и оставляет полный ID попытки только в диагностике', async () => {
+  const { fetcher } = mount({
+    actions: ['session.read', 'ci.read'],
+    attempts: () => jsonResponse(emptyAttempts),
+  })
+  expect(await screen.findByText('Связанный MR недоступен')).toBeVisible()
+  expect(screen.queryByText(mergeRequest.id)).not.toBeInTheDocument()
+  expect(fetcher.mock.calls.map(([url]) => url)).not.toContain(
+    `/api/v1/merge-requests/${mergeRequest.id}`,
+  )
+  const table = await screen.findByRole('table', { name: 'Выполнения тестов' })
+  expect(
+    within(table).getAllByText('Сведения о попытке недоступны'),
+  ).toHaveLength(2)
+  const attempt = executionRows[0]?.attempt_id
+  if (!attempt) throw new Error('Expected an identified report execution')
+  showTechnicalValue(within(table).getByText(attempt), 'ID попытки')
 })
 
 it('догружает попытки по курсору после сбоя и сохраняет уже показанные строки', async () => {

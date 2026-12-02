@@ -12,7 +12,11 @@ export type {
   MergeRequestQueueSearch,
 } from './task-analysis-routes'
 
-export { contractLabel, contractLabels } from './contract-labels'
+export {
+  contractLabel,
+  contractLabels,
+  pipelineCompletionLabels,
+} from './contract-labels'
 export { technicalLabels } from './technical-labels'
 
 export { teamReportReturnState } from './team-report'

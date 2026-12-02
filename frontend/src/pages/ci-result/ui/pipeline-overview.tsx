@@ -1,8 +1,11 @@
 import { Card, Label, Text } from '@gravity-ui/uikit'
+import { useQuery } from '@tanstack/react-query'
 import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { CheckReportState } from '@/entities/check-report'
 import { MetricValue } from '@/entities/metric'
+import { getMergeRequest } from '@/shared/api'
+import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
   contractLabel,
@@ -13,7 +16,8 @@ import {
 } from '@/shared/config'
 import { DataStateBadge, InspectionLink } from '@/shared/ui'
 import type { Pipeline, Usage } from '../model/pipeline'
-import { pipelineDuration, secondsText } from '../model/pipeline'
+import { isAccessError, pipelineDuration, secondsText } from '../model/pipeline'
+import { PipelineTechnicalValue } from './pipeline-technical-value'
 
 export function AttemptHistory({ state }: { state: string }) {
   if (state === 'complete') return 'Полная'
@@ -21,12 +25,65 @@ export function AttemptHistory({ state }: { state: string }) {
   return 'Полнота истории неизвестна'
 }
 
-export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
-  const user = useOutletContext<CurrentUser | undefined>()
+function PipelineMergeRequest({
+  api,
+  id,
+  sha,
+}: {
+  api: ApiClient
+  id: string
+  sha: string
+}) {
   const [params] = useSearchParams()
+  const search = technicalScope(params)
+  search.set('head_sha', sha)
+  const query = useQuery({
+    ...getMergeRequest(api, id),
+    refetchOnMount: 'always',
+    retry: false,
+  })
+  if (isAccessError(query.error)) return 'Связанный MR недоступен'
+  const request =
+    query.isSuccess &&
+    (!query.isFetching || query.isFetchedAfterMount) &&
+    query.data.id === id
+      ? query.data
+      : undefined
+  const prefix =
+    request?.source_url &&
+    URL.parse(request.source_url)?.pathname.includes('/pull/')
+      ? '#'
+      : '!'
+  const number = request?.iid == null ? null : `${prefix}${String(request.iid)}`
+  const label =
+    [number, request?.title].filter(Boolean).join(' · ') || 'Открыть сводку MR'
+  return (
+    <>
+      <InspectionLink
+        id="pipeline-mr"
+        to={{
+          pathname: generatePath(routePaths.mergeRequestSummary, { mr: id }),
+          search: search.toString(),
+        }}
+      >
+        {label}
+      </InspectionLink>
+      {request && (
+        <PipelineTechnicalValue label="ID связанного MR" value={id} />
+      )}
+    </>
+  )
+}
+
+export function PipelineOverview({
+  api,
+  pipeline,
+}: {
+  api: ApiClient
+  pipeline: Pipeline
+}) {
+  const user = useOutletContext<CurrentUser | undefined>()
   const mr = pipeline.merge_request_id
-  const mrParams = technicalScope(params)
-  mrParams.set('head_sha', pipeline.sha)
   const duration = pipelineDuration(pipeline)
   return (
     <Card className="cp-surface cp-ci-panel">
@@ -62,28 +119,21 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
           <dd>{pipeline.ref_name || 'Нет данных'}</dd>
         </div>
         <div>
-          <dt>SHA</dt>
+          <dt>Коммит</dt>
           <dd>
-            <code>{pipeline.sha}</code>
+            <PipelineTechnicalValue
+              label={`SHA ${pipeline.sha.slice(0, 12)}`}
+              value={pipeline.sha}
+            />
           </dd>
         </div>
         <div>
           <dt>Merge request</dt>
           <dd>
             {mr && user?.actions.includes('mr.read') ? (
-              <InspectionLink
-                id="pipeline-mr"
-                to={{
-                  pathname: generatePath(routePaths.mergeRequestSummary, {
-                    mr,
-                  }),
-                  search: mrParams.toString(),
-                }}
-              >
-                <code>{mr}</code>
-              </InspectionLink>
+              <PipelineMergeRequest api={api} id={mr} sha={pipeline.sha} />
             ) : mr ? (
-              <code>{mr}</code>
+              'Связанный MR недоступен'
             ) : (
               'Нет связи'
             )}

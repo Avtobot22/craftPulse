@@ -11525,6 +11525,8 @@ export interface operations {
                 to: components["parameters"]["To"];
                 actor_kind?: components["schemas"]["ActorKind"];
                 object_kind?: "task" | "merge_request" | "pipeline" | "document";
+                /** @description Исход завершённого запуска CI в выбранном периоде. Включает только pipeline_finished, без событий старта и попыток заданий. Допускает object_kind=pipeline или отсутствие object_kind. */
+                pipeline_outcome?: "success" | "failed" | "canceled" | "skipped" | "unknown";
                 /** @description Конкретная ревизия расчёта. Без параметра выдаётся актуальная ревизия ряда (FR-009). */
                 revision_id?: components["parameters"]["RevisionQuery"];
                 /** @description Размер страницы. */
