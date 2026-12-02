@@ -251,7 +251,12 @@ func (r *Repo) PurgeLoginAttempts(ctx context.Context, before time.Time, limit i
 	if err != nil {
 		return 0, fmt.Errorf("auth: purge login attempts: %w", err)
 	}
-	return n, nil
+	if n >= int64(limit) {
+		return n, nil
+	}
+	tag, err := postgres.Conn(ctx, r.pool).Exec(ctx, `DELETE FROM auth.github_login_attempt WHERE cookie_hash IN
+		(SELECT cookie_hash FROM auth.github_login_attempt WHERE expires_at <= $1 ORDER BY expires_at LIMIT $2)`, before, int64(limit)-n)
+	return n + tag.RowsAffected(), err
 }
 
 // PurgeSessions deletes up to limit sessions that expired by before; an ended session expires within its lifetime.

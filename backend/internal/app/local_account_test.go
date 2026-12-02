@@ -11,6 +11,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
 	auditrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/audit"
 	authrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/auth"
+	connectrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/connect"
 	orgrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/org"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/audit"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/auth"
@@ -85,7 +86,7 @@ func TestLocalOrganizationLifecycle(t *testing.T) {
 func TestConcurrentPublicOrganizationRegistration(t *testing.T) {
 	e := newLoginEnv(t)
 	uc := auth.New(auth.Deps{Repo: authrepo.NewRepo(e.app), Tx: persistent.NewTransactor(e.app), Users: e.modules(t).orgs, Auditor: audit.New(auditrepo.NewRepo(e.app), persistent.NewTransactor(e.app), e.clock), Clock: e.clock})
-	accounts := auth.NewLocalAccounts(uc, authrepo.NewRepo(e.app), e.modules(t).orgs, orgrepo.NewRepo(e.app), newID)
+	accounts := auth.NewLocalAccounts(uc, authrepo.NewRepo(e.app), e.modules(t).orgs, orgrepo.NewRepo(e.app), newID, connectrepo.NewRepo(e.app), false)
 	var wg sync.WaitGroup
 	var got [2]error
 	start := make(chan struct{})

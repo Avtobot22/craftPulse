@@ -94,6 +94,73 @@ class SimulatedStand(rollout_host.Stand):
 
 
 class RolloutTest(unittest.TestCase):
+    def test_operator_smtp_merges_github_and_scopes_runtime_password(self):
+        smtp = {"SMTP_FROM": "sender@example.test", "SMTP_USERNAME": "test", "SMTP_HOST": "connect.smtp.bz",
+                "SMTP_PORT": "465", "SMTP_TLS_MODE": "implicit"}
+        settings = {"account_smtp_file": "/private/operator-smtp", "account_login": {"GITHUB_OAUTH_CLIENT_ID": "id"}}
+        files = {}
+        with patch.object(rollout_host, "read_operator_smtp",
+                          return_value={"account_login": smtp, "smtp_password": "example-password"}):
+            rollout_host.apply_operator_smtp(settings, files)
+        self.assertEqual(settings["account_login"], {"GITHUB_OAUTH_CLIENT_ID": "id", **smtp})
+        self.assertNotIn("example-password", json.dumps(settings))
+        self.assertEqual(files["smtp-password"], (65532, b"example-password\n"))
+        with self.assertRaisesRegex(rollout.RolloutError, "one source"):
+            rollout_host.apply_operator_smtp(settings, files)
+
+    def test_operator_smtp_requires_private_regular_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            missing = directory / "missing"
+            with self.assertRaisesRegex(rollout.RolloutError, "cannot read"):
+                rollout_host.read_operator_smtp(str(missing))
+            path = directory / "smtp"
+            path.write_text("{}")
+            path.chmod(0o644)
+            with self.assertRaisesRegex(rollout.RolloutError, "root-only"):
+                rollout_host.read_operator_smtp(str(path))
+            link = directory / "link"
+            link.symlink_to(path)
+            with self.assertRaisesRegex(rollout.RolloutError, "cannot read"):
+                rollout_host.read_operator_smtp(str(link))
+
+    def test_global_login_mounts_secrets_only_in_api(self):
+        settings = stand_settings()
+        release = manifest(FIRST, 76)
+        settings["account_login"] = {
+            "GITHUB_OAUTH_CLIENT_ID": "public-client", "SMTP_HOST": "smtp.example.test",
+            "SMTP_FROM": "login@example.test", "SMTP_USERNAME": "smtp-user",
+        }
+        raw = {**generated_values(), "oidc_client_secrets": {"stand": "example-oidc"},
+               "github_oauth_client_secret": "fixture-oauth", "smtp_password": "fixture-smtp"}
+        adapters, encoded = rollout.process_files(raw, release, "openssl")
+        decoded = rollout_host.decode_files(encoded, adapters)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for filename, value in (("github-oauth-client-secret", b"fixture-oauth"), ("smtp-password", b"fixture-smtp")):
+                uid, content = decoded[filename]
+                self.assertEqual((uid, content), (65532, value + b"\n"))
+                (directory / filename).write_bytes(content)
+            services = rollout_host.overrides(settings, adapters, release, directory)["services"]
+            api = services["api"]
+            for field, filename in (("GITHUB_OAUTH_CLIENT_SECRET_FILE", "github-oauth-client-secret"),
+                                    ("SMTP_PASSWORD_FILE", "smtp-password")):
+                self.assertEqual(api["environment"][field], "/run/secrets/" + filename)
+                self.assertIn(f"{directory / filename}:/run/secrets/{filename}:ro", api["volumes"])
+                for name, service in services.items():
+                    if name != "api":
+                        self.assertNotIn(filename, json.dumps(service))
+            self.assertNotIn("fixture-", json.dumps(services))
+            (directory / "smtp-password").unlink()
+            with self.assertRaisesRegex(rollout.RolloutError, "SMTP_USERNAME"):
+                rollout_host.overrides(settings, adapters, release, directory)
+
+    def test_global_login_rejects_plaintext_secret_in_rollout_json(self):
+        settings = stand_settings()
+        settings["account_login"] = {"SMTP_PASSWORD": "private-fixture"}
+        with self.assertRaisesRegex(rollout.RolloutError, "^invalid account_login settings$"):
+            rollout_host.overrides(settings, [], manifest(FIRST, 76), "/not-used")
+
     def test_edge_dns_is_scoped_to_the_configured_process(self):
         settings = stand_settings()
         settings["edge_dns"] = {"api": {"gitlab.example.test": "172.20.20.50"}}

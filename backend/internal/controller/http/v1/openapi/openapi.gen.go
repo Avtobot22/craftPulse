@@ -6695,6 +6695,7 @@ type LinkDecisionDecision string
 
 // LoginMethods defines model for LoginMethods.
 type LoginMethods struct {
+	Github  bool   `json:"github"`
 	Local   bool   `json:"local"`
 	SsoHost string `json:"sso_host"`
 }

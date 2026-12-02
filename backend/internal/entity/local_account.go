@@ -26,6 +26,7 @@ type LocalEnrollment struct {
 	SessionToken, RecoveryCode string
 }
 type LoginMethods struct {
+	GitHub  bool
 	Local   bool
 	SSOHost string
 }

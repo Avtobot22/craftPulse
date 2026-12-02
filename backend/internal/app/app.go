@@ -28,6 +28,8 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/config"
 	httpctrl "github.com/Avtobot22/craftPulse/backend/internal/controller/http"
 	workerctrl "github.com/Avtobot22/craftPulse/backend/internal/controller/worker"
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/githubidentity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/oidc"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/change"
 	"github.com/Avtobot22/craftPulse/backend/migrations"
@@ -132,6 +134,9 @@ func RunAPI(cfg config.Config, site config.Site, adapters config.Adapters, check
 		orgs: orgs, access: rights, connections: connections, intake: intake, sync: collection, webhooks: collection,
 		collection: collection, series: calculator, reports: views, code: views, tasks: views, process: settings, previews: calculator, targets: calculator, documentationAreas: normalizer, links: normalizer,
 		findingReports: normalizer, componentCalculator: calculator, catalog: catalog, decisions: exceptions,
+	}
+	if cfg.GitHubOAuth.ClientID != "" {
+		modules.githubProvider = githubidentity.New(&http.Client{Timeout: _providerTimeout}, cfg.GitHubOAuth.ClientID, entity.Secret(cfg.GitHubOAuth.ClientSecret.Value()), site.URL)
 	}
 	api := newAPI(pool, keyring, idp, clock.System{}, site.URL, reg, modules)
 	api.RunnerNetwork, api.TrustedProxies = cfg.RunnerNetwork, cfg.TrustedProxies

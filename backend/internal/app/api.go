@@ -12,6 +12,7 @@ import (
 	auditrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/audit"
 	authrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/auth"
 	changerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/change"
+	connectrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/connect"
 	docsrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/docs"
 	installrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/install"
 	orgrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/org"
@@ -33,6 +34,7 @@ import (
 
 // apiModules are the modules the api process builds before its handlers.
 type apiModules struct {
+	githubProvider     auth.GitHubProvider
 	orgs               *org.UseCase
 	access             *access.UseCase
 	connections        usecase.Connections
@@ -99,7 +101,7 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 	})
 	return v1.Deps{
 		Handler: handler.New(handler.Deps{
-			LocalAccounts: auth.NewLocalAccounts(logins, sessions, orgs, orgrepo.NewRepo(pool), newID),
+			LocalAccounts: auth.NewLocalAccounts(logins, sessions, orgs, orgrepo.NewRepo(pool), newID, connectrepo.NewRepo(pool), m.githubProvider != nil),
 			SourceLinks:   decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
 			Links: m.links, Exceptions: m.decisions, ExceptionDrafts: checks, Comparisons: checks, Findings: findingViews,
 			UploadTokens: logins, Logins: logins, Access: decisions, Structure: orgs, Users: orgs, Audit: auditor,

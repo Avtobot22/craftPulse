@@ -3152,6 +3152,7 @@ export interface components {
         LoginMethods: {
             local: boolean;
             sso_host: string;
+            github: boolean;
         };
         EnrollmentResult: {
             recovery_code: string;
@@ -6719,7 +6720,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Способы входа и публичное имя узла SSO. */
+            /** @description Локальный вход и доступные организации внешние провайдеры. Провайдер показывается при активном подключении и включённом входе. Вход по подтверждённой почте доступен независимо от подключений. */
             200: {
                 headers: {
                     [name: string]: unknown;

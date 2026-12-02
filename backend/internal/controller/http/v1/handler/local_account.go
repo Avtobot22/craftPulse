@@ -26,7 +26,7 @@ func (h localAccounts) GetLoginMethods(ctx context.Context, req openapi.GetLogin
 	if err != nil {
 		return nil, err
 	}
-	return openapi.GetLoginMethods200JSONResponse{Local: m.Local, SsoHost: m.SSOHost}, nil
+	return openapi.GetLoginMethods200JSONResponse{Local: m.Local, SsoHost: m.SSOHost, Github: m.GitHub}, nil
 }
 
 type accountResponse struct {

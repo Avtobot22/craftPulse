@@ -10,11 +10,13 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/middleware"
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase"
+	"github.com/Avtobot22/craftPulse/backend/internal/usecase/auth"
 )
 
 const _maxBodyBytes = 25 << 20
 
 type Deps struct {
+	GitHub         *auth.GitHub
 	RunnerNetwork  []netip.Prefix
 	TrustedProxies []string
 	UploadTokens   usecase.UploadTokens
@@ -28,6 +30,7 @@ type Deps struct {
 }
 
 func RegisterRoutes(root, api *gin.RouterGroup, d Deps) {
+	registerGitHub(root, d.GitHub, d.SiteOrigin)
 	strict := openapi.NewStrictHandlerWithOptions(d.Handler, []openapi.StrictMiddlewareFunc{middleware.Detach},
 		openapi.StrictGinServerOptions{
 			RequestErrorHandlerFunc:  handler.RequestError,

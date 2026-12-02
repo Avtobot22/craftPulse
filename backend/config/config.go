@@ -31,6 +31,7 @@ func (s *Secret) UnmarshalText(b []byte) error {
 }
 
 type Config struct {
+	GitHubOAuth    GitHubOAuth
 	RunnerNetwork  []netip.Prefix `env:"RUNNER_NETWORK"`
 	TrustedProxies []string       `env:"TRUSTED_PROXIES"`
 	LogLevel       string         `env:"LOG_LEVEL" envDefault:"info"`
@@ -39,6 +40,11 @@ type Config struct {
 	DB             DB
 	ObjectStore    ObjectStore
 	MasterKeys     MasterKeys `envPrefix:"CORE_"`
+}
+
+type GitHubOAuth struct {
+	ClientID     string `env:"GITHUB_OAUTH_CLIENT_ID"`
+	ClientSecret Secret `env:"GITHUB_OAUTH_CLIENT_SECRET_FILE,file"`
 }
 
 type DB struct {
@@ -107,12 +113,15 @@ func (m MasterKeys) validate(prefix string) error {
 }
 
 func (c Config) Secrets() []string {
-	return []string{c.DB.Password.Value(), c.ObjectStore.SecretAccessKey.Value(), c.MasterKeys.Current.Value(), c.MasterKeys.Previous.Value()}
+	return []string{c.GitHubOAuth.ClientSecret.Value(), c.DB.Password.Value(), c.ObjectStore.SecretAccessKey.Value(), c.MasterKeys.Current.Value(), c.MasterKeys.Previous.Value()}
 }
 
 func Load(environ map[string]string) (Config, error) {
 	var cfg Config
 	errs := []error{env.ParseWithOptions(&cfg, env.Options{Environment: environ})}
+	if (cfg.GitHubOAuth.ClientID == "") != (cfg.GitHubOAuth.ClientSecret.Value() == "") {
+		errs = append(errs, errors.New("GITHUB_OAUTH_CLIENT_ID and GITHUB_OAUTH_CLIENT_SECRET_FILE must be configured together"))
+	}
 	if _, err := zerolog.ParseLevel(cfg.LogLevel); err != nil {
 		errs = append(errs, fmt.Errorf("LOG_LEVEL: %w", err))
 	}

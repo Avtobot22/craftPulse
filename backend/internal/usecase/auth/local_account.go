@@ -35,7 +35,14 @@ type LocalOrganizations interface {
 type LocalRoles interface {
 	AssignRole(context.Context, entity.ID, entity.ID, entity.RoleAssignment, entity.ID, time.Time) error
 }
+type LoginSources interface {
+	LockGitHubLoginProvider(context.Context, entity.ID) error
+	ActiveLoginProviders(context.Context, entity.ID) (gitLab, gitHub bool, err error)
+}
+
 type LocalAccounts struct {
+	sources       LoginSources
+	githubEnabled bool
 	*UseCase
 	store LocalAccountStore
 	orgs  LocalOrganizations
@@ -43,8 +50,8 @@ type LocalAccounts struct {
 	newID func() (entity.ID, error)
 }
 
-func NewLocalAccounts(u *UseCase, store LocalAccountStore, orgs LocalOrganizations, roles LocalRoles, newID func() (entity.ID, error)) *LocalAccounts {
-	return &LocalAccounts{UseCase: u, store: store, orgs: orgs, roles: roles, newID: newID}
+func NewLocalAccounts(u *UseCase, store LocalAccountStore, orgs LocalOrganizations, roles LocalRoles, newID func() (entity.ID, error), sources LoginSources, githubEnabled bool) *LocalAccounts {
+	return &LocalAccounts{UseCase: u, store: store, orgs: orgs, roles: roles, newID: newID, sources: sources, githubEnabled: githubEnabled}
 }
 
 func invalidField(path string) error {
@@ -78,6 +85,14 @@ func (u *LocalAccounts) LoginMethods(ctx context.Context, slug string) (entity.L
 		var err error
 		if m.Local, err = u.store.LocalLoginEnabled(ctx, id); err != nil {
 			return err
+		}
+		gitLab, gitHub, err := u.sources.ActiveLoginProviders(ctx, id)
+		if err != nil {
+			return err
+		}
+		m.GitHub = gitHub && u.githubEnabled
+		if !gitLab {
+			return nil
 		}
 		reg, ok, err := u.d.Repo.ActiveProviderRegistration(ctx, id)
 		if err != nil {

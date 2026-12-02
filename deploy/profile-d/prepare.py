@@ -18,6 +18,7 @@ _CORE_UID = 65532
 _POSTGRES_UID = 70
 _SEAWEEDFS_UID = 1000
 _GRAFANA_UID = 472
+ACCOUNT_SECRET_FILES = {"github_oauth_client_secret": "github-oauth-client-secret", "smtp_password": "smtp-password"}
 _PASSWORDS = (
     "postgres_password",
     "owner_password",
@@ -35,7 +36,8 @@ def generated_values():
 
 
 def runtime_files(values):
-    for name in (*_PASSWORDS, "core_master_key"):
+    optional = {name: filename for name, filename in ACCOUNT_SECRET_FILES.items() if name in values}
+    for name in (*_PASSWORDS, "core_master_key", *optional):
         value = values.get(name)
         if not isinstance(value, str) or not value or any(ch in value for ch in "\r\n\0"):
             raise ValueError(f"invalid required secret: {name}")
@@ -47,6 +49,7 @@ def runtime_files(values):
         "actions": ["Read:craftpulse", "Write:craftpulse", "List:craftpulse", "Tagging:craftpulse"],
     }]}
     return {
+        **{filename: (_CORE_UID, values[name]) for name, filename in optional.items()},
         "postgres-password": (_POSTGRES_UID, values["postgres_password"]),
         "postgres-owner-password": (_POSTGRES_UID, values["owner_password"]),
         "postgres-app-password": (_POSTGRES_UID, values["app_password"]),
