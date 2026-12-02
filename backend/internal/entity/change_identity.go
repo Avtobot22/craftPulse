@@ -66,3 +66,9 @@ type BaselineState struct {
 	EstablishedAt *time.Time
 	ReasonCode    string
 }
+
+type BaselinePage struct {
+	Rows       []BaselineState
+	Components []Component
+	Profiles   []ProfileEntry
+}

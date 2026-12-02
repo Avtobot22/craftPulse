@@ -31,6 +31,7 @@ type LoginFailure string
 
 const (
 	LoginProviderUnavailable       LoginFailure = "provider_unavailable"
+	LoginRouteUnavailable          LoginFailure = "login_route_unavailable"
 	LoginProviderRejected          LoginFailure = "provider_rejected"
 	LoginInvalidResponse           LoginFailure = "invalid_response"
 	LoginOrganizationNotConfigured LoginFailure = "organization_not_configured"
@@ -39,9 +40,10 @@ const (
 
 // LoginError is a failed login step; Err keeps the cause for the log, the user sees only Class.
 type LoginError struct {
-	Class  LoginFailure
-	Issuer string
-	Err    error
+	ReturnPath string
+	Class      LoginFailure
+	Issuer     string
+	Err        error
 }
 
 func (e *LoginError) Error() string {

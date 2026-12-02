@@ -7,6 +7,7 @@ type FindingDetail struct {
 	FindingIdentity
 	Observation FindingOccurrence
 	Report      TechnicalReport
+	ReportRunID *ID
 	ReportKind  string
 	ComponentID *ID
 	State       string
@@ -24,6 +25,8 @@ type GitLabFindingSource struct {
 type FindingQuery struct {
 	ComponentID, ProjectID, ServiceID ID
 	Kind, State, Severity, Sort       string
+	Producer, RuleID                  string
+	OpenOnly, IncludeRuleBreakdown    bool
 	Limit                             int
 	After                             *FindingPosition
 }
@@ -35,9 +38,23 @@ type FindingPosition struct {
 }
 
 type FindingPage struct {
-	Items []FindingDetail
-	Next  *FindingPosition
-	Notes []AccessNote
+	StateCounts   map[string]int
+	RuleBreakdown *FindingRuleBreakdown
+	Items         []FindingDetail
+	Next          *FindingPosition
+	Notes         []AccessNote
+}
+
+type FindingRuleBreakdown struct {
+	Groups               []FindingRuleFrequency
+	TotalGroups          int
+	UnattributedFindings int
+}
+
+type FindingRuleFrequency struct {
+	Producer, RuleID, FindingKind string
+	OpenCount                     int
+	AffectedFiles                 *int
 }
 
 type FindingSelection struct {
@@ -53,13 +70,54 @@ type ComponentFindingCount struct {
 
 type ComponentCodeFact struct {
 	SeriesPoint
-	Source string
-	Window Window
+	Source, Producer, Language string
+	Window                     Window
 }
 
 type ComponentOverview struct {
-	Component Component
-	Counts    []ComponentFindingCount
-	Facts     []ComponentCodeFact
-	Notes     []AccessNote
+	Component      Component
+	RepositoryName string
+	FactsReason    string
+	Counts         []ComponentFindingCount
+	Facts          []ComponentCodeFact
+	Functions      []ComponentMeasuredFunction
+	CloneReports   []ComponentCloneReport
+	Notes          []AccessNote
+}
+
+type ComponentMeasurements struct {
+	Facts        []ComponentCodeFact
+	Functions    []ComponentMeasuredFunction
+	CloneReports []ComponentCloneReport
+}
+
+type ComponentMeasuredFunction struct {
+	Function      CodeFunction
+	Thresholds    *CodeThresholds
+	ReportID      ID
+	Producer, SHA string
+	SourceURL     *string
+}
+
+const (
+	CloneObserved             = "observed"
+	CloneObservedPartial      = "observed_partial"
+	CloneNoDuplicates         = "no_duplicates"
+	CloneReportUnavailable    = "report_unavailable"
+	CloneReportIncomplete     = "report_incomplete"
+	CloneScopeUnverified      = "scope_unverified"
+	CloneNoAnalyzedLines      = "no_analyzed_lines"
+	CloneLocationsUnavailable = "locations_unavailable"
+)
+
+type ComponentCloneReport struct {
+	ReportID             ID
+	SHA, Language, State string
+	CommitURL            *string
+	Locations            []ComponentCloneLocation
+}
+
+type ComponentCloneLocation struct {
+	CodeRange
+	SourceURL *string
 }

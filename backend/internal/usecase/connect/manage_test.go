@@ -69,12 +69,12 @@ func TestStandAdapterCredentialsCanBeProvisionedAndRotated(t *testing.T) {
 			collect: `{"token":"read"}`,
 		},
 		{
-			provider: entity.ProviderConfluenceDC, purpose: "oauth_client",
+			provider: entity.ProviderConfluenceCloud, purpose: "oauth_client",
 			extra: `{"client_id":"app","client_secret":"example"}`,
 			fields: map[string]entity.Secret{
-				"token": "read", "edition": "Data Center", "version": "10.2", "oauth2_incoming": "true",
+				"email": "reader@example.test", "token": "read",
 			},
-			collect: `{"edition":"Data Center","oauth2_incoming":true,"token":"read","version":"10.2"}`,
+			collect: `{"email":"reader@example.test","token":"read"}`,
 		},
 	} {
 		t.Run(string(tc.provider), func(t *testing.T) {

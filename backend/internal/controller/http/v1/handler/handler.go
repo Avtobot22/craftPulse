@@ -14,10 +14,13 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/response"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase"
+	"github.com/Avtobot22/craftPulse/backend/internal/usecase/auth"
 )
 
 // Domain handlers are embedded here; the fallback is one level deeper, so their methods win.
 type Handler struct {
+	globalAccounts
+	localAccounts
 	webhooks usecase.Webhooks
 	sourceLinks
 	documentation
@@ -45,6 +48,8 @@ type fallback struct {
 }
 
 type Deps struct {
+	GlobalAccounts  *auth.Accounts
+	LocalAccounts   localAccountService
 	Webhooks        usecase.Webhooks
 	SourceLinks     usecase.SourceLinks
 	SiteURL         string
@@ -79,6 +84,8 @@ type Deps struct {
 
 func New(d Deps) *Handler {
 	return &Handler{
+		globalAccounts: globalAccounts{service: d.GlobalAccounts},
+		localAccounts:  localAccounts{uc: d.LocalAccounts},
 		webhooks:       d.Webhooks,
 		sourceLinks:    sourceLinks{uc: d.SourceLinks, callbackURL: d.SiteURL + "/source-links/callback"},
 		documentation:  documentation{uc: d.Documentation, documents: d.Documents},
@@ -88,10 +95,10 @@ func New(d Deps) *Handler {
 		accounts:       accounts{uc: d.Accounts, connections: d.Connections},
 		intake:         intake{uc: d.Intake},
 		process:        process{uc: d.Process, previews: d.Previews, targets: d.Targets, connections: d.Connections},
-		checks:         checks{uc: d.Checks},
+		checks:         checks{uc: d.Checks, access: d.Access},
 		exceptions:     exceptions{uc: d.Exceptions, drafts: d.ExceptionDrafts},
 		comparisons:    comparisons{uc: d.Comparisons},
-		findings:       findings{uc: d.Findings},
+		findings:       findings{uc: d.Findings, code: d.Code, access: d.Access},
 		codeDetails:    codeDetails{uc: d.Code},
 		tasks:          tasks{uc: d.Tasks},
 		reports:        reports{operations: d.Operations, views: d.Reports},
@@ -125,6 +132,14 @@ func RequestError(c *gin.Context, err error) {
 
 func Error(c *gin.Context, err error) {
 	switch {
+	case errors.Is(err, entity.ErrEmailUnavailable):
+		c.Header("Retry-After", "60")
+		response.Write(c, response.ServiceUnavailable)
+		return
+	case errors.Is(err, entity.ErrAccountRateLimit):
+		c.Header("Retry-After", "60")
+		response.Write(c, response.RateLimited)
+		return
 	case errors.Is(err, entity.ErrObjectStoreUnavailable):
 		_ = c.Error(err)
 		c.Header("Retry-After", "3")
@@ -132,6 +147,12 @@ func Error(c *gin.Context, err error) {
 		return
 	case errors.Is(err, openapi.ErrNotImplemented):
 		response.Write(c, response.NotImplemented)
+		return
+	case errors.Is(err, entity.ErrInvalidAccountCredentials):
+		response.Write(c, response.AuthRequired)
+		return
+	case errors.Is(err, entity.ErrUserBlocked), errors.Is(err, entity.ErrOrganizationUnavailable):
+		response.Write(c, response.Forbidden)
 		return
 	case errors.Is(err, entity.ErrAuthRequired):
 		cookie.Clear(c.Writer, cookie.Session)

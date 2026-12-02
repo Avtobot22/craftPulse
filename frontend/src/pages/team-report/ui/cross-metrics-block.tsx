@@ -98,7 +98,7 @@ function CrossMetricPoint({
 
   return (
     <section
-      className="cp-team-report__panel cp-team-report__detail"
+      className="cp-surface cp-team-report__panel cp-team-report__detail"
       aria-labelledby={captionId}
     >
       <h3 id={captionId}>{seriesTitle(series, block.groupBy)}</h3>

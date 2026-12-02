@@ -91,36 +91,60 @@ func (r *Repo) CurrentAreaRoots(ctx context.Context, orgID entity.ID, areaIDs []
 	return mapRoots(rows), nil
 }
 
+func (r *Repo) ProjectRoots(ctx context.Context, orgID, projectID entity.ID, services []entity.ID, at time.Time) ([]entity.ProjectDocumentationRoot, error) {
+	ids := make([]uuid.UUID, len(services))
+	for i, id := range services {
+		ids[i] = uuid.UUID(id)
+	}
+	rows, err := r.q(ctx).ProjectRoots(ctx, ProjectRootsParams{
+		OrganizationID: uuid.UUID(orgID), ProjectID: uuid.UUID(projectID), ServiceIds: ids, At: at,
+	})
+	if err != nil {
+		return nil, readError(err)
+	}
+	out := make([]entity.ProjectDocumentationRoot, len(rows))
+	for i := range rows {
+		out[i] = entity.ProjectDocumentationRoot{DocumentationRoot: mapRoot(&rows[i].DocsRoot), ServiceName: rows[i].ServiceName}
+	}
+	return out, nil
+}
+
 func mapRoots(rows []DocsRoot) []entity.DocumentationRoot {
 	roots := make([]entity.DocumentationRoot, len(rows))
 	for i := range rows {
-		row := &rows[i]
-		roots[i] = entity.DocumentationRoot{
-			ID: entity.ID(row.ID), ServiceID: entity.ID(row.ServiceID), AreaID: entity.ID(row.AreaID),
-			PathPrefix: row.PathPrefix, ProfileID: row.ProfileID, Audience: row.Audience,
-			Knowledge:    entity.Knowledge{KnownSeq: row.KnownSeq},
-			Confirmation: entity.Confirmation{ConfirmedBy: entity.ID(row.ConfirmedBy), ConfirmedAt: row.ConfirmedAt, ConfirmationID: entity.ID(row.ConfirmationID)},
-		}
-		if row.OwnerPersonID.Valid {
-			id := entity.ID(row.OwnerPersonID.UUID)
-			roots[i].OwnerPersonID = &id
-		}
-		if row.SupersededSeq.Valid {
-			seq := row.SupersededSeq.Int64
-			roots[i].SupersededSeq = &seq
-		}
-		if row.SupersededAt.Valid {
-			at := row.SupersededAt.Time
-			roots[i].SupersededAt = &at
-		}
+		roots[i] = mapRoot(&rows[i])
 	}
 	return roots
 }
 
-func (r *Repo) SupersedeRoots(ctx context.Context, orgID, serviceID entity.ID, seq int64, at time.Time) error {
+func mapRoot(row *DocsRoot) entity.DocumentationRoot {
+	root := entity.DocumentationRoot{
+		ID: entity.ID(row.ID), ServiceID: entity.ID(row.ServiceID), AreaID: entity.ID(row.AreaID),
+		PathPrefix: row.PathPrefix, ProfileID: row.ProfileID, Audience: row.Audience,
+		Knowledge:    entity.Knowledge{KnownSeq: row.KnownSeq},
+		Confirmation: entity.Confirmation{ConfirmedBy: entity.ID(row.ConfirmedBy), ConfirmedAt: row.ConfirmedAt, ConfirmationID: entity.ID(row.ConfirmationID)},
+	}
+	if row.OwnerPersonID.Valid {
+		root.OwnerPersonID = new(entity.ID(row.OwnerPersonID.UUID))
+	}
+	if row.SupersededSeq.Valid {
+		root.SupersededSeq = new(row.SupersededSeq.Int64)
+	}
+	if row.SupersededAt.Valid {
+		root.SupersededAt = new(row.SupersededAt.Time)
+	}
+	return root
+}
+
+func (r *Repo) SupersedeRoots(ctx context.Context, orgID, serviceID entity.ID, seq int64, at time.Time, keep []entity.ID) error {
+	ids := make([]uuid.UUID, len(keep))
+	for i, id := range keep {
+		ids[i] = uuid.UUID(id)
+	}
 	if err := r.q(ctx).SupersedeRoots(ctx, SupersedeRootsParams{
 		OrganizationID: uuid.UUID(orgID), ServiceID: uuid.UUID(serviceID),
 		SupersededSeq: pgtype.Int8{Int64: seq, Valid: true}, SupersededAt: pgtype.Timestamptz{Time: at, Valid: true},
+		KeepIds: ids,
 	}); err != nil {
 		return fmt.Errorf("docs: supersede roots: %w", err)
 	}

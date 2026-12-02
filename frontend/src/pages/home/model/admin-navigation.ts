@@ -30,20 +30,24 @@ export const adminDetailRoutes = [
   {
     ...connections,
     path: routePaths.connectionNew,
+    parent: routePaths.connections,
     label: 'Новое подключение',
   },
   {
     ...connections,
     path: routePaths.connectionDetail,
+    parent: routePaths.connections,
     label: 'Настройки подключения',
   },
   {
     ...connections,
     path: routePaths.syncStatus,
+    parent: routePaths.connections,
     label: 'Состояние сбора',
   },
   {
     path: routePaths.receipt,
+    parent: routePaths.receiptJournal,
     action: 'receipts.read',
     label: 'Квитанция приёма',
   },

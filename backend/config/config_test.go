@@ -187,3 +187,19 @@ func TestLoadChecks(t *testing.T) {
 	_, err = config.LoadChecks(map[string]string{})
 	require.ErrorContains(t, err, "CHECK_PROFILES_FILE", "api does not start without the catalog and names the parameter")
 }
+
+func TestLoadGitHubOAuthPair(t *testing.T) {
+	t.Parallel()
+	env := validEnv(t)
+	env["GITHUB_OAUTH_CLIENT_ID"] = "client"
+	_, err := config.Load(env)
+	require.Error(t, err)
+	env["GITHUB_OAUTH_CLIENT_SECRET_FILE"] = secretFile(t, "fixture-github-secret\n")
+	cfg, err := config.Load(env)
+	require.NoError(t, err)
+	require.Equal(t, "fixture-github-secret", cfg.GitHubOAuth.ClientSecret.Value())
+	require.Contains(t, cfg.Secrets(), "fixture-github-secret")
+	delete(env, "GITHUB_OAUTH_CLIENT_ID")
+	_, err = config.Load(env)
+	require.Error(t, err)
+}

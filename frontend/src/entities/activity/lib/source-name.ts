@@ -1,14 +1,13 @@
-export function activitySourceName(kind: string): string | undefined {
-  switch (kind) {
-    case 'task':
-      return 'Jira DC'
-    case 'merge_request':
-      return 'GitLab'
-    case 'pipeline':
-    case 'attempt':
-    case 'finding':
-      return 'GitLab CI'
-    default:
-      return undefined
-  }
+export function activitySourceUrl(url: string | null) {
+  const parsed = url ? URL.parse(url) : null
+  return parsed &&
+    (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+    !parsed.username &&
+    !parsed.password
+    ? parsed
+    : undefined
+}
+
+export function activitySourceName(url: string | null): string | undefined {
+  return activitySourceUrl(url)?.hostname
 }

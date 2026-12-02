@@ -392,3 +392,28 @@ func uuids(ids []entity.ID) []uuid.UUID {
 	}
 	return out
 }
+
+// ActiveLoginProviders reports only providers on active connections in the selected organization.
+func (r *Repo) ActiveLoginProviders(ctx context.Context, orgID entity.ID) (gitLab, gitHub bool, err error) {
+	err = postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT
+		COALESCE(bool_or(i.provider='gitlab'), false), COALESCE(bool_or(i.provider='github' AND o.status='active'), false)
+		FROM connect.connection c JOIN connect.source_instance i
+		  ON (i.organization_id,i.id)=(c.organization_id,c.instance_id)
+		JOIN org.organization o ON o.organization_id=c.organization_id
+		WHERE c.organization_id=$1 AND c.status='active' AND i.provider IN ('gitlab','github')`, uuid.UUID(orgID)).Scan(&gitLab, &gitHub)
+	return gitLab, gitHub, err
+}
+
+// LockGitHubLoginProvider keeps the qualifying connection and organization active until the login transaction commits.
+func (r *Repo) LockGitHubLoginProvider(ctx context.Context, org entity.ID) error {
+	var active bool
+	err := postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT true FROM connect.connection c
+ JOIN connect.source_instance i ON (i.organization_id,i.id)=(c.organization_id,c.instance_id)
+ JOIN org.organization o ON o.organization_id=c.organization_id
+ WHERE c.organization_id=$1 AND o.status='active' AND c.status='active' AND i.provider='github'
+ ORDER BY c.id LIMIT 1 FOR SHARE OF c,i,o`, uuid.UUID(org)).Scan(&active)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return entity.ErrForbidden
+	}
+	return err
+}

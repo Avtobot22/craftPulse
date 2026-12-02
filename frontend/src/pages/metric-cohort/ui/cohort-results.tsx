@@ -2,7 +2,13 @@ import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { isRevisionAccessDenied, useMetricPoint } from '@/entities/metric'
+import {
+  isRevisionAccessDenied,
+  MetricContext,
+  MetricValue,
+  metricReason,
+  useMetricPoint,
+} from '@/entities/metric'
 import type { MetricInspection } from '@/entities/metric'
 import { RestrictedResults } from '@/entities/result-access'
 import { ApiError } from '@/shared/api'
@@ -141,11 +147,31 @@ export function CohortResults({
       ) : (
         <>
           <RestrictedResults access_limited={limited} />
+          {!limited &&
+            value &&
+            (value.numerator !== null || value.denominator !== null) &&
+            selection.metricId !== 'T23' && (
+              <p>
+                {value.numerator !== null &&
+                  `Числитель: ${String(value.numerator)}.`}{' '}
+                {value.denominator !== null &&
+                  `Знаменатель: ${String(value.denominator)}.`}
+              </p>
+            )}
           {!limited && value && (
+            <MetricContext metric={selection.metricId} value={value} />
+          )}
+          {limited && selection.metricId === 'T23' && items.length > 0 && (
             <p>
-              Числитель: {value.numerator ?? 'нет данных'}. Знаменатель:{' '}
-              {value.denominator ?? 'нет данных'}.
+              В числителе — переоткрытые задачи. В знаменателе — завершённые
+              задачи, по которым истёк срок наблюдения.
             </p>
+          )}
+          {!limited && items.length === 0 && value && (
+            <MetricValue value={value} />
+          )}
+          {limited && !items.length && value?.state === 'NOT_EVALUATED' && (
+            <p>Не рассчитано. {metricReason(value.reason_code)}</p>
           )}
           {items.length > 0 ? (
             <CohortTable

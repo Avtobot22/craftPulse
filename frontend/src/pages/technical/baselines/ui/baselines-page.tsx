@@ -1,3 +1,4 @@
+import { ChevronRight } from '@gravity-ui/icons'
 import { Button, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -8,7 +9,12 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router'
-import { isUnavailableError, listBaselines } from '@/shared/api'
+import { ComponentComplexityChart } from '@/entities/component'
+import {
+  getCheckProfileOptions,
+  isUnavailableError,
+  listBaselines,
+} from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
@@ -39,6 +45,10 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
   const [search] = useSearchParams()
   const { actions, areas } = useOutletContext<CurrentUser>()
   const projectId = readTechnicalId(route.projectId ?? search.get('project_id'))
+  const activeProjects = areas.projects.filter(
+    (area) => area.status === 'active',
+  )
+  const projectName = activeProjects.find(({ id }) => id === projectId)?.name
   const context = baselineContext(search)
   const matrixPath = generatePath(routePaths.baselines, {
     projectId: projectId ?? null,
@@ -52,6 +62,7 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
       <Text as="h1" id="baselines-heading" tabIndex={-1} variant="header-1">
         {route.reportId === undefined ? 'Базовые линии' : 'Отчёт базовой линии'}
       </Text>
+      {projectName && <p>{projectName}</p>}
       <div>
         <InspectionBack
           {...(route.reportId !== undefined
@@ -79,11 +90,11 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
         <section aria-labelledby="baseline-project-heading">
           {route.projectId && <p role="alert">Некорректный ID проекта.</p>}
           <h2 id="baseline-project-heading">Проект</h2>
-          {areas.projects.length === 0 ? (
+          {activeProjects.length === 0 ? (
             <p>Нет доступных проектов.</p>
           ) : (
-            <ul>
-              {areas.projects.map(({ id, name }) => (
+            <ul className="cp-scope-options">
+              {activeProjects.map(({ id, name }) => (
                 <li key={id}>
                   <Link
                     replace={fromInspection}
@@ -95,7 +106,8 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
                       search: context.toString(),
                     }}
                   >
-                    {name}
+                    <span>{name}</span>
+                    <ChevronRight aria-hidden="true" />
                   </Link>
                 </li>
               ))}
@@ -121,8 +133,19 @@ function BaselineContent({
   actions: CurrentUser['actions']
 }) {
   const query = useQuery({
-    ...listBaselines(api, projectId),
+    ...listBaselines(api, projectId, {
+      includeComponentComplexity:
+        reportId === undefined && actions.includes('findings.read'),
+    }),
     refetchOnMount: 'always',
+  })
+  const options = useQuery({
+    ...getCheckProfileOptions(api, projectId),
+    enabled:
+      actions.includes('check_profiles.manage') &&
+      query.isSuccess &&
+      query.data.components === undefined,
+    retry: false,
   })
   const waiting =
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
@@ -141,11 +164,18 @@ function BaselineContent({
       />
     )
   }
+  const components = new Map(
+    (query.data.components ?? options.data?.components ?? []).map(
+      ({ id, path_prefix }) => [id, path_prefix],
+    ),
+  )
+  const rowsWithPaths = query.data.data.map((row) => {
+    const path = row.component_path_prefix ?? components.get(row.component_id)
+    return path === undefined ? row : { ...row, component_path_prefix: path }
+  })
 
   if (reportId) {
-    const rows = query.data.data.filter(
-      ({ report_id }) => report_id === reportId,
-    )
+    const rows = rowsWithPaths.filter(({ report_id }) => report_id === reportId)
     return rows.length ? (
       <BaselineReport reportId={reportId} rows={rows} />
     ) : (
@@ -165,7 +195,7 @@ function BaselineContent({
     <>
       <div className="cp-baselines__controls">
         <Button
-          size="l"
+          size="xl"
           aria-disabled={query.isFetching}
           onClick={() => {
             if (!query.isFetching) void query.refetch()
@@ -174,15 +204,28 @@ function BaselineContent({
           Обновить
         </Button>
         {actions.includes('check_profiles.manage') && (
-          <InspectionLink
-            id="baseline-profile"
-            to={{
-              pathname: generatePath(routePaths.checkProfile, { projectId }),
-              search: scope.toString(),
-            }}
-          >
-            Матрица проверок
-          </InspectionLink>
+          <>
+            <InspectionLink
+              id="baseline-profile"
+              to={{
+                pathname: generatePath(routePaths.checkProfile, { projectId }),
+                search: scope.toString(),
+              }}
+            >
+              Матрица проверок
+            </InspectionLink>
+            <InspectionLink
+              id="baseline-setup"
+              to={{
+                pathname: generatePath(routePaths.ciConfiguration, {
+                  projectId,
+                }),
+                search: scope.toString(),
+              }}
+            >
+              Настройка шага CI
+            </InspectionLink>
+          </>
         )}
         {actions.includes('mr.read') && (
           <InspectionLink
@@ -198,13 +241,23 @@ function BaselineContent({
           </InspectionLink>
         )}
       </div>
+      <p>
+        Базовая линия — последний полный отчёт основной ветки для каждой
+        проверки. С ним сравниваются результаты изменений.
+      </p>
       <div className="cp-baselines__sr-only" role="status">
         {query.isFetching
           ? 'Обновляются базовые линии'
           : 'Базовые линии загружены'}
       </div>
+      {query.data.component_complexity !== undefined && (
+        <ComponentComplexityChart
+          rows={query.data.component_complexity}
+          context={scope}
+        />
+      )}
       <BaselineMatrix
-        rows={query.data.data}
+        rows={rowsWithPaths}
         projectId={projectId}
         context={context}
         canReadFindings={actions.includes('findings.read')}

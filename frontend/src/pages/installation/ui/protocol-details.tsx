@@ -48,7 +48,7 @@ export function ProtocolDetails({
   return (
     <>
       <TechnicalValue label="SHA выпуска" value={protocol.release_sha} />
-      <dl className="cp-installation__summary">
+      <dl className="cp-surface cp-detail-panel cp-installation__summary">
         <div>
           <dt>Начало</dt>
           <dd>

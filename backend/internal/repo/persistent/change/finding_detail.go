@@ -39,13 +39,33 @@ func (r *Repo) GitLabFindingSource(ctx context.Context, org, area, report entity
 	return source, nil
 }
 
+// SonarFindingProject resolves the instance and project of the specific normalized analysis.
+func (r *Repo) SonarFindingProject(ctx context.Context, org, area, report entity.ID) (base, project string, err error) {
+	err = postgres.Conn(ctx, r.pool).QueryRow(ctx, `
+  SELECT COALESCE(NULLIF(src.base_url,''),src.instance_key), a.native_id
+  FROM normalize.report r
+  JOIN normalize.source_object a ON (a.organization_id,a.id)=(r.organization_id,r.area_id)
+  JOIN connect.source_instance src ON (src.organization_id,src.id)=(a.organization_id,a.instance_id)
+  WHERE (r.organization_id,r.area_id,r.id)=($1,$2,$3)
+    AND r.report_kind='sonar' AND r.sonar_analysis_id IS NOT NULL
+    AND a.object_kind='analysis_project' AND a.deleted_at IS NULL AND src.provider='sonarqube'`,
+		uuid.UUID(org), uuid.UUID(area), uuid.UUID(report)).Scan(&base, &project)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", nil
+	}
+	if err != nil {
+		return "", "", fmt.Errorf("change: read SonarQube finding project: %w", err)
+	}
+	return base, project, nil
+}
+
 // FindingObservations prefers a complete observation within the requested component scope.
 func (r *Repo) FindingObservations(ctx context.Context, org, id entity.ID, sel entity.FindingSelection) ([]entity.FindingDetail, error) {
 	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, `
 		SELECT f.id, f.area_id, f.finding_kind, f.first_seen_at, o.*
 		FROM change.finding_identity f
 		CROSS JOIN LATERAL (
-			SELECT o.rule_id, COALESCE(o.path, ''), o.line_start, o.line_end,
+			SELECT o.rule_id, COALESCE(o.native_id, ''), COALESCE(o.path, ''), o.line_start, o.line_end,
 			       COALESCE(o.package_purl, ''), COALESCE(o.native_severity, ''), COALESCE(o.native_confidence, ''),
 			       COALESCE(o.mapped_severity, ''), COALESCE(o.severity_mapping_version, 0),
 			       CASE WHEN f.finding_kind = 'secret' THEN
@@ -53,7 +73,7 @@ func (r *Repo) FindingObservations(ctx context.Context, org, id entity.ID, sel e
 			        ELSE o.evidence END,
 			       r.id, r.component_id, r.report_kind, COALESCE(r.sha, ''), COALESCE(r.profile_id, ''),
 			       COALESCE(r.producer, ''), COALESCE(r.producer_version, ''), r.mode, r.rules_hash,
-			       COALESCE(r.db_version, ''), r.completeness
+			       COALESCE(r.db_version, ''), r.completeness, COALESCE(r.run_id, a.run_id)
 			FROM change.occurrence_identity i
 			JOIN normalize.finding_occurrence o ON (o.organization_id, o.id) = (i.organization_id, i.occurrence_id)
 			JOIN normalize.report r ON (r.organization_id, r.id, r.area_id) = (o.organization_id, o.report_id, f.area_id)
@@ -86,8 +106,8 @@ func scanFinding(row pgx.CollectableRow) (entity.FindingDetail, error) {
 	var out entity.FindingDetail
 	o, report := &out.Observation, &out.Report
 	err := row.Scan(&out.ID, &out.AreaID, &out.Kind, &out.FirstSeenAt,
-		&o.RuleID, &o.Path, &o.LineStart, &o.LineEnd, &o.PackagePURL, &o.NativeSeverity, &o.NativeConfidence,
+		&o.RuleID, &o.NativeID, &o.Path, &o.LineStart, &o.LineEnd, &o.PackagePURL, &o.NativeSeverity, &o.NativeConfidence,
 		&o.MappedSeverity, &o.SeverityMappingVersion, &o.Evidence, &report.ID, &out.ComponentID, &out.ReportKind, &report.SHA, &report.ProfileID,
-		&report.Producer, &report.ProducerVersion, &report.Mode, &report.RulesHash, &report.DBVersion, &report.Completeness)
+		&report.Producer, &report.ProducerVersion, &report.Mode, &report.RulesHash, &report.DBVersion, &report.Completeness, &out.ReportRunID)
 	return out, err
 }

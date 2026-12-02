@@ -66,3 +66,28 @@
   background: var(--g-color-base-background);
   font: inherit;
 }
+
+.cp-component-overview__values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--g-spacing-3);
+}
+
+.cp-component-overview__values dd {
+  margin: var(--g-spacing-1) 0 0;
+  font-weight: 600;
+}
+
+.cp-component-overview__values .cp-component-overview__note {
+  font-size: 0.85rem;
+  color: var(--g-color-text-secondary);
+  font-weight: normal;
+}
+
+.cp-component-overview__function-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--g-spacing-4);
+  padding: 0;
+  list-style: none;
+}

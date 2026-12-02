@@ -1,3 +1,4 @@
+import { ChevronRight } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import {
@@ -47,6 +48,9 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
   const { serviceId } = useParams()
   const id = readTechnicalId(serviceId)
   const current = useOutletContext<CurrentUser>()
+  const activeServices = current.areas.services.filter(
+    (area) => area.status === 'active',
+  )
   const [search] = useSearchParams()
 
   if (serviceId && !id) return <Navigate to={routePaths.unavailable} replace />
@@ -65,12 +69,16 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
           search={search}
         />
       ) : (
-        <section aria-label="Выбор сервиса">
-          {current.areas.services.length ? (
-            <ul>
-              {current.areas.services.map(({ id, name }) => (
+        <section aria-labelledby="docs-service-choice">
+          <h2 id="docs-service-choice">Выбор сервиса</h2>
+          {activeServices.length ? (
+            <ul className="cp-scope-options">
+              {activeServices.map(({ id, name }) => (
                 <li key={id}>
-                  <Link to={documentationCorpus(search, id)}>{name}</Link>
+                  <Link to={documentationCorpus(search, id)}>
+                    <span>{name}</span>
+                    <ChevronRight aria-hidden="true" />
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -141,7 +149,7 @@ function ServiceCorpus({
       </nav>
       <p>
         {current.areas.services.find(({ id }) => id === serviceId)?.name ??
-          serviceId}
+          'Сервис'}
       </p>
       {waiting && <LoadingState />}
       {query.isError && (
@@ -163,6 +171,11 @@ function ServiceCorpus({
             <DataStateBadge state={state} />
             {disconnected && <p>Документация не подключена.</p>}
             <RestrictedResults access_limited={limited} />
+            {limited && (
+              <Link to={routePaths.sourceLinks}>
+                Подключить учётную запись источника
+              </Link>
+            )}
           </div>
           {!disconnected && (
             <>

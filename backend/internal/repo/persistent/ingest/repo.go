@@ -437,6 +437,22 @@ func (r *Repo) FirstCIReceiptOfHash(ctx context.Context, orgID, projectID, exclu
 	return entity.ID(id), true, nil
 }
 
+// SetTaskResultPending brackets the queued normalization of a task import.
+func (r *Repo) SetTaskResultPending(ctx context.Context, org, receipt entity.ID, pending bool) error {
+	_, err := postgres.Conn(ctx, r.pool).Exec(ctx, `
+		UPDATE ingest.receipt SET task_result_pending = $3
+		WHERE organization_id = $1 AND id = $2 AND task_result_pending <> $3`, uuid.UUID(org), uuid.UUID(receipt), pending)
+	return err
+}
+
+func (r *Repo) TaskResultState(ctx context.Context, org, receipt entity.ID) (pending, ready bool, err error) {
+	err = postgres.Conn(ctx, r.pool).QueryRow(ctx, `
+		SELECT task_result_pending,
+		       EXISTS (SELECT 1 FROM normalize.task_version t WHERE t.organization_id = r.organization_id AND t.receipt_id = r.id)
+		FROM ingest.receipt r WHERE r.organization_id = $1 AND r.id = $2`, uuid.UUID(org), uuid.UUID(receipt)).Scan(&pending, &ready)
+	return
+}
+
 // SaveCIResult retains the coordinates of the first target across parts of the receipt.
 func (r *Repo) SaveCIResult(ctx context.Context, org, receipt entity.ID, target *entity.CIResultCoordinates, pending bool) error {
 	var pipeline, area *entity.ID

@@ -1,21 +1,32 @@
 import { Button } from '@gravity-ui/uikit'
 import { technicalIdPattern } from '@/shared/config'
-import { audiences, gitProfile, noOwner, rootFieldId } from '../model/root-set'
+import {
+  audiences,
+  gitProfile,
+  isRootProfile,
+  noOwner,
+  profileLabel,
+  rootFieldId,
+  wikiProfile,
+} from '../model/root-set'
 import type { RootFields as Fields } from '../model/root-set'
 
 export function RootFields({
   index,
   fields,
+  sourceName,
   issues,
   edit,
   remove,
 }: {
   index: number
   fields: Fields
+  sourceName?: string | undefined
   issues: ReadonlySet<string>
   edit: (field: keyof Fields, value: string) => void
   remove: () => void
 }) {
+  const wiki = fields.profile_id === wikiProfile
   const field = (name: keyof Fields) => ({
     id: rootFieldId(index, name),
     'aria-invalid': issues.has(rootFieldId(index, name)) || undefined,
@@ -27,37 +38,61 @@ export function RootFields({
     },
   })
   return (
-    <fieldset className="cp-doc-roots__fields">
+    <fieldset className="cp-surface cp-doc-roots__fields">
       <legend>Корень {index + 1}</legend>
-      <label>
-        Репозиторий (ID)
-        <input
-          {...field('area_id')}
-          required
-          pattern={technicalIdPattern}
-          list="documentation-repositories"
-        />
-      </label>
-      <label>
-        Путь в репозитории
-        <input
-          {...field('path_prefix')}
-          maxLength={1024}
-          placeholder="Пусто для всего репозитория"
-        />
-      </label>
       <label>
         Профиль проверки
         <select {...field('profile_id')} required>
           <option value="">Выберите профиль</option>
-          {fields.profile_id && fields.profile_id !== gitProfile && (
+          {fields.profile_id && !isRootProfile(fields.profile_id) && (
             <option disabled value={fields.profile_id}>
               {fields.profile_id}
             </option>
           )}
-          <option value={gitProfile}>{gitProfile}</option>
+          {[gitProfile, wikiProfile].map((profile) => (
+            <option key={profile} value={profile}>
+              {profileLabel(profile)}
+            </option>
+          ))}
         </select>
       </label>
+      <label>
+        {wiki ? 'Область Confluence (ID)' : 'Репозиторий (ID)'}
+        <input
+          {...field('area_id')}
+          required
+          pattern={technicalIdPattern}
+          list={
+            wiki ? 'documentation-wiki-areas' : 'documentation-repositories'
+          }
+          aria-describedby={
+            sourceName ? rootFieldId(index, 'area_id') + '-name' : undefined
+          }
+        />
+      </label>
+      {sourceName && (
+        <p id={rootFieldId(index, 'area_id') + '-name'}>{sourceName}</p>
+      )}
+      <label>
+        {wiki ? 'Корневая страница (ID)' : 'Путь в репозитории'}
+        <input
+          {...field('path_prefix')}
+          maxLength={wiki ? 255 : 1024}
+          inputMode={wiki ? 'numeric' : undefined}
+          pattern={wiki ? '[0-9]+' : undefined}
+          placeholder={
+            wiki
+              ? 'Пусто для всего пространства'
+              : 'Пусто для всего репозитория'
+          }
+        />
+      </label>
+      {wiki && (
+        <p>
+          Укажите ID области из подключения CraftPulse и номер страницы из
+          ссылки Confluence.
+        </p>
+      )}
       <label>
         Владелец (ID)
         <input

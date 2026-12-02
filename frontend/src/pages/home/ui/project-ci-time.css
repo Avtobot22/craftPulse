@@ -1,0 +1,36 @@
+.cp-project-ci-time {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.cp-project-ci-time__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.cp-project-ci-time table {
+  width: 100%;
+  min-width: 43rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-project-ci-time caption {
+  padding: 6px 0;
+  color: var(--ws-muted);
+  text-align: left;
+}
+
+.cp-project-ci-time :is(th, td) {
+  padding: 7px 8px;
+  border-top: 1px solid var(--ws-line);
+  text-align: left;
+}
+
+.cp-project-ci-time td {
+  white-space: nowrap;
+}
+
+.cp-project-ci-time small {
+  display: block;
+}

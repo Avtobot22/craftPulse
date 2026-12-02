@@ -92,3 +92,11 @@ rules:
               minItems: 2
               maxItems: 2
               contains: {const: "null"}
+
+# These retired entry points reject registration without a verified account.
+overrides:
+  - files:
+      - "openapi.yaml#/paths/~1session~1organizations/post/responses"
+      - "openapi.yaml#/paths/~1session~1enrollments/post/responses"
+    rules:
+      operation-success-response: off

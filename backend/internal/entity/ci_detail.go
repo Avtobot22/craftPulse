@@ -23,12 +23,14 @@ type MRDetail struct {
 	Version    MRVersion
 	Repository RepositoryVersion
 	AuthorKind PersonKind
+	AuthorName string
 	Links      []LinkResult
 	Notes      []AccessNote
 	SourceURL  *string
 }
 
 type RunSummary struct {
+	FirstOutcome    CIOutcome
 	AttemptsTotal   int
 	RetriedJobs     int
 	AllowedFailures int

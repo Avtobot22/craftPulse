@@ -48,6 +48,10 @@ function PipelineDetails({
             : `Pipeline · ${pipeline.ref_name}`}
         </SourceLink>
       </h3>
+      <p>
+        Сборка проверяла тот же коммит, который сейчас указан в подтверждённом
+        MR <code>{pipeline.sha.slice(0, 12)}</code>.
+      </p>
       <dl className="cp-task-detail__meta">
         <div>
           <dt>Исход</dt>

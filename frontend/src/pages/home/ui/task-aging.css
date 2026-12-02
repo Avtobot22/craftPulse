@@ -1,0 +1,100 @@
+.cp-task-aging__legend,
+.cp-task-aging__note {
+  margin: 0.6rem 0;
+}
+
+.cp-task-aging__note {
+  color: var(--g-color-text-secondary);
+}
+
+.cp-task-aging__grid {
+  overflow: auto;
+  margin-block: 0.75rem;
+}
+
+.cp-task-aging__grid table {
+  width: 100%;
+  min-width: 470px;
+  border-collapse: separate;
+  border-spacing: 0.25rem;
+  table-layout: fixed;
+}
+
+.cp-task-aging__grid th,
+.cp-task-aging__grid td {
+  padding: 0;
+  text-align: center;
+}
+
+.cp-task-aging__grid thead th {
+  color: var(--g-color-text-secondary);
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.cp-task-aging__grid th:first-child {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  width: 105px;
+  background: var(--ws-surface, var(--g-color-base-background));
+  text-align: start;
+}
+
+.cp-task-aging__grid th a,
+.cp-task-aging__grid td span,
+.cp-task-aging__grid td a {
+  display: grid;
+  min-height: 2.45rem;
+  align-content: center;
+  padding-inline: 0.25rem;
+  border-radius: 0.35rem;
+}
+
+.cp-task-aging__grid th a {
+  color: var(--g-color-text-link);
+}
+
+.cp-task-aging__grid td span {
+  background: var(--g-color-base-generic);
+  color: var(--g-color-text-secondary);
+}
+
+.cp-task-aging__grid td a {
+  --cp-aging-tint: var(--g-color-base-info-light);
+
+  background: color-mix(
+    in srgb,
+    var(--cp-aging-tint) var(--cp-aging-weight),
+    var(--g-color-base-generic)
+  );
+  color: var(--g-color-text-link);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-task-aging__grid [data-stage='blocked'] td a {
+  --cp-aging-tint: var(--g-color-base-warning-light);
+}
+
+.cp-task-aging__grid :focus-visible,
+.cp-task-aging__grid:focus-visible {
+  outline: 2px solid var(--g-color-text-link);
+  outline-offset: -2px;
+}
+
+.cp-task-aging__unmapped summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cp-task-aging__unmapped p {
+  margin-block: 0.45rem;
+}
+
+.cp-task-aging__unmapped ul {
+  margin-block: 0.45rem;
+  padding-inline-start: 1.4rem;
+}

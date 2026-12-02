@@ -1,6 +1,7 @@
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, technicalLabels } from '@/shared/config'
 import { formatFindingLocation } from '../lib/finding-location'
+import { findingRuleTitle, findingSeverity } from '../lib/finding-presentation'
 
 type FindingRowData = Pick<
   OpenCodes<components['schemas']['Finding']>,
@@ -15,16 +16,26 @@ export function FindingRow({
   locationUrl?: string | undefined
 }) {
   const { location, severity } = finding
+  const { mapped, native } = findingSeverity(severity)
+  const ruleTitle = findingRuleTitle(finding.finding_kind, finding.rule_id)
   return (
     <div>
-      <strong>
+      <div>
+        <strong>
+          {ruleTitle === finding.rule_id ? <code>{ruleTitle}</code> : ruleTitle}
+        </strong>
+        {ruleTitle !== finding.rule_id && (
+          <>
+            {' '}
+            · <code>{finding.rule_id}</code>
+          </>
+        )}
+      </div>
+      <div>
         {contractLabel(technicalLabels.findingKind, finding.finding_kind)}
-      </strong>
-      {' · '}
-      <code>{finding.rule_id}</code>
+      </div>
       {location && (
-        <>
-          {' · '}
+        <div>
           {locationUrl ? (
             <a href={locationUrl}>
               <code>{formatFindingLocation(location)}</code>
@@ -32,19 +43,25 @@ export function FindingRow({
           ) : (
             <code>{formatFindingLocation(location)}</code>
           )}
-        </>
+        </div>
       )}
-      <div>Исходная серьёзность: {severity.native ?? 'неизвестно'}</div>
-      <div>
-        Сопоставленная серьёзность:{' '}
-        {severity.mapped === null
-          ? 'неизвестно'
-          : contractLabel(technicalLabels.severity, severity.mapped)}
-      </div>
-      <div>
-        Версия сопоставления: {severity.mapping_version ?? 'неизвестно'}
-      </div>
-      <div>Уверенность: {finding.confidence ?? 'неизвестно'}</div>
+      {mapped && <div>Серьёзность craftPulse · {mapped}</div>}
+      {native && (
+        <div>
+          Уровень инструмента · {native}
+          {severity.native !== native && (
+            <>
+              {' '}
+              · <code>{severity.native}</code>
+            </>
+          )}
+        </div>
+      )}
+      {!native && !mapped && <div>Уровень не указан</div>}
+      {severity.mapping_version != null && mapped && (
+        <div>Версия сопоставления · {severity.mapping_version}</div>
+      )}
+      {finding.confidence && <div>Уверенность · {finding.confidence}</div>}
       <div>
         Состояние: {contractLabel(technicalLabels.findingState, finding.state)}
       </div>

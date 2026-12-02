@@ -167,6 +167,392 @@ paths:
           headers:
             Location: {$ref: '#/components/headers/Location'}
         '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/github/start:
+    post:
+      operationId: startGitHubLogin
+      summary: Начать вход через GitHub или привязку профиля
+      description: Для входа требуется slug организации с активным GitHub. Для привязки требуется действующая сессия участника. Сервер проверяет Origin и выдаёт одноразовую cookie попытки.
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [intent]
+              properties:
+                intent: {type: string, enum: [login, link]}
+                slug: {type: string}
+      responses:
+        '200':
+          description: Адрес GitHub для продолжения операции.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: {type: string, format: uri}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /auth/github/callback:
+    servers:
+      - url: https://craftpulse.example
+    get:
+      operationId: completeGitHubLogin
+      summary: Завершить вход или привязку профиля GitHub
+      description: Проверяет попытку браузера и ответ GitHub. Возвращает пользователя в организацию или настройки аккаунта с результатом операции.
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      parameters:
+        - {name: state, in: query, schema: {type: string}}
+        - {name: code, in: query, schema: {type: string}}
+        - {name: error, in: query, schema: {type: string}}
+      responses:
+        '302':
+          description: Возврат на страницу craftPulse после ответа GitHub.
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /session/account/options:
+    get:
+      operationId: getAccountOptions
+      description: Возвращает настройки входа по почте. Провайдеры организации публикуются через getLoginMethods.
+      summary: Способы входа и доставки кодов
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      responses:
+        '200':
+          description: Способы входа и доставки кодов.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountOptions'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/email/code:
+    post:
+      operationId: requestAccountCode
+      description: Отправляет восьмизначный код на указанный адрес. Возвращает идентификатор проверки. Для привязки почты требуется текущая сессия участника.
+      summary: Запросить код подтверждения почты
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountCodeForm'}
+      responses:
+        '202':
+          description: Запросить код подтверждения почты.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountCodeResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/email/verify:
+    post:
+      operationId: verifyAccountCode
+      description: Погашает действующий код. Регистрация и восстановление выдают cookie для выбора организации, привязка требует ту же сессию участника.
+      summary: Подтвердить почту одноразовым кодом
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountVerifyForm'}
+      responses:
+        '204':
+          description: Подтвердить почту одноразовым кодом.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/email/login:
+    post:
+      operationId: loginWithEmail
+      description: Проверяет пароль владельца подтверждённого адреса. При переданном slug открывает сессию только в указанной организации после проверки членства. Без slug выдаёт краткосрочную cookie личного аккаунта.
+      summary: Войти по подтверждённой почте и паролю
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountLoginForm'}
+      responses:
+        '204':
+          description: Войти по подтверждённой почте и паролю.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/account/organizations:
+    get:
+      operationId: listAccountOrganizations
+      description: Возвращает активные организации текущей учётной записи, в которых её участник имеет доступ.
+      summary: Организации вошедшего пользователя
+      tags: [session]
+      security: [{accountGrant: []}]
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      responses:
+        '200':
+          description: Организации вошедшего пользователя.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountChoices'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+    post:
+      operationId: createAccountOrganization
+      description: Погашает подтверждение входа, создаёт организацию и выдаёт её первому администратору рабочую сессию.
+      summary: Создать организацию подтверждённого пользователя
+      tags: [session]
+      security: [{accountGrant: []}]
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountCreateForm'}
+      responses:
+        '201':
+          description: Создать организацию подтверждённого пользователя.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/account/select:
+    post:
+      operationId: selectAccountOrganization
+      description: Проверяет активное членство, погашает подтверждение входа и устанавливает сессию выбранной организации.
+      summary: Открыть доступную организацию
+      tags: [session]
+      security: [{accountGrant: []}]
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountSelectForm'}
+      responses:
+        '204':
+          description: Открыть доступную организацию.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/account/enrollments:
+    post:
+      operationId: acceptAccountInvitation
+      description: Проверяет приглашение, назначает указанную администратором роль и открывает сессию участника в организации.
+      summary: Принять приглашение в организацию
+      tags: [session]
+      security: [{accountGrant: []}]
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountAcceptForm'}
+      responses:
+        '201':
+          description: Принять приглашение в организацию.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/organizations:
+    post:
+      operationId: registerOrganization
+      description: Архивный маршрут возвращает 403. После подтверждения почты клиент создаёт организацию через createAccountOrganization.
+      deprecated: true
+      summary: Создание организации перенесено в createAccountOrganization
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegisterOrganizationForm'}
+      responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/local:
+    post:
+      operationId: createLocalSession
+      description: Открывает рабочую сессию существующего участника по историческому логину организации.
+      summary: Войти в организацию с паролем craftPulse
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateLocalSessionForm'}
+      responses:
+        '204':
+          description: Войти в организацию с паролем craftPulse.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/recovery:
+    post:
+      operationId: recoverLocalAccount
+      description: Проверяет резервный код, обновляет пароль и выдаёт новый одноразовый код прежней локальной учётной записи.
+      summary: Заменить пароль по одноразовому резервному коду
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecoverLocalAccountForm'}
+      responses:
+        '200':
+          description: Заменить пароль по одноразовому резервному коду.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EnrollmentResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /member-invitations:
+    post:
+      operationId: createMemberInvitation
+      description: Администратор задаёт логин и роль приглашённого. Возвращённая ссылка действует 48 часов.
+      summary: Создать или заменить приглашение с ролью для всей организации
+      tags: [session]
+      x-craftpulse-action: users.manage
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateMemberInvitationForm'}
+      responses:
+        '201':
+          description: Создать или заменить приглашение с ролью для всей организации.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InvitationResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/enrollments:
+    post:
+      operationId: acceptMemberInvitation
+      description: Архивный маршрут возвращает 403. После входа приглашённый использует acceptAccountInvitation.
+      deprecated: true
+      summary: Принятие приглашения перенесено в acceptAccountInvitation
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AcceptMemberInvitationForm'}
+      responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/methods/{org_slug}:
+    get:
+      operationId: getLoginMethods
+      description: Показывает доступность исторического пароля и провайдеров входа для конкретной организации.
+      summary: Узнать настроенные способы входа по адресу организации
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      parameters:
+        - {name: org_slug, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9-]{2,40}$'}}
+      responses:
+        '200':
+          description: Локальный вход и доступные организации внешние провайдеры. Провайдер показывается при активном подключении и включённом входе. Вход по подтверждённой почте доступен независимо от подключений.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoginMethods'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /session/logout:
     post:
       operationId: logout
@@ -281,8 +667,8 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
     put:
       operationId: putJenkinsSourceLink
-      summary: Сохранить личный API-токен Jenkins
-      description: Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение Jenkins в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
+      summary: Сохранить личный API-токен Jenkins или SonarQube
+      description: Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение источника в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
       tags: [credentials]
       x-craftpulse-action: profile.manage
       x-craftpulse-delivery: M1
@@ -298,8 +684,8 @@ paths:
               additionalProperties: false
               required: [login, token]
               properties:
-                login: {type: string, minLength: 1, maxLength: 255, description: Имя пользователя Jenkins.}
-                token: {type: string, minLength: 1, maxLength: 4096, writeOnly: true, description: Личный API-токен Jenkins.}
+                login: {type: string, minLength: 1, maxLength: 255, description: Имя пользователя источника.}
+                token: {type: string, minLength: 1, maxLength: 4096, writeOnly: true, description: Личный API-токен источника.}
       responses:
         '204': {description: 'Токен сохранён, подключение связано.'}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -343,6 +729,41 @@ paths:
           headers:
             Location: {$ref: '#/components/headers/Location'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+  /organization/structure/component-proposals:
+    post:
+      operationId: discoverComponentProposals
+      description: Читает манифесты в выбранной области репозитория и возвращает предложения для рассмотрения администратором.
+      summary: Найти предложения по манифестам выбранного Git-репозитория
+      tags: [organization]
+      x-craftpulse-action: org.manage
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-012, UC-02, UI-07]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [service_id, repository_area_id]
+              properties:
+                service_id: {type: string, format: uuid}
+                repository_area_id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Структура с предложениями, которые ожидают отдельного подтверждения.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrganizationStructure'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '428': {$ref: '#/components/responses/PreconditionRequired'}
   /organization/structure:
     get:
       operationId: getOrganizationStructure
@@ -2666,11 +3087,13 @@ paths:
       x-craftpulse-delivery: M0
       x-craftpulse-trace: [FR-030, UC-20, UI-26]
       parameters:
+        - {name: activity, in: query, description: 'Включить динамику событий по неделям UTC за весь выбранный период (до 13 недель) и последний видимый запуск CI.', schema: {type: boolean}}
         - $ref: '#/components/parameters/ProjectId'
         - $ref: '#/components/parameters/From'
         - $ref: '#/components/parameters/To'
         - {name: actor_kind, in: query, schema: {$ref: '#/components/schemas/ActorKind'}}
         - {name: object_kind, in: query, schema: {type: string, enum: [task, merge_request, pipeline, document]}}
+        - {name: pipeline_outcome, in: query, description: 'Исход завершённого запуска CI в выбранном периоде. Включает только pipeline_finished, без событий старта и попыток заданий. Допускает object_kind=pipeline или отсутствие object_kind.', schema: {type: string, enum: [success, failed, canceled, skipped, unknown]}}
         - $ref: '#/components/parameters/RevisionQuery'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -2715,6 +3138,14 @@ paths:
       parameters:
         - {name: project_id, in: query, schema: {type: string, format: uuid}}
         - {name: team_id, in: query, schema: {type: string, format: uuid}}
+        - {name: work_mix, in: query, description: 'На первой странице включить сводку по всем видимым задачам текущей выборки.', schema: {type: boolean}}
+        - {name: work_aging, in: query, description: 'На первой странице включить возраст незавершённых задач до пагинации.', schema: {type: boolean}}
+        - {name: delivery_paths, in: query, description: 'С project_id включить на первой странице выборку подтверждённых связей задачи, MR и проверки текущего коммита MR.', schema: {type: boolean}}
+        - {name: aging_stage, in: query, description: 'Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления.', schema: {$ref: '#/components/schemas/AgingStage'}}
+        - {name: age_band, in: query, schema: {$ref: '#/components/schemas/TaskAgeBand'}}
+        - {name: aging_snapshot, in: query, description: 'Метка снимка из сводки возраста для перехода к списку с тем же срезом данных. Текущие права проверяются повторно.', schema: {type: string}}
+        - {name: task_type, in: query, description: Тип задачи из текущей проекции., schema: {type: string, minLength: 1, maxLength: 255}}
+        - {name: untyped, in: query, description: Выбрать задачи без известного типа., schema: {type: boolean}}
         - {name: status_meaning, in: query, schema: {type: string, enum: [intake, active, wait, blocked, done, cancelled, duplicate, unknown]}}
         - {name: over_target, in: query, schema: {type: boolean}}
         - {name: sort, in: query, schema: {type: string, enum: [age, -age, updated_at, -updated_at, key, -key], default: -age}}
@@ -3015,6 +3446,35 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /projects/{project_id}/ci-time:
+    get:
+      operationId: getProjectCiTime
+      summary: Время заданий CI в проекте
+      description: |
+        До 15 заданий по сумме измеренного времени за период завершения попыток [from, to),
+        максимум 93 дня. Сводное покрытие длительностями учитывает все доступные задания
+        проекта. Группировка по области источника и ключу задания, включая варианты матрицы.
+        Повтор означает попытку с номером больше 1. Длительности в секундах суммируются,
+        включая параллельные выполнения. Права источника применяются до подсчёта.
+      tags: [changes]
+      x-craftpulse-action: ci.read
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-039, UC-29, UI-56]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: Время выполнения доступных заданий.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectCITime'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /pipelines/{pipeline_id}:
     get:
       operationId: getPipeline
@@ -3281,6 +3741,10 @@ paths:
       x-craftpulse-trace: [FR-035, FR-036, UC-25, UC-26, UI-52]
       parameters:
         - $ref: '#/components/parameters/ProjectId'
+        - name: include_component_complexity
+          in: query
+          schema: {type: boolean, default: false}
+          description: Добавить измерения Lizard основной ветки из доступных репозиториев для пользователя с findings.read.
       responses:
         '200':
           description: Базовые линии.
@@ -3344,6 +3808,10 @@ paths:
         - {name: service_id, in: query, schema: {type: string, format: uuid}}
         - {name: finding_kind, in: query, schema: {type: string, enum: [code, security, secret, dependency, iac, docs, openapi]}}
         - {name: state, in: query, schema: {type: string, enum: [open, resolved, accepted_risk, false_positive, not_applicable, newly_observed]}}
+        - {name: producer, in: query, schema: {type: string, minLength: 1, maxLength: 128}, description: Точное имя анализатора выбранного наблюдения.}
+        - {name: rule_id, in: query, schema: {type: string, minLength: 1, maxLength: 255}, description: Точный идентификатор правила выбранного наблюдения.}
+        - {name: open_only, in: query, schema: {type: boolean, default: false}, description: Оставить открытые и впервые замеченные (`open` и `newly_observed`).}
+        - {name: include_rule_breakdown, in: query, schema: {type: boolean, default: false}, description: Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id.}
         - {name: severity, in: query, schema: {type: string, enum: [critical, high, medium, low, info, unknown]}}
         - {name: sort, in: query, schema: {type: string, enum: [severity, -severity, first_seen_at, -first_seen_at], default: -severity}}
         - $ref: '#/components/parameters/Limit'
@@ -3706,6 +4174,36 @@ paths:
         '412': {$ref: '#/components/responses/PreconditionFailed'}
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '428': {$ref: '#/components/responses/PreconditionRequired'}
+  /projects/{project_id}/documents:
+    get:
+      operationId: listProjectDocuments
+      summary: Документы проекта
+      description: |
+        До трёх текущих документов из подтверждённых корней доступных сервисов.
+        В выборку входят корни в областях, связанных с проектом. Применяются
+        актуальные права сервиса, области источника и отдельных документов.
+        Время проверки относится к указанной версии. Сводка по форматам учитывает
+        весь доступный каталог. С фильтром, limit или cursor возвращается страница
+        документов вместо подборки из трёх примеров.
+      tags: [documentation]
+      x-craftpulse-action: docs.read
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-046, FR-047, UC-36, UI-65]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - {name: doc_format, in: query, schema: {type: string, enum: [markdown, openapi, confluence]}}
+        - {name: check_state, in: query, schema: {type: string, enum: [findings, clear, unchecked, incomplete]}}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Доступные документы и их сервисы.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectDocumentCatalog'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /services/{service_id}/documents:
     get:
       operationId: listServiceDocuments
@@ -5348,6 +5846,11 @@ paths:
           $ref: "#/components/responses/NotFound"
 components:
   securitySchemes:
+    accountGrant:
+      type: apiKey
+      in: cookie
+      name: __Host-cp_account
+      description: Одноразовое подтверждение входа на десять минут для выбора организации, регистрации организации или принятия приглашения.
     cookieSession:
       type: apiKey
       in: cookie
@@ -5613,6 +6116,141 @@ components:
             code: service_unavailable
             correlation_id: 0193a5b0-7c2e-7d41-8a10-5e2f0c9d4b1c
   schemas:
+    AccountOptions:
+      type: object
+      additionalProperties: false
+      required: [email, github]
+      properties:
+        email: {type: boolean}
+        github: {type: boolean}
+    AccountCodeForm:
+      type: object
+      additionalProperties: false
+      required: [email, purpose]
+      properties:
+        email: {type: string, maxLength: 254}
+        purpose: {type: string, enum: [register, link, reset]}
+    AccountCodeResult:
+      type: object
+      additionalProperties: false
+      required: [challenge]
+      properties:
+        challenge: {type: string}
+    AccountVerifyForm:
+      type: object
+      additionalProperties: false
+      required: [challenge, code, password]
+      properties:
+        challenge: {type: string}
+        code: {type: string, pattern: '^[0-9]{8}$'}
+        password: {type: string, minLength: 12, maxLength: 72}
+    AccountLoginForm:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, maxLength: 254}
+        password: {type: string, minLength: 12, maxLength: 72}
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+    AccountChoice:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        name: {type: string}
+    AccountChoices:
+      type: object
+      additionalProperties: false
+      required: [email_verified, organizations]
+      properties:
+        email_verified: {type: boolean}
+        organizations: {type: array, items: {$ref: '#/components/schemas/AccountChoice'}}
+    AccountCreateForm:
+      type: object
+      additionalProperties: false
+      required: [slug, organization_name, display_name]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        organization_name: {type: string, maxLength: 200}
+        display_name: {type: string, maxLength: 200}
+    AccountSelectForm:
+      type: object
+      additionalProperties: false
+      required: [slug]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+    AccountAcceptForm:
+      type: object
+      additionalProperties: false
+      required: [slug, username, token, display_name]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        username: {type: string}
+        token: {type: string}
+        display_name: {type: string, maxLength: 200}
+    RegisterOrganizationForm:
+      type: object
+      additionalProperties: false
+      required: [slug, organization_name, username, display_name, password]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        organization_name: {type: string, minLength: 1, maxLength: 200}
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        display_name: {type: string, minLength: 1, maxLength: 200}
+        password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 72}
+    CreateLocalSessionForm:
+      type: object
+      additionalProperties: false
+      required: [slug, username, password]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 72}
+    RecoverLocalAccountForm:
+      type: object
+      additionalProperties: false
+      required: [slug, username, password, recovery_code]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 72}
+        recovery_code: {type: string, minLength: 43, maxLength: 43}
+    CreateMemberInvitationForm:
+      type: object
+      additionalProperties: false
+      required: [username, role]
+      properties:
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        role: {type: string, enum: [developer, tech_lead, project_manager]}
+    AcceptMemberInvitationForm:
+      type: object
+      additionalProperties: false
+      required: [slug, username, display_name, password, token]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        display_name: {type: string, minLength: 1, maxLength: 200}
+        password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 72}
+        token: {type: string, minLength: 43, maxLength: 43}
+    LoginMethods:
+      type: object
+      required: [local, sso_host, github]
+      properties:
+        local: {type: boolean}
+        sso_host: {type: string}
+        github: {type: boolean}
+    EnrollmentResult:
+      type: object
+      required: [recovery_code]
+      properties:
+        recovery_code: {type: string}
+    InvitationResult:
+      type: object
+      required: [token, expires_at]
+      properties:
+        token: {type: string}
+        expires_at: {type: string, format: date-time}
     Problem:
       type: object
       description: Ошибка по RFC 9457 с расширениями craftPulse. Стек, SQL, внутренние адреса и значения параметров в ответ не попадают (SEC-23).
@@ -5712,6 +6350,7 @@ components:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [tracker_project, repository, wiki_space, ci_project, analysis_project]}
         display_name: {type: string}
+        component_manifest_discovery: {type: boolean, description: Активный адаптер подтвердил поиск Go-модулей.}
         connection_id: {type: [string, 'null'], format: uuid}
     ActorRef:
       type: object
@@ -5867,6 +6506,7 @@ components:
         connection_id: {type: string, format: uuid}
         provider: {$ref: '#/components/schemas/Provider'}
         display_name: {type: string}
+        authorization_method: {type: string, enum: [oauth, personal_token], description: Способ подключения личной учётной записи в этой установке.}
         state: {type: string, enum: [not_linked, linked, expired, revoked]}
         linked_at: {type: [string, 'null'], format: date-time}
     SourceLinkList:
@@ -5896,6 +6536,14 @@ components:
         path_prefix: {type: string, maxLength: 1024, description: Пусто - весь репозиторий.}
         status: {type: string, enum: [proposed, confirmed, rejected]}
         origin: {type: string, enum: [manifest, manual]}
+        manifest: {$ref: '#/components/schemas/BuildManifestEvidence'}
+    BuildManifestEvidence:
+      type: object
+      required: [path, revision, blob]
+      properties:
+        path: {type: string}
+        revision: {type: string}
+        blob: {type: string}
     ComponentInput:
       type: object
       additionalProperties: false
@@ -6206,6 +6854,10 @@ components:
           type: array
           description: Виды областей, которые принимает адаптер в `ConnectionScopeInput.kind`.
           items: {type: string, enum: [tracker_project, repository, wiki_space, ci_project, analysis_project]}
+        base_url_schemes:
+          type: array
+          description: Допустимые протоколы базового адреса. По умолчанию HTTPS.
+          items: {type: string}
         credential_fields:
           type: array
           description: Поля `Credentials` этого адаптера; по ним строится блок «Учётные данные» формы UI-10.
@@ -6216,6 +6868,7 @@ components:
               name: {type: string, maxLength: 64, description: Ключ в `Credentials`.}
               label: {type: string}
               required: {type: boolean}
+              multiline: {type: boolean, description: Сохранять переносы строк при вводе.}
               secret: {type: boolean, description: Значение вводится скрытым полем и после сохранения не показывается.}
     AdapterList:
       type: object
@@ -6231,7 +6884,7 @@ components:
           description: >-
             Для SonarQube read_branch_analysis и read_mr_analysis показывают доступность анализа веток и MR.
             При отсутствии поддержки редакции адаптер передаёт partial с причиной.
-          enum: [read_current, read_status_history, read_field_history, read_resolution_history, read_sprint_history, read_links, read_permissions, read_deletions, write_mr_comment, write_tracker_issue, webhook, read_branch_analysis, read_mr_analysis]
+          enum: [read_current, read_status_history, read_field_history, read_resolution_history, read_sprint_history, read_links, read_permissions, read_deletions, write_mr_comment, write_tracker_issue, webhook, read_branch_analysis, read_mr_analysis, read_component_manifests]
         state: {type: string, enum: [verified, partial, missing]}
         reason_code: {type: [string, 'null'], description: 'Причина для `partial` и `missing`, например `permission_missing`.'}
         checked_at: {type: string, format: date-time}
@@ -6498,7 +7151,7 @@ components:
         reason_code: {type: [string, 'null'], description: 'Причина отказа пакета целиком. Возможные значения: `schema_unsupported`, `envelope_invalid`, `path_unsafe`, `limit_exceeded`, `outside_scope`.'}
         duplicate_of: {type: [string, 'null'], format: uuid}
         affected_metrics: {type: array, items: {type: string}}
-        retry_after_seconds: {type: [integer, 'null'], minimum: 1}
+        retry_after_seconds: {type: [integer, 'null'], minimum: 1, description: 'Интервал повторного чтения квитанции. После приёма задач обновления продолжаются до завершения нормализации и публикации списка проекта.'}
         result_url: {type: [string, 'null'], format: uri-reference, description: 'Экран с результатом, если он доступен субъекту.'}
     ReceiptSummary:
       type: object
@@ -6947,6 +7600,7 @@ components:
             required: [ connection_id, watermark, completeness ]
             properties:
               connection_id: { type: string, format: uuid }
+              connection_name: { type: string, description: Текущее имя при доступе читателя к области этого подключения. }
               watermark: { type: [ string, 'null' ], format: date-time }
               completeness: { type: string, enum: [ complete, partial, unknown ] }
     CohortItem:
@@ -7002,11 +7656,13 @@ components:
         from: {type: string, format: date-time}
         to: {type: string, format: date-time}
         period_days: {type: integer, minimum: 1, maximum: 3660}
-        step: {type: string, enum: [week, month]}
+        step: {type: string, enum: [day, week, month]}
         project_id: {type: array, items: {type: string, format: uuid}}
         task_type: {type: string}
         size_label: {type: string, description: 'unknown - группа без размера.'}
         group_by: {type: string, enum: [task_type, size_label]}
+        min_task_age_seconds: {type: integer, format: int64, minimum: 0}
+        over_target: {type: boolean}
     SavedViewInput:
       type: object
       additionalProperties: false
@@ -7111,10 +7767,31 @@ components:
         observed_at: {type: string, format: date-time}
         observed_via: {type: string, enum: [webhook, incremental, backfill, reconcile, import]}
         late: {type: boolean, description: 'Событие получено позже, чем было учтено в ранее опубликованных ревизиях.'}
+    ActivityWeek:
+      type: object
+      required: [start, tasks, merge_requests, ci, documents]
+      properties:
+        start: {type: string, format: date-time}
+        tasks: {type: integer, minimum: 0}
+        merge_requests: {type: integer, minimum: 0}
+        ci: {type: integer, minimum: 0, description: События запусков CI и попыток заданий.}
+        documents: {type: integer, minimum: 0}
+        finished_runs:
+          type: object
+          description: Завершённые запуски по нормализованному исходу в текущем срезе. Одна запись завершения на запуск; попытки заданий здесь не учитываются.
+          additionalProperties: {type: integer, minimum: 0}
     TimelinePage:
       type: object
       required: [data, history_from, next_cursor, access_limited, access_notes]
       properties:
+        activity:
+          type: array
+          description: Недели с понедельника UTC. Счётчики включают только доступные события за запрошенный интервал до пагинации.
+          items: {$ref: '#/components/schemas/ActivityWeek'}
+        latest_failed_pipeline:
+          $ref: '#/components/schemas/ObjectRef'
+        latest_pipeline:
+          $ref: '#/components/schemas/ObjectRef'
         data: {type: array, items: {$ref: '#/components/schemas/TimelineEvent'}}
         history_from: {type: [string, 'null'], format: date-time, description: 'Самая поздняя из границ истории подключений проекта: раньше неё часть событий отсутствует в данных, а не в источнике.'}
         sources:
@@ -7155,10 +7832,96 @@ components:
         target_configured: {type: boolean, description: Есть ли целевой срок для группы задачи. Позволяет отличить отсутствие срока от неизвестного превышения при неизвестном начале эпизода.}
         updated_at: {type: [string, 'null'], format: date-time}
         source_url: {type: [string, 'null'], format: uri}
+        source_provider: {$ref: '#/components/schemas/Provider'}
+    WorkMix:
+      type: object
+      required: [as_of, total, in_progress, assessed_targets, over_target, types]
+      properties:
+        as_of: {type: string, format: date-time}
+        total: {type: integer, minimum: 0}
+        in_progress: {type: integer, minimum: 0, description: 'Задачи в статусах active, wait или blocked.'}
+        assessed_targets: {type: integer, minimum: 0, description: Задачи с рассчитанным признаком превышения целевого срока.}
+        over_target: {type: integer, minimum: 0}
+        types:
+          type: array
+          items:
+            type: object
+            required: [task_type, count]
+            properties:
+              task_type: {type: [string, 'null']}
+              count: {type: integer, minimum: 1}
+    AgingStage:
+      type: string
+      enum: [active, wait, blocked, unknown]
+    TaskAgeBand:
+      type: string
+      enum: [under_7d, days_7_13, days_14_29, days_30_plus, unknown]
+      description: 'Полные дни по 24 часа от начала текущего эпизода до UTC-снимка: [0,7), [7,14), [14,30), [30,∞). unknown — начало неизвестно.'
+    TaskAgeCell:
+      type: object
+      required: [stage, band, count]
+      properties:
+        stage: {$ref: '#/components/schemas/AgingStage'}
+        band: {$ref: '#/components/schemas/TaskAgeBand'}
+        count: {type: integer, minimum: 0}
+    TaskAgingStatusCount:
+      type: object
+      required: [name, count]
+      properties:
+        name: {type: string}
+        count: {type: integer, minimum: 1}
+    TaskWorkAging:
+      type: object
+      required: [as_of, snapshot, in_progress, incomplete_collection, cells, unmapped_statuses]
+      properties:
+        as_of: {type: string, format: date-time}
+        snapshot: {type: string}
+        in_progress: {type: integer, minimum: 0}
+        incomplete_collection: {type: boolean, description: 'Не подтверждена полнота сбора хотя бы для одной доступной подключённой области трекера.'}
+        cells: {type: array, items: {$ref: '#/components/schemas/TaskAgeCell'}}
+        unmapped_statuses: {type: array, items: {$ref: '#/components/schemas/TaskAgingStatusCount'}}
+    DeliveryLinkState:
+      type: string
+      enum: [confirmed, not_confirmed, unavailable]
+    TaskDeliveryMR:
+      type: object
+      required: [object, head_sha]
+      properties:
+        object: {$ref: '#/components/schemas/ObjectRef'}
+        head_sha: {type: [string, 'null']}
+    TaskDeliveryPipeline:
+      type: object
+      required: [object, outcome]
+      properties:
+        object: {$ref: '#/components/schemas/ObjectRef'}
+        outcome: {type: string, enum: [running, success, failed, canceled, skipped, unknown]}
+    TaskDeliveryRow:
+      type: object
+      required: [task, provider, mr_state, ci_state]
+      properties:
+        task: {$ref: '#/components/schemas/ObjectRef'}
+        provider: {$ref: '#/components/schemas/Provider'}
+        mr_state: {$ref: '#/components/schemas/DeliveryLinkState'}
+        ci_state: {$ref: '#/components/schemas/DeliveryLinkState'}
+        mr: {$ref: '#/components/schemas/TaskDeliveryMR'}
+        pipeline: {$ref: '#/components/schemas/TaskDeliveryPipeline'}
+    TaskDeliveryPaths:
+      type: object
+      required: [from, as_of, sample_limit, scan_limited, access_limited, rows]
+      properties:
+        from: {type: string, format: date-time}
+        as_of: {type: string, format: date-time}
+        sample_limit: {type: integer, minimum: 1}
+        scan_limited: {type: boolean, description: Проверка связей ограничена самой недавней частью выбранного периода.}
+        access_limited: {type: boolean}
+        rows: {type: array, items: {$ref: '#/components/schemas/TaskDeliveryRow'}}
     TaskPage:
       type: object
       required: [data, next_cursor, access_limited, access_notes]
       properties:
+        work_mix: {$ref: '#/components/schemas/WorkMix'}
+        work_aging: {$ref: '#/components/schemas/TaskWorkAging'}
+        delivery_paths: {$ref: '#/components/schemas/TaskDeliveryPaths'}
         data: {type: array, items: {$ref: '#/components/schemas/TaskSummary'}}
         empty_reason:
           type: string
@@ -7188,9 +7951,11 @@ components:
       type: object
       required: [id, key, title, project_id, status, task_type, size_label, team_id, age_seconds, over_target, updated_at, source_url, target, blocked_intervals, observations, links, redactions]
       properties:
+        import_receipt_id: {type: string, format: uuid, description: Квитанция этой версии импортированной задачи при наличии права на её чтение.}
         id: {type: string, format: uuid}
         key: {type: [string, 'null']}
         title: {type: [string, 'null']}
+        description: {type: string, minLength: 1, maxLength: 16000, description: 'Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.'}
         project_id: {type: [string, 'null'], format: uuid}
         status: {$ref: '#/components/schemas/TaskStatus'}
         task_type: {type: [string, 'null']}
@@ -7242,9 +8007,20 @@ components:
                 enum: [reviewer_assigned, merge_request_exists, delay_reason]
                 description: 'Недостающий вопрос при действии `clarify_reason`: назначен ли ревьюер в MR (поле ревьюера недоступно), есть ли MR по задаче, что задерживает задачу. У остальных наблюдений отсутствует.'
         links: {type: array, items: {$ref: '#/components/schemas/Link'}}
+        related_tasks:
+          type: array
+          description: Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас.
+          items: {$ref: '#/components/schemas/TaskRelated'}
         redactions:
           $ref: '#/components/schemas/Redactions'
           description: Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов.
+    TaskRelated:
+      type: object
+      required: [kind, label, to]
+      properties:
+        kind: {type: string, enum: [parent, issue_link]}
+        label: {type: string, minLength: 1, description: Направление связи с точки зрения открытой задачи.}
+        to: {$ref: '#/components/schemas/ObjectRef'}
     ReviewWait:
       type: [object, 'null']
       required: [kind, since, wait_seconds, fallback_open]
@@ -7399,6 +8175,7 @@ components:
         sha: {$ref: '#/components/schemas/GitSha'}
         merge_request_id: {type: [string, 'null'], format: uuid}
         outcome: {type: string, enum: [running, success, failed, canceled, skipped, unknown]}
+        first_outcome: {type: string, enum: [success, failed, canceled, skipped, unknown], description: Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.}
         native_status: {type: string}
         started_at: {type: [string, 'null'], format: date-time}
         finished_at: {type: [string, 'null'], format: date-time}
@@ -7451,6 +8228,34 @@ components:
         finished_at: {type: [string, 'null'], format: date-time}
         duration_seconds: {type: [integer, 'null'], minimum: 0}
         source_url: {type: [string, 'null'], format: uri}
+    ProjectCITime:
+      type: object
+      additionalProperties: false
+      required: [data, job_count, attempts, measured_attempts, incomplete_history, access_limited, access_notes]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/ProjectCIJobTime'}}
+        job_count: {type: integer, format: int64, minimum: 0}
+        attempts: {type: integer, format: int64, minimum: 0}
+        measured_attempts: {type: integer, format: int64, minimum: 0}
+        incomplete_history: {type: boolean}
+        access_limited: {type: boolean}
+        access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+    ProjectCIJobTime:
+      type: object
+      additionalProperties: false
+      required: [area_id, source_name, job_key, attempts, measured_attempts, total_seconds, retries, measured_retries, retry_seconds, example_pipeline_id, example_config_fingerprint]
+      properties:
+        area_id: {type: string, format: uuid}
+        source_name: {type: string}
+        job_key: {type: string}
+        attempts: {type: integer, format: int64, minimum: 1}
+        measured_attempts: {type: integer, format: int64, minimum: 0}
+        total_seconds: {type: [integer, 'null'], format: int64, minimum: 0}
+        retries: {type: integer, format: int64, minimum: 0}
+        measured_retries: {type: integer, format: int64, minimum: 0}
+        retry_seconds: {type: [integer, 'null'], format: int64, minimum: 0}
+        example_pipeline_id: {type: string, format: uuid}
+        example_config_fingerprint: {type: string}
     AttemptPage:
       type: object
       required: [data, next_cursor, usage_seconds]
@@ -7566,10 +8371,25 @@ components:
             properties:
               name: {type: string}
               masked: {type: boolean}
+    ProjectComponent:
+      type: object
+      required: [id, service_id, path_prefix]
+      properties:
+        id: {type: string, format: uuid}
+        service_id: {type: string, format: uuid}
+        path_prefix: {type: string, description: Пустая строка обозначает весь репозиторий.}
     BaselineList:
       type: object
       required: [data]
       properties:
+        component_complexity:
+          type: array
+          description: Отчёты штатного Lizard основной ветки только для компонентов проекта, доступных в источнике. Для чтения также требуется findings.read.
+          items: {$ref: '#/components/schemas/ComponentComplexity'}
+        components:
+          type: array
+          description: Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы.
+          items: {$ref: '#/components/schemas/ProjectComponent'}
         data:
           type: array
           items:
@@ -7577,6 +8397,7 @@ components:
             required: [component_id, language, analysis_kind, state, report_id, branch, sha, established_at, reason_code]
             properties:
               component_id: {type: string, format: uuid}
+              component_path_prefix: {type: string, description: Путь компонента в доступном репозитории. Пустая строка обозначает весь репозиторий.}
               language: {type: string}
               analysis_kind: {$ref: '#/components/schemas/AnalysisKind'}
               state: {type: string, enum: [ready, pending, failed]}
@@ -7585,11 +8406,31 @@ components:
               sha: {type: [string, 'null'], pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'}
               established_at: {type: [string, 'null'], format: date-time}
               reason_code: {type: [string, 'null']}
+    ComponentComplexity:
+      type: object
+      required: [component_id, component_path, language, state]
+      properties:
+        component_id: {type: string, format: uuid}
+        component_path: {type: string}
+        repository_name: {type: string}
+        language: {type: string}
+        branch: {type: string}
+        state: {type: string, enum: [measured, profile_missing, branch_missing, report_missing, report_incomplete, threshold_missing, no_analyzed_functions]}
+        sha: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'}
+        run_id: {type: string, format: uuid}
+        ccn_threshold: {type: integer, minimum: 0}
+        measured_functions: {type: integer, minimum: 1}
+        functions_above_threshold: {type: integer, minimum: 0}
     ComponentOverview:
       type: object
       required: [component, findings_by_state, facts, hotspots, access_limited, access_notes, redactions]
       properties:
         component: {$ref: '#/components/schemas/Component'}
+        repository_name: {type: string, description: Название доступного репозитория по нормализованному источнику.}
+        facts_reason:
+          type: string
+          enum: [code_profile_missing, code_report_missing]
+          description: Почему в обзоре нет измерений структуры кода.
         findings_by_state:
           type: array
           items:
@@ -7607,9 +8448,20 @@ components:
             required: [metric_id, source, window, value]
             properties:
               metric_id: {type: string}
+              estimator: {type: string, description: 'Вид измерения внутри метрики, например медиана, максимум или код тестов.'}
+              producer: {type: string, description: 'Анализатор, по отчёту которого вычислен факт.'}
+              language: {type: string, description: Язык области отчёта.}
               source: {type: string, enum: [builtin, import]}
               window: {$ref: '#/components/schemas/Period'}
               value: {$ref: '#/components/schemas/MetricValue'}
+        measured_functions:
+          type: array
+          description: Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора.
+          items: {$ref: '#/components/schemas/MeasuredFunction'}
+        clone_reports:
+          type: array
+          description: Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов.
+          items: {$ref: '#/components/schemas/ComponentCloneReport'}
         hotspots:
           type: array
           description: Горячие точки M1; на M0 пустой список.
@@ -7624,6 +8476,42 @@ components:
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
         redactions: {$ref: '#/components/schemas/Redactions'}
+    MeasuredFunction:
+      type: object
+      required: [name, path, line_start, line_end, ccn, nloc, producer, sha]
+      properties:
+        name: {type: string}
+        path: {type: string}
+        line_start: {type: integer, minimum: 1}
+        line_end: {type: integer, minimum: 1}
+        ccn: {type: integer, minimum: 0}
+        nloc: {type: integer, minimum: 0}
+        ccn_threshold: {type: integer, minimum: 0}
+        nloc_threshold: {type: integer, minimum: 0}
+        producer: {type: string}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        source_url: {type: string, format: uri}
+    ComponentCloneReport:
+      type: object
+      required: [language, sha, state, locations]
+      properties:
+        language: {type: string}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        state: {type: string, enum: [observed, observed_partial, no_duplicates, report_unavailable, report_incomplete, scope_unverified, no_analyzed_lines, locations_unavailable]}
+        commit_url: {type: string, format: uri}
+        locations:
+          type: array
+          description: Две позиции одного наблюдения на SHA отчёта. Пусто, если позиции не получены.
+          maxItems: 2
+          items: {$ref: '#/components/schemas/ComponentCloneLocation'}
+    ComponentCloneLocation:
+      type: object
+      required: [path, line_start, line_end]
+      properties:
+        path: {type: string}
+        line_start: {type: integer, minimum: 1}
+        line_end: {type: integer, minimum: 1}
+        source_url: {type: string, format: uri}
     FindingKind:
       type: string
       enum: [code, security, secret, dependency, iac, docs, openapi]
@@ -7661,10 +8549,35 @@ components:
       type: object
       required: [data, next_cursor, access_limited, access_notes]
       properties:
+        state_counts:
+          type: object
+          description: Количество видимых находок каждого состояния для текущих фильтров до применения отдельного фильтра state и пагинации.
+          additionalProperties: {type: integer, minimum: 0}
+        rule_breakdown: {$ref: '#/components/schemas/FindingRuleBreakdown'}
         data: {type: array, items: {$ref: '#/components/schemas/Finding'}}
         next_cursor: {type: [string, 'null']}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+    FindingRuleBreakdown:
+      type: object
+      required: [groups, total_groups, unattributed_findings]
+      properties:
+        groups:
+          type: array
+          maxItems: 8
+          description: Первые группы по количеству открытых и новых видимых находок. Одинаковые идентификаторы правил разных анализаторов считаются отдельно.
+          items: {$ref: '#/components/schemas/FindingRuleFrequency'}
+        total_groups: {type: integer, minimum: 0}
+        unattributed_findings: {type: integer, minimum: 0, description: У видимого открытого наблюдения отсутствует анализатор или идентификатор правила.}
+    FindingRuleFrequency:
+      type: object
+      required: [producer, rule_id, open_count]
+      properties:
+        producer: {type: string}
+        rule_id: {type: string}
+        finding_kind: {$ref: '#/components/schemas/FindingKind'}
+        open_count: {type: integer, minimum: 1}
+        affected_files: {type: integer, minimum: 1, description: 'Различные пары репозитория и пути. Поле присутствует, когда путь известен для каждой находки группы.'}
     FindingDetail:
       type: object
       required: [id, finding_kind, rule_id, state, severity, confidence, location, package, component_id, first_seen_at, evidence, report, external_triage, exceptions, actions, redactions]
@@ -7680,7 +8593,7 @@ components:
         source_url:
           type: string
           format: uri
-          description: Ссылка на место в репозитории GitLab по SHA отчёта. Поле отсутствует, если исходное место или адрес репозитория неизвестны.
+          description: Ссылка на исходное место в GitLab по SHA отчёта или на конкретную находку в проекте SonarQube по ключу наблюдения из этого отчёта. Поле доступно при подтверждённых координатах источника.
         package:
           type: [object, 'null']
           required: [purl, version]
@@ -7698,6 +8611,7 @@ components:
           required: [id, producer, producer_version, rules_version, db_version, sha, completeness]
           properties:
             id: {type: string, format: uuid}
+            pipeline_id: {type: string, format: uuid, description: Доступный запуск CI этого отчёта с тем же SHA.}
             producer: {type: string}
             producer_version: {type: string}
             profile_id: {type: [string, 'null'], description: 'Профиль проверки, которым получен отчёт; `null` для отчёта клиента без профиля.'}
@@ -7887,6 +8801,34 @@ components:
         last_checked_at: {type: [string, 'null'], format: date-time}
         open_violations: {type: [integer, 'null'], minimum: 0}
         source_url: {type: [string, 'null'], format: uri}
+    ProjectDocumentEntry:
+      type: object
+      required: [service_id, service_name, document]
+      properties:
+        service_id: {type: string, format: uuid}
+        service_name: {type: string}
+        document: {$ref: '#/components/schemas/Document'}
+    DocumentCheckCounts:
+      type: object
+      required: [doc_format, findings, clear, unchecked, incomplete]
+      properties:
+        doc_format: {type: string}
+        findings: {type: integer, minimum: 0}
+        clear: {type: integer, minimum: 0}
+        unchecked: {type: integer, minimum: 0}
+        incomplete: {type: integer, minimum: 0}
+    ProjectDocumentCatalog:
+      type: object
+      required: [data, access_limited, access_notes]
+      properties:
+        data:
+          type: array
+          maxItems: 200
+          items: {$ref: '#/components/schemas/ProjectDocumentEntry'}
+        check_counts: {type: array, items: {$ref: '#/components/schemas/DocumentCheckCounts'}}
+        next_cursor: {type: string}
+        access_limited: {type: boolean}
+        access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
     DocumentPage:
       type: object
       required: [documentation_state, data, next_cursor, access_limited, access_notes]

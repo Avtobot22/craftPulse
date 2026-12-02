@@ -1,4 +1,4 @@
-import { Text } from '@gravity-ui/uikit'
+import { ChartLine } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import {
@@ -14,6 +14,7 @@ import type { CurrentUser } from '@/shared/auth'
 import { readTaskReturnFocus, routePaths } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
 import {
+  PageHeading,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -32,6 +33,7 @@ import {
   periodError,
   readReportParams,
   reportQuery,
+  technicalReportFilters,
   writeReportParams,
 } from '@/shared/config'
 import type { ReportParams } from '@/shared/config'
@@ -127,9 +129,11 @@ export function TeamReportPage({ api }: { api: ApiClient }) {
     search.get('step') !== params.step
   return (
     <section className="cp-team-report">
-      <Text as="h1" variant="header-1">
-        Отчёт команды
-      </Text>
+      <PageHeading title="Отчёт команды" icon={ChartLine}>
+        {scope.team
+          ? [scope.team.name, scope.project?.name].filter(Boolean).join(' · ')
+          : 'Метрики потока задач, ревью кода и проверок по выбранной команде.'}
+      </PageHeading>
       {!scope.team ? (
         <>
           <p>Выберите команду в области отчёта.</p>
@@ -207,7 +211,10 @@ function TeamReportContent({
   const readingMetadata = Boolean(revisionId) && revision.isPending
   const unsafeMetadata = isAccessFailure(revision.error)
   const historicalStep =
-    params.revision && (snapshot?.step === 'week' || snapshot?.step === 'month')
+    params.revision &&
+    (snapshot?.step === 'day' ||
+      snapshot?.step === 'week' ||
+      snapshot?.step === 'month')
       ? snapshot.step
       : undefined
   const visible =
@@ -390,6 +397,7 @@ function TeamReportContent({
     metadata,
     groupBy: params.groupBy,
     focus,
+    technicalFilters: technicalReportFilters(params),
     projectIds: query.project_id,
     taskType: query.task_type,
     size: query.size_label,
@@ -426,7 +434,7 @@ function TeamReportContent({
         <p role="status">Доступ к одному или нескольким источникам потерян.</p>
       )}
       {state === 'mapping' && (
-        <div role="status" className="cp-team-report__panel">
+        <div role="status" className="cp-surface cp-team-report__panel">
           <p>
             Не проверено (NOT_EVALUATED). Сопоставление статусов не
             подтверждено.
@@ -498,6 +506,7 @@ function TeamReportContent({
                 seriesId: snapshot.revision.series_id,
                 revisionId: snapshot.revision.id,
                 filters: {
+                  ...technicalReportFilters(params),
                   from: params.from,
                   to: params.to,
                   step: params.step,

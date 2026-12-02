@@ -1,8 +1,15 @@
+import { generatePath, useSearchParams } from 'react-router'
+import { InspectionLink } from '@/shared/ui'
 import { SourceLink } from '@/entities/activity'
 import { formatFindingLocation } from '@/entities/finding'
 import { ReportSha } from '@/entities/check-report'
 import type { FindingDetail } from '@/shared/api'
-import { contractLabel, technicalLabels } from '@/shared/config'
+import {
+  contractLabel,
+  routePaths,
+  technicalLabels,
+  technicalScope,
+} from '@/shared/config'
 
 const completeness = {
   complete: 'Полный',
@@ -32,6 +39,7 @@ function linkOutcome(rule: string, status: string | undefined) {
 }
 
 export function DocumentationEvidence({ finding }: { finding: FindingDetail }) {
+  const [params] = useSearchParams()
   const { location, report, evidence } = finding
   const isSpecification = finding.finding_kind === 'openapi'
   const outcome = isSpecification
@@ -72,10 +80,25 @@ export function DocumentationEvidence({ finding }: { finding: FindingDetail }) {
         </dl>
         {finding.state !== 'resolved' && outcome && <p>{outcome}</p>}
         {evidence.rule_description && <p>{evidence.rule_description}</p>}
-        <SourceLink url={finding.source_url ?? null} sourceName="GitLab" />
+        <SourceLink url={finding.source_url ?? null} />
       </section>
       <section aria-labelledby="documentation-report">
         <h2 id="documentation-report">Отчёт проверки</h2>
+        {report.pipeline_id && report.sha && (
+          <p>
+            <InspectionLink
+              id="documentation-pipeline"
+              to={{
+                pathname: generatePath(routePaths.pipeline, {
+                  pipelineId: report.pipeline_id,
+                }),
+                search: technicalScope(params).toString(),
+              }}
+            >
+              Открыть запуск CI этой версии
+            </InspectionLink>
+          </p>
+        )}
         <dl>
           <dt>Версия документа</dt>
           <dd>{report.sha ? <ReportSha sha={report.sha} /> : 'Неизвестно'}</dd>

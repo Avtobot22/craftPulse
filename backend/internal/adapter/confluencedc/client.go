@@ -22,6 +22,7 @@ const (
 type source struct {
 	client  *adaptersdk.SourceClient
 	binding adaptersdk.SourceBinding
+	email   string
 	token   string
 	slots   chan struct{}
 }
@@ -62,7 +63,11 @@ func (s source) get(ctx context.Context, endpoint string, query url.Values, out 
 		return invalidRequest("cannot construct Confluence request")
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Authorization", "Bearer "+s.token)
+	if s.email != "" {
+		req.SetBasicAuth(s.email, s.token)
+	} else if s.token != "" {
+		req.Header.Set("Authorization", "Bearer "+s.token)
+	}
 	start := time.Now()
 	resp, err := s.client.DoDirect(req, _maxResponse) //nolint:bodyclose // DecodeJSON closes the body.
 	var status int

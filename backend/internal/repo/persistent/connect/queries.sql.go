@@ -15,7 +15,7 @@ import (
 
 const areaSources = `-- name: AreaSources :many
 SELECT s.area_id::uuid AS area_id, s.connection_id, s.instance_id, s.scope_kind, s.native_scope_id, s.status AS scope_status,
-    c.status AS connection_status, c.paused_until, c.access_mode, s.id AS scope_id, s.history_from
+    c.status AS connection_status, c.paused_until, c.access_mode, s.id AS scope_id, s.history_from, s.component_manifest_discovery
 FROM connect.connection_scope s
 JOIN connect.connection c ON c.organization_id = s.organization_id AND c.id = s.connection_id
 WHERE s.organization_id = $1 AND s.area_id = ANY ($2::uuid[])
@@ -28,17 +28,18 @@ type AreaSourcesParams struct {
 }
 
 type AreaSourcesRow struct {
-	AreaID           uuid.UUID
-	ConnectionID     uuid.UUID
-	InstanceID       uuid.UUID
-	ScopeKind        string
-	NativeScopeID    string
-	ScopeStatus      string
-	ConnectionStatus string
-	PausedUntil      pgtype.Timestamptz
-	AccessMode       string
-	ScopeID          uuid.UUID
-	HistoryFrom      pgtype.Timestamptz
+	AreaID                     uuid.UUID
+	ConnectionID               uuid.UUID
+	InstanceID                 uuid.UUID
+	ScopeKind                  string
+	NativeScopeID              string
+	ScopeStatus                string
+	ConnectionStatus           string
+	PausedUntil                pgtype.Timestamptz
+	AccessMode                 string
+	ScopeID                    uuid.UUID
+	HistoryFrom                pgtype.Timestamptz
+	ComponentManifestDiscovery bool
 }
 
 func (q *Queries) AreaSources(ctx context.Context, arg AreaSourcesParams) ([]AreaSourcesRow, error) {
@@ -62,6 +63,7 @@ func (q *Queries) AreaSources(ctx context.Context, arg AreaSourcesParams) ([]Are
 			&i.AccessMode,
 			&i.ScopeID,
 			&i.HistoryFrom,
+			&i.ComponentManifestDiscovery,
 		); err != nil {
 			return nil, err
 		}
@@ -598,7 +600,7 @@ func (q *Queries) ListCapabilities(ctx context.Context, arg ListCapabilitiesPara
 }
 
 const listScopes = `-- name: ListScopes :many
-SELECT organization_id, id, connection_id, instance_id, scope_kind, native_scope_id, display_name, history_from, repository_scope_id, area_id, status, added_at, removed_at FROM connect.connection_scope
+SELECT organization_id, id, connection_id, instance_id, scope_kind, native_scope_id, display_name, history_from, repository_scope_id, area_id, status, added_at, removed_at, component_manifest_discovery FROM connect.connection_scope
 WHERE organization_id = $1 AND connection_id = $2
 ORDER BY added_at, id
 `
@@ -631,6 +633,7 @@ func (q *Queries) ListScopes(ctx context.Context, arg ListScopesParams) ([]Conne
 			&i.Status,
 			&i.AddedAt,
 			&i.RemovedAt,
+			&i.ComponentManifestDiscovery,
 		); err != nil {
 			return nil, err
 		}
@@ -825,9 +828,16 @@ func (q *Queries) PageConnections(ctx context.Context, arg PageConnectionsParams
 }
 
 const pageSourceAreas = `-- name: PageSourceAreas :many
-SELECT s.area_id::uuid AS area_id, s.scope_kind, s.display_name, s.connection_id
+SELECT s.area_id::uuid AS area_id, s.scope_kind,
+    CASE WHEN s.scope_kind = 'repository'
+        THEN COALESCE(NULLIF(repo.path, ''), NULLIF(repo.name, ''), s.display_name) || ' · ' || c.name
+        ELSE s.display_name END::text AS display_name,
+    s.connection_id, s.component_manifest_discovery
 FROM connect.connection_scope s
 JOIN connect.connection c ON c.organization_id = s.organization_id AND c.id = s.connection_id
+LEFT JOIN normalize.repository_version repo
+    ON s.scope_kind = 'repository' AND repo.organization_id = s.organization_id
+    AND repo.repository_id = s.area_id AND repo.superseded_seq IS NULL
 WHERE s.organization_id = $1 AND s.status = 'active' AND c.status = 'active'
     AND s.area_id IS NOT NULL
     AND ($2::text IS NULL OR s.scope_kind = $2::text)
@@ -846,10 +856,11 @@ type PageSourceAreasParams struct {
 }
 
 type PageSourceAreasRow struct {
-	AreaID       uuid.UUID
-	ScopeKind    string
-	DisplayName  string
-	ConnectionID uuid.UUID
+	AreaID                     uuid.UUID
+	ScopeKind                  string
+	DisplayName                string
+	ConnectionID               uuid.UUID
+	ComponentManifestDiscovery bool
 }
 
 func (q *Queries) PageSourceAreas(ctx context.Context, arg PageSourceAreasParams) ([]PageSourceAreasRow, error) {
@@ -872,6 +883,7 @@ func (q *Queries) PageSourceAreas(ctx context.Context, arg PageSourceAreasParams
 			&i.ScopeKind,
 			&i.DisplayName,
 			&i.ConnectionID,
+			&i.ComponentManifestDiscovery,
 		); err != nil {
 			return nil, err
 		}
@@ -1057,7 +1069,7 @@ func (q *Queries) SaveConnection(ctx context.Context, arg SaveConnectionParams) 
 }
 
 const scopesOf = `-- name: ScopesOf :many
-SELECT organization_id, id, connection_id, instance_id, scope_kind, native_scope_id, display_name, history_from, repository_scope_id, area_id, status, added_at, removed_at FROM connect.connection_scope
+SELECT organization_id, id, connection_id, instance_id, scope_kind, native_scope_id, display_name, history_from, repository_scope_id, area_id, status, added_at, removed_at, component_manifest_discovery FROM connect.connection_scope
 WHERE organization_id = $1 AND connection_id = ANY($2::uuid[])
 ORDER BY connection_id, added_at, id
 `
@@ -1090,6 +1102,7 @@ func (q *Queries) ScopesOf(ctx context.Context, arg ScopesOfParams) ([]ConnectCo
 			&i.Status,
 			&i.AddedAt,
 			&i.RemovedAt,
+			&i.ComponentManifestDiscovery,
 		); err != nil {
 			return nil, err
 		}
@@ -1114,6 +1127,23 @@ type SetInstanceBaseURLParams struct {
 
 func (q *Queries) SetInstanceBaseURL(ctx context.Context, arg SetInstanceBaseURLParams) error {
 	_, err := q.db.Exec(ctx, setInstanceBaseURL, arg.BaseUrl, arg.OrganizationID, arg.ID)
+	return err
+}
+
+const setManifestScopes = `-- name: SetManifestScopes :exec
+UPDATE connect.connection_scope
+SET component_manifest_discovery = (status = 'active' AND scope_kind = 'repository' AND native_scope_id = ANY($1::text[]))
+WHERE organization_id = $2 AND connection_id = $3
+`
+
+type SetManifestScopesParams struct {
+	NativeIds      []string
+	OrganizationID uuid.UUID
+	ConnectionID   uuid.UUID
+}
+
+func (q *Queries) SetManifestScopes(ctx context.Context, arg SetManifestScopesParams) error {
+	_, err := q.db.Exec(ctx, setManifestScopes, arg.NativeIds, arg.OrganizationID, arg.ConnectionID)
 	return err
 }
 

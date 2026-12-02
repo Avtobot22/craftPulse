@@ -6,10 +6,10 @@ import type { Issue } from '../model/connection-issues'
 
 export function ConnectionErrorSummary({
   issues,
-  createUncertain,
+  uncertainWrite,
 }: {
   issues: readonly Issue[]
-  createUncertain: boolean
+  uncertainWrite: 'create' | 'rotation' | undefined
 }) {
   const summary = useRef<HTMLDivElement>(null)
 
@@ -18,10 +18,10 @@ export function ConnectionErrorSummary({
   }, [issues])
 
   useLayoutEffect(() => {
-    if (createUncertain) summary.current?.focus()
-  }, [createUncertain])
+    if (uncertainWrite) summary.current?.focus()
+  }, [uncertainWrite])
 
-  if (!issues.length && !createUncertain) return null
+  if (!issues.length && !uncertainWrite) return null
 
   return (
     <div
@@ -30,7 +30,7 @@ export function ConnectionErrorSummary({
       role="alert"
       tabIndex={-1}
     >
-      {createUncertain && (
+      {uncertainWrite === 'create' && (
         <>
           <strong>Исход создания подключения неизвестен</strong>
           <p>
@@ -40,6 +40,21 @@ export function ConnectionErrorSummary({
           <Link to={routePaths.connections} target="_blank" rel="noopener">
             Проверить список подключений
           </Link>
+        </>
+      )}
+      {uncertainWrite === 'rotation' && (
+        <>
+          <strong>Результат замены учётных данных неизвестен</strong>
+          <p>
+            Даже при прежней версии подключения (ETag) часть учётных данных
+            могла измениться.
+          </p>
+          <p>
+            Нажмите «Проверить подключение» и сверьте доступные возможности
+            источника. Для восстановления выберите «Заменить учётные данные»,
+            введите полный согласованный набор и сохраните его. Проверьте каждую
+            используемую функцию источника.
+          </p>
         </>
       )}
       {issues.length > 0 && (

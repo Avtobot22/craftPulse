@@ -1,3 +1,17 @@
+{
+    log default {
+        format filter {
+            wrap json
+            fields {
+                request>uri query {
+                    delete code
+                    delete state
+                }
+            }
+        }
+    }
+}
+
 jenkins.defects.team {
     reverse_proxy 127.0.0.1:8182
 }
@@ -16,7 +30,7 @@ craftpulse.defects.team {
         path /source-links/callback
         header_regexp cp88 Cookie (^|;\s*)__Host-cp88=
     }
-    @backend path /api/v1/* /o/*/login /o/*/callback /source-links/callback /livez /readyz /version
+    @backend path /api/v1/* /o/*/login /o/*/callback /auth/github/callback /source-links/callback /livez /readyz /version
 
     handle @atlassian_ui {
         reverse_proxy 127.0.0.1:8092

@@ -52,6 +52,7 @@ type Structure struct {
 // Component is a path of a repository inside a service (TZ 12.5.1); an empty PathPrefix is the whole repository.
 // Only a confirmed one is in force.
 type Component struct {
+	Manifest         BuildManifestEvidence
 	ID               ID
 	ServiceID        ID
 	RepositoryAreaID ID

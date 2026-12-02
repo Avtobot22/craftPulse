@@ -136,7 +136,10 @@ export function SummaryAttempts({
             Открыть pipeline
           </InspectionLink>
           {showLiveAttempts && ci.retried_jobs > 0 && (
-            <RetryOutcomes api={api} pipelineId={ci.pipeline_id} />
+            <details className="cp-summary-technical">
+              <summary>Чем закончились повторы</summary>
+              <RetryOutcomes api={api} pipelineId={ci.pipeline_id} />
+            </details>
           )}
         </>
       )}

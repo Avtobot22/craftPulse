@@ -8,6 +8,7 @@ export function readSourceLinkResult(search: string) {
   const value = new URLSearchParams(search).get(resultParam)
   return value === 'linked' ||
     value === 'jenkins_linked' ||
+    value === 'sonar_linked' ||
     value === 'link_failed'
     ? value
     : undefined

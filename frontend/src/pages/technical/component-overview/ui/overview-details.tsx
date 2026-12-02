@@ -11,6 +11,8 @@ import {
 import { InspectionLink } from '@/shared/ui'
 import { OverviewFindings } from './overview-findings'
 import { OverviewCodeFacts } from './overview-code-facts'
+import { OverviewFunctions } from './overview-functions'
+import { OverviewClones } from './overview-clones'
 
 export function OverviewDetails({
   overview,
@@ -45,27 +47,21 @@ export function OverviewDetails({
         <div>
           <dt>Компонент</dt>
           <dd>
-            <code>{component.id}</code>
+            {component.path_prefix ? (
+              <code>{component.path_prefix}</code>
+            ) : (
+              'Весь репозиторий'
+            )}
           </dd>
         </div>
         <div>
           <dt>Сервис</dt>
-          <dd>{service?.name ?? <code>{component.service_id}</code>}</dd>
+          <dd>{service?.name ?? 'Название сервиса недоступно'}</dd>
         </div>
         <div>
           <dt>Репозиторий</dt>
           <dd>
-            <code>{component.repository_area_id}</code>
-          </dd>
-        </div>
-        <div>
-          <dt>Путь в репозитории (path_prefix)</dt>
-          <dd>
-            {component.path_prefix ? (
-              <code>{component.path_prefix}</code>
-            ) : (
-              'Корень репозитория'
-            )}
+            {overview.repository_name ?? 'Название репозитория недоступно'}
           </dd>
         </div>
       </dl>
@@ -125,7 +121,35 @@ export function OverviewDetails({
         rows={overview.findings_by_state}
         search={findingsSearch}
       />
-      <OverviewCodeFacts facts={overview.facts} />
+      <OverviewFunctions functions={overview.measured_functions ?? []} />
+      <OverviewClones reports={overview.clone_reports ?? []} />
+      <OverviewCodeFacts
+        facts={overview.facts}
+        reason={overview.facts_reason}
+      />
+      <details>
+        <summary>Технические сведения</summary>
+        <dl className="cp-component-overview__context">
+          <div>
+            <dt>ID компонента</dt>
+            <dd>
+              <code>{component.id}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>ID сервиса</dt>
+            <dd>
+              <code>{component.service_id}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>ID репозитория</dt>
+            <dd>
+              <code>{component.repository_area_id}</code>
+            </dd>
+          </div>
+        </dl>
+      </details>
     </>
   )
 }

@@ -4,13 +4,16 @@ import type { components, operations } from './generated/schema'
 import { operationPolling } from './operation-polling'
 import type { OpenCodes } from './read-fields'
 import {
+  readAccessNotes,
   readCursorPage,
   readNullableNumber,
+  readNumber,
   readScopedPage,
 } from './read-fields'
 import {
   InvalidResponse,
   readArray,
+  readBoolean,
   readNullableString,
   readRecord,
   readString,
@@ -26,17 +29,54 @@ function readDocumentPage(value: unknown): OpenCodes<Schema['DocumentPage']> {
   return {
     ...readScopedPage(raw),
     documentation_state: readString(raw.documentation_state),
+    data: readArray(raw.data, readDocument),
+  }
+}
+
+function readDocument(value: unknown): ServiceDocument {
+  const doc = readRecord(value)
+  return {
+    id: readString(doc.id),
+    title: readNullableString(doc.title),
+    doc_format: readString(doc.doc_format),
+    path: readNullableString(doc.path),
+    version_ref: readString(doc.version_ref),
+    last_checked_at: readNullableString(doc.last_checked_at),
+    open_violations: readNullableNumber(doc.open_violations),
+    source_url: readNullableString(doc.source_url),
+  }
+}
+
+function readProjectDocuments(
+  value: unknown,
+): OpenCodes<Schema['ProjectDocumentCatalog']> {
+  const raw = readRecord(value)
+  return {
+    ...(raw.next_cursor == null
+      ? {}
+      : { next_cursor: readString(raw.next_cursor) }),
+    ...(raw.check_counts === undefined
+      ? {}
+      : {
+          check_counts: readArray(raw.check_counts, (value) => {
+            const row = readRecord(value)
+            return {
+              doc_format: readString(row.doc_format),
+              clear: readNumber(row.clear),
+              findings: readNumber(row.findings),
+              unchecked: readNumber(row.unchecked),
+              incomplete: readNumber(row.incomplete),
+            }
+          }),
+        }),
+    access_limited: readBoolean(raw.access_limited),
+    access_notes: readAccessNotes(raw.access_notes),
     data: readArray(raw.data, (value) => {
-      const doc = readRecord(value)
+      const item = readRecord(value)
       return {
-        id: readString(doc.id),
-        title: readNullableString(doc.title),
-        doc_format: readString(doc.doc_format),
-        path: readNullableString(doc.path),
-        version_ref: readString(doc.version_ref),
-        last_checked_at: readNullableString(doc.last_checked_at),
-        open_violations: readNullableNumber(doc.open_violations),
-        source_url: readNullableString(doc.source_url),
+        service_id: readString(item.service_id),
+        service_name: readString(item.service_name),
+        document: readDocument(item.document),
       }
     }),
   }
@@ -47,6 +87,58 @@ export type DocumentationRoot = DocumentationRoots['data'][number]
 export type DocumentationRootInput =
   Schema['DocumentationRootListInput']['data'][number]
 export type ServiceDocument = OpenCodes<Schema['Document']>
+
+export function projectDocuments(api: ApiClient, project: string) {
+  return queryOptions({
+    queryKey: ['documentation', 'project-preview', project],
+    queryFn: async ({ signal }) =>
+      (
+        await api.read(
+          '/projects/{project_id}/documents',
+          readProjectDocuments,
+          {
+            pathParams: { project_id: project },
+            signal,
+          },
+        )
+      ).data,
+  })
+}
+
+type ProjectDocumentParams = NonNullable<
+  operations['listProjectDocuments']['parameters']['query']
+>
+export type DocumentCheckFilter = Required<
+  Pick<ProjectDocumentParams, 'doc_format' | 'check_state'>
+>
+
+export function projectDocumentsByCheck(
+  api: ApiClient,
+  project: string,
+  filter: DocumentCheckFilter,
+) {
+  return infiniteQueryOptions({
+    queryKey: ['documentation', 'project-checks', project, filter],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) =>
+      (
+        await api.read(
+          '/projects/{project_id}/documents',
+          readProjectDocuments,
+          {
+            pathParams: { project_id: project },
+            query: {
+              ...filter,
+              limit: 20,
+              ...(pageParam ? { cursor: pageParam } : {}),
+            },
+            signal,
+          },
+        )
+      ).data,
+    getNextPageParam: (page) => page.next_cursor,
+  })
+}
 
 function readRoots(value: unknown): DocumentationRoots {
   return {

@@ -116,7 +116,7 @@ export function SyncRuns({
           <article
             key={dataKind}
             aria-label={label}
-            className="cp-sync-status__card"
+            className="cp-surface cp-sync-status__card"
           >
             <SyncDataKind data={kind} />
             {needsCredentials && (

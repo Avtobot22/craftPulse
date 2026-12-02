@@ -32,7 +32,7 @@ func withReceiptResults(intake usecase.Intake, pool *pgxpool.Pool, tx repo.Trans
 
 func (u receiptIntake) Receipt(ctx context.Context, s entity.Subject, id entity.ID) (entity.Receipt, error) {
 	rc, err := u.Intake.Receipt(ctx, s, id)
-	if err != nil || rc.CIResultPending || rc.CIResult == nil {
+	if err != nil || rc.ResultPending || rc.CIResult == nil {
 		return rc, err
 	}
 	err = u.tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
@@ -52,7 +52,7 @@ func (u receiptIntake) Receipt(ctx context.Context, s entity.Subject, id entity.
 			rc.ResultURL = "/pipelines/" + pipeline.String()
 		}
 		// Normalization can finish before collection or the summary worker.
-		rc.CIResultPending = rc.ResultURL == ""
+		rc.ResultPending = rc.ResultURL == ""
 		return nil
 	})
 	return rc, err

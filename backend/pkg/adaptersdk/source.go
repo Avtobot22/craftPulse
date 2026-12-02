@@ -41,7 +41,7 @@ type Call struct {
 func (c Call) Credential(ctx context.Context, purpose CredentialsInputPurpose) (string, error) {
 	v, err := c.store.Credential(ctx, c.Organization, c.Connection, purpose)
 	if errors.Is(err, ErrNoCredential) {
-		return "", NewError(AdapterErrorCodeAuth, "credentials "+string(purpose)+" are not set")
+		return "", &Error{Code: AdapterErrorCodeAuth, Detail: "credentials " + string(purpose) + " are not set", cause: err}
 	}
 	return v, err
 }

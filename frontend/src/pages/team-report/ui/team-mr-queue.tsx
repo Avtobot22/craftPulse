@@ -101,7 +101,7 @@ function QueueGroup({
 
   return (
     <section
-      className="cp-team-report__panel cp-team-report__detail"
+      className="cp-surface cp-team-report__panel cp-team-report__detail"
       aria-labelledby={heading}
     >
       <h3 id={heading}>{group.label}</h3>

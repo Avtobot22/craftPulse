@@ -21,6 +21,8 @@ type Schema = components['schemas']
 export type TaskListParams = NonNullable<
   operations['listTasks']['parameters']['query']
 >
+export type TaskWorkAging = OpenCodes<Schema['TaskWorkAging']>
+export type TaskDeliveryPaths = OpenCodes<Schema['TaskDeliveryPaths']>
 
 function readTaskSummary(
   raw: Record<string, unknown>,
@@ -46,6 +48,86 @@ function readTaskSummary(
       : { target_configured: readBoolean(raw.target_configured) }),
     updated_at: readNullableString(raw.updated_at),
     source_url: readNullableString(raw.source_url),
+    ...(raw.source_provider === undefined
+      ? {}
+      : { source_provider: readString(raw.source_provider) }),
+  }
+}
+
+function readWorkMix(
+  value: unknown,
+): NonNullable<Schema['TaskPage']['work_mix']> {
+  const raw = readRecord(value)
+  return {
+    as_of: readString(raw.as_of),
+    total: readNumber(raw.total),
+    in_progress: readNumber(raw.in_progress),
+    assessed_targets: readNumber(raw.assessed_targets),
+    over_target: readNumber(raw.over_target),
+    types: readArray(raw.types, (value) => {
+      const type = readRecord(value)
+      return {
+        task_type: readNullableString(type.task_type),
+        count: readNumber(type.count),
+      }
+    }),
+  }
+}
+
+function readTaskWorkAging(value: unknown): TaskWorkAging {
+  const raw = readRecord(value)
+  return {
+    as_of: readString(raw.as_of),
+    snapshot: readString(raw.snapshot),
+    in_progress: readNumber(raw.in_progress),
+    incomplete_collection: readBoolean(raw.incomplete_collection),
+    cells: readArray(raw.cells, (value) => {
+      const cell = readRecord(value)
+      return {
+        stage: readString(cell.stage),
+        band: readString(cell.band),
+        count: readNumber(cell.count),
+      }
+    }),
+    unmapped_statuses: readArray(raw.unmapped_statuses, (value) => {
+      const status = readRecord(value)
+      return { name: readString(status.name), count: readNumber(status.count) }
+    }),
+  }
+}
+
+function readTaskDeliveryPaths(value: unknown): TaskDeliveryPaths {
+  const raw = readRecord(value)
+  return {
+    from: readString(raw.from),
+    as_of: readString(raw.as_of),
+    sample_limit: readNumber(raw.sample_limit),
+    scan_limited: readBoolean(raw.scan_limited),
+    access_limited: readBoolean(raw.access_limited),
+    rows: readArray(raw.rows, (value) => {
+      const row = readRecord(value)
+      const mr = row.mr === undefined ? undefined : readRecord(row.mr)
+      const pipeline =
+        row.pipeline === undefined ? undefined : readRecord(row.pipeline)
+      return {
+        task: readObjectRef(row.task),
+        provider: readString(row.provider),
+        mr_state: readString(row.mr_state),
+        ci_state: readString(row.ci_state),
+        ...(mr && {
+          mr: {
+            object: readObjectRef(mr.object),
+            head_sha: readNullableString(mr.head_sha),
+          },
+        }),
+        ...(pipeline && {
+          pipeline: {
+            object: readObjectRef(pipeline.object),
+            outcome: readString(pipeline.outcome),
+          },
+        }),
+      }
+    }),
   }
 }
 
@@ -53,6 +135,15 @@ function readTaskPage(value: unknown): OpenCodes<Schema['TaskPage']> {
   const raw = readRecord(value)
   return {
     ...readScopedPage(raw),
+    ...(raw.work_mix === undefined
+      ? {}
+      : { work_mix: readWorkMix(raw.work_mix) }),
+    ...(raw.work_aging === undefined
+      ? {}
+      : { work_aging: readTaskWorkAging(raw.work_aging) }),
+    ...(raw.delivery_paths === undefined
+      ? {}
+      : { delivery_paths: readTaskDeliveryPaths(raw.delivery_paths) }),
     ...(raw.empty_reason === undefined
       ? {}
       : { empty_reason: readString(raw.empty_reason) }),
@@ -65,6 +156,24 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
   const target = raw.target === null ? null : readRecord(raw.target)
   return {
     ...readTaskSummary(raw),
+    ...(raw.import_receipt_id === undefined
+      ? {}
+      : { import_receipt_id: readString(raw.import_receipt_id) }),
+    ...(raw.description === undefined
+      ? {}
+      : { description: readString(raw.description) }),
+    ...(raw.related_tasks === undefined
+      ? {}
+      : {
+          related_tasks: readArray(raw.related_tasks, (value) => {
+            const item = readRecord(value)
+            return {
+              kind: readString(item.kind),
+              label: readString(item.label),
+              to: readObjectRef(item.to),
+            }
+          }),
+        }),
     target: target && {
       duration_seconds: readNumber(target.duration_seconds),
       version_no: readNumber(target.version_no),

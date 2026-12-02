@@ -1,6 +1,6 @@
 import { Button, Card, Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { testExecutionPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
@@ -15,6 +15,7 @@ import {
 } from '../model/pipeline'
 import type { Attempt, Pipeline } from '../model/pipeline'
 import { PipelineTable } from './pipeline-table'
+import { PipelineTechnicalValue } from './pipeline-technical-value'
 
 const percent = new Intl.NumberFormat('ru-RU', {
   style: 'percent',
@@ -35,81 +36,130 @@ function testState(state: string): DataState {
 }
 
 export function PipelineTests({
-  pipeline,
-  canListExecutions,
+  tests,
+  junit,
 }: {
-  pipeline: Pipeline
-  canListExecutions: boolean
+  tests: Pipeline['tests']
+  junit: Pipeline['reports'][number]['state'] | undefined
 }) {
   const { state, passed, failed, error, skipped, distinct_cases, executions } =
-    pipeline.tests
-  const hasJUnit = pipeline.reports.some(
-    (report) => report.analysis_kind === 'junit' && report.state === 'received',
+    tests
+  const counts = Object.entries({ passed, failed, error, skipped }).filter(
+    ([, count]) => count !== null,
   )
   const denominator =
     passed !== null && failed !== null && error !== null
       ? passed + failed + error
-      : 0
+      : null
   const passRate =
-    hasJUnit && state === 'ASSESSED' && passed !== null && denominator > 0
+    junit === 'received' &&
+    state === 'ASSESSED' &&
+    passed !== null &&
+    denominator !== null &&
+    denominator > 0
       ? percent.format(passed / denominator)
       : null
+  const junitMessage =
+    junit === 'missing'
+      ? 'Ожидаемый отчёт JUnit не получен.'
+      : junit === 'malformed'
+        ? 'Отчёт JUnit не удалось прочитать.'
+        : junit === 'partial'
+          ? 'Получена часть отчёта JUnit. Итоги могут измениться.'
+          : junit !== 'received'
+            ? 'Сведений об отчёте JUnit для этого запуска нет.'
+            : counts.length === 0
+              ? 'В отчёте JUnit нет доступных итогов.'
+              : undefined
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Тесты
       </Text>
       <DataStateBadge state={testState(state)} />
-      <dl className="cp-ci-facts">
-        {Object.entries({ passed, failed, error, skipped }).map(
-          ([outcome, count]) => (
+      {junitMessage && <p>{junitMessage}</p>}
+      {(counts.length > 0 || distinct_cases != null || executions != null) && (
+        <dl className="cp-ci-facts cp-ci-test-counts">
+          {counts.map(([outcome, count]) => (
             <div key={outcome}>
               <dt>{contractLabel(testOutcomeLabels, outcome)}</dt>
-              <dd>{count ?? 'Нет данных'}</dd>
+              <dd>{count}</dd>
             </div>
-          ),
-        )}
-        {distinct_cases != null && (
-          <div>
-            <dt>Уникальные тесты</dt>
-            <dd>{distinct_cases}</dd>
-          </div>
-        )}
-        {executions != null && (
-          <div>
-            <dt>Выполнения</dt>
-            <dd>{executions}</dd>
-          </div>
-        )}
-        {passRate && (
-          <div>
-            <dt>Доля успешных без пропущенных</dt>
-            <dd>{passRate}</dd>
-          </div>
-        )}
-      </dl>
-      {canListExecutions && (
-        <a
-          href="#test-executions"
-          onClick={(event) => {
-            if (
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              event.altKey
-            )
-              return
-            const heading = document.getElementById('test-executions')
-            if (heading) {
-              event.preventDefault()
-              heading.focus()
-            }
-          }}
-        >
-          Перейти к выполнениям тестов
-        </a>
+          ))}
+          {distinct_cases != null && (
+            <div>
+              <dt>Уникальные тесты</dt>
+              <dd>{distinct_cases}</dd>
+            </div>
+          )}
+          {executions != null && (
+            <div>
+              <dt>Выполнения</dt>
+              <dd>{executions}</dd>
+            </div>
+          )}
+          {passRate && (
+            <div>
+              <dt>Доля успешных без пропущенных</dt>
+              <dd>{passRate}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {(junit === 'received' || junit === 'partial') && (
+        <div className="cp-ci-actions">
+          <TestExecutionsLink>Перейти к выполнениям тестов</TestExecutionsLink>
+          {failed != null && failed > 0 && (
+            <TestExecutionsLink outcome="failed">
+              Показать упавшие
+            </TestExecutionsLink>
+          )}
+          {error != null && error > 0 && (
+            <TestExecutionsLink outcome="error">
+              Показать ошибки
+            </TestExecutionsLink>
+          )}
+        </div>
       )}
     </Card>
+  )
+}
+
+function TestExecutionsLink({
+  children,
+  outcome,
+}: {
+  children: string
+  outcome?: 'failed' | 'error'
+}) {
+  const [params] = useSearchParams()
+  const location = useLocation()
+  const state: unknown = location.state
+  const next = new URLSearchParams(params)
+  if (outcome) next.set(testOutcomeParam, outcome)
+  else next.delete(testOutcomeParam)
+  return (
+    <Link
+      to={{
+        pathname: location.pathname,
+        search: next.toString(),
+        hash: '#test-executions',
+      }}
+      state={state}
+      replace
+      onClick={(event) => {
+        if (
+          event.button === 0 &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey
+        )
+          document.getElementById('test-executions')?.focus()
+      }}
+    >
+      {children}
+    </Link>
   )
 }
 
@@ -145,17 +195,34 @@ export function PipelineTestExecutions({
             : undefined
           const attemptLabel = attempt
             ? `№ ${String(attempt.attempt_no)} · ${attempt.job_key}`
-            : (execution.attempt_id ?? 'Нет связи')
+            : execution.attempt_id
+              ? 'Сведения о попытке недоступны'
+              : 'Нет связи'
           return {
             // The API does not return an execution ID. Even identical rows can
             // represent separate report executions.
             key: `${String(page)}:${String(index)}`,
             cells: [
               <code key="case">{execution.test_case.key}</code>,
-              <code key="config">{execution.config_fingerprint}</code>,
-              <SourceLink key="attempt" url={attempt?.source_url ?? null}>
-                {attemptLabel}
-              </SourceLink>,
+              <PipelineTechnicalValue
+                key="config"
+                label="Отпечаток конфигурации"
+                value={execution.config_fingerprint}
+              />,
+              <div key="attempt">
+                <SourceLink url={attempt?.source_url ?? null}>
+                  {attemptLabel}
+                </SourceLink>
+                {attempt?.runner_class && (
+                  <span className="cp-ci-runner">{attempt.runner_class}</span>
+                )}
+                {execution.attempt_id && (
+                  <PipelineTechnicalValue
+                    label="ID попытки"
+                    value={execution.attempt_id}
+                  />
+                )}
+              </div>,
               contractLabel(testOutcomeLabels, execution.outcome),
               execution.duration_ms === null
                 ? 'Неизвестно'
@@ -166,7 +233,7 @@ export function PipelineTestExecutions({
       ) ?? [])
 
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <h2 id="test-executions" tabIndex={-1}>
         Выполнения тестов
       </h2>

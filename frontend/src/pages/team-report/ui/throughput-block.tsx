@@ -119,24 +119,30 @@ function OutcomeCard({
   const timeZone = block.metadata?.timeZone ?? 'UTC'
   const outcomeCount = point?.value.value ?? point?.value.bound?.value ?? 0
   return (
-    <MetricCard block={block} series={series} {...(point ? { point } : {})}>
-      {point && series.points.length > 1 && (
-        <label className="cp-team-report__point-period">
-          Начало шага
-          <select
-            value={point.point_start}
-            onChange={(event) => {
-              setSelectedStart(event.currentTarget.value)
-            }}
-          >
-            {series.points.map(({ point_start }) => (
-              <option key={point_start} value={point_start}>
-                {formatTime(point_start, timeZone)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+    <MetricCard
+      block={block}
+      series={series}
+      {...(point ? { point } : {})}
+      periodControl={
+        point && series.points.length > 1 ? (
+          <label className="cp-team-report__point-period">
+            Начало шага
+            <select
+              value={point.point_start}
+              onChange={(event) => {
+                setSelectedStart(event.currentTarget.value)
+              }}
+            >
+              {series.points.map(({ point_start }) => (
+                <option key={point_start} value={point_start}>
+                  {formatTime(point_start, timeZone)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : undefined
+      }
+    >
       {point && outcomeCount > 0 && !series.estimator && (
         <OutcomeReasons
           api={api}

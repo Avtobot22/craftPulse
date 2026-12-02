@@ -14,8 +14,14 @@ func (u *UseCase) ListProjectTimeline(ctx context.Context, s entity.Subject, sco
 	if project.IsZero() || !slices.Contains(scope.Projects(), project) {
 		return entity.TaskEventPage{}, entity.ErrNotFound
 	}
-	if q.Limit < 1 || q.Limit > 200 || !q.From.Before(q.To) {
+	if q.Limit < 1 || q.Limit > 200 || !q.From.Before(q.To) || (q.Activity && q.To.Sub(q.From) > 13*7*24*time.Hour) {
 		return entity.TaskEventPage{}, entity.ErrInvalidCursor
+	}
+	if q.PipelineOutcome != "" {
+		if q.ObjectKind != "" && q.ObjectKind != entity.ObjectCIRun || completedPipelineOutcome(string(q.PipelineOutcome)) != q.PipelineOutcome {
+			return entity.TaskEventPage{}, entity.ErrInvalidCursor
+		}
+		q.ObjectKind = entity.ObjectCIRun
 	}
 	var after *entity.TaskViewCursor
 	if q.After != nil {
@@ -49,7 +55,7 @@ func (u *UseCase) ListProjectTimeline(ctx context.Context, s entity.Subject, sco
 	page := entity.TaskEventPage{}
 	noteHiddenHistory(&page, slices.ContainsFunc(areas, func(id entity.ID) bool { return !visible.Area(id) }), visible.Notes())
 	areas = slices.DeleteFunc(areas, func(id entity.ID) bool { return !visible.Area(id) })
-	visible, err = u.timelineObjectScope(ctx, s, visible, _listProjectTimeline, areas, q.ObjectKind)
+	visible, err = u.timelineObjectScope(ctx, s, visible, _listProjectTimeline, areas, q.ObjectKind, q.PipelineOutcome == "")
 	if err != nil {
 		return entity.TaskEventPage{}, err
 	}
@@ -58,6 +64,9 @@ func (u *UseCase) ListProjectTimeline(ctx context.Context, s entity.Subject, sco
 	reader := taskRead{uc: u, org: org, cut: cut, instances: make(map[entity.ID]entity.SourceInstance)}
 	if err := reader.projectEvents(ctx, visible, areas, &q, &page); err != nil {
 		return entity.TaskEventPage{}, err
+	}
+	if q.Activity {
+		summarizeActivity(&page, q.From, q.To, cut.asOf)
 	}
 	selectTaskEvents(&page, cut, q.TaskEventQuery)
 	if err := reader.timelineSources(ctx, areas, &page); err != nil {
@@ -83,7 +92,7 @@ func (u *UseCase) timelineRevision(ctx context.Context, org entity.ID, teams []e
 }
 
 func (u *UseCase) timelineObjectScope(ctx context.Context, s entity.Subject, scope entity.Scope, op string, areas []entity.ID,
-	kind entity.ObjectKind,
+	kind entity.ObjectKind, includeAttempts bool,
 ) (entity.Scope, error) {
 	if len(areas) == 0 {
 		return scope, nil
@@ -93,7 +102,8 @@ func (u *UseCase) timelineObjectScope(ctx context.Context, s entity.Subject, sco
 		return entity.Scope{}, err
 	}
 	objects = slices.DeleteFunc(objects, func(o entity.RestrictedObject) bool {
-		return kind != "" && o.Kind != kind && (kind != entity.ObjectCIRun || o.Kind != entity.ObjectCIAttempt)
+		attemptMatchesRun := includeAttempts && kind == entity.ObjectCIRun && o.Kind == entity.ObjectCIAttempt
+		return kind != "" && o.Kind != kind && !attemptMatchesRun
 	})
 	if len(objects) == 0 {
 		return scope, nil
@@ -120,7 +130,14 @@ func (r *taskRead) projectEvents(ctx context.Context, scope entity.Scope, areas 
 			return err
 		}
 		for i := range facts {
-			event, err := r.projectedEvent(ctx, scope, &facts[i])
+			fact := &facts[i]
+			if q.PipelineOutcome != "" {
+				if !isPipelineCompletion(fact.ObjectKind, fact.Kind) || completedPipelineOutcome(fact.Value) != q.PipelineOutcome {
+					continue
+				}
+				fact.Value = string(q.PipelineOutcome)
+			}
+			event, err := r.projectedEvent(ctx, scope, fact)
 			if err != nil {
 				return err
 			}

@@ -41,12 +41,27 @@ def require(condition, message):
 
 def run(label, args, *, data=None, output=subprocess.PIPE, timeout=300):
     try:
-        result = subprocess.run(args, input=data, stdout=output, stderr=subprocess.DEVNULL,
+        result = subprocess.run(args, input=data, stdout=output, stderr=subprocess.PIPE,
                                 timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired):
         raise RolloutError(f"{label} failed to run or timed out") from None
     if result.returncode:
-        raise RolloutError(f"{label} failed (exit {result.returncode})")
+        explanation = ""
+        if b"address already in use" in result.stderr.lower():
+            explanation = ": IP address or published port already in use"
+        elif label == "installation check":
+            failed = []
+            for line in (result.stdout or b"").splitlines() + result.stderr.splitlines():
+                try:
+                    event = json.loads(line)
+                except (ValueError, UnicodeDecodeError):
+                    continue
+                if isinstance(event, dict) and event.get("message") == "installation check" and event.get("outcome") == "failed":
+                    kind, reason = event.get("check"), event.get("reason")
+                    if isinstance(kind, str) and isinstance(reason, str) and kind in {"site", "adapter", "adapter_store", "identity_provider", "update_source", "database", "object_store", "runner_network"} and reason in {"address", "certificate", "network_scope", "registration", "unavailable", "locale_unsupported", "extension_missing", "schema_outdated", "not_configured"}:
+                        failed.append(f"{kind}={reason}")
+            explanation = ": " + (", ".join(failed) or "inspect the installation protocol and API log")
+        raise RolloutError(f"{label} failed (exit {result.returncode}){explanation}")
     return result.stdout
 
 

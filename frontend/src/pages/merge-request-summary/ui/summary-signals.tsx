@@ -1,4 +1,9 @@
 import { generatePath } from 'react-router'
+import {
+  findingRuleTitle,
+  findingSeverity,
+  formatFindingLocation,
+} from '@/entities/finding'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import { InspectionLink } from '@/shared/ui'
@@ -9,7 +14,7 @@ type Item = OpenCodes<components['schemas']['SummaryItem']>
 const sections = [
   { kind: 'new', title: 'Новые находки' },
   { kind: 'resolved', title: 'Устранённые находки' },
-  { kind: 'newly_observed', title: 'Впервые наблюдено' },
+  { kind: 'newly_observed', title: 'Впервые замечено без сравнения' },
   { kind: 'accepted', title: 'Находки с действующим исключением' },
   { kind: 'unchanged', title: 'Находки без изменений' },
 ] satisfies {
@@ -24,6 +29,16 @@ const modes = {
   NonNullable<components['schemas']['SummaryItem']['mode']>,
   string
 >
+
+const findingKinds: Record<string, string> = {
+  code: 'code',
+  sast: 'security',
+  sca: 'dependency',
+  secrets: 'secret',
+  iac: 'iac',
+  docs: 'docs',
+  openapi: 'openapi',
+}
 
 export function SummarySignals({
   items,
@@ -40,6 +55,9 @@ export function SummarySignals({
 }) {
   const groups = sections.filter(
     ({ kind }) => hasBase || kind === 'accepted' || kind === 'newly_observed',
+  )
+  const hasFindingRows = items.some(({ item_kind }) =>
+    sections.some(({ kind }) => kind === item_kind),
   )
   return groups.map(({ kind, title }) => {
     const group = items.filter((item) => item.item_kind === kind)
@@ -60,11 +78,26 @@ export function SummarySignals({
       />
     )
 
-    if (
-      group.length === 0 &&
-      (kind === 'unchanged' || (hasBase && kind === 'newly_observed'))
-    )
+    if (group.length === 0) {
+      if (kind === (hasBase ? 'new' : 'newly_observed') && !hasFindingRows)
+        return (
+          <p key={kind}>
+            В доступных результатах нет находок для разбора. Состав проверок
+            указан рядом.
+          </p>
+        )
       return null
+    }
+    if (kind === 'unchanged') {
+      return (
+        <details className="cp-summary-technical" key={kind}>
+          <summary>
+            {title} · {group.length}
+          </summary>
+          <ul>{rest.map(renderItem)}</ul>
+        </details>
+      )
+    }
     return (
       <section key={kind}>
         <h3>{title}</h3>
@@ -80,7 +113,6 @@ export function SummarySignals({
           </>
         )}
         {rest.length > 0 && <ul>{rest.map(renderItem)}</ul>}
-        {!group.length && <p>В сводке нет доступных строк этой категории.</p>}
       </section>
     )
   })
@@ -119,7 +151,25 @@ function SignalItem({
     Object.hasOwn(technicalLabels.analysisKind, analysis_kind)
   )
     context.set('analysis_kind', analysis_kind)
-  const rule = rule_id ? <code>{rule_id}</code> : 'Находка'
+  const title = rule_id
+    ? findingRuleTitle(
+        analysis_kind ? (findingKinds[analysis_kind] ?? '') : '',
+        rule_id,
+      )
+    : 'Находка'
+  const rule = title === rule_id ? <code>{rule_id}</code> : title
+  const mappedSeverity =
+    severity && Object.hasOwn(technicalLabels.severity, severity)
+      ? severity
+      : null
+  const level = findingSeverity({
+    native: mappedSeverity === null ? severity : null,
+    mapped: mappedSeverity,
+    mapping_version: null,
+  })
+  const severityLabel =
+    level.mapped ??
+    (level.native ? `Уровень анализатора · ${level.native}` : undefined)
 
   return (
     <li
@@ -140,18 +190,20 @@ function SignalItem({
       ) : (
         rule
       )}
-      {severity && ` · ${contractLabel(technicalLabels.severity, severity)}`}
+      {rule_id && rule_id !== title && (
+        <>
+          {' '}
+          · <code>{rule_id}</code>
+        </>
+      )}
+      {severityLabel && ` · ${severityLabel}`}
       {analysis_kind &&
         ` · ${contractLabel(technicalLabels.analysisKind, analysis_kind)}`}
       {mode && ` · ${contractLabel(modes, mode)}`}
       {location && (
         <>
           {' '}
-          ·{' '}
-          <code>
-            {location.path}
-            {location.line_start !== null && `:${String(location.line_start)}`}
-          </code>
+          · <code>{formatFindingLocation(location)}</code>
         </>
       )}
       {item_kind === 'accepted' && ' · Принята по исключению'}

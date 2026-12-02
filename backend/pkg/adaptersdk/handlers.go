@@ -60,7 +60,13 @@ func (s *server) PutCredentials(ctx context.Context, req PutCredentialsRequestOb
 	if in.Secret == nil || *in.Secret == "" {
 		return nil, invalid("secret is required")
 	}
-	at, err := s.store.PutCredential(ctx, call.Organization, call.Connection, in.Purpose, *in.Secret)
+	var verify replacementCheck
+	if src, ok := s.src.(interface {
+		VerifyCollectReplacement(context.Context, SourceBinding, string) error
+	}); ok {
+		verify = src.VerifyCollectReplacement
+	}
+	at, err := s.store.replaceCredential(ctx, call.Organization, call.Connection, in.Purpose, *in.Secret, verify)
 	if err != nil {
 		return nil, err
 	}
@@ -76,6 +82,11 @@ func (s *server) userToken(ctx context.Context, call Call, in *CredentialsInput)
 	case hasSecret:
 		if source, ok := s.src.(interface{ RequiresUserOAuth() bool }); ok && source.RequiresUserOAuth() {
 			return UserToken{}, invalid("this source requires oauth_code for user_token")
+		}
+		if verify, ok := s.src.(interface {
+			PersonalCredential(context.Context, Call, string) (UserToken, error)
+		}); ok {
+			return verify.PersonalCredential(ctx, call, *in.Secret)
 		}
 		return UserToken{Access: *in.Secret}, nil
 	case in.RedirectUri == nil || *in.RedirectUri == "":
@@ -136,6 +147,10 @@ func (s *server) Probe(ctx context.Context, req ProbeRequestObject) (ProbeRespon
 	if len(res.ContractVersions) == 0 {
 		res.ContractVersions = []string{CurrentContractVersion}
 	}
+	res.ComponentManifestDiscovery = nil
+	if _, ok := s.src.(ComponentManifestSource); ok {
+		res.ComponentManifestDiscovery = new(true)
+	}
 	res.Capabilities = nonNil(res.Capabilities)
 	res.Scopes = nonNil(res.Scopes)
 	if err := s.store.DropPrevious(ctx, call.Organization, call.Connection); err != nil {
@@ -170,6 +185,25 @@ func (r pageResponse) VisitFetchResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/gzip")
 	w.WriteHeader(http.StatusOK)
 	return r.page.writeTo(w, r.manifest)
+}
+
+// ComponentManifestSource is an optional read-only capability of repository adapters.
+type ComponentManifestSource interface {
+	DiscoverComponentManifests(context.Context, Call, ScopeRef) (ComponentManifestInventory, error)
+}
+
+func (s *server) DiscoverComponentManifests(ctx context.Context, req DiscoverComponentManifestsRequestObject) (DiscoverComponentManifestsResponseObject, error) {
+	source, ok := s.src.(ComponentManifestSource)
+	if !ok {
+		return nil, errNotSupported
+	}
+	ctx, call := s.requestCall(ctx, req.ConnectionId, req.Params.XCraftpulseOrganization)
+	inventory, err := source.DiscoverComponentManifests(ctx, call, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	inventory.Files = nonNil(inventory.Files)
+	return DiscoverComponentManifests200JSONResponse(inventory), nil
 }
 
 func (s *server) Manifest(ctx context.Context, req ManifestRequestObject) (ManifestResponseObject, error) {

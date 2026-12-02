@@ -134,7 +134,7 @@ test('[02] old tab after logout', async ({ page, context }) => {
       await tab.goto(structurePath)
       await editorVersion(tab)
       await expect(
-        tab.getByRole('cell', { name: fixture.team.name }),
+        tab.getByRole('cell', { name: fixture.team.name, exact: true }),
       ).toBeVisible()
       return { current, tab, fixture }
     })
@@ -284,7 +284,7 @@ test('[04] expired session and return without form replay', async ({
 
       await test.step('sign in again and verify no replay', async () => {
         await second
-          .getByRole('button', { name: 'Войти снова', exact: true })
+          .getByRole('link', { name: 'Войти снова', exact: true })
           .click()
         await gitlabFlow(second, run, 'adminB')
         await expect(second).toHaveURL(url)
@@ -442,7 +442,7 @@ test('[06] structure conflict and unsaved changes', async ({
       expect(interim.data.teams).toMatchObject([{ name: firstName }])
       expect(interim.data.projects).toMatchObject([{ name: project.name }])
       await confirm(stale)
-      await stale.getByRole('button', { name: 'Готово', exact: true }).click()
+      await expect(stale).toBeHidden()
       await expect(
         second.getByText(`Сохранённая версия структуры: ${version + 2}`),
       ).toBeVisible()

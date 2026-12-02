@@ -169,6 +169,21 @@ func (u *UseCase) finishProbe(ctx context.Context, orgID entity.ID, p entity.Pro
 			p.InstanceKey, p.Edition, p.SourceVersion = res.InstanceKey, res.Edition, res.Version
 			p.ContractVersion, p.AccessMode, p.Capabilities = res.ContractVersion, res.AccessMode, complete(res.Capabilities, now, c.Provider)
 		}
+		if c.Provider == entity.ProviderGit && c.Status != entity.ConnectionDeleted && c.RowVersion == p.ConfigurationVersion {
+			verified := []string{}
+			if slices.ContainsFunc(p.Capabilities, func(capability entity.Capability) bool {
+				return capability.Name == entity.ManifestDiscoveryCapability && capability.State == entity.CapabilityVerified
+			}) {
+				for _, scope := range res.Scopes {
+					if scope.Verified && scope.Kind == entity.ScopeRepository {
+						verified = append(verified, scope.NativeScopeID)
+					}
+				}
+			}
+			if err := u.d.Repo.SetManifestScopes(ctx, orgID, c.ID, verified); err != nil {
+				return err
+			}
+		}
 		return u.d.Repo.FinishProbe(ctx, orgID, p)
 	})
 }
@@ -339,6 +354,9 @@ func complete(checked []entity.Capability, at time.Time, provider entity.Provide
 	names := entity.Capabilities
 	if provider == entity.ProviderSonarQube {
 		names = append(slices.Clone(names), entity.CapabilityReadBranchAnalysis, entity.CapabilityReadMRAnalysis)
+	}
+	if provider == entity.ProviderGit && slices.ContainsFunc(checked, func(c entity.Capability) bool { return c.Name == entity.ManifestDiscoveryCapability }) {
+		names = append(slices.Clone(names), entity.ManifestDiscoveryCapability)
 	}
 	out := make([]entity.Capability, 0, len(names))
 	for _, name := range names {

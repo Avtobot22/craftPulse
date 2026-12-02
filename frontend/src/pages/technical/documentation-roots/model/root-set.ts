@@ -8,12 +8,30 @@ import type { ChangeProposal, ChangeValidation } from '@/shared/ui'
 export type RootFields = Omit<DocumentationRoot, 'id'>
 
 export const gitProfile = 'git-markdown-openapi'
+export const wikiProfile = 'wiki-inventory'
+export const duplicateRoot = 'Этот корень уже добавлен для источника.'
 export const noOwner = 'Владелец не назначен'
 export const audiences = {
   team: 'Команда',
   organization: 'Организация',
   external: 'Внешняя аудитория',
 } as const
+
+export function isRootProfile(value: string) {
+  return value === gitProfile || value === wikiProfile
+}
+
+export function profileLabel(value: string) {
+  if (value === gitProfile) return 'Git · Markdown и OpenAPI'
+  if (value === wikiProfile) return 'Confluence · страницы'
+  return value
+}
+
+export function rootLocation(root: RootFields) {
+  return root.profile_id === wikiProfile
+    ? root.path_prefix || 'Всё пространство'
+    : root.path_prefix || 'Весь репозиторий'
+}
 
 export function audienceLabel(code: string) {
   switch (code) {
@@ -43,7 +61,8 @@ function rootKey(root: RootFields) {
 export function rootProposal<Draft extends RootFields[]>(
   draft: Draft,
   baseline: ApiResponse<DocumentationRoots>,
-  repositories: ReadonlyMap<string, string> | undefined,
+  areas: ReadonlyMap<string, string>,
+  owners: ReadonlyMap<string, string>,
 ): ChangeProposal<Draft> {
   const before = new Map(
     baseline.data.data.map((root) => [rootKey(root), rootFields(root)]),
@@ -52,8 +71,10 @@ export function rootProposal<Draft extends RootFields[]>(
   const describe = (root: RootFields | undefined) =>
     root
       ? [
-          root.profile_id,
-          root.owner_person_id ?? noOwner,
+          profileLabel(root.profile_id),
+          root.owner_person_id
+            ? (owners.get(root.owner_person_id) ?? root.owner_person_id)
+            : noOwner,
           audienceLabel(root.audience),
         ].join(' · ')
       : 'Корня нет'
@@ -67,7 +88,7 @@ export function rootProposal<Draft extends RootFields[]>(
         const root = oldRoot ?? newRoot
         if (!root || JSON.stringify(oldRoot) === JSON.stringify(newRoot))
           return []
-        const repository = repositories?.get(root.area_id) ?? root.area_id
+        const source = areas.get(root.area_id) ?? root.area_id
         const action = oldRoot
           ? newRoot
             ? 'Изменение'
@@ -75,7 +96,7 @@ export function rootProposal<Draft extends RootFields[]>(
           : 'Добавление'
         return [
           {
-            label: `${action} · ${repository} / ${root.path_prefix}`,
+            label: `${action} · ${source} / ${rootLocation(root)}`,
             before: describe(oldRoot),
             after: describe(newRoot),
           },
@@ -94,7 +115,7 @@ export function validationIssues(validation: ChangeValidation) {
         case 'unknown_reference':
           return { field, message: 'Объект с таким ID недоступен.' }
         case 'duplicate':
-          return { field, message: 'Этот путь в репозитории уже добавлен.' }
+          return { field, message: duplicateRoot }
         case 'invalid_format':
           return { field, message: 'Проверьте формат значения.' }
         case 'not_allowed_value':

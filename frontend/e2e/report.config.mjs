@@ -1,11 +1,9 @@
-import { readdirSync } from 'node:fs'
+import { evidencePaths } from './evidence-paths.mjs'
 import { defineConfig } from '@playwright/test'
 import { engines, reportSettings } from './report-environment.mjs'
 import { profiles } from './settings.mjs'
 
 const run = reportSettings()
-if (readdirSync(run.output).length)
-  throw new Error('Use a fresh REPORT_E2E_EVIDENCE_DIR')
 
 export default defineConfig({
   testDir: '.',
@@ -18,7 +16,7 @@ export default defineConfig({
   timeout: 50 * 60_000,
   expect: { timeout: 15_000 },
   reporter: [['./report-reporter.mjs']],
-  outputDir: run.output + '/playwright',
+  ...evidencePaths(run.output),
   projects: engines.map((engine) => ({
     name: engine,
     use: profiles[engine + '-1280'],

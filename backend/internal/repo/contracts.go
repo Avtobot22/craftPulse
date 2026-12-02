@@ -202,6 +202,7 @@ type ConnectRepo interface {
 	PageSourceAreas(ctx context.Context, orgID entity.ID, f entity.SourceAreaFilter) ([]entity.SourceArea, error)
 	Capabilities(ctx context.Context, orgID, connectionID entity.ID) ([]entity.Capability, error)
 	CapabilitiesOf(ctx context.Context, orgID entity.ID, connectionIDs []entity.ID) (map[entity.ID][]entity.Capability, error)
+	SetManifestScopes(ctx context.Context, orgID, connectionID entity.ID, nativeIDs []string) error
 	ReplaceCapabilities(ctx context.Context, orgID, connectionID entity.ID, caps []entity.Capability) error
 	RunningProbe(ctx context.Context, orgID, connectionID entity.ID) (entity.Probe, bool, error)
 	CreateProbe(ctx context.Context, orgID, connectionID entity.ID, configurationVersion int, at time.Time) (entity.Probe, error)
@@ -237,6 +238,8 @@ type AdapterClient interface {
 type IngestRepo interface {
 	FactImportInScope(ctx context.Context, orgID, projectID entity.ID, provider entity.Provider, instanceKey string, keys []entity.ObjectKey, at time.Time) (bool, error)
 	SaveCIResult(context.Context, entity.ID, entity.ID, *entity.CIResultCoordinates, bool) error
+	SetTaskResultPending(context.Context, entity.ID, entity.ID, bool) error
+	TaskResultState(context.Context, entity.ID, entity.ID) (pending, ready bool, err error)
 	ReadCIResult(context.Context, entity.ID, entity.ID) (bool, *entity.CIResultCoordinates, error)
 	ActivityReceiptConnections(ctx context.Context, orgID entity.ID, receipts []entity.ID) (map[entity.ID]entity.ID, error)
 	CurrentGitDocuments(ctx context.Context, orgID entity.ID, scope *entity.ConnectionScope, ids []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
@@ -317,6 +320,7 @@ type NormalizeRepo interface {
 	WikiDocumentsAt(context.Context, entity.ID, entity.ID, string, int64) ([]entity.DocumentVersion, error)
 	DocumentationAreaKinds(context.Context, entity.ID, []entity.ID) (map[entity.ID]entity.ScopeKind, error)
 	CodeReportSources(context.Context, entity.ID, []entity.ID) (map[entity.ID]entity.CodeReportSource, error)
+	ComponentComplexity(context.Context, entity.ID, []entity.ComponentComplexityTarget) ([]entity.ComponentComplexity, error)
 	TimelineFacts(context.Context, entity.ID, []entity.ID, []entity.ID, entity.TimelineFactQuery) ([]entity.TimelineFact, error)
 	InsertAnalysisRuns(ctx context.Context, org entity.ID, runs []entity.AnalysisRun) error
 	ReadAnalysisFacts(ctx context.Context, org entity.ID, scope entity.AnalysisScope, seq int64, asOf time.Time) (entity.AnalysisFacts, error)
@@ -359,6 +363,8 @@ type NormalizeRepo interface {
 	ReadSecurityFindings(ctx context.Context, orgID entity.ID, reportIDs []entity.ID) ([]entity.SecurityFinding, error)
 	ReceiptSecurityScopes(ctx context.Context, orgID, receiptID entity.ID) ([]entity.SecurityScope, error)
 	CurrentCIRunVersions(ctx context.Context, orgID entity.ID, ids []entity.ID) ([]entity.CIRunVersion, error)
+	PendingCIRunsForMRs(ctx context.Context, orgID entity.ID, mrIDs []entity.ID) ([]entity.CIRunVersion, error)
+	RememberCIRunSourceMR(ctx context.Context, orgID, versionID entity.ID, nativeID string) error
 	KnownCIRunVersions(ctx context.Context, orgID entity.ID, ids []entity.ID) (map[entity.ID][]entity.Revision, error)
 	SupersedeCIRunVersions(ctx context.Context, orgID entity.ID, ids []entity.ID, seq int64, at time.Time) error
 	InsertCIRunVersions(ctx context.Context, orgID entity.ID, versions []entity.CIRunVersion) error
@@ -372,6 +378,9 @@ type NormalizeRepo interface {
 	MatchRunMRs(ctx context.Context, orgID, instanceID entity.ID, matches []entity.RunMRMatch) (map[int]entity.ID, error)
 	ReadCIRunVersions(ctx context.Context, orgID entity.ID, areas, allowed, runs []entity.ID, seq int64) ([]entity.CIRunVersion, error)
 	SummaryJenkinsRun(ctx context.Context, orgID entity.ID, mr entity.SummaryMR) (run, area entity.ID, err error)
+	CIAreas(context.Context, entity.ID, []entity.ID) ([]entity.ID, error)
+	RestrictedProjectCIAttempts(context.Context, entity.ID, []entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.RestrictedObject, error)
+	ProjectCIJobTime(context.Context, entity.ID, []entity.ID, []entity.ID, entity.ProjectCITimeQuery) (entity.ProjectCITime, error)
 	FindCIRunIDs(ctx context.Context, orgID entity.ID, areas, allowed []entity.ID, q entity.RunsQuery, seq int64) ([]entity.ID, error)
 	ReadCIAttemptVersions(ctx context.Context, orgID entity.ID, areas, allowed, runs []entity.ID, seq int64) ([]entity.CIAttemptVersion, error)
 	GitLabCISources(ctx context.Context, orgID entity.ID, areas, allowed, versions []entity.ID) ([]entity.GitLabCISource, error)
@@ -412,6 +421,7 @@ type NormalizeRepo interface {
 	SupersedeTaskVersions(ctx context.Context, orgID entity.ID, ids []entity.ID, seq int64, at time.Time) error
 	InsertTaskVersions(ctx context.Context, orgID entity.ID, versions []entity.TaskVersion) error
 	TaskViewFacts(ctx context.Context, org, area, task entity.ID, seq int64, allowed []entity.ID) ([]entity.TaskVersion, []entity.TaskEvent, error)
+	TaskIDsBySource(ctx context.Context, org, instance entity.ID, namespace string, natives []string, seq int64) (map[string]entity.ID, error)
 	// TaskVersionsAt and TaskEventsAt skip tasks with their own restriction that are not among allowed.
 	TaskVersionsAt(ctx context.Context, orgID, areaID entity.ID, seq int64, allowed []entity.ID) ([]entity.TaskVersion, error)
 	CurrentTasksByNative(ctx context.Context, orgID, areaID entity.ID, nativeIDs []string) (map[string]entity.TaskVersion, error)

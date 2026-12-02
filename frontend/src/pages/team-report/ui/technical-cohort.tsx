@@ -39,8 +39,7 @@ export function TechnicalCohort({
   canReadMRs: boolean
   focusPrefix: string
 }) {
-  const [search] = useSearchParams()
-  const query = useTechnicalCohort(api, block, series, point, gaps, search)
+  const query = useTechnicalCohort(api, block, series, point, gaps)
   const data =
     !query.isError && query.isFetchedAfterMount ? query.data : undefined
   useInspectionReturn(data !== undefined)

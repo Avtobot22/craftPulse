@@ -1,9 +1,10 @@
-import { Text } from '@gravity-ui/uikit'
+import { Persons } from '@gravity-ui/icons'
 import { useOutletContext, useParams } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser, SessionController } from '@/shared/auth'
-import { UnavailableRedirect } from '@/shared/ui'
+import { PageHeading, UnavailableRedirect } from '@/shared/ui'
 import { UserDetails } from './user-details'
+import { InviteMember } from './invite-member'
 import { UserList } from './user-list'
 import './users.css'
 
@@ -22,9 +23,10 @@ export function UsersPage({
 
   return (
     <section>
-      <Text as="h1" variant="header-1">
-        Пользователи и роли
-      </Text>
+      <PageHeading title="Пользователи и роли" icon={Persons}>
+        Приглашайте коллег и управляйте их доступом к организации.
+      </PageHeading>
+      {!userId && <InviteMember slug={current.organization.slug} />}
       <div className={userId ? 'cp-users cp-users_split' : 'cp-users'}>
         <UserList api={api} selected={userId} />
         {userId && (

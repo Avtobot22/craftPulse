@@ -14,7 +14,7 @@ type TaskFilters = Pick<
 >
 type TimelineFilters = Pick<
   Query<'listProjectTimeline'>,
-  'actor_kind' | 'object_kind' | 'revision_id' | 'cursor'
+  'actor_kind' | 'object_kind' | 'pipeline_outcome' | 'revision_id' | 'cursor'
 >
 type QueueFilters = Pick<
   Query<'listMergeRequests'>,

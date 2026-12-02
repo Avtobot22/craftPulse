@@ -152,7 +152,7 @@ function TargetSettings({
       {mapping.data === true && (
         <div className="cp-targets__columns">
           <section
-            className="cp-targets__panel"
+            className="cp-surface cp-targets__panel"
             aria-labelledby="target-baselines-heading"
           >
             <Text as="h2" variant="subheader-3" id="target-baselines-heading">

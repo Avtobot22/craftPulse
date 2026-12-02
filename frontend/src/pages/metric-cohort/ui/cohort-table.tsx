@@ -2,7 +2,7 @@ import { Fragment, useId, useState } from 'react'
 import { Button } from '@gravity-ui/uikit'
 import { useOutletContext } from 'react-router'
 import { SourceLink } from '@/entities/activity'
-import { formatValue, metricReason } from '@/entities/metric'
+import { formatValue, metricReason, workDuration } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import type { TaskDetailSearch } from '@/shared/config'
@@ -21,9 +21,11 @@ const seconds = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 9 })
 
 function contribution(value: number | null, unit: string) {
   if (value === null) return '—'
-  return unit === 'seconds'
-    ? seconds.format(value) + ' с'
-    : formatValue(value, unit)
+  return unit === 'seconds' ? (
+    <span title={`${seconds.format(value)} с`}>{workDuration(value)}</span>
+  ) : (
+    formatValue(value, unit)
+  )
 }
 
 function itemReason(code: string | null) {
@@ -51,7 +53,7 @@ export function CohortTable({
 }) {
   return (
     <div
-      className="cp-cohort__table-scroll"
+      className="cp-surface cp-cohort__table-scroll"
       tabIndex={0}
       role="region"
       aria-label="Таблица объектов точки"
@@ -114,7 +116,11 @@ function CohortRow({
   const isTask = object.kind === 'task'
   const canReadTask = isTask && user?.actions.includes('tasks.read')
   const objectName = [object.display_key, object.title].filter(Boolean)
-  const label = objectName.length ? objectName.join(' · ') : 'Объект'
+  const label = objectName.length
+    ? objectName.join(' · ')
+    : isTask
+      ? 'Задача без названия'
+      : 'Объект без названия'
   const detailId = useId()
   return (
     <Fragment>

@@ -32,6 +32,10 @@
   font: inherit;
 }
 
+.cp-receipt-journal thead th {
+  white-space: nowrap;
+}
+
 .cp-receipt-journal th[scope='row'] {
   min-width: 200px;
 }

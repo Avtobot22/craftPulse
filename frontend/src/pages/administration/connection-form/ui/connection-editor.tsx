@@ -59,7 +59,9 @@ export function ConnectionEditor({
   const [dialog, setDialog] = useState<'draft' | 'conflict' | 'activation'>()
   const [reloading, setReloading] = useState(false)
   const [reloadFailed, setReloadFailed] = useState(false)
-  const [createUncertain, setCreateUncertain] = useState(false)
+  const [uncertainWrite, setUncertainWrite] = useState<'create' | 'rotation'>()
+  const createUncertain = uncertainWrite === 'create'
+  const rotationUncertain = uncertainWrite === 'rotation'
   const [createdId, setCreatedId] = useState<string>()
   const [saved, setSaved] = useState(false)
   const form = useRef<HTMLFormElement>(null)
@@ -110,7 +112,6 @@ export function ConnectionEditor({
     edit(connectionDraft(response?.data))
     setReplacing(false)
     setCredentials({})
-    setCreateUncertain(false)
   }
 
   function showConflict(opener: HTMLButtonElement | null) {
@@ -180,7 +181,13 @@ export function ConnectionEditor({
       }
       setDialog(undefined)
       if (result.kind === 'create-uncertain') {
-        setCreateUncertain(true)
+        setUncertainWrite('create')
+        return
+      }
+      if (result.kind === 'rotation-uncertain') {
+        setReplacing(false)
+        setUncertainWrite('rotation')
+        probe.invalidate()
         return
       }
       if (result.kind === 'issues') {
@@ -194,6 +201,7 @@ export function ConnectionEditor({
       cache.setQueryData(queryKey, response)
       void cache.invalidateQueries({ queryKey: ['connections', 'list'] })
       reset(response)
+      if (editingCredentials) setUncertainWrite(undefined)
       setSaved(true)
       if (write.kind === 'create') setCreatedId(response.data.id)
     } catch {
@@ -215,7 +223,7 @@ export function ConnectionEditor({
     if (baseline && !dirty && !replacing) return
     const write = prepareWrite()
     if (!write) return
-    setCreateUncertain(false)
+    if (createUncertain) setUncertainWrite(undefined)
     if (
       connection?.status === 'active' &&
       (changes.base_url || changes.scopes)
@@ -270,7 +278,7 @@ export function ConnectionEditor({
       >
         <ConnectionErrorSummary
           issues={issues}
-          createUncertain={createUncertain}
+          uncertainWrite={uncertainWrite}
         />
         {readonly && (
           <p role="status">
@@ -283,7 +291,7 @@ export function ConnectionEditor({
           </p>
         )}
         <fieldset
-          className="cp-connection__section"
+          className="cp-surface cp-connection__section"
           disabled={busy || readonly}
         >
           <legend>Источник</legend>
@@ -377,12 +385,22 @@ export function ConnectionEditor({
           }}
         />
         {connection &&
-          canActivateConnection(connection.status) &&
+          (canActivateConnection(connection.status) ||
+            (rotationUncertain && connection.status === 'active')) &&
           !readonly && (
             <ConnectionProbePanel
               probe={probe}
-              blocked={busy || dirty || replacing || Boolean(dialog)}
-              saveFirst={dirty || replacing}
+              blocked={
+                busy ||
+                (dirty && !rotationUncertain) ||
+                replacing ||
+                Boolean(dialog)
+              }
+              saveFirst={(dirty && !rotationUncertain) || replacing}
+              canActivate={
+                canActivateConnection(connection.status) &&
+                !(rotationUncertain && dirty)
+              }
               restoring={connection.status === 'access_lost'}
               opener={activationButton}
               probeButton={probeButton}

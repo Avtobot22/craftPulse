@@ -24,8 +24,12 @@ function article(page) {
 }
 
 async function fillCredentials(page, run, token) {
-  await page.getByLabel('Email Atlassian', { exact: true }).fill(run.email)
-  await page.getByLabel('API token Atlassian', { exact: true }).fill(token)
+  await page
+    .getByLabel('Email служебной учётной записи Atlassian', { exact: true })
+    .fill(run.email)
+  await page
+    .getByLabel('API token служебной учётной записи Atlassian', { exact: true })
+    .fill(token)
 }
 
 function activatedDialog(page) {
@@ -128,8 +132,12 @@ async function expectSavedCredentials(page, checkCredentials) {
     .filter({ hasText: 'Учётные данные заданы.' })
     .locator('time')
   await expect(date).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/u)
-  await expect(credentials.getByLabel('API token Atlassian')).toHaveCount(0)
-  await expect(credentials.getByLabel('Email Atlassian')).toHaveCount(0)
+  await expect(
+    credentials.getByLabel('API token служебной учётной записи Atlassian'),
+  ).toHaveCount(0)
+  await expect(
+    credentials.getByLabel('Email служебной учётной записи Atlassian'),
+  ).toHaveCount(0)
   await checkCredentials()
 }
 

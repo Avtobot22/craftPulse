@@ -6,9 +6,10 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { createMemoryRouter } from 'react-router'
+import { createMemoryRouter, MemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, it, vi } from 'vitest'
+import { FindingRuleBreakdown } from '@/entities/finding'
 import { getFinding } from '@/shared/api'
 import type { components } from '@/shared/api'
 import {
@@ -68,10 +69,12 @@ function mount(path: string, respond?: (url: URL) => Response | undefined) {
         return Promise.resolve(
           jsonResponse({
             ...currentUser,
+            areas: { ...currentUser.areas, services: services.data },
             actions: [
               'session.read',
               'findings.read',
               'mr.read',
+              'ci.read',
               'exceptions.manage',
             ],
           } satisfies Schema['CurrentUser']),
@@ -114,6 +117,85 @@ afterEach(() => {
   localStorage.clear()
 })
 
+it('переходит из распределения в точный отбор по двум параметрам правила', async () => {
+  const view = render(
+    <MemoryRouter>
+      <FindingRuleBreakdown
+        context={new URLSearchParams({ project_id: projectId })}
+        accessLimited
+        breakdown={{
+          groups: [
+            {
+              producer: 'ruff',
+              rule_id: 'F401',
+              finding_kind: 'code',
+              open_count: 2,
+              affected_files: 1,
+            },
+            {
+              producer: 'other-analyzer',
+              rule_id: 'F401',
+              finding_kind: 'code',
+              open_count: 1,
+            },
+          ],
+          total_groups: 2,
+          unattributed_findings: 0,
+        }}
+      />
+    </MemoryRouter>,
+  )
+  const table = within(
+    screen.getByRole('table', { name: 'Правила с открытыми замечаниями' }),
+  )
+  const rows = table.getAllByRole('row')
+  expect(rows).toHaveLength(3)
+  expect(rows[1]).toHaveTextContent('Ruff')
+  expect(rows[2]).toHaveTextContent('Пути неполные')
+  const target = table
+    .getAllByRole('link', { name: 'Неиспользуемый импорт Python' })[0]
+    ?.getAttribute('href')
+  if (!target) throw new Error('Expected the rule drilldown link')
+  expect(
+    new URL(target, 'https://craftpulse.test').searchParams.get('producer'),
+  ).toBe('ruff')
+  view.unmount()
+
+  const sample = {
+    ...secretFinding,
+    finding_kind: 'code',
+    rule_id: 'F401',
+  } satisfies Schema['Finding']
+  const { router } = mount(target, (url) => {
+    if (url.pathname === apiPath)
+      return page(
+        url.searchParams.get('producer') === 'ruff' &&
+          url.searchParams.get('rule_id') === 'F401' &&
+          url.searchParams.get('open_only') === 'true'
+          ? [sample]
+          : [],
+      )
+    if (url.pathname === `/api/v1/projects/${projectId}/baselines`)
+      return jsonResponse({ data: [] } satisfies Schema['BaselineList'])
+    return undefined
+  })
+  expect(
+    await screen.findByRole('link', { name: 'Неиспользуемый импорт Python' }),
+  ).toBeVisible()
+  expect(
+    screen.getByText('F401 · Ruff · Открытые и впервые замеченные'),
+  ).toBeVisible()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Снять отбор по правилу' }),
+  )
+  await waitFor(() => {
+    const search = new URLSearchParams(router.state.location.search)
+    expect(search.get('project_id')).toBe(projectId)
+    expect(search.has('producer')).toBe(false)
+    expect(search.has('open_only')).toBe(false)
+  })
+})
+
 it('показывает правило, строки и метаданные отчёта секрета, исключая всё основание', async () => {
   const value = 'synthetic-value-for-test'
   mount(`/findings/${secretFinding.id}`, (url) =>
@@ -130,8 +212,8 @@ it('показывает правило, строки и метаданные о
   expect(
     screen.queryByRole('link', { name: 'deploy/config.yaml:12-14' }),
   ).toBeNull()
-  expect(screen.getByText('Уверенность: неизвестно')).toBeVisible()
-  expect(screen.getByText('Версия сопоставления: 2')).toBeVisible()
+  expect(screen.queryByText(/Уверенность/u)).toBeNull()
+  expect(screen.getByText('Версия сопоставления · 2')).toBeVisible()
   for (const text of [
     'gitleaks',
     '8.28.0',
@@ -147,6 +229,61 @@ it('показывает правило, строки и метаданные о
   expect(document.body.innerHTML).not.toContain('3f9c2a7b')
   expect(document.body.innerHTML).not.toContain('[REDACTED]')
   expect(screen.queryByRole('link', { name: 'Оформить исключение' })).toBeNull()
+})
+
+it('показывает правило и уровень Ruff, конкретное исправление и запуск на коммите отчёта', async () => {
+  const finding = {
+    ...secretFinding,
+    finding_kind: 'code',
+    rule_id: 'F401',
+    severity: { native: 'error', mapped: null, mapping_version: null },
+    location: {
+      path: 'checks-fixture/python_validation.py',
+      line_start: 2,
+      line_end: 2,
+    },
+  } satisfies Schema['Finding']
+  const run = '0193a5b0-d1d1-7000-8000-000000000001'
+  const source =
+    'https://gitlab.example/payments/-/blob/abc/checks-fixture/python_validation.py#L2'
+  mount(`/findings?project_id=${projectId}`, (url) => {
+    if (url.pathname === apiPath) return page([finding])
+    if (url.pathname === `${apiPath}/${finding.id}`)
+      return jsonResponse({
+        ...secretDetail,
+        ...finding,
+        evidence: {
+          remediation: 'Удалите лишний импорт и повторите проверку Python.',
+        },
+        source_url: source,
+        report: {
+          ...secretDetail.report,
+          producer: 'ruff',
+          profile_id: 'python-default',
+          pipeline_id: run,
+        },
+      } satisfies Schema['FindingDetail'])
+    return undefined
+  })
+
+  const link = await screen.findByRole('link', {
+    name: 'Неиспользуемый импорт Python',
+  })
+  expect(screen.getByText('F401')).toBeVisible()
+  expect(screen.getByText('Ошибка')).toBeVisible()
+  expect(
+    within(screen.getByRole('table', { name: 'Находки' })).queryByText(
+      'Неизвестно',
+    ),
+  ).toBeNull()
+  fireEvent.click(link)
+  expect(await screen.findByText(/Удалите лишний импорт/u)).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: 'checks-fixture/python_validation.py:2' }),
+  ).toHaveAttribute('href', source)
+  expect(
+    screen.getByRole('link', { name: 'Открыть запуск CI на этом коммите' }),
+  ).toHaveAttribute('href', `/pipelines/${run}?project_id=${projectId}`)
 })
 
 it('показывает принятую находку, срок исключения и ссылки на разрешённые действия', async () => {
@@ -194,28 +331,46 @@ it('показывает очищенное основание и внешний
 })
 
 it('применяет фильтры и сортировку через URL, сбрасывая входной курсор', async () => {
-  const { router, fetcher } = mount('/findings?org_slug=example&cursor=old')
+  const { router, fetcher } = mount(
+    '/findings?org_slug=example&cursor=old',
+    (url) =>
+      url.pathname.endsWith('/baselines')
+        ? jsonResponse({
+            data: [],
+            components: [
+              {
+                id: componentId,
+                path_prefix: 'payments-api',
+                service_id: serviceId,
+              },
+            ],
+            access_limited: false,
+            access_notes: [],
+          })
+        : undefined,
+  )
   await screen.findByRole('link', { name: secretFinding.rule_id })
   const form = screen.getByRole('form', { name: 'Фильтры находок' })
   for (const [name, value] of [
     ['Вид', 'security'],
     ['Состояние', 'accepted_risk'],
-    ['Серьёзность', 'high'],
+    ['Серьёзность craftPulse', 'high'],
     ['Сортировка', '-first_seen_at'],
   ] as const) {
     fireEvent.change(within(form).getByRole('combobox', { name }), {
       target: { value },
     })
   }
-  for (const [name, value] of [
-    ['Проект', projectId],
-    ['Компонент', componentId],
-    ['Сервис', serviceId],
-  ] as const) {
-    fireEvent.change(within(form).getByRole('textbox', { name }), {
-      target: { value },
-    })
-  }
+  fireEvent.change(within(form).getByRole('combobox', { name: 'Проект' }), {
+    target: { value: projectId },
+  })
+  await within(form).findByRole('option', { name: /payments-api/u })
+  fireEvent.change(within(form).getByRole('combobox', { name: 'Компонент' }), {
+    target: { value: componentId },
+  })
+  fireEvent.change(within(form).getByRole('combobox', { name: 'Сервис' }), {
+    target: { value: serviceId },
+  })
   fireEvent.click(within(form).getByRole('button', { name: 'Применить' }), {
     detail: 0,
   })
@@ -308,6 +463,24 @@ it('догружает курсор, повторяет ошибку и восс
   })
   expect(router.state.location.search).toBe(initial.slice('/findings'.length))
   expect(screen.getByRole('combobox', { name: 'Вид' })).toHaveValue('security')
+})
+
+it('открывает исходную находку SonarQube по ключу из показанного отчёта', async () => {
+  const source =
+    'https://sonar.example/project/issues?id=orders&open=I-3&issues=I-3'
+  mount('/findings/' + restrictedFinding.id, (url) => {
+    if (url.pathname === apiPath + '/' + restrictedFinding.id)
+      return jsonResponse({
+        ...acceptedDetail,
+        ...restrictedFinding,
+        report: { ...acceptedDetail.report, producer: 'sonarqube' },
+        source_url: source,
+      })
+    return undefined
+  })
+  expect(
+    await screen.findByRole('link', { name: 'Открыть находку в SonarQube' }),
+  ).toHaveAttribute('href', source)
 })
 
 it('открывает исходный файл по SHA и строке из карточки отфильтрованной находки', async () => {

@@ -11,7 +11,7 @@ const output = new URL('../src/app/styles/theme.css', import.meta.url)
 let theme = updateBaseColor({
   theme: DEFAULT_THEME,
   colorToken: 'brand',
-  value: { light: '#7c3aed', dark: '#c4b5fd' },
+  value: { light: '#b42336', dark: '#ffb8b2' },
 })
 
 // Themer 2.1's default theme shares yellow between brand and warning.
@@ -43,11 +43,11 @@ for (const [token, lightShade, darkShade] of [
 
 // DS-03/05/08: explicit semantic pairs verified by the contrast table.
 const palette = {
-  'text-brand-contrast': ['#ffffff', '#1f1633'],
+  'text-brand-contrast': ['#ffffff', '#331619'],
   'text-secondary': ['#4b5563', '#d1d5db'],
   'text-hint': ['#4b5563', '#acb4bf'],
-  'text-link-visited': ['#6b21a8', '#e9d5ff'],
-  'text-link-visited-hover': ['#581c87', '#f3e8ff'],
+  'text-link-visited': ['#8c2639', '#ffd1c9'],
+  'text-link-visited-hover': ['#68202d', '#ffe6e2'],
   'text-positive': ['#14532d', '#86efac'],
   'text-warning': ['#713f12', '#fde68a'],
   'text-danger': ['#991b1b', '#fda4af'],
@@ -59,10 +59,10 @@ const palette = {
   'line-generic': ['#727780', '#9299a3'],
   'line-generic-solid': ['#727780', '#9299a3'],
   'line-generic-hover': ['#535963', '#b4bac2'],
-  'line-generic-active': ['#7c3aed', '#c4b5fd'],
+  'line-generic-active': ['#b42336', '#ffb8b2'],
   'line-generic-accent': ['#535963', '#b4bac2'],
   'line-generic-accent-hover': ['#3a404a', '#d1d5db'],
-  'line-focus': ['#7c3aed', '#c4b5fd'],
+  'line-focus': ['#b42336', '#ffb8b2'],
 }
 for (const [token, [light, dark]] of Object.entries(palette)) {
   theme.utilityColors[token] = {

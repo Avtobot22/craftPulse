@@ -35,9 +35,9 @@ func TestUpload_AdditionalCIProviders(t *testing.T) {
 				c.env["GITHUB_ACTIONS"] = "true"
 				c.env["GITHUB_REPOSITORY_ID"], c.env["GITHUB_REPOSITORY"] = "42", "demo/billing"
 				c.env["GITHUB_RUN_ID"], c.env["GITHUB_RUN_ATTEMPT"], c.env["GITHUB_JOB"] = "5001", "2", "scan"
-				c.env["GITHUB_SHA"], c.env["GITHUB_REF"] = _sha, "refs/pull/19/merge"
+				c.env["GITHUB_SHA"], c.env["GITHUB_REF"] = strings.Repeat("b", 40), "refs/pull/19/merge"
 				c.env["GITHUB_EVENT_PATH"] = c.path("event.json")
-				require.NoError(t, os.WriteFile(c.env["GITHUB_EVENT_PATH"], []byte(`{"pull_request":{"number":19}}`), 0o600))
+				require.NoError(t, os.WriteFile(c.env["GITHUB_EVENT_PATH"], []byte(fmt.Sprintf(`{"pull_request":{"number":19,"head":{"sha":%q}}}`, _sha)), 0o600))
 				want = envelope.ScanCiCoordinates{
 					Provider: envelope.ScanCiCoordinatesProviderGithub, ProjectNativeId: "42", RunNativeId: "5001",
 					JobNativeId: ptr("scan"), AttemptNo: ptr(2), RefName: "refs/pull/19/merge", MrNativeId: ptr("19"),

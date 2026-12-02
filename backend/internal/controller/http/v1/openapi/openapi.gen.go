@@ -64,6 +64,27 @@ func (e AccountAssignmentBatchResultItemsOutcome) Valid() bool {
 	}
 }
 
+// Defines values for AccountCodeFormPurpose.
+const (
+	AccountCodeFormPurposeLink     AccountCodeFormPurpose = "link"
+	AccountCodeFormPurposeRegister AccountCodeFormPurpose = "register"
+	AccountCodeFormPurposeReset    AccountCodeFormPurpose = "reset"
+)
+
+// Valid indicates whether the value is a known member of the AccountCodeFormPurpose enum.
+func (e AccountCodeFormPurpose) Valid() bool {
+	switch e {
+	case AccountCodeFormPurposeLink:
+		return true
+	case AccountCodeFormPurposeRegister:
+		return true
+	case AccountCodeFormPurposeReset:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActorKind.
 const (
 	ActorKindBot     ActorKind = "bot"
@@ -133,6 +154,30 @@ func (e AdapterScopeKinds) Valid() bool {
 	case AdapterScopeKindsTrackerProject:
 		return true
 	case AdapterScopeKindsWikiSpace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AgingStage.
+const (
+	AgingStageActive  AgingStage = "active"
+	AgingStageBlocked AgingStage = "blocked"
+	AgingStageUnknown AgingStage = "unknown"
+	AgingStageWait    AgingStage = "wait"
+)
+
+// Valid indicates whether the value is a known member of the AgingStage enum.
+func (e AgingStage) Valid() bool {
+	switch e {
+	case AgingStageActive:
+		return true
+	case AgingStageBlocked:
+		return true
+	case AgingStageUnknown:
+		return true
+	case AgingStageWait:
 		return true
 	default:
 		return false
@@ -480,25 +525,28 @@ func (e CandidateDecisionDecision) Valid() bool {
 
 // Defines values for CapabilityCapability.
 const (
-	CapabilityCapabilityReadBranchAnalysis    CapabilityCapability = "read_branch_analysis"
-	CapabilityCapabilityReadCurrent           CapabilityCapability = "read_current"
-	CapabilityCapabilityReadDeletions         CapabilityCapability = "read_deletions"
-	CapabilityCapabilityReadFieldHistory      CapabilityCapability = "read_field_history"
-	CapabilityCapabilityReadLinks             CapabilityCapability = "read_links"
-	CapabilityCapabilityReadMrAnalysis        CapabilityCapability = "read_mr_analysis"
-	CapabilityCapabilityReadPermissions       CapabilityCapability = "read_permissions"
-	CapabilityCapabilityReadResolutionHistory CapabilityCapability = "read_resolution_history"
-	CapabilityCapabilityReadSprintHistory     CapabilityCapability = "read_sprint_history"
-	CapabilityCapabilityReadStatusHistory     CapabilityCapability = "read_status_history"
-	CapabilityCapabilityWebhook               CapabilityCapability = "webhook"
-	CapabilityCapabilityWriteMrComment        CapabilityCapability = "write_mr_comment"
-	CapabilityCapabilityWriteTrackerIssue     CapabilityCapability = "write_tracker_issue"
+	CapabilityCapabilityReadBranchAnalysis     CapabilityCapability = "read_branch_analysis"
+	CapabilityCapabilityReadComponentManifests CapabilityCapability = "read_component_manifests"
+	CapabilityCapabilityReadCurrent            CapabilityCapability = "read_current"
+	CapabilityCapabilityReadDeletions          CapabilityCapability = "read_deletions"
+	CapabilityCapabilityReadFieldHistory       CapabilityCapability = "read_field_history"
+	CapabilityCapabilityReadLinks              CapabilityCapability = "read_links"
+	CapabilityCapabilityReadMrAnalysis         CapabilityCapability = "read_mr_analysis"
+	CapabilityCapabilityReadPermissions        CapabilityCapability = "read_permissions"
+	CapabilityCapabilityReadResolutionHistory  CapabilityCapability = "read_resolution_history"
+	CapabilityCapabilityReadSprintHistory      CapabilityCapability = "read_sprint_history"
+	CapabilityCapabilityReadStatusHistory      CapabilityCapability = "read_status_history"
+	CapabilityCapabilityWebhook                CapabilityCapability = "webhook"
+	CapabilityCapabilityWriteMrComment         CapabilityCapability = "write_mr_comment"
+	CapabilityCapabilityWriteTrackerIssue      CapabilityCapability = "write_tracker_issue"
 )
 
 // Valid indicates whether the value is a known member of the CapabilityCapability enum.
 func (e CapabilityCapability) Valid() bool {
 	switch e {
 	case CapabilityCapabilityReadBranchAnalysis:
+		return true
+	case CapabilityCapabilityReadComponentManifests:
 		return true
 	case CapabilityCapabilityReadCurrent:
 		return true
@@ -811,6 +859,75 @@ func (e ComponentStatus) Valid() bool {
 	}
 }
 
+// Defines values for ComponentCloneReportState.
+const (
+	ComponentCloneReportStateLocationsUnavailable ComponentCloneReportState = "locations_unavailable"
+	ComponentCloneReportStateNoAnalyzedLines      ComponentCloneReportState = "no_analyzed_lines"
+	ComponentCloneReportStateNoDuplicates         ComponentCloneReportState = "no_duplicates"
+	ComponentCloneReportStateObserved             ComponentCloneReportState = "observed"
+	ComponentCloneReportStateObservedPartial      ComponentCloneReportState = "observed_partial"
+	ComponentCloneReportStateReportIncomplete     ComponentCloneReportState = "report_incomplete"
+	ComponentCloneReportStateReportUnavailable    ComponentCloneReportState = "report_unavailable"
+	ComponentCloneReportStateScopeUnverified      ComponentCloneReportState = "scope_unverified"
+)
+
+// Valid indicates whether the value is a known member of the ComponentCloneReportState enum.
+func (e ComponentCloneReportState) Valid() bool {
+	switch e {
+	case ComponentCloneReportStateLocationsUnavailable:
+		return true
+	case ComponentCloneReportStateNoAnalyzedLines:
+		return true
+	case ComponentCloneReportStateNoDuplicates:
+		return true
+	case ComponentCloneReportStateObserved:
+		return true
+	case ComponentCloneReportStateObservedPartial:
+		return true
+	case ComponentCloneReportStateReportIncomplete:
+		return true
+	case ComponentCloneReportStateReportUnavailable:
+		return true
+	case ComponentCloneReportStateScopeUnverified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComponentComplexityState.
+const (
+	ComponentComplexityStateBranchMissing       ComponentComplexityState = "branch_missing"
+	ComponentComplexityStateMeasured            ComponentComplexityState = "measured"
+	ComponentComplexityStateNoAnalyzedFunctions ComponentComplexityState = "no_analyzed_functions"
+	ComponentComplexityStateProfileMissing      ComponentComplexityState = "profile_missing"
+	ComponentComplexityStateReportIncomplete    ComponentComplexityState = "report_incomplete"
+	ComponentComplexityStateReportMissing       ComponentComplexityState = "report_missing"
+	ComponentComplexityStateThresholdMissing    ComponentComplexityState = "threshold_missing"
+)
+
+// Valid indicates whether the value is a known member of the ComponentComplexityState enum.
+func (e ComponentComplexityState) Valid() bool {
+	switch e {
+	case ComponentComplexityStateBranchMissing:
+		return true
+	case ComponentComplexityStateMeasured:
+		return true
+	case ComponentComplexityStateNoAnalyzedFunctions:
+		return true
+	case ComponentComplexityStateProfileMissing:
+		return true
+	case ComponentComplexityStateReportIncomplete:
+		return true
+	case ComponentComplexityStateReportMissing:
+		return true
+	case ComponentComplexityStateThresholdMissing:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ComponentInputStatus.
 const (
 	ComponentInputStatusConfirmed ComponentInputStatus = "confirmed"
@@ -841,6 +958,24 @@ func (e ComponentOverviewFactsSource) Valid() bool {
 	case ComponentOverviewFactsSourceBuiltin:
 		return true
 	case ComponentOverviewFactsSourceImport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComponentOverviewFactsReason.
+const (
+	CodeProfileMissing ComponentOverviewFactsReason = "code_profile_missing"
+	CodeReportMissing  ComponentOverviewFactsReason = "code_report_missing"
+)
+
+// Valid indicates whether the value is a known member of the ComponentOverviewFactsReason enum.
+func (e ComponentOverviewFactsReason) Valid() bool {
+	switch e {
+	case CodeProfileMissing:
+		return true
+	case CodeReportMissing:
 		return true
 	default:
 		return false
@@ -1006,6 +1141,27 @@ func (e ConnectionScopeInputKind) Valid() bool {
 	}
 }
 
+// Defines values for CreateMemberInvitationFormRole.
+const (
+	CreateMemberInvitationFormRoleDeveloper      CreateMemberInvitationFormRole = "developer"
+	CreateMemberInvitationFormRoleProjectManager CreateMemberInvitationFormRole = "project_manager"
+	CreateMemberInvitationFormRoleTechLead       CreateMemberInvitationFormRole = "tech_lead"
+)
+
+// Valid indicates whether the value is a known member of the CreateMemberInvitationFormRole enum.
+func (e CreateMemberInvitationFormRole) Valid() bool {
+	switch e {
+	case CreateMemberInvitationFormRoleDeveloper:
+		return true
+	case CreateMemberInvitationFormRoleProjectManager:
+		return true
+	case CreateMemberInvitationFormRoleTechLead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CurrentUserOrganizationStatus.
 const (
 	CurrentUserOrganizationStatusActive   CurrentUserOrganizationStatus = "active"
@@ -1111,6 +1267,27 @@ func (e DeliveryChainItemsLastConfirmedLink) Valid() bool {
 	case DeliveryChainItemsLastConfirmedLinkMergeRequest:
 		return true
 	case DeliveryChainItemsLastConfirmedLinkTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeliveryLinkState.
+const (
+	DeliveryLinkStateConfirmed    DeliveryLinkState = "confirmed"
+	DeliveryLinkStateNotConfirmed DeliveryLinkState = "not_confirmed"
+	DeliveryLinkStateUnavailable  DeliveryLinkState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the DeliveryLinkState enum.
+func (e DeliveryLinkState) Valid() bool {
+	switch e {
+	case DeliveryLinkStateConfirmed:
+		return true
+	case DeliveryLinkStateNotConfirmed:
+		return true
+	case DeliveryLinkStateUnavailable:
 		return true
 	default:
 		return false
@@ -2440,6 +2617,33 @@ func (e PipelineAttemptHistory) Valid() bool {
 	}
 }
 
+// Defines values for PipelineFirstOutcome.
+const (
+	PipelineFirstOutcomeCanceled PipelineFirstOutcome = "canceled"
+	PipelineFirstOutcomeFailed   PipelineFirstOutcome = "failed"
+	PipelineFirstOutcomeSkipped  PipelineFirstOutcome = "skipped"
+	PipelineFirstOutcomeSuccess  PipelineFirstOutcome = "success"
+	PipelineFirstOutcomeUnknown  PipelineFirstOutcome = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the PipelineFirstOutcome enum.
+func (e PipelineFirstOutcome) Valid() bool {
+	switch e {
+	case PipelineFirstOutcomeCanceled:
+		return true
+	case PipelineFirstOutcomeFailed:
+		return true
+	case PipelineFirstOutcomeSkipped:
+		return true
+	case PipelineFirstOutcomeSuccess:
+		return true
+	case PipelineFirstOutcomeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PipelineOutcome.
 const (
 	PipelineOutcomeCanceled PipelineOutcome = "canceled"
@@ -2952,37 +3156,37 @@ func (e RevisionSummaryIrreproducibleReason) Valid() bool {
 
 // Defines values for Role.
 const (
-	Administrator  Role = "administrator"
-	DevLead        Role = "dev_lead"
-	Developer      Role = "developer"
-	ProcessOwner   Role = "process_owner"
-	ProjectManager Role = "project_manager"
-	SecurityAccess Role = "security_access"
-	ServiceOwner   Role = "service_owner"
-	TechLead       Role = "tech_lead"
-	WikiAccess     Role = "wiki_access"
+	RoleAdministrator  Role = "administrator"
+	RoleDevLead        Role = "dev_lead"
+	RoleDeveloper      Role = "developer"
+	RoleProcessOwner   Role = "process_owner"
+	RoleProjectManager Role = "project_manager"
+	RoleSecurityAccess Role = "security_access"
+	RoleServiceOwner   Role = "service_owner"
+	RoleTechLead       Role = "tech_lead"
+	RoleWikiAccess     Role = "wiki_access"
 )
 
 // Valid indicates whether the value is a known member of the Role enum.
 func (e Role) Valid() bool {
 	switch e {
-	case Administrator:
+	case RoleAdministrator:
 		return true
-	case DevLead:
+	case RoleDevLead:
 		return true
-	case Developer:
+	case RoleDeveloper:
 		return true
-	case ProcessOwner:
+	case RoleProcessOwner:
 		return true
-	case ProjectManager:
+	case RoleProjectManager:
 		return true
-	case SecurityAccess:
+	case RoleSecurityAccess:
 		return true
-	case ServiceOwner:
+	case RoleServiceOwner:
 		return true
-	case TechLead:
+	case RoleTechLead:
 		return true
-	case WikiAccess:
+	case RoleWikiAccess:
 		return true
 	default:
 		return false
@@ -3112,6 +3316,24 @@ func (e SourceAccountProposalsBasis) Valid() bool {
 	case LoginMatch:
 		return true
 	case ProviderIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SourceLinkAuthorizationMethod.
+const (
+	Oauth         SourceLinkAuthorizationMethod = "oauth"
+	PersonalToken SourceLinkAuthorizationMethod = "personal_token"
+)
+
+// Valid indicates whether the value is a known member of the SourceLinkAuthorizationMethod enum.
+func (e SourceLinkAuthorizationMethod) Valid() bool {
+	switch e {
+	case Oauth:
+		return true
+	case PersonalToken:
 		return true
 	default:
 		return false
@@ -3451,6 +3673,63 @@ func (e TargetVersionBasis) Valid() bool {
 	}
 }
 
+// Defines values for TaskAgeBand.
+const (
+	TaskAgeBandDays1429   TaskAgeBand = "days_14_29"
+	TaskAgeBandDays30Plus TaskAgeBand = "days_30_plus"
+	TaskAgeBandDays713    TaskAgeBand = "days_7_13"
+	TaskAgeBandUnder7d    TaskAgeBand = "under_7d"
+	TaskAgeBandUnknown    TaskAgeBand = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TaskAgeBand enum.
+func (e TaskAgeBand) Valid() bool {
+	switch e {
+	case TaskAgeBandDays1429:
+		return true
+	case TaskAgeBandDays30Plus:
+		return true
+	case TaskAgeBandDays713:
+		return true
+	case TaskAgeBandUnder7d:
+		return true
+	case TaskAgeBandUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskDeliveryPipelineOutcome.
+const (
+	TaskDeliveryPipelineOutcomeCanceled TaskDeliveryPipelineOutcome = "canceled"
+	TaskDeliveryPipelineOutcomeFailed   TaskDeliveryPipelineOutcome = "failed"
+	TaskDeliveryPipelineOutcomeRunning  TaskDeliveryPipelineOutcome = "running"
+	TaskDeliveryPipelineOutcomeSkipped  TaskDeliveryPipelineOutcome = "skipped"
+	TaskDeliveryPipelineOutcomeSuccess  TaskDeliveryPipelineOutcome = "success"
+	TaskDeliveryPipelineOutcomeUnknown  TaskDeliveryPipelineOutcome = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TaskDeliveryPipelineOutcome enum.
+func (e TaskDeliveryPipelineOutcome) Valid() bool {
+	switch e {
+	case TaskDeliveryPipelineOutcomeCanceled:
+		return true
+	case TaskDeliveryPipelineOutcomeFailed:
+		return true
+	case TaskDeliveryPipelineOutcomeRunning:
+		return true
+	case TaskDeliveryPipelineOutcomeSkipped:
+		return true
+	case TaskDeliveryPipelineOutcomeSuccess:
+		return true
+	case TaskDeliveryPipelineOutcomeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskDetailObservationsAction.
 const (
 	AssignReviewer   TaskDetailObservationsAction = "assign_reviewer"
@@ -3610,6 +3889,24 @@ func (e TaskPageEmptyReason) Valid() bool {
 	case HistoryNotReceived:
 		return true
 	case SourceNotConfigured:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskRelatedKind.
+const (
+	IssueLink TaskRelatedKind = "issue_link"
+	Parent    TaskRelatedKind = "parent"
+)
+
+// Valid indicates whether the value is a known member of the TaskRelatedKind enum.
+func (e TaskRelatedKind) Valid() bool {
+	switch e {
+	case IssueLink:
+		return true
+	case Parent:
 		return true
 	default:
 		return false
@@ -4561,6 +4858,51 @@ func (e GetCiConfigurationParamsCiSystem) Valid() bool {
 	}
 }
 
+// Defines values for ListProjectDocumentsParamsDocFormat.
+const (
+	ListProjectDocumentsParamsDocFormatConfluence ListProjectDocumentsParamsDocFormat = "confluence"
+	ListProjectDocumentsParamsDocFormatMarkdown   ListProjectDocumentsParamsDocFormat = "markdown"
+	ListProjectDocumentsParamsDocFormatOpenapi    ListProjectDocumentsParamsDocFormat = "openapi"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectDocumentsParamsDocFormat enum.
+func (e ListProjectDocumentsParamsDocFormat) Valid() bool {
+	switch e {
+	case ListProjectDocumentsParamsDocFormatConfluence:
+		return true
+	case ListProjectDocumentsParamsDocFormatMarkdown:
+		return true
+	case ListProjectDocumentsParamsDocFormatOpenapi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListProjectDocumentsParamsCheckState.
+const (
+	ListProjectDocumentsParamsCheckStateClear      ListProjectDocumentsParamsCheckState = "clear"
+	ListProjectDocumentsParamsCheckStateFindings   ListProjectDocumentsParamsCheckState = "findings"
+	ListProjectDocumentsParamsCheckStateIncomplete ListProjectDocumentsParamsCheckState = "incomplete"
+	ListProjectDocumentsParamsCheckStateUnchecked  ListProjectDocumentsParamsCheckState = "unchecked"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectDocumentsParamsCheckState enum.
+func (e ListProjectDocumentsParamsCheckState) Valid() bool {
+	switch e {
+	case ListProjectDocumentsParamsCheckStateClear:
+		return true
+	case ListProjectDocumentsParamsCheckStateFindings:
+		return true
+	case ListProjectDocumentsParamsCheckStateIncomplete:
+		return true
+	case ListProjectDocumentsParamsCheckStateUnchecked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListProjectTimelineParamsObjectKind.
 const (
 	ListProjectTimelineParamsObjectKindDocument     ListProjectTimelineParamsObjectKind = "document"
@@ -4579,6 +4921,33 @@ func (e ListProjectTimelineParamsObjectKind) Valid() bool {
 	case ListProjectTimelineParamsObjectKindPipeline:
 		return true
 	case ListProjectTimelineParamsObjectKindTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListProjectTimelineParamsPipelineOutcome.
+const (
+	ListProjectTimelineParamsPipelineOutcomeCanceled ListProjectTimelineParamsPipelineOutcome = "canceled"
+	ListProjectTimelineParamsPipelineOutcomeFailed   ListProjectTimelineParamsPipelineOutcome = "failed"
+	ListProjectTimelineParamsPipelineOutcomeSkipped  ListProjectTimelineParamsPipelineOutcome = "skipped"
+	ListProjectTimelineParamsPipelineOutcomeSuccess  ListProjectTimelineParamsPipelineOutcome = "success"
+	ListProjectTimelineParamsPipelineOutcomeUnknown  ListProjectTimelineParamsPipelineOutcome = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectTimelineParamsPipelineOutcome enum.
+func (e ListProjectTimelineParamsPipelineOutcome) Valid() bool {
+	switch e {
+	case ListProjectTimelineParamsPipelineOutcomeCanceled:
+		return true
+	case ListProjectTimelineParamsPipelineOutcomeFailed:
+		return true
+	case ListProjectTimelineParamsPipelineOutcomeSkipped:
+		return true
+	case ListProjectTimelineParamsPipelineOutcomeSuccess:
+		return true
+	case ListProjectTimelineParamsPipelineOutcomeUnknown:
 		return true
 	default:
 		return false
@@ -4696,6 +5065,24 @@ func (e ListServicesParamsSort) Valid() bool {
 	case ListServicesParamsSortMinusName:
 		return true
 	case ListServicesParamsSortName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StartGitHubLoginJSONBodyIntent.
+const (
+	StartGitHubLoginJSONBodyIntentLink  StartGitHubLoginJSONBodyIntent = "link"
+	StartGitHubLoginJSONBodyIntentLogin StartGitHubLoginJSONBodyIntent = "login"
+)
+
+// Valid indicates whether the value is a known member of the StartGitHubLoginJSONBodyIntent enum.
+func (e StartGitHubLoginJSONBodyIntent) Valid() bool {
+	switch e {
+	case StartGitHubLoginJSONBodyIntentLink:
+		return true
+	case StartGitHubLoginJSONBodyIntentLogin:
 		return true
 	default:
 		return false
@@ -4885,6 +5272,15 @@ func (e ListUsersParamsSort) Valid() bool {
 	}
 }
 
+// AcceptMemberInvitationForm defines model for AcceptMemberInvitationForm.
+type AcceptMemberInvitationForm struct {
+	DisplayName string  `json:"display_name"`
+	Password    *string `json:"password,omitempty"`
+	Slug        string  `json:"slug"`
+	Token       string  `json:"token"`
+	Username    string  `json:"username"`
+}
+
 // AccessNote Отметка ограничения выдачи без числа и названий скрытых объектов (FR-001).
 type AccessNote struct {
 	// Code `restricted_by_access` - часть объектов закрыта правами; `access_check_unavailable` -
@@ -4898,6 +5294,14 @@ type AccessNote struct {
 // проверка прав источника недоступна, его область не выдаётся; `source_access_lost` -
 // подключение потеряло доступ.
 type AccessNoteCode string
+
+// AccountAcceptForm defines model for AccountAcceptForm.
+type AccountAcceptForm struct {
+	DisplayName string `json:"display_name"`
+	Slug        string `json:"slug"`
+	Token       string `json:"token"`
+	Username    string `json:"username"`
+}
 
 // AccountAssignmentBatch defines model for AccountAssignmentBatch.
 type AccountAssignmentBatch struct {
@@ -4931,6 +5335,77 @@ type AccountAssignmentBatchResult struct {
 // AccountAssignmentBatchResultItemsOutcome defines model for AccountAssignmentBatchResult.Items.Outcome.
 type AccountAssignmentBatchResultItemsOutcome string
 
+// AccountChoice defines model for AccountChoice.
+type AccountChoice struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
+
+// AccountChoices defines model for AccountChoices.
+type AccountChoices struct {
+	EmailVerified bool            `json:"email_verified"`
+	Organizations []AccountChoice `json:"organizations"`
+}
+
+// AccountCodeForm defines model for AccountCodeForm.
+type AccountCodeForm struct {
+	Email   string                 `json:"email"`
+	Purpose AccountCodeFormPurpose `json:"purpose"`
+}
+
+// AccountCodeFormPurpose defines model for AccountCodeForm.Purpose.
+type AccountCodeFormPurpose string
+
+// AccountCodeResult defines model for AccountCodeResult.
+type AccountCodeResult struct {
+	Challenge string `json:"challenge"`
+}
+
+// AccountCreateForm defines model for AccountCreateForm.
+type AccountCreateForm struct {
+	DisplayName      string `json:"display_name"`
+	OrganizationName string `json:"organization_name"`
+	Slug             string `json:"slug"`
+}
+
+// AccountLoginForm defines model for AccountLoginForm.
+type AccountLoginForm struct {
+	Email    string  `json:"email"`
+	Password string  `json:"password"`
+	Slug     *string `json:"slug,omitempty"`
+}
+
+// AccountOptions defines model for AccountOptions.
+type AccountOptions struct {
+	Email  bool `json:"email"`
+	Github bool `json:"github"`
+}
+
+// AccountSelectForm defines model for AccountSelectForm.
+type AccountSelectForm struct {
+	Slug string `json:"slug"`
+}
+
+// AccountVerifyForm defines model for AccountVerifyForm.
+type AccountVerifyForm struct {
+	Challenge string `json:"challenge"`
+	Code      string `json:"code"`
+	Password  string `json:"password"`
+}
+
+// ActivityWeek defines model for ActivityWeek.
+type ActivityWeek struct {
+	// Ci События запусков CI и попыток заданий.
+	Ci        int `json:"ci"`
+	Documents int `json:"documents"`
+
+	// FinishedRuns Завершённые запуски по нормализованному исходу в текущем срезе. Одна запись завершения на запуск; попытки заданий здесь не учитываются.
+	FinishedRuns  *map[string]int `json:"finished_runs,omitempty"`
+	MergeRequests int             `json:"merge_requests"`
+	Start         time.Time       `json:"start"`
+	Tasks         int             `json:"tasks"`
+}
+
 // ActorKind defines model for ActorKind.
 type ActorKind string
 
@@ -4946,11 +5421,16 @@ type ActorRefKind string
 
 // Adapter defines model for Adapter.
 type Adapter struct {
-	ContractVersions []string `json:"contract_versions"`
+	// BaseUrlSchemes Допустимые протоколы базового адреса. По умолчанию HTTPS.
+	BaseUrlSchemes   *[]string `json:"base_url_schemes,omitempty"`
+	ContractVersions []string  `json:"contract_versions"`
 
 	// CredentialFields Поля `Credentials` этого адаптера; по ним строится блок «Учётные данные» формы UI-10.
 	CredentialFields []struct {
 		Label string `json:"label"`
+
+		// Multiline Сохранять переносы строк при вводе.
+		Multiline *bool `json:"multiline,omitempty"`
 
 		// Name Ключ в `Credentials`.
 		Name     string `json:"name"`
@@ -4977,6 +5457,9 @@ type AdapterScopeKinds string
 type AdapterList struct {
 	Data []Adapter `json:"data"`
 }
+
+// AgingStage defines model for AgingStage.
+type AgingStage string
 
 // AnalysisKind defines model for AnalysisKind.
 type AnalysisKind string
@@ -5026,10 +5509,12 @@ type AreaPage struct {
 
 // AreaRef Область источника - проект трекера, репозиторий, пространство wiki.
 type AreaRef struct {
-	ConnectionId *openapi_types.UUID `json:"connection_id"`
-	DisplayName  string              `json:"display_name"`
-	Id           openapi_types.UUID  `json:"id"`
-	Kind         AreaRefKind         `json:"kind"`
+	// ComponentManifestDiscovery Активный адаптер подтвердил поиск Go-модулей.
+	ComponentManifestDiscovery *bool               `json:"component_manifest_discovery,omitempty"`
+	ConnectionId               *openapi_types.UUID `json:"connection_id"`
+	DisplayName                string              `json:"display_name"`
+	Id                         openapi_types.UUID  `json:"id"`
+	Kind                       AreaRefKind         `json:"kind"`
 }
 
 // AreaRefKind defines model for AreaRef.Kind.
@@ -5197,21 +5682,36 @@ type BackgroundOperationStatus string
 
 // BaselineList defines model for BaselineList.
 type BaselineList struct {
-	Data []struct {
-		AnalysisKind  AnalysisKind          `json:"analysis_kind"`
-		Branch        string                `json:"branch"`
-		ComponentId   openapi_types.UUID    `json:"component_id"`
-		EstablishedAt *time.Time            `json:"established_at"`
-		Language      string                `json:"language"`
-		ReasonCode    *string               `json:"reason_code"`
-		ReportId      *openapi_types.UUID   `json:"report_id"`
-		Sha           *string               `json:"sha"`
-		State         BaselineListDataState `json:"state"`
+	// ComponentComplexity Отчёты штатного Lizard основной ветки только для компонентов проекта, доступных в источнике. Для чтения также требуется findings.read.
+	ComponentComplexity *[]ComponentComplexity `json:"component_complexity,omitempty"`
+
+	// Components Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы.
+	Components *[]ProjectComponent `json:"components,omitempty"`
+	Data       []struct {
+		AnalysisKind AnalysisKind       `json:"analysis_kind"`
+		Branch       string             `json:"branch"`
+		ComponentId  openapi_types.UUID `json:"component_id"`
+
+		// ComponentPathPrefix Путь компонента в доступном репозитории. Пустая строка обозначает весь репозиторий.
+		ComponentPathPrefix *string               `json:"component_path_prefix,omitempty"`
+		EstablishedAt       *time.Time            `json:"established_at"`
+		Language            string                `json:"language"`
+		ReasonCode          *string               `json:"reason_code"`
+		ReportId            *openapi_types.UUID   `json:"report_id"`
+		Sha                 *string               `json:"sha"`
+		State               BaselineListDataState `json:"state"`
 	} `json:"data"`
 }
 
 // BaselineListDataState defines model for BaselineList.Data.State.
 type BaselineListDataState string
+
+// BuildManifestEvidence defines model for BuildManifestEvidence.
+type BuildManifestEvidence struct {
+	Blob     string `json:"blob"`
+	Path     string `json:"path"`
+	Revision string `json:"revision"`
+}
 
 // CalendarDraft defines model for CalendarDraft.
 type CalendarDraft struct {
@@ -5571,8 +6071,9 @@ type CohortPage struct {
 
 // Component defines model for Component.
 type Component struct {
-	Id     openapi_types.UUID `json:"id"`
-	Origin ComponentOrigin    `json:"origin"`
+	Id       openapi_types.UUID     `json:"id"`
+	Manifest *BuildManifestEvidence `json:"manifest,omitempty"`
+	Origin   ComponentOrigin        `json:"origin"`
 
 	// PathPrefix Пусто - весь репозиторий.
 	PathPrefix       string             `json:"path_prefix"`
@@ -5586,6 +6087,46 @@ type ComponentOrigin string
 
 // ComponentStatus defines model for Component.Status.
 type ComponentStatus string
+
+// ComponentCloneLocation defines model for ComponentCloneLocation.
+type ComponentCloneLocation struct {
+	LineEnd   int     `json:"line_end"`
+	LineStart int     `json:"line_start"`
+	Path      string  `json:"path"`
+	SourceUrl *string `json:"source_url,omitempty"`
+}
+
+// ComponentCloneReport defines model for ComponentCloneReport.
+type ComponentCloneReport struct {
+	CommitUrl *string `json:"commit_url,omitempty"`
+	Language  string  `json:"language"`
+
+	// Locations Две позиции одного наблюдения на SHA отчёта. Пусто, если позиции не получены.
+	Locations []ComponentCloneLocation  `json:"locations"`
+	Sha       GitSha                    `json:"sha"`
+	State     ComponentCloneReportState `json:"state"`
+}
+
+// ComponentCloneReportState defines model for ComponentCloneReport.State.
+type ComponentCloneReportState string
+
+// ComponentComplexity defines model for ComponentComplexity.
+type ComponentComplexity struct {
+	Branch                  *string                  `json:"branch,omitempty"`
+	CcnThreshold            *int                     `json:"ccn_threshold,omitempty"`
+	ComponentId             openapi_types.UUID       `json:"component_id"`
+	ComponentPath           string                   `json:"component_path"`
+	FunctionsAboveThreshold *int                     `json:"functions_above_threshold,omitempty"`
+	Language                string                   `json:"language"`
+	MeasuredFunctions       *int                     `json:"measured_functions,omitempty"`
+	RepositoryName          *string                  `json:"repository_name,omitempty"`
+	RunId                   *openapi_types.UUID      `json:"run_id,omitempty"`
+	Sha                     *string                  `json:"sha,omitempty"`
+	State                   ComponentComplexityState `json:"state"`
+}
+
+// ComponentComplexityState defines model for ComponentComplexity.State.
+type ComponentComplexityState string
 
 // ComponentInput defines model for ComponentInput.
 type ComponentInput struct {
@@ -5604,11 +6145,22 @@ type ComponentInputStatus string
 type ComponentOverview struct {
 	AccessLimited bool         `json:"access_limited"`
 	AccessNotes   []AccessNote `json:"access_notes"`
-	Component     Component    `json:"component"`
+
+	// CloneReports Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов.
+	CloneReports *[]ComponentCloneReport `json:"clone_reports,omitempty"`
+	Component    Component               `json:"component"`
 
 	// Facts Факты кода (сложность, копии, размер изменений) с источником и окном истории.
 	Facts []struct {
-		MetricId string                       `json:"metric_id"`
+		// Estimator Вид измерения внутри метрики, например медиана, максимум или код тестов.
+		Estimator *string `json:"estimator,omitempty"`
+
+		// Language Язык области отчёта.
+		Language *string `json:"language,omitempty"`
+		MetricId string  `json:"metric_id"`
+
+		// Producer Анализатор, по отчёту которого вычислен факт.
+		Producer *string                      `json:"producer,omitempty"`
 		Source   ComponentOverviewFactsSource `json:"source"`
 
 		// Value Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
@@ -5617,6 +6169,9 @@ type ComponentOverview struct {
 		Value  MetricValue `json:"value"`
 		Window Period      `json:"window"`
 	} `json:"facts"`
+
+	// FactsReason Почему в обзоре нет измерений структуры кода.
+	FactsReason     *ComponentOverviewFactsReason `json:"facts_reason,omitempty"`
 	FindingsByState []struct {
 		// Count Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
 		// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
@@ -5637,12 +6192,21 @@ type ComponentOverview struct {
 		Path         string   `json:"path"`
 	} `json:"hotspots"`
 
+	// MeasuredFunctions Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора.
+	MeasuredFunctions *[]MeasuredFunction `json:"measured_functions,omitempty"`
+
 	// Redactions Имена отсутствующих необязательных полей, закрытых правами. Индексы и пути к скрытым элементам коллекции запрещены: элементы отфильтровываются, а ограничение отмечается access_limited/access_notes. Обязательные поля схемы не маскируются отдельно; отсутствие права на такой объект закрывает весь объект.
 	Redactions Redactions `json:"redactions"`
+
+	// RepositoryName Название доступного репозитория по нормализованному источнику.
+	RepositoryName *string `json:"repository_name,omitempty"`
 }
 
 // ComponentOverviewFactsSource defines model for ComponentOverview.Facts.Source.
 type ComponentOverviewFactsSource string
+
+// ComponentOverviewFactsReason Почему в обзоре нет измерений структуры кода.
+type ComponentOverviewFactsReason string
 
 // Connection defines model for Connection.
 type Connection struct {
@@ -5787,6 +6351,22 @@ type ConnectionScopeInput struct {
 // ConnectionScopeInputKind defines model for ConnectionScopeInput.Kind.
 type ConnectionScopeInputKind string
 
+// CreateLocalSessionForm defines model for CreateLocalSessionForm.
+type CreateLocalSessionForm struct {
+	Password *string `json:"password,omitempty"`
+	Slug     string  `json:"slug"`
+	Username string  `json:"username"`
+}
+
+// CreateMemberInvitationForm defines model for CreateMemberInvitationForm.
+type CreateMemberInvitationForm struct {
+	Role     CreateMemberInvitationFormRole `json:"role"`
+	Username string                         `json:"username"`
+}
+
+// CreateMemberInvitationFormRole defines model for CreateMemberInvitationForm.Role.
+type CreateMemberInvitationFormRole string
+
 // Credentials Учётные данные в формате адаптера. Передаются адаптеру и не сохраняются ядром; в ответах отсутствуют.
 type Credentials map[string]string
 
@@ -5848,6 +6428,9 @@ type DeliveryChain struct {
 
 // DeliveryChainItemsLastConfirmedLink defines model for DeliveryChain.Items.LastConfirmedLink.
 type DeliveryChainItemsLastConfirmedLink string
+
+// DeliveryLinkState defines model for DeliveryLinkState.
+type DeliveryLinkState string
 
 // DeliveryStability defines model for DeliveryStability.
 type DeliveryStability struct {
@@ -5923,6 +6506,15 @@ type Document struct {
 
 // DocumentDocFormat defines model for Document.DocFormat.
 type DocumentDocFormat string
+
+// DocumentCheckCounts defines model for DocumentCheckCounts.
+type DocumentCheckCounts struct {
+	Clear      int    `json:"clear"`
+	DocFormat  string `json:"doc_format"`
+	Findings   int    `json:"findings"`
+	Incomplete int    `json:"incomplete"`
+	Unchecked  int    `json:"unchecked"`
+}
 
 // DocumentPage defines model for DocumentPage.
 type DocumentPage struct {
@@ -6039,6 +6631,11 @@ type DodVersionObligationsEvidenceKind string
 type DodVersionPage struct {
 	Data       []DodVersion `json:"data"`
 	NextCursor *string      `json:"next_cursor"`
+}
+
+// EnrollmentResult defines model for EnrollmentResult.
+type EnrollmentResult struct {
+	RecoveryCode string `json:"recovery_code"`
 }
 
 // ExceptionDecision defines model for ExceptionDecision.
@@ -6258,12 +6855,15 @@ type FindingDetail struct {
 	// Redactions Имена отсутствующих необязательных полей, закрытых правами. Индексы и пути к скрытым элементам коллекции запрещены: элементы отфильтровываются, а ограничение отмечается access_limited/access_notes. Обязательные поля схемы не маскируются отдельно; отсутствие права на такой объект закрывает весь объект.
 	Redactions Redactions `json:"redactions"`
 	Report     struct {
-		Completeness    FindingDetailReportCompleteness `json:"completeness"`
-		DbVersion       *string                         `json:"db_version"`
-		Id              openapi_types.UUID              `json:"id"`
-		Mode            *FindingDetailReportMode        `json:"mode,omitempty"`
-		Producer        string                          `json:"producer"`
-		ProducerVersion string                          `json:"producer_version"`
+		Completeness FindingDetailReportCompleteness `json:"completeness"`
+		DbVersion    *string                         `json:"db_version"`
+		Id           openapi_types.UUID              `json:"id"`
+		Mode         *FindingDetailReportMode        `json:"mode,omitempty"`
+
+		// PipelineId Доступный запуск CI этого отчёта с тем же SHA.
+		PipelineId      *openapi_types.UUID `json:"pipeline_id,omitempty"`
+		Producer        string              `json:"producer"`
+		ProducerVersion string              `json:"producer_version"`
 
 		// ProfileId Профиль проверки, которым получен отчёт; `null` для отчёта клиента без профиля.
 		ProfileId    *string `json:"profile_id,omitempty"`
@@ -6273,7 +6873,7 @@ type FindingDetail struct {
 	RuleId   string   `json:"rule_id"`
 	Severity Severity `json:"severity"`
 
-	// SourceUrl Ссылка на место в репозитории GitLab по SHA отчёта. Поле отсутствует, если исходное место или адрес репозитория неизвестны.
+	// SourceUrl Ссылка на исходное место в GitLab по SHA отчёта или на конкретную находку в проекте SonarQube по ключу наблюдения из этого отчёта. Поле доступно при подтверждённых координатах источника.
 	SourceUrl *string `json:"source_url,omitempty"`
 
 	// State `accepted_risk` не равно исправлению: находка остаётся открытой в истории (BR-012).
@@ -6297,10 +6897,34 @@ type FindingKind string
 
 // FindingPage defines model for FindingPage.
 type FindingPage struct {
-	AccessLimited bool         `json:"access_limited"`
-	AccessNotes   []AccessNote `json:"access_notes"`
-	Data          []Finding    `json:"data"`
-	NextCursor    *string      `json:"next_cursor"`
+	AccessLimited bool                  `json:"access_limited"`
+	AccessNotes   []AccessNote          `json:"access_notes"`
+	Data          []Finding             `json:"data"`
+	NextCursor    *string               `json:"next_cursor"`
+	RuleBreakdown *FindingRuleBreakdown `json:"rule_breakdown,omitempty"`
+
+	// StateCounts Количество видимых находок каждого состояния для текущих фильтров до применения отдельного фильтра state и пагинации.
+	StateCounts *map[string]int `json:"state_counts,omitempty"`
+}
+
+// FindingRuleBreakdown defines model for FindingRuleBreakdown.
+type FindingRuleBreakdown struct {
+	// Groups Первые группы по количеству открытых и новых видимых находок. Одинаковые идентификаторы правил разных анализаторов считаются отдельно.
+	Groups      []FindingRuleFrequency `json:"groups"`
+	TotalGroups int                    `json:"total_groups"`
+
+	// UnattributedFindings У видимого открытого наблюдения отсутствует анализатор или идентификатор правила.
+	UnattributedFindings int `json:"unattributed_findings"`
+}
+
+// FindingRuleFrequency defines model for FindingRuleFrequency.
+type FindingRuleFrequency struct {
+	// AffectedFiles Различные пары репозитория и пути. Поле присутствует, когда путь известен для каждой находки группы.
+	AffectedFiles *int         `json:"affected_files,omitempty"`
+	FindingKind   *FindingKind `json:"finding_kind,omitempty"`
+	OpenCount     int          `json:"open_count"`
+	Producer      string       `json:"producer"`
+	RuleId        string       `json:"rule_id"`
 }
 
 // FindingState `accepted_risk` не равно исправлению: находка остаётся открытой в истории (BR-012).
@@ -6538,6 +7162,12 @@ type Interval struct {
 	ValidTo   *time.Time `json:"valid_to"`
 }
 
+// InvitationResult defines model for InvitationResult.
+type InvitationResult struct {
+	ExpiresAt time.Time `json:"expires_at"`
+	Token     string    `json:"token"`
+}
+
 // Link defines model for Link.
 type Link struct {
 	DecidedAt    *time.Time         `json:"decided_at"`
@@ -6569,6 +7199,13 @@ type LinkDecision struct {
 
 // LinkDecisionDecision defines model for LinkDecision.Decision.
 type LinkDecisionDecision string
+
+// LoginMethods defines model for LoginMethods.
+type LoginMethods struct {
+	Github  bool   `json:"github"`
+	Local   bool   `json:"local"`
+	SsoHost string `json:"sso_host"`
+}
 
 // MappingDraft defines model for MappingDraft.
 type MappingDraft struct {
@@ -6659,6 +7296,21 @@ type MappingVersion struct {
 type MappingVersionPage struct {
 	Data       []MappingVersion `json:"data"`
 	NextCursor *string          `json:"next_cursor"`
+}
+
+// MeasuredFunction defines model for MeasuredFunction.
+type MeasuredFunction struct {
+	Ccn           int     `json:"ccn"`
+	CcnThreshold  *int    `json:"ccn_threshold,omitempty"`
+	LineEnd       int     `json:"line_end"`
+	LineStart     int     `json:"line_start"`
+	Name          string  `json:"name"`
+	Nloc          int     `json:"nloc"`
+	NlocThreshold *int    `json:"nloc_threshold,omitempty"`
+	Path          string  `json:"path"`
+	Producer      string  `json:"producer"`
+	Sha           GitSha  `json:"sha"`
+	SourceUrl     *string `json:"source_url,omitempty"`
 }
 
 // MergeRequest defines model for MergeRequest.
@@ -7091,11 +7743,14 @@ type Pipeline struct {
 	AttemptsTotal  int                    `json:"attempts_total"`
 	Coverage       *PipelineCoverage      `json:"coverage,omitempty"`
 	FinishedAt     *time.Time             `json:"finished_at"`
-	Id             openapi_types.UUID     `json:"id"`
-	MergeRequestId *openapi_types.UUID    `json:"merge_request_id"`
-	NativeStatus   string                 `json:"native_status"`
-	Outcome        PipelineOutcome        `json:"outcome"`
-	RefName        string                 `json:"ref_name"`
+
+	// FirstOutcome Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.
+	FirstOutcome   *PipelineFirstOutcome `json:"first_outcome,omitempty"`
+	Id             openapi_types.UUID    `json:"id"`
+	MergeRequestId *openapi_types.UUID   `json:"merge_request_id"`
+	NativeStatus   string                `json:"native_status"`
+	Outcome        PipelineOutcome       `json:"outcome"`
+	RefName        string                `json:"ref_name"`
 	Reports        []struct {
 		AnalysisKind AnalysisKind         `json:"analysis_kind"`
 		State        PipelineReportsState `json:"state"`
@@ -7119,6 +7774,9 @@ type Pipeline struct {
 
 // PipelineAttemptHistory `truncated` - внутренние повторы известны не все (например, Jenkins без манифеста).
 type PipelineAttemptHistory string
+
+// PipelineFirstOutcome Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.
+type PipelineFirstOutcome string
 
 // PipelineOutcome defines model for Pipeline.Outcome.
 type PipelineOutcome string
@@ -7225,6 +7883,57 @@ type ProjectAreaLink struct {
 	ValidTo   *time.Time         `json:"valid_to"`
 }
 
+// ProjectCIJobTime defines model for ProjectCIJobTime.
+type ProjectCIJobTime struct {
+	AreaId                   openapi_types.UUID `json:"area_id"`
+	Attempts                 int64              `json:"attempts"`
+	ExampleConfigFingerprint string             `json:"example_config_fingerprint"`
+	ExamplePipelineId        openapi_types.UUID `json:"example_pipeline_id"`
+	JobKey                   string             `json:"job_key"`
+	MeasuredAttempts         int64              `json:"measured_attempts"`
+	MeasuredRetries          int64              `json:"measured_retries"`
+	Retries                  int64              `json:"retries"`
+	RetrySeconds             *int64             `json:"retry_seconds"`
+	SourceName               string             `json:"source_name"`
+	TotalSeconds             *int64             `json:"total_seconds"`
+}
+
+// ProjectCITime defines model for ProjectCITime.
+type ProjectCITime struct {
+	AccessLimited     bool               `json:"access_limited"`
+	AccessNotes       []AccessNote       `json:"access_notes"`
+	Attempts          int64              `json:"attempts"`
+	Data              []ProjectCIJobTime `json:"data"`
+	IncompleteHistory bool               `json:"incomplete_history"`
+	JobCount          int64              `json:"job_count"`
+	MeasuredAttempts  int64              `json:"measured_attempts"`
+}
+
+// ProjectComponent defines model for ProjectComponent.
+type ProjectComponent struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// PathPrefix Пустая строка обозначает весь репозиторий.
+	PathPrefix string             `json:"path_prefix"`
+	ServiceId  openapi_types.UUID `json:"service_id"`
+}
+
+// ProjectDocumentCatalog defines model for ProjectDocumentCatalog.
+type ProjectDocumentCatalog struct {
+	AccessLimited bool                   `json:"access_limited"`
+	AccessNotes   []AccessNote           `json:"access_notes"`
+	CheckCounts   *[]DocumentCheckCounts `json:"check_counts,omitempty"`
+	Data          []ProjectDocumentEntry `json:"data"`
+	NextCursor    *string                `json:"next_cursor,omitempty"`
+}
+
+// ProjectDocumentEntry defines model for ProjectDocumentEntry.
+type ProjectDocumentEntry struct {
+	Document    Document           `json:"document"`
+	ServiceId   openapi_types.UUID `json:"service_id"`
+	ServiceName string             `json:"service_name"`
+}
+
 // ProjectOverview defines model for ProjectOverview.
 type ProjectOverview struct {
 	AccessLimited bool         `json:"access_limited"`
@@ -7287,7 +7996,9 @@ type Receipt struct {
 	ReplayCount   int       `json:"replay_count"`
 
 	// ResultUrl Экран с результатом, если он доступен субъекту.
-	ResultUrl         *string       `json:"result_url"`
+	ResultUrl *string `json:"result_url"`
+
+	// RetryAfterSeconds Интервал повторного чтения квитанции. После приёма задач обновления продолжаются до завершения нормализации и публикации списка проекта.
 	RetryAfterSeconds *int          `json:"retry_after_seconds"`
 	SchemaId          *string       `json:"schema_id"`
 	SchemaVersion     *string       `json:"schema_version"`
@@ -7369,8 +8080,25 @@ type RecommendationFeedbackInput struct {
 // RecommendationFeedbackInputVerdict defines model for RecommendationFeedbackInput.Verdict.
 type RecommendationFeedbackInputVerdict string
 
+// RecoverLocalAccountForm defines model for RecoverLocalAccountForm.
+type RecoverLocalAccountForm struct {
+	Password     *string `json:"password,omitempty"`
+	RecoveryCode string  `json:"recovery_code"`
+	Slug         string  `json:"slug"`
+	Username     string  `json:"username"`
+}
+
 // Redactions Имена отсутствующих необязательных полей, закрытых правами. Индексы и пути к скрытым элементам коллекции запрещены: элементы отфильтровываются, а ограничение отмечается access_limited/access_notes. Обязательные поля схемы не маскируются отдельно; отсутствие права на такой объект закрывает весь объект.
 type Redactions = []string
+
+// RegisterOrganizationForm defines model for RegisterOrganizationForm.
+type RegisterOrganizationForm struct {
+	DisplayName      string  `json:"display_name"`
+	OrganizationName string  `json:"organization_name"`
+	Password         *string `json:"password,omitempty"`
+	Slug             string  `json:"slug"`
+	Username         string  `json:"username"`
+}
 
 // ReviewParticipation defines model for ReviewParticipation.
 type ReviewParticipation struct {
@@ -7428,7 +8156,10 @@ type Revision struct {
 	SourceWatermarks []struct {
 		Completeness RevisionSourceWatermarksCompleteness `json:"completeness"`
 		ConnectionId openapi_types.UUID                   `json:"connection_id"`
-		Watermark    *time.Time                           `json:"watermark"`
+
+		// ConnectionName Текущее имя при доступе читателя к области этого подключения.
+		ConnectionName *string    `json:"connection_name,omitempty"`
+		Watermark      *time.Time `json:"watermark"`
 	} `json:"source_watermarks"`
 	Status       RevisionStatus `json:"status"`
 	SupersededAt *time.Time     `json:"superseded_at"`
@@ -7682,14 +8413,19 @@ type SourceAccountPage struct {
 
 // SourceLink defines model for SourceLink.
 type SourceLink struct {
-	ConnectionId openapi_types.UUID `json:"connection_id"`
-	DisplayName  string             `json:"display_name"`
-	LinkedAt     *time.Time         `json:"linked_at"`
+	// AuthorizationMethod Способ подключения личной учётной записи в этой установке.
+	AuthorizationMethod *SourceLinkAuthorizationMethod `json:"authorization_method,omitempty"`
+	ConnectionId        openapi_types.UUID             `json:"connection_id"`
+	DisplayName         string                         `json:"display_name"`
+	LinkedAt            *time.Time                     `json:"linked_at"`
 
 	// Provider Вид источника. Клиент показывает неизвестное значение как «другой источник».
 	Provider Provider        `json:"provider"`
 	State    SourceLinkState `json:"state"`
 }
+
+// SourceLinkAuthorizationMethod Способ подключения личной учётной записи в этой установке.
+type SourceLinkAuthorizationMethod string
 
 // SourceLinkState defines model for SourceLink.State.
 type SourceLinkState string
@@ -7967,6 +8703,67 @@ type TargetVersionPage struct {
 	NextCursor *string         `json:"next_cursor"`
 }
 
+// TaskAgeBand Полные дни по 24 часа от начала текущего эпизода до UTC-снимка: [0,7), [7,14), [14,30), [30,∞). unknown — начало неизвестно.
+type TaskAgeBand string
+
+// TaskAgeCell defines model for TaskAgeCell.
+type TaskAgeCell struct {
+	// Band Полные дни по 24 часа от начала текущего эпизода до UTC-снимка: [0,7), [7,14), [14,30), [30,∞). unknown — начало неизвестно.
+	Band  TaskAgeBand `json:"band"`
+	Count int         `json:"count"`
+	Stage AgingStage  `json:"stage"`
+}
+
+// TaskAgingStatusCount defines model for TaskAgingStatusCount.
+type TaskAgingStatusCount struct {
+	Count int    `json:"count"`
+	Name  string `json:"name"`
+}
+
+// TaskDeliveryMR defines model for TaskDeliveryMR.
+type TaskDeliveryMR struct {
+	HeadSha *string `json:"head_sha"`
+
+	// Object Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Object ObjectRef `json:"object"`
+}
+
+// TaskDeliveryPaths defines model for TaskDeliveryPaths.
+type TaskDeliveryPaths struct {
+	AccessLimited bool              `json:"access_limited"`
+	AsOf          time.Time         `json:"as_of"`
+	From          time.Time         `json:"from"`
+	Rows          []TaskDeliveryRow `json:"rows"`
+	SampleLimit   int               `json:"sample_limit"`
+
+	// ScanLimited Проверка связей ограничена самой недавней частью выбранного периода.
+	ScanLimited bool `json:"scan_limited"`
+}
+
+// TaskDeliveryPipeline defines model for TaskDeliveryPipeline.
+type TaskDeliveryPipeline struct {
+	// Object Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Object  ObjectRef                   `json:"object"`
+	Outcome TaskDeliveryPipelineOutcome `json:"outcome"`
+}
+
+// TaskDeliveryPipelineOutcome defines model for TaskDeliveryPipeline.Outcome.
+type TaskDeliveryPipelineOutcome string
+
+// TaskDeliveryRow defines model for TaskDeliveryRow.
+type TaskDeliveryRow struct {
+	CiState  DeliveryLinkState     `json:"ci_state"`
+	Mr       *TaskDeliveryMR       `json:"mr,omitempty"`
+	MrState  DeliveryLinkState     `json:"mr_state"`
+	Pipeline *TaskDeliveryPipeline `json:"pipeline,omitempty"`
+
+	// Provider Вид источника. Клиент показывает неизвестное значение как «другой источник».
+	Provider Provider `json:"provider"`
+
+	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Task ObjectRef `json:"task"`
+}
+
 // TaskDetail defines model for TaskDetail.
 type TaskDetail struct {
 	AgeSeconds       *int `json:"age_seconds"`
@@ -7976,9 +8773,15 @@ type TaskDetail struct {
 		// To `null` - блокировка открыта на as_of.
 		To *time.Time `json:"to"`
 	} `json:"blocked_intervals"`
-	Id    openapi_types.UUID `json:"id"`
-	Key   *string            `json:"key"`
-	Links []Link             `json:"links"`
+
+	// Description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.
+	Description *string            `json:"description,omitempty"`
+	Id          openapi_types.UUID `json:"id"`
+
+	// ImportReceiptId Квитанция этой версии импортированной задачи при наличии права на её чтение.
+	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
+	Key             *string             `json:"key"`
+	Links           []Link              `json:"links"`
 
 	// Observations Наблюдения о текущем эпизоде задачи по основаниям (FR-029), от самого раннего. У задачи их может быть
 	// несколько: например, MR без ревьюера и успешный pipeline после повторов. Если фактов для вывода
@@ -8002,10 +8805,13 @@ type TaskDetail struct {
 
 	// Redactions Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов.
 	Redactions Redactions `json:"redactions"`
-	SizeLabel  *string    `json:"size_label"`
-	SourceUrl  *string    `json:"source_url"`
-	Status     TaskStatus `json:"status"`
-	Target     *struct {
+
+	// RelatedTasks Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас.
+	RelatedTasks *[]TaskRelated `json:"related_tasks,omitempty"`
+	SizeLabel    *string        `json:"size_label"`
+	SourceUrl    *string        `json:"source_url"`
+	Status       TaskStatus     `json:"status"`
+	Target       *struct {
 		DurationSeconds int `json:"duration_seconds"`
 		VersionNo       int `json:"version_no"`
 	} `json:"target"`
@@ -8047,17 +8853,34 @@ type TaskDodObligationsState string
 
 // TaskPage defines model for TaskPage.
 type TaskPage struct {
-	AccessLimited bool          `json:"access_limited"`
-	AccessNotes   []AccessNote  `json:"access_notes"`
-	Data          []TaskSummary `json:"data"`
+	AccessLimited bool               `json:"access_limited"`
+	AccessNotes   []AccessNote       `json:"access_notes"`
+	Data          []TaskSummary      `json:"data"`
+	DeliveryPaths *TaskDeliveryPaths `json:"delivery_paths,omitempty"`
 
 	// EmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
 	EmptyReason *TaskPageEmptyReason `json:"empty_reason,omitempty"`
 	NextCursor  *string              `json:"next_cursor"`
+	WorkAging   *TaskWorkAging       `json:"work_aging,omitempty"`
+	WorkMix     *WorkMix             `json:"work_mix,omitempty"`
 }
 
 // TaskPageEmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
 type TaskPageEmptyReason string
+
+// TaskRelated defines model for TaskRelated.
+type TaskRelated struct {
+	Kind TaskRelatedKind `json:"kind"`
+
+	// Label Направление связи с точки зрения открытой задачи.
+	Label string `json:"label"`
+
+	// To Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	To ObjectRef `json:"to"`
+}
+
+// TaskRelatedKind defines model for TaskRelated.Kind.
+type TaskRelatedKind string
 
 // TaskStatus defines model for TaskStatus.
 type TaskStatus struct {
@@ -8081,9 +8904,12 @@ type TaskSummary struct {
 	ProjectId  *openapi_types.UUID `json:"project_id"`
 
 	// SizeLabel `null` - размер неизвестен; задача в группе «без размера».
-	SizeLabel *string    `json:"size_label"`
-	SourceUrl *string    `json:"source_url"`
-	Status    TaskStatus `json:"status"`
+	SizeLabel *string `json:"size_label"`
+
+	// SourceProvider Вид источника. Клиент показывает неизвестное значение как «другой источник».
+	SourceProvider *Provider  `json:"source_provider,omitempty"`
+	SourceUrl      *string    `json:"source_url"`
+	Status         TaskStatus `json:"status"`
 
 	// TargetConfigured Есть ли целевой срок для группы задачи. Позволяет отличить отсутствие срока от неизвестного превышения при неизвестном начале эпизода.
 	TargetConfigured *bool   `json:"target_configured,omitempty"`
@@ -8093,6 +8919,18 @@ type TaskSummary struct {
 	TeamId    *openapi_types.UUID `json:"team_id"`
 	Title     *string             `json:"title"`
 	UpdatedAt *time.Time          `json:"updated_at"`
+}
+
+// TaskWorkAging defines model for TaskWorkAging.
+type TaskWorkAging struct {
+	AsOf       time.Time     `json:"as_of"`
+	Cells      []TaskAgeCell `json:"cells"`
+	InProgress int           `json:"in_progress"`
+
+	// IncompleteCollection Не подтверждена полнота сбора хотя бы для одной доступной подключённой области трекера.
+	IncompleteCollection bool                   `json:"incomplete_collection"`
+	Snapshot             string                 `json:"snapshot"`
+	UnmappedStatuses     []TaskAgingStatusCount `json:"unmapped_statuses"`
 }
 
 // Team defines model for Team.
@@ -8286,13 +9124,22 @@ type TimelineEventObservedVia string
 
 // TimelinePage defines model for TimelinePage.
 type TimelinePage struct {
-	AccessLimited bool            `json:"access_limited"`
-	AccessNotes   []AccessNote    `json:"access_notes"`
-	Data          []TimelineEvent `json:"data"`
+	AccessLimited bool         `json:"access_limited"`
+	AccessNotes   []AccessNote `json:"access_notes"`
+
+	// Activity Недели с понедельника UTC. Счётчики включают только доступные события за запрошенный интервал до пагинации.
+	Activity *[]ActivityWeek `json:"activity,omitempty"`
+	Data     []TimelineEvent `json:"data"`
 
 	// HistoryFrom Самая поздняя из границ истории подключений проекта: раньше неё часть событий отсутствует в данных, а не в источнике.
 	HistoryFrom *time.Time `json:"history_from"`
-	NextCursor  *string    `json:"next_cursor"`
+
+	// LatestFailedPipeline Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	LatestFailedPipeline *ObjectRef `json:"latest_failed_pipeline,omitempty"`
+
+	// LatestPipeline Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	LatestPipeline *ObjectRef `json:"latest_pipeline,omitempty"`
+	NextCursor     *string    `json:"next_cursor"`
 
 	// Sources Граница и полнота истории по каждому подключению проекта.
 	Sources *[]struct {
@@ -8384,6 +9231,23 @@ type UserPage struct {
 
 // Weekday defines model for Weekday.
 type Weekday string
+
+// WorkMix defines model for WorkMix.
+type WorkMix struct {
+	AsOf time.Time `json:"as_of"`
+
+	// AssessedTargets Задачи с рассчитанным признаком превышения целевого срока.
+	AssessedTargets int `json:"assessed_targets"`
+
+	// InProgress Задачи в статусах active, wait или blocked.
+	InProgress int `json:"in_progress"`
+	OverTarget int `json:"over_target"`
+	Total      int `json:"total"`
+	Types      []struct {
+		Count    int     `json:"count"`
+		TaskType *string `json:"task_type"`
+	} `json:"types"`
+}
 
 // WorkflowCatalog defines model for WorkflowCatalog.
 type WorkflowCatalog struct {
@@ -8608,6 +9472,13 @@ type ListAuditEventsParams struct {
 // ListAuditEventsParamsOutcome defines parameters for ListAuditEvents.
 type ListAuditEventsParamsOutcome string
 
+// CompleteGitHubLoginParams defines parameters for CompleteGitHubLogin.
+type CompleteGitHubLoginParams struct {
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
 // GetCiCostParams defines parameters for GetCiCost.
 type GetCiCostParams struct {
 	ProjectId openapi_types.UUID `form:"project_id" json:"project_id"`
@@ -8764,8 +9635,20 @@ type ListFindingsParams struct {
 	ServiceId   *openapi_types.UUID            `form:"service_id,omitempty" json:"service_id,omitempty"`
 	FindingKind *ListFindingsParamsFindingKind `form:"finding_kind,omitempty" json:"finding_kind,omitempty"`
 	State       *ListFindingsParamsState       `form:"state,omitempty" json:"state,omitempty"`
-	Severity    *ListFindingsParamsSeverity    `form:"severity,omitempty" json:"severity,omitempty"`
-	Sort        *ListFindingsParamsSort        `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Producer Точное имя анализатора выбранного наблюдения.
+	Producer *string `form:"producer,omitempty" json:"producer,omitempty"`
+
+	// RuleId Точный идентификатор правила выбранного наблюдения.
+	RuleId *string `form:"rule_id,omitempty" json:"rule_id,omitempty"`
+
+	// OpenOnly Оставить открытые и впервые замеченные (`open` и `newly_observed`).
+	OpenOnly *bool `form:"open_only,omitempty" json:"open_only,omitempty"`
+
+	// IncludeRuleBreakdown Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id.
+	IncludeRuleBreakdown *bool                       `form:"include_rule_breakdown,omitempty" json:"include_rule_breakdown,omitempty"`
+	Severity             *ListFindingsParamsSeverity `form:"severity,omitempty" json:"severity,omitempty"`
+	Sort                 *ListFindingsParamsSort     `form:"sort,omitempty" json:"sort,omitempty"`
 
 	// Limit Размер страницы.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -8834,10 +9717,10 @@ type StartSourceLinkParams struct {
 
 // PutJenkinsSourceLinkJSONBody defines parameters for PutJenkinsSourceLink.
 type PutJenkinsSourceLinkJSONBody struct {
-	// Login Имя пользователя Jenkins.
+	// Login Имя пользователя источника.
 	Login string `json:"login"`
 
-	// Token Личный API-токен Jenkins.
+	// Token Личный API-токен источника.
 	Token *string `json:"token,omitempty"`
 }
 
@@ -8934,6 +9817,18 @@ type ReplaceOrganizationStructureParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// DiscoverComponentProposalsJSONBody defines parameters for DiscoverComponentProposals.
+type DiscoverComponentProposalsJSONBody struct {
+	RepositoryAreaId openapi_types.UUID `json:"repository_area_id"`
+	ServiceId        openapi_types.UUID `json:"service_id"`
+}
+
+// DiscoverComponentProposalsParams defines parameters for DiscoverComponentProposals.
+type DiscoverComponentProposalsParams struct {
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ListPersonsParams defines parameters for ListPersons.
 type ListPersonsParams struct {
 	// Limit Размер страницы.
@@ -9010,6 +9905,12 @@ type ListProjectsParams struct {
 // ListProjectsParamsSort defines parameters for ListProjects.
 type ListProjectsParamsSort string
 
+// ListBaselinesParams defines parameters for ListBaselines.
+type ListBaselinesParams struct {
+	// IncludeComponentComplexity Добавить измерения Lizard основной ветки из доступных репозиториев для пользователя с findings.read.
+	IncludeComponentComplexity *bool `form:"include_component_complexity,omitempty" json:"include_component_complexity,omitempty"`
+}
+
 // ListCheckPolicyVersionsParams defines parameters for ListCheckPolicyVersions.
 type ListCheckPolicyVersionsParams struct {
 	// Limit Размер страницы.
@@ -9044,6 +9945,30 @@ type GetCiConfigurationParams struct {
 
 // GetCiConfigurationParamsCiSystem defines parameters for GetCiConfiguration.
 type GetCiConfigurationParamsCiSystem string
+
+// GetProjectCiTimeParams defines parameters for GetProjectCiTime.
+type GetProjectCiTimeParams struct {
+	From time.Time `form:"from" json:"from"`
+	To   time.Time `form:"to" json:"to"`
+}
+
+// ListProjectDocumentsParams defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParams struct {
+	DocFormat  *ListProjectDocumentsParamsDocFormat  `form:"doc_format,omitempty" json:"doc_format,omitempty"`
+	CheckState *ListProjectDocumentsParamsCheckState `form:"check_state,omitempty" json:"check_state,omitempty"`
+
+	// Limit Размер страницы.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListProjectDocumentsParamsDocFormat defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParamsDocFormat string
+
+// ListProjectDocumentsParamsCheckState defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParamsCheckState string
 
 // DecideHandoverParams defines parameters for DecideHandover.
 type DecideHandoverParams struct {
@@ -9083,6 +10008,9 @@ type CreateTestSelectionExperimentParams struct {
 
 // ListProjectTimelineParams defines parameters for ListProjectTimeline.
 type ListProjectTimelineParams struct {
+	// Activity Включить динамику событий по неделям UTC за весь выбранный период (до 13 недель) и последний видимый запуск CI.
+	Activity *bool `form:"activity,omitempty" json:"activity,omitempty"`
+
 	// From Начало периода включительно, RFC 3339.
 	From From `form:"from" json:"from"`
 
@@ -9090,6 +10018,9 @@ type ListProjectTimelineParams struct {
 	To         To                                   `form:"to" json:"to"`
 	ActorKind  *ActorKind                           `form:"actor_kind,omitempty" json:"actor_kind,omitempty"`
 	ObjectKind *ListProjectTimelineParamsObjectKind `form:"object_kind,omitempty" json:"object_kind,omitempty"`
+
+	// PipelineOutcome Исход завершённого запуска CI в выбранном периоде. Включает только pipeline_finished, без событий старта и попыток заданий. Допускает object_kind=pipeline или отсутствие object_kind.
+	PipelineOutcome *ListProjectTimelineParamsPipelineOutcome `form:"pipeline_outcome,omitempty" json:"pipeline_outcome,omitempty"`
 
 	// RevisionId Конкретная ревизия расчёта. Без параметра выдаётся актуальная ревизия ряда (FR-009).
 	RevisionId *RevisionQuery `form:"revision_id,omitempty" json:"revision_id,omitempty"`
@@ -9103,6 +10034,9 @@ type ListProjectTimelineParams struct {
 
 // ListProjectTimelineParamsObjectKind defines parameters for ListProjectTimeline.
 type ListProjectTimelineParamsObjectKind string
+
+// ListProjectTimelineParamsPipelineOutcome defines parameters for ListProjectTimeline.
+type ListProjectTimelineParamsPipelineOutcome string
 
 // ListReceiptsParams defines parameters for ListReceipts.
 type ListReceiptsParams struct {
@@ -9248,6 +10182,15 @@ type ListServiceDocumentsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// StartGitHubLoginJSONBody defines parameters for StartGitHubLogin.
+type StartGitHubLoginJSONBody struct {
+	Intent StartGitHubLoginJSONBodyIntent `json:"intent"`
+	Slug   *string                        `json:"slug,omitempty"`
+}
+
+// StartGitHubLoginJSONBodyIntent defines parameters for StartGitHubLogin.
+type StartGitHubLoginJSONBodyIntent string
+
 // ListSourceAccountsParams defines parameters for ListSourceAccounts.
 type ListSourceAccountsParams struct {
 	// Limit Размер страницы.
@@ -9279,8 +10222,30 @@ type CreateSurveyParams struct {
 
 // ListTasksParams defines parameters for ListTasks.
 type ListTasksParams struct {
-	ProjectId     *openapi_types.UUID           `form:"project_id,omitempty" json:"project_id,omitempty"`
-	TeamId        *openapi_types.UUID           `form:"team_id,omitempty" json:"team_id,omitempty"`
+	ProjectId *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
+	TeamId    *openapi_types.UUID `form:"team_id,omitempty" json:"team_id,omitempty"`
+
+	// WorkMix На первой странице включить сводку по всем видимым задачам текущей выборки.
+	WorkMix *bool `form:"work_mix,omitempty" json:"work_mix,omitempty"`
+
+	// WorkAging На первой странице включить возраст незавершённых задач до пагинации.
+	WorkAging *bool `form:"work_aging,omitempty" json:"work_aging,omitempty"`
+
+	// DeliveryPaths С project_id включить на первой странице выборку подтверждённых связей задачи, MR и проверки текущего коммита MR.
+	DeliveryPaths *bool `form:"delivery_paths,omitempty" json:"delivery_paths,omitempty"`
+
+	// AgingStage Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления.
+	AgingStage *AgingStage  `form:"aging_stage,omitempty" json:"aging_stage,omitempty"`
+	AgeBand    *TaskAgeBand `form:"age_band,omitempty" json:"age_band,omitempty"`
+
+	// AgingSnapshot Метка снимка из сводки возраста для перехода к списку с тем же срезом данных. Текущие права проверяются повторно.
+	AgingSnapshot *string `form:"aging_snapshot,omitempty" json:"aging_snapshot,omitempty"`
+
+	// TaskType Тип задачи из текущей проекции.
+	TaskType *string `form:"task_type,omitempty" json:"task_type,omitempty"`
+
+	// Untyped Выбрать задачи без известного типа.
+	Untyped       *bool                         `form:"untyped,omitempty" json:"untyped,omitempty"`
 	StatusMeaning *ListTasksParamsStatusMeaning `form:"status_meaning,omitempty" json:"status_meaning,omitempty"`
 	OverTarget    *bool                         `form:"over_target,omitempty" json:"over_target,omitempty"`
 	Sort          *ListTasksParamsSort          `form:"sort,omitempty" json:"sort,omitempty"`
@@ -9578,6 +10543,9 @@ type SetReviewParticipationJSONRequestBody = ReviewParticipation
 // PutJenkinsSourceLinkJSONRequestBody defines body for PutJenkinsSourceLink for application/json ContentType.
 type PutJenkinsSourceLinkJSONRequestBody PutJenkinsSourceLinkJSONBody
 
+// CreateMemberInvitationJSONRequestBody defines body for CreateMemberInvitation for application/json ContentType.
+type CreateMemberInvitationJSONRequestBody = CreateMemberInvitationForm
+
 // CreateReviewRouteFeedbackJSONRequestBody defines body for CreateReviewRouteFeedback for application/json ContentType.
 type CreateReviewRouteFeedbackJSONRequestBody = RecommendationFeedbackInput
 
@@ -9586,6 +10554,9 @@ type CreateMirrorGroupJSONRequestBody = MirrorGroupCreate
 
 // ReplaceOrganizationStructureJSONRequestBody defines body for ReplaceOrganizationStructure for application/json ContentType.
 type ReplaceOrganizationStructureJSONRequestBody = OrganizationStructureInput
+
+// DiscoverComponentProposalsJSONRequestBody defines body for DiscoverComponentProposals for application/json ContentType.
+type DiscoverComponentProposalsJSONRequestBody DiscoverComponentProposalsJSONBody
 
 // CreatePolicyBypassJSONRequestBody defines body for CreatePolicyBypass for application/json ContentType.
 type CreatePolicyBypassJSONRequestBody = PolicyBypassCreate
@@ -9610,6 +10581,43 @@ type RequestDocumentationCheckJSONRequestBody = DocumentationCheckRequest
 
 // ReplaceDocumentationRootsJSONRequestBody defines body for ReplaceDocumentationRoots for application/json ContentType.
 type ReplaceDocumentationRootsJSONRequestBody = DocumentationRootListInput
+
+// AcceptAccountInvitationJSONRequestBody defines body for AcceptAccountInvitation for application/json ContentType.
+type AcceptAccountInvitationJSONRequestBody = AccountAcceptForm
+
+// CreateAccountOrganizationJSONRequestBody defines body for CreateAccountOrganization for application/json ContentType.
+type CreateAccountOrganizationJSONRequestBody = AccountCreateForm
+
+// SelectAccountOrganizationJSONRequestBody defines body for SelectAccountOrganization for application/json ContentType.
+type SelectAccountOrganizationJSONRequestBody = AccountSelectForm
+
+// RequestAccountCodeJSONRequestBody defines body for RequestAccountCode for application/json ContentType.
+type RequestAccountCodeJSONRequestBody = AccountCodeForm
+
+// LoginWithEmailJSONRequestBody defines body for LoginWithEmail for application/json ContentType.
+type LoginWithEmailJSONRequestBody = AccountLoginForm
+
+// VerifyAccountCodeJSONRequestBody defines body for VerifyAccountCode for application/json ContentType.
+type VerifyAccountCodeJSONRequestBody = AccountVerifyForm
+
+// AcceptMemberInvitationJSONRequestBody defines body for AcceptMemberInvitation for application/json ContentType.
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+type AcceptMemberInvitationJSONRequestBody = AcceptMemberInvitationForm
+
+// StartGitHubLoginJSONRequestBody defines body for StartGitHubLogin for application/json ContentType.
+type StartGitHubLoginJSONRequestBody StartGitHubLoginJSONBody
+
+// CreateLocalSessionJSONRequestBody defines body for CreateLocalSession for application/json ContentType.
+type CreateLocalSessionJSONRequestBody = CreateLocalSessionForm
+
+// RegisterOrganizationJSONRequestBody defines body for RegisterOrganization for application/json ContentType.
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+type RegisterOrganizationJSONRequestBody = RegisterOrganizationForm
+
+// RecoverLocalAccountJSONRequestBody defines body for RecoverLocalAccount for application/json ContentType.
+type RecoverLocalAccountJSONRequestBody = RecoverLocalAccountForm
 
 // SubmitSurveyResponseJSONRequestBody defines body for SubmitSurveyResponse for application/json ContentType.
 type SubmitSurveyResponseJSONRequestBody = SurveyResponseInput
@@ -9673,6 +10681,9 @@ type ServerInterface interface {
 	// ListAuditEvents Журнал аудита организации
 	// (GET /audit-events)
 	ListAuditEvents(c *gin.Context, params ListAuditEventsParams)
+	// CompleteGitHubLogin Завершить вход или привязку профиля GitHub
+	// (GET /auth/github/callback)
+	CompleteGitHubLogin(c *gin.Context, params CompleteGitHubLoginParams)
 	// GetCiCost Расход и расчётная стоимость CI
 	// (GET /ci-cost)
 	GetCiCost(c *gin.Context, params GetCiCostParams)
@@ -9817,9 +10828,12 @@ type ServerInterface interface {
 	// StartSourceLink Начать разрешение доступа к источнику через OAuth 2.0
 	// (POST /me/source-links/{connection_id}/authorization)
 	StartSourceLink(c *gin.Context, connectionId ConnectionId, params StartSourceLinkParams)
-	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins
+	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins или SonarQube
 	// (PUT /me/source-links/{connection_id}/authorization)
 	PutJenkinsSourceLink(c *gin.Context, connectionId ConnectionId)
+	// CreateMemberInvitation Создать или заменить приглашение с ролью для всей организации
+	// (POST /member-invitations)
+	CreateMemberInvitation(c *gin.Context)
 	// ListMergeRequests MR в доступной области и очередь ревью
 	// (GET /merge-requests)
 	ListMergeRequests(c *gin.Context, params ListMergeRequestsParams)
@@ -9865,6 +10879,9 @@ type ServerInterface interface {
 	// ReplaceOrganizationStructure Подтвердить новую структуру организации
 	// (PUT /organization/structure)
 	ReplaceOrganizationStructure(c *gin.Context, params ReplaceOrganizationStructureParams)
+	// DiscoverComponentProposals Найти предложения по манифестам выбранного Git-репозитория
+	// (POST /organization/structure/component-proposals)
+	DiscoverComponentProposals(c *gin.Context, params DiscoverComponentProposalsParams)
 	// ListPersons Список людей и ботов
 	// (GET /persons)
 	ListPersons(c *gin.Context, params ListPersonsParams)
@@ -9888,7 +10905,7 @@ type ServerInterface interface {
 	ListProjects(c *gin.Context, params ListProjectsParams)
 	// ListBaselines Базовые линии проекта
 	// (GET /projects/{project_id}/baselines)
-	ListBaselines(c *gin.Context, projectId ProjectId)
+	ListBaselines(c *gin.Context, projectId ProjectId, params ListBaselinesParams)
 	// ListCheckPolicyVersions Версии политики обязательных проверок
 	// (GET /projects/{project_id}/check-policies)
 	ListCheckPolicyVersions(c *gin.Context, projectId ProjectId, params ListCheckPolicyVersionsParams)
@@ -9907,6 +10924,12 @@ type ServerInterface interface {
 	// GetCiConfiguration Фрагмент конфигурации CI
 	// (GET /projects/{project_id}/ci-configuration)
 	GetCiConfiguration(c *gin.Context, projectId ProjectId, params GetCiConfigurationParams)
+	// GetProjectCiTime Время заданий CI в проекте
+	// (GET /projects/{project_id}/ci-time)
+	GetProjectCiTime(c *gin.Context, projectId ProjectId, params GetProjectCiTimeParams)
+	// ListProjectDocuments Документы проекта
+	// (GET /projects/{project_id}/documents)
+	ListProjectDocuments(c *gin.Context, projectId ProjectId, params ListProjectDocumentsParams)
 	// GetHandoverPackage Комплект передачи проекта
 	// (GET /projects/{project_id}/handover)
 	GetHandoverPackage(c *gin.Context, projectId ProjectId)
@@ -9982,9 +11005,55 @@ type ServerInterface interface {
 	// ListServiceDocuments Корпус документации сервиса
 	// (GET /services/{service_id}/documents)
 	ListServiceDocuments(c *gin.Context, serviceId ServiceId, params ListServiceDocumentsParams)
+	// AcceptAccountInvitation Принять приглашение в организацию
+	// (POST /session/account/enrollments)
+	AcceptAccountInvitation(c *gin.Context)
+	// GetAccountOptions Способы входа и доставки кодов
+	// (GET /session/account/options)
+	GetAccountOptions(c *gin.Context)
+	// ListAccountOrganizations Организации вошедшего пользователя
+	// (GET /session/account/organizations)
+	ListAccountOrganizations(c *gin.Context)
+	// CreateAccountOrganization Создать организацию подтверждённого пользователя
+	// (POST /session/account/organizations)
+	CreateAccountOrganization(c *gin.Context)
+	// SelectAccountOrganization Открыть доступную организацию
+	// (POST /session/account/select)
+	SelectAccountOrganization(c *gin.Context)
+	// RequestAccountCode Запросить код подтверждения почты
+	// (POST /session/email/code)
+	RequestAccountCode(c *gin.Context)
+	// LoginWithEmail Войти по подтверждённой почте и паролю
+	// (POST /session/email/login)
+	LoginWithEmail(c *gin.Context)
+	// VerifyAccountCode Подтвердить почту одноразовым кодом
+	// (POST /session/email/verify)
+	VerifyAccountCode(c *gin.Context)
+	// AcceptMemberInvitation Принятие приглашения перенесено в acceptAccountInvitation
+	// (POST /session/enrollments)
+	//
+	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	AcceptMemberInvitation(c *gin.Context)
+	// StartGitHubLogin Начать вход через GitHub или привязку профиля
+	// (POST /session/github/start)
+	StartGitHubLogin(c *gin.Context)
+	// CreateLocalSession Войти в организацию с паролем craftPulse
+	// (POST /session/local)
+	CreateLocalSession(c *gin.Context)
 	// Logout Выйти из текущей сессии
 	// (POST /session/logout)
 	Logout(c *gin.Context)
+	// GetLoginMethods Узнать настроенные способы входа по адресу организации
+	// (GET /session/methods/{org_slug})
+	GetLoginMethods(c *gin.Context, orgSlug string)
+	// RegisterOrganization Создание организации перенесено в createAccountOrganization
+	// (POST /session/organizations)
+	//
+	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	RegisterOrganization(c *gin.Context)
+	// RecoverLocalAccount Заменить пароль по одноразовому резервному коду
+	// (POST /session/recovery)
+	RecoverLocalAccount(c *gin.Context)
 	// ListSourceAccounts Учётные записи источников и кандидаты сопоставления
 	// (GET /source-accounts)
 	ListSourceAccounts(c *gin.Context, params ListSourceAccountsParams)
@@ -10443,6 +11512,49 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(c *gin.Context) {
 	}
 
 	siw.Handler.ListAuditEvents(c, params)
+}
+
+// CompleteGitHubLogin operation middleware
+func (siw *ServerInterfaceWrapper) CompleteGitHubLogin(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteGitHubLoginParams
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", c.Request.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter state: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", c.Request.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter code: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", c.Request.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter error: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CompleteGitHubLogin(c, params)
 }
 
 // GetCiCost operation middleware
@@ -11636,6 +12748,38 @@ func (siw *ServerInterfaceWrapper) ListFindings(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "producer" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "producer", c.Request.URL.Query(), &params.Producer, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter producer: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "rule_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rule_id", c.Request.URL.Query(), &params.RuleId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter rule_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "open_only" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "open_only", c.Request.URL.Query(), &params.OpenOnly, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter open_only: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "include_rule_breakdown" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_rule_breakdown", c.Request.URL.Query(), &params.IncludeRuleBreakdown, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter include_rule_breakdown: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "severity" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", c.Request.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -12145,6 +13289,19 @@ func (siw *ServerInterfaceWrapper) PutJenkinsSourceLink(c *gin.Context) {
 	}
 
 	siw.Handler.PutJenkinsSourceLink(c, connectionId)
+}
+
+// CreateMemberInvitation operation middleware
+func (siw *ServerInterfaceWrapper) CreateMemberInvitation(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateMemberInvitation(c)
 }
 
 // ListMergeRequests operation middleware
@@ -12707,6 +13864,49 @@ func (siw *ServerInterfaceWrapper) ReplaceOrganizationStructure(c *gin.Context) 
 	siw.Handler.ReplaceOrganizationStructure(c, params)
 }
 
+// DiscoverComponentProposals operation middleware
+func (siw *ServerInterfaceWrapper) DiscoverComponentProposals(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiscoverComponentProposalsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for If-Match, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter If-Match: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter If-Match is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DiscoverComponentProposals(c, params)
+}
+
 // ListPersons operation middleware
 func (siw *ServerInterfaceWrapper) ListPersons(c *gin.Context) {
 
@@ -13039,6 +14239,17 @@ func (siw *ServerInterfaceWrapper) ListBaselines(c *gin.Context) {
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBaselinesParams
+
+	// ------------- Optional query parameter "include_component_complexity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_component_complexity", c.Request.URL.Query(), &params.IncludeComponentComplexity, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter include_component_complexity: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -13046,7 +14257,7 @@ func (siw *ServerInterfaceWrapper) ListBaselines(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.ListBaselines(c, projectId)
+	siw.Handler.ListBaselines(c, projectId, params)
 }
 
 // ListCheckPolicyVersions operation middleware
@@ -13327,6 +14538,110 @@ func (siw *ServerInterfaceWrapper) GetCiConfiguration(c *gin.Context) {
 	siw.Handler.GetCiConfiguration(c, projectId, params)
 }
 
+// GetProjectCiTime operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectCiTime(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectCiTimeParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProjectCiTime(c, projectId, params)
+}
+
+// ListProjectDocuments operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectDocuments(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectDocumentsParams
+
+	// ------------- Optional query parameter "doc_format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "doc_format", c.Request.URL.Query(), &params.DocFormat, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter doc_format: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "check_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "check_state", c.Request.URL.Query(), &params.CheckState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter check_state: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", c.Request.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListProjectDocuments(c, projectId, params)
+}
+
 // GetHandoverPackage operation middleware
 func (siw *ServerInterfaceWrapper) GetHandoverPackage(c *gin.Context) {
 
@@ -13598,6 +14913,14 @@ func (siw *ServerInterfaceWrapper) ListProjectTimeline(c *gin.Context) {
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListProjectTimelineParams
 
+	// ------------- Optional query parameter "activity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "activity", c.Request.URL.Query(), &params.Activity, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter activity: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Required query parameter "from" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
@@ -13627,6 +14950,14 @@ func (siw *ServerInterfaceWrapper) ListProjectTimeline(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "object_kind", c.Request.URL.Query(), &params.ObjectKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter object_kind: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "pipeline_outcome" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "pipeline_outcome", c.Request.URL.Query(), &params.PipelineOutcome, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter pipeline_outcome: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -14446,6 +15777,149 @@ func (siw *ServerInterfaceWrapper) ListServiceDocuments(c *gin.Context) {
 	siw.Handler.ListServiceDocuments(c, serviceId, params)
 }
 
+// AcceptAccountInvitation operation middleware
+func (siw *ServerInterfaceWrapper) AcceptAccountInvitation(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptAccountInvitation(c)
+}
+
+// GetAccountOptions operation middleware
+func (siw *ServerInterfaceWrapper) GetAccountOptions(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetAccountOptions(c)
+}
+
+// ListAccountOrganizations operation middleware
+func (siw *ServerInterfaceWrapper) ListAccountOrganizations(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListAccountOrganizations(c)
+}
+
+// CreateAccountOrganization operation middleware
+func (siw *ServerInterfaceWrapper) CreateAccountOrganization(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateAccountOrganization(c)
+}
+
+// SelectAccountOrganization operation middleware
+func (siw *ServerInterfaceWrapper) SelectAccountOrganization(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SelectAccountOrganization(c)
+}
+
+// RequestAccountCode operation middleware
+func (siw *ServerInterfaceWrapper) RequestAccountCode(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RequestAccountCode(c)
+}
+
+// LoginWithEmail operation middleware
+func (siw *ServerInterfaceWrapper) LoginWithEmail(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.LoginWithEmail(c)
+}
+
+// VerifyAccountCode operation middleware
+func (siw *ServerInterfaceWrapper) VerifyAccountCode(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.VerifyAccountCode(c)
+}
+
+// AcceptMemberInvitation operation middleware
+func (siw *ServerInterfaceWrapper) AcceptMemberInvitation(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptMemberInvitation(c)
+}
+
+// StartGitHubLogin operation middleware
+func (siw *ServerInterfaceWrapper) StartGitHubLogin(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.StartGitHubLogin(c)
+}
+
+// CreateLocalSession operation middleware
+func (siw *ServerInterfaceWrapper) CreateLocalSession(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateLocalSession(c)
+}
+
 // Logout operation middleware
 func (siw *ServerInterfaceWrapper) Logout(c *gin.Context) {
 
@@ -14457,6 +15931,57 @@ func (siw *ServerInterfaceWrapper) Logout(c *gin.Context) {
 	}
 
 	siw.Handler.Logout(c)
+}
+
+// GetLoginMethods operation middleware
+func (siw *ServerInterfaceWrapper) GetLoginMethods(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "org_slug" -------------
+	var orgSlug string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "org_slug", c.Param("org_slug"), &orgSlug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter org_slug: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetLoginMethods(c, orgSlug)
+}
+
+// RegisterOrganization operation middleware
+func (siw *ServerInterfaceWrapper) RegisterOrganization(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RegisterOrganization(c)
+}
+
+// RecoverLocalAccount operation middleware
+func (siw *ServerInterfaceWrapper) RecoverLocalAccount(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RecoverLocalAccount(c)
 }
 
 // ListSourceAccounts operation middleware
@@ -14694,6 +16219,70 @@ func (siw *ServerInterfaceWrapper) ListTasks(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "team_id", c.Request.URL.Query(), &params.TeamId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter team_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "work_mix" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "work_mix", c.Request.URL.Query(), &params.WorkMix, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter work_mix: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "work_aging" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "work_aging", c.Request.URL.Query(), &params.WorkAging, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter work_aging: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "delivery_paths" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "delivery_paths", c.Request.URL.Query(), &params.DeliveryPaths, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter delivery_paths: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "aging_stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "aging_stage", c.Request.URL.Query(), &params.AgingStage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter aging_stage: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "age_band" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "age_band", c.Request.URL.Query(), &params.AgeBand, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter age_band: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "aging_snapshot" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "aging_snapshot", c.Request.URL.Query(), &params.AgingSnapshot, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter aging_snapshot: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "task_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task_type", c.Request.URL.Query(), &params.TaskType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter task_type: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "untyped" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "untyped", c.Request.URL.Query(), &params.Untyped, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter untyped: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -16196,6 +17785,22 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.GET(options.BaseURL+"/o/:org_slug/login", wrapper.StartLogin)
 	router.GET(options.BaseURL+"/o/:org_slug/callback", wrapper.CompleteLogin)
+	router.POST(options.BaseURL+"/session/github/start", wrapper.StartGitHubLogin)
+	router.GET(options.BaseURL+"/auth/github/callback", wrapper.CompleteGitHubLogin)
+	router.GET(options.BaseURL+"/session/account/options", wrapper.GetAccountOptions)
+	router.POST(options.BaseURL+"/session/email/code", wrapper.RequestAccountCode)
+	router.POST(options.BaseURL+"/session/email/verify", wrapper.VerifyAccountCode)
+	router.POST(options.BaseURL+"/session/email/login", wrapper.LoginWithEmail)
+	router.GET(options.BaseURL+"/session/account/organizations", wrapper.ListAccountOrganizations)
+	router.POST(options.BaseURL+"/session/account/organizations", wrapper.CreateAccountOrganization)
+	router.POST(options.BaseURL+"/session/account/select", wrapper.SelectAccountOrganization)
+	router.POST(options.BaseURL+"/session/account/enrollments", wrapper.AcceptAccountInvitation)
+	router.POST(options.BaseURL+"/session/organizations", wrapper.RegisterOrganization)
+	router.POST(options.BaseURL+"/session/local", wrapper.CreateLocalSession)
+	router.POST(options.BaseURL+"/session/recovery", wrapper.RecoverLocalAccount)
+	router.POST(options.BaseURL+"/member-invitations", wrapper.CreateMemberInvitation)
+	router.POST(options.BaseURL+"/session/enrollments", wrapper.AcceptMemberInvitation)
+	router.GET(options.BaseURL+"/session/methods/:org_slug", wrapper.GetLoginMethods)
 	router.POST(options.BaseURL+"/session/logout", wrapper.Logout)
 	router.GET(options.BaseURL+"/me", wrapper.GetCurrentUser)
 	router.PUT(options.BaseURL+"/me/review-participation", wrapper.SetReviewParticipation)
@@ -16204,6 +17809,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/me/source-links/:connection_id/authorization", wrapper.StartSourceLink)
 	router.PUT(options.BaseURL+"/me/source-links/:connection_id/authorization", wrapper.PutJenkinsSourceLink)
 	router.GET(options.BaseURL+"/source-links/callback", wrapper.CompleteSourceLink)
+	router.POST(options.BaseURL+"/organization/structure/component-proposals", wrapper.DiscoverComponentProposals)
 	router.GET(options.BaseURL+"/organization/structure", wrapper.GetOrganizationStructure)
 	router.PUT(options.BaseURL+"/organization/structure", wrapper.ReplaceOrganizationStructure)
 	router.GET(options.BaseURL+"/teams", wrapper.ListTeams)
@@ -16279,6 +17885,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/merge-requests", wrapper.ListMergeRequests)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id", wrapper.GetMergeRequest)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id/summary", wrapper.GetMergeRequestSummary)
+	router.GET(options.BaseURL+"/projects/:project_id/ci-time", wrapper.GetProjectCiTime)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id", wrapper.GetPipeline)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/attempts", wrapper.ListPipelineAttempts)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/test-executions", wrapper.ListTestExecutions)
@@ -16298,6 +17905,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/exceptions/:exception_id/decisions", wrapper.DecideException)
 	router.GET(options.BaseURL+"/services/:service_id/documentation-roots", wrapper.ListDocumentationRoots)
 	router.PUT(options.BaseURL+"/services/:service_id/documentation-roots", wrapper.ReplaceDocumentationRoots)
+	router.GET(options.BaseURL+"/projects/:project_id/documents", wrapper.ListProjectDocuments)
 	router.GET(options.BaseURL+"/services/:service_id/documents", wrapper.ListServiceDocuments)
 	router.POST(options.BaseURL+"/services/:service_id/documentation-checks", wrapper.RequestDocumentationCheck)
 	router.GET(options.BaseURL+"/organization/report", wrapper.GetOrganizationReport)
@@ -17003,6 +18611,46 @@ func (response ListAuditEvents403ApplicationProblemPlusJSONResponse) VisitListAu
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CompleteGitHubLoginRequestObject struct {
+	Params CompleteGitHubLoginParams
+}
+
+type CompleteGitHubLoginResponseObject interface {
+	VisitCompleteGitHubLoginResponse(w http.ResponseWriter) error
+}
+
+type CompleteGitHubLogin302ResponseHeaders struct {
+	Location *string
+}
+
+type CompleteGitHubLogin302Response struct {
+	Headers CompleteGitHubLogin302ResponseHeaders
+}
+
+func (response CompleteGitHubLogin302Response) VisitCompleteGitHubLoginResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		w.Header().Set("Location", fmt.Sprint(*response.Headers.Location))
+	}
+	w.WriteHeader(302)
+	return nil
+}
+
+type CompleteGitHubLogin400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CompleteGitHubLogin400ApplicationProblemPlusJSONResponse) VisitCompleteGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -21421,6 +23069,111 @@ func (response PutJenkinsSourceLink503ApplicationProblemPlusJSONResponse) VisitP
 	return err
 }
 
+type CreateMemberInvitationRequestObject struct {
+	Body *CreateMemberInvitationJSONRequestBody
+}
+
+type CreateMemberInvitationResponseObject interface {
+	VisitCreateMemberInvitationResponse(w http.ResponseWriter) error
+}
+
+type CreateMemberInvitation201JSONResponse InvitationResult
+
+func (response CreateMemberInvitation201JSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation401ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation403ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation409ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation422ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation429ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMergeRequestsRequestObject struct {
 	Params ListMergeRequestsParams
 }
@@ -22488,6 +24241,119 @@ func (response ReplaceOrganizationStructure428ApplicationProblemPlusJSONResponse
 	return err
 }
 
+type DiscoverComponentProposalsRequestObject struct {
+	Params DiscoverComponentProposalsParams
+	Body   *DiscoverComponentProposalsJSONRequestBody
+}
+
+type DiscoverComponentProposalsResponseObject interface {
+	VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error
+}
+
+type DiscoverComponentProposals200ResponseHeaders struct {
+	ETag *string
+}
+
+type DiscoverComponentProposals200JSONResponse struct {
+	Body    OrganizationStructure
+	Headers DiscoverComponentProposals200ResponseHeaders
+}
+
+func (response DiscoverComponentProposals200JSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.ETag != nil {
+		w.Header().Set("ETag", fmt.Sprint(*response.Headers.ETag))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals401ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals403ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals412ApplicationProblemPlusJSONResponse struct {
+	PreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals412ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals422ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals428ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPersonsRequestObject struct {
 	Params ListPersonsParams
 }
@@ -22983,6 +24849,7 @@ func (response ListProjects401ApplicationProblemPlusJSONResponse) VisitListProje
 
 type ListBaselinesRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
+	Params    ListBaselinesParams
 }
 
 type ListBaselinesResponseObject interface {
@@ -23682,6 +25549,180 @@ type GetCiConfiguration404ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetCiConfiguration404ApplicationProblemPlusJSONResponse) VisitGetCiConfigurationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCiTimeRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Params    GetProjectCiTimeParams
+}
+
+type GetProjectCiTimeResponseObject interface {
+	VisitGetProjectCiTimeResponse(w http.ResponseWriter) error
+}
+
+type GetProjectCiTime200JSONResponse ProjectCITime
+
+func (response GetProjectCiTime200JSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCiTime400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCiTime400ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCiTime401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCiTime401ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCiTime403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCiTime403ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCiTime404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCiTime404ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCiTime422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCiTime422ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectDocumentsRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Params    ListProjectDocumentsParams
+}
+
+type ListProjectDocumentsResponseObject interface {
+	VisitListProjectDocumentsResponse(w http.ResponseWriter) error
+}
+
+type ListProjectDocuments200JSONResponse ProjectDocumentCatalog
+
+func (response ListProjectDocuments200JSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectDocuments400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectDocuments400ApplicationProblemPlusJSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectDocuments401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectDocuments401ApplicationProblemPlusJSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectDocuments404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectDocuments404ApplicationProblemPlusJSONResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -25641,6 +27682,1279 @@ func (response ListServiceDocuments404ApplicationProblemPlusJSONResponse) VisitL
 	return err
 }
 
+type AcceptAccountInvitationRequestObject struct {
+	Body *AcceptAccountInvitationJSONRequestBody
+}
+
+type AcceptAccountInvitationResponseObject interface {
+	VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error
+}
+
+type AcceptAccountInvitation201Response struct {
+}
+
+func (response AcceptAccountInvitation201Response) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(201)
+	return nil
+}
+
+type AcceptAccountInvitation401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation401ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation403ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation409ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation422ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation429ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation503ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptionsRequestObject struct {
+}
+
+type GetAccountOptionsResponseObject interface {
+	VisitGetAccountOptionsResponse(w http.ResponseWriter) error
+}
+
+type GetAccountOptions200JSONResponse AccountOptions
+
+func (response GetAccountOptions200JSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions401ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions403ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions409ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions422ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions429ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions503ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizationsRequestObject struct {
+}
+
+type ListAccountOrganizationsResponseObject interface {
+	VisitListAccountOrganizationsResponse(w http.ResponseWriter) error
+}
+
+type ListAccountOrganizations200JSONResponse AccountChoices
+
+func (response ListAccountOrganizations200JSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations401ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations403ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations409ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations422ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations429ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations503ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganizationRequestObject struct {
+	Body *CreateAccountOrganizationJSONRequestBody
+}
+
+type CreateAccountOrganizationResponseObject interface {
+	VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error
+}
+
+type CreateAccountOrganization201Response struct {
+}
+
+func (response CreateAccountOrganization201Response) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(201)
+	return nil
+}
+
+type CreateAccountOrganization401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization401ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization403ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization409ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization422ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization429ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization503ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganizationRequestObject struct {
+	Body *SelectAccountOrganizationJSONRequestBody
+}
+
+type SelectAccountOrganizationResponseObject interface {
+	VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error
+}
+
+type SelectAccountOrganization204Response struct {
+}
+
+func (response SelectAccountOrganization204Response) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SelectAccountOrganization401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization401ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization403ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization409ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization422ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization429ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization503ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCodeRequestObject struct {
+	Body *RequestAccountCodeJSONRequestBody
+}
+
+type RequestAccountCodeResponseObject interface {
+	VisitRequestAccountCodeResponse(w http.ResponseWriter) error
+}
+
+type RequestAccountCode202JSONResponse AccountCodeResult
+
+func (response RequestAccountCode202JSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode401ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode403ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode409ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode422ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode429ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode503ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmailRequestObject struct {
+	Body *LoginWithEmailJSONRequestBody
+}
+
+type LoginWithEmailResponseObject interface {
+	VisitLoginWithEmailResponse(w http.ResponseWriter) error
+}
+
+type LoginWithEmail204Response struct {
+}
+
+func (response LoginWithEmail204Response) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type LoginWithEmail401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail401ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail403ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail409ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail422ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail429ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail503ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCodeRequestObject struct {
+	Body *VerifyAccountCodeJSONRequestBody
+}
+
+type VerifyAccountCodeResponseObject interface {
+	VisitVerifyAccountCodeResponse(w http.ResponseWriter) error
+}
+
+type VerifyAccountCode204Response struct {
+}
+
+func (response VerifyAccountCode204Response) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type VerifyAccountCode401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode401ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode403ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode409ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode422ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode429ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode503ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitationRequestObject struct {
+	Body *AcceptMemberInvitationJSONRequestBody
+}
+
+type AcceptMemberInvitationResponseObject interface {
+	VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error
+}
+
+type AcceptMemberInvitation401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation401ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation403ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation409ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation422ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation429ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLoginRequestObject struct {
+	Body *StartGitHubLoginJSONRequestBody
+}
+
+type StartGitHubLoginResponseObject interface {
+	VisitStartGitHubLoginResponse(w http.ResponseWriter) error
+}
+
+type StartGitHubLogin200JSONResponse struct {
+	Url string `json:"url"`
+}
+
+func (response StartGitHubLogin200JSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin400ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin401ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin403ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin415ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin422ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin503ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSessionRequestObject struct {
+	Body *CreateLocalSessionJSONRequestBody
+}
+
+type CreateLocalSessionResponseObject interface {
+	VisitCreateLocalSessionResponse(w http.ResponseWriter) error
+}
+
+type CreateLocalSession204Response struct {
+}
+
+func (response CreateLocalSession204Response) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CreateLocalSession401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession401ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSession403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession403ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSession409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession409ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSession422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession422ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSession429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession429ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type LogoutRequestObject struct {
 }
 
@@ -25684,6 +28998,240 @@ func (response Logout403ApplicationProblemPlusJSONResponse) VisitLogoutResponse(
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLoginMethodsRequestObject struct {
+	OrgSlug string `json:"org_slug"`
+}
+
+type GetLoginMethodsResponseObject interface {
+	VisitGetLoginMethodsResponse(w http.ResponseWriter) error
+}
+
+type GetLoginMethods200JSONResponse LoginMethods
+
+func (response GetLoginMethods200JSONResponse) VisitGetLoginMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLoginMethods404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetLoginMethods404ApplicationProblemPlusJSONResponse) VisitGetLoginMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganizationRequestObject struct {
+	Body *RegisterOrganizationJSONRequestBody
+}
+
+type RegisterOrganizationResponseObject interface {
+	VisitRegisterOrganizationResponse(w http.ResponseWriter) error
+}
+
+type RegisterOrganization401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization401ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization403ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization409ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization422ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization429ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccountRequestObject struct {
+	Body *RecoverLocalAccountJSONRequestBody
+}
+
+type RecoverLocalAccountResponseObject interface {
+	VisitRecoverLocalAccountResponse(w http.ResponseWriter) error
+}
+
+type RecoverLocalAccount200JSONResponse EnrollmentResult
+
+func (response RecoverLocalAccount200JSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount401ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount403ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount409ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount422ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount429ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29339,6 +32887,9 @@ type StrictServerInterface interface {
 	// ListAuditEvents Журнал аудита организации
 	// (GET /audit-events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
+	// CompleteGitHubLogin Завершить вход или привязку профиля GitHub
+	// (GET /auth/github/callback)
+	CompleteGitHubLogin(ctx context.Context, request CompleteGitHubLoginRequestObject) (CompleteGitHubLoginResponseObject, error)
 	// GetCiCost Расход и расчётная стоимость CI
 	// (GET /ci-cost)
 	GetCiCost(ctx context.Context, request GetCiCostRequestObject) (GetCiCostResponseObject, error)
@@ -29483,9 +33034,12 @@ type StrictServerInterface interface {
 	// StartSourceLink Начать разрешение доступа к источнику через OAuth 2.0
 	// (POST /me/source-links/{connection_id}/authorization)
 	StartSourceLink(ctx context.Context, request StartSourceLinkRequestObject) (StartSourceLinkResponseObject, error)
-	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins
+	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins или SonarQube
 	// (PUT /me/source-links/{connection_id}/authorization)
 	PutJenkinsSourceLink(ctx context.Context, request PutJenkinsSourceLinkRequestObject) (PutJenkinsSourceLinkResponseObject, error)
+	// CreateMemberInvitation Создать или заменить приглашение с ролью для всей организации
+	// (POST /member-invitations)
+	CreateMemberInvitation(ctx context.Context, request CreateMemberInvitationRequestObject) (CreateMemberInvitationResponseObject, error)
 	// ListMergeRequests MR в доступной области и очередь ревью
 	// (GET /merge-requests)
 	ListMergeRequests(ctx context.Context, request ListMergeRequestsRequestObject) (ListMergeRequestsResponseObject, error)
@@ -29531,6 +33085,9 @@ type StrictServerInterface interface {
 	// ReplaceOrganizationStructure Подтвердить новую структуру организации
 	// (PUT /organization/structure)
 	ReplaceOrganizationStructure(ctx context.Context, request ReplaceOrganizationStructureRequestObject) (ReplaceOrganizationStructureResponseObject, error)
+	// DiscoverComponentProposals Найти предложения по манифестам выбранного Git-репозитория
+	// (POST /organization/structure/component-proposals)
+	DiscoverComponentProposals(ctx context.Context, request DiscoverComponentProposalsRequestObject) (DiscoverComponentProposalsResponseObject, error)
 	// ListPersons Список людей и ботов
 	// (GET /persons)
 	ListPersons(ctx context.Context, request ListPersonsRequestObject) (ListPersonsResponseObject, error)
@@ -29573,6 +33130,12 @@ type StrictServerInterface interface {
 	// GetCiConfiguration Фрагмент конфигурации CI
 	// (GET /projects/{project_id}/ci-configuration)
 	GetCiConfiguration(ctx context.Context, request GetCiConfigurationRequestObject) (GetCiConfigurationResponseObject, error)
+	// GetProjectCiTime Время заданий CI в проекте
+	// (GET /projects/{project_id}/ci-time)
+	GetProjectCiTime(ctx context.Context, request GetProjectCiTimeRequestObject) (GetProjectCiTimeResponseObject, error)
+	// ListProjectDocuments Документы проекта
+	// (GET /projects/{project_id}/documents)
+	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
 	// GetHandoverPackage Комплект передачи проекта
 	// (GET /projects/{project_id}/handover)
 	GetHandoverPackage(ctx context.Context, request GetHandoverPackageRequestObject) (GetHandoverPackageResponseObject, error)
@@ -29648,9 +33211,55 @@ type StrictServerInterface interface {
 	// ListServiceDocuments Корпус документации сервиса
 	// (GET /services/{service_id}/documents)
 	ListServiceDocuments(ctx context.Context, request ListServiceDocumentsRequestObject) (ListServiceDocumentsResponseObject, error)
+	// AcceptAccountInvitation Принять приглашение в организацию
+	// (POST /session/account/enrollments)
+	AcceptAccountInvitation(ctx context.Context, request AcceptAccountInvitationRequestObject) (AcceptAccountInvitationResponseObject, error)
+	// GetAccountOptions Способы входа и доставки кодов
+	// (GET /session/account/options)
+	GetAccountOptions(ctx context.Context, request GetAccountOptionsRequestObject) (GetAccountOptionsResponseObject, error)
+	// ListAccountOrganizations Организации вошедшего пользователя
+	// (GET /session/account/organizations)
+	ListAccountOrganizations(ctx context.Context, request ListAccountOrganizationsRequestObject) (ListAccountOrganizationsResponseObject, error)
+	// CreateAccountOrganization Создать организацию подтверждённого пользователя
+	// (POST /session/account/organizations)
+	CreateAccountOrganization(ctx context.Context, request CreateAccountOrganizationRequestObject) (CreateAccountOrganizationResponseObject, error)
+	// SelectAccountOrganization Открыть доступную организацию
+	// (POST /session/account/select)
+	SelectAccountOrganization(ctx context.Context, request SelectAccountOrganizationRequestObject) (SelectAccountOrganizationResponseObject, error)
+	// RequestAccountCode Запросить код подтверждения почты
+	// (POST /session/email/code)
+	RequestAccountCode(ctx context.Context, request RequestAccountCodeRequestObject) (RequestAccountCodeResponseObject, error)
+	// LoginWithEmail Войти по подтверждённой почте и паролю
+	// (POST /session/email/login)
+	LoginWithEmail(ctx context.Context, request LoginWithEmailRequestObject) (LoginWithEmailResponseObject, error)
+	// VerifyAccountCode Подтвердить почту одноразовым кодом
+	// (POST /session/email/verify)
+	VerifyAccountCode(ctx context.Context, request VerifyAccountCodeRequestObject) (VerifyAccountCodeResponseObject, error)
+	// AcceptMemberInvitation Принятие приглашения перенесено в acceptAccountInvitation
+	// (POST /session/enrollments)
+	//
+	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	AcceptMemberInvitation(ctx context.Context, request AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error)
+	// StartGitHubLogin Начать вход через GitHub или привязку профиля
+	// (POST /session/github/start)
+	StartGitHubLogin(ctx context.Context, request StartGitHubLoginRequestObject) (StartGitHubLoginResponseObject, error)
+	// CreateLocalSession Войти в организацию с паролем craftPulse
+	// (POST /session/local)
+	CreateLocalSession(ctx context.Context, request CreateLocalSessionRequestObject) (CreateLocalSessionResponseObject, error)
 	// Logout Выйти из текущей сессии
 	// (POST /session/logout)
 	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
+	// GetLoginMethods Узнать настроенные способы входа по адресу организации
+	// (GET /session/methods/{org_slug})
+	GetLoginMethods(ctx context.Context, request GetLoginMethodsRequestObject) (GetLoginMethodsResponseObject, error)
+	// RegisterOrganization Создание организации перенесено в createAccountOrganization
+	// (POST /session/organizations)
+	//
+	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	RegisterOrganization(ctx context.Context, request RegisterOrganizationRequestObject) (RegisterOrganizationResponseObject, error)
+	// RecoverLocalAccount Заменить пароль по одноразовому резервному коду
+	// (POST /session/recovery)
+	RecoverLocalAccount(ctx context.Context, request RecoverLocalAccountRequestObject) (RecoverLocalAccountResponseObject, error)
 	// ListSourceAccounts Учётные записи источников и кандидаты сопоставления
 	// (GET /source-accounts)
 	ListSourceAccounts(ctx context.Context, request ListSourceAccountsRequestObject) (ListSourceAccountsResponseObject, error)
@@ -30095,6 +33704,32 @@ func (sh *strictHandler) ListAuditEvents(ctx *gin.Context, params ListAuditEvent
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ListAuditEventsResponseObject); ok {
 		if err := validResponse.VisitListAuditEventsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteGitHubLogin operation middleware
+func (sh *strictHandler) CompleteGitHubLogin(ctx *gin.Context, params CompleteGitHubLoginParams) {
+	var request CompleteGitHubLoginRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CompleteGitHubLogin(ctx, request.(CompleteGitHubLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteGitHubLogin")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CompleteGitHubLoginResponseObject); ok {
+		if err := validResponse.VisitCompleteGitHubLoginResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -31718,6 +35353,48 @@ func (sh *strictHandler) PutJenkinsSourceLink(ctx *gin.Context, connectionId Con
 	}
 }
 
+// CreateMemberInvitation operation middleware
+func (sh *strictHandler) CreateMemberInvitation(ctx *gin.Context) {
+	var request CreateMemberInvitationRequestObject
+
+	var body CreateMemberInvitationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateMemberInvitation(ctx, request.(CreateMemberInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMemberInvitation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateMemberInvitationResponseObject); ok {
+		if err := validResponse.VisitCreateMemberInvitationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMergeRequests operation middleware
 func (sh *strictHandler) ListMergeRequests(ctx *gin.Context, params ListMergeRequestsParams) {
 	var request ListMergeRequestsRequestObject
@@ -32163,6 +35840,50 @@ func (sh *strictHandler) ReplaceOrganizationStructure(ctx *gin.Context, params R
 	}
 }
 
+// DiscoverComponentProposals operation middleware
+func (sh *strictHandler) DiscoverComponentProposals(ctx *gin.Context, params DiscoverComponentProposalsParams) {
+	var request DiscoverComponentProposalsRequestObject
+
+	request.Params = params
+
+	var body DiscoverComponentProposalsJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DiscoverComponentProposals(ctx, request.(DiscoverComponentProposalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiscoverComponentProposals")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DiscoverComponentProposalsResponseObject); ok {
+		if err := validResponse.VisitDiscoverComponentProposalsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListPersons operation middleware
 func (sh *strictHandler) ListPersons(ctx *gin.Context, params ListPersonsParams) {
 	var request ListPersonsRequestObject
@@ -32366,10 +36087,11 @@ func (sh *strictHandler) ListProjects(ctx *gin.Context, params ListProjectsParam
 }
 
 // ListBaselines operation middleware
-func (sh *strictHandler) ListBaselines(ctx *gin.Context, projectId ProjectId) {
+func (sh *strictHandler) ListBaselines(ctx *gin.Context, projectId ProjectId, params ListBaselinesParams) {
 	var request ListBaselinesRequestObject
 
 	request.ProjectId = projectId
+	request.Params = params
 
 	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.ListBaselines(ctx, request.(ListBaselinesRequestObject))
@@ -32580,6 +36302,60 @@ func (sh *strictHandler) GetCiConfiguration(ctx *gin.Context, projectId ProjectI
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetCiConfigurationResponseObject); ok {
 		if err := validResponse.VisitGetCiConfigurationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectCiTime operation middleware
+func (sh *strictHandler) GetProjectCiTime(ctx *gin.Context, projectId ProjectId, params GetProjectCiTimeParams) {
+	var request GetProjectCiTimeRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectCiTime(ctx, request.(GetProjectCiTimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectCiTime")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProjectCiTimeResponseObject); ok {
+		if err := validResponse.VisitGetProjectCiTimeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectDocuments operation middleware
+func (sh *strictHandler) ListProjectDocuments(ctx *gin.Context, projectId ProjectId, params ListProjectDocumentsParams) {
+	var request ListProjectDocumentsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectDocuments(ctx, request.(ListProjectDocumentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectDocuments")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListProjectDocumentsResponseObject); ok {
+		if err := validResponse.VisitListProjectDocumentsResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -33337,6 +37113,432 @@ func (sh *strictHandler) ListServiceDocuments(ctx *gin.Context, serviceId Servic
 	}
 }
 
+// AcceptAccountInvitation operation middleware
+func (sh *strictHandler) AcceptAccountInvitation(ctx *gin.Context) {
+	var request AcceptAccountInvitationRequestObject
+
+	var body AcceptAccountInvitationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptAccountInvitation(ctx, request.(AcceptAccountInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptAccountInvitation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(AcceptAccountInvitationResponseObject); ok {
+		if err := validResponse.VisitAcceptAccountInvitationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAccountOptions operation middleware
+func (sh *strictHandler) GetAccountOptions(ctx *gin.Context) {
+	var request GetAccountOptionsRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAccountOptions(ctx, request.(GetAccountOptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAccountOptions")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetAccountOptionsResponseObject); ok {
+		if err := validResponse.VisitGetAccountOptionsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAccountOrganizations operation middleware
+func (sh *strictHandler) ListAccountOrganizations(ctx *gin.Context) {
+	var request ListAccountOrganizationsRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAccountOrganizations(ctx, request.(ListAccountOrganizationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAccountOrganizations")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListAccountOrganizationsResponseObject); ok {
+		if err := validResponse.VisitListAccountOrganizationsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAccountOrganization operation middleware
+func (sh *strictHandler) CreateAccountOrganization(ctx *gin.Context) {
+	var request CreateAccountOrganizationRequestObject
+
+	var body CreateAccountOrganizationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAccountOrganization(ctx, request.(CreateAccountOrganizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAccountOrganization")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateAccountOrganizationResponseObject); ok {
+		if err := validResponse.VisitCreateAccountOrganizationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SelectAccountOrganization operation middleware
+func (sh *strictHandler) SelectAccountOrganization(ctx *gin.Context) {
+	var request SelectAccountOrganizationRequestObject
+
+	var body SelectAccountOrganizationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.SelectAccountOrganization(ctx, request.(SelectAccountOrganizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SelectAccountOrganization")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(SelectAccountOrganizationResponseObject); ok {
+		if err := validResponse.VisitSelectAccountOrganizationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RequestAccountCode operation middleware
+func (sh *strictHandler) RequestAccountCode(ctx *gin.Context) {
+	var request RequestAccountCodeRequestObject
+
+	var body RequestAccountCodeJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RequestAccountCode(ctx, request.(RequestAccountCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestAccountCode")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RequestAccountCodeResponseObject); ok {
+		if err := validResponse.VisitRequestAccountCodeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LoginWithEmail operation middleware
+func (sh *strictHandler) LoginWithEmail(ctx *gin.Context) {
+	var request LoginWithEmailRequestObject
+
+	var body LoginWithEmailJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.LoginWithEmail(ctx, request.(LoginWithEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LoginWithEmail")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(LoginWithEmailResponseObject); ok {
+		if err := validResponse.VisitLoginWithEmailResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VerifyAccountCode operation middleware
+func (sh *strictHandler) VerifyAccountCode(ctx *gin.Context) {
+	var request VerifyAccountCodeRequestObject
+
+	var body VerifyAccountCodeJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.VerifyAccountCode(ctx, request.(VerifyAccountCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VerifyAccountCode")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(VerifyAccountCodeResponseObject); ok {
+		if err := validResponse.VisitVerifyAccountCodeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcceptMemberInvitation operation middleware
+func (sh *strictHandler) AcceptMemberInvitation(ctx *gin.Context) {
+	var request AcceptMemberInvitationRequestObject
+
+	var body AcceptMemberInvitationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptMemberInvitation(ctx, request.(AcceptMemberInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptMemberInvitation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(AcceptMemberInvitationResponseObject); ok {
+		if err := validResponse.VisitAcceptMemberInvitationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartGitHubLogin operation middleware
+func (sh *strictHandler) StartGitHubLogin(ctx *gin.Context) {
+	var request StartGitHubLoginRequestObject
+
+	var body StartGitHubLoginJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.StartGitHubLogin(ctx, request.(StartGitHubLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartGitHubLogin")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(StartGitHubLoginResponseObject); ok {
+		if err := validResponse.VisitStartGitHubLoginResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateLocalSession operation middleware
+func (sh *strictHandler) CreateLocalSession(ctx *gin.Context) {
+	var request CreateLocalSessionRequestObject
+
+	var body CreateLocalSessionJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateLocalSession(ctx, request.(CreateLocalSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateLocalSession")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateLocalSessionResponseObject); ok {
+		if err := validResponse.VisitCreateLocalSessionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Logout operation middleware
 func (sh *strictHandler) Logout(ctx *gin.Context) {
 	var request LogoutRequestObject
@@ -33354,6 +37556,116 @@ func (sh *strictHandler) Logout(ctx *gin.Context) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(LogoutResponseObject); ok {
 		if err := validResponse.VisitLogoutResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLoginMethods operation middleware
+func (sh *strictHandler) GetLoginMethods(ctx *gin.Context, orgSlug string) {
+	var request GetLoginMethodsRequestObject
+
+	request.OrgSlug = orgSlug
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLoginMethods(ctx, request.(GetLoginMethodsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLoginMethods")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetLoginMethodsResponseObject); ok {
+		if err := validResponse.VisitGetLoginMethodsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RegisterOrganization operation middleware
+func (sh *strictHandler) RegisterOrganization(ctx *gin.Context) {
+	var request RegisterOrganizationRequestObject
+
+	var body RegisterOrganizationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RegisterOrganization(ctx, request.(RegisterOrganizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RegisterOrganization")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RegisterOrganizationResponseObject); ok {
+		if err := validResponse.VisitRegisterOrganizationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecoverLocalAccount operation middleware
+func (sh *strictHandler) RecoverLocalAccount(ctx *gin.Context) {
+	var request RecoverLocalAccountRequestObject
+
+	var body RecoverLocalAccountJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RecoverLocalAccount(ctx, request.(RecoverLocalAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecoverLocalAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RecoverLocalAccountResponseObject); ok {
+		if err := validResponse.VisitRecoverLocalAccountResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

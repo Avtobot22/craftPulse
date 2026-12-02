@@ -22,6 +22,7 @@ type TaskFacts interface {
 	TimelineMRFacts(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.ReviewFacts, error)
 	VisibleAreaFacts(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.AreaFacts, error)
 	VisibleTaskFacts(context.Context, entity.Scope, entity.ID, entity.LinkEnd, int64) (entity.AreaFacts, error)
+	TaskIDsBySource(context.Context, entity.ID, entity.ID, string, []string, int64) (map[string]entity.ID, error)
 	TaskActorKinds(context.Context, entity.ID, int64, []entity.TaskEvent) (map[entity.ID]entity.PersonKind, error)
 	Dictionaries(context.Context, entity.ID, []entity.ID) ([]entity.AreaDictionary, error)
 	TaskMRFacts(context.Context, entity.Scope, entity.ID, entity.LinkEnd, int64) (entity.ReviewFacts, error)
@@ -57,7 +58,12 @@ type TimelineRevisions interface {
 	TimelinePublications(context.Context, entity.ID, []entity.ID, time.Time, time.Time) ([]entity.TimelinePublication, error)
 }
 
+type TaskReceiptReader interface {
+	Receipt(context.Context, entity.Subject, entity.ID) (entity.Receipt, error)
+}
+
 type TaskDeps struct {
+	Receipts     TaskReceiptReader
 	Revisions    TimelineRevisions
 	Facts        TaskFacts
 	Structure    TaskStructure
@@ -221,13 +227,11 @@ func (r *taskRead) summary(ctx context.Context, task *entity.TaskVersion, instan
 			out.Type = &name
 		}
 	}
-	if task.TaskKey != "" {
-		src, err := r.instance(ctx, instance)
-		if err != nil {
-			return entity.TaskSummary{}, nil, err
-		}
-		out.SourceURL = trackerTaskURL(src, task.TaskKey)
+	src, err := r.instance(ctx, instance)
+	if err != nil {
+		return entity.TaskSummary{}, nil, err
 	}
+	out.Provider, out.SourceURL = src.Provider, trackerTaskURL(src, task.TaskKey)
 	return out, f, nil
 }
 

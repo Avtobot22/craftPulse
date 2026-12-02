@@ -1,10 +1,18 @@
-import { Text } from '@gravity-ui/uikit'
+import { ListCheck } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useEffect, useRef } from 'react'
+import {
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useSearchParams,
+} from 'react-router'
 import { ApiError, listTasks } from '@/shared/api'
+import type { CurrentUser } from '@/shared/auth'
+import { routePaths } from '@/shared/config'
 import type { ApiClient } from '@/shared/api'
 import {
+  PageHeading,
   CursorPagination,
   ErrorState,
   LoadingState,
@@ -14,6 +22,7 @@ import {
 import {
   readPreviousCursors,
   readTaskListSearch,
+  taskAgingFilterLabel,
 } from '../model/task-list-search'
 import { TaskFilters } from './task-filters'
 import { TaskListResults } from './task-list-results'
@@ -21,6 +30,9 @@ import './task-list-page.css'
 
 export function TaskListPage({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
+  const { actions } = useOutletContext<CurrentUser>()
+  const navigate = useNavigate()
+  const retryFocus = useRef(false)
   const location = useLocation()
   const heading = useRef<HTMLHeadingElement>(null)
   const params = readTaskListSearch(search)
@@ -35,6 +47,7 @@ export function TaskListPage({ api }: { api: ApiClient }) {
   } = params
   const previous = cursor ? readPreviousCursors(location.state) : []
   const deadline = overTarget === undefined ? '' : String(overTarget)
+  const aging = taskAgingFilterLabel(params)
   const scope = {
     ...(team_id ? { team_id } : {}),
     ...(project_id ? { project_id } : {}),
@@ -44,6 +57,12 @@ export function TaskListPage({ api }: { api: ApiClient }) {
     ...listTasks(api, params),
     refetchOnMount: 'always',
   })
+  useEffect(() => {
+    if (!retryFocus.current || query.isFetching) return
+    retryFocus.current = false
+    if (query.isSuccess && document.activeElement === document.body)
+      heading.current?.focus()
+  }, [query.isFetching, query.isSuccess])
   const error = query.error instanceof ApiError ? query.error : null
   const correlationId = error?.problem?.correlation_id
   if (error?.kind === 'forbidden' || error?.kind === 'not-found') {
@@ -60,7 +79,10 @@ export function TaskListPage({ api }: { api: ApiClient }) {
       reason="Не удалось загрузить список задач"
       {...(correlationId ? { correlationId } : {})}
       retrying={query.isFetching}
-      onRetry={() => void query.refetch()}
+      onRetry={() => {
+        retryFocus.current = true
+        void query.refetch()
+      }}
     />
   )
 
@@ -81,10 +103,17 @@ export function TaskListPage({ api }: { api: ApiClient }) {
     update({ status_meaning: status, over_target: target, cursor: '' })
   }
 
+  function clearAging() {
+    update({ aging_stage: '', age_band: '', aging_snapshot: '', cursor: '' })
+  }
+
   const results = page && (
     <TaskListResults
       page={page}
       scope={scope}
+      {...(actions.includes('org.manage')
+        ? { openOrganization: () => void navigate(routePaths.organization) }
+        : {})}
       sort={sort}
       onSort={(nextSort) => {
         update({ sort: nextSort, cursor: '' })
@@ -101,15 +130,36 @@ export function TaskListPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-task-list" aria-labelledby="task-list-heading">
-      <Text
-        as="h1"
+      <PageHeading
+        title="Задачи"
+        icon={ListCheck}
         id="task-list-heading"
-        ref={heading}
-        variant="header-1"
-        tabIndex={-1}
+        headingRef={heading}
       >
-        Задачи
-      </Text>
+        Отберите задачи по статусу и целевому сроку. Откройте задачу, чтобы
+        посмотреть её историю.
+      </PageHeading>
+      {(params.task_type ?? params.untyped) && (
+        <div className="cp-filter-panel">
+          <strong>Тип задач · {params.task_type ?? 'Без типа'}</strong>
+          <button
+            type="button"
+            onClick={() => {
+              update({ task_type: '', untyped: '', cursor: '' })
+            }}
+          >
+            Показать все типы
+          </button>
+        </div>
+      )}
+      {aging && (
+        <div className="cp-filter-panel">
+          <strong>Возраст работы · {aging}</strong>
+          <button type="button" onClick={clearAging}>
+            Снять фильтр возраста
+          </button>
+        </div>
+      )}
       <TaskFilters
         key={JSON.stringify([team_id, project_id, status, deadline])}
         status={status}

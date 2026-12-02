@@ -2,7 +2,13 @@ import type { RouteObject } from 'react-router'
 import { PipelineJobPage, PipelinePage } from '@/pages/ci-result'
 import { HomePage } from '@/pages/home'
 import { MergeRequestSummaryPage } from '@/pages/merge-request-summary'
-import { LoginPage } from '@/pages/login'
+import {
+  AccountEntry,
+  AccountOrganizations,
+  AccountSecurity,
+  LoginPage,
+  PublicHome,
+} from '@/pages/login'
 import { SessionExpiredPage } from '@/pages/session-expired'
 import { UnavailablePage } from '@/pages/unavailable'
 import { InstallationPage } from '@/pages/installation'
@@ -20,6 +26,7 @@ import { MergeRequestQueuePage } from '@/pages/merge-request-queue'
 import { routePaths } from '@/shared/config'
 import { LoadingState } from '@/shared/ui'
 import type { AppRuntime } from '../initialization/runtime'
+import { RouteError } from './route-error'
 import { ProtectedRoute } from './protected-route'
 import { SessionNavigation } from './session-navigation'
 import { adminRoutes } from './admin-routes'
@@ -29,7 +36,13 @@ export function createAppRoutes(runtime: AppRuntime): RouteObject[] {
   return [
     {
       element: <SessionNavigation runtime={runtime} />,
+      errorElement: <RouteError />,
       children: [
+        { path: routePaths.about, element: <PublicHome /> },
+        { path: '/account/choose', element: <AccountOrganizations /> },
+        { path: '/register', element: <AccountEntry mode="register" /> },
+        { path: '/join', element: <AccountEntry mode="join" /> },
+        { path: '/recover', element: <AccountEntry mode="recover" /> },
         {
           path: routePaths.login,
           element: <LoginPage session={runtime.session} />,
@@ -152,6 +165,7 @@ export function createAppRoutes(runtime: AppRuntime): RouteObject[] {
                 { path: '*', element: <UnavailablePage api={runtime.api} /> },
               ],
             },
+            { path: '/account/security', element: <AccountSecurity /> },
           ],
         },
       ],

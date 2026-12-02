@@ -67,6 +67,19 @@ func (u *UseCase) ListRoots(ctx context.Context, s entity.Subject, scope entity.
 	return out, err
 }
 
+func (u *UseCase) ListProjectRoots(ctx context.Context, s entity.Subject, scope entity.Scope, projectID entity.ID) ([]entity.ProjectDocumentationRoot, error) {
+	if !slices.Contains(scope.Projects(), projectID) {
+		return nil, entity.ErrNotFound
+	}
+	var roots []entity.ProjectDocumentationRoot
+	err := u.d.Tx.JoinOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
+		var err error
+		roots, err = u.d.Repo.ProjectRoots(ctx, s.OrganizationID, projectID, scope.Services(), u.d.Clock.Now())
+		return err
+	})
+	return roots, err
+}
+
 func (u *UseCase) latest(ctx context.Context, orgID, serviceID entity.ID) (entity.DocumentationRootSet, error) {
 	out, err := u.d.Repo.LatestRootSet(ctx, orgID, serviceID)
 	if errors.Is(err, entity.ErrNotFound) {
@@ -154,29 +167,36 @@ func (u *UseCase) ReplaceRoots(ctx context.Context, s entity.Subject, serviceID 
 		if err != nil {
 			return err
 		}
-		slices.SortFunc(roots, func(a, b entity.DocumentationRoot) int {
-			if n := slices.Compare(a.AreaID[:], b.AreaID[:]); n != 0 {
-				return n
-			}
-			return strings.Compare(a.PathPrefix, b.PathPrefix)
-		})
+		slices.SortFunc(roots, compareRootLocation)
 		out = entity.DocumentationRootSet{
 			ServiceID: serviceID, Version: current.Version + 1, KnownSeq: seq, ContentHash: digest,
 			Confirmation: entity.Confirmation{ConfirmedBy: s.UserID, ConfirmedAt: u.d.Clock.Now(), ConfirmationID: key}, Roots: roots,
 		}
+		keep := make([]entity.ID, 0, len(current.Roots))
+		insert := out
+		insert.Roots = make([]entity.DocumentationRoot, 0, len(roots))
 		for i := range out.Roots {
+			root := &out.Roots[i]
+			prior, found := slices.BinarySearchFunc(current.Roots, *root, compareRootLocation)
+			if found && sameRoot(root, &current.Roots[prior]) {
+				// Reports name the confirmed root ID, so a change elsewhere in the set preserves this one.
+				*root = current.Roots[prior]
+				keep = append(keep, root.ID)
+				continue
+			}
 			id, err := u.d.NewID()
 			if err != nil {
 				return fmt.Errorf("docs: new root id: %w", err)
 			}
-			out.Roots[i].ID, out.Roots[i].ServiceID = id, serviceID
-			out.Roots[i].Knowledge = entity.Knowledge{KnownSeq: seq}
-			out.Roots[i].Confirmation = out.Confirmation
+			root.ID, root.ServiceID = id, serviceID
+			root.Knowledge = entity.Knowledge{KnownSeq: seq}
+			root.Confirmation = out.Confirmation
+			insert.Roots = append(insert.Roots, *root)
 		}
-		if err := u.d.Repo.SupersedeRoots(ctx, s.OrganizationID, serviceID, seq, out.ConfirmedAt); err != nil {
+		if err := u.d.Repo.SupersedeRoots(ctx, s.OrganizationID, serviceID, seq, out.ConfirmedAt, keep); err != nil {
 			return err
 		}
-		if err := u.d.Repo.InsertRootSet(ctx, s.OrganizationID, out); err != nil {
+		if err := u.d.Repo.InsertRootSet(ctx, s.OrganizationID, insert); err != nil {
 			return err
 		}
 		if err := u.d.Repo.RememberRootConfirmation(ctx, s.OrganizationID, key, s.UserID, out, out.ConfirmedAt); err != nil {
@@ -193,6 +213,23 @@ func (u *UseCase) ReplaceRoots(ctx context.Context, s entity.Subject, serviceID 
 		return entity.DocumentationRootSet{}, err
 	}
 	return out, nil
+}
+
+func compareRootLocation(a, b entity.DocumentationRoot) int {
+	if n := slices.Compare(a.AreaID[:], b.AreaID[:]); n != 0 {
+		return n
+	}
+	return strings.Compare(a.PathPrefix, b.PathPrefix)
+}
+
+func sameRoot(a, b *entity.DocumentationRoot) bool {
+	if a.AreaID != b.AreaID || a.PathPrefix != b.PathPrefix || a.ProfileID != b.ProfileID || a.Audience != b.Audience {
+		return false
+	}
+	if a.OwnerPersonID == nil || b.OwnerPersonID == nil {
+		return a.OwnerPersonID == b.OwnerPersonID
+	}
+	return *a.OwnerPersonID == *b.OwnerPersonID
 }
 
 // RootsAt reads roots in a knowledge slice, constrained to the service and source area access allowed.

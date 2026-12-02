@@ -24,9 +24,15 @@ RETURNING holder;
 DELETE FROM sync.lease WHERE organization_id = $1 AND connection_id = $2 AND holder = $3;
 
 -- name: ListStates :many
-SELECT * FROM sync.state WHERE organization_id = sqlc.arg(organization_id)
-    AND (NOT sqlc.arg(one_connection)::bool OR connection_id = sqlc.arg(connection_id)::uuid)
-ORDER BY connection_id, data_kind;
+SELECT s.* FROM sync.state s WHERE s.organization_id = sqlc.arg(organization_id)
+    AND (NOT sqlc.arg(one_connection)::bool OR s.connection_id = sqlc.arg(connection_id)::uuid)
+    AND (s.data_kind <> 'reports' OR NOT EXISTS (
+        SELECT 1 FROM connect.connection c
+        JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
+        WHERE c.organization_id = s.organization_id AND c.id = s.connection_id
+          AND c.adapter_kind = 'builtin' AND i.provider = 'gitlab'
+    ))
+ORDER BY s.connection_id, s.data_kind;
 
 -- name: LeaseHeld :one
 SELECT EXISTS (SELECT 1 FROM sync.lease WHERE organization_id = $1 AND connection_id = $2 AND lease_until >= sqlc.arg(now)::timestamptz);

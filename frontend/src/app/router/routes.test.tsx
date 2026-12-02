@@ -393,15 +393,26 @@ describe('application routes', () => {
     expect(
       screen.getByText('Добавленные строки').nextElementSibling,
     ).toHaveTextContent('24')
+    const structurePanel = screen.getByRole('heading', {
+      name: 'Размер и структура изменения',
+    }).parentElement
+    if (!structurePanel) throw new Error('Missing change structure')
+    fireEvent.click(
+      within(structurePanel).getByText(
+        'Почему некоторые показатели недоступны',
+      ),
+    )
     expect(
-      screen.getByText('Новые группы клонов').nextElementSibling,
-    ).toHaveTextContent('Нет сопоставимой базы')
+      within(structurePanel).getByText(
+        /Новые группы дубликатов · Нет сопоставимого результата/u,
+      ),
+    ).toBeVisible()
     expect(
       screen.getByRole('heading', { name: 'Покрытие изменённых строк' })
         .nextElementSibling,
     ).toHaveTextContent(/75\s*%.*частично.*18 из 24/)
     expect(
-      screen.getByText('Отсутствующие отчёты').nextElementSibling,
+      screen.getByText('Отчёты, которые не получены').nextElementSibling,
     ).toHaveTextContent('1')
     expect(screen.getByText('Анализ завершился с ошибкой')).toBeInTheDocument()
 
@@ -841,6 +852,45 @@ describe('UI-01', () => {
     )
   })
 
+  it('waits for the explicit project before opening overview data in its team', async () => {
+    const pending = deferred<Response>()
+    const fetcher = mockApi(currentUser, teams.data, () => pending.promise)
+    function agingRequests() {
+      return fetcher.mock.calls.flatMap(([input]) =>
+        typeof input === 'string' && input.includes('work_aging')
+          ? [input]
+          : [],
+      )
+    }
+    mount(
+      `/?team_id=${team.id}&project_id=${project.id}#project-task-aging`,
+      fetcher,
+    )
+    await waitFor(() => {
+      expect(fetcher).toHaveBeenCalledWith(
+        `/api/v1/projects?team_id=${team.id}`,
+        expect.objectContaining({ method: 'GET' }),
+      )
+    })
+    expect(
+      screen.queryByRole('heading', { name: 'Какие задачи застряли и где?' }),
+    ).toBeNull()
+    expect(agingRequests()).toHaveLength(0)
+
+    await act(async () => {
+      pending.resolve(jsonResponse(projects))
+      await pending.promise
+    })
+    await screen.findByRole('heading', { name: 'Какие задачи застряли и где?' })
+    await waitFor(() => {
+      const request = agingRequests()[0]
+      if (!request) throw new Error('Expected the scoped aging request')
+      const query = new URL(request, 'https://craftpulse.test').searchParams
+      expect(query.get('team_id')).toBe(team.id)
+      expect(query.get('project_id')).toBe(project.id)
+    })
+  })
+
   it('preserves view and period but drops the previous project, revision and object on scope change', async () => {
     const { router } = mount(
       `/users/123?team_id=${team.id}&project_id=${project.id}&view=overview&from=2026-10-01&revision_id=r1#form`,
@@ -874,6 +924,72 @@ describe('UI-01', () => {
     expect(
       screen.queryByRole('option', { name: project.name }),
     ).not.toBeInTheDocument()
+  })
+
+  it('filters allowed services, preserves a service in compatible links, and restores it on Back and reload', async () => {
+    const secondService = {
+      ...service,
+      id: '0193a5b0-6666-7000-8000-000000000002',
+      name: 'Search',
+    }
+    const reader = {
+      ...currentUser,
+      actions: [...currentUser.actions, 'docs.read', 'findings.read'],
+      areas: { ...currentUser.areas, services: [service, secondService] },
+    }
+    const { router, dispose } = mount('/?period=week', mockApi(reader))
+    const shell = () =>
+      within(screen.getByRole('group', { name: 'Выбор области' }))
+    const picker = await screen.findByRole('combobox', { name: 'Сервис' })
+    fireEvent.click(picker)
+    const search = await screen.findByPlaceholderText('Найти сервис')
+    expect(await screen.findByText('Billing')).toBeVisible()
+    expect(screen.getByText('Search')).toBeVisible()
+    fireEvent.change(search, { target: { value: 'ear' } })
+    await waitFor(() => {
+      expect(screen.queryByText('Billing')).not.toBeInTheDocument()
+    })
+    fireEvent.click(screen.getByText('Search'))
+    const expected = '/?period=week&service_id=' + secondService.id
+    await waitFor(() => {
+      expect(
+        router.state.location.pathname + router.state.location.search,
+      ).toBe(expected)
+    })
+    expect(
+      await screen.findByRole('link', { name: 'Открыть документацию сервиса' }),
+    ).toHaveAttribute(
+      'href',
+      '/documentation/services/' + secondService.id + '?period=week',
+    )
+    expect(
+      screen.getByRole('link', { name: 'Открыть находки сервиса' }),
+    ).toHaveAttribute(
+      'href',
+      '/findings?period=week&service_id=' + secondService.id,
+    )
+    fireEvent.change(shell().getByRole('combobox', { name: 'Проект' }), {
+      target: { value: project.id },
+    })
+    await waitFor(() => {
+      expect(router.state.location.search).toBe(
+        '?period=week&project_id=' + project.id,
+      )
+    })
+    expect(
+      await screen.findByText(
+        'Несовместимые параметры сброшены при смене области.',
+      ),
+    ).toBeVisible()
+    await act(() => router.navigate(-1))
+    expect(shell().getByRole('combobox', { name: 'Сервис' })).toHaveTextContent(
+      'Search',
+    )
+    dispose()
+    mount(expected, mockApi(reader))
+    expect(
+      await screen.findByRole('combobox', { name: 'Сервис' }),
+    ).toHaveTextContent('Search')
   })
 
   it('uses the last accessible area on an unqualified start and changes only view', async () => {
@@ -925,7 +1041,7 @@ describe('UI-01', () => {
         '/api/v1/me/source-links',
       ])
     })
-    const back = screen.getByRole('button', { name: 'К списку' })
+    const back = screen.getByRole('button', { name: 'К обзору' })
     back.focus()
     expect(back).toHaveFocus()
     fireEvent.click(back, { detail: 0 })
@@ -995,7 +1111,7 @@ describe('UI-01', () => {
     })
     await screen.findByText(nextUser.organization.name)
     expect(screen.queryByRole('option', { name: team.name })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'К списку' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'К обзору' }), {
       detail: 0,
     })
     await screen.findByRole('option', { name: secondTeam.name })
@@ -1370,7 +1486,7 @@ describe('technical screen routes', () => {
     ).toBeVisible()
     expect(screen.getByText('Есть закрытые результаты.')).toBeVisible()
     expect(screen.getByText('Принята', { exact: false })).toBeVisible()
-    expect(screen.getByText(/не измерено/u)).toBeVisible()
+    expect(screen.getByText(/не измерено/iu)).toBeVisible()
   })
 
   it('rejects a different head when the requested revision is already cached', async () => {
@@ -1694,7 +1810,13 @@ describe('MR summary and technical comparison', () => {
   ) {
     const fallback = mockApi({
       ...currentUser,
-      actions: ['session.read', 'mr.read', 'ci.read', 'findings.read'],
+      actions: [
+        'session.read',
+        'profile.manage',
+        'mr.read',
+        'ci.read',
+        'findings.read',
+      ],
     })
     return vi.fn<typeof fetch>().mockImplementation((input, init) => {
       if (typeof input !== 'string') throw new Error('Expected a request URL')
@@ -1788,7 +1910,9 @@ describe('MR summary and technical comparison', () => {
       } else {
         expect(screen.getByText('Сопоставимой базы нет')).toBeVisible()
         expect(
-          screen.getByRole('heading', { name: 'Впервые наблюдено' }),
+          screen.getByRole('heading', {
+            name: 'Впервые замечено без сравнения',
+          }),
         ).toBeVisible()
         expect(
           screen.queryByRole('heading', { name: 'Новые находки' }),
@@ -1801,7 +1925,7 @@ describe('MR summary and technical comparison', () => {
       expect(link).toHaveFocus()
       fireEvent.click(link, { detail: 0 })
       expect(
-        await screen.findByText('Исходная серьёзность: high'),
+        await screen.findByText('Уровень инструмента · Высокий ·'),
       ).toBeVisible()
       expect(
         await screen.findByRole('link', { name: 'src/handler.ts:7' }),
@@ -1858,7 +1982,7 @@ describe('MR summary and technical comparison', () => {
       expect(factorLink).toHaveFocus()
       fireEvent.click(factorLink, { detail: 0 })
       expect(
-        await screen.findByText('Исходная серьёзность: high'),
+        await screen.findByText('Уровень инструмента · Высокий ·'),
       ).toBeVisible()
       await act(() => router.navigate(-1))
       const restoredFactor = await screen.findByRole('link', {
@@ -1907,7 +2031,7 @@ describe('MR summary and technical comparison', () => {
     ])
     expect(screen.getByRole('link', { name: 'rule-6' })).toBeVisible()
     expect(
-      screen.getByRole('heading', { name: 'Впервые наблюдено' }),
+      screen.getByRole('heading', { name: 'Впервые замечено без сравнения' }),
     ).toBeVisible()
     expect(screen.getByRole('link', { name: 'first-seen' })).toBeVisible()
   })
@@ -1932,13 +2056,13 @@ describe('MR summary and technical comparison', () => {
     })
     mount(summaryPath + '?revision_no=3', fetcher)
     expect(await screen.findByText('Историческая сводка')).toBeVisible()
-    expect(screen.getByTitle(previousHead)).toBeVisible()
+    expect(screen.getByTitle(previousHead)).not.toBeVisible()
     expect(screen.getByText(lastGoodDate)).toHaveAttribute(
       'datetime',
       lastGoodDate,
     )
     expect(
-      await screen.findByRole('link', { name: 'Открыть MR в GitLab' }),
+      await screen.findByRole('link', { name: 'Открыть MR в источнике' }),
     ).toHaveAttribute('href', source)
     const fresh = screen.getByRole('link', {
       name: 'Открыть актуальную сводку',
@@ -1948,6 +2072,9 @@ describe('MR summary and technical comparison', () => {
     expect(
       await screen.findByRole('heading', { name: 'Сводка MR, ревизия 4' }),
     ).toBeVisible()
+    fireEvent.click(
+      screen.getByText('Технические сведения', { selector: 'summary' }),
+    )
     const revision = screen.getByRole('textbox', { name: 'Номер ревизии' })
     fireEvent.change(revision, { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Открыть ревизию' }))
@@ -1971,7 +2098,7 @@ describe('MR summary and technical comparison', () => {
     expect(await screen.findByText('Отчёты не получены')).toBeVisible()
     expect(screen.getByText('Отчёт отсутствует')).toBeVisible()
     expect(screen.getByText('Данные о тестах недоступны.')).toBeVisible()
-    expect(screen.getByText(/не измерено/u)).toBeVisible()
+    expect(screen.getByText(/не измерено/iu)).toBeVisible()
     expect(
       screen.getByText('Нет права записи, сводка доступна только на сайте.'),
     ).toBeVisible()
@@ -1999,9 +2126,69 @@ describe('MR summary and technical comparison', () => {
       expect(heading.nextElementSibling).not.toHaveTextContent('%')
       expect(heading.nextElementSibling).toHaveTextContent(
         state === 'NOT_APPLICABLE'
-          ? 'неприменимо'
+          ? 'Неприменимо'
           : 'Знаменатель отсутствует или равен нулю',
       )
+    },
+  )
+
+  it.each([true, false])(
+    'показывает тесты точного CI при совпадении SHA %s',
+    async (sameSHA) => {
+      const id = '0193a5b0-c0c0-7000-8000-000000000001'
+      const run = '/api/v1/pipelines/' + id
+      const fetcher = technicalApi(
+        {
+          ...readySummary,
+          items: [{ ...row, severity: 'error' }],
+          ci: {
+            pipeline_id: id,
+            outcome: 'success',
+            attempts: 2,
+            retried_jobs: 0,
+          },
+        },
+        comparison,
+        ({ pathname }) =>
+          pathname === run
+            ? jsonResponse({
+                ...noReports,
+                id,
+                sha: sameSHA ? head : base,
+                reports: [{ analysis_kind: 'junit', state: 'received' }],
+                tests: {
+                  state: 'ASSESSED',
+                  passed: 3,
+                  failed: 0,
+                  error: 0,
+                  skipped: 0,
+                },
+              } satisfies Schema['Pipeline'])
+            : undefined,
+      )
+      mount(summaryPath, fetcher)
+      expect(
+        await screen.findByText(/Уровень анализатора · Ошибка/u),
+      ).toBeVisible()
+      if (sameSHA) {
+        expect(
+          await screen.findByRole('heading', { name: 'Тесты связанного CI' }),
+        ).toBeVisible()
+        expect(screen.getByText('Прошли').nextElementSibling).toHaveTextContent(
+          '3',
+        )
+        expect(screen.getByText(/Не измерено/iu)).toBeVisible()
+      } else {
+        await waitFor(() => {
+          expect(fetcher.mock.calls.some(([request]) => request === run)).toBe(
+            true,
+          )
+        })
+        expect(
+          screen.queryByRole('heading', { name: 'Тесты связанного CI' }),
+        ).not.toBeInTheDocument()
+        expect(screen.getByText('Данные о тестах недоступны.')).toBeVisible()
+      }
     },
   )
 
@@ -2154,6 +2341,8 @@ describe('MR summary and technical comparison', () => {
       new URLSearchParams(router.state.location.search).get('head_sha'),
     ).toBe(head)
     fireEvent.click(pipelineLink)
+    const shortSha = await screen.findByText('SHA ' + head.slice(0, 12))
+    fireEvent.click(shortSha)
     expect(await screen.findByText(head)).toBeVisible()
     expect(router.state.location.pathname).toBe(pipelinePath)
     expect(
@@ -2180,7 +2369,9 @@ describe('MR summary and technical comparison', () => {
 
     dispose()
     mount(directPipeline, fetcher)
-    const mrLink = await screen.findByRole('link', { name: summaryMr })
+    const mrLink = await screen.findByRole('link', {
+      name: '!42 · Валидация отчётов',
+    })
     expect(
       new URL(
         mrLink.getAttribute('href') ?? '',
@@ -2193,7 +2384,9 @@ describe('MR summary and technical comparison', () => {
     ).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: summaryMr })).toHaveFocus()
+      expect(
+        screen.getByRole('link', { name: '!42 · Валидация отчётов' }),
+      ).toHaveFocus()
     })
   })
 
@@ -2226,7 +2419,7 @@ describe('MR summary and technical comparison', () => {
     expect(
       screen.queryByRole('link', { name: finding.rule_id }),
     ).not.toBeInTheDocument()
-    await screen.findByRole('link', { name: 'Открыть MR в GitLab' })
+    await screen.findByRole('link', { name: 'Открыть MR в источнике' })
     expect(
       screen.getByRole('link', { name: 'Открыть актуальную сводку' }),
     ).toHaveAttribute('href', summaryPath + '?head_sha=' + head)
@@ -2240,7 +2433,7 @@ describe('MR summary and technical comparison', () => {
     ).toBeVisible()
     await waitFor(() => {
       expect(
-        screen.queryByRole('link', { name: 'Открыть MR в GitLab' }),
+        screen.queryByRole('link', { name: 'Открыть MR в источнике' }),
       ).not.toBeInTheDocument()
     })
     expect(refresh).toHaveFocus()
@@ -2309,6 +2502,11 @@ describe('MR summary and technical comparison', () => {
       },
     )
     mount(summaryPath, fetcher)
+    fireEvent.click(
+      await screen.findByText('Чем закончились повторы', {
+        selector: 'summary',
+      }),
+    )
     const load = await screen.findByRole('button', {
       name: 'Загрузить ещё попытки',
     })

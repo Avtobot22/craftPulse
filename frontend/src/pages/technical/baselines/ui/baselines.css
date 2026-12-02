@@ -93,3 +93,15 @@
     font-size: 12px;
   }
 }
+
+@media (max-width: 600px) {
+  .cp-baselines__report {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .cp-baselines__report dt {
+    margin-top: 8px;
+    color: var(--g-color-text-secondary);
+    font-size: 0.875rem;
+  }
+}

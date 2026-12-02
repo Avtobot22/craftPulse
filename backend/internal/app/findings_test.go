@@ -67,6 +67,11 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 	security := decode[openapi.FindingPage](t, get(dev, _findingsPath+"?finding_kind=security", http.StatusOK))
 	require.Len(t, security.Data, 1)
 	require.Equal(t, ids["sast-rule"], security.Data[0].Id)
+	require.NotNil(t, security.StateCounts)
+	require.Equal(t, map[string]int{"newly_observed": 1}, *security.StateCounts)
+	hiddenCounts := decode[openapi.FindingPage](t, get(pm, _findingsPath+"?finding_kind=security", http.StatusOK))
+	require.NotNil(t, hiddenCounts.StateCounts)
+	require.Empty(t, *hiddenCounts.StateCounts)
 	sastPath := _findingsPath + "/" + security.Data[0].Id.String()
 	imported := decode[openapi.FindingDetail](t, get(dev, sastPath, http.StatusOK))
 	assert.Equal(t, new(_gitlabInstance+"/"+repositoryPath+"/-/blob/"+_reportSHA+"/services/billing/app.go#L3"), imported.SourceUrl)
@@ -103,6 +108,35 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 	overview := decode[openapi.ComponentOverview](t, get(dev, overviewPath, http.StatusOK))
 	assert.False(t, overview.AccessLimited)
 	assert.Empty(t, overview.Hotspots)
+	assert.Equal(t, new("Repository 42"), overview.RepositoryName)
+	require.NotNil(t, overview.MeasuredFunctions)
+	require.NotEmpty(t, *overview.MeasuredFunctions)
+	example := (*overview.MeasuredFunctions)[0]
+	assert.Equal(t, "lizard", example.Producer)
+	assert.NotEmpty(t, example.Name)
+	assert.Positive(t, example.LineStart)
+	assert.Equal(t, new(10), example.CcnThreshold)
+	assert.Greater(t, example.Ccn, 10)
+	require.NotNil(t, example.SourceUrl)
+	assert.Contains(t, *example.SourceUrl, _gitlabInstance+"/"+repositoryPath+"/-/blob/"+example.Sha+"/")
+	assert.Contains(t, *example.SourceUrl, "#L")
+	require.NotNil(t, overview.CloneReports)
+	require.Len(t, *overview.CloneReports, 1, "an imported or other-language report does not replace the scoped built-in report")
+	clones := (*overview.CloneReports)[0]
+	assert.Equal(t, "go", clones.Language)
+	assert.Equal(t, entity.CloneObserved, string(clones.State))
+	assert.Equal(t, _reportSHA, clones.Sha)
+	commit := _gitlabInstance + "/" + repositoryPath
+	require.Equal(t, new(commit+"/-/tree/"+_reportSHA), clones.CommitUrl)
+	require.Len(t, clones.Locations, 2)
+	for i, path := range []string{"invoices.go", "orders.go"} {
+		location := clones.Locations[i]
+		assert.Equal(t, path, location.Path)
+		assert.Equal(t, 4, location.LineStart)
+		assert.Equal(t, 31, location.LineEnd)
+		require.NotNil(t, location.SourceUrl)
+		assert.Equal(t, commit+"/-/blob/"+_reportSHA+"/"+path+"#L4-31", *location.SourceUrl)
+	}
 	metrics := make([]string, 0, len(overview.Facts))
 	for i := range overview.Facts {
 		fact := &overview.Facts[i]
@@ -111,9 +145,11 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 		assert.True(t, fact.Window.From.Before(fact.Window.To))
 		switch fact.MetricId {
 		case "C05":
+			assert.Equal(t, new("lizard"), fact.Producer)
 			require.NotNil(t, fact.Value.Value)
 			assert.InDelta(t, 1.0/3, *fact.Value.Value, 1e-6)
 		case "C08":
+			assert.Equal(t, new("jscpd"), fact.Producer)
 			require.NotNil(t, fact.Value.Value)
 			assert.InDelta(t, 56.0/62, *fact.Value.Value, 1e-6)
 		}
@@ -124,12 +160,57 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 	require.Len(t, masked.FindingsByState, 1)
 	assert.Equal(t, openapi.FindingKindCode, masked.FindingsByState[0].FindingKind)
 	assert.Equal(t, overview.Facts, masked.Facts)
+	assert.Equal(t, overview.CloneReports, masked.CloneReports)
 
 	projectList := _findingsPath + "?project_id=" + project.String() + "&service_id=" + overview.Component.ServiceId.String()
 	page := decode[openapi.FindingPage](t, get(dev, projectList+"&finding_kind=secret&severity=high", http.StatusOK))
 	require.Len(t, page.Data, 1)
 	assert.Equal(t, card.Id, page.Data[0].Id)
 	e.checkFindingExpiry(t, dev, secretPath, card.Id)
+}
+
+func TestFindingsAPI_OpenRuleBreakdownMatchesDrilldown(t *testing.T) {
+	t.Parallel()
+	e := newIdentityEnv(t)
+	ids := e.importOverviewFindings(t)
+	e.adminBrowser = newBrowser()
+	require.Equal(t, http.StatusFound, e.login(t, e.adminBrowser, _adminSub).Code)
+	project := uuid.UUID(e.project)
+	viewer := e.exceptionActor(t, "rule-breakdown-pm", []roleInput{{Role: "project_manager", ProjectID: &project}})
+	outsider := e.exceptionActor(t, "rule-breakdown-outsider", []roleInput{{Role: "developer", ProjectID: &e.other}})
+	path := _findingsPath + "?project_id=" + project.String()
+	get := func(b *browser, target string) openapi.FindingPage {
+		t.Helper()
+		rec := e.call(t, b, "", http.MethodGet, target, nil, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decode[openapi.FindingPage](t, rec)
+	}
+	listed := get(viewer, path+"&limit=1")
+	assert.Nil(t, listed.RuleBreakdown)
+	require.NotNil(t, listed.NextCursor)
+	aggregate := get(viewer, path+"&limit=1&include_rule_breakdown=true")
+	assert.True(t, aggregate.AccessLimited)
+	require.NotNil(t, aggregate.RuleBreakdown)
+	assert.Len(t, aggregate.Data, 1)
+	groups := aggregate.RuleBreakdown.Groups
+	require.Len(t, groups, 2, "private secret, security and dependency findings are not counted")
+	assert.Equal(t, 2, aggregate.RuleBreakdown.TotalGroups)
+	assert.Equal(t, 0, aggregate.RuleBreakdown.UnattributedFindings)
+	group := groups[0]
+	assert.Equal(t, "craftpulse-docs", group.Producer)
+	assert.Equal(t, "missing-anchor", group.RuleId)
+	assert.Equal(t, 1, group.OpenCount)
+	assert.Equal(t, new(1), group.AffectedFiles)
+	drilldown := path + "&producer=craftpulse-docs&rule_id=missing-anchor&open_only=true"
+	filtered := get(viewer, drilldown)
+	require.Len(t, filtered.Data, 1)
+	assert.Equal(t, ids["missing-anchor"], filtered.Data[0].Id)
+	require.NotNil(t, filtered.Data[0].Location)
+	assert.Equal(t, "docs/index.md", filtered.Data[0].Location.Path)
+	assert.Empty(t, get(viewer, path+"&producer=ruff&rule_id=missing-anchor&open_only=true").Data)
+	assert.Empty(t, get(outsider, path+"&include_rule_breakdown=true").RuleBreakdown.Groups)
+	staleCursor := drilldown + "&cursor=" + url.QueryEscape(*listed.NextCursor)
+	assert.Equal(t, http.StatusBadRequest, e.call(t, viewer, "", http.MethodGet, staleCursor, nil, nil).Code)
 }
 
 func (e *identityEnv) importOverviewFindings(t *testing.T) map[string]uuid.UUID {

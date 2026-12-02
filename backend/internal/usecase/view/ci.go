@@ -16,6 +16,8 @@ import (
 
 type CodeFacts interface {
 	MRAt(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.MRVersion, error)
+	MRVersionsAt(context.Context, entity.Scope, entity.ID, []entity.ID, int64) ([]entity.MRVersion, error)
+	CIRunVersionsAt(context.Context, entity.Scope, entity.ID, []entity.ID, int64) ([]entity.CIRunVersion, error)
 	AllRepositoryAreas(context.Context, entity.ID) ([]entity.ID, error)
 	RepositoryAreas(context.Context, entity.ID, []entity.ID) ([]entity.ID, error)
 	RestrictedObjects(context.Context, entity.Scope, entity.ID, []entity.ID) ([]entity.RestrictedObject, error)
@@ -24,6 +26,9 @@ type CodeFacts interface {
 	CurrentObjects(context.Context, entity.ID, []entity.ID) ([]entity.LinkEnd, error)
 	Repository(context.Context, entity.Scope, entity.ID, entity.ID) (entity.RepositoryVersion, error)
 	RunAt(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.CIRun, error)
+	CIAreas(context.Context, entity.ID, []entity.ID) ([]entity.ID, error)
+	RestrictedProjectCIAttempts(context.Context, entity.Scope, entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.RestrictedObject, error)
+	ProjectCIJobTime(context.Context, entity.Scope, entity.ID, []entity.ID, entity.ProjectCITimeQuery) (entity.ProjectCITime, error)
 	GitLabCISources(context.Context, entity.Scope, entity.ID, []entity.ID) ([]entity.GitLabCISource, error)
 }
 
@@ -100,6 +105,13 @@ func (u *UseCase) MergeRequest(ctx context.Context, s entity.Subject, scope enti
 		return entity.MRDetail{}, err
 	}
 	out := entity.MRDetail{Version: v, Repository: repository, AuthorKind: entity.PersonUnknown, Links: []entity.LinkResult{}}
+	if v.AuthorAccountID != nil {
+		names, err := u.reviewAuthorNames(ctx, s.OrganizationID, []entity.ID{*v.AuthorAccountID})
+		if err != nil {
+			return entity.MRDetail{}, err
+		}
+		out.AuthorName = names[*v.AuthorAccountID]
+	}
 	if repository.WebURL != "" && v.IID != nil {
 		instance, err := u.d.Instances.Instance(ctx, s.OrganizationID, end.InstanceID)
 		if err != nil {

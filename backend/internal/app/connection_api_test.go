@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -77,13 +78,20 @@ type connectionsEnv struct {
 
 func newConnectionsEnv(t *testing.T, scenario testadapter.Config) *connectionsEnv {
 	t.Helper()
+	return newProviderConnectionsEnv(t, entity.ProviderJiraCloud, func(cfg *tls.Config, e *loginEnv) *adapterServer {
+		return testAdapterWithClock(t, cfg, scenario, _adapterKey, e.clock.Now)
+	})
+}
+
+func newProviderConnectionsEnv(t *testing.T, provider entity.Provider, serve func(*tls.Config, *loginEnv) *adapterServer) *connectionsEnv {
+	t.Helper()
 	e := newLoginEnv(t)
 	ca := newTestCA(t, "internal CA")
 	cfg, _ := ca.serverTLS(t, time.Now().Add(time.Hour))
-	srv := testAdapterWithClock(t, cfg, scenario, _adapterKey, e.clock.Now)
+	srv := serve(cfg, e)
 	reg := prometheus.NewRegistry()
 	caller, err := adapterapi.NewCaller(adapterapi.Config{
-		Builtin:    map[entity.Provider]adapterapi.Builtin{entity.ProviderJiraCloud: {URL: srv.URL, Key: _adapterKey}},
+		Builtin:    map[entity.Provider]adapterapi.Builtin{provider: {URL: srv.URL, Key: _adapterKey}},
 		InternalCA: ca.pool, Registerer: reg, Resolver: mapResolver{"jira.loop.test": "127.0.0.1"},
 	})
 	require.NoError(t, err)
@@ -104,7 +112,7 @@ func newConnectionsEnv(t *testing.T, scenario testadapter.Config) *connectionsEn
 	calculator, err := newCalc(e.app, calcModules{structure: orgs, facts: normalizer, testCoverage: normalizer, settings: settings, collection: collection, rights: rights},
 		e.clock, reg)
 	require.NoError(t, err)
-	views := newView(e.app, viewModules{tasks: taskViews(normalizer, orgs, settings, collection, calculator), code: normalizer, reviewCalculator: calculator, projectAreas: orgs, runCalculator: calculator, collection: collection, series: calculator, reports: calculator, instances: uc, rights: rights}, e.clock)
+	views := newView(e.app, viewModules{tasks: taskViews(normalizer, orgs, settings, collection, calculator, intake), code: normalizer, reviewCalculator: calculator, projectAreas: orgs, runCalculator: calculator, collection: collection, series: calculator, reports: calculator, instances: uc, rights: rights}, e.clock)
 	modules := apiModules{
 		orgs: orgs, access: rights, connections: uc, intake: intake, sync: collection, webhooks: collection, collection: collection, series: calculator, reports: views, code: views, tasks: views,
 		process: settings, previews: calculator, targets: calculator, links: normalizer,

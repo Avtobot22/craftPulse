@@ -188,7 +188,7 @@ export function TargetEditor({
 
   return (
     <section
-      className="cp-targets__panel"
+      className="cp-surface cp-targets__panel"
       aria-labelledby="target-group-heading"
     >
       <h2 ref={headingRef} tabIndex={-1} id="target-group-heading">

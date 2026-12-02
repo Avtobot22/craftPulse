@@ -244,6 +244,38 @@ paths:
         '502': {$ref: '#/components/responses/InvalidResponse'}
         '503': {$ref: '#/components/responses/Unavailable'}
         '504': {$ref: '#/components/responses/Timeout'}
+  /connections/{connection_id}/component-manifests:
+    post:
+      operationId: discoverComponentManifests
+      summary: Получить манифесты сборки Git
+      description: Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+      tags: [collect]
+      parameters:
+        - $ref: '#/components/parameters/ConnectionId'
+        - $ref: '#/components/parameters/Organization'
+        - $ref: '#/components/parameters/ContractVersion'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ScopeRef'}
+            example: {kind: repository, native_scope_id: 'demo/api'}
+      responses:
+        '200':
+          description: Проверенные пути файлов и их Git-объекты.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComponentManifestInventory'}
+              example: {revision: '887766554433221100ffeeddccbbaa9988776655', files: [{path: go.mod, blob: '0123456789abcdef0123456789abcdef01234567'}]}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/SourceForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '502': {$ref: '#/components/responses/InvalidResponse'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504': {$ref: '#/components/responses/Timeout'}
   /connections/{connection_id}/manifest:
     post:
       operationId: manifest
@@ -591,6 +623,7 @@ components:
       type: object
       required: [contract_versions, provider, instance_key, edition, version, access_mode, capabilities, scopes]
       properties:
+        component_manifest_discovery: {type: boolean, description: Поддерживается чтение манифестов сборки по проверенной Git-области.}
         contract_versions:
           type: array
           minItems: 1
@@ -646,6 +679,21 @@ components:
           description: Объекты для перечитывания по webhook, дочитывания истории или сверки; пусто - выборка по курсору.
           maxItems: 1000
           items: {$ref: '#/components/schemas/ObjectKey'}
+    ComponentManifestInventory:
+      type: object
+      required: [revision, files]
+      properties:
+        revision: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'}
+        files:
+          type: array
+          maxItems: 512
+          items: {$ref: '#/components/schemas/BuildManifestFile'}
+    BuildManifestFile:
+      type: object
+      required: [path, blob]
+      properties:
+        path: {type: string, minLength: 1, maxLength: 1024}
+        blob: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'}
     ManifestInput:
       type: object
       required: [schema_id, scope, period, cursor, limit]
@@ -673,6 +721,7 @@ components:
         native_id: {type: string, minLength: 1, maxLength: 1024}
         version: {type: [string, 'null'], maxLength: 255, description: Номер версии источника.}
         updated_at: {type: [string, 'null'], format: date-time, description: 'Время изменения; обязательно, если номера версии нет.'}
+        task_context: {type: boolean, description: Запись task при чтении этой задачи включает актуальное описание при его наличии и список явно указанных связей.}
         issue_count: {type: integer, minimum: 0, description: 'Число issues текущего состояния проекта для последнего анализа SonarQube.'}
         wiki_acl_state:
           type: string

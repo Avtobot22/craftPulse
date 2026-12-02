@@ -408,10 +408,11 @@ func TestCheckProfiles_ProfileOfTheStepAndSnippet(t *testing.T) {
 		assert.Equal(t, images[name], job.Image, name)
 		assert.True(t, job.AllowFailure, name)
 		assert.Equal(t, "test", job.Stage, name)
-		assert.Equal(t, "craftpulse-ci upload", job.Script[len(job.Script)-1], name)
+		require.Len(t, job.Script, 3)
+		assert.Contains(t, job.Script[1], "craftpulse-ci upload || upload_status=$?", name)
 	}
 	assert.ElementsMatch(t, []string{"craftpulse-go-default", "craftpulse-gitleaks-default", "craftpulse-docs-default", "craftpulse-import"}, names)
-	assert.Equal(t, "craftpulse-ci import --report sast:sarif:${CRAFTPULSE_REPORT_SAST} --report sca:sarif:${CRAFTPULSE_REPORT_SCA}", jobs["craftpulse-import"].Script[0])
+	assert.Contains(t, jobs["craftpulse-import"].Script[0], `craftpulse-ci import --report "sast:sarif:${CRAFTPULSE_REPORT_SAST}" --report "sca:sarif:${CRAFTPULSE_REPORT_SCA}"`)
 	require.GreaterOrEqual(t, len(body.Variables), 2)
 	assert.Equal(t, "CRAFTPULSE_UPLOAD_TOKEN", body.Variables[0].Name)
 	assert.True(t, body.Variables[0].Masked)
@@ -444,11 +445,16 @@ func TestCheckProfiles_ProfileOfTheStepAndSnippet(t *testing.T) {
 			for name, job := range workflow.Jobs {
 				assert.Equal(t, jobs[name].Image, job.Container.Image)
 			}
+			assert.Contains(t, body.Snippet, "${{ github.event.pull_request.head.sha || github.sha }}")
+			assert.Contains(t, body.Snippet, "vars.CRAFTPULSE_RUNNER")
+			assert.Contains(t, body.Snippet, "continue-on-error: true")
+			assert.Contains(t, body.Snippet, "!cancelled()")
 			assert.Contains(t, body.Snippet, "${{ secrets.CRAFTPULSE_UPLOAD_TOKEN }}")
 			assert.Contains(t, body.Snippet, "${{ vars.CRAFTPULSE_URL }}")
 			assert.Contains(t, body.Snippet, "${{ vars.CRAFTPULSE_REPORT_SAST }}")
 		case "jenkins":
 			assert.Contains(t, body.Snippet, "credentialsId: 'CRAFTPULSE_UPLOAD_TOKEN'")
+			assert.Contains(t, body.Snippet, "catchError(")
 			assert.Contains(t, body.Snippet, "retry(2)")
 			assert.Contains(t, body.Snippet, "craftpulse-ci jenkins record")
 			assert.Contains(t, body.Snippet, "craftpulse-ci jenkins finish")

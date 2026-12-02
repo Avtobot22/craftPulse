@@ -12,8 +12,11 @@ import (
 	auditrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/audit"
 	authrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/auth"
 	changerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/change"
+	connectrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/connect"
 	docsrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/docs"
 	installrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/install"
+	normalizerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/normalize"
+	orgrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/org"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
 	viewrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/view"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase"
@@ -32,6 +35,8 @@ import (
 
 // apiModules are the modules the api process builds before its handlers.
 type apiModules struct {
+	accountSender      auth.CodeSender
+	githubProvider     auth.GitHubProvider
 	orgs               *org.UseCase
 	access             *access.UseCase
 	connections        usecase.Connections
@@ -88,6 +93,7 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 	})
 	findingViews := view.New(view.Deps{Clock: c, Tx: tx, Findings: view.FindingDeps{
 		Reader: checks, Rights: decisions, Structure: orgs, Repositories: m.findingReports, Calculator: m.componentCalculator, Sources: changeStore,
+		RepositoryInfo: normalizerepo.NewRepo(pool),
 	}})
 	docReports, _ := m.documentationAreas.(view.DocumentationReports)
 	operations := view.New(view.Deps{
@@ -96,8 +102,12 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 			Roots: documentation, Reports: docReports, Findings: checks, Access: decisions, Tenants: platform.NewRepo(pool),
 		},
 	})
+	local := auth.NewLocalAccounts(logins, sessions, orgs, orgrepo.NewRepo(pool), newID, connectrepo.NewRepo(pool), m.githubProvider != nil)
+	accounts := auth.NewAccounts(local, sessions, m.accountSender)
 	return v1.Deps{
+		GitHub: auth.NewGitHub(sessions, accounts, logins, m.githubProvider, c),
 		Handler: handler.New(handler.Deps{
+			LocalAccounts: local, GlobalAccounts: accounts,
 			SourceLinks: decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
 			Links: m.links, Exceptions: m.decisions, ExceptionDrafts: checks, Comparisons: checks, Findings: findingViews,
 			UploadTokens: logins, Logins: logins, Access: decisions, Structure: orgs, Users: orgs, Audit: auditor,

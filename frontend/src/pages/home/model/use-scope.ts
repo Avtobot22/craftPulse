@@ -68,11 +68,15 @@ export function useScope(
 
   return {
     teams,
-    teamChoices,
+    teamChoices: teamChoices?.filter(
+      (area) => area.status === 'active' || area.id === team?.id,
+    ),
     team,
     projects,
     project,
-    projectChoices,
+    projectChoices: projectChoices?.filter(
+      (area) => area.status === 'active' || area.id === project?.id,
+    ),
     remembered,
     ready,
     invalid,

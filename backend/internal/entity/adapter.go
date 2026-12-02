@@ -5,6 +5,14 @@ import (
 	"time"
 )
 
+type BuildManifestEvidence struct {
+	Path     string
+	Revision string
+	Blob     string
+}
+
+const ManifestDiscoveryCapability = "read_component_manifests"
+
 type AdapterOp string
 
 const (
@@ -16,6 +24,7 @@ const (
 	OpProbe             AdapterOp = "probe"
 	OpFetch             AdapterOp = "fetch"
 	OpManifest          AdapterOp = "manifest"
+	OpDiscoverManifests AdapterOp = "discover_component_manifests"
 	OpCheckAccess       AdapterOp = "check_access"
 	OpParseWebhook      AdapterOp = "parse_webhook"
 )
@@ -212,6 +221,7 @@ type ManifestItem struct {
 	UpdatedAt    *time.Time
 	IssueCount   *int
 	WikiACLState WikiACLState
+	TaskContext  bool
 }
 
 // WikiACLState describes the effective page restrictions independently of its content version.

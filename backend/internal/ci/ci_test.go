@@ -29,10 +29,11 @@ func TestJobFromEnv(t *testing.T) {
 		wantErr         string
 		wantInstanceKey string
 	}{
-		{name: "default port", wantInstanceKey: "gitlab.example"},
-		{name: "own port", give: map[string]string{"CI_SERVER_PORT": "8443"}, wantInstanceKey: "gitlab.example:8443"},
+		{name: "default port", wantInstanceKey: "https://gitlab.example"},
+		{name: "own port", give: map[string]string{"CI_SERVER_PORT": "8443"}, wantInstanceKey: "https://gitlab.example:8443"},
+		{name: "installed under a prefix", give: map[string]string{"CI_SERVER_URL": "https://GitLab.Example:443/tools/gitlab/"}, wantInstanceKey: "https://gitlab.example/tools/gitlab"},
 		{name: "declared key", give: map[string]string{"CRAFTPULSE_INSTANCE_KEY": "gitlab.corp"}, wantInstanceKey: "gitlab.corp"},
-		{name: "loopback http", give: map[string]string{"CRAFTPULSE_URL": "http://127.0.0.1:8080/"}, wantInstanceKey: "gitlab.example"},
+		{name: "loopback http", give: map[string]string{"CRAFTPULSE_URL": "http://127.0.0.1:8080/"}, wantInstanceKey: "https://gitlab.example"},
 		{name: "plain http", give: map[string]string{"CRAFTPULSE_URL": "http://craftpulse.example"}, wantErr: "CRAFTPULSE_URL must use https"},
 		{name: "credentials in url", give: map[string]string{"CRAFTPULSE_URL": "https://cpt_secret@craftpulse.example"}, wantErr: "without credentials"},
 		{name: "no token", give: map[string]string{"CRAFTPULSE_UPLOAD_TOKEN": ""}, wantErr: "CRAFTPULSE_UPLOAD_TOKEN is not set"},
@@ -51,6 +52,23 @@ func TestJobFromEnv(t *testing.T) {
 			assert.Equal(t, tt.wantInstanceKey, j.InstanceKey)
 			assert.Equal(t, filepath.Join(filepath.Dir(j.WorkDir), "craftpulse-ci-7002"), j.WorkDir)
 		})
+	}
+}
+
+func TestSourceInstanceKeyMatchesAdapterBaseURL(t *testing.T) {
+	for _, tt := range []struct {
+		address string
+		build   bool
+		want    string
+	}{
+		{"https://GitHub.com:443/", false, "https://github.com"},
+		{"https://jenkins.example:8443/jenkins/", false, "https://jenkins.example:8443/jenkins"},
+		{"https://jenkins.example/ci/job/folder/job/build/1/", true, "https://jenkins.example/ci"},
+		{"https://[::1]:443/", false, "https://[::1]"},
+	} {
+		got, err := sourceInstanceKey(tt.address, tt.build)
+		require.NoError(t, err)
+		assert.Equal(t, tt.want, got)
 	}
 }
 

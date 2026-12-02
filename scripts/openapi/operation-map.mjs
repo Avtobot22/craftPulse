@@ -1,7 +1,7 @@
 import {writeFileSync} from 'node:fs';
 import {contract, operations, srs, srsUrl} from './contract.mjs';
 
-const credentialNames = {cookieSession: 'сессия', apiKey: 'ключ API', uploadToken: 'токен загрузки', surveyInvite: 'приглашение опроса'};
+const credentialNames = {accountGrant: 'подтверждённый вход', cookieSession: 'сессия', apiKey: 'ключ API', uploadToken: 'токен загрузки', surveyInvite: 'приглашение опроса'};
 const escapeCell = value => value.replaceAll('|', '\\|').replaceAll('\n', ' ');
 const lines = ['<!-- Карта генерируется: npm --prefix scripts/openapi run map -->', ''];
 for (const tag of contract.tags) {

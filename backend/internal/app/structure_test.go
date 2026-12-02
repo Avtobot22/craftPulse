@@ -70,6 +70,7 @@ func (s structureBody) input() structureBody {
 	for _, c := range in.Components {
 		if m, ok := c.(map[string]any); ok {
 			delete(m, "origin")
+			delete(m, "manifest")
 		}
 	}
 	return in

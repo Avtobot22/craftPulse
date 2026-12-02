@@ -1,8 +1,11 @@
 import { Card, Label, Text } from '@gravity-ui/uikit'
+import { useQuery } from '@tanstack/react-query'
 import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { CheckReportState } from '@/entities/check-report'
 import { MetricValue } from '@/entities/metric'
+import { getMergeRequest } from '@/shared/api'
+import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
   contractLabel,
@@ -13,7 +16,8 @@ import {
 } from '@/shared/config'
 import { DataStateBadge, InspectionLink } from '@/shared/ui'
 import type { Pipeline, Usage } from '../model/pipeline'
-import { secondsText } from '../model/pipeline'
+import { isAccessError, pipelineDuration, secondsText } from '../model/pipeline'
+import { PipelineTechnicalValue } from './pipeline-technical-value'
 
 export function AttemptHistory({ state }: { state: string }) {
   if (state === 'complete') return 'Полная'
@@ -21,26 +25,89 @@ export function AttemptHistory({ state }: { state: string }) {
   return 'Полнота истории неизвестна'
 }
 
-export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
-  const user = useOutletContext<CurrentUser | undefined>()
+function PipelineMergeRequest({
+  api,
+  id,
+  sha,
+}: {
+  api: ApiClient
+  id: string
+  sha: string
+}) {
   const [params] = useSearchParams()
-  const mr = pipeline.merge_request_id
-  const mrParams = technicalScope(params)
-  mrParams.set('head_sha', pipeline.sha)
+  const search = technicalScope(params)
+  search.set('head_sha', sha)
+  const query = useQuery({
+    ...getMergeRequest(api, id),
+    refetchOnMount: 'always',
+    retry: false,
+  })
+  if (isAccessError(query.error)) return 'Связанный MR недоступен'
+  const request =
+    query.isSuccess &&
+    (!query.isFetching || query.isFetchedAfterMount) &&
+    query.data.id === id
+      ? query.data
+      : undefined
+  const prefix =
+    request?.source_url &&
+    URL.parse(request.source_url)?.pathname.includes('/pull/')
+      ? '#'
+      : '!'
+  const number = request?.iid == null ? null : `${prefix}${String(request.iid)}`
+  const label =
+    [number, request?.title].filter(Boolean).join(' · ') || 'Открыть сводку MR'
   return (
-    <Card className="cp-ci-panel">
+    <>
+      <InspectionLink
+        id="pipeline-mr"
+        to={{
+          pathname: generatePath(routePaths.mergeRequestSummary, { mr: id }),
+          search: search.toString(),
+        }}
+      >
+        {label}
+      </InspectionLink>
+      {request && (
+        <PipelineTechnicalValue label="ID связанного MR" value={id} />
+      )}
+    </>
+  )
+}
+
+export function PipelineOverview({
+  api,
+  pipeline,
+}: {
+  api: ApiClient
+  pipeline: Pipeline
+}) {
+  const user = useOutletContext<CurrentUser | undefined>()
+  const mr = pipeline.merge_request_id
+  const duration = pipelineDuration(pipeline)
+  return (
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Запуск CI
       </Text>
       <dl className="cp-ci-facts">
         <div>
-          <dt>Исход</dt>
+          <dt>Итоговый исход</dt>
           <dd>
             <Label
               theme={pipeline.outcome === 'success' ? 'success' : 'normal'}
             >
               {contractLabel(contractLabels.ciOutcome, pipeline.outcome)}
             </Label>
+          </dd>
+        </div>
+        <div>
+          <dt>Первый исход запуска</dt>
+          <dd>
+            {contractLabel(
+              contractLabels.ciOutcome,
+              pipeline.first_outcome ?? 'unknown',
+            )}
           </dd>
         </div>
         <div>
@@ -52,28 +119,21 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
           <dd>{pipeline.ref_name || 'Нет данных'}</dd>
         </div>
         <div>
-          <dt>SHA</dt>
+          <dt>Коммит</dt>
           <dd>
-            <code>{pipeline.sha}</code>
+            <PipelineTechnicalValue
+              label={`SHA ${pipeline.sha.slice(0, 12)}`}
+              value={pipeline.sha}
+            />
           </dd>
         </div>
         <div>
           <dt>Merge request</dt>
           <dd>
             {mr && user?.actions.includes('mr.read') ? (
-              <InspectionLink
-                id="pipeline-mr"
-                to={{
-                  pathname: generatePath(routePaths.mergeRequestSummary, {
-                    mr,
-                  }),
-                  search: mrParams.toString(),
-                }}
-              >
-                <code>{mr}</code>
-              </InspectionLink>
+              <PipelineMergeRequest api={api} id={mr} sha={pipeline.sha} />
             ) : mr ? (
-              <code>{mr}</code>
+              'Связанный MR недоступен'
             ) : (
               'Нет связи'
             )}
@@ -99,9 +159,13 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
             )}
           </dd>
         </div>
+        <div>
+          <dt>Длительность запуска</dt>
+          <dd>{duration ?? 'Нет данных'}</dd>
+        </div>
       </dl>
       <SourceLink url={pipeline.source_url}>
-        {pipeline.source_url ? 'Открыть CI в GitLab' : null}
+        {pipeline.source_url ? 'Открыть запуск в источнике' : null}
       </SourceLink>
     </Card>
   )
@@ -162,7 +226,7 @@ export function AttemptTotals({
 
 export function PipelineReports({ pipeline }: { pipeline: Pipeline }) {
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Отчёты проверок
       </Text>
@@ -196,7 +260,7 @@ function CoverageValue({
   if (value.state === 'NOT_APPLICABLE')
     return <DataStateBadge state="NOT_APPLICABLE" />
   if (value.state === 'UNKNOWN') return <DataStateBadge state="UNKNOWN" />
-  return <MetricValue value={value} />
+  return <MetricValue value={value} showCompleteness />
 }
 
 export function PipelineCoverage({
@@ -205,7 +269,7 @@ export function PipelineCoverage({
   coverage: Pipeline['coverage']
 }) {
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Покрытие
       </Text>

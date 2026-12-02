@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -12,7 +13,8 @@ import (
 )
 
 type checks struct {
-	uc usecase.CheckProfiles
+	uc     usecase.CheckProfiles
+	access usecase.Access
 }
 
 func (h *checks) GetCheckProfile(ctx context.Context, req openapi.GetCheckProfileRequestObject) (openapi.GetCheckProfileResponseObject, error) {
@@ -39,7 +41,8 @@ func (h *checks) GetCheckProfileOptions(ctx context.Context, req openapi.GetChec
 	}
 	var out openapi.CheckProfileOptions
 	out.Components = emptyOf(out.Components, len(options.Components))
-	for _, c := range options.Components {
+	for i := range options.Components {
+		c := &options.Components[i]
 		item := elemOf(out.Components)
 		item.Id, item.PathPrefix = uuid.UUID(c.ID), c.PathPrefix
 		out.Components = append(out.Components, *item)
@@ -166,20 +169,63 @@ func checkProfileBody(v *entity.CheckProfileVersion) openapi.CheckProfileVersion
 }
 
 func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesRequestObject) (openapi.ListBaselinesResponseObject, error) {
-	s, ok := middleware.SubjectFrom(ctx)
-	if !ok {
-		return nil, entity.ErrAuthRequired
+	s, scope, err := subjectScope(ctx)
+	if err != nil {
+		return nil, err
 	}
-	list, err := h.uc.Baselines(ctx, s, entity.ID(req.ProjectId))
+	page, err := h.uc.Baselines(ctx, s, entity.ID(req.ProjectId))
 	if err != nil {
 		return nil, err
 	}
 	var out openapi.BaselineList
+	areas := make([]entity.ID, 0, len(page.Components))
+	for i := range page.Components {
+		component := &page.Components[i]
+		if !slices.Contains(areas, component.RepositoryAreaID) {
+			areas = append(areas, component.RepositoryAreaID)
+		}
+	}
+	var visible entity.Scope
+	if len(areas) > 0 && h.access != nil {
+		if narrowed, err := h.access.Decide(ctx, s, scope, entity.SourceQuery{Operation: "listBaselines", Areas: areas}); err == nil {
+			visible = narrowed
+		}
+	}
+	catalog := make([]openapi.ProjectComponent, 0, len(page.Components))
+	var visibleComponents []entity.Component
+	paths := make(map[entity.ID]string, len(page.Components))
+	for i := range page.Components {
+		component := &page.Components[i]
+		if visible.Area(component.RepositoryAreaID) {
+			visibleComponents = append(visibleComponents, *component)
+			catalog = append(catalog, openapi.ProjectComponent{
+				Id: uuid.UUID(component.ID), ServiceId: uuid.UUID(component.ServiceID), PathPrefix: component.PathPrefix,
+			})
+			paths[component.ID] = component.PathPrefix
+		}
+	}
+	out.Components = &catalog
+	if req.Params.IncludeComponentComplexity != nil && *req.Params.IncludeComponentComplexity && h.access != nil {
+		project := entity.AreaRef{Kind: entity.AreaProject, ID: entity.ID(req.ProjectId)}
+		if _, err := h.access.Authorize(ctx, s, entity.AccessRequest{
+			Operation: "listBaselines", Action: "findings.read", Area: project, Optional: true,
+		}); err == nil {
+			rows, err := h.uc.ComponentComplexity(ctx, s.OrganizationID, visibleComponents, page.Profiles)
+			if err != nil {
+				return nil, err
+			}
+			out.ComponentComplexity = new(componentComplexityBody(rows))
+		}
+	}
+	list := page.Rows
 	out.Data = emptyOf(out.Data, len(list))
 	for i := range list {
 		b := &list[i]
 		item := elemOf(out.Data)
 		item.ComponentId, item.Language, item.AnalysisKind = uuid.UUID(b.ComponentID), b.Language, openapi.AnalysisKind(b.AnalysisKind)
+		if path, ok := paths[b.ComponentID]; ok {
+			item.ComponentPathPrefix = &path
+		}
 		item.State, item.Branch, item.Sha, item.ReasonCode = openapi.BaselineListDataState(b.State), b.Branch, optional(b.SHA), optional(b.ReasonCode)
 		if b.ReportID != nil {
 			id := uuid.UUID(*b.ReportID)
@@ -192,4 +238,22 @@ func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesReq
 		out.Data = append(out.Data, *item)
 	}
 	return openapi.ListBaselines200JSONResponse(out), nil
+}
+
+func componentComplexityBody(rows []entity.ComponentComplexity) []openapi.ComponentComplexity {
+	out := make([]openapi.ComponentComplexity, 0, len(rows))
+	for i := range rows {
+		row := &rows[i]
+		item := openapi.ComponentComplexity{
+			ComponentId: uuid.UUID(row.ComponentID), ComponentPath: row.PathPrefix,
+			RepositoryName: optional(row.RepositoryName), Language: row.Language, Branch: optional(row.Branch),
+			State: openapi.ComponentComplexityState(row.State), Sha: optional(row.SHA),
+			MeasuredFunctions: row.Measured, FunctionsAboveThreshold: row.Above, CcnThreshold: row.Threshold,
+		}
+		if row.RunID != nil {
+			item.RunId = new(uuid.UUID(*row.RunID))
+		}
+		out = append(out, item)
+	}
+	return out
 }

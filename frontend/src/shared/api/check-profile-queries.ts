@@ -134,10 +134,61 @@ export function createUploadToken(
 function readBaselines(value: unknown): OpenCodes<Schema['BaselineList']> {
   const raw = readRecord(value)
   return {
+    ...(raw.component_complexity === undefined
+      ? {}
+      : {
+          component_complexity: readArray(raw.component_complexity, (value) => {
+            const item = readRecord(value)
+            return {
+              component_id: readString(item.component_id),
+              component_path: readString(item.component_path),
+              language: readString(item.language),
+              state: readString(item.state),
+              ...(item.repository_name === undefined
+                ? {}
+                : { repository_name: readString(item.repository_name) }),
+              ...(item.branch === undefined
+                ? {}
+                : { branch: readString(item.branch) }),
+              ...(item.sha === undefined ? {} : { sha: readString(item.sha) }),
+              ...(item.run_id === undefined
+                ? {}
+                : { run_id: readString(item.run_id) }),
+              ...(item.ccn_threshold === undefined
+                ? {}
+                : { ccn_threshold: readNumber(item.ccn_threshold) }),
+              ...(item.measured_functions === undefined
+                ? {}
+                : { measured_functions: readNumber(item.measured_functions) }),
+              ...(item.functions_above_threshold === undefined
+                ? {}
+                : {
+                    functions_above_threshold: readNumber(
+                      item.functions_above_threshold,
+                    ),
+                  }),
+            }
+          }),
+        }),
+    ...(raw.components === undefined
+      ? {}
+      : {
+          components: readArray(raw.components, (value) => {
+            const component = readRecord(value)
+            return {
+              id: readString(component.id),
+              path_prefix: readString(component.path_prefix),
+              service_id: readString(component.service_id),
+            }
+          }),
+        }),
     data: readArray(raw.data, (value) => {
       const row = readRecord(value)
       return {
         component_id: readString(row.component_id),
+        ...(row.component_path_prefix === undefined
+          ? {}
+          : { component_path_prefix: readString(row.component_path_prefix) }),
         language: readString(row.language),
         analysis_kind: readString(row.analysis_kind),
         state: readString(row.state),
@@ -269,13 +320,23 @@ export function listUploadTokens(
 export function listBaselines(
   api: ApiClient,
   projectId: operations['listBaselines']['parameters']['path']['project_id'],
+  options?: { includeComponentComplexity?: boolean },
 ) {
+  const includeComplexity = options?.includeComponentComplexity === true
   return queryOptions({
-    queryKey: ['baselines', 'list', projectId],
+    queryKey: [
+      'baselines',
+      'list',
+      projectId,
+      ...(includeComplexity ? ['complexity'] : []),
+    ],
     queryFn: async ({ signal }) =>
       (
         await api.read('/projects/{project_id}/baselines', readBaselines, {
           pathParams: { project_id: projectId },
+          ...(includeComplexity
+            ? { query: { include_component_complexity: true } }
+            : {}),
           signal,
         })
       ).data,

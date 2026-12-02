@@ -219,6 +219,44 @@ func TestAccounts_ProposalsAndConfirmedLinks(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, e.do(t, other, http.MethodGet, "/api/v1/persons", nil).Code)
 }
 
+func TestAccounts_ConfirmedGitLabSubjectWithoutPerson(t *testing.T) {
+	t.Parallel()
+	e := newConnectionsEnv(t, testadapter.Config{})
+	orgs, _, err := newOrgAccess(e.app, e.clock, nil, nil)
+	require.NoError(t, err)
+	source, err := newConnectForTest(t, e).EnsureInstance(t.Context(), e.orgID, entity.ProviderGitLab, e.idp.issuer())
+	require.NoError(t, err)
+	admin := entity.ID(e.userID(t, e.orgID, _adminSub))
+	var account uuid.UUID
+	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.orgID), func(ctx context.Context) error {
+		ids, err := orgs.EnsureSourceAccounts(ctx, e.orgID, source.ID, []entity.SourceAccount{
+			{NativeID: _adminSub, DisplayName: "GitLab reader", Kind: entity.PersonHuman, Described: true},
+		})
+		account = uuid.UUID(ids[_adminSub])
+		return err
+	}))
+	lookup := func(want bool) {
+		t.Helper()
+		got, found, err := orgs.UserSourceAccount(t.Context(), e.orgID, admin, source.ID)
+		require.NoError(t, err)
+		require.Equal(t, want, found)
+		if want {
+			assert.Equal(t, _adminSub, got.NativeID)
+		}
+	}
+	lookup(false)
+	code, receipt := e.assign(t, uuid.New(), decision(account, "human", nil, nil, true))
+	require.Equal(t, http.StatusOK, code)
+	require.Equal(t, "saved", receipt.Items[0].Outcome)
+	lookup(false)
+	_, err = e.owner.Exec(t.Context(), "UPDATE connect.source_instance SET verified_at=now() WHERE id=$1", uuid.UUID(source.ID))
+	require.NoError(t, err)
+	lookup(true)
+	_, err = e.owner.Exec(t.Context(), "UPDATE connect.source_instance SET instance_key='https://other.example.test' WHERE id=$1", uuid.UUID(source.ID))
+	require.NoError(t, err)
+	lookup(false)
+}
+
 func TestAccounts_FiltersAndPages(t *testing.T) {
 	t.Parallel()
 	e := newConnectionsEnv(t, testadapter.Config{})

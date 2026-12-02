@@ -9,7 +9,7 @@
   "packageManager": "npm@11.16.0",
   "scripts": {
     "dev": "vite",
-    "build": "npm run check:theme && npm run typecheck && vite build",
+    "build": "npm run check:theme && npm run typecheck && vite build && node tools/render-home.mjs",
     "typecheck": "tsc -b && npm run typecheck:api",
     "lint": "npm run lint:eslint && npm run lint:fsd",
     "lint:eslint": "eslint .",

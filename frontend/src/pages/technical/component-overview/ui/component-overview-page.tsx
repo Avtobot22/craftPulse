@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { SubmitEvent } from 'react'
 import {
   generatePath,
+  Link,
   useNavigate,
   useOutletContext,
   useParams,
@@ -11,7 +12,9 @@ import {
 import {
   isUnavailableError,
   getComponentOverview,
+  getCheckProfileOptions,
   InvalidResponse,
+  listBaselines,
 } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
@@ -37,6 +40,28 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
   const [search] = useSearchParams()
   const navigate = useNavigate()
   const current = useOutletContext<CurrentUser>()
+  const projectId = readTechnicalId(search.get('project_id'))
+  const catalog = useQuery({
+    ...listBaselines(api, projectId ?? ''),
+    enabled:
+      !componentId &&
+      projectId !== undefined &&
+      current.actions.includes('ci.read'),
+    retry: false,
+  })
+  const legacyOptions = useQuery({
+    ...getCheckProfileOptions(api, projectId ?? ''),
+    enabled:
+      !componentId &&
+      projectId !== undefined &&
+      current.actions.includes('check_profiles.manage') &&
+      catalog.isSuccess &&
+      catalog.data.components === undefined,
+    retry: false,
+  })
+  const components = isUnavailableError(catalog.error)
+    ? []
+    : (catalog.data?.components ?? legacyOptions.data?.components ?? [])
   const query = useQuery({
     ...getComponentOverview(api, componentId ?? ''),
     enabled: componentId !== undefined,
@@ -83,21 +108,59 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
         <InspectionBack />
       </div>
       {!componentId && (
-        <form
-          className="cp-component-overview__selector"
-          onSubmit={openComponent}
-        >
-          {routeId && (
-            <p role="alert">Некорректный ID в ссылке на компонент.</p>
+        <section>
+          <h2>Компоненты проекта</h2>
+          {projectId ? (
+            <ul>
+              {components.map(({ id, path_prefix }) => (
+                <li key={id}>
+                  <Link
+                    to={{
+                      pathname: generatePath(routePaths.componentOverview, {
+                        componentId: id,
+                      }),
+                      search: baselineContext(search).toString(),
+                    }}
+                  >
+                    {path_prefix || 'Весь репозиторий'}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              Выберите проект в области просмотра, чтобы открыть его компоненты.
+            </p>
           )}
-          <label>
-            ID компонента
-            <input name="component_id" required pattern={technicalIdPattern} />
-          </label>
-          <Button type="submit" size="xl" view="action">
-            Открыть компонент
-          </Button>
-        </form>
+          {projectId &&
+            components.length === 0 &&
+            !catalog.isFetching &&
+            !legacyOptions.isFetching && (
+              <p>В проекте нет доступных компонентов.</p>
+            )}
+          <details>
+            <summary>Открыть по техническому ID</summary>
+            <form
+              className="cp-component-overview__selector"
+              onSubmit={openComponent}
+            >
+              {routeId && (
+                <p role="alert">Некорректный ID в ссылке на компонент.</p>
+              )}
+              <label>
+                ID компонента
+                <input
+                  name="component_id"
+                  required
+                  pattern={technicalIdPattern}
+                />
+              </label>
+              <Button type="submit" size="xl" view="action">
+                Открыть компонент
+              </Button>
+            </form>
+          </details>
+        </section>
       )}
       {waiting && <LoadingState />}
       {!waiting && query.isError && (

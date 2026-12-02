@@ -366,10 +366,19 @@ WHERE organization_id = sqlc.arg(organization_id) AND source_account_id = sqlc.a
 
 -- name: UserSourceAccount :one
 SELECT a.id, a.native_account_id FROM org.app_user u
-JOIN org.account_assignment x ON x.organization_id = u.organization_id AND x.person_id = u.person_id
+JOIN org.account_assignment x ON x.organization_id = u.organization_id
     AND x.superseded_seq IS NULL AND x.actor_kind = 'human'
 JOIN org.source_account a ON a.organization_id = x.organization_id AND a.id = x.source_account_id
 WHERE u.organization_id = sqlc.arg(organization_id) AND u.id = sqlc.arg(user_id) AND a.instance_id = sqlc.arg(instance_id)
+    AND (x.person_id = u.person_id OR (
+        u.person_id IS NULL AND a.native_account_id = u.subject
+        AND EXISTS (SELECT 1 FROM connect.source_instance i
+                    WHERE i.organization_id = a.organization_id AND i.id = a.instance_id
+                      AND i.provider = 'gitlab' AND i.verified_at IS NOT NULL AND i.instance_key = u.issuer)
+        AND NOT EXISTS (SELECT 1 FROM org.app_user other
+                        WHERE other.organization_id = u.organization_id AND other.person_id = x.person_id
+                          AND other.id <> u.id)
+    ))
 ORDER BY x.confirmed_at DESC, x.id DESC
 LIMIT 1;
 
@@ -385,9 +394,10 @@ UPDATE org.component SET superseded_seq = sqlc.arg(seq)::bigint, superseded_at =
 WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id) AND superseded_seq IS NULL;
 
 -- name: InsertComponent :exec
-INSERT INTO org.component (organization_id, id, known_seq, service_id, repository_area_id, path_prefix, status, origin, confirmed_by, confirmed_at)
+INSERT INTO org.component (organization_id, id, known_seq, service_id, repository_area_id, path_prefix, status, origin, confirmed_by, confirmed_at, manifest_path, manifest_revision, manifest_blob)
 VALUES (sqlc.arg(organization_id), sqlc.arg(id), sqlc.arg(known_seq), sqlc.arg(service_id), sqlc.arg(repository_area_id), sqlc.arg(path_prefix),
-    sqlc.arg(status), sqlc.arg(origin), sqlc.narg(confirmed_by), sqlc.narg(confirmed_at));
+    sqlc.arg(status), sqlc.arg(origin), sqlc.narg(confirmed_by), sqlc.narg(confirmed_at),
+    sqlc.arg(manifest_path), sqlc.arg(manifest_revision), sqlc.arg(manifest_blob));
 
 -- name: ProjectComponents :many
 SELECT c.* FROM org.component c

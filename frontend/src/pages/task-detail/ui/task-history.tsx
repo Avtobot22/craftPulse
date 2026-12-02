@@ -82,7 +82,7 @@ export function TaskHistory({
       {visible.length > 0 ? (
         <ol className="cp-task-detail__cards">
           {visible.map((event) => {
-            const sourceName = activitySourceName(event.object.kind)
+            const sourceName = activitySourceName(event.object.source_url)
             return (
               <li key={event.id}>
                 <EventRow

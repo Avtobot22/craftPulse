@@ -1,18 +1,10 @@
 import { Clock } from '@gravity-ui/icons'
-import {
-  Alert,
-  Button,
-  Card,
-  Container,
-  Flex,
-  Icon,
-  Text,
-} from '@gravity-ui/uikit'
-import { useLayoutEffect, useRef } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Button } from '@gravity-ui/uikit'
+import { Navigate, useSearchParams } from 'react-router'
 import { createLoginPageUrl, safeReturnTo } from '@/shared/auth'
 import type { SessionController } from '@/shared/auth'
-import { layoutSizes } from '@/shared/config'
+import { routePaths } from '@/shared/config'
+import { AccountShell } from '@/shared/ui'
 
 export function SessionExpiredPage({
   session,
@@ -20,79 +12,34 @@ export function SessionExpiredPage({
   session: SessionController
 }) {
   const [params] = useSearchParams()
-  const navigate = useNavigate()
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const returnTo = safeReturnTo(params.get('return_to'))
+  if (params.get('return_to') === '/') {
+    return <Navigate to={routePaths.about} replace />
+  }
   const organization = session.getLoginOrganization()
-  useLayoutEffect(() => {
-    headingRef.current?.focus()
-  }, [])
+  const returnTo = safeReturnTo(params.get('return_to'))
+  const login = createLoginPageUrl(organization, returnTo)
+  const recovery = new URLSearchParams({ return_to: returnTo })
+  if (organization) recovery.set('organization', organization)
   return (
-    <Container
-      as="main"
-      maxWidth={layoutSizes.content}
-      paddingBlock={{ xs: 'spacing-4', m: 'spacing-6', xl: 'spacing-8' }}
-      style={{ boxSizing: 'border-box' }}
+    <AccountShell
+      title="Сессия завершилась"
+      icon={<Clock width={27} height={27} />}
     >
-      <Flex
-        minHeight="calc(100dvh - 64px)"
-        alignItems="center"
-        justifyContent="center"
-      >
-        <Card view="outlined" style={{ width: '100%', maxWidth: 560 }}>
-          <Flex direction="column" padding="spacing-6" gap="spacing-4">
-            <Text
-              ref={headingRef}
-              as="h1"
-              tabIndex={-1}
-              variant="header-1"
-              style={{ margin: 0 }}
-            >
-              Сессия завершилась
-            </Text>
-            <div role="alert">
-              <Alert
-                theme="warning"
-                view="filled"
-                message="После входа вы вернётесь на прежнюю страницу."
-                icon={
-                  <Icon
-                    data={Clock}
-                    size={20}
-                    style={{ verticalAlign: 'middle' }}
-                  />
-                }
-              />
-            </div>
-            <Text variant="body-short">Форма не отправится автоматически.</Text>
-            <Text variant="body-short" color="secondary">
-              Секретные поля заполните заново, файл выберите повторно.
-            </Text>
-            <Button
-              view="action"
-              width="max"
-              onClick={() => {
-                void navigate(createLoginPageUrl(organization, returnTo), {
-                  replace: true,
-                })
-              }}
-            >
-              Войти снова
-            </Button>
-            <Button
-              view="outlined"
-              width="max"
-              onClick={() => {
-                void navigate(createLoginPageUrl(organization), {
-                  replace: true,
-                })
-              }}
-            >
-              Вернуться к началу
-            </Button>
-          </Flex>
-        </Card>
-      </Flex>
-    </Container>
+      <p role="alert">После входа вы вернётесь на прежнюю страницу.</p>
+      <Button href={login} view="action" size="xl" width="max">
+        Войти снова
+      </Button>
+      <div className="cp-account__return-links">
+        <a href={routePaths.about}>О craftPulse</a>
+        <a href={'/recover?' + recovery.toString()}>Забыли пароль?</a>
+      </div>
+      <details className="cp-account__draft-note">
+        <summary>Что с незавершённой формой?</summary>
+        <p>
+          Форма не отправится автоматически. После входа заполните секретные
+          поля заново и повторно выберите файл, если добавляли его.
+        </p>
+      </details>
+    </AccountShell>
   )
 }

@@ -6,6 +6,7 @@ import type { ApiClient } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
 import { InspectionBack } from '@/shared/ui'
 import {
+  attemptFailure,
   attemptUsage,
   configParam,
   groupJobs,
@@ -19,6 +20,7 @@ import { PipelineAttemptList } from './pipeline-attempt-list'
 import { AttemptHistory } from './pipeline-overview'
 import { PipelineResult } from './pipeline-result'
 import { PipelineTable } from './pipeline-table'
+import { PipelineTechnicalValue } from './pipeline-technical-value'
 
 export function PipelineJobPage({ api }: { api: ApiClient }) {
   const { pipelineId = '', jobKey = '' } = useParams()
@@ -78,12 +80,14 @@ function JobContent({
   const query = usePipelineAttempts(api, pipeline.id)
   return (
     <>
-      <Text as="h2" variant="subheader-2">
-        {jobKey}
-      </Text>
-      <p>
-        История попыток: <AttemptHistory state={pipeline.attempt_history} />
-      </p>
+      <header className="cp-surface cp-ci-job-heading">
+        <Text as="h2" variant="subheader-2">
+          {jobKey}
+        </Text>
+        <p>
+          История попыток: <AttemptHistory state={pipeline.attempt_history} />
+        </p>
+      </header>
       <PipelineAttemptList query={query}>
         {({ attempts, hasNextPage }) => {
           const jobs = groupJobs(
@@ -137,15 +141,19 @@ function JobAttempts({
   const { attempts } = job
   const retries = attempts.filter(({ attempt_no }) => attempt_no > 1)
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h3" variant="subheader-2">
         Конфигурация
       </Text>
-      <code>{attempts[0].config_fingerprint}</code>
+      <PipelineTechnicalValue
+        label="Отпечаток конфигурации"
+        value={attempts[0].config_fingerprint}
+      />
       {isChildPipeline && (
-        <p>
-          Дочерний pipeline <code>{job.pipelineId}</code>
-        </p>
+        <PipelineTechnicalValue
+          label="ID дочернего pipeline"
+          value={job.pipelineId}
+        />
       )}
       <dl className="cp-ci-facts">
         <div>
@@ -184,11 +192,7 @@ function JobAttempts({
               {attempt.native_status && <div>{attempt.native_status}</div>}
             </>,
             attempt.allow_failure ? 'Да' : 'Нет',
-            attempt.failure_kind
-              ? contractLabel(contractLabels.failureKind, attempt.failure_kind)
-              : attempt.outcome === 'failed'
-                ? 'Причина неизвестна'
-                : 'Не указана',
+            attemptFailure(attempt) ?? 'Не указана',
             attempt.runner_class ?? 'Неизвестен',
             <AttemptTime key="start" instant={attempt.started_at} />,
             <AttemptTime key="finish" instant={attempt.finished_at} />,

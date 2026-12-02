@@ -46,6 +46,11 @@ function readAdapters(value: unknown): OpenCodes<Schema['AdapterList']> {
             : readArray(adapter.editions, readString),
         contract_versions: readArray(adapter.contract_versions, readString),
         data_kinds: readArray(adapter.data_kinds, readString),
+        ...(adapter.base_url_schemes === undefined
+          ? {}
+          : {
+              base_url_schemes: readArray(adapter.base_url_schemes, readString),
+            }),
         scope_kinds: readArray(adapter.scope_kinds, readString),
         credential_fields: readArray(adapter.credential_fields, (item) => {
           const field = readRecord(item)
@@ -54,6 +59,9 @@ function readAdapters(value: unknown): OpenCodes<Schema['AdapterList']> {
             label: readString(field.label),
             required: readBoolean(field.required),
             secret: readBoolean(field.secret),
+            ...(field.multiline === undefined
+              ? {}
+              : { multiline: readBoolean(field.multiline) }),
           }
         }),
       }

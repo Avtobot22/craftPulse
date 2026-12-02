@@ -1,6 +1,8 @@
+import { generatePath } from 'react-router'
 import { CommitSha } from '@/entities/check-report'
-import { contractLabel } from '@/shared/config'
 import type { components } from '@/shared/api'
+import { contractLabel, routePaths } from '@/shared/config'
+import { InspectionLink } from '@/shared/ui'
 import type { FindingDetail } from '../model/finding-links'
 
 type Report = components['schemas']['FindingDetail']['report']
@@ -16,40 +18,87 @@ const completenessLabels = {
   unknown: 'Неизвестна',
 } satisfies Record<Report['completeness'], string>
 
-export function FindingReport({ report }: { report: FindingDetail['report'] }) {
+export function FindingReport({
+  report,
+  scope,
+  canReadPipeline,
+}: {
+  report: FindingDetail['report']
+  scope: URLSearchParams
+  canReadPipeline: boolean
+}) {
   return (
     <section>
-      <h2>Отчёт</h2>
-      <dl>
-        <dt>ID отчёта</dt>
-        <dd>
-          <code>{report.id}</code>
-        </dd>
-        <dt>Инструмент</dt>
-        <dd>{report.producer}</dd>
-        <dt>Версия инструмента</dt>
-        <dd>{report.producer_version}</dd>
-        <dt>Профиль проверки</dt>
-        <dd>
-          {report.profile_id ? (
-            <code>{report.profile_id}</code>
-          ) : (
-            'Профиль не указан'
-          )}
-        </dd>
-        <dt>Режим</dt>
-        <dd>
-          {report.mode ? contractLabel(reportModes, report.mode) : 'неизвестно'}
-        </dd>
-        <dt>Версия правил</dt>
-        <dd>{report.rules_version ?? 'неизвестно'}</dd>
-        <dt>Версия базы</dt>
-        <dd>{report.db_version ?? 'неизвестно'}</dd>
-        <dt>SHA</dt>
-        <dd>{report.sha ? <CommitSha sha={report.sha} /> : 'неизвестно'}</dd>
-        <dt>Полнота</dt>
-        <dd>{contractLabel(completenessLabels, report.completeness)}</dd>
+      <h2>Источник проверки</h2>
+      <dl className="cp-finding-detail__facts">
+        <div>
+          <dt>Инструмент</dt>
+          <dd>{report.producer}</dd>
+        </div>
+        {report.producer_version && (
+          <div>
+            <dt>Версия инструмента</dt>
+            <dd>{report.producer_version}</dd>
+          </div>
+        )}
+        {report.profile_id && (
+          <div>
+            <dt>Профиль проверки</dt>
+            <dd>
+              <code>{report.profile_id}</code>
+            </dd>
+          </div>
+        )}
+        {report.mode && (
+          <div>
+            <dt>Режим</dt>
+            <dd>{contractLabel(reportModes, report.mode)}</dd>
+          </div>
+        )}
+        {report.sha && (
+          <div>
+            <dt>Коммит</dt>
+            <dd>
+              <CommitSha sha={report.sha} />
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt>Полнота отчёта</dt>
+          <dd>{contractLabel(completenessLabels, report.completeness)}</dd>
+        </div>
+        {report.rules_version && (
+          <div>
+            <dt>Версия правил</dt>
+            <dd>{report.rules_version}</dd>
+          </div>
+        )}
+        {report.db_version && (
+          <div>
+            <dt>Версия базы</dt>
+            <dd>{report.db_version}</dd>
+          </div>
+        )}
+        <div>
+          <dt>ID отчёта</dt>
+          <dd>
+            <code>{report.id}</code>
+          </dd>
+        </div>
       </dl>
+      {canReadPipeline && report.pipeline_id && (
+        <InspectionLink
+          id="finding-pipeline"
+          to={{
+            pathname: generatePath(routePaths.pipeline, {
+              pipelineId: report.pipeline_id,
+            }),
+            search: scope.toString(),
+          }}
+        >
+          Открыть запуск CI на этом коммите
+        </InspectionLink>
+      )}
     </section>
   )
 }

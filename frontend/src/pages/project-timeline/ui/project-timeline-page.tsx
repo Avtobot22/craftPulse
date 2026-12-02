@@ -81,6 +81,7 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
               projectId={project.id}
               params={params}
               canReadRevision={scope.actions.includes('report.read')}
+              canReadCI={scope.actions.includes('ci.read')}
             />
           )}
         </>

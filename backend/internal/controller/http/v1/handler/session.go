@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/cookie"
@@ -15,6 +16,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/response"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase"
+	"github.com/Avtobot22/craftPulse/backend/pkg/logger"
 )
 
 type session struct {
@@ -46,7 +48,7 @@ func newSession(logins usecase.Logins, access usecase.Access, operations usecase
 func (h *session) StartLogin(ctx context.Context, req openapi.StartLoginRequestObject) (openapi.StartLoginResponseObject, error) {
 	start, err := h.logins.StartLogin(ctx, req.OrgSlug, value(req.Params.ReturnTo))
 	if err != nil {
-		return h.loginFailed(ctx, req.OrgSlug, err), nil
+		return h.loginFailed(ctx, req.OrgSlug, value(req.Params.ReturnTo), err), nil
 	}
 	h.outcomes.WithLabelValues(start.Issuer, _loginSucceeded)
 	h.outcomes.WithLabelValues(start.Issuer, _loginFailed)
@@ -66,7 +68,7 @@ func (h *session) CompleteLogin(ctx context.Context, req openapi.CompleteLoginRe
 		Error:         value(req.Params.Error),
 	})
 	if err != nil {
-		return h.loginFailed(ctx, req.OrgSlug, err), nil
+		return h.loginFailed(ctx, req.OrgSlug, "", err), nil
 	}
 	h.outcomes.WithLabelValues(res.Issuer, _loginSucceeded).Inc()
 	return redirect{location: res.ReturnPath, cookies: func(w http.ResponseWriter) {
@@ -100,10 +102,13 @@ func (h *session) GetCurrentUser(ctx context.Context, _ openapi.GetCurrentUserRe
 
 // loginFailed sends the browser to the login page of the organization with the failure class (UI-03).
 // The use case has logged a login step failure; any other error is logged here.
-func (h *session) loginFailed(ctx context.Context, slug string, err error) redirect {
+func (h *session) loginFailed(ctx context.Context, slug, returnTo string, err error) redirect {
 	class, provider := entity.LoginProviderUnavailable, ""
 	if le, ok := errors.AsType[*entity.LoginError](err); ok {
 		class, provider = le.Class, le.Issuer
+		if le.ReturnPath != "" {
+			returnTo = le.ReturnPath
+		}
 	} else if c, ok := ctx.(*gin.Context); ok {
 		_ = c.Error(err)
 	}
@@ -113,6 +118,12 @@ func (h *session) loginFailed(ctx context.Context, slug string, err error) redir
 	h.failures.WithLabelValues(provider, string(class)).Inc()
 	h.outcomes.WithLabelValues(provider, _loginFailed).Inc()
 	q := url.Values{"login_error": {string(class)}}
+	if id := logger.CorrelationID(ctx); class == entity.LoginProviderUnavailable && id != uuid.Nil {
+		q.Set("correlation_id", id.String())
+	}
+	if path := entity.ReturnPath(returnTo); path != "/" {
+		q.Set("return_to", path)
+	}
 	return redirect{location: "/o/" + url.PathEscape(slug) + "?" + q.Encode(), cookies: func(w http.ResponseWriter) {
 		cookie.Clear(w, cookie.Login)
 	}}
@@ -138,6 +149,7 @@ func (r redirect) visit(w http.ResponseWriter) error {
 type loggedOut struct{}
 
 func (loggedOut) VisitLogoutResponse(w http.ResponseWriter) error {
+	cookie.Clear(w, cookie.Account)
 	cookie.Clear(w, cookie.Session)
 	w.WriteHeader(http.StatusNoContent)
 	return nil

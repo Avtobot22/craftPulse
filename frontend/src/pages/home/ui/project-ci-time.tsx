@@ -1,0 +1,184 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { generatePath, Link } from 'react-router'
+import { projectCITime } from '@/shared/api'
+import type { ApiClient, ProjectCITime as CITime } from '@/shared/api'
+import { routePaths } from '@/shared/config'
+import { activityPeriod, shortDate } from '../model/operations'
+import type { ScopeLink } from '../model/operations'
+import './project-ci-time.css'
+
+const count = new Intl.NumberFormat('ru-RU')
+
+function duration(seconds: number | null) {
+  if (seconds === null) return 'Нет данных'
+  if (seconds < 60) return `${count.format(seconds)} с`
+  const parts = []
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  if (hours > 0) parts.push(`${count.format(hours)} ч`)
+  if (minutes > 0) parts.push(`${count.format(minutes)} мин`)
+  if (seconds % 60 > 0) parts.push(`${count.format(seconds % 60)} с`)
+  return parts.join(' ')
+}
+
+export function ProjectCITime({
+  api,
+  project,
+  link,
+}: {
+  api: ApiClient
+  project: string
+  link: ScopeLink
+}) {
+  const [weeks, setWeeks] = useState(8)
+  const today = new Date().toISOString().slice(0, 10)
+  const period = activityPeriod(weeks, today)
+  const query = useQuery({
+    ...projectCITime(api, project, period),
+    refetchOnMount: 'always',
+  })
+  const waiting =
+    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
+  return (
+    <section
+      className="cp-ops__panel cp-project-ci-time"
+      id="project-ci-time"
+      aria-labelledby="project-ci-time-title"
+    >
+      <h2 id="project-ci-time-title">На что уходит время CI</h2>
+      <label>
+        Период{' '}
+        <select
+          aria-label="Период выполнения заданий CI"
+          value={weeks}
+          onChange={(event) => {
+            setWeeks(Number(event.currentTarget.value))
+          }}
+        >
+          <option value={4}>4 недели</option>
+          <option value={8}>8 недель</option>
+          <option value={12}>12 недель</option>
+        </select>
+      </label>
+      <p>
+        {shortDate(period.from)} – {shortDate(today + 'T00:00:00Z')} UTC. Сумма
+        длительностей завершённых попыток, включая параллельные. Повтором
+        считается вторая и последующие попытки задания в одной сборке.
+      </p>
+      {query.isError ? (
+        <p role="status">
+          Не удалось загрузить время заданий.{' '}
+          <button type="button" onClick={() => void query.refetch()}>
+            Повторить
+          </button>
+        </p>
+      ) : waiting ? (
+        <p role="status">Загружаем время заданий…</p>
+      ) : (
+        <CITimeResults result={query.data} link={link} />
+      )}
+    </section>
+  )
+}
+
+function CITimeResults({ result, link }: { result: CITime; link: ScopeLink }) {
+  return (
+    <>
+      {result.access_limited && (
+        <p>Показаны данные CI из источников, доступных вам.</p>
+      )}
+      {result.incomplete_history && (
+        <p>Некоторые источники передали часть истории попыток.</p>
+      )}
+      {result.attempts === 0 ? (
+        <p>За этот период нет доступных выполненных заданий CI.</p>
+      ) : (
+        <>
+          <p>
+            Длительность известна для{' '}
+            <b>{count.format(result.measured_attempts)}</b> из{' '}
+            <b>{count.format(result.attempts)}</b> попыток. Показано{' '}
+            {count.format(result.data.length)} из{' '}
+            {count.format(result.job_count)} заданий по наибольшему измеренному
+            времени.
+          </p>
+          <div
+            className="cp-project-ci-time__scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Время заданий CI с прокруткой"
+          >
+            <table>
+              <caption>Время выполнения по заданиям и источникам</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Задание</th>
+                  <th scope="col">Измеренное время</th>
+                  <th scope="col">Запуски с временем / всего</th>
+                  <th scope="col">Повторы</th>
+                  <th scope="col">Время повторов</th>
+                  <th scope="col">Пример</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.data.map((row) => {
+                  const pipeline = row.example_pipeline_id
+                  const job = generatePath(routePaths.pipelineJob, {
+                    pipelineId: pipeline,
+                    jobKey: row.job_key,
+                  })
+                  return (
+                    <tr key={JSON.stringify([row.area_id, row.job_key])}>
+                      <th scope="row">
+                        {row.job_key}
+                        <small>{row.source_name}</small>
+                      </th>
+                      <td>{duration(row.total_seconds)}</td>
+                      <td>
+                        {count.format(row.measured_attempts)} /{' '}
+                        {count.format(row.attempts)}
+                      </td>
+                      <td>{count.format(row.retries)}</td>
+                      <td>
+                        {duration(row.retry_seconds)}
+                        {row.retries > 0 &&
+                          row.measured_retries < row.retries && (
+                            <small>
+                              {count.format(row.measured_retries)} из{' '}
+                              {count.format(row.retries)} с временем
+                            </small>
+                          )}
+                      </td>
+                      <td>
+                        <Link
+                          to={link(job, {
+                            config_fingerprint: row.example_config_fingerprint,
+                          })}
+                          aria-label={`Открыть задание ${row.job_key}`}
+                        >
+                          Задание
+                        </Link>
+                        {' · '}
+                        <Link
+                          to={link(
+                            generatePath(routePaths.pipeline, {
+                              pipelineId: pipeline,
+                            }),
+                          )}
+                          aria-label={`Открыть сборку задания ${row.job_key}`}
+                        >
+                          Сборка
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  )
+}

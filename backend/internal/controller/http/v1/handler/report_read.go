@@ -212,6 +212,7 @@ func (h *reports) GetRevision(ctx context.Context, req openapi.GetRevisionReques
 			}
 			w := elemOf(out.SourceWatermarks)
 			w.ConnectionId, w.Watermark = conn, in.Watermark
+			w.ConnectionName = optional(p.SourceConnectionNames[in.ID])
 			w.Completeness = openapi.RevisionSourceWatermarksCompleteness(in.Completeness)
 			out.SourceWatermarks = append(out.SourceWatermarks, *w)
 			continue

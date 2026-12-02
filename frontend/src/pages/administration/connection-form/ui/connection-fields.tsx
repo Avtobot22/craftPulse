@@ -1,4 +1,4 @@
-import { Button, Select, TextInput } from '@gravity-ui/uikit'
+import { Button, Select, TextArea, TextInput } from '@gravity-ui/uikit'
 import { Link } from 'react-router'
 import { adminLabels, routePaths } from '@/shared/config'
 import { StatusTime } from '@/shared/ui'
@@ -46,6 +46,7 @@ export function InputField({
   change,
   maxLength,
   type = 'text',
+  multiline = false,
   disabled = false,
   required = true,
 }: {
@@ -56,28 +57,53 @@ export function InputField({
   change: (value: string) => void
   maxLength: number
   type?: 'text' | 'url' | 'password'
+  multiline?: boolean
   disabled?: boolean
   required?: boolean
 }) {
   return (
     <Field path={path} label={label} issues={issues}>
-      {(id, error) => (
-        <TextInput
-          id={id}
-          size="xl"
-          type={type}
-          disabled={disabled}
-          value={value}
-          onUpdate={change}
-          autoComplete={type === 'password' ? 'new-password' : 'off'}
-          {...(error ? { validationState: 'invalid' } : {})}
-          controlProps={{
-            maxLength,
-            required,
-            'aria-describedby': error,
-          }}
-        />
-      )}
+      {(id, error) =>
+        multiline ? (
+          <TextArea
+            id={id}
+            size="xl"
+            rows={3}
+            disabled={disabled}
+            value={value}
+            onUpdate={change}
+            {...(type === 'password'
+              ? { className: 'cp-connection__secret' }
+              : {})}
+            {...(error ? { validationState: 'invalid' } : {})}
+            controlProps={{
+              maxLength,
+              required,
+              autoComplete: 'off',
+              spellCheck: false,
+              'aria-invalid': Boolean(error),
+              'aria-describedby': error,
+            }}
+          />
+        ) : (
+          <TextInput
+            id={id}
+            size="xl"
+            type={type}
+            disabled={disabled}
+            value={value}
+            onUpdate={change}
+            autoComplete={type === 'password' ? 'new-password' : 'off'}
+            {...(error ? { validationState: 'invalid' } : {})}
+            controlProps={{
+              maxLength,
+              required,
+              'aria-invalid': Boolean(error),
+              'aria-describedby': error,
+            }}
+          />
+        )
+      }
     </Field>
   )
 }
@@ -189,10 +215,18 @@ export function CredentialFields({
     <fieldset
       id={fieldId('/credentials')}
       tabIndex={-1}
-      className="cp-connection__section"
+      className="cp-surface cp-connection__section"
       disabled={disabled}
     >
       <legend>Учётные данные</legend>
+      {!adapter && !connection && (
+        <p>
+          Выберите адаптер выше, чтобы увидеть поля для доступа к источнику.
+        </p>
+      )}
+      {adapter && !adapter.credential_fields.length && (
+        <p>Для этого адаптера учётные данные не требуются.</p>
+      )}
       {connection && (
         <div role="status">
           {connection.credentials_set_at ? (
@@ -223,6 +257,7 @@ export function CredentialFields({
             }}
             maxLength={8192}
             type={field.secret ? 'password' : 'text'}
+            multiline={field.multiline ?? false}
             required={field.required}
             disabled={disabled}
           />
@@ -231,7 +266,7 @@ export function CredentialFields({
         <div>
           <Button
             type="button"
-            size="l"
+            size="xl"
             onClick={editing ? cancel : start}
             disabled={disabled}
           >

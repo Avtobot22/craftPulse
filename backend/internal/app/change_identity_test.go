@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/change"
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
@@ -185,6 +186,7 @@ func TestChangeIdentity_ExactMovedAndUncertain(t *testing.T) {
 
 type baselineRow struct {
 	ComponentID   uuid.UUID  `json:"component_id"`
+	ComponentPath *string    `json:"component_path_prefix"`
 	Language      string     `json:"language"`
 	AnalysisKind  string     `json:"analysis_kind"`
 	State         string     `json:"state"`
@@ -196,7 +198,8 @@ type baselineRow struct {
 }
 
 type baselineBody struct {
-	Data []baselineRow `json:"data"`
+	Data       []baselineRow              `json:"data"`
+	Components []openapi.ProjectComponent `json:"components"`
 }
 
 func (b baselineBody) of(kind string) baselineRow {
@@ -228,10 +231,26 @@ func TestChangeIdentity_V24BaselineOfTheMainBranch(t *testing.T) {
 	t.Parallel()
 	e := newIdentityEnv(t)
 	project := uuid.UUID(e.project)
+	e.submit(t, pack(t, manifestOf(envelope.ManifestSchemaIdMergeRequests, envelope.SourceProviderGitlab, _checksInstance, "42"), mrRepository(t, "42", "team/billing", "r1")))
+	code, unlinked := e.baselines(t, e.lead, project)
+	require.Equal(t, http.StatusOK, code)
+	assert.Empty(t, unlinked.Components, "the connected source has not authorized the actor")
+	_, err := e.owner.Exec(t.Context(), "DELETE FROM connect.connection_scope WHERE organization_id=$1 AND area_id=$2", uuid.UUID(e.orgID), e.areas["42"])
+	require.NoError(t, err)
+	code, initial := e.baselines(t, e.lead, project)
+	require.Equal(t, http.StatusOK, code)
+	assert.Empty(t, initial.Data)
+	assert.Condition(t, func() bool {
+		for _, component := range initial.Components {
+			if component.Id == e.goComponent && component.PathPrefix == "services/billing" && component.ServiceId != uuid.Nil {
+				return true
+			}
+		}
+		return false
+	})
 	rec := e.confirm(t, project, `"0"`, uuid.New(), row(e.goComponent, "go", "code", "builtin", "go-default"), row(e.goComponent, "", "sca", "import", "sca-import"),
 		row(e.goComponent, "", "secrets", "builtin", "gitleaks-default"))
 	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
-	e.submit(t, pack(t, manifestOf(envelope.ManifestSchemaIdMergeRequests, envelope.SourceProviderGitlab, _checksInstance, "42"), mrRepository(t, "42", "team/billing", "r1")))
 
 	code, list := e.baselines(t, e.lead, project)
 	require.Equal(t, http.StatusOK, code)
@@ -239,6 +258,7 @@ func TestChangeIdentity_V24BaselineOfTheMainBranch(t *testing.T) {
 	for _, b := range list.Data {
 		assert.Equal(t, []any{"pending", "main", "full_run_missing"}, []any{b.State, b.Branch, *b.ReasonCode}, b.AnalysisKind)
 		assert.Nil(t, b.ReportID)
+		assert.Equal(t, new("services/billing"), b.ComponentPath)
 	}
 
 	h0, h1, h2 := strings.Repeat("a", 40), strings.Repeat("b", 40), strings.Repeat("c", 40)

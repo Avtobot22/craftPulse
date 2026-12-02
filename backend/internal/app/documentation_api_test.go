@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -24,6 +25,8 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/oidc"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
 	"github.com/Avtobot22/craftPulse/backend/pkg/health"
 )
 
@@ -175,6 +178,162 @@ func TestDocumentationAPI_CheckStateAndRecheck(t *testing.T) {
 	for _, doc := range documentPage(t, api, owner, scope.ServiceID, "").Data {
 		assert.NotEqual(t, readme.Id, doc.Id)
 	}
+}
+
+func TestDocumentationAPI_AddWikiRootKeepsGitEvidence(t *testing.T) {
+	pinSpectralFixture(t)
+	e, docs, scope := docsCalcEnv(t)
+	api, owner := documentationAPI(t, e)
+	scope.SHA = strings.Repeat("a", 40)
+	profile, err := ci.LoadDocsProfile(filepath.Join("..", "ci", "profiles", "git-markdown-openapi"))
+	require.NoError(t, err)
+	now := e.clock.Now().Add(-time.Second)
+	gitReceipt := e.imported(t, e.admin, docsProfilePackage(t, profile, now, now, scope, documentationCheckout(t), 0))
+	require.Equal(t, entity.ReceiptAccepted, gitReceipt.Status, gitReceipt.ReasonCode)
+	e.drain(t)
+	git := readmeDocument(t, documentPage(t, api, owner, scope.ServiceID, ""))
+	require.NotNil(t, git.LastCheckedAt)
+
+	wikiReceipt := e.imported(t, e.admin, pack(t, wikiManifest(),
+		wikiRecord(t, "100", "1", "known", nil, []string{}, nil, now),
+		wikiRecord(t, "101", "1", "known", nil, []string{"100"}, nil, now),
+		wikiRecord(t, "102", "1", "known", nil, []string{}, nil, now),
+	))
+	require.Equal(t, entity.ReceiptAccepted, wikiReceipt.Status, wikiReceipt.ReasonCode)
+	e.drain(t)
+	wikiArea, err := e.norm.AreaOf(t.Context(), e.orgID, *wikiReceipt.SourceInstanceID, entity.ObjectKind(entity.ScopeWikiSpace), "ENG")
+	require.NoError(t, err)
+
+	readScope, err := e.rights.Authorize(t.Context(), e.admin, entity.AccessRequest{
+		Action: "docs.read", Area: entity.AreaRef{Kind: entity.AreaService, ID: scope.ServiceID},
+	})
+	require.NoError(t, err)
+	initial, err := docs.ListRoots(t.Context(), e.admin, readScope, scope.ServiceID)
+	require.NoError(t, err)
+	require.Len(t, initial.Roots, 1)
+	before := initial.Roots[0]
+
+	wiki := entity.DocumentationRoot{AreaID: wikiArea, ProfileID: entity.WikiInventoryProfile, PathPrefix: "100", Audience: "team"}
+	confirmation := entity.ID(uuid.New())
+	saved, err := docs.ReplaceRoots(t.Context(), e.admin, scope.ServiceID, initial.Version, confirmation,
+		[]entity.DocumentationRoot{before, wiki})
+	require.NoError(t, err)
+	require.Len(t, saved.Roots, 2)
+	assert.Contains(t, saved.Roots, before)
+
+	page := documentPage(t, api, owner, scope.ServiceID, "")
+	assert.Equal(t, git, readmeDocument(t, page))
+	var wikiTitles []string
+	for _, doc := range page.Data {
+		if doc.DocFormat == "confluence" {
+			require.NotNil(t, doc.Title)
+			require.NotNil(t, doc.SourceUrl)
+			assert.Nil(t, doc.LastCheckedAt)
+			wikiTitles = append(wikiTitles, *doc.Title)
+		}
+	}
+	assert.ElementsMatch(t, []string{"Page 100", "Page 101"}, wikiTitles)
+
+	orgs, _, err := newOrgAccess(e.app, e.clock, nil, nil)
+	require.NoError(t, err)
+	linkProjectArea := func(area entity.ID) {
+		t.Helper()
+		require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(t.Context(), e.orgID, func(ctx context.Context) error {
+			version, err := orgs.LockStructureVersion(ctx, e.orgID)
+			if err != nil {
+				return err
+			}
+			seq, err := platform.NewRepo(e.app).NextSeq(ctx, e.orgID)
+			if err != nil {
+				return err
+			}
+			return orgs.LinkReportArea(ctx, e.orgID, e.project, area, version, seq)
+		}))
+	}
+	projectPath := "/api/v1/projects/" + e.project.String() + "/documents"
+	projectCatalog := func(browser *browser) openapi.ProjectDocumentCatalog {
+		t.Helper()
+		rec := api.call(t, browser, "", http.MethodGet, projectPath, nil, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decode[openapi.ProjectDocumentCatalog](t, rec)
+	}
+	linkProjectArea(scope.RepositoryID)
+	project := projectCatalog(owner)
+	require.Len(t, project.Data, 3)
+	for _, row := range project.Data {
+		assert.NotEqual(t, "confluence", string(row.Document.DocFormat))
+		assert.Equal(t, uuid.UUID(scope.ServiceID), row.ServiceId)
+		assert.Equal(t, "Git docs", row.ServiceName)
+		assert.NotNil(t, row.Document.LastCheckedAt)
+	}
+	linkProjectArea(wikiArea)
+	project = projectCatalog(owner)
+	require.Len(t, project.Data, 3)
+	wikiPresent, gitPresent := false, false
+	for _, row := range project.Data {
+		if row.Document.DocFormat == "confluence" {
+			wikiPresent = true
+			require.NotNil(t, row.Document.Title)
+			assert.Contains(t, wikiTitles, *row.Document.Title)
+			assert.Nil(t, row.Document.LastCheckedAt)
+		} else {
+			gitPresent = true
+		}
+	}
+	assert.True(t, wikiPresent && gitPresent, "preview includes both available sources")
+
+	require.NotNil(t, project.CheckCounts)
+	wikiCount := 0
+	var catalogCount int
+	for _, group := range *project.CheckCounts {
+		catalogCount += group.Findings + group.Clear + group.Unchecked + group.Incomplete
+		if group.DocFormat == "confluence" {
+			wikiCount = group.Unchecked
+		}
+	}
+	assert.Equal(t, len(wikiTitles), wikiCount)
+	assert.Greater(t, catalogCount, len(project.Data))
+	checkPath := projectPath + "?doc_format=confluence&check_state=unchecked&limit=1"
+	first := api.call(t, owner, "", http.MethodGet, checkPath, nil, nil)
+	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
+	docPage := decode[openapi.ProjectDocumentCatalog](t, first)
+	require.Len(t, docPage.Data, 1)
+	require.NotNil(t, docPage.NextCursor)
+	second := api.call(t, owner, "", http.MethodGet, checkPath+"&cursor="+url.QueryEscape(*docPage.NextCursor), nil, nil)
+	require.Equal(t, http.StatusOK, second.Code, second.Body.String())
+	nextPage := decode[openapi.ProjectDocumentCatalog](t, second)
+	require.Len(t, nextPage.Data, 1)
+	assert.NotEqual(t, docPage.Data[0].Document.Id, nextPage.Data[0].Document.Id)
+	assert.Nil(t, nextPage.NextCursor)
+	assert.Equal(t, http.StatusBadRequest, api.call(t, owner, "", http.MethodGet, projectPath+"?check_state=clear&cursor="+url.QueryEscape(*docPage.NextCursor), nil, nil).Code)
+
+	member := newBrowser()
+	require.Equal(t, http.StatusFound, e.login(t, member, _otherSub).Code)
+	rec := api.call(t, member, "", http.MethodGet, projectPath, nil, nil)
+	require.Equal(t, http.StatusNotFound, rec.Code)
+	roles, err := orgs.UserRoles(t.Context(), e.admin, e.member.UserID)
+	require.NoError(t, err)
+	_, err = orgs.ReplaceUserRoles(t.Context(), e.admin, e.member.UserID, roles.Version,
+		append(roles.Roles, entity.RoleAssignment{Role: entity.RoleProjectManager, ProjectID: e.project}))
+	require.NoError(t, err)
+	limitedCatalog := projectCatalog(member)
+	assert.Empty(t, limitedCatalog.Data, "project membership alone does not grant service access")
+	require.NotNil(t, limitedCatalog.CheckCounts)
+	assert.Empty(t, *limitedCatalog.CheckCounts, "hidden documents cannot contribute to totals")
+
+	next, err := docs.ReplaceRoots(t.Context(), e.admin, scope.ServiceID, saved.Version, entity.ID(uuid.New()), []entity.DocumentationRoot{wiki})
+	require.NoError(t, err)
+	require.Len(t, next.Roots, 1)
+	assert.Equal(t, wikiArea, next.Roots[0].AreaID)
+	for _, doc := range documentPage(t, api, owner, scope.ServiceID, "").Data {
+		assert.Equal(t, "confluence", string(doc.DocFormat))
+	}
+	replayed, err := docs.ReplaceRoots(t.Context(), e.admin, scope.ServiceID, initial.Version, confirmation,
+		[]entity.DocumentationRoot{before, wiki})
+	require.NoError(t, err)
+	require.Equal(t, saved.Version, replayed.Version)
+	require.Len(t, replayed.Roots, 2)
+	assert.Contains(t, []entity.ID{replayed.Roots[0].ID, replayed.Roots[1].ID}, scope.RootID)
 }
 
 func omitAnchorWithChangedProfile(t *testing.T, e *reviewEnv, receipt entity.ID, rulesChanged bool) {

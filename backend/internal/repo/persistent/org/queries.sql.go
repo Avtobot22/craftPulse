@@ -191,7 +191,7 @@ func (q *Queries) AssignmentsByConfirmation(ctx context.Context, arg Assignments
 }
 
 const confirmedComponent = `-- name: ConfirmedComponent :one
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, service_id, repository_area_id, path_prefix, status, origin, confirmed_by, confirmed_at FROM org.component WHERE organization_id = $1 AND id = $2
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, service_id, repository_area_id, path_prefix, status, origin, confirmed_by, confirmed_at, manifest_path, manifest_revision, manifest_blob FROM org.component WHERE organization_id = $1 AND id = $2
     AND superseded_seq IS NULL AND status = 'confirmed'
 `
 
@@ -216,6 +216,9 @@ func (q *Queries) ConfirmedComponent(ctx context.Context, arg ConfirmedComponent
 		&i.Origin,
 		&i.ConfirmedBy,
 		&i.ConfirmedAt,
+		&i.ManifestPath,
+		&i.ManifestRevision,
+		&i.ManifestBlob,
 	)
 	return i, err
 }
@@ -341,7 +344,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 }
 
 const currentComponents = `-- name: CurrentComponents :many
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, service_id, repository_area_id, path_prefix, status, origin, confirmed_by, confirmed_at FROM org.component WHERE organization_id = $1 AND superseded_seq IS NULL ORDER BY service_id, repository_area_id, path_prefix, id
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, service_id, repository_area_id, path_prefix, status, origin, confirmed_by, confirmed_at, manifest_path, manifest_revision, manifest_blob FROM org.component WHERE organization_id = $1 AND superseded_seq IS NULL ORDER BY service_id, repository_area_id, path_prefix, id
 `
 
 func (q *Queries) CurrentComponents(ctx context.Context, organizationID uuid.UUID) ([]OrgComponent, error) {
@@ -366,6 +369,9 @@ func (q *Queries) CurrentComponents(ctx context.Context, organizationID uuid.UUI
 			&i.Origin,
 			&i.ConfirmedBy,
 			&i.ConfirmedAt,
+			&i.ManifestPath,
+			&i.ManifestRevision,
+			&i.ManifestBlob,
 		); err != nil {
 			return nil, err
 		}
@@ -521,9 +527,10 @@ func (q *Queries) InsertAssignment(ctx context.Context, arg InsertAssignmentPara
 }
 
 const insertComponent = `-- name: InsertComponent :exec
-INSERT INTO org.component (organization_id, id, known_seq, service_id, repository_area_id, path_prefix, status, origin, confirmed_by, confirmed_at)
+INSERT INTO org.component (organization_id, id, known_seq, service_id, repository_area_id, path_prefix, status, origin, confirmed_by, confirmed_at, manifest_path, manifest_revision, manifest_blob)
 VALUES ($1, $2, $3, $4, $5, $6,
-    $7, $8, $9, $10)
+    $7, $8, $9, $10,
+    $11, $12, $13)
 `
 
 type InsertComponentParams struct {
@@ -537,6 +544,9 @@ type InsertComponentParams struct {
 	Origin           string
 	ConfirmedBy      uuid.NullUUID
 	ConfirmedAt      pgtype.Timestamptz
+	ManifestPath     string
+	ManifestRevision string
+	ManifestBlob     string
 }
 
 func (q *Queries) InsertComponent(ctx context.Context, arg InsertComponentParams) error {
@@ -551,6 +561,9 @@ func (q *Queries) InsertComponent(ctx context.Context, arg InsertComponentParams
 		arg.Origin,
 		arg.ConfirmedBy,
 		arg.ConfirmedAt,
+		arg.ManifestPath,
+		arg.ManifestRevision,
+		arg.ManifestBlob,
 	)
 	return err
 }
@@ -2117,7 +2130,7 @@ func (q *Queries) PageUsersByNameDesc(ctx context.Context, arg PageUsersByNameDe
 }
 
 const projectComponents = `-- name: ProjectComponents :many
-SELECT c.organization_id, c.id, c.known_seq, c.superseded_seq, c.superseded_at, c.service_id, c.repository_area_id, c.path_prefix, c.status, c.origin, c.confirmed_by, c.confirmed_at FROM org.component c
+SELECT c.organization_id, c.id, c.known_seq, c.superseded_seq, c.superseded_at, c.service_id, c.repository_area_id, c.path_prefix, c.status, c.origin, c.confirmed_by, c.confirmed_at, c.manifest_path, c.manifest_revision, c.manifest_blob FROM org.component c
 WHERE c.organization_id = $1 AND c.superseded_seq IS NULL AND c.status = 'confirmed'
     AND c.repository_area_id IN (
         SELECT pa.area_id FROM org.project_area pa
@@ -2154,6 +2167,9 @@ func (q *Queries) ProjectComponents(ctx context.Context, arg ProjectComponentsPa
 			&i.Origin,
 			&i.ConfirmedBy,
 			&i.ConfirmedAt,
+			&i.ManifestPath,
+			&i.ManifestRevision,
+			&i.ManifestBlob,
 		); err != nil {
 			return nil, err
 		}
@@ -2539,10 +2555,19 @@ func (q *Queries) UpdateTeam(ctx context.Context, arg UpdateTeamParams) error {
 
 const userSourceAccount = `-- name: UserSourceAccount :one
 SELECT a.id, a.native_account_id FROM org.app_user u
-JOIN org.account_assignment x ON x.organization_id = u.organization_id AND x.person_id = u.person_id
+JOIN org.account_assignment x ON x.organization_id = u.organization_id
     AND x.superseded_seq IS NULL AND x.actor_kind = 'human'
 JOIN org.source_account a ON a.organization_id = x.organization_id AND a.id = x.source_account_id
 WHERE u.organization_id = $1 AND u.id = $2 AND a.instance_id = $3
+    AND (x.person_id = u.person_id OR (
+        u.person_id IS NULL AND a.native_account_id = u.subject
+        AND EXISTS (SELECT 1 FROM connect.source_instance i
+                    WHERE i.organization_id = a.organization_id AND i.id = a.instance_id
+                      AND i.provider = 'gitlab' AND i.verified_at IS NOT NULL AND i.instance_key = u.issuer)
+        AND NOT EXISTS (SELECT 1 FROM org.app_user other
+                        WHERE other.organization_id = u.organization_id AND other.person_id = x.person_id
+                          AND other.id <> u.id)
+    ))
 ORDER BY x.confirmed_at DESC, x.id DESC
 LIMIT 1
 `

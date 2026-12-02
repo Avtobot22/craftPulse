@@ -32,8 +32,9 @@ type version struct {
 
 //nolint:tagliatelle // Confluence REST field names.
 type account struct {
-	Key  string `json:"userKey"`
-	Name string `json:"username"`
+	CloudID string `json:"accountId"`
+	Key     string `json:"userKey"`
+	Name    string `json:"username"`
 }
 
 func (v version) valid() bool {
@@ -77,6 +78,9 @@ type pageDetail struct {
 }
 
 func (s source) detail(ctx context.Context, id string) (pageDetail, error) {
+	if s.cloud() {
+		return s.cloudDetail(ctx, id)
+	}
 	var p pageDetail
 	err := s.get(ctx, "/rest/api/content/"+id, url.Values{"expand": {"space,version,ancestors,body.storage"}}, &p)
 	if err == nil && (p.ID != id || p.Body.Storage == nil || p.Body.Storage.Value == nil || !fits(p.Title, 1024)) {
@@ -151,6 +155,9 @@ func (s source) restriction(ctx context.Context, id string) readRestriction {
 }
 
 func (s source) revisions(ctx context.Context, p contentRef, visit func(version) error) (complete bool, err error) {
+	if s.cloud() {
+		return s.cloudRevisions(ctx, p, visit)
+	}
 	endpoint := "/rest/api/content/" + p.ID + "/version"
 	query := make(url.Values)
 	seen := make(map[int64]struct{})

@@ -15,6 +15,7 @@ func TestSummarizeRun_V28AndIncomplete(t *testing.T) {
 	run := entity.CIRun{Run: facts.Runs[0], CIAttempts: entity.CIAttempts{History: entity.AttemptHistoryComplete, Attempts: facts.Attempts}}
 	u := New(Deps{})
 	summary := u.SummarizeRun(run)
+	assert.Equal(t, entity.CIFailed, summary.FirstOutcome)
 	assert.Equal(t, 3, summary.AttemptsTotal)
 	assert.Equal(t, 1, summary.RetriedJobs)
 	assert.Zero(t, summary.AllowedFailures)
@@ -22,6 +23,7 @@ func TestSummarizeRun_V28AndIncomplete(t *testing.T) {
 	assert.Equal(t, 130.0, *summary.UsageSeconds.Value)
 	run.Run.AttemptHistory = entity.AttemptHistoryTruncated
 	bounded := u.SummarizeRun(run)
+	assert.Equal(t, entity.CIUnknown, bounded.FirstOutcome)
 	assert.Equal(t, entity.StateBounded, bounded.UsageSeconds.State)
 	assert.Nil(t, bounded.UsageSeconds.Value)
 	require.NotNil(t, bounded.UsageSeconds.Bound)

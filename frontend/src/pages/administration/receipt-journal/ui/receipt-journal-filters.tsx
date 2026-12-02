@@ -94,7 +94,7 @@ export function ReceiptJournalFilters({
   })
 
   return (
-    <div className="cp-receipt-journal__filters">
+    <div className="cp-filter-panel cp-receipt-journal__filters">
       <label>
         Канал
         <select

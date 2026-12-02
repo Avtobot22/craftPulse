@@ -19,7 +19,7 @@ scrape_configs:
           - adapter-github
           - adapter-jenkins
           - adapter-sonarqube
-          - adapter-confluencedc
+          - adapter-confluencecloud
           - adapter-git
         type: A
         port: 9090

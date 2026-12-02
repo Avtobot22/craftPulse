@@ -4,8 +4,11 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import {
   InspectionReturn,
   isRevisionAccessDenied,
+  MetricContext,
   MetricValue,
+  MetricTime,
   metricDetailsLink,
+  metricTitle,
   reportHistoryDepth,
   useMetricInspection,
   useMetricPoint,
@@ -22,11 +25,6 @@ import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
 import { catalogHref, metricFormula } from '../model/definition'
 import { RevisionInputs } from './revision-inputs'
 import './metric-passport-page.css'
-
-const reportTitles: Readonly<Record<string, string>> = {
-  T10: 'Соблюдение целевых сроков',
-  T23: 'Переоткрытия workflow',
-}
 
 const irreproducibleReasons: Readonly<Record<string, string>> = {
   basis_deleted: 'Основание удалено',
@@ -64,12 +62,7 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
   })
   const definition = pinned ?? catalog.data
   const href = definition && catalogHref(definition.catalog_ref)
-  const title =
-    (Object.hasOwn(reportTitles, selection.metricId)
-      ? reportTitles[selection.metricId]
-      : undefined) ??
-    definition?.name ??
-    selection.metricId
+  const title = metricTitle(selection.metricId, definition?.name)
   const version = definition?.definition_version ?? definitionVersion
   const formula =
     version === undefined
@@ -169,11 +162,15 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                 .
               </p>
             )}
-            <Card className="cp-metric-passport__value" view="outlined">
+            <Card
+              className="cp-surface cp-metric-passport__value"
+              view="outlined"
+            >
               <h2>{title}</h2>
-              {definition && definition.name !== title && (
-                <p>{definition.name}</p>
+              {definition && title !== definition.name && (
+                <p>Название в каталоге: {definition.name}</p>
               )}
+
               {definition && (
                 <>
                   <p>
@@ -186,7 +183,16 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                       </>
                     )}
                   </p>
-                  <p>Единица измерения: {definition.unit}</p>
+                  <p>
+                    Единица измерения:{' '}
+                    {definition.unit === 'count'
+                      ? 'количество'
+                      : definition.unit === 'seconds'
+                        ? 'секунды'
+                        : definition.unit === 'ratio'
+                          ? 'доля'
+                          : definition.unit}
+                  </p>
                 </>
               )}
               {formula && <p>{formula}</p>}
@@ -212,7 +218,10 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
               {selection.point && (
                 <p>
                   Начало точки{' '}
-                  <time dateTime={selection.point}>{selection.point}</time>
+                  <MetricTime
+                    value={selection.point}
+                    timeZone={data.timezone}
+                  />
                 </p>
               )}
               {selection.validPoint &&
@@ -231,15 +240,30 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                       access_limited={point.data?.accessLimited ?? false}
                     />
                     {point.data?.value ? (
-                      <MetricValue
-                        value={point.data.value}
-                        showBreakdown
-                        {...(selection.metricId === 'T23'
-                          ? { excludedLabel: 'Незрелые задачи' }
-                          : {})}
-                      />
+                      <>
+                        <MetricValue
+                          value={point.data.value}
+                          showBreakdown={
+                            point.data.value.unit === 'ratio' ||
+                            point.data.value.numerator !== null ||
+                            point.data.value.denominator !== null
+                          }
+                          sampleLabel="Объектов в выборке"
+                          {...(selection.metricId === 'T23'
+                            ? { excludedLabel: 'Незрелые задачи' }
+                            : {})}
+                        />
+                        <MetricContext
+                          metric={selection.metricId}
+                          value={point.data.value}
+                          showActions={!point.data.accessLimited}
+                        />
+                      </>
                     ) : (
-                      <p>Значение точки недоступно.</p>
+                      <p>
+                        В выбранном срезе нет значения этой точки. Проверьте
+                        период и фильтры отчёта.
+                      </p>
                     )}
                   </>
                 ))}

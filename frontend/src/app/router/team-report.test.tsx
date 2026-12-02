@@ -305,6 +305,18 @@ describe('UI-20', () => {
     },
   )
 
+  it('opens the requested daily scale and sends the daily report query', async () => {
+    const { fetcher } = mount({
+      path: reportUrl.replace('step=week', 'step=day'),
+    })
+    await reportReady()
+    expect(screen.getByRole('radio', { name: 'День' })).toBeChecked()
+    expect(fetcher).toHaveBeenCalledWith(
+      expect.stringContaining('step=day'),
+      expect.anything(),
+    )
+  })
+
   it('applies and resets report filters while retaining the team scope', async () => {
     const { currentSearch, fetcher } = mount()
     await reportReady()
@@ -1275,6 +1287,9 @@ describe('UI-20: длительности, возраст, целевые сро
       ).toHaveTextContent(/^4$/u)
       if (metricId === 'T23') {
         expect(
+          details.getByText(/Переоткрыты 1 из 4 завершённых задач/u),
+        ).toBeVisible()
+        expect(
           details.getByText('45 дн. после первого завершения'),
         ).toBeVisible()
         expect(
@@ -1458,6 +1473,7 @@ describe('Раскрытие точки отчёта', () => {
         source_watermarks: [
           {
             connection_id: teamId,
+            connection_name: 'Трекер платёжной команды',
             watermark: pointStart,
             completeness: 'complete',
           },
@@ -1489,11 +1505,16 @@ describe('Раскрытие точки отчёта', () => {
     expect(
       (await screen.findByText('Числитель')).nextElementSibling,
     ).toHaveTextContent(/^1$/u)
-    expect(screen.getByText('n = 1')).toBeInTheDocument()
+    expect(screen.getByText('Объектов в выборке: 1')).toBeInTheDocument()
     expect(screen.getByText(/Рабочий календарь.*Версия 3/u)).toBeInTheDocument()
     expect(screen.getByText(/Целевой срок.*Версия 4/u)).toBeInTheDocument()
     expect(screen.getByText(/Структура.*Версия 5/u)).toBeInTheDocument()
     expect(screen.getByText(/Полные данные/u)).toBeInTheDocument()
+    expect(screen.getByText('Трекер платёжной команды')).toBeVisible()
+    const sources = within(
+      screen.getByRole('region', { name: 'Полнота по подключениям' }),
+    )
+    expect(sources.queryByText(new RegExp(teamId, 'u'))).not.toBeInTheDocument()
     expect(screen.getByText('Europe/Moscow')).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Каталог показателей' }),
@@ -1665,6 +1686,38 @@ describe('Раскрытие точки отчёта', () => {
     ).toBeInTheDocument()
   })
 
+  it('объясняет пустую когорту T05 с ограниченным доступом без счётчиков', async () => {
+    mount({
+      path: inspectionPath('T05', revisionId, true),
+      read: () =>
+        jsonResponse({
+          ...flowReport(),
+          metrics: [
+            metric('T05', 0, {
+              value: {
+                state: 'NOT_EVALUATED',
+                value: null,
+                reason_code: 'mapping_missing',
+              },
+            }),
+          ],
+        }),
+      readRevision: (id) => ({
+        ...revision(id),
+        definitions: [definition('T05')],
+      }),
+      readCohort: () => ({ ...cohort, access_limited: true, data: [] }),
+    })
+    expect(
+      await screen.findByText(
+        'Не рассчитано. Соответствие статусов не настроено',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(/Числитель:|Знаменатель:/u),
+    ).not.toBeInTheDocument()
+  })
+
   it('показывает доступную часть когорты и скрывает содержимое удалённого основания', async () => {
     const privateItem = contribution(1, 'excluded', 'PRIVATE-1')
     mount({
@@ -1765,7 +1818,7 @@ describe('Раскрытие точки отчёта', () => {
       },
     })
     expect(
-      await screen.findByRole('heading', { name: 'Завершено' }),
+      await screen.findByText('Название в каталоге: Завершено'),
     ).toBeVisible()
     expect(screen.getByText(/Определение версии 1/u)).toBeVisible()
     expect(screen.queryByText('Новое определение')).not.toBeInTheDocument()
@@ -1885,9 +1938,9 @@ describe('Раскрытие точки отчёта', () => {
     fireEvent.click(
       await screen.findByRole('link', { name: 'Открыть когорту точки' }),
     )
-    expect(
-      await screen.findByRole('cell', { name: /^259\s200 с$/u }),
-    ).toBeVisible()
+    const duration = await screen.findByRole('cell', { name: '3 д' })
+    expect(duration).toBeVisible()
+    expect(within(duration).getByTitle(/^259\s200 с$/u)).toBeInTheDocument()
     fireEvent.click(
       await screen.findByRole('button', {
         name: /Раскрыть основания.*Задача A/u,

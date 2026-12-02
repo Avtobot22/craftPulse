@@ -1,7 +1,28 @@
 .cp-sync-status {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--g-spacing-5);
   max-width: 960px;
+}
+
+.cp-sync-status__header {
+  overflow-wrap: anywhere;
+}
+
+.cp-sync-status__header details + details {
+  border-block-start: 1px solid var(--g-color-line-generic);
+}
+
+.cp-sync-status__header summary {
+  padding-block: 12px;
+  cursor: pointer;
+}
+
+.cp-sync-status__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-2) var(--g-spacing-4);
+  margin-block-end: var(--g-spacing-3);
 }
 
 .cp-sync-status__details {

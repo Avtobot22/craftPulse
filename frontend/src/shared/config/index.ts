@@ -12,7 +12,11 @@ export type {
   MergeRequestQueueSearch,
 } from './task-analysis-routes'
 
-export { contractLabel, contractLabels } from './contract-labels'
+export {
+  contractLabel,
+  contractLabels,
+  pipelineCompletionLabels,
+} from './contract-labels'
 export { technicalLabels } from './technical-labels'
 
 export { teamReportReturnState } from './team-report'
@@ -47,3 +51,10 @@ export {
   documentationRoots,
   documentationFinding,
 } from './documentation'
+
+export { selectTheme, themeNames, useThemePreference } from './theme-preference'
+export {
+  taskAgeBands,
+  taskAgingStages,
+  taskAgingStageOptions,
+} from './task-aging'

@@ -12,12 +12,13 @@ type SourceConnection struct {
 }
 
 type SourceLink struct {
-	ConnectionID ID
-	Provider     Provider
-	DisplayName  string
-	State        string
-	LinkedAt     *time.Time
-	Version      int64
+	AuthorizationMethod string
+	ConnectionID        ID
+	Provider            Provider
+	DisplayName         string
+	State               string
+	LinkedAt            *time.Time
+	Version             int64
 }
 
 type SourceLinkAttempt struct {

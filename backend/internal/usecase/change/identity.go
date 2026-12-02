@@ -22,6 +22,7 @@ type Reports interface {
 	TechnicalOccurrences(ctx context.Context, orgID entity.ID, ids []entity.ID) (map[entity.ID][]entity.ReportOccurrence, error)
 	LastBranchReports(ctx context.Context, orgID entity.ID, queries []entity.BranchReportQuery) ([]entity.ReportFindings, error)
 	DefaultBranches(ctx context.Context, orgID entity.ID, repositories []entity.ID) (map[entity.ID]string, error)
+	ComponentComplexity(context.Context, entity.ID, []entity.ComponentComplexityTarget) ([]entity.ComponentComplexity, error)
 }
 
 // Complete ends the job in the transaction of its result.
@@ -213,23 +214,24 @@ func reportTime(r *entity.ReportFindings, now time.Time) time.Time {
 
 // Baselines are the baselines of the rows of the matrix in force of a project: ready with the report and its SHA,
 // pending without a complete run of the main branch, failed when the last run of the main branch failed (UI-52).
-func (u *UseCase) Baselines(ctx context.Context, s entity.Subject, projectID entity.ID) ([]entity.BaselineState, error) {
+func (u *UseCase) Baselines(ctx context.Context, s entity.Subject, projectID entity.ID) (entity.BaselinePage, error) {
 	org := s.OrganizationID
-	var out []entity.BaselineState
+	var out entity.BaselinePage
 	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		components, err := u.d.Components.ProjectComponents(ctx, org, projectID, u.d.Clock.Now())
+		if err != nil {
+			return err
+		}
+		out.Components = components
 		v, err := u.d.Repo.LatestProfileVersion(ctx, org, projectID)
 		if errors.Is(err, entity.ErrNotFound) {
-			out = []entity.BaselineState{}
 			return nil
 		}
 		if err != nil {
 			return err
 		}
-		components, err := u.d.Components.ProjectComponents(ctx, org, projectID, u.d.Clock.Now())
-		if err != nil {
-			return err
-		}
-		out, err = u.baselineStates(ctx, org, v.Entries, components)
+		out.Profiles = v.Entries
+		out.Rows, err = u.baselineStates(ctx, org, v.Entries, components)
 		return err
 	})
 	return out, err

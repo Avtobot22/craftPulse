@@ -17,6 +17,7 @@ import {
 } from '../../../test/fixtures'
 import {
   executionRows,
+  emptyAttempts,
   jobKey,
   linux,
   noReports,
@@ -25,6 +26,7 @@ import {
   v28Attempts,
   windows,
 } from '../../../test/pipeline-fixtures'
+import { mergeRequest } from '../../../test/task-changes-fixtures'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
@@ -40,6 +42,7 @@ const cleanups: (() => void)[] = []
 function mount({
   initial = path,
   pipeline = v28,
+  actions = ['session.read', 'ci.read', 'mr.read'],
   attempts = () => jsonResponse(v28Attempts),
   executions = (params) => {
     const outcome = params.get('outcome')
@@ -53,6 +56,7 @@ function mount({
 }: {
   initial?: string
   pipeline?: Schema['Pipeline']
+  actions?: string[]
   attempts?: (params: URLSearchParams) => Response
   executions?: (params: URLSearchParams) => Response
 } = {}) {
@@ -64,7 +68,7 @@ function mount({
         return Promise.resolve(
           jsonResponse({
             ...currentUser,
-            actions: ['session.read', 'ci.read', 'mr.read'],
+            actions,
           }),
         )
       case '/api/v1/teams':
@@ -75,11 +79,22 @@ function mount({
         return Promise.resolve(attempts(url.searchParams))
       case apiPath + '/test-executions':
         return Promise.resolve(executions(url.searchParams))
+      case `/api/v1/merge-requests/${mergeRequest.id}`:
+        return Promise.resolve(jsonResponse(mergeRequest))
       default:
         throw new Error(`Unexpected request: ${url.pathname}`)
     }
   })
   vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
+  // jsdom does not implement scrolling to a URL fragment.
+  const scrollIntoView = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'scrollIntoView',
+  )
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: vi.fn(),
+  })
   window.history.replaceState(null, '', initial)
   const runtime = createAppRuntime(fetcher)
   const router = createBrowserRouter(createAppRoutes(runtime))
@@ -93,6 +108,9 @@ function mount({
     router.dispose()
     runtime.session.dispose()
     runtime.queryClient.clear()
+    if (scrollIntoView)
+      Object.defineProperty(Element.prototype, 'scrollIntoView', scrollIntoView)
+    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   })
   return { router, fetcher }
 }
@@ -120,6 +138,14 @@ async function jobFor(config: string) {
   return { row, link: within(row).getByRole('link', { name: jobKey }) }
 }
 
+function showTechnicalValue(value: HTMLElement, label: string) {
+  expect(value).not.toBeVisible()
+  const details = value.closest('details')
+  if (!details) throw new Error('Expected technical information disclosure')
+  fireEvent.click(within(details).getByText(label))
+  expect(value).toBeVisible()
+}
+
 it('показывает V-28 с расходом 130 с, повтором 30 с и отдельными исходами matrix', async () => {
   mount()
   const failedJob = await jobFor(linux)
@@ -136,16 +162,20 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   expect(
     screen.getByText('Статус в источнике').nextElementSibling,
   ).toHaveTextContent('passed')
-  expect(screen.getByText(v28.sha)).toBeVisible()
+  showTechnicalValue(screen.getByText(v28.sha), `SHA ${v28.sha.slice(0, 12)}`)
   expect(
-    screen.getByRole('link', { name: v28.merge_request_id ?? '' }),
+    await screen.findByRole('link', { name: '!42 · Перенос отчёта' }),
   ).toHaveAttribute(
     'href',
     `/merge-requests/${v28.merge_request_id ?? ''}/summary?head_sha=${v28.sha}`,
   )
+  showTechnicalValue(screen.getByText(mergeRequest.id), 'ID связанного MR')
   expect(
-    screen.getByRole('link', { name: 'Открыть CI в GitLab' }),
+    screen.getByRole('link', { name: 'Открыть запуск в источнике' }),
   ).toHaveAttribute('href', v28.source_url)
+  expect(
+    screen.getByText('Первый исход запуска').nextElementSibling,
+  ).toHaveTextContent('Сбой')
   expect(within(failedJob.row).getAllByRole('cell').slice(1, 3)).toEqual([
     expect.toHaveTextContent('Сбой'),
     expect.toHaveTextContent('Успешно'),
@@ -153,6 +183,7 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   expect(
     within(failedJob.row).getByText('Сбой → успех после повтора'),
   ).toBeVisible()
+  expect(within(failedJob.row).getByText('linux-medium')).toBeVisible()
   expect(within(parallelJob.row).getAllByRole('cell').slice(1, 3)).toEqual([
     expect.toHaveTextContent('Успешно'),
     expect.toHaveTextContent('Успешно'),
@@ -187,10 +218,11 @@ it('разделяет одноимённые задания родительс�
 
   for (const { origin, outcome, usage } of [
     { origin: 'Текущий pipeline', outcome: 'Сбой', usage: '60 с' },
-    { origin: childPipelineId, outcome: 'Успешно', usage: '40 с' },
+    { origin: 'Дочерний pipeline', outcome: 'Успешно', usage: '40 с' },
   ]) {
     const jobs = await screen.findByRole('table', { name: 'Задания CI' })
     expect(within(jobs).getAllByRole('rowheader')).toHaveLength(2)
+    expect(within(jobs).getByText(childPipelineId)).not.toBeVisible()
     const row = within(jobs).getByText(origin).closest('tr')
     if (!row) throw new Error('Expected a job row')
     expect(within(row).getAllByText(outcome)).toHaveLength(2)
@@ -250,7 +282,7 @@ it.each([
       ),
     ).toBe(config)
     const table = await screen.findByRole('table', { name: 'Попытки задания' })
-    expect(screen.getByText(config)).toBeVisible()
+    showTechnicalValue(screen.getByText(config), 'Отпечаток конфигурации')
     expect(
       screen.queryByText(config === linux ? windows : linux),
     ).not.toBeInTheDocument()
@@ -286,9 +318,10 @@ it('не подставляет процент и нули вместо отсу
   const { fetcher } = mount({ pipeline: noReports })
   await screen.findByText('Покрытие строк')
   expect(screen.getAllByText('Не измерено')).toHaveLength(2)
-  expect(screen.getByText('Прошли').nextElementSibling).toHaveTextContent(
-    'Нет данных',
-  )
+  expect(
+    screen.getByText('Сведений об отчёте JUnit для этого запуска нет.'),
+  ).toBeVisible()
+  expect(screen.queryByText('Прошли')).not.toBeInTheDocument()
   expect(
     screen.queryByText('Доля успешных без пропущенных'),
   ).not.toBeInTheDocument()
@@ -322,6 +355,11 @@ it('показывает состояние I19 и измеряет строки
   expect(
     screen.getByText('Покрытие ветвей').nextElementSibling,
   ).toHaveTextContent(/25\s*%/u)
+  expect(screen.getByText('Охват: 2 из 4')).toBeVisible()
+  expect(screen.getByText('Охват: 1 из 4')).toBeVisible()
+  expect(
+    screen.getByText('Длительность запуска').nextElementSibling,
+  ).toHaveTextContent('660 с')
 })
 
 it('показывает пропущенный отчёт, повреждённый JUnit и разрешённое падение при успехе', async () => {
@@ -342,7 +380,12 @@ it('показывает пропущенный отчёт, повреждённ
         ...v28Attempts,
         data: v28Attempts.data
           .filter(({ outcome }) => outcome === 'failed')
-          .map((attempt) => ({ ...attempt, allow_failure: true })),
+          .map((attempt) => ({
+            ...attempt,
+            allow_failure: true,
+            failure_kind: 'runner_system_failure',
+            duration_seconds: null,
+          })),
       } satisfies Schema['AttemptPage']),
   })
   const { row } = await jobFor(linux)
@@ -350,9 +393,15 @@ it('показывает пропущенный отчёт, повреждённ
     screen.getByText('Разрешённые падения').nextElementSibling,
   ).toHaveTextContent('1')
   expect(within(row).getByText('Разрешённое падение')).toBeVisible()
+  expect(within(row).getByText('Сбой раннера')).toBeVisible()
+  expect(within(row).getByText('Нет данных')).toBeVisible()
+  expect(
+    within(row).getByRole('link', { name: 'Попытка № 1' }),
+  ).toHaveAttribute('href', 'https://gitlab.example/core/-/jobs/99101')
   expect(
     screen.getByText('Отчёт о тестах JUnit').nextElementSibling,
   ).toHaveTextContent('повреждён')
+  expect(screen.getByText('Отчёт JUnit не удалось прочитать.')).toBeVisible()
   expect(
     screen.getByText('Покрытие тестами').nextElementSibling,
   ).toHaveTextContent('Не получен')
@@ -403,8 +452,9 @@ it('сохраняет два выполнения одного теста и п
   expect(
     within(table).getAllByRole('rowheader', { name: 'billing.TestExport/csv' }),
   ).toHaveLength(2)
-  expect(within(table).getByText(linux)).toBeVisible()
-  expect(within(table).getByText(windows)).toBeVisible()
+  showTechnicalValue(within(table).getByText(linux), 'Отпечаток конфигурации')
+  expect(within(table).getByText(windows)).not.toBeVisible()
+  expect(within(table).getByText('linux-medium')).toBeVisible()
   expect(within(table).getAllByText('1840 мс')).toHaveLength(2)
   activateFromKeyboard(
     screen.getByRole('link', { name: 'Перейти к выполнениям тестов' }),
@@ -412,9 +462,10 @@ it('сохраняет два выполнения одного теста и п
   expect(
     screen.getByRole('heading', { name: 'Выполнения тестов' }),
   ).toHaveFocus()
-  fireEvent.change(screen.getByRole('combobox', { name: 'Исход теста' }), {
-    target: { value: 'failed' },
-  })
+  activateFromKeyboard(screen.getByRole('link', { name: 'Показать упавшие' }))
+  expect(screen.getByRole('combobox', { name: 'Исход теста' })).toHaveValue(
+    'failed',
+  )
   const filtered = await screen.findByRole('table', {
     name: 'Выполнения тестов',
   })
@@ -423,6 +474,25 @@ it('сохраняет два выполнения одного теста и п
   expect(fetcher.mock.calls.map(([url]) => url)).toContain(
     apiPath + '/test-executions?limit=100&outcome=failed',
   )
+})
+
+it('не открывает сведения MR без прав и оставляет полный ID попытки только в диагностике', async () => {
+  const { fetcher } = mount({
+    actions: ['session.read', 'ci.read'],
+    attempts: () => jsonResponse(emptyAttempts),
+  })
+  expect(await screen.findByText('Связанный MR недоступен')).toBeVisible()
+  expect(screen.queryByText(mergeRequest.id)).not.toBeInTheDocument()
+  expect(fetcher.mock.calls.map(([url]) => url)).not.toContain(
+    `/api/v1/merge-requests/${mergeRequest.id}`,
+  )
+  const table = await screen.findByRole('table', { name: 'Выполнения тестов' })
+  expect(
+    within(table).getAllByText('Сведения о попытке недоступны'),
+  ).toHaveLength(2)
+  const attempt = executionRows[0]?.attempt_id
+  if (!attempt) throw new Error('Expected an identified report execution')
+  showTechnicalValue(within(table).getByText(attempt), 'ID попытки')
 })
 
 it('догружает попытки по курсору после сбоя и сохраняет уже показанные строки', async () => {

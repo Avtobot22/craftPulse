@@ -7,10 +7,10 @@ import type { ApiClient, ReportQuery, TeamReport } from '@/shared/api'
 import { EmptyState, ErrorState, LoadingState, StaleState } from '@/shared/ui'
 
 const metrics = [
-  ['p50', 'A07 · p50'],
-  ['p85', 'A07 · p85'],
-  ['A05', 'A05 · Очередь ревью'],
-  ['A10', 'A10 · Доля MR без ревьюера'],
+  ['p50', 'Половина ответов получена за'],
+  ['p85', '85 % ответов получены за'],
+  ['A05', 'Запросы в очереди ревью'],
+  ['A10', 'Доля MR без ревьюера'],
 ] as const
 type Metric = (typeof metrics)[number][0]
 type Value = TeamReport['metrics'][number]['points'][number]['value']
@@ -49,8 +49,21 @@ const steps = {
   unknown: 'неизвестно',
 }
 
+function measurements(values: Partial<Record<Metric, Value>>) {
+  return metrics.flatMap(([id, label]) => {
+    const value = values[id]
+    return value && (value.value !== null || value.bound !== null)
+      ? [{ id, label, value }]
+      : []
+  })
+}
+
 function ReportValues({ report }: { report: TeamReport }) {
-  const points = reviewPoints(report)
+  const all = reviewPoints(report)
+  const points = all.flatMap(([start, values]) => {
+    const observed = measurements(values)
+    return observed.length > 0 ? [{ start, values, observed }] : []
+  })
   return (
     <>
       <p>
@@ -71,10 +84,16 @@ function ReportValues({ report }: { report: TeamReport }) {
       {points.length === 0 && (
         <EmptyState
           reason={report.revision.loading ? 'history' : 'filters'}
-          title="Нет доступных значений за период"
+          title="За период нет измеренных значений"
         />
       )}
-      {points.map(([start, values]) => (
+      {points.length === 0 && (
+        <p>
+          Для времени ответа нужны даты начала ожидания и первого внешнего
+          ответа. Открытые запросы остаются в очереди выше.
+        </p>
+      )}
+      {points.map(({ start, values, observed }) => (
         <section className="cp-mr-queue__report-point" key={start}>
           <h3>
             Интервал с <ActivityTime instant={start} />
@@ -84,22 +103,15 @@ function ReportValues({ report }: { report: TeamReport }) {
             <p>Первый внешний ответ</p>
           )}
           <div className="cp-mr-queue__metrics">
-            {metrics.map(([id, label]) => {
-              const value = values[id]
-              return (
-                <div key={id} className="cp-mr-queue__metric">
-                  <h4>{label}</h4>
-                  {value ? (
-                    <MetricValue
-                      value={value}
-                      showBreakdown={id === 'A05' || id === 'A10'}
-                    />
-                  ) : (
-                    <p>Нет значения за интервал.</p>
-                  )}
-                </div>
-              )
-            })}
+            {observed.map(({ id, label, value }) => (
+              <div key={id} className="cp-surface cp-mr-queue__metric">
+                <h4>{label}</h4>
+                <MetricValue
+                  value={value}
+                  showBreakdown={id === 'A05' || id === 'A10'}
+                />
+              </div>
+            ))}
           </div>
         </section>
       ))}

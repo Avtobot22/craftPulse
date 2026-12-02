@@ -12,6 +12,10 @@ import (
 // _dirtyBatch bounds the keys one run reads; more keys queue the next run.
 const _dirtyBatch = 200
 
+// Jira reads issue state and changelog through separate requests for each issue.
+// Commit a small batch before the worker deadline and continue with the rest.
+const _jiraDirtyBatch = 5
+
 // dirtyGroup is the keys of one scope read with one data kind.
 type dirtyGroup struct {
 	scope    *entity.ConnectionScope
@@ -42,12 +46,13 @@ func (u *UseCase) RunDirty(ctx context.Context, job entity.SyncDirtyJob, holder 
 			return u.finishDirty(ctx, org, conn, holder, complete)
 		})
 	}
-	scopes, err := u.d.Connect.Scopes(ctx, org, conn)
+	state, err := u.d.Connect.State(ctx, org, conn)
 	if err != nil {
 		return err
 	}
+	keys = dirtyKeysForRun(state.Connection, keys)
 	var pages []*entity.PreparedPackage
-	for _, g := range groups(keys, scopes) {
+	for _, g := range groups(keys, state.Scopes) {
 		read, f, err := u.readGroup(ctx, job, holder, g)
 		if err != nil {
 			return err
@@ -72,6 +77,13 @@ func (u *UseCase) RunDirty(ctx context.Context, job entity.SyncDirtyJob, holder 
 		}
 		return u.finishDirty(ctx, org, conn, holder, complete)
 	})
+}
+
+func dirtyKeysForRun(connection entity.Connection, keys []entity.DirtyKey) []entity.DirtyKey {
+	if connection.Provider == entity.ProviderJiraCloud && connection.AdapterKind == entity.AdapterBuiltin {
+		return keys[:min(len(keys), _jiraDirtyBatch)]
+	}
+	return keys
 }
 
 func (u *UseCase) finishDirty(ctx context.Context, org, conn entity.ID, holder string, complete Complete) error {

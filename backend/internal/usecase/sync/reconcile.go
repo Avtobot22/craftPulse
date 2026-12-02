@@ -229,6 +229,9 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area entity.ID, scope *
 		cur, ok := current[key]
 		matches := ok && (it.Version != "" && it.Version == cur.Revision ||
 			it.Version == "" && (it.UpdatedAt == nil || cur.UpdatedAt != nil && it.UpdatedAt.Equal(*cur.UpdatedAt)))
+		if it.TaskContext && dataKind == _dataTasks && key.ObjectKind == string(entity.ObjectTask) {
+			matches = matches && cur.TaskContentCollected
+		}
 		if wiki && it.WikiACLState != "" {
 			matches = matches && it.WikiACLState == cur.WikiACLState
 		}
@@ -254,7 +257,7 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area entity.ID, scope *
 }
 
 func sameManifestVersion(a, b entity.ManifestItem) bool {
-	if a.Version != b.Version || a.WikiACLState != b.WikiACLState {
+	if a.Version != b.Version || a.WikiACLState != b.WikiACLState || a.TaskContext != b.TaskContext {
 		return false
 	}
 	if a.Version != "" {
@@ -293,7 +296,9 @@ func (u *UseCase) collectedVersions(ctx context.Context, org, area entity.ID, sc
 		for _, item := range items {
 			if v, ok := tasks[item.NativeID]; ok {
 				key := entity.ObjectKey{ObjectKind: item.RecordKind, NativeNS: item.NativeNS, NativeID: item.NativeID}
-				current[key] = entity.SyncObjectVersion{Revision: v.Revision.Source, UpdatedAt: v.SourceUpdatedAt}
+				// The built-in adapter emits related_tasks even when its task has no
+				// links or description. Earlier records omitted both fields.
+				current[key] = entity.SyncObjectVersion{Revision: v.Revision.Source, UpdatedAt: v.SourceUpdatedAt, TaskContentCollected: len(v.RelatedTasks) > 0}
 			}
 		}
 		return current, nil

@@ -1,10 +1,10 @@
-import { Text } from '@gravity-ui/uikit'
+import { CodePullRequest } from '@gravity-ui/icons'
 import { useLocation, useOutletContext, useSearchParams } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { periodError, readReportParams, reportQuery } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { InspectionBack } from '@/shared/ui'
+import { PageHeading, InspectionBack } from '@/shared/ui'
 import {
   queueSearchForUpdate,
   readGroup,
@@ -67,14 +67,19 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
   return (
     <section className="cp-mr-queue" aria-labelledby="mr-queue-heading">
       <InspectionBack />
-      <Text as="h1" id="mr-queue-heading" variant="header-1">
-        Очередь MR
-      </Text>
+      <PageHeading
+        title="Очередь MR"
+        icon={CodePullRequest}
+        id="mr-queue-heading"
+      >
+        Запросы на слияние в выбранном проекте. Откройте изменение, чтобы
+        проверить ревью и результаты CI.
+      </PageHeading>
       {!project ? (
         <p>Выберите проект в области просмотра.</p>
       ) : (
         <>
-          <div className="cp-mr-queue__controls">
+          <div className="cp-filter-panel cp-mr-queue__controls">
             <label>
               Вид ожидания
               <select

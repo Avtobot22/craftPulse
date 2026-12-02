@@ -18,7 +18,7 @@ interface SaveDraft {
   filters: SavedViewInput['filters'] & {
     from: string
     to: string
-    step: 'week' | 'month'
+    step: 'day' | 'week' | 'month'
   }
   projectNames: string[]
 }
@@ -166,6 +166,8 @@ function SaveViewDialog({
         {...draft.filters}
         projects={draft.projectNames}
         taskType={draft.filters.task_type}
+        minTaskAgeSeconds={draft.filters.min_task_age_seconds}
+        overTarget={draft.filters.over_target}
         size={draft.filters.size_label}
         groupBy={draft.filters.group_by}
       />

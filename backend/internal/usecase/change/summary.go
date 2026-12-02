@@ -166,7 +166,7 @@ func (u *UseCase) finishSummary(ctx context.Context, job entity.ChangeSummaryJob
 		if err := d.Queue.Enqueue(ctx, entity.CalcRecountJob{OrganizationID: org, AreaID: current.AreaID}, entity.QueueBulk); err != nil {
 			return err
 		}
-		if v.PipelineState != "running" && v.CISourceAreaID == nil {
+		if v.PipelineState != "running" && v.CISourceAreaID == nil && v.Publication.Status != entity.PublicationNotRequested {
 			if err := d.Queue.Enqueue(ctx, entity.OutboundPublishJob{OrganizationID: org, MRID: mr, SummaryRevisionID: v.ID}, entity.QueueInteractive); err != nil {
 				return err
 			}
@@ -276,6 +276,15 @@ func (u *UseCase) buildSummary(ctx context.Context, org entity.ID, mr entity.Sum
 		at = *run.Run.StartedAt
 	}
 	profile, entries, err := u.summaryProfile(ctx, org, mr.AreaID, at)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+	var ciOnly bool
+	if profile.IsZero() && !run.Run.RunID.IsZero() {
+		// A later matrix can place the summary in the current project, but cannot create past requirements.
+		profile, _, err = u.summaryProfile(ctx, org, mr.AreaID, u.d.Clock.Now())
+		ciOnly = true
+	}
 	if err != nil || profile.IsZero() {
 		return nil, time.Time{}, err
 	}
@@ -286,6 +295,12 @@ func (u *UseCase) buildSummary(ctx context.Context, org entity.ID, mr entity.Sum
 	}
 	if !run.Run.AreaID.IsZero() && run.Run.AreaID != mr.AreaID {
 		v.CISourceAreaID = &run.Run.AreaID
+	}
+	if ciOnly {
+		v.Publication.Status = entity.PublicationNotRequested
+		if run.Run.Outcome == entity.CIRunning || run.Run.Outcome == entity.CIUnknown {
+			v.PipelineState = "running"
+		}
 	}
 	v.Technical.EffectiveAt = mr.ObservedAt
 	if mr.SourceUpdatedAt != nil {

@@ -29,7 +29,8 @@ func (h *sourceLinks) ListSourceLinks(ctx context.Context, _ openapi.ListSourceL
 	out := openapi.SourceLinkList{Data: make([]openapi.SourceLink, 0, len(links))}
 	for _, l := range links {
 		out.Data = append(out.Data, openapi.SourceLink{
-			ConnectionId: uuid.UUID(l.ConnectionID), Provider: openapi.Provider(l.Provider),
+			AuthorizationMethod: new(openapi.SourceLinkAuthorizationMethod(l.AuthorizationMethod)),
+			ConnectionId:        uuid.UUID(l.ConnectionID), Provider: openapi.Provider(l.Provider),
 			DisplayName: l.DisplayName, State: openapi.SourceLinkState(l.State), LinkedAt: l.LinkedAt,
 		})
 	}

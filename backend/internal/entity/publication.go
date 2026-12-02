@@ -7,6 +7,7 @@ import (
 
 const (
 	MRComment                = "mr_comment"
+	PublicationNotRequested  = "not_requested"
 	PublicationSucceeded     = "succeeded"
 	PublicationFailed        = "failed"
 	PublicationUnknown       = "unknown"

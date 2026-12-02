@@ -140,6 +140,9 @@ func (h *workflowHistory) write(run workflowRun, repoID int64, m *envelope.Manif
 	allowSemantics := true
 	var count int
 	for _, attempt := range h.attempts {
+		if attempt.artifactStatus != nil {
+			m.Completeness = envelope.ManifestCompletenessPartial
+		}
 		configs := make(map[workflowJobConfig]int)
 		for _, job := range attempt.jobs {
 			configs[githubJobConfig(job.Name)]++

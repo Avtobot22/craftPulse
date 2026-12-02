@@ -1,0 +1,51 @@
+.cp-metric-value {
+  min-width: 0;
+  width: 100%;
+  gap: 7px;
+}
+.cp-metric-value .cp-metric-value__reading,
+.cp-metric-value .cp-metric-value__reading button {
+  color: var(--g-color-text-primary);
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  font-weight: 680;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.cp-metric-value .cp-metric-value__reading button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-decoration-color: var(--g-color-line-generic-solid);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.cp-metric-value .cp-metric-value__reading button:hover {
+  color: var(--g-color-text-link);
+  text-decoration-color: currentColor;
+}
+.cp-metric-value[data-measured='false'] .cp-metric-value__reading,
+.cp-metric-value[data-measured='false'] .cp-metric-value__reading button {
+  font-size: 1.03rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--g-color-text-secondary);
+}
+.cp-metric-value__basis {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--cp-divider);
+  font-size: 0.85rem;
+}
+.cp-metric-value__basis dt {
+  color: var(--g-color-text-secondary);
+}
+.cp-metric-value__basis dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}

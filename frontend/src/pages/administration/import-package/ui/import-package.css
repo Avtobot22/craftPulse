@@ -16,6 +16,13 @@
   min-inline-size: 0;
 }
 
+.cp-import__form,
+.cp-import__fields,
+.cp-import__field,
+.cp-import__row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .cp-import__fields,
 .cp-import__row {
   gap: 16px;
@@ -52,7 +59,9 @@
 }
 
 .cp-import__field input[type='file'] {
-  max-inline-size: 100%;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
   min-block-size: 44px;
   font: inherit;
 }

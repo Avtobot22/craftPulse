@@ -49,6 +49,14 @@ export function loginErrorMessage(code: string) {
       return errors.invalid_response
     case 'user_blocked':
       return errors.user_blocked
+    case 'login_route_unavailable':
+      return {
+        title: 'Проверьте адрес организации',
+        message:
+          'Запросите актуальную ссылку у администратора или укажите другой адрес.',
+        action: 'Вернуться к началу',
+        retry: false,
+      } as const
     case 'organization_not_configured':
       return errors.organization_not_configured
     default:

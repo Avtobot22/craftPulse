@@ -24,7 +24,7 @@ finally:
 
 FIRST, SECOND, BROKEN = "a" * 40, "b" * 40, "c" * 40
 OPENSSL = os.environ.get("CRAFTPULSE_TEST_OPENSSL") or shutil.which("openssl")
-NEW_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencedc", "git")
+NEW_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencecloud", "git")
 
 
 def stand_settings():
@@ -94,6 +94,88 @@ class SimulatedStand(rollout_host.Stand):
 
 
 class RolloutTest(unittest.TestCase):
+    def test_operator_smtp_merges_github_and_scopes_runtime_password(self):
+        smtp = {"SMTP_FROM": "sender@example.test", "SMTP_USERNAME": "test", "SMTP_HOST": "connect.smtp.bz",
+                "SMTP_PORT": "465", "SMTP_TLS_MODE": "implicit"}
+        settings = {"account_smtp_file": "/private/operator-smtp", "account_login": {"GITHUB_OAUTH_CLIENT_ID": "id"}}
+        files = {}
+        with patch.object(rollout_host, "read_operator_smtp",
+                          return_value={"account_login": smtp, "smtp_password": "example-password"}):
+            rollout_host.apply_operator_smtp(settings, files)
+        self.assertEqual(settings["account_login"], {"GITHUB_OAUTH_CLIENT_ID": "id", **smtp})
+        self.assertNotIn("example-password", json.dumps(settings))
+        self.assertEqual(files["smtp-password"], (65532, b"example-password\n"))
+        with self.assertRaisesRegex(rollout.RolloutError, "one source"):
+            rollout_host.apply_operator_smtp(settings, files)
+
+    def test_operator_smtp_requires_private_regular_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            missing = directory / "missing"
+            with self.assertRaisesRegex(rollout.RolloutError, "cannot read"):
+                rollout_host.read_operator_smtp(str(missing))
+            path = directory / "smtp"
+            path.write_text("{}")
+            path.chmod(0o644)
+            with self.assertRaisesRegex(rollout.RolloutError, "root-only"):
+                rollout_host.read_operator_smtp(str(path))
+            link = directory / "link"
+            link.symlink_to(path)
+            with self.assertRaisesRegex(rollout.RolloutError, "cannot read"):
+                rollout_host.read_operator_smtp(str(link))
+
+    def test_global_login_mounts_secrets_only_in_api(self):
+        settings = stand_settings()
+        release = manifest(FIRST, 76)
+        settings["account_login"] = {
+            "GITHUB_OAUTH_CLIENT_ID": "public-client", "SMTP_HOST": "smtp.example.test",
+            "SMTP_FROM": "login@example.test", "SMTP_USERNAME": "smtp-user",
+        }
+        raw = {**generated_values(), "oidc_client_secrets": {"stand": "example-oidc"},
+               "github_oauth_client_secret": "fixture-oauth", "smtp_password": "fixture-smtp"}
+        adapters, encoded = rollout.process_files(raw, release, "openssl")
+        decoded = rollout_host.decode_files(encoded, adapters)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for filename, value in (("github-oauth-client-secret", b"fixture-oauth"), ("smtp-password", b"fixture-smtp")):
+                uid, content = decoded[filename]
+                self.assertEqual((uid, content), (65532, value + b"\n"))
+                (directory / filename).write_bytes(content)
+            services = rollout_host.overrides(settings, adapters, release, directory)["services"]
+            api = services["api"]
+            for field, filename in (("GITHUB_OAUTH_CLIENT_SECRET_FILE", "github-oauth-client-secret"),
+                                    ("SMTP_PASSWORD_FILE", "smtp-password")):
+                self.assertEqual(api["environment"][field], "/run/secrets/" + filename)
+                self.assertIn(f"{directory / filename}:/run/secrets/{filename}:ro", api["volumes"])
+                for name, service in services.items():
+                    if name != "api":
+                        self.assertNotIn(filename, json.dumps(service))
+            self.assertNotIn("fixture-", json.dumps(services))
+            (directory / "smtp-password").unlink()
+            with self.assertRaisesRegex(rollout.RolloutError, "SMTP_USERNAME"):
+                rollout_host.overrides(settings, adapters, release, directory)
+
+    def test_global_login_rejects_plaintext_secret_in_rollout_json(self):
+        settings = stand_settings()
+        settings["account_login"] = {"SMTP_PASSWORD": "private-fixture"}
+        with self.assertRaisesRegex(rollout.RolloutError, "^invalid account_login settings$"):
+            rollout_host.overrides(settings, [], manifest(FIRST, 76), "/not-used")
+
+    def test_edge_dns_is_scoped_to_the_configured_process(self):
+        settings = stand_settings()
+        settings["edge_dns"] = {"api": {"gitlab.example.test": "172.20.20.50"}}
+        services = rollout_host.overrides(settings, [], manifest(FIRST, 1, adapter=False), "/run/test")["services"]
+        self.assertEqual(services["api"]["extra_hosts"], {"gitlab.example.test": "172.20.20.50"})
+        self.assertNotIn("extra_hosts", services["worker"])
+
+    def test_install_failure_surfaces_only_check_and_reason(self):
+        event = {"message": "installation check", "outcome": "failed", "check": "identity_provider",
+                 "reason": "certificate", "detail": "private context must stay in the application log"}
+        process = subprocess.CompletedProcess(args=[], returncode=1, stdout=json.dumps(event).encode(), stderr=b"")
+        with patch.object(subprocess, "run", return_value=process), self.assertRaises(rollout.RolloutError) as error:
+            rollout.run("installation check", ["api", "install"])
+        self.assertEqual(str(error.exception), "installation check failed (exit 1): identity_provider=certificate")
+
     def test_ac01_install_example_matches_two_oidc_secret_files(self):
         settings = json.loads((PROFILE / "rollout.example.json").read_text(encoding="utf-8"))
         for org, subject in (("A", "17"), ("B", "24")):
@@ -357,13 +439,8 @@ class RolloutTest(unittest.TestCase):
                 self.assertEqual(adapter["image"], release["images"][f"craftpulse-{service}"])
                 self.assertEqual(adapter["image"], migration["image"])
                 env = adapter["environment"]
-                if name == "confluencedc":
-                    self.assertNotIn("SOURCE_ALLOWED_HOSTS", env)
-                    self.assertEqual(env["INSTALLATION_NETWORKS"], "0.0.0.0/0,::/0")
-                    self.assertEqual(env["SOURCE_PRIVATE_NETWORKS"], "")
-                else:
-                    self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], ",".join(settings["adapter_source_hosts"][name]))
-                    self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
+                self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], ",".join(settings["adapter_source_hosts"][name]))
+                self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
                 self.assertEqual(adapter["environment"]["ADAPTER_METRICS_ADDR"], ":9090")
                 self.assertEqual(adapter["environment"]["GOMEMLIMIT"], "96MiB" if name == "git" else "36MiB")
                 self.assertEqual(adapter["mem_limit"], "256m" if name == "git" else "48m")
@@ -377,7 +454,7 @@ class RolloutTest(unittest.TestCase):
                 for mode, password in ((adapter, "app-password"), (migration, "owner-password")):
                     self.assertIn(f"/run/test/secrets/adapters/{name}/{password}:/run/secrets/db-password:ro",
                                   mode["volumes"])
-                provider = "confluence_dc" if name == "confluencedc" else name
+                provider = "confluence_cloud" if name == "confluencecloud" else name
                 for core in ("api", "worker"):
                     self.assertIn(f"{provider}=https://{service}:8443",
                                   services[core]["environment"]["BUILTIN_ADAPTERS"].split(","))
@@ -394,25 +471,25 @@ class RolloutTest(unittest.TestCase):
         }, git["volumes"])
         self.assertNotIn("entrypoint", services["adapter-git-migrate"])
 
-    def test_confluence_dc_with_a_configured_host_uses_the_stand_network_policy(self):
+    def test_confluence_cloud_with_a_configured_host_uses_the_stand_network_policy(self):
         settings = stand_settings()
-        settings["adapter_source_hosts"]["confluencedc"] = ["wiki.example.test"]
-        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencedc")
-        services = rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")["services"]
-        env = services["adapter-confluencedc"]["environment"]
+        settings["adapter_source_hosts"]["confluencecloud"] = ["wiki.example.test"]
+        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencecloud")
+        services = rollout_host.overrides(settings, ["confluencecloud"], release, "/run/test")["services"]
+        env = services["adapter-confluencecloud"]["environment"]
         self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], "wiki.example.test")
         self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
 
     def test_rollout_requires_exact_source_hosts(self):
         settings = stand_settings()
-        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencedc")
+        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencecloud")
         for hosts in (None, ["*.example.test"], ["https://wiki.example.test"], ["127.0.0.1"]):
-            with self.subTest(hosts=hosts), self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencedc"):
-                settings["adapter_source_hosts"]["confluencedc"] = hosts
-                rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")
-        del settings["adapter_source_hosts"]["confluencedc"]
-        with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencedc"):
-            rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")
+            with self.subTest(hosts=hosts), self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencecloud"):
+                settings["adapter_source_hosts"]["confluencecloud"] = hosts
+                rollout_host.overrides(settings, ["confluencecloud"], release, "/run/test")
+        del settings["adapter_source_hosts"]["confluencecloud"]
+        with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencecloud"):
+            rollout_host.overrides(settings, ["confluencecloud"], release, "/run/test")
         settings["adapter_source_hosts"]["jenkins"] = []
         release = manifest(FIRST, 1, adapter=True, adapter_name="jenkins")
         with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.jenkins"):

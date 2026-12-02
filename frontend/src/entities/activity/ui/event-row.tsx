@@ -31,22 +31,33 @@ export function EventRow({
   const objectLabel = [object.display_key, object.title]
     .filter(Boolean)
     .join(' · ')
+  const descriptionEdited =
+    object.kind === 'task' &&
+    event.event_kind === 'field_change' &&
+    field?.toLowerCase() === 'description'
+  const linkChanged =
+    object.kind === 'task' && event.event_kind === 'link_change'
   return (
     <Flex direction="column" gap="spacing-2">
       {!grouped && <Text as="strong">{objectLabel || 'Объект события'}</Text>}
       {eventHeading ?? (
         <Text as="div">
-          {contractLabel(contractLabels.eventKind, event.event_kind)}
+          {descriptionEdited
+            ? 'Описание обновлено'
+            : contractLabel(contractLabels.eventKind, event.event_kind)}
         </Text>
       )}
-      {(field !== null || before !== null || after !== null) && (
-        <Text as="div">
-          {field === null ? null : field + ': '}
-          {before === null && field === null
-            ? after
-            : `${before ?? 'Не задано'} → ${after ?? 'Не задано'}`}
-        </Text>
-      )}
+      {!descriptionEdited &&
+        (before !== null ||
+          after !== null ||
+          (field !== null && !linkChanged)) && (
+          <Text as="div">
+            {field === null ? null : field + ': '}
+            {before === null && field === null
+              ? after
+              : `${before ?? 'Не задано'} → ${after ?? 'Не задано'}`}
+          </Text>
+        )}
       <Flex alignItems="center" gap="spacing-2" wrap>
         <ActorKindBadge kind={actor.kind} />
         {actor.display_name && <Text>{actor.display_name}</Text>}

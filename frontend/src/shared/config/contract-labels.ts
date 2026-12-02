@@ -1,4 +1,4 @@
-import type { components } from '@/shared/api'
+import type { components, operations } from '@/shared/api'
 
 type Schema = components['schemas']
 
@@ -10,6 +10,20 @@ const ciOutcome = {
   skipped: 'Пропущено',
   unknown: 'Исход неизвестен',
 } satisfies Record<Schema['Pipeline' | 'Attempt']['outcome'], string>
+
+type PipelineOutcomeFilter = NonNullable<
+  NonNullable<
+    operations['listProjectTimeline']['parameters']['query']
+  >['pipeline_outcome']
+>
+
+export const pipelineCompletionLabels = {
+  success: ciOutcome.success,
+  failed: 'С ошибкой',
+  canceled: ciOutcome.canceled,
+  skipped: ciOutcome.skipped,
+  unknown: 'Источник не сообщил исход',
+} satisfies Record<PipelineOutcomeFilter, string>
 
 const reviewWait = {
   no_reviewer: 'Нет ревьюера',

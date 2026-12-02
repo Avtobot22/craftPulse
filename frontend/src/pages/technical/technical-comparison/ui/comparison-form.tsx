@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import type { SubmitEvent } from 'react'
 import { generatePath, useLocation, useNavigate } from 'react-router'
 import { routePaths, technicalLabels } from '@/shared/config'
@@ -35,7 +36,10 @@ export function ComparisonForm({
   }
 
   return (
-    <form className="cp-comparison-form" onSubmit={submit}>
+    <form
+      className="cp-surface cp-detail-panel cp-comparison-form"
+      onSubmit={submit}
+    >
       <label>
         ID компонента
         <input
@@ -78,7 +82,9 @@ export function ComparisonForm({
           ))}
         </select>
       </label>
-      <button type="submit">Сравнить</button>
+      <Button type="submit" view="action" size="xl">
+        Сравнить
+      </Button>
     </form>
   )
 }

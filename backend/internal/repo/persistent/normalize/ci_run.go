@@ -20,6 +20,23 @@ func (r *Repo) CurrentCIRunVersions(ctx context.Context, orgID entity.ID, object
 	return mapCIRunVersions(rows), nil
 }
 
+func (r *Repo) PendingCIRunsForMRs(ctx context.Context, orgID entity.ID, mrIDs []entity.ID) ([]entity.CIRunVersion, error) {
+	rows, err := r.q(ctx).PendingCIRunsForMRs(ctx, PendingCIRunsForMRsParams{OrganizationID: uuid.UUID(orgID), MrIds: ids(mrIDs)})
+	if err != nil {
+		return nil, fmt.Errorf("normalize: pending merge request links for CI runs: %w", err)
+	}
+	return mapCIRunVersions(rows), nil
+}
+
+func (r *Repo) RememberCIRunSourceMR(ctx context.Context, orgID, versionID entity.ID, nativeID string) error {
+	if err := r.q(ctx).RememberCIRunSourceMR(ctx, RememberCIRunSourceMRParams{
+		OrganizationID: uuid.UUID(orgID), VersionID: uuid.UUID(versionID), NativeID: text(nativeID),
+	}); err != nil {
+		return fmt.Errorf("normalize: remember source merge request for CI run: %w", err)
+	}
+	return nil
+}
+
 func (r *Repo) KnownCIRunVersions(ctx context.Context, orgID entity.ID, objectIDs []entity.ID) (map[entity.ID][]entity.Revision, error) {
 	rows, err := r.q(ctx).KnownCIRunVersions(ctx, KnownCIRunVersionsParams{OrganizationID: uuid.UUID(orgID), ObjectIds: ids(objectIDs)})
 	if err != nil {
@@ -54,7 +71,7 @@ func (r *Repo) InsertCIRunVersions(ctx context.Context, orgID entity.ID, version
 		}
 		params[i] = InsertCIRunVersionsParams{
 			OrganizationID: uuid.UUID(orgID), RunID: uuid.UUID(v.RunID), AreaID: uuid.UUID(v.AreaID), MrID: nullID(v.MRID),
-			SourceUpdatedAt: tstz(v.SourceUpdatedAt), RefName: v.RefName, Sha: v.SHA, ParentRunID: nullID(v.ParentRunID),
+			SourceUpdatedAt: tstz(v.SourceUpdatedAt), SourceMrNativeID: text(v.SourceMRNativeID), RefName: v.RefName, Sha: v.SHA, ParentRunID: nullID(v.ParentRunID),
 			DefinitionVersion: text(v.DefinitionVersion), NativeStatus: v.NativeStatus, Outcome: string(v.Outcome),
 			StartedAt: tstz(v.StartedAt), FinishedAt: tstz(v.FinishedAt), AttemptHistory: string(v.AttemptHistory),
 			KnownSeq: v.KnownSeq, ReceiptID: uuid.UUID(v.Record.ReceiptID), RecordNo: no, SourceRevision: v.Revision.Source,
@@ -73,20 +90,23 @@ func (r *Repo) InsertCIRunVersions(ctx context.Context, orgID entity.ID, version
 func mapCIRunVersions(rows []NormalizeCiRunVersion) []entity.CIRunVersion {
 	out := make([]entity.CIRunVersion, len(rows))
 	for i := range rows {
-		row := &rows[i]
-		out[i] = entity.CIRunVersion{
-			ID: entity.ID(row.ID), RunID: entity.ID(row.RunID), AreaID: entity.ID(row.AreaID), MRID: idPtr(row.MrID),
-			Knowledge: knowledge(row.KnownSeq, row.SupersededSeq, row.SupersededAt),
-			Record:    entity.RecordRef{ReceiptID: entity.ID(row.ReceiptID), RecordNo: int(row.RecordNo)},
-			Revision:  entity.Revision{Source: row.SourceRevision, Hash: row.ContentHash}, ObservedAt: row.ObservedAt,
-			ObservedVia: entity.ObservedVia(row.ObservedVia.String), StartOffsetS: row.StartOffsetS, FinishOffsetS: row.FinishOffsetS,
-			SourceUpdatedAt: timePtr(row.SourceUpdatedAt), RefName: row.RefName, SHA: row.Sha, ParentRunID: idPtr(row.ParentRunID),
-			DefinitionVersion: row.DefinitionVersion.String, NativeStatus: row.NativeStatus, Outcome: entity.CIOutcome(row.Outcome),
-			StartedAt: timePtr(row.StartedAt), FinishedAt: timePtr(row.FinishedAt), AttemptHistory: entity.AttemptHistory(row.AttemptHistory),
-			AllowFailureSemantics: row.AllowFailureSemantics,
-		}
+		out[i] = mapCIRunVersion(&rows[i])
 	}
 	return out
+}
+
+func mapCIRunVersion(row *NormalizeCiRunVersion) entity.CIRunVersion {
+	return entity.CIRunVersion{
+		ID: entity.ID(row.ID), RunID: entity.ID(row.RunID), AreaID: entity.ID(row.AreaID), MRID: idPtr(row.MrID),
+		Knowledge: knowledge(row.KnownSeq, row.SupersededSeq, row.SupersededAt),
+		Record:    entity.RecordRef{ReceiptID: entity.ID(row.ReceiptID), RecordNo: int(row.RecordNo)},
+		Revision:  entity.Revision{Source: row.SourceRevision, Hash: row.ContentHash}, ObservedAt: row.ObservedAt,
+		ObservedVia: entity.ObservedVia(row.ObservedVia.String), StartOffsetS: row.StartOffsetS, FinishOffsetS: row.FinishOffsetS,
+		SourceUpdatedAt: timePtr(row.SourceUpdatedAt), SourceMRNativeID: row.SourceMrNativeID.String, RefName: row.RefName, SHA: row.Sha, ParentRunID: idPtr(row.ParentRunID),
+		DefinitionVersion: row.DefinitionVersion.String, NativeStatus: row.NativeStatus, Outcome: entity.CIOutcome(row.Outcome),
+		StartedAt: timePtr(row.StartedAt), FinishedAt: timePtr(row.FinishedAt), AttemptHistory: entity.AttemptHistory(row.AttemptHistory),
+		AllowFailureSemantics: row.AllowFailureSemantics,
+	}
 }
 
 func (r *Repo) CurrentCIAttemptVersions(ctx context.Context, orgID entity.ID, objectIDs []entity.ID) ([]entity.CIAttemptVersion, error) {
@@ -201,7 +221,14 @@ func (r *Repo) ReadCIRunVersions(ctx context.Context, orgID entity.ID, areas, al
 	if err != nil {
 		return nil, fmt.Errorf("normalize: read CI runs: %w", err)
 	}
-	return mapCIRunVersions(rows), nil
+	out := make([]entity.CIRunVersion, len(rows))
+	for i := range rows {
+		out[i] = mapCIRunVersion(&rows[i].NormalizeCiRunVersion)
+		if rows[i].LinkedMrID.Valid {
+			out[i].MRID = idPtr(rows[i].LinkedMrID)
+		}
+	}
+	return out, nil
 }
 
 func (r *Repo) FindCIRunIDs(ctx context.Context, orgID entity.ID, areas, allowed []entity.ID, q entity.RunsQuery, seq int64) ([]entity.ID, error) {

@@ -70,6 +70,21 @@ func TestProjectTimeline_RevisionActorsAndHistory(t *testing.T) {
 	require.NotEqual(t, old.Revision.ID, current.Revision.ID)
 	q.Set("revision_id", current.Revision.ID.String())
 	pipelines := read().Data
+	q.Set("activity", "true")
+	q.Set("limit", "1")
+	overview := read()
+	require.Len(t, overview.Data, 1)
+	require.NotNil(t, overview.Activity)
+	var visibleCI int
+	for _, week := range *overview.Activity {
+		visibleCI += week.Ci
+		assert.Zero(t, week.Tasks+week.MergeRequests+week.Documents)
+	}
+	require.Equal(t, len(pipelines), visibleCI)
+	require.NotNil(t, overview.LatestPipeline)
+	require.Equal(t, run, overview.LatestPipeline.Id)
+	q.Del("activity")
+	q.Del("limit")
 	late := timelineEvent(t, pipelines, run, "pipeline_started")
 	assert.True(t, late.Late)
 	assert.True(t, start.Equal(late.EventTime))
@@ -199,6 +214,90 @@ func TestProjectTimeline_GitLabCIBeforeRepositoryMetadata(t *testing.T) {
 		}
 		assert.Equal(t, new(_gitlabInstance+"/team/subgroup/ci-only"+route), event.Object.SourceUrl, event.EventKind)
 	}
+}
+
+func TestProjectTimeline_FiltersCompletedPipelineOutcomes(t *testing.T) {
+	t.Parallel()
+	e := newReportEnv(t, true)
+	e.grantManager(t)
+	admin := entity.Subject{OrganizationID: e.orgID, UserID: entity.ID(e.adminID)}
+	start := _linkMerged
+	finish := start.Add(time.Minute)
+	end := start.Add(5 * time.Minute)
+	record := func(id, native string, finishedAt *time.Time) *envelope.Record {
+		t.Helper()
+		return mrRecord(t, "ci_run", id, "", "finish", envelope.CiRunV1{
+			ProjectNativeId: "42", RefName: "main", Sha: _headB, NativeStatus: native, Outcome: "unknown",
+			StartedAt: &start, FinishedAt: finishedAt, UpdatedAt: finishedAt,
+		})
+	}
+	manifest := ciManifest("42")
+	manifest.Area.Key = new("team/subgroup/ci-only")
+	receipt := e.codeImporter(t, admin)(manifest,
+		record("5701", "canceled", &finish),
+		record("5702", "canceled", new(finish.Add(time.Second))),
+		record("5703", "skipped", &finish),
+		record("5704", "status_not_reported", &finish),
+		record("5705", "success", &finish),
+		record("5706", "canceled", &end),
+		record("5707", "running", nil),
+		timelineAttempt(t, "7701", "canceled", 1, start, finish),
+	)
+	area, err := e.runner.norm.AreaOf(t.Context(), e.orgID, *receipt.SourceInstanceID, entity.ObjectRepository, "42")
+	require.NoError(t, err)
+	_, err = e.owner.Exec(t.Context(), "INSERT INTO org.project_area (organization_id,project_id,area_id,valid,known_seq) VALUES ($1,$2,$3,tstzrange($4,NULL,'[)'),1)",
+		uuid.UUID(e.orgID), e.project, uuid.UUID(area), e.clock.Now())
+	require.NoError(t, err)
+
+	q := url.Values{"from": {start.Format(time.RFC3339)}, "to": {end.Format(time.RFC3339)}}
+	path := "/api/v1/projects/" + e.project.String() + "/timeline?"
+	read := func() openapi.TimelinePage {
+		t.Helper()
+		return decode[openapi.TimelinePage](t, codeRead(t, e.loginEnv, e.admin, path+q.Encode(), "TimelinePage"))
+	}
+	q.Set("activity", "true")
+	overview := read()
+	require.NotNil(t, overview.Activity)
+	require.Len(t, *overview.Activity, 1)
+	assert.Equal(t, new(map[string]int{"canceled": 2, "skipped": 1, "unknown": 1, "success": 1}), (*overview.Activity)[0].FinishedRuns)
+	q.Del("activity")
+
+	check := func(event openapi.TimelineEvent, id, outcome string) {
+		t.Helper()
+		assert.Equal(t, uuid.UUID(e.objectID(t, "ci_run", id)), event.Object.Id)
+		assert.EqualValues(t, "pipeline", event.Object.Kind)
+		assert.Equal(t, "pipeline_finished", event.EventKind)
+		assert.Equal(t, new(outcome), event.AfterValue)
+	}
+	q.Set("limit", "1")
+	q.Set("pipeline_outcome", "canceled")
+	first := read()
+	require.Len(t, first.Data, 1)
+	check(first.Data[0], "5702", "canceled")
+	require.NotNil(t, first.NextCursor)
+	q.Set("cursor", *first.NextCursor)
+	second := read()
+	require.Len(t, second.Data, 1)
+	check(second.Data[0], "5701", "canceled")
+	require.Nil(t, second.NextCursor)
+
+	q.Set("pipeline_outcome", "skipped")
+	assert.Equal(t, http.StatusBadRequest, e.do(t, e.admin, http.MethodGet, path+q.Encode(), nil).Code)
+	q.Del("cursor")
+	for outcome, id := range map[string]string{"skipped": "5703", "unknown": "5704", "success": "5705"} {
+		q.Set("pipeline_outcome", outcome)
+		page := read()
+		require.Len(t, page.Data, 1)
+		check(page.Data[0], id, outcome)
+	}
+	q.Set("pipeline_outcome", "running")
+	assert.Equal(t, http.StatusBadRequest, e.do(t, e.admin, http.MethodGet, path+q.Encode(), nil).Code)
+	q.Set("pipeline_outcome", "canceled")
+	q.Set("object_kind", "document")
+	assert.Equal(t, http.StatusBadRequest, e.do(t, e.admin, http.MethodGet, path+q.Encode(), nil).Code)
+	q.Del("object_kind")
+	assert.Equal(t, http.StatusNotFound, e.do(t, e.admin, http.MethodGet,
+		"/api/v1/projects/"+uuid.NewString()+"/timeline?"+q.Encode(), nil).Code)
 }
 
 func timelineRun(t *testing.T, revision string, start time.Time, finish *time.Time) *envelope.Record {

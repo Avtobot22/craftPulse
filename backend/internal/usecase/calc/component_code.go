@@ -1,6 +1,7 @@
 package calc
 
 import (
+	"cmp"
 	"context"
 	"slices"
 
@@ -11,12 +12,16 @@ type CodeSources interface {
 	CodeReportSources(context.Context, entity.ID, []entity.ID) (map[entity.ID]entity.CodeReportSource, error)
 }
 
+type CodeExampleReader interface {
+	SummaryCodeFacts(context.Context, entity.ID, entity.ID) (*entity.CodeReport, error)
+}
+
 type codeStream struct {
 	profile, producer, format string
 	source                    entity.CodeReportSource
 }
 
-func (u *UseCase) ComponentCodeFacts(ctx context.Context, org entity.ID, component entity.Component, profiles []entity.ProfileEntry) ([]entity.ComponentCodeFact, error) {
+func (u *UseCase) ComponentCodeFacts(ctx context.Context, org entity.ID, component entity.Component, profiles []entity.ProfileEntry) (entity.ComponentMeasurements, error) {
 	selected := map[string][]entity.CodeReportSource{}
 	var ids []string
 	for _, p := range profiles {
@@ -25,9 +30,9 @@ func (u *UseCase) ComponentCodeFacts(ctx context.Context, org entity.ID, compone
 		}
 		selected[p.ProfileID] = append(selected[p.ProfileID], entity.CodeReportSource{Mode: p.Mode, Language: p.Language})
 	}
-	var out []entity.ComponentCodeFact
+	var out entity.ComponentMeasurements
 	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
-		out = nil
+		out = entity.ComponentMeasurements{}
 		revisions, err := u.d.Repo.ComponentCodeRevisions(ctx, org, component, ids)
 		if err != nil || len(revisions) == 0 {
 			return err
@@ -54,10 +59,58 @@ func (u *UseCase) ComponentCodeFacts(ctx context.Context, org entity.ID, compone
 			}
 			seen[key] = true
 			for i := range points {
-				out = append(out, entity.ComponentCodeFact{SeriesPoint: points[i], Source: source.Mode, Window: r.Window})
+				out.Facts = append(out.Facts, entity.ComponentCodeFact{
+					SeriesPoint: points[i], Source: source.Mode, Producer: r.Producer, Language: source.Language, Window: r.Window,
+				})
+			}
+			if err := u.componentCodeExamples(ctx, org, r, source, &out); err != nil {
+				return err
 			}
 		}
 		return nil
 	})
 	return out, err
+}
+
+func (u *UseCase) componentCodeExamples(ctx context.Context, org entity.ID, revision *entity.ComponentCodeRevision, source entity.CodeReportSource, out *entity.ComponentMeasurements) error {
+	builtinClone := revision.Format == entity.CodeFormatJscpd && revision.Producer == "jscpd" && source.Mode == entity.CheckModeBuiltin
+	if u.d.CodeExamples == nil || !entity.ValidGitSHA(revision.SHA) || (revision.Format != entity.CodeFormatLizard && !builtinClone) {
+		return nil
+	}
+	report, err := u.d.CodeExamples.SummaryCodeFacts(ctx, org, revision.ReportID)
+	if err != nil {
+		return err
+	}
+	if builtinClone {
+		evidence := componentCloneEvidence(report)
+		evidence.ReportID, evidence.SHA, evidence.Language = revision.ReportID, revision.SHA, source.Language
+		out.CloneReports = append(out.CloneReports, evidence)
+	} else if fn := measuredFunction(report); fn != nil {
+		out.Functions = append(out.Functions, entity.ComponentMeasuredFunction{
+			Function: *fn, Thresholds: report.Facts.Thresholds, ReportID: revision.ReportID, Producer: revision.Producer, SHA: revision.SHA,
+		})
+	}
+	return nil
+}
+
+func measuredFunction(report *entity.CodeReport) *entity.CodeFunction {
+	if report == nil {
+		return nil
+	}
+	thresholds := report.Facts.Thresholds
+	above := func(f *entity.CodeFunction) bool {
+		return thresholds != nil && (f.CCN > thresholds.CCN || f.NLOC > thresholds.NLOC)
+	}
+	var selected *entity.CodeFunction
+	for i := range report.Facts.Functions {
+		f := &report.Facts.Functions[i]
+		if f.Start < 1 || f.End < f.Start || f.Path == "" {
+			continue
+		}
+		if selected == nil || above(f) && !above(selected) ||
+			above(f) == above(selected) && cmp.Or(cmp.Compare(f.CCN, selected.CCN), cmp.Compare(f.NLOC, selected.NLOC)) > 0 {
+			selected = f
+		}
+	}
+	return selected
 }

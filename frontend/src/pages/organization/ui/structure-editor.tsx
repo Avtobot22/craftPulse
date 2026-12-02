@@ -1,3 +1,4 @@
+import { ComponentDiscovery } from './component-discovery'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -32,10 +33,12 @@ import { StructureTable } from './structure-table'
 export function StructureEditor({
   api,
   initial,
+  storageKey,
   catalog,
   onSaved,
 }: {
   api: ApiClient
+  storageKey: string
   initial: ApiResponse<Structure>
   catalog: Catalog
   onSaved: (result: ApiResponse<Structure>) => void
@@ -43,6 +46,7 @@ export function StructureEditor({
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [filter, setFilter] = useState('')
+  const [showArchived, setShowArchived] = useState(false)
   const [discardRequested, setDiscardRequested] = useState(false)
   const [focusTarget, setFocusTarget] = useState<string>()
   const formRef = useRef<HTMLFormElement>(null)
@@ -54,6 +58,7 @@ export function StructureEditor({
   const editor = useStructureDraft(
     api,
     initial,
+    storageKey,
     (id) => externalNames.get(id) ?? id,
     onSaved,
   )
@@ -62,6 +67,16 @@ export function StructureEditor({
   const named = new Map(
     [...draft.teams, ...draft.projects, ...draft.services].map(
       ({ id, name }) => [id, name],
+    ),
+  )
+  const hiddenAreas = new Set(
+    [...draft.teams, ...draft.projects, ...draft.services]
+      .filter((row) => row.status === 'archived' && !showArchived)
+      .map((row) => row.id),
+  )
+  const manifests = new Map(
+    snapshot.data.components.flatMap((component) =>
+      component.manifest ? [[component.id, component.manifest] as const] : [],
     ),
   )
   const nameOf = (id: string) =>
@@ -182,7 +197,11 @@ export function StructureEditor({
         }}
         empty={filter ? 'Ничего не найдено' : 'Записей пока нет'}
         rows={draft[kind].flatMap((row, position) => {
-          if (!matches(row.name)) return []
+          if (
+            !matches(row.name) ||
+            (row.status === 'archived' && !showArchived)
+          )
+            return []
           const name = row.name || 'Без имени'
           return [
             {
@@ -204,7 +223,13 @@ export function StructureEditor({
       <StructureTable
         key={String(proposed) + ':' + filter}
         title={proposed ? 'Предложения из манифестов' : 'Компоненты'}
-        columns={['Сервис', 'Репозиторий', 'Префикс пути', 'Статус']}
+        columns={[
+          'Сервис',
+          'Репозиторий',
+          'Префикс пути',
+          'Статус',
+          ...(proposed ? ['Манифест и ревизия'] : []),
+        ]}
         activeIndex={section === 'components' ? index : undefined}
         unavailable={proposed ? undefined : canAddComponent}
         onAdd={
@@ -227,11 +252,13 @@ export function StructureEditor({
         }
         rows={draft.components.flatMap((row, position) => {
           if (
+            hiddenAreas.has(row.service_id) ||
             (row.status === 'proposed') !== proposed ||
             !matches(describeRow(row, nameOf))
           )
             return []
           const path = row.path_prefix || 'Весь репозиторий'
+          const manifest = manifests.get(row.id ?? '')
           return [
             {
               index: position,
@@ -240,6 +267,13 @@ export function StructureEditor({
                 nameOf(row.repository_area_id),
                 path,
                 statuses[row.status],
+                ...(proposed
+                  ? [
+                      manifest
+                        ? manifest.path + ' · ' + manifest.revision.slice(0, 12)
+                        : 'Происхождение не указано',
+                    ]
+                  : []),
               ],
               actionLabel: (proposed ? 'Исправить путь ' : 'Изменить ') + path,
               editText: proposed ? 'Исправить путь' : 'Изменить',
@@ -302,6 +336,20 @@ export function StructureEditor({
 
   return (
     <>
+      {editor.recovery && (
+        <section role="status">
+          <p>{editor.recovery.message}</p>
+          {editor.recovery.conflicts && (
+            <ul>
+              {editor.recovery.conflicts.map((item, index) => (
+                <li key={index}>
+                  {item.label} · {item.before} → {item.after}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <p role="status">Сохранённая версия структуры: {snapshot.data.version}</p>
       {editor.dirty && (
         <p>Изменения в черновике вступят в силу после подтверждения.</p>
@@ -327,16 +375,29 @@ export function StructureEditor({
           ))}
         </nav>
         <StructureErrors issues={editor.issues} showIssue={showIssue} />
-        {tab.id !== 'links' && (
-          <div className="cp-org__field">
-            <label htmlFor={filterId}>Поиск в списке</label>
-            <TextInput id={filterId} value={filter} onUpdate={setFilter} />
-          </div>
-        )}
+        <div className="cp-org__field">
+          {tab.id !== 'links' && (
+            <>
+              <label htmlFor={filterId}>Поиск в списке</label>
+              <TextInput id={filterId} value={filter} onUpdate={setFilter} />
+            </>
+          )}
+          <label>
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(event) => {
+                setShowArchived(event.target.checked)
+              }}
+            />
+            Показать архивные записи
+          </label>
+        </div>
         <div className="cp-org__workspace">
           <div className="cp-org__lists">
             {tab.id === 'links' ? (
               <LinkTables
+                hiddenAreas={hiddenAreas}
                 draft={draft}
                 selected={{ section, index }}
                 catalog={catalog}
@@ -350,11 +411,22 @@ export function StructureEditor({
             {tab.id === 'services' && (
               <>
                 {componentList(false)}
+                <ComponentDiscovery
+                  api={api}
+                  snapshot={editor.snapshot}
+                  areas={catalog.areas}
+                  dirty={editor.dirty}
+                  accept={editor.accept}
+                />
                 {componentList(true)}
               </>
             )}
           </div>
           <RecordEditor
+            manifestBound={
+              section === 'components' &&
+              manifests.has(draft.components[index]?.id ?? '')
+            }
             draft={draft}
             section={section}
             index={index}

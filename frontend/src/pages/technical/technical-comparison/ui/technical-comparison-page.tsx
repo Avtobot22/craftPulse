@@ -1,4 +1,4 @@
-import { Text } from '@gravity-ui/uikit'
+import { CodeFork } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router'
 import {
@@ -11,6 +11,7 @@ import { technicalLabels } from '@/shared/config'
 import {
   ErrorState,
   InspectionBack,
+  PageHeading,
   LoadingState,
   useInspectionReturn,
 } from '@/shared/ui'
@@ -70,9 +71,10 @@ export function TechnicalComparisonPage({ api }: { api: ApiClient }) {
 
   return (
     <article className="cp-technical-comparison">
-      <Text as="h1" variant="header-1">
-        Сравнение результатов проверок
-      </Text>
+      <PageHeading title="Сравнение результатов проверок" icon={CodeFork}>
+        Укажите ID компонента и SHA двух версий кода. Вы увидите, какие находки
+        появились или исчезли между проверками.
+      </PageHeading>
       <InspectionBack />
       {resolveComponent && finding.isPending ? (
         <LoadingState />
@@ -86,8 +88,11 @@ export function TechnicalComparisonPage({ api }: { api: ApiClient }) {
       {resolveComponent && !finding.isPending && !findingComponent && (
         <p>Не удалось определить компонент по находке. Укажите его ID.</p>
       )}
-      {!params.get('base_sha') && (
-        <p>Сопоставимой базы нет. Для сравнения укажите SHA базы.</p>
+      {params.get('head_sha') && !params.get('base_sha') && (
+        <p>
+          В ссылке указана только текущая версия. Добавьте SHA базы для
+          сравнения.
+        </p>
       )}
       {coordinates && <ComparisonContent api={api} coordinates={coordinates} />}
     </article>

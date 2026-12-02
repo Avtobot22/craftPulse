@@ -61,6 +61,13 @@ func (u *UseCase) RecordCIResult(ctx context.Context, org, receipt entity.ID, ta
 	})
 }
 
+// SetTaskResultPending changes the visibility of the result in the current intake or normalization transaction.
+func (u *UseCase) SetTaskResultPending(ctx context.Context, org, receipt entity.ID, pending bool) error {
+	return u.d.Tx.JoinOrgTx(ctx, org, func(ctx context.Context) error {
+		return u.d.Repo.SetTaskResultPending(ctx, org, receipt, pending)
+	})
+}
+
 // AffectedMetrics are the metrics whose data the schema of a receipt carries.
 func AffectedMetrics(schemaID string) []string {
 	return slices.Clone(_affected[schemaID])
@@ -70,13 +77,20 @@ func AffectedMetrics(schemaID string) []string {
 // where they may import, an upload token those of CI packages of its project; another one is not found.
 func (u *UseCase) Receipt(ctx context.Context, s entity.Subject, id entity.ID) (entity.Receipt, error) {
 	var rc entity.Receipt
+	var taskPending, taskReady bool
 	err := u.d.Tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
 		var err error
 		if rc, err = u.d.Repo.Receipt(ctx, s.OrganizationID, id); err != nil {
 			return err
 		}
 		if rc.Channel == entity.ChannelCI {
-			rc.CIResultPending, rc.CIResult, err = u.d.Repo.ReadCIResult(ctx, s.OrganizationID, id)
+			rc.ResultPending, rc.CIResult, err = u.d.Repo.ReadCIResult(ctx, s.OrganizationID, id)
+			if err != nil {
+				return err
+			}
+		}
+		if rc.Channel == entity.ChannelImport && rc.SchemaID == "tasks" && rc.ProjectID != nil && rc.AcceptedCount > 0 {
+			taskPending, taskReady, err = u.d.Repo.TaskResultState(ctx, s.OrganizationID, id)
 			if err != nil {
 				return err
 			}
@@ -91,6 +105,19 @@ func (u *UseCase) Receipt(ctx context.Context, s entity.Subject, id entity.ID) (
 	}
 	if err := u.visible(ctx, s, rc); err != nil {
 		return entity.Receipt{}, err
+	}
+	if taskPending || taskReady {
+		_, err := u.d.Access.Authorize(ctx, s, entity.AccessRequest{
+			Operation: "listTasks", Action: "tasks.read", Area: entity.AreaRef{Kind: entity.AreaProject, ID: *rc.ProjectID},
+		})
+		if err == nil {
+			rc.ResultPending = taskPending
+			if !taskPending && taskReady {
+				rc.ResultURL = "/tasks?project_id=" + rc.ProjectID.String()
+			}
+		} else if !errors.Is(err, entity.ErrForbidden) && !errors.Is(err, entity.ErrNotFound) {
+			return entity.Receipt{}, err
+		}
 	}
 	return rc, nil
 }

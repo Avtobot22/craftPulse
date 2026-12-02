@@ -24,6 +24,11 @@
   color: var(--g-color-text-secondary);
 }
 
+.cp-task-detail__description {
+  max-inline-size: 80ch;
+  white-space: pre-wrap;
+}
+
 .cp-task-detail__cards {
   display: grid;
   gap: var(--g-spacing-3);
@@ -59,4 +64,23 @@
   display: grid;
   gap: var(--g-spacing-3);
   padding-inline-start: var(--g-spacing-5);
+}
+
+.cp-task-detail > section {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-divider);
+  border-radius: var(--cp-panel-radius);
+}
+.cp-task-detail > section > h2:first-child {
+  margin: 0 0 10px;
+}
+.cp-task-detail__meta dd {
+  margin: 3px 0 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cp-task-detail__meta dt {
+  font-size: 0.82rem;
 }

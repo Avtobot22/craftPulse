@@ -116,7 +116,10 @@ afterEach(() => {
 })
 
 async function row(name = connectionExample.name) {
-  return within(await screen.findByRole('row', { name: new RegExp(name, 'u') }))
+  const item = await screen.findByRole('row', { name: new RegExp(name, 'u') })
+  const details = item.querySelector('details')
+  if (!details?.open) fireEvent.click(within(item).getByText('Источник и сбор'))
+  return within(item)
 }
 
 function field(scope: Pick<typeof screen, 'getByText'>, label: string) {
@@ -135,7 +138,7 @@ it('shows an active connection, instance, scope and separate healthy collection 
   expect(connection.getByText('https://example.atlassian.net')).toBeVisible()
   expect(connection.getByText('Редакция: cloud')).toBeVisible()
   expect(connection.getByText('Версия: 1001.0.0-SNAPSHOT')).toBeVisible()
-  expect(connection.getByText('CORE')).toBeVisible()
+  expect(connection.getByText('Области: CORE')).toBeVisible()
   expect(field(connection, 'Фаза')).toHaveTextContent('Сбор изменений')
   expect(field(connection, 'Ошибка')).toHaveTextContent('Нет ошибок')
   expect(field(connection, 'Полнота')).toHaveTextContent('Полные данные')
@@ -283,10 +286,10 @@ it('shows a draft without history and opens the draft and active links', async (
   ).toBeVisible()
 })
 
-it('offers the first connection when the list is empty', async () => {
+it('offers a new connection when no connections are active', async () => {
   mount({ list: () => connectionPage([]) })
   const empty = await screen.findByRole('status', {
-    name: 'Источник не настроен',
+    name: 'Нет активных подключений',
   })
   fireEvent.click(
     within(empty).getByRole('button', { name: 'Добавить подключение' }),
@@ -340,6 +343,7 @@ it('paginates at 25, restores the cursor after details and resets it on status c
   const pagination = () =>
     screen.getByRole('navigation', { name: 'Страницы подключений' })
   const next = await screen.findByRole('button', { name: 'Следующая страница' })
+  expect(list.mock.lastCall?.[0].get('status')).toBe('active')
   next.focus()
   fireEvent.click(next)
   expect(
@@ -383,6 +387,10 @@ it('paginates at 25, restores the cursor after details and resets it on status c
   expect(router.state.location.search).toBe('?status=draft')
   expect(list.mock.lastCall?.[0].get('status')).toBe('draft')
   expect(list.mock.lastCall?.[0].has('cursor')).toBe(false)
+  fireEvent.change(filter, { target: { value: 'all' } })
+  await waitFor(() => {
+    expect(list.mock.lastCall?.[0].has('status')).toBe(false)
+  })
   expect(
     list.mock.calls.every(([search]) => search.get('limit') === '25'),
   ).toBe(true)

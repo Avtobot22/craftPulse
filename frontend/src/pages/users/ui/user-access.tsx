@@ -1,7 +1,7 @@
 import { CircleCheck, Clock } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { DialogFrame, ErrorState, UnavailableRedirect } from '@/shared/ui'
@@ -45,11 +45,21 @@ export function UserAccess({
   const [notice, setNotice] = useState('')
   const statusButton = useRef<HTMLButtonElement>(null)
   const sessionsButton = useRef<HTMLButtonElement>(null)
+  const completedFocus = useRef<Action | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (!pending && statusCurrent && completedFocus.current) {
+      const target =
+        completedFocus.current === 'sessions' ? sessionsButton : statusButton
+      target.current?.focus()
+      completedFocus.current = undefined
+    }
+  }, [notice, pending, statusCurrent])
   const mutation = useMutation({
     mutationFn: (action: Action) =>
       api.changeUserAccess(user.id, action, AbortSignal.timeout(30_000)),
     onSuccess: async (_, action) => {
       await client.invalidateQueries({ queryKey: usersKey })
+      completedFocus.current = action
       setPending(undefined)
       setNotice(actions[action].result)
     },
@@ -74,7 +84,10 @@ export function UserAccess({
   }
 
   return (
-    <section aria-label="Блокировка и сессии" className="cp-users__panel">
+    <section
+      aria-label="Блокировка и сессии"
+      className="cp-surface cp-users__panel"
+    >
       <div className="cp-users__controls">
         {statusAction && (
           <Button
@@ -110,6 +123,7 @@ export function UserAccess({
         <DialogFrame
           title={actions[pending].label}
           description={userName(user) + '. ' + actions[pending].description}
+          returnFocus={(opener) => (completedFocus.current ? false : opener)}
           focusSafeAction
           openerRef={pending === 'sessions' ? sessionsButton : statusButton}
           onCancel={cancel}

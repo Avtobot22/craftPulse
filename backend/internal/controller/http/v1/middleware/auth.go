@@ -67,6 +67,14 @@ func Operation(ops map[string]openapi.Operation) gin.HandlerFunc {
 func Authenticate(logins usecase.Logins, siteOrigin string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if c.GetString(_actionKey) == openapi.ActionPublic {
+			switch c.GetString(_operationKey) {
+			case "requestAccountCode", "verifyAccountCode", "loginWithEmail", "selectAccountOrganization", "createAccountOrganization", "acceptAccountInvitation", "registerOrganization", "acceptMemberInvitation", "createLocalSession", "recoverLocalAccount":
+				if c.GetHeader("Origin") != siteOrigin {
+					response.Write(c, response.OriginRejected)
+					return
+				}
+				c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 8192)
+			}
 			c.Next()
 			return
 		}
@@ -76,6 +84,7 @@ func Authenticate(logins usecase.Logins, siteOrigin string) gin.HandlerFunc {
 		}
 		token, err := c.Cookie(cookie.Session)
 		if err != nil || token == "" {
+			c.Header("X-CraftPulse-Session", "absent")
 			response.Write(c, response.AuthRequired)
 			return
 		}

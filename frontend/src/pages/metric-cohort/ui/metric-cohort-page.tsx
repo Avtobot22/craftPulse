@@ -3,7 +3,9 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   InspectionReturn,
   isRevisionAccessDenied,
+  MetricTime,
   metricDetailsLink,
+  metricTitle,
   reportHistoryDepth,
   useMetricInspection,
   useMetricRevision,
@@ -71,11 +73,24 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
       ) : (
         data && (
           <>
-            <p>
-              {definition?.name ?? selection.metricId} · Ревизия{' '}
-              {data.revision_no} ·{' '}
-              <time dateTime={selection.point}>{selection.point}</time>
-            </p>
+            <div className="cp-surface cp-cohort__context">
+              <h2>{metricTitle(selection.metricId, definition?.name)}</h2>
+              <dl>
+                <div>
+                  <dt>Начало точки</dt>
+                  <dd>
+                    <MetricTime
+                      value={selection.point}
+                      timeZone={data.timezone}
+                    />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Ревизия</dt>
+                  <dd>{data.revision_no}</dd>
+                </div>
+              </dl>
+            </div>
             {data.loading && (
               <p role="status">Данные ревизии ещё загружаются.</p>
             )}

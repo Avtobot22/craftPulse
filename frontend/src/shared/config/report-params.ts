@@ -4,7 +4,7 @@ import { isDateTime } from '@/shared/lib/date-time'
 export interface ReportParams {
   from: string
   to: string
-  step: 'week' | 'month'
+  step: 'day' | 'week' | 'month'
   projects: string[]
   taskType: string
   size: string
@@ -22,10 +22,11 @@ export function readReportParams(search: URLSearchParams): ReportParams {
   const grouping = search.get('group_by')
   const age = search.get('min_task_age_seconds')
   const target = search.get('over_target')
+  const step = search.get('step')
   return {
     from: search.get('from') ?? start.toISOString(),
     to: search.get('to') ?? end.toISOString(),
-    step: search.get('step') === 'month' ? 'month' : 'week',
+    step: step === 'day' || step === 'month' ? step : 'week',
     projects: [...new Set(search.getAll('report_project_id'))],
     taskType: search.get('task_type') ?? '',
     size: search.get('size_label') ?? '',

@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
   generatePath,
@@ -7,8 +8,9 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router'
+import { SourceLink } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
-import { isUnavailableError } from '@/shared/api'
+import { ApiError, getMergeRequest, isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
@@ -32,7 +34,7 @@ import { getSummaryQuery } from '../model/summary'
 import { summaryComparisonLink } from '../model/comparison-link'
 import { SummaryAttempts } from './summary-attempts'
 import { SummaryHeader } from './summary-header'
-import { SummaryMetrics, SummaryCoverage } from './summary-metrics'
+import { SummaryMetrics } from './summary-metrics'
 import { SummarySignals } from './summary-signals'
 import './merge-request-summary-page.css'
 
@@ -87,6 +89,16 @@ function SummaryContent({
   useInspectionReturn(query.isSuccess)
   if (query.isPending) return <LoadingState />
   if (query.isError) {
+    if (query.error instanceof ApiError && query.error.kind === 'not-found')
+      return (
+        <UnpublishedSummary
+          api={api}
+          mr={mr}
+          requestedHead={head}
+          revision={revision}
+          onRead={() => void query.refetch()}
+        />
+      )
     if (isUnavailableError(query.error))
       return <UnavailableRedirect error={query.error} />
     return (
@@ -140,23 +152,29 @@ function SummaryContent({
         refresh={() => void query.refetch({ cancelRefetch: false })}
         refreshing={query.isFetching}
       />
-      <InspectionBack />
-      {canReadCI && (
-        <InspectionLink
-          id="summary-baselines"
-          to={{
-            pathname: generatePath(routePaths.baselines, {
-              projectId: readTechnicalId(params.get('project_id')) ?? null,
-            }),
-            search: baselineContext(findingSearch).toString(),
-          }}
-        >
-          Базовые линии
-        </InspectionLink>
-      )}
+      <div className="cp-summary-line cp-summary-nav">
+        <InspectionBack />
+        {canReadCI && (
+          <InspectionLink
+            id="summary-baselines"
+            to={{
+              pathname: generatePath(routePaths.baselines, {
+                projectId: readTechnicalId(params.get('project_id')) ?? null,
+              }),
+              search: baselineContext(findingSearch).toString(),
+            }}
+          >
+            Базовые линии
+          </InspectionLink>
+        )}
+      </div>
       <div className="cp-summary-columns">
         <section>
-          <h2>Находки</h2>
+          <h2>
+            {s.base_sha
+              ? 'Находки относительно базового коммита'
+              : 'Наблюдения без сопоставимой базы'}
+          </h2>
           <RestrictedResults
             access_limited={s.access_limited}
             access_notes={s.access_notes}
@@ -215,15 +233,69 @@ function SummaryContent({
             showLiveAttempts={revision === undefined && s.status === 'ready'}
             scope={scope}
           />
-          <h3>Покрытие изменённых строк</h3>
-          <SummaryCoverage value={s.coverage_changed_lines} />
-          <SummaryMetrics
-            tests={s.tests}
-            change={s.change}
-            expected={s.expected}
-          />
+          <SummaryMetrics api={api} summary={s} canReadCI={canReadCI} />
         </section>
       </div>
     </article>
+  )
+}
+
+function UnpublishedSummary({
+  api,
+  mr,
+  requestedHead,
+  revision,
+  onRead,
+}: {
+  api: ApiClient
+  mr: string
+  requestedHead: string | undefined
+  revision: number | undefined
+  onRead: () => void
+}) {
+  const current = useQuery({
+    ...getMergeRequest(api, mr),
+    refetchOnMount: 'always',
+  })
+  if (current.isPending || (!current.isFetchedAfterMount && current.isFetching))
+    return <LoadingState />
+  if (current.isError) {
+    if (isUnavailableError(current.error))
+      return <UnavailableRedirect error={current.error} />
+    return (
+      <ErrorState
+        reason="Не удалось загрузить запрос на слияние"
+        onRetry={() => void current.refetch()}
+      />
+    )
+  }
+  const item = current.data
+  return (
+    <section className="cp-surface cp-summary-unpublished">
+      <h1>{item.title ?? 'Запрос на слияние'}</h1>
+      <p>
+        {item.area.display_name}
+        {item.iid != null && ` · !${String(item.iid)}`}
+      </p>
+      <p>
+        Текущий head SHA <code>{item.head_sha}</code>
+      </p>
+      <p className="cp-summary-unpublished__state" role="status">
+        {revision
+          ? `Сводка №${String(revision)} недоступна.`
+          : requestedHead && requestedHead !== item.head_sha
+            ? `Сводка для коммита ${requestedHead} недоступна.`
+            : 'Для текущего коммита пока нет доступной сводки проверок.'}
+      </p>
+      <SourceLink url={item.source_url}>
+        Открыть запрос на слияние в источнике
+      </SourceLink>
+      <p>
+        <Button size="l" onClick={onRead}>
+          Обновить сводку
+        </Button>
+      </p>
+      <Link to={routePaths.mergeRequestQueue}>К очереди запросов</Link>
+    </section>
   )
 }

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -29,6 +30,26 @@ func (h *tasks) ListTasks(ctx context.Context, req openapi.ListTasksRequestObjec
 		return nil, err
 	}
 	out := openapi.TaskPage{Data: make([]openapi.TaskSummary, len(page.Items)), AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes)}
+	if paths := page.DeliveryPaths; paths != nil {
+		delivery := taskDeliveryBody(paths)
+		out.DeliveryPaths = &delivery
+	}
+	if aging := page.WorkAging; aging != nil {
+		summary := taskAgingBody(aging, taskAgingBinding(s, q))
+		out.WorkAging = &summary
+	}
+	if mix := page.WorkMix; mix != nil {
+		summary := openapi.WorkMix{AsOf: mix.AsOf, Total: mix.Total, InProgress: mix.InProgress, AssessedTargets: mix.AssessedTargets, OverTarget: mix.OverTarget}
+		summary.Types = make([]struct {
+			Count    int     `json:"count"`
+			TaskType *string `json:"task_type"`
+		}, len(mix.Types))
+		for i, t := range mix.Types {
+			summary.Types[i].Count = t.Count
+			summary.Types[i].TaskType = t.Type
+		}
+		out.WorkMix = &summary
+	}
 	if page.EmptyReason != "" {
 		reason := openapi.TaskPageEmptyReason(page.EmptyReason)
 		out.EmptyReason = &reason
@@ -60,6 +81,16 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 		return entity.TaskViewQuery{}, "", err
 	}
 	q := entity.TaskViewQuery{Limit: limit, Project: (*entity.ID)(p.ProjectId), Team: (*entity.ID)(p.TeamId), OverTarget: p.OverTarget, Sort: "-age"}
+	q.Type = p.TaskType
+	q.Untyped = p.Untyped != nil && *p.Untyped
+	q.WorkMix = p.WorkMix != nil && *p.WorkMix
+	q.DeliveryPaths = p.DeliveryPaths != nil && *p.DeliveryPaths
+	if q.DeliveryPaths && q.Project == nil {
+		return q, "", errMalformedPage
+	}
+	if q.Type != nil && (q.Untyped || strings.TrimSpace(*q.Type) == "" || utf8.RuneCountInString(*q.Type) > 255) {
+		return q, "", errMalformedPage
+	}
 	if p.StatusMeaning != nil {
 		if !p.StatusMeaning.Valid() {
 			return q, "", errMalformedPage
@@ -77,12 +108,25 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 		over = strconv.FormatBool(*p.OverTarget)
 	}
 	filter := strings.Join([]string{s.OrganizationID.String(), s.UserID.String(), s.APIKeyID.String(), queueID(q.Project), queueID(q.Team), q.Meaning, over, q.Sort}, ":")
+	if q.Untyped {
+		filter += ":untyped"
+	}
+	if q.Type != nil {
+		filter += ":type=" + *q.Type
+	}
+	filter, err = readTaskAgingRequest(s, p, &q, filter)
+	if err != nil {
+		return q, "", err
+	}
 	if p.Cursor == nil {
 		return q, filter, nil
 	}
 	c, ok := decodeCursor(*p.Cursor)
 	if !ok || c.Kind != "tasks" || c.Name != filter || c.At.IsZero() || c.ID == uuid.Nil || c.Seq == nil || *c.Seq < 0 ||
 		c.TaskAge != nil && *c.TaskAge < 0 {
+		return q, "", errMalformedPage
+	}
+	if snap := q.AgingSnapshot; snap != nil && (!snap.AsOf.Equal(c.At) || snap.Knowledge != *c.Seq) {
 		return q, "", errMalformedPage
 	}
 	q.After = &entity.TaskViewCursor{AsOf: c.At, Knowledge: *c.Seq, ID: entity.ID(c.ID), Age: c.TaskAge, Key: c.TaskKey}
@@ -137,6 +181,7 @@ func (h *tasks) ListProjectTimeline(ctx context.Context, req openapi.ListProject
 		return nil, err
 	}
 	q := entity.ProjectTimelineQuery{
+		Activity:       p.Activity != nil && *p.Activity,
 		TaskEventQuery: entity.TaskEventQuery{Limit: limit},
 		From:           p.From, To: p.To, RevisionID: (*entity.ID)(p.RevisionId),
 	}
@@ -156,10 +201,20 @@ func (h *tasks) ListProjectTimeline(ctx context.Context, req openapi.ListProject
 			return nil, errMalformedPage
 		}
 	}
+	if p.PipelineOutcome != nil {
+		if !p.PipelineOutcome.Valid() || q.ObjectKind != "" && q.ObjectKind != entity.ObjectCIRun {
+			return nil, errMalformedPage
+		}
+		q.PipelineOutcome = entity.CIOutcome(*p.PipelineOutcome)
+		q.ObjectKind = entity.ObjectCIRun
+	}
 	binding := strings.Join([]string{
 		s.OrganizationID.String(), s.UserID.String(), s.APIKeyID.String(), req.ProjectId.String(),
 		q.From.UTC().Format(time.RFC3339Nano), q.To.UTC().Format(time.RFC3339Nano), queueID(q.RevisionID), string(q.ActorKind), string(q.ObjectKind),
 	}, ":")
+	if q.PipelineOutcome != "" {
+		binding += ":" + string(q.PipelineOutcome)
+	}
 	q.After, err = timelineCursor(p.Cursor, "project-timeline", binding)
 	if err != nil {
 		return nil, err
@@ -187,6 +242,21 @@ func timelineBody(page *entity.TaskEventPage, kind, binding string) openapi.Time
 	out := openapi.TimelinePage{
 		Data: make([]openapi.TimelineEvent, len(page.Items)), HistoryFrom: page.HistoryFrom,
 		AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes),
+	}
+	if page.Activity != nil {
+		weeks := make([]openapi.ActivityWeek, len(page.Activity))
+		for i, week := range page.Activity {
+			weeks[i] = openapi.ActivityWeek{Start: week.Start, Tasks: week.Tasks, MergeRequests: week.MergeRequests, Ci: week.CI, Documents: week.Documents, FinishedRuns: &week.FinishedRuns}
+		}
+		out.Activity = &weeks
+		if page.LatestFailedPipeline != nil {
+			object := taskObjectRef(*page.LatestFailedPipeline)
+			out.LatestFailedPipeline = &object
+		}
+		if page.LatestPipeline != nil {
+			object := taskObjectRef(*page.LatestPipeline)
+			out.LatestPipeline = &object
+		}
 	}
 	for i := range page.Items {
 		event := &page.Items[i]
@@ -225,12 +295,16 @@ func timelineBody(page *entity.TaskEventPage, kind, binding string) openapi.Time
 
 func taskSummaryBody(task *entity.TaskSummary) openapi.TaskSummary {
 	targetConfigured := task.Target != nil
-	return openapi.TaskSummary{
+	out := openapi.TaskSummary{
 		Id: uuid.UUID(task.Version.TaskID), Key: optional(task.Version.TaskKey), Title: optional(task.Version.Title),
 		ProjectId: uuidPtr(task.ProjectID), TeamId: uuidPtr(task.TeamID), TaskType: task.Type, SizeLabel: task.Size,
 		AgeSeconds: task.AgeSeconds, OverTarget: task.OverTarget, TargetConfigured: &targetConfigured, UpdatedAt: task.Version.SourceUpdatedAt, SourceUrl: task.SourceURL,
 		Status: openapi.TaskStatus{NativeId: task.Version.StatusNativeID, Name: task.StatusName, Meaning: openapi.TaskStatusMeaning(task.Meaning)},
 	}
+	if task.Provider != "" {
+		out.SourceProvider = new(openapi.Provider(task.Provider))
+	}
+	return out
 }
 
 func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
@@ -247,7 +321,9 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 		Since    *time.Time                              `json:"since"`
 	}
 	out := openapi.TaskDetail{
-		Id: s.Id, Key: s.Key, Title: s.Title, ProjectId: s.ProjectId, TeamId: s.TeamId, TaskType: s.TaskType, SizeLabel: s.SizeLabel,
+		ImportReceiptId: uuidPtr(detail.ImportReceiptID),
+		Description:     optional(detail.Version.Description),
+		Id:              s.Id, Key: s.Key, Title: s.Title, ProjectId: s.ProjectId, TeamId: s.TeamId, TaskType: s.TaskType, SizeLabel: s.SizeLabel,
 		Status: s.Status, AgeSeconds: s.AgeSeconds, OverTarget: s.OverTarget, UpdatedAt: s.UpdatedAt, SourceUrl: s.SourceUrl,
 		BlockedIntervals: make([]block, len(detail.Blocked)), Observations: make([]observation, len(detail.Observations)),
 		Links: make([]openapi.Link, len(detail.Links)), Redactions: append([]string{}, detail.Redactions...),
@@ -280,6 +356,13 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 			Id: uuid.UUID(e.ID), FromObjectId: uuid.UUID(e.From), LinkType: openapi.LinkLinkType(e.Type),
 			Status: openapi.LinkStatus(e.Status), Method: openapi.LinkMethod(e.Method), DecidedAt: e.DecidedAt, To: taskObjectRef(link.To),
 		}
+	}
+	if len(detail.RelatedTasks) > 0 {
+		items := make([]openapi.TaskRelated, len(detail.RelatedTasks))
+		for i, rel := range detail.RelatedTasks {
+			items[i] = openapi.TaskRelated{Kind: openapi.TaskRelatedKind(rel.Kind), Label: rel.Label, To: taskObjectRef(rel.To)}
+		}
+		out.RelatedTasks = &items
 	}
 	return out
 }

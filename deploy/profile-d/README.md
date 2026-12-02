@@ -18,7 +18,7 @@
 | Grafana | 160 | Дашборд и алерты |
 | cAdvisor | 96 | Сбор CPU и памяти контейнеров |
 | Адаптер Git | 256 | 1 vCPU, `GOMEMLIMIT=96MiB`, пул БД 2 |
-| Адаптеры GitLab, Jira Cloud, GitHub, Jenkins, SonarQube и Confluence DC | По 48 | `GOMEMLIMIT=36MiB`, пул БД 2 |
+| Адаптеры GitLab, Jira Cloud, GitHub, Jenkins, SonarQube и Confluence Cloud | По 48 | `GOMEMLIMIT=36MiB`, пул БД 2 |
 
 Ядро и инфраструктура ограничены суммарно 4192 MiB. С семью адаптерами и
 миграцией ядра сумма составляет 5248 MiB. На VPS оператор устанавливает
@@ -52,6 +52,8 @@ sudo systemctl start craftpulse-d.slice
    профилей проверок нужного выпуска и публичного получателя резервных копий age.
    В `install` задай параметры двух организаций и их OIDC-клиентов по
    [инструкции AC-01](../stand/ac01.md).
+   Дополнительный вход через GitHub и подтверждённую почту настраивается
+   для всей установки. [Настройка входа и SMTP](account-login.md).
    `installation_networks` и `source_private_networks` задают сетевые области
    адаптеров. На этом стенде ядро и адаптер GitLab используют публичный адрес
    `gitlab.defects.team` по HTTPS. Параметры подключения и проверка маршрута описаны
@@ -87,7 +89,7 @@ age и ключ центра остаются на машине оператор
 отдельные файлы процессов. Для адаптеров OpenSSL выдаёт сертификаты на 365 дней
 с DNS-именами Compose. Ядро и проверки адаптеров используют сертификат центра.
 Инструкции описывают подключение [Jira Cloud](jira-cloud.md), [GitLab](gitlab.md)
-и [GitHub.com, Jenkins, SonarQube, Confluence DC и Git](mvp09-adapters.md).
+и [GitHub.com, Jenkins, SonarQube, Confluence Cloud и Git](mvp09-adapters.md).
 Для приёмки загрузки из GitLab подготовь [runner профилей craftPulse](../stand/craftpulse-ci/README.md).
 
 ## Выкат

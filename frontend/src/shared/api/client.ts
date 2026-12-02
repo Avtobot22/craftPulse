@@ -54,7 +54,7 @@ export class ApiClient {
   private epoch = 0
   private ended = false
   private versions = new Map<string, { etag: string | null }>()
-  private authListeners = new Set<() => void>()
+  private authListeners = new Set<(absent: boolean) => void>()
 
   private readonly fetcher: typeof fetch
 
@@ -62,7 +62,7 @@ export class ApiClient {
     this.fetcher = fetcher
   }
 
-  onAuthRequired(listener: () => void): () => void {
+  onAuthRequired(listener: (absent: boolean) => void): () => void {
     this.authListeners.add(listener)
     return () => {
       this.authListeners.delete(listener)
@@ -544,7 +544,8 @@ export class ApiClient {
       options.signal?.throwIfAborted()
       if (response.status === 401) {
         this.endSession()
-        for (const listener of this.authListeners) listener()
+        for (const listener of this.authListeners)
+          listener(response.headers.get('X-CraftPulse-Session') === 'absent')
       }
       throw error
     }

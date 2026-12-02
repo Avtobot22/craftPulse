@@ -19,18 +19,20 @@ import {
 } from '@/shared/ui'
 import { readTimelineReturn } from '../model/timeline-return'
 import { TimelineCoverage, timelineCoverage } from './timeline-coverage'
-import { TimelineEvents } from './timeline-events'
+import { CompletedPipelineRows, TimelineEvents } from './timeline-events'
 
 export function TimelineResults({
   api,
   projectId,
   params,
   canReadRevision,
+  canReadCI,
 }: {
   api: ApiClient
   projectId: string
   params: ProjectTimelineParams
   canReadRevision: boolean
+  canReadCI: boolean
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const query = useInfiniteQuery({
@@ -101,6 +103,7 @@ export function TimelineResults({
   if (!page) return failure
 
   const events = query.data?.pages.flatMap(({ data }) => data) ?? []
+  const completion = params.pipeline_outcome
   const limited =
     query.data?.pages.some(
       ({ access_limited, access_notes }) =>
@@ -118,7 +121,9 @@ export function TimelineResults({
         ? 'Нет доступных событий за выбранный период'
         : noSources
           ? 'Источники проекта не настроены'
-          : 'Нет событий за выбранный период'
+          : completion
+            ? 'Нет сборок с выбранным исходом за этот период'
+            : 'Нет событий за выбранный период'
   const snapshot =
     canReadRevision && revision.isSuccess && revision.isFetchedAfterMount
       ? revision.data
@@ -155,16 +160,25 @@ export function TimelineResults({
           ref={heading}
           tabIndex={-1}
         >
-          События
+          {completion ? 'Завершённые сборки' : 'События'}
         </Text>
         {events.length ? (
-          <TimelineEvents
-            events={events}
-            projectId={projectId}
-            params={params}
-            returnPosition={returnPosition}
-            pageCount={pageCount}
-          />
+          completion ? (
+            <CompletedPipelineRows
+              events={events}
+              projectId={projectId}
+              outcome={completion}
+              canReadCI={canReadCI}
+            />
+          ) : (
+            <TimelineEvents
+              events={events}
+              projectId={projectId}
+              params={params}
+              returnPosition={returnPosition}
+              pageCount={pageCount}
+            />
+          )
         ) : (
           !query.hasNextPage && (
             <EmptyState

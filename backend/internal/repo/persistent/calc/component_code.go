@@ -14,7 +14,7 @@ import (
 func (r *Repo) ComponentCodeRevisions(ctx context.Context, org entity.ID, c entity.Component, profiles []string) ([]entity.ComponentCodeRevision, error) {
 	// Legacy series could supersede a report from one source with a report from another.
 	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, `
-		SELECT r.id, i.input_id::uuid, s.scope->>'format', s.scope->>'producer', s.scope->>'profile_id',
+		SELECT r.id, i.input_id::uuid, s.scope->>'format', s.scope->>'producer', s.scope->>'profile_id', COALESCE(s.scope->>'sha',''),
 		       lower(r.window_range), upper(r.window_range)
 		FROM calc.series s
 		JOIN calc.revision r ON (r.organization_id, r.series_id) = (s.organization_id, s.id)
@@ -32,7 +32,7 @@ func (r *Repo) ComponentCodeRevisions(ctx context.Context, org entity.ID, c enti
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (entity.ComponentCodeRevision, error) {
 		var out entity.ComponentCodeRevision
 		var revision, report uuid.UUID
-		err := row.Scan(&revision, &report, &out.Format, &out.Producer, &out.ProfileID, &out.Window.From, &out.Window.To)
+		err := row.Scan(&revision, &report, &out.Format, &out.Producer, &out.ProfileID, &out.SHA, &out.Window.From, &out.Window.To)
 		out.ID, out.ReportID = entity.ID(revision), entity.ID(report)
 		return out, err
 	})

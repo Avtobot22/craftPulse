@@ -71,6 +71,10 @@ func (fakeAccess) CurrentUser(context.Context, entity.Subject) (entity.CurrentUs
 
 type fakeStructure struct{}
 
+func (fakeStructure) DiscoverComponents(context.Context, entity.Subject, int64, entity.ID, entity.ID) (entity.Structure, error) {
+	return entity.Structure{}, entity.ErrNotFound
+}
+
 func (fakeStructure) Structure(context.Context, entity.Subject) (entity.Structure, error) {
 	return entity.Structure{Version: 7}, nil
 }
@@ -351,7 +355,12 @@ func TestApp_OriginOfChangingRequest(t *testing.T) {
 	req := withSession(httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/session/logout", http.NoBody))
 	rec := f.do(t, withOrigin(req, _site))
 	assert.Equal(t, http.StatusNoContent, rec.Code)
-	assert.Contains(t, rec.Header().Get("Set-Cookie"), "__Host-cp_session=;")
+	cleared := make(map[string]bool)
+	for _, c := range rec.Result().Cookies() {
+		cleared[c.Name] = c.Value == "" && c.MaxAge < 0
+	}
+	assert.True(t, cleared["__Host-cp_session"])
+	assert.True(t, cleared["__Host-cp_account"])
 }
 
 func TestApp_LoginIsServedFromSiteRoot(t *testing.T) {

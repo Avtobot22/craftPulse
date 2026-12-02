@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"strconv"
 	"testing"
 	"time"
 
@@ -111,4 +112,19 @@ func TestDirtyReadRejectsNonAdvancingPage(t *testing.T) {
 			assert.Len(t, source.fetches, 2)
 		})
 	}
+}
+
+func TestDirtyKeysForRunBoundsBuiltinJiraHistoryReads(t *testing.T) {
+	t.Parallel()
+	keys := make([]entity.DirtyKey, _dirtyBatch)
+	for i := range keys {
+		keys[i].Object.NativeID = strconv.Itoa(i + 1)
+	}
+	connection := entity.Connection{Provider: entity.ProviderJiraCloud, AdapterKind: entity.AdapterBuiltin}
+	assert.Equal(t, keys[:_jiraDirtyBatch], dirtyKeysForRun(connection, keys))
+	assert.Equal(t, keys[:2], dirtyKeysForRun(connection, keys[:2]))
+	connection.AdapterKind = entity.AdapterClient
+	assert.Equal(t, keys, dirtyKeysForRun(connection, keys))
+	connection = entity.Connection{Provider: entity.ProviderGitLab, AdapterKind: entity.AdapterBuiltin}
+	assert.Equal(t, keys, dirtyKeysForRun(connection, keys))
 }

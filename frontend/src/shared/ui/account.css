@@ -1,0 +1,134 @@
+.cp-account {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  gap: 24px;
+  background-color: var(--g-color-base-background);
+  background-image:
+    radial-gradient(
+      ellipse at 15% 10%,
+      rgba(244, 77, 67, 0.07),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 90% 90%,
+      var(--g-color-base-generic),
+      transparent 52%
+    );
+}
+.cp-account__card {
+  width: min(100%, 540px);
+  border-radius: 18px;
+  background: var(--g-color-base-background);
+  border-color: color-mix(
+    in srgb,
+    var(--g-color-text-primary) 16%,
+    transparent
+  );
+  box-shadow: 0 15px 48px -23px rgba(37, 22, 23, 0.27);
+}
+.cp-account__body {
+  padding: clamp(20px, 5vw, 36px);
+}
+.cp-account__brand {
+  display: inline-flex;
+  text-decoration: none;
+}
+.cp-account h1 {
+  font-size: clamp(25px, 4vw, 32px);
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+}
+.cp-account h1,
+.cp-account p {
+  margin: 0;
+}
+.cp-account p {
+  line-height: 1.5;
+}
+.cp-account form,
+.cp-account-fields {
+  display: grid;
+  gap: 14px;
+}
+.cp-account label,
+.cp-account-fields label {
+  display: grid;
+  gap: 5px;
+}
+.cp-account form button,
+.cp-account__card a.g-button {
+  min-height: 44px;
+}
+.cp-account a:not(.g-button) {
+  color: var(--g-color-text-link);
+}
+
+.cp-account__stack,
+.cp-account__organizations {
+  display: grid;
+  gap: 12px;
+}
+.cp-account__card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cp-account__stack h2,
+.cp-account__subheading {
+  margin: 0;
+  font-size: var(--g-text-subheader-3-font-size);
+}
+.cp-account__inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cp-account__organizations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cp-account__organizations button {
+  width: 100%;
+}
+.cp-account__organizations small {
+  color: var(--g-color-text-secondary);
+}
+@media (max-width: 480px) {
+  .cp-account {
+    padding: 12px;
+  }
+}
+.cp-account__icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--cp-accent-wash);
+  color: var(--g-color-text-brand);
+}
+.cp-account__return-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.cp-account__draft-note {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--cp-divider);
+  color: var(--g-color-text-secondary);
+  font-size: 0.9rem;
+}
+.cp-account__draft-note summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.cp-account__draft-note[open] p {
+  margin: 8px 0 0;
+}
+.cp-account__card a:not(.g-button) {
+  text-underline-offset: 0.17em;
+}

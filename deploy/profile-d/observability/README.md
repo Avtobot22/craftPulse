@@ -19,7 +19,7 @@ ssh -N -L 13000:127.0.0.1:13000 -L 19428:127.0.0.1:19428 defects
 - Память показана как рабочий набор относительно лимита cgroup. Для CPU дашборд делит использованные ядра на квоту контейнера. `CONTAINER_CPUS` задаёт квоту в vCPU для сервисов без отдельного лимита. Worker сохраняет собственную квоту 2 vCPU. Одноразовый `migrate` виден, если cAdvisor успел снять образец до завершения контейнера.
 - Docker отправляет stdout и stderr ядра и nginx напрямую в VictoriaLogs по syslog RFC 5424 через UDP-порт хоста `127.0.0.1:19514`. Дополнительный агент для логов не нужен. Драйвер работает в неблокирующем режиме. Когда приёмник недоступен или буфер заполнен, часть сообщений может потеряться. VictoriaLogs хранит сообщения 30 дней в томе `logs`.
 
-Лимиты VictoriaMetrics и VictoriaLogs составляют по 128 MiB, Grafana - 160 MiB. Сравни рабочий набор с лимитом в `docker stats --no-stream`. На Linux проверь пиковую память и счётчик событий OOM в `memory.peak` и `memory.events` cgroup соответствующего контейнера.
+Лимит VictoriaMetrics составляет 192 MiB, VictoriaLogs — 128 MiB, Grafana — 160 MiB. VictoriaMetrics разбирает ответы целей потоком, чтобы удерживать потребление памяти при сборе метрик cAdvisor. Сравни рабочий набор с лимитом в `docker stats --no-stream`. На Linux проверь пиковую память и счётчик событий OOM в `memory.peak` и `memory.events` cgroup соответствующего контейнера.
 
 ## Найти ошибку по correlation ID
 
@@ -67,7 +67,7 @@ Healthcheck worker вызывает `/livez` на loopback. При потере 
 
 Сценарии с тестовым подключением, сертификатом и откатом описаны в
 [приёмке Jira Cloud](../jira-cloud.md#приёмка-выпуска), [приёмке GitLab](../gitlab.md#приёмка-выпуска)
-и [приёмке адаптеров GitHub.com, Jenkins, SonarQube, Confluence DC и Git](../mvp09-adapters.md#приёмка-выпуска).
+и [приёмке адаптеров GitHub.com, Jenkins, SonarQube, Confluence Cloud и Git](../mvp09-adapters.md#приёмка-выпуска).
 
 1. Запусти профиль с пустыми томами. Открой дашборд. Через 1-2 минуты проверь, что в Grafana видны API, worker, cAdvisor, обе очереди и работающие контейнеры проекта. Сделай несколько запросов API, чтобы появились ряды RED.
 2. Под обычным пользователем запроси отчёт команды, к которой у него нет доступа. Возьми `correlation_id` из ответа `404` и найди запись в VictoriaLogs. Сверь `organization_id`, `operation_id=getTeamReport`, время и `reason_code=not_found`.

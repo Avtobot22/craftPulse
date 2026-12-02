@@ -6,6 +6,7 @@ import {
   readLocation,
   readScopedPage,
   readNullableNumber,
+  readNumber,
   readStringMap,
 } from './read-fields'
 import type { OpenCodes } from './read-fields'
@@ -51,7 +52,47 @@ function readFinding(value: unknown): OpenCodes<Schema['Finding']> {
 
 function readFindingPage(value: unknown): OpenCodes<Schema['FindingPage']> {
   const raw = readRecord(value)
-  return { ...readScopedPage(raw), data: readArray(raw.data, readFinding) }
+  return {
+    ...readScopedPage(raw),
+    data: readArray(raw.data, readFinding),
+    ...(raw.rule_breakdown === undefined
+      ? {}
+      : { rule_breakdown: readRuleBreakdown(raw.rule_breakdown) }),
+    ...(raw.state_counts === undefined
+      ? {}
+      : {
+          state_counts: Object.fromEntries(
+            Object.entries(readRecord(raw.state_counts)).map(([key, value]) => [
+              key,
+              readNumber(value),
+            ]),
+          ),
+        }),
+  }
+}
+
+function readRuleBreakdown(
+  value: unknown,
+): OpenCodes<Schema['FindingRuleBreakdown']> {
+  const raw = readRecord(value)
+  return {
+    total_groups: readNumber(raw.total_groups),
+    unattributed_findings: readNumber(raw.unattributed_findings),
+    groups: readArray(raw.groups, (value) => {
+      const row = readRecord(value)
+      return {
+        producer: readString(row.producer),
+        rule_id: readString(row.rule_id),
+        open_count: readNumber(row.open_count),
+        ...(row.finding_kind === undefined
+          ? {}
+          : { finding_kind: readString(row.finding_kind) }),
+        ...(row.affected_files === undefined
+          ? {}
+          : { affected_files: readNumber(row.affected_files) }),
+      }
+    }),
+  }
 }
 
 export type FindingDetail = OpenCodes<Schema['FindingDetail']>
@@ -79,6 +120,9 @@ function readFindingDetail(value: unknown): FindingDetail {
       rules_version: readNullableString(report.rules_version),
       db_version: readNullableString(report.db_version),
       sha: readNullableString(report.sha),
+      ...(report.pipeline_id === undefined
+        ? {}
+        : { pipeline_id: readString(report.pipeline_id) }),
       completeness: readString(report.completeness),
     },
     external_triage: readArray(raw.external_triage, (value) => {

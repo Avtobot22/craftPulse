@@ -112,7 +112,7 @@ export function ImportEditor({
         ref={form}
         noValidate
         aria-labelledby="import-heading"
-        className="cp-import__form"
+        className="cp-surface cp-detail-panel cp-import__form"
         onSubmit={(event) => {
           event.preventDefault()
           if (stage.kind !== 'editing') return

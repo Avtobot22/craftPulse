@@ -9,9 +9,29 @@ import { InspectionLink, StatusTime } from '@/shared/ui'
 type Baseline = OpenCodes<components['schemas']['BaselineList']['data'][number]>
 
 const reasons: Record<string, string> = {
-  full_run_missing: 'Нет полного прогона основной ветки',
-  scan_incomplete: 'Проверка выполнена частично',
-  scan_failed: 'Проверка завершилась ошибкой',
+  full_run_missing:
+    'Нет полного прогона основной ветки. Запустите проверки на основной ветке.',
+  scan_incomplete:
+    'Проверка выполнена частично. Проверьте конфигурацию отчёта и повторите полный прогон.',
+  scan_failed:
+    'Проверка завершилась ошибкой. Откройте лог задания CI и повторите проверку после исправления.',
+}
+
+const languages = {
+  go: 'Go',
+  javascript: 'JavaScript',
+  js: 'JavaScript',
+  typescript: 'TypeScript',
+  python: 'Python',
+}
+
+function componentTitle(row: Baseline) {
+  if (row.component_path_prefix === undefined) return 'Компонент проверки'
+  return row.component_path_prefix ? (
+    <code>{row.component_path_prefix}</code>
+  ) : (
+    'Весь репозиторий'
+  )
 }
 
 const themes: Record<string, ComponentProps<typeof Label>['theme']> = {
@@ -34,7 +54,9 @@ function BaselineStatus({ state, reason_code }: Baseline) {
       {reason_code ? (
         <p>{contractLabel(reasons, reason_code)}</p>
       ) : (
-        state !== 'ready' && <p>Причина не указана</p>
+        state !== 'ready' && (
+          <p>Проверьте итог последнего запуска основной ветки.</p>
+        )
       )}
     </>
   )
@@ -75,7 +97,12 @@ export function BaselineMatrix({
   canReadFindings: boolean
 }) {
   if (!rows.length)
-    return <p role="status">В проекте нет настроенных строк базовой линии.</p>
+    return (
+      <p role="status">
+        В проекте пока нет базовых линий. Подтвердите матрицу проверок и
+        выполните полный прогон основной ветки.
+      </p>
+    )
   return (
     <table
       className="cp-baselines__matrix"
@@ -90,8 +117,6 @@ export function BaselineMatrix({
             'Вид анализа',
             'Состояние',
             'Ветка',
-            'SHA',
-            'Время установления',
             'Отчёт',
           ].map((label) => (
             <th key={label} scope="col" role="columnheader">
@@ -103,7 +128,7 @@ export function BaselineMatrix({
       <tbody role="rowgroup">
         {rows.map((row) => {
           const key = rowKey(row)
-          const component = <code>{row.component_id}</code>
+          const component = componentTitle(row)
           return (
             <tr key={key} role="row">
               <th scope="row" role="rowheader">
@@ -126,7 +151,11 @@ export function BaselineMatrix({
                   component
                 )}
               </th>
-              <MatrixCell label="Язык">{row.language || 'Любой'}</MatrixCell>
+              <MatrixCell label="Язык">
+                {row.language
+                  ? contractLabel(languages, row.language)
+                  : 'Все языки'}
+              </MatrixCell>
               <MatrixCell label="Вид анализа">
                 {contractLabel(technicalLabels.analysisKind, row.analysis_kind)}
               </MatrixCell>
@@ -134,13 +163,16 @@ export function BaselineMatrix({
                 <BaselineStatus {...row} />
               </MatrixCell>
               <MatrixCell label="Ветка">
-                {row.branch ? <code>{row.branch}</code> : 'Не определена'}
-              </MatrixCell>
-              <MatrixCell label="SHA">
-                {row.sha ? <CommitSha sha={row.sha} /> : 'Нет данных'}
-              </MatrixCell>
-              <MatrixCell label="Время установления">
-                <StatusTime value={row.established_at} />
+                {row.branch ? (
+                  <code>{row.branch}</code>
+                ) : (
+                  'Основная ветка недоступна'
+                )}
+                {row.established_at && (
+                  <div>
+                    <StatusTime value={row.established_at} />
+                  </div>
+                )}
               </MatrixCell>
               <MatrixCell label="Отчёт">
                 {row.report_id ? (
@@ -156,7 +188,11 @@ export function BaselineMatrix({
                   >
                     Открыть отчёт{' '}
                     <span className="cp-baselines__sr-only">
-                      {row.report_id}
+                      {row.component_path_prefix} ·{' '}
+                      {contractLabel(
+                        technicalLabels.analysisKind,
+                        row.analysis_kind,
+                      )}
                     </span>
                   </InspectionLink>
                 ) : (
@@ -180,17 +216,16 @@ export function BaselineReport({
 }) {
   return (
     <section aria-label="Сведения об отчёте">
-      <p>
-        ID отчёта <code>{reportId}</code>
-      </p>
       {rows.map((row) => (
         <dl className="cp-baselines__report" key={rowKey(row)}>
           <dt>Компонент</dt>
-          <dd>
-            <code>{row.component_id}</code>
-          </dd>
+          <dd>{componentTitle(row)}</dd>
           <dt>Язык</dt>
-          <dd>{row.language || 'Любой'}</dd>
+          <dd>
+            {row.language
+              ? contractLabel(languages, row.language)
+              : 'Все языки'}
+          </dd>
           <dt>Вид анализа</dt>
           <dd>
             {contractLabel(technicalLabels.analysisKind, row.analysis_kind)}
@@ -201,14 +236,31 @@ export function BaselineReport({
           </dd>
           <dt>Ветка</dt>
           <dd>{row.branch ? <code>{row.branch}</code> : 'Не определена'}</dd>
-          <dt>SHA</dt>
-          <dd>{row.sha ? <CommitSha sha={row.sha} /> : 'Нет данных'}</dd>
           <dt>Время установления</dt>
           <dd>
             <StatusTime value={row.established_at} />
           </dd>
         </dl>
       ))}
+      <details>
+        <summary>Технические сведения</summary>
+        <p>
+          ID отчёта <code>{reportId}</code>
+        </p>
+        <ul>
+          {rows.map((row) => (
+            <li key={rowKey(row)}>
+              ID компонента <code>{row.component_id}</code>
+              {row.sha && (
+                <>
+                  {' '}
+                  · Коммит <CommitSha sha={row.sha} />
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
   )
 }

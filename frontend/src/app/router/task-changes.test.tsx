@@ -189,7 +189,9 @@ it('shows a branch-key candidate separately and reloads the confirmed link and o
     screen.getByRole('region', { name: 'Наблюдения' }),
   )
   expect(
-    observations.getByRole('link', { name: '!42 · Перенос отчёта · GitLab' }),
+    observations.getByRole('link', {
+      name: '!42 · Перенос отчёта · gitlab.example',
+    }),
   ).toBeVisible()
   await waitFor(() => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

@@ -1,5 +1,10 @@
 import type { TaskListParams } from '@/shared/api'
-import { contractLabel, contractLabels } from '@/shared/config'
+import {
+  contractLabel,
+  contractLabels,
+  taskAgeBands,
+  taskAgingStageOptions,
+} from '@/shared/config'
 import { pageSizes } from '@/shared/ui'
 
 const meanings = Object.keys(contractLabels.taskStatus)
@@ -35,10 +40,27 @@ export function readTaskListSearch(search: URLSearchParams): TaskListParams & {
   const cursor = search.get('cursor')
   const team = search.get('team_id')
   const project = search.get('project_id')
+  const taskType = search.get('task_type')
+  const stage = taskAgingStageOptions.find(
+    ([value]) => value === search.get('aging_stage'),
+  )?.[0]
+  const band =
+    stage === 'unknown'
+      ? undefined
+      : taskAgeBands.find(([value]) => value === search.get('age_band'))?.[0]
+  const snapshot = search.get('aging_snapshot')
   return {
     ...(team ? { team_id: team } : {}),
     ...(project ? { project_id: project } : {}),
+    ...(search.get('untyped') === 'true'
+      ? { untyped: true }
+      : taskType
+        ? { task_type: taskType }
+        : {}),
     ...(meaning ? { status_meaning: meaning } : {}),
+    ...(stage ? { aging_stage: stage } : {}),
+    ...(band ? { age_band: band } : {}),
+    ...(snapshot && (stage || band) ? { aging_snapshot: snapshot } : {}),
     ...(overTarget === 'true' || overTarget === 'false'
       ? { over_target: overTarget === 'true' }
       : {}),
@@ -46,6 +68,18 @@ export function readTaskListSearch(search: URLSearchParams): TaskListParams & {
     limit: pageSizes.find((size) => String(size) === search.get('limit')) ?? 25,
     ...(cursor ? { cursor } : {}),
   }
+}
+
+export function taskAgingFilterLabel({
+  aging_stage,
+  age_band,
+}: TaskListParams) {
+  return [
+    taskAgingStageOptions.find(([value]) => value === aging_stage)?.[1],
+    taskAgeBands.find(([value]) => value === age_band)?.[1],
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 export function readPreviousCursors(state: unknown): string[] {

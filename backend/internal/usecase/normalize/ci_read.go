@@ -9,6 +9,16 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
+func (u *UseCase) CIRunVersionsAt(ctx context.Context, scope entity.Scope, orgID entity.ID, ids []entity.ID, seq int64) ([]entity.CIRunVersion, error) {
+	var out []entity.CIRunVersion
+	err := u.d.Tx.JoinOrgTx(ctx, orgID, func(ctx context.Context) error {
+		var err error
+		out, err = u.d.Repo.ReadCIRunVersions(ctx, orgID, scope.Areas(), scope.Objects(), ids, seq)
+		return err
+	})
+	return out, err
+}
+
 // RunAt reads a run at the slice seq with its child runs and the attempts of all of them: a job of a child
 // pipeline is an attempt of its own run and is counted once.
 func (u *UseCase) RunAt(ctx context.Context, scope entity.Scope, orgID, runID entity.ID, seq int64) (entity.CIRun, error) {

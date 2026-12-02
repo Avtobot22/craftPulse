@@ -7,6 +7,7 @@ import (
 
 // Names carry the __Host- prefix: the browser accepts them only with Secure, Path=/ and no Domain (TZ 13.1, 13.2).
 const (
+	Account = "__Host-cp_account"
 	Session = "__Host-cp_session"
 	Login   = "__Host-cp_login"
 )

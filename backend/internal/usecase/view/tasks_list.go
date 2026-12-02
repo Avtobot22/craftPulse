@@ -13,7 +13,11 @@ func (u *UseCase) ListTasks(ctx context.Context, s entity.Subject, scope entity.
 		return entity.TaskViewPage{}, entity.ErrInvalidCursor
 	}
 	org := s.OrganizationID
-	cut, err := u.taskCut(ctx, org, q.After)
+	cutSelector := q.After
+	if cutSelector == nil && q.AgingSnapshot != nil {
+		cutSelector = &entity.TaskViewCursor{AsOf: q.AgingSnapshot.AsOf, Knowledge: q.AgingSnapshot.Knowledge}
+	}
+	cut, err := u.taskCut(ctx, org, cutSelector)
 	if err != nil {
 		return entity.TaskViewPage{}, err
 	}
@@ -62,6 +66,19 @@ func (u *UseCase) ListTasks(ctx context.Context, s entity.Subject, scope entity.
 	}
 	if q.After == nil && !visible.Limited() && !hasTasks && waitingForTaskHistory(areas, read.collection) {
 		page.EmptyReason = entity.TaskHistoryNotReceived
+	}
+	if q.WorkMix && q.After == nil {
+		page.WorkMix = summarizeWorkMix(cut.asOf, page.Items)
+	}
+	if q.WorkAging && q.After == nil {
+		page.WorkAging = summarizeTaskAging(cut, read.collection, page.Items)
+	}
+	if q.DeliveryPaths && q.After == nil && q.Project != nil {
+		paths, err := read.deliveryPaths(ctx, s, *q.Project, visible.Limited(), page.Items)
+		if err != nil {
+			return entity.TaskViewPage{}, err
+		}
+		page.DeliveryPaths = paths
 	}
 	slices.SortFunc(page.Items, func(a, b entity.TaskSummary) int {
 		return compareTaskPosition(taskPosition(&a, cut), taskPosition(&b, cut), q.Sort)
@@ -180,10 +197,16 @@ func (r *taskRead) listRows(ctx context.Context, facts *entity.AreaFacts, q enti
 		if q.Project != nil {
 			row.ProjectID = q.Project
 		}
+		if (q.Untyped && row.Type != nil) || (q.Type != nil && (row.Type == nil || *row.Type != *q.Type)) {
+			continue
+		}
 		if q.Team != nil && (row.TeamID == nil || *row.TeamID != *q.Team) ||
 			q.Meaning != "" && row.Meaning != q.Meaning ||
 			q.OverTarget != nil && (row.OverTarget == nil || *row.OverTarget != *q.OverTarget) ||
 			q.After != nil && compareTaskPosition(taskPosition(&row, r.cut), *q.After, q.Sort) <= 0 {
+			continue
+		}
+		if !matchesTaskAging(&row, q.AgingStage, q.AgeBand) {
 			continue
 		}
 		out = append(out, row)

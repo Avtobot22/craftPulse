@@ -190,6 +190,27 @@ func TestTaskViews_PagesTargetsAndSourceRights(t *testing.T) {
 	assert.NotContains(t, taskPageIDs(visible), secure)
 	assert.Contains(t, taskPageIDs(visible), task)
 
+	mixPage := taskPage(t, e.loginEnv, e.member, url.Values{"project_id": {e.project.String()}, "work_mix": {"true"}, "limit": {"1"}})
+	require.Len(t, mixPage.Data, 1)
+	require.NotNil(t, mixPage.WorkMix)
+	require.Nil(t, visible.NextCursor)
+	require.Equal(t, len(visible.Data), mixPage.WorkMix.Total)
+	var counted int
+	for _, kind := range mixPage.WorkMix.Types {
+		values := url.Values{"project_id": {e.project.String()}}
+		if kind.TaskType == nil {
+			values.Set("untyped", "true")
+		} else {
+			values.Set("task_type", *kind.TaskType)
+		}
+		filtered := taskPage(t, e.loginEnv, e.member, values)
+		require.Len(t, filtered.Data, kind.Count)
+		for _, visibleTask := range filtered.Data {
+			require.Equal(t, kind.TaskType, visibleTask.TaskType)
+		}
+		counted += kind.Count
+	}
+	require.Equal(t, mixPage.WorkMix.Total, counted)
 	other := e.loginEnv.admin(t, "other")
 	assert.Empty(t, taskPage(t, e.loginEnv, other, nil).Data)
 	for _, suffix := range []string{"", "/events"} {

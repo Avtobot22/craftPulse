@@ -6,6 +6,16 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
+func (u *UseCase) TaskIDsBySource(ctx context.Context, org, instance entity.ID, namespace string, natives []string, seq int64) (map[string]entity.ID, error) {
+	var out map[string]entity.ID
+	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		var err error
+		out, err = u.d.Repo.TaskIDsBySource(ctx, org, instance, namespace, natives, seq)
+		return err
+	})
+	return out, err
+}
+
 // VisibleTaskFacts reads the selected task only, after the caller has checked its current source access.
 func (u *UseCase) VisibleTaskFacts(ctx context.Context, scope entity.Scope, org entity.ID, end entity.LinkEnd, seq int64) (entity.AreaFacts, error) {
 	out := entity.AreaFacts{AreaID: end.AreaID, InstanceID: end.InstanceID}

@@ -38,7 +38,7 @@ export function StructureTable({
   const last = Math.max(1, Math.ceil(rows.length / pageSize))
   const current = Math.min(page, last)
   return (
-    <section className="cp-org__list">
+    <section className="cp-surface cp-org__list">
       <header className="cp-org__bar">
         <h2 ref={heading} tabIndex={-1}>
           {title}

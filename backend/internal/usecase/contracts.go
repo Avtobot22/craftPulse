@@ -36,6 +36,7 @@ type Links interface {
 
 // Structure is the org module for the confirmed structure of the organization (UC-02, FR-012).
 type Structure interface {
+	DiscoverComponents(context.Context, entity.Subject, int64, entity.ID, entity.ID) (entity.Structure, error)
 	Structure(ctx context.Context, s entity.Subject) (entity.Structure, error)
 	ReplaceStructure(ctx context.Context, s entity.Subject, baseVersion int64, in entity.StructureInput) (entity.Structure, error)
 	ListAreas(ctx context.Context, s entity.Subject, scope entity.Scope, kind entity.AreaKind, f entity.AreaFilter,
@@ -203,7 +204,8 @@ type CheckProfiles interface {
 		d entity.CheckProfileDraft) (v entity.CheckProfileVersion, created bool, err error)
 	CICheckProfile(ctx context.Context, s entity.Subject) (entity.CICheckProfile, error)
 	CIConfiguration(ctx context.Context, s entity.Subject, projectID entity.ID, system string) (entity.CIConfiguration, error)
-	Baselines(ctx context.Context, s entity.Subject, projectID entity.ID) ([]entity.BaselineState, error)
+	Baselines(ctx context.Context, s entity.Subject, projectID entity.ID) (entity.BaselinePage, error)
+	ComponentComplexity(context.Context, entity.ID, []entity.Component, []entity.ProfileEntry) ([]entity.ComponentComplexity, error)
 }
 
 // Identifier runs the job of change that gives the findings of reports their canonical findings and decides the
@@ -250,6 +252,7 @@ type Documentation interface {
 // ServiceDocumentation exposes the service corpus and requests for repeat checks.
 type ServiceDocumentation interface {
 	ListServiceDocuments(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ID, int) (entity.ServiceDocuments, error)
+	ListProjectDocuments(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ProjectDocumentQuery) (entity.ProjectDocuments, error)
 	RequestDocumentationCheck(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ID) (entity.Operation, error)
 }
 
@@ -275,6 +278,7 @@ type CodeDetails interface {
 	TestExecutions(ctx context.Context, s entity.Subject, scope entity.Scope, id entity.ID, q entity.TestExecutionQuery) (entity.TestExecutionList, error)
 	MergeRequest(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.MRDetail, error)
 	Pipeline(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.PipelineDetail, error)
+	ProjectCITime(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ProjectCITimeQuery) (entity.ProjectCITime, error)
 	PipelineAttempts(context.Context, entity.Subject, entity.Scope, entity.ID, entity.AttemptQuery) (entity.AttemptList, error)
 }
 

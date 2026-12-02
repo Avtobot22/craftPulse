@@ -21,3 +21,8 @@ type DocumentationRootSet struct {
 	Confirmation
 	Roots []DocumentationRoot
 }
+
+type ProjectDocumentationRoot struct {
+	DocumentationRoot
+	ServiceName string
+}

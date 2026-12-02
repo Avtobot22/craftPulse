@@ -1,0 +1,94 @@
+.cp-project-documents li {
+  padding: 8px 0;
+}
+
+.cp-project-documents li strong a {
+  display: inline;
+  padding: 0;
+}
+
+.cp-project-documents__details {
+  display: block;
+}
+
+.cp-project-documents__catalogs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.cp-doc-checks {
+  margin: 18px 0;
+}
+.cp-doc-checks h3,
+.cp-doc-checks h4 {
+  margin: 0;
+}
+.cp-doc-checks h4 span,
+.cp-doc-checks__detail small {
+  color: var(--ws-muted);
+  font-weight: 400;
+}
+.cp-doc-checks__row {
+  margin-top: 14px;
+}
+.cp-doc-checks__bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 5px 0;
+}
+.cp-doc-checks [data-state='findings'] {
+  --segment: var(--ws-accent);
+}
+.cp-doc-checks [data-state='clear'] {
+  --segment: var(--g-color-text-positive);
+}
+.cp-doc-checks [data-state='unchecked'] {
+  --segment: var(--g-color-text-secondary);
+}
+.cp-doc-checks [data-state='incomplete'] {
+  --segment: var(--g-color-text-warning);
+}
+.cp-doc-checks__bar i,
+.cp-doc-checks__legend button::before {
+  background: var(--segment);
+}
+.cp-doc-checks__legend {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.cp-doc-checks button {
+  appearance: none;
+  background: transparent;
+  color: var(--ws-ink);
+  border: 0;
+  padding: 4px 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cp-doc-checks button[aria-pressed='true'] {
+  font-weight: 700;
+}
+.cp-doc-checks__legend button::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 2px;
+}
+.cp-doc-checks__detail {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--ws-line);
+  border-radius: 8px;
+}
+.cp-doc-checks__detail small {
+  display: block;
+}

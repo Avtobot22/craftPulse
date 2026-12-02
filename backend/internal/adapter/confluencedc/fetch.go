@@ -51,6 +51,10 @@ func (s source) fetch(ctx context.Context, in adaptersdk.FetchInput, page *adapt
 		Completeness: envelope.ManifestCompletenessComplete, CreatedAt: started.UTC(),
 		Producer: envelope.Producer{Name: "adapter-confluencedc", Version: adaptersdk.CurrentContractVersion},
 	}
+	if s.cloud() {
+		m.Source.Provider = envelope.SourceProviderConfluenceCloud
+		m.Producer.Name = "adapter-confluencecloud"
+	}
 	if in.Cursor != nil {
 		m.Selection.Cursor = &envelope.Cursor{ModifiedAt: in.Cursor.ModifiedAt, NativeId: in.Cursor.NativeId}
 	}
@@ -146,11 +150,7 @@ func (s source) inventoryPage(ctx context.Context, space string, start, limit in
 // entries while walking the live REST inventory, so a fetch never holds a whole space in memory.
 func (s source) selectPages(ctx context.Context, space string, in adaptersdk.FetchInput, limit int) ([]contentRef, error) {
 	selected := make([]contentRef, 0, limit)
-	for start := 0; ; {
-		rows, next, err := s.inventoryPage(ctx, space, start, _sourceLimit, "space,version")
-		if err != nil {
-			return nil, err
-		}
+	add := func(rows []contentRef) {
 		for i := range rows {
 			row := &rows[i]
 			if !afterCursor(row, in.Cursor) || in.Period.From != nil && row.Version.When.Before(*in.Period.From) ||
@@ -166,6 +166,27 @@ func (s source) selectPages(ctx context.Context, space string, in adaptersdk.Fet
 			}
 			selected = slices.Insert(selected, i, *row)
 		}
+	}
+	if s.cloud() {
+		cursor := ""
+		for {
+			rows, next, err := s.cloudInventory(ctx, space, cursor, _sourceLimit)
+			if err != nil {
+				return nil, err
+			}
+			add(rows)
+			if next == "" {
+				return selected, nil
+			}
+			cursor = next
+		}
+	}
+	for start := 0; ; {
+		rows, next, err := s.inventoryPage(ctx, space, start, _sourceLimit, "space,version")
+		if err != nil {
+			return nil, err
+		}
+		add(rows)
 		if next == nil {
 			return selected, nil
 		}
@@ -271,6 +292,9 @@ func (a *Adapter) Manifest(ctx context.Context, call adaptersdk.Call, in adapter
 	started := time.Now()
 	if in.SchemaId != adaptersdk.ManifestInputSchemaIdDocuments {
 		return adaptersdk.ManifestPage{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "Confluence serves documents only")
+	}
+	if a.cloud {
+		return a.cloudManifest(ctx, call, in)
 	}
 	offset := 0
 	if in.Cursor != nil {

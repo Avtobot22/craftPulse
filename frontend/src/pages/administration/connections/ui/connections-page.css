@@ -93,7 +93,12 @@
 }
 
 .cp-connections__table td:last-child {
-  min-width: 320px;
+  min-width: 160px;
+}
+
+.cp-connections__table summary {
+  cursor: pointer;
+  color: var(--g-color-text-link);
 }
 
 .cp-connections__summary {
@@ -105,4 +110,29 @@
   .cp-connections__table th:first-child {
     min-width: 144px;
   }
+}
+.cp-connections__provider {
+  color: var(--g-color-text-secondary);
+  font-size: 0.84rem;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.cp-connections__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--g-color-base-generic);
+  color: var(--g-color-text-secondary);
+  font-weight: 600;
+  font-size: 0.8rem;
+  white-space: normal;
+}
+.cp-connections__status[data-status='active'] {
+  color: var(--g-color-text-positive);
+  background: var(--g-color-base-positive-light);
+}
+.cp-connections__status[data-status='access_lost'] {
+  color: var(--g-color-text-warning);
+  background: var(--g-color-base-warning-light);
 }

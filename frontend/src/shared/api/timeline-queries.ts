@@ -48,6 +48,35 @@ function readTimeline(value: unknown): ProjectTimelinePageData {
   return {
     ...readScopedPage(raw),
     data: readArray(raw.data, readEvent),
+    ...(raw.activity === undefined
+      ? {}
+      : {
+          activity: readArray(raw.activity, (value) => {
+            const week = readRecord(value)
+            return {
+              start: readString(week.start),
+              tasks: readNumber(week.tasks),
+              merge_requests: readNumber(week.merge_requests),
+              ci: readNumber(week.ci),
+              documents: readNumber(week.documents),
+              ...(week.finished_runs === undefined
+                ? {}
+                : {
+                    finished_runs: Object.fromEntries(
+                      Object.entries(readRecord(week.finished_runs)).map(
+                        ([key, v]) => [key, readNumber(v)],
+                      ),
+                    ),
+                  }),
+            }
+          }),
+        }),
+    ...(raw.latest_failed_pipeline === undefined
+      ? {}
+      : { latest_failed_pipeline: readObjectRef(raw.latest_failed_pipeline) }),
+    ...(raw.latest_pipeline === undefined
+      ? {}
+      : { latest_pipeline: readObjectRef(raw.latest_pipeline) }),
     history_from: readNullableString(raw.history_from),
     ...(raw.sources === undefined
       ? {}

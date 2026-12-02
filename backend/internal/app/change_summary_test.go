@@ -139,6 +139,82 @@ func (d *summaryDecisions) ActiveAt(context.Context, entity.ID, entity.ID, int64
 	return d.active, nil
 }
 
+func TestChangeSummary_ShowsExactPipelineBeforeFirstProfile(t *testing.T) {
+	t.Parallel()
+	e := newIdentityEnv(t)
+	started := e.clock.Now().Add(-time.Minute)
+	project := uuid.UUID(e.project)
+	confirmed := e.confirm(t, project, `"0"`, uuid.New(),
+		row(e.goComponent, "go", "code", "builtin", "go-default"),
+		row(e.goComponent, "", "secrets", "builtin", "gitleaks-default"),
+		row(e.goComponent, "", "sca", "builtin", "trivy-default"),
+	)
+	require.Equal(t, http.StatusCreated, confirmed.Code, confirmed.Body.String())
+	e.clock.Advance(time.Second)
+	head, base := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	manifest := mrManifest("42")
+	manifest.Source.InstanceKey = _checksInstance
+	mrPage := pack(t, manifest, mrRecord(t, "merge_request", "9001", "", "v1", envelope.MergeRequestV1{
+		ProjectNativeId: "42", Iid: new(7), State: "open", HeadSha: head, BaseSha: &base,
+		SourceBranch: "feature", TargetBranch: "main", OpenedAt: started, UpdatedAt: new(e.clock.Now()),
+	}))
+	first := e.submit(t, mrPage)
+	require.NotNil(t, first.SourceInstanceID)
+	mr := mrID(t, e.normalized, "9001")
+	job := entity.ChangeSummaryJob{OrganizationID: e.orgID, MRID: mr}
+	source := &summaryTestAdapter{
+		source: entity.AreaSource{
+			InstanceID: *first.SourceInstanceID, Kind: entity.ScopeRepository, NativeScopeID: "42",
+			Active: true, ConnectionStatus: entity.ConnectionActive,
+		},
+		fetch: func(entity.FetchInput) []byte { return mrPage },
+	}
+	deps, err := newSummaryDeps(e.app, source, e.norm, new(calc.UseCase), e.store, prometheus.NewRegistry())
+	require.NoError(t, err)
+	u := newSummarizer(e.app, e.norm, e.orgs, e.clock, &summaryDecisions{Decisions: e.decisions}, deps, e.catalog)
+	run := func() {
+		t.Helper()
+		var id int64
+		require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT id FROM river_job
+			WHERE kind = 'change.summary' AND state = 'available' AND args->>'mr_id' = $1`, mr.String()).Scan(&id))
+		require.NoError(t, u.RunSummary(t.Context(), job, completeJob(id)))
+	}
+	run()
+
+	e.clock.Advance(time.Second)
+	pipeline := ciManifest("42")
+	pipeline.Source.InstanceKey = _checksInstance
+	e.submit(t, pack(t, pipeline, mrRecord(t, "ci_run", "58101", "", "v1", envelope.CiRunV1{
+		ProjectNativeId: "42", RefName: "feature", Sha: head, MrNativeId: new("9001"), NativeStatus: "success",
+		Outcome: "success", StartedAt: &started, FinishedAt: new(started.Add(time.Second)),
+	}), mrRecord(t, "ci_attempt", "70101", "", "v1", envelope.CiAttemptV1{
+		RunNativeId: "58101", JobKey: "unit", JobName: "unit", ConfigFingerprint: strings.Repeat("a", 64),
+		AttemptNo: 1, NativeStatus: "success", Outcome: "success",
+	})))
+	run()
+
+	member := e.exceptionActor(t, "preprofile-summary-member", []roleInput{{Role: "project_manager", ProjectID: &project}})
+	summaryReadAPI(t, e, *first.SourceInstanceID, entity.ID(e.userID(t, e.orgID, "preprofile-summary-member")))
+	path := "/api/v1/merge-requests/" + mr.String() + "/summary"
+	summary := decode[openapi.MergeRequestSummary](t, codeRead(t, e.loginEnv, member, path+"?head_sha="+head, "MergeRequestSummary"))
+	assert.Equal(t, 2, summary.RevisionNo)
+	assert.Equal(t, head, summary.HeadSha)
+	require.NotNil(t, summary.Ci)
+	assert.Equal(t, uuid.UUID(runID(t, e.normalized, "58101")), summary.Ci.PipelineId)
+	assert.Equal(t, openapi.MergeRequestSummaryCiOutcomeSuccess, summary.Ci.Outcome)
+	assert.Equal(t, 1, summary.Ci.Attempts)
+	assert.Equal(t, openapi.MergeRequestSummaryPipelineStateComplete, summary.PipelineState)
+	assert.Equal(t, entity.PublicationNotRequested, string(summary.Publication.Status))
+	assert.Empty(t, summary.NotEvaluated)
+	require.NotNil(t, summary.Expected)
+	assert.Nil(t, summary.Expected.MissingChecks.Denominator)
+	assert.Nil(t, summary.Expected.MissingReports.Denominator)
+	historical := decode[openapi.MergeRequestSummary](t, codeRead(t, e.loginEnv, member, path+"?revision_no=1", "MergeRequestSummary"))
+	assert.Nil(t, historical.Ci)
+	assert.Equal(t, openapi.MergeRequestSummaryPipelineStateRunning, historical.PipelineState)
+	assert.Zero(t, e.normalized.n(t, `SELECT count(*) FROM river_job WHERE kind = 'outbound.publish'`))
+}
+
 func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 	t.Parallel()
 	e := newIdentityEnv(t)

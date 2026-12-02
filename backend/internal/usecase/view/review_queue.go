@@ -15,6 +15,29 @@ type ReviewCalculator interface {
 	MRReviewsAt(context.Context, entity.Scope, entity.ID, entity.ID, int64, time.Time) ([]entity.MRReview, error)
 }
 
+type ReviewAccounts interface {
+	SourceAccountsByID(context.Context, entity.ID, []entity.ID) (map[entity.ID]entity.AccountView, error)
+}
+
+func (u *UseCase) reviewAuthorNames(ctx context.Context, org entity.ID, ids []entity.ID) (map[entity.ID]string, error) {
+	if u.d.ReviewAccounts == nil || len(ids) == 0 {
+		return nil, nil
+	}
+	names := make(map[entity.ID]string, len(ids))
+	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		accounts, err := u.d.ReviewAccounts.SourceAccountsByID(ctx, org, ids)
+		if err != nil {
+			return err
+		}
+		for id := range accounts {
+			account := accounts[id].Account
+			names[id] = cmp.Or(account.DisplayName, account.Login)
+		}
+		return nil
+	})
+	return names, err
+}
+
 type ProjectAreas interface {
 	ProjectAreas(context.Context, entity.ID, time.Time) ([]entity.Link, error)
 }
@@ -135,8 +158,16 @@ func (u *UseCase) reviewScope(ctx context.Context, s entity.Subject, scope entit
 
 func (u *UseCase) queueDetails(ctx context.Context, org entity.ID, scope entity.Scope, rows []entity.MRReview) ([]entity.MRDetail, error) {
 	ids := make([]entity.ID, len(rows))
+	var authors []entity.ID
 	for i := range rows {
 		ids[i] = rows[i].Version.MRID
+		if author := rows[i].Version.AuthorAccountID; author != nil && !slices.Contains(authors, *author) {
+			authors = append(authors, *author)
+		}
+	}
+	names, err := u.reviewAuthorNames(ctx, org, authors)
+	if err != nil {
+		return nil, err
 	}
 	ends, err := u.d.Code.CurrentObjects(ctx, org, ids)
 	if err != nil {
@@ -160,6 +191,9 @@ func (u *UseCase) queueDetails(ctx context.Context, org entity.ID, scope entity.
 			repos[v.AreaID] = repository
 		}
 		detail := entity.MRDetail{Version: *v, Repository: repos[v.AreaID], AuthorKind: row.AuthorKind, ReviewWait: row.Wait}
+		if v.AuthorAccountID != nil {
+			detail.AuthorName = names[*v.AuthorAccountID]
+		}
 		if instance := instances[v.MRID]; !instance.IsZero() && v.IID != nil && detail.Repository.WebURL != "" {
 			if _, ok := providers[instance]; !ok {
 				source, err := u.d.Instances.Instance(ctx, org, instance)

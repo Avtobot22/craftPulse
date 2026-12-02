@@ -39,6 +39,18 @@
   margin: var(--g-spacing-1) 0 0;
 }
 
+.cp-ci-test-counts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+}
+
+.cp-ci-test-counts dd {
+  font-size: 1.15rem;
+}
+
+#test-executions {
+  scroll-margin-block-start: var(--g-spacing-6);
+}
+
 .cp-ci-filter {
   display: flex;
   flex-wrap: wrap;
@@ -104,5 +116,52 @@
 
   .cp-ci-cell-label {
     display: block;
+  }
+}
+
+.cp-ci-job-heading {
+  padding: 14px 18px;
+}
+.cp-ci-job-heading p {
+  margin: 5px 0 0;
+  color: var(--g-color-text-secondary);
+  font-size: 0.85rem;
+}
+.cp-ci-fingerprint {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  background: var(--cp-table-head);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.cp-ci-technical summary {
+  cursor: pointer;
+  color: var(--g-color-text-secondary);
+}
+.cp-ci-technical[open] .cp-ci-fingerprint {
+  margin-block-start: 4px;
+}
+.cp-ci-runner {
+  display: block;
+  color: var(--g-color-text-secondary);
+}
+.cp-ci-facts dt {
+  font-size: 0.82rem;
+}
+.cp-ci-facts dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .cp-ci-panel .cp-ci-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cp-ci-table tbody tr:not(:last-child) {
+    margin-bottom: 8px;
   }
 }

@@ -307,7 +307,7 @@ func (u *UseCase) ReconcileCandidates(ctx context.Context, org, mr entity.ID, pr
 	return nil
 }
 
-func (u *UseCase) ReconcileMRRun(ctx context.Context, org, run entity.ID, mr *entity.ID, record *entity.RecordRef) error {
+func (u *UseCase) ReconcileMRRun(ctx context.Context, org, run entity.ID, mr *entity.ID, record *entity.RecordRef, seq int64) error {
 	if err := u.LockWrites(ctx, org); err != nil {
 		return err
 	}
@@ -315,21 +315,25 @@ func (u *UseCase) ReconcileMRRun(ctx context.Context, org, run entity.ID, mr *en
 	if err != nil {
 		return err
 	}
+	alreadyLinked := false
 	for i := range current {
 		e := &current[i]
-		if e.Type != entity.LinkMRRun || e.Method != entity.LinkSourceExplicit || (mr != nil && e.From == *mr) {
+		if e.Type != entity.LinkMRRun || e.Method != entity.LinkSourceExplicit {
 			continue
 		}
-		seq, err := u.d.Tenants.NextSeq(ctx, org)
-		if err != nil {
-			return err
+		if mr != nil && e.From == *mr {
+			alreadyLinked = true
+			continue
 		}
 		if err := u.d.Repo.SupersedeEdge(ctx, org, e.ID, seq, u.d.Clock.Now()); err != nil {
 			return err
 		}
 	}
-	if mr != nil {
-		_, err = u.Record(ctx, org, entity.LinkProposal{Type: entity.LinkMRRun, From: *mr, To: run, Method: entity.LinkSourceExplicit, Record: record})
+	if mr != nil && !alreadyLinked {
+		return u.insert(ctx, org, &entity.LinkEdge{
+			Type: entity.LinkMRRun, From: *mr, To: run, Method: entity.LinkSourceExplicit, Status: entity.LinkConfirmed,
+			Record: record, Knowledge: entity.Knowledge{KnownSeq: seq},
+		})
 	}
-	return err
+	return nil
 }

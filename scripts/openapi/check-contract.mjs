@@ -34,6 +34,11 @@ for (const operation of operations) {
   for (const [status, response] of Object.entries(operation.responses)) {
     if (status === '202') {
       const accepted = dereference(response);
+      if (operation.operationId === 'requestAccountCode') {
+        // Delivery continues in the mailbox. Verification uses the opaque challenge returned here.
+        assert.deepEqual(dereference(accepted.content['application/json'].schema).required, ['challenge']);
+        continue;
+      }
       assert(accepted.headers?.Location, `${operation.operationId}: missing Location`);
       for (const media of Object.values(accepted.content ?? {})) {
         const schema = dereference(media.schema);

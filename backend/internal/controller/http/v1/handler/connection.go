@@ -31,6 +31,9 @@ func (h *connections) ListAdapters(context.Context, openapi.ListAdaptersRequestO
 			Provider: openapi.Provider(a.Provider), DisplayName: a.DisplayName, Editions: a.Editions, ContractVersions: a.ContractVersions,
 			DataKinds: make([]openapi.DataKind, 0, len(a.DataKinds)), ScopeKinds: make([]openapi.AdapterScopeKinds, 0, len(a.ScopeKinds)),
 		}
+		if len(a.BaseURLSchemes) > 0 {
+			item.BaseUrlSchemes = &a.BaseURLSchemes
+		}
 		for _, k := range a.DataKinds {
 			item.DataKinds = append(item.DataKinds, openapi.DataKind(k))
 		}
@@ -39,11 +42,12 @@ func (h *connections) ListAdapters(context.Context, openapi.ListAdaptersRequestO
 		}
 		for _, f := range a.CredentialFields {
 			item.CredentialFields = append(item.CredentialFields, struct {
-				Label    string `json:"label"`
-				Name     string `json:"name"`
-				Required bool   `json:"required"`
-				Secret   bool   `json:"secret"`
-			}{Label: f.Label, Name: f.Name, Required: f.Required, Secret: f.Secret})
+				Label     string `json:"label"`
+				Multiline *bool  `json:"multiline,omitempty"`
+				Name      string `json:"name"`
+				Required  bool   `json:"required"`
+				Secret    bool   `json:"secret"`
+			}{Label: f.Label, Multiline: &f.Multiline, Name: f.Name, Required: f.Required, Secret: f.Secret})
 		}
 		out.Data = append(out.Data, item)
 	}

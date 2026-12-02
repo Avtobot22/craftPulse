@@ -10,10 +10,17 @@ export interface Issue {
 const outsideScope = 'Адрес вне разрешённой сетевой области установки'
 const scopeConflict = 'Эту область уже собирает другое активное подключение'
 
-function isHttps(value: string) {
-  if (!/^https:\/\/[^/]/u.test(value) || /[\s\\]/u.test(value)) return false
+function validAddress(value: string, schemes: readonly string[]) {
+  if (!/^(https|ssh):\/\/[^/]/u.test(value) || /[\s\\]/u.test(value))
+    return false
   const url = URL.parse(value)
-  return Boolean(url?.hostname && !url.username && !url.password)
+  if (!url?.hostname || url.username || url.password) return false
+  if (
+    url.protocol === 'ssh:' &&
+    (url.search || url.hash || !['', '/'].includes(url.pathname))
+  )
+    return false
+  return schemes.includes(url.protocol.slice(0, -1))
 }
 
 export function credentialPath(name: string) {
@@ -32,10 +39,13 @@ export function formIssues(
       field: '/name',
       message: 'Укажите имя длиной от 1 до 200 символов',
     })
-  if (!isHttps(draft.base_url) || draft.base_url.length > 2048)
+  const schemes = adapter?.base_url_schemes ?? ['https']
+  if (!validAddress(draft.base_url, schemes) || draft.base_url.length > 2048)
     errors.push({
       field: '/base_url',
-      message: 'Укажите адрес HTTPS длиной до 2048 символов',
+      message: schemes.includes('ssh')
+        ? 'Укажите адрес сервера HTTPS или SSH без имени пользователя, например ssh://git.example.org'
+        : 'Укажите адрес HTTPS длиной до 2048 символов',
     })
   if (!draft.scopes.length || draft.scopes.length > 500)
     errors.push({ field: '/scopes', message: 'Добавьте от 1 до 500 областей' })

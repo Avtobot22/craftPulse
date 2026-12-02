@@ -46,6 +46,312 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/session/github/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Начать вход через GitHub или привязку профиля
+         * @description Для входа требуется slug организации с активным GitHub. Для привязки требуется действующая сессия участника. Сервер проверяет Origin и выдаёт одноразовую cookie попытки.
+         */
+        post: operations["startGitHubLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/github/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Завершить вход или привязку профиля GitHub
+         * @description Проверяет попытку браузера и ответ GitHub. Возвращает пользователя в организацию или настройки аккаунта с результатом операции.
+         */
+        get: operations["completeGitHubLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/account/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Способы входа и доставки кодов
+         * @description Возвращает настройки входа по почте. Провайдеры организации публикуются через getLoginMethods.
+         */
+        get: operations["getAccountOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/email/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Запросить код подтверждения почты
+         * @description Отправляет восьмизначный код на указанный адрес. Возвращает идентификатор проверки. Для привязки почты требуется текущая сессия участника.
+         */
+        post: operations["requestAccountCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердить почту одноразовым кодом
+         * @description Погашает действующий код. Регистрация и восстановление выдают cookie для выбора организации, привязка требует ту же сессию участника.
+         */
+        post: operations["verifyAccountCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/email/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Войти по подтверждённой почте и паролю
+         * @description Проверяет пароль владельца подтверждённого адреса. При переданном slug открывает сессию только в указанной организации после проверки членства. Без slug выдаёт краткосрочную cookie личного аккаунта.
+         */
+        post: operations["loginWithEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/account/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Организации вошедшего пользователя
+         * @description Возвращает активные организации текущей учётной записи, в которых её участник имеет доступ.
+         */
+        get: operations["listAccountOrganizations"];
+        put?: never;
+        /**
+         * Создать организацию подтверждённого пользователя
+         * @description Погашает подтверждение входа, создаёт организацию и выдаёт её первому администратору рабочую сессию.
+         */
+        post: operations["createAccountOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/account/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Открыть доступную организацию
+         * @description Проверяет активное членство, погашает подтверждение входа и устанавливает сессию выбранной организации.
+         */
+        post: operations["selectAccountOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/account/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Принять приглашение в организацию
+         * @description Проверяет приглашение, назначает указанную администратором роль и открывает сессию участника в организации.
+         */
+        post: operations["acceptAccountInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Создание организации перенесено в createAccountOrganization
+         * @deprecated
+         * @description Архивный маршрут возвращает 403. После подтверждения почты клиент создаёт организацию через createAccountOrganization.
+         */
+        post: operations["registerOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Войти в организацию с паролем craftPulse
+         * @description Открывает рабочую сессию существующего участника по историческому логину организации.
+         */
+        post: operations["createLocalSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Заменить пароль по одноразовому резервному коду
+         * @description Проверяет резервный код, обновляет пароль и выдаёт новый одноразовый код прежней локальной учётной записи.
+         */
+        post: operations["recoverLocalAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/member-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Создать или заменить приглашение с ролью для всей организации
+         * @description Администратор задаёт логин и роль приглашённого. Возвращённая ссылка действует 48 часов.
+         */
+        post: operations["createMemberInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Принятие приглашения перенесено в acceptAccountInvitation
+         * @deprecated
+         * @description Архивный маршрут возвращает 403. После входа приглашённый использует acceptAccountInvitation.
+         */
+        post: operations["acceptMemberInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/methods/{org_slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Узнать настроенные способы входа по адресу организации
+         * @description Показывает доступность исторического пароля и провайдеров входа для конкретной организации.
+         */
+        get: operations["getLoginMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/session/logout": {
         parameters: {
             query?: never;
@@ -137,8 +443,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Сохранить личный API-токен Jenkins
-         * @description Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение Jenkins в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
+         * Сохранить личный API-токен Jenkins или SonarQube
+         * @description Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение источника в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
          */
         put: operations["putJenkinsSourceLink"];
         /**
@@ -170,6 +476,26 @@ export interface paths {
         get: operations["completeSourceLink"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organization/structure/component-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Найти предложения по манифестам выбранного Git-репозитория
+         * @description Читает манифесты в выбранной области репозитория и возвращает предложения для рассмотрения администратором.
+         */
+        post: operations["discoverComponentProposals"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1677,6 +2003,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/ci-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Время заданий CI в проекте
+         * @description До 15 заданий по сумме измеренного времени за период завершения попыток [from, to),
+         *     максимум 93 дня. Сводное покрытие длительностями учитывает все доступные задания
+         *     проекта. Группировка по области источника и ключу задания, включая варианты матрицы.
+         *     Повтор означает попытку с номером больше 1. Длительности в секундах суммируются,
+         *     включая параллельные выполнения. Права источника применяются до подсчёта.
+         */
+        get: operations["getProjectCiTime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pipelines/{pipeline_id}": {
         parameters: {
             query?: never;
@@ -2036,6 +2386,31 @@ export interface paths {
          *     `422 outside_scope`. Источник wiki подключается отдельно через подключения.
          */
         put: operations["replaceDocumentationRoots"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Документы проекта
+         * @description До трёх текущих документов из подтверждённых корней доступных сервисов.
+         *     В выборку входят корни в областях, связанных с проектом. Применяются
+         *     актуальные права сервиса, области источника и отдельных документов.
+         *     Время проверки относится к указанной версии. Сводка по форматам учитывает
+         *     весь доступный каталог. С фильтром, limit или cursor возвращается страница
+         *     документов вместо подборки из трёх примеров.
+         */
+        get: operations["listProjectDocuments"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2996,6 +3371,97 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountOptions: {
+            email: boolean;
+            github: boolean;
+        };
+        AccountCodeForm: {
+            email: string;
+            /** @enum {string} */
+            purpose: "register" | "link" | "reset";
+        };
+        AccountCodeResult: {
+            challenge: string;
+        };
+        AccountVerifyForm: {
+            challenge: string;
+            code: string;
+            password: string;
+        };
+        AccountLoginForm: {
+            email: string;
+            password: string;
+            slug?: string;
+        };
+        AccountChoice: {
+            slug: string;
+            name: string;
+        };
+        AccountChoices: {
+            email_verified: boolean;
+            organizations: components["schemas"]["AccountChoice"][];
+        };
+        AccountCreateForm: {
+            slug: string;
+            organization_name: string;
+            display_name: string;
+        };
+        AccountSelectForm: {
+            slug: string;
+        };
+        AccountAcceptForm: {
+            slug: string;
+            username: string;
+            token: string;
+            display_name: string;
+        };
+        RegisterOrganizationForm: {
+            slug: string;
+            organization_name: string;
+            username: string;
+            display_name: string;
+            /** Format: password */
+            password: string;
+        };
+        CreateLocalSessionForm: {
+            slug: string;
+            username: string;
+            /** Format: password */
+            password: string;
+        };
+        RecoverLocalAccountForm: {
+            slug: string;
+            username: string;
+            /** Format: password */
+            password: string;
+            recovery_code: string;
+        };
+        CreateMemberInvitationForm: {
+            username: string;
+            /** @enum {string} */
+            role: "developer" | "tech_lead" | "project_manager";
+        };
+        AcceptMemberInvitationForm: {
+            slug: string;
+            username: string;
+            display_name: string;
+            /** Format: password */
+            password: string;
+            token: string;
+        };
+        LoginMethods: {
+            local: boolean;
+            sso_host: string;
+            github: boolean;
+        };
+        EnrollmentResult: {
+            recovery_code: string;
+        };
+        InvitationResult: {
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         /** @description Ошибка по RFC 9457 с расширениями craftPulse. Стек, SQL, внутренние адреса и значения параметров в ответ не попадают (SEC-23). */
         Problem: {
             /**
@@ -3108,6 +3574,8 @@ export interface components {
             /** @enum {string} */
             kind: "tracker_project" | "repository" | "wiki_space" | "ci_project" | "analysis_project";
             display_name: string;
+            /** @description Активный адаптер подтвердил поиск Go-модулей. */
+            component_manifest_discovery?: boolean;
             /** Format: uuid */
             connection_id: string | null;
         };
@@ -3243,6 +3711,11 @@ export interface components {
             connection_id: string;
             provider: components["schemas"]["Provider"];
             display_name: string;
+            /**
+             * @description Способ подключения личной учётной записи в этой установке.
+             * @enum {string}
+             */
+            authorization_method?: "oauth" | "personal_token";
             /** @enum {string} */
             state: "not_linked" | "linked" | "expired" | "revoked";
             /** Format: date-time */
@@ -3275,6 +3748,12 @@ export interface components {
             status: "proposed" | "confirmed" | "rejected";
             /** @enum {string} */
             origin: "manifest" | "manual";
+            manifest?: components["schemas"]["BuildManifestEvidence"];
+        };
+        BuildManifestEvidence: {
+            path: string;
+            revision: string;
+            blob: string;
         };
         ComponentInput: {
             /**
@@ -3576,12 +4055,16 @@ export interface components {
             data_kinds: components["schemas"]["DataKind"][];
             /** @description Виды областей, которые принимает адаптер в `ConnectionScopeInput.kind`. */
             scope_kinds: ("tracker_project" | "repository" | "wiki_space" | "ci_project" | "analysis_project")[];
+            /** @description Допустимые протоколы базового адреса. По умолчанию HTTPS. */
+            base_url_schemes?: string[];
             /** @description Поля `Credentials` этого адаптера; по ним строится блок «Учётные данные» формы UI-10. */
             credential_fields: {
                 /** @description Ключ в `Credentials`. */
                 name: string;
                 label: string;
                 required: boolean;
+                /** @description Сохранять переносы строк при вводе. */
+                multiline?: boolean;
                 /** @description Значение вводится скрытым полем и после сохранения не показывается. */
                 secret: boolean;
             }[];
@@ -3594,7 +4077,7 @@ export interface components {
              * @description Для SonarQube read_branch_analysis и read_mr_analysis показывают доступность анализа веток и MR. При отсутствии поддержки редакции адаптер передаёт partial с причиной.
              * @enum {string}
              */
-            capability: "read_current" | "read_status_history" | "read_field_history" | "read_resolution_history" | "read_sprint_history" | "read_links" | "read_permissions" | "read_deletions" | "write_mr_comment" | "write_tracker_issue" | "webhook" | "read_branch_analysis" | "read_mr_analysis";
+            capability: "read_current" | "read_status_history" | "read_field_history" | "read_resolution_history" | "read_sprint_history" | "read_links" | "read_permissions" | "read_deletions" | "write_mr_comment" | "write_tracker_issue" | "webhook" | "read_branch_analysis" | "read_mr_analysis" | "read_component_manifests";
             /** @enum {string} */
             state: "verified" | "partial" | "missing";
             /** @description Причина для `partial` и `missing`, например `permission_missing`. */
@@ -3903,6 +4386,7 @@ export interface components {
             /** Format: uuid */
             duplicate_of: string | null;
             affected_metrics: string[];
+            /** @description Интервал повторного чтения квитанции. После приёма задач обновления продолжаются до завершения нормализации и публикации списка проекта. */
             retry_after_seconds: number | null;
             /**
              * Format: uri-reference
@@ -4313,6 +4797,8 @@ export interface components {
             source_watermarks: {
                 /** Format: uuid */
                 connection_id: string;
+                /** @description Текущее имя при доступе читателя к области этого подключения. */
+                connection_name?: string;
                 /** Format: date-time */
                 watermark: string | null;
                 /** @enum {string} */
@@ -4371,13 +4857,16 @@ export interface components {
             to?: string;
             period_days?: number;
             /** @enum {string} */
-            step?: "week" | "month";
+            step?: "day" | "week" | "month";
             project_id?: string[];
             task_type?: string;
             /** @description unknown - группа без размера. */
             size_label?: string;
             /** @enum {string} */
             group_by?: "task_type" | "size_label";
+            /** Format: int64 */
+            min_task_age_seconds?: number;
+            over_target?: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -4488,7 +4977,24 @@ export interface components {
             /** @description Событие получено позже, чем было учтено в ранее опубликованных ревизиях. */
             late: boolean;
         };
+        ActivityWeek: {
+            /** Format: date-time */
+            start: string;
+            tasks: number;
+            merge_requests: number;
+            /** @description События запусков CI и попыток заданий. */
+            ci: number;
+            documents: number;
+            /** @description Завершённые запуски по нормализованному исходу в текущем срезе. Одна запись завершения на запуск; попытки заданий здесь не учитываются. */
+            finished_runs?: {
+                [key: string]: number;
+            };
+        };
         TimelinePage: {
+            /** @description Недели с понедельника UTC. Счётчики включают только доступные события за запрошенный интервал до пагинации. */
+            activity?: components["schemas"]["ActivityWeek"][];
+            latest_failed_pipeline?: components["schemas"]["ObjectRef"];
+            latest_pipeline?: components["schemas"]["ObjectRef"];
             data: components["schemas"]["TimelineEvent"][];
             /**
              * Format: date-time
@@ -4541,8 +5047,82 @@ export interface components {
             updated_at: string | null;
             /** Format: uri */
             source_url: string | null;
+            source_provider?: components["schemas"]["Provider"];
+        };
+        WorkMix: {
+            /** Format: date-time */
+            as_of: string;
+            total: number;
+            /** @description Задачи в статусах active, wait или blocked. */
+            in_progress: number;
+            /** @description Задачи с рассчитанным признаком превышения целевого срока. */
+            assessed_targets: number;
+            over_target: number;
+            types: {
+                task_type: string | null;
+                count: number;
+            }[];
+        };
+        /** @enum {string} */
+        AgingStage: "active" | "wait" | "blocked" | "unknown";
+        /**
+         * @description Полные дни по 24 часа от начала текущего эпизода до UTC-снимка: [0,7), [7,14), [14,30), [30,∞). unknown — начало неизвестно.
+         * @enum {string}
+         */
+        TaskAgeBand: "under_7d" | "days_7_13" | "days_14_29" | "days_30_plus" | "unknown";
+        TaskAgeCell: {
+            stage: components["schemas"]["AgingStage"];
+            band: components["schemas"]["TaskAgeBand"];
+            count: number;
+        };
+        TaskAgingStatusCount: {
+            name: string;
+            count: number;
+        };
+        TaskWorkAging: {
+            /** Format: date-time */
+            as_of: string;
+            snapshot: string;
+            in_progress: number;
+            /** @description Не подтверждена полнота сбора хотя бы для одной доступной подключённой области трекера. */
+            incomplete_collection: boolean;
+            cells: components["schemas"]["TaskAgeCell"][];
+            unmapped_statuses: components["schemas"]["TaskAgingStatusCount"][];
+        };
+        /** @enum {string} */
+        DeliveryLinkState: "confirmed" | "not_confirmed" | "unavailable";
+        TaskDeliveryMR: {
+            object: components["schemas"]["ObjectRef"];
+            head_sha: string | null;
+        };
+        TaskDeliveryPipeline: {
+            object: components["schemas"]["ObjectRef"];
+            /** @enum {string} */
+            outcome: "running" | "success" | "failed" | "canceled" | "skipped" | "unknown";
+        };
+        TaskDeliveryRow: {
+            task: components["schemas"]["ObjectRef"];
+            provider: components["schemas"]["Provider"];
+            mr_state: components["schemas"]["DeliveryLinkState"];
+            ci_state: components["schemas"]["DeliveryLinkState"];
+            mr?: components["schemas"]["TaskDeliveryMR"];
+            pipeline?: components["schemas"]["TaskDeliveryPipeline"];
+        };
+        TaskDeliveryPaths: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            as_of: string;
+            sample_limit: number;
+            /** @description Проверка связей ограничена самой недавней частью выбранного периода. */
+            scan_limited: boolean;
+            access_limited: boolean;
+            rows: components["schemas"]["TaskDeliveryRow"][];
         };
         TaskPage: {
+            work_mix?: components["schemas"]["WorkMix"];
+            work_aging?: components["schemas"]["TaskWorkAging"];
+            delivery_paths?: components["schemas"]["TaskDeliveryPaths"];
             data: components["schemas"]["TaskSummary"][];
             /**
              * @description Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
@@ -4576,10 +5156,17 @@ export interface components {
             decision: "confirm" | "reject";
         };
         TaskDetail: {
+            /**
+             * Format: uuid
+             * @description Квитанция этой версии импортированной задачи при наличии права на её чтение.
+             */
+            import_receipt_id?: string;
             /** Format: uuid */
             id: string;
             key: string | null;
             title: string | null;
+            /** @description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных. */
+            description?: string;
             /** Format: uuid */
             project_id: string | null;
             status: components["schemas"]["TaskStatus"];
@@ -4634,8 +5221,17 @@ export interface components {
                 question?: "reviewer_assigned" | "merge_request_exists" | "delay_reason";
             }[];
             links: components["schemas"]["Link"][];
+            /** @description Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас. */
+            related_tasks?: components["schemas"]["TaskRelated"][];
             /** @description Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов. */
             redactions: components["schemas"]["Redactions"];
+        };
+        TaskRelated: {
+            /** @enum {string} */
+            kind: "parent" | "issue_link";
+            /** @description Направление связи с точки зрения открытой задачи. */
+            label: string;
+            to: components["schemas"]["ObjectRef"];
         };
         ReviewWait: {
             /** @enum {string} */
@@ -4799,6 +5395,11 @@ export interface components {
             merge_request_id: string | null;
             /** @enum {string} */
             outcome: "running" | "success" | "failed" | "canceled" | "skipped" | "unknown";
+            /**
+             * @description Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.
+             * @enum {string}
+             */
+            first_outcome?: "success" | "failed" | "canceled" | "skipped" | "unknown";
             native_status: string;
             /** Format: date-time */
             started_at: string | null;
@@ -4859,6 +5460,39 @@ export interface components {
             duration_seconds: number | null;
             /** Format: uri */
             source_url: string | null;
+        };
+        ProjectCITime: {
+            data: components["schemas"]["ProjectCIJobTime"][];
+            /** Format: int64 */
+            job_count: number;
+            /** Format: int64 */
+            attempts: number;
+            /** Format: int64 */
+            measured_attempts: number;
+            incomplete_history: boolean;
+            access_limited: boolean;
+            access_notes: components["schemas"]["AccessNote"][];
+        };
+        ProjectCIJobTime: {
+            /** Format: uuid */
+            area_id: string;
+            source_name: string;
+            job_key: string;
+            /** Format: int64 */
+            attempts: number;
+            /** Format: int64 */
+            measured_attempts: number;
+            /** Format: int64 */
+            total_seconds: number | null;
+            /** Format: int64 */
+            retries: number;
+            /** Format: int64 */
+            measured_retries: number;
+            /** Format: int64 */
+            retry_seconds: number | null;
+            /** Format: uuid */
+            example_pipeline_id: string;
+            example_config_fingerprint: string;
         };
         AttemptPage: {
             data: components["schemas"]["Attempt"][];
@@ -4949,10 +5583,24 @@ export interface components {
                 masked: boolean;
             }[];
         };
+        ProjectComponent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            service_id: string;
+            /** @description Пустая строка обозначает весь репозиторий. */
+            path_prefix: string;
+        };
         BaselineList: {
+            /** @description Отчёты штатного Lizard основной ветки только для компонентов проекта, доступных в источнике. Для чтения также требуется findings.read. */
+            component_complexity?: components["schemas"]["ComponentComplexity"][];
+            /** @description Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы. */
+            components?: components["schemas"]["ProjectComponent"][];
             data: {
                 /** Format: uuid */
                 component_id: string;
+                /** @description Путь компонента в доступном репозитории. Пустая строка обозначает весь репозиторий. */
+                component_path_prefix?: string;
                 language: string;
                 analysis_kind: components["schemas"]["AnalysisKind"];
                 /** @enum {string} */
@@ -4966,8 +5614,31 @@ export interface components {
                 reason_code: string | null;
             }[];
         };
+        ComponentComplexity: {
+            /** Format: uuid */
+            component_id: string;
+            component_path: string;
+            repository_name?: string;
+            language: string;
+            branch?: string;
+            /** @enum {string} */
+            state: "measured" | "profile_missing" | "branch_missing" | "report_missing" | "report_incomplete" | "threshold_missing" | "no_analyzed_functions";
+            sha?: string;
+            /** Format: uuid */
+            run_id?: string;
+            ccn_threshold?: number;
+            measured_functions?: number;
+            functions_above_threshold?: number;
+        };
         ComponentOverview: {
             component: components["schemas"]["Component"];
+            /** @description Название доступного репозитория по нормализованному источнику. */
+            repository_name?: string;
+            /**
+             * @description Почему в обзоре нет измерений структуры кода.
+             * @enum {string}
+             */
+            facts_reason?: "code_profile_missing" | "code_report_missing";
             findings_by_state: {
                 finding_kind: components["schemas"]["FindingKind"];
                 state: components["schemas"]["FindingState"];
@@ -4976,11 +5647,21 @@ export interface components {
             /** @description Факты кода (сложность, копии, размер изменений) с источником и окном истории. */
             facts: {
                 metric_id: string;
+                /** @description Вид измерения внутри метрики, например медиана, максимум или код тестов. */
+                estimator?: string;
+                /** @description Анализатор, по отчёту которого вычислен факт. */
+                producer?: string;
+                /** @description Язык области отчёта. */
+                language?: string;
                 /** @enum {string} */
                 source: "builtin" | "import";
                 window: components["schemas"]["Period"];
                 value: components["schemas"]["MetricValue"];
             }[];
+            /** @description Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора. */
+            measured_functions?: components["schemas"]["MeasuredFunction"][];
+            /** @description Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов. */
+            clone_reports?: components["schemas"]["ComponentCloneReport"][];
             /** @description Горячие точки M1; на M0 пустой список. */
             hotspots: {
                 path: string;
@@ -4992,6 +5673,37 @@ export interface components {
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
             redactions: components["schemas"]["Redactions"];
+        };
+        MeasuredFunction: {
+            name: string;
+            path: string;
+            line_start: number;
+            line_end: number;
+            ccn: number;
+            nloc: number;
+            ccn_threshold?: number;
+            nloc_threshold?: number;
+            producer: string;
+            sha: components["schemas"]["GitSha"];
+            /** Format: uri */
+            source_url?: string;
+        };
+        ComponentCloneReport: {
+            language: string;
+            sha: components["schemas"]["GitSha"];
+            /** @enum {string} */
+            state: "observed" | "observed_partial" | "no_duplicates" | "report_unavailable" | "report_incomplete" | "scope_unverified" | "no_analyzed_lines" | "locations_unavailable";
+            /** Format: uri */
+            commit_url?: string;
+            /** @description Две позиции одного наблюдения на SHA отчёта. Пусто, если позиции не получены. */
+            locations: components["schemas"]["ComponentCloneLocation"][];
+        };
+        ComponentCloneLocation: {
+            path: string;
+            line_start: number;
+            line_end: number;
+            /** Format: uri */
+            source_url?: string;
         };
         /** @enum {string} */
         FindingKind: "code" | "security" | "secret" | "dependency" | "iac" | "docs" | "openapi";
@@ -5027,10 +5739,30 @@ export interface components {
             first_seen_at: string;
         };
         FindingPage: {
+            /** @description Количество видимых находок каждого состояния для текущих фильтров до применения отдельного фильтра state и пагинации. */
+            state_counts?: {
+                [key: string]: number;
+            };
+            rule_breakdown?: components["schemas"]["FindingRuleBreakdown"];
             data: components["schemas"]["Finding"][];
             next_cursor: string | null;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
+        };
+        FindingRuleBreakdown: {
+            /** @description Первые группы по количеству открытых и новых видимых находок. Одинаковые идентификаторы правил разных анализаторов считаются отдельно. */
+            groups: components["schemas"]["FindingRuleFrequency"][];
+            total_groups: number;
+            /** @description У видимого открытого наблюдения отсутствует анализатор или идентификатор правила. */
+            unattributed_findings: number;
+        };
+        FindingRuleFrequency: {
+            producer: string;
+            rule_id: string;
+            finding_kind?: components["schemas"]["FindingKind"];
+            open_count: number;
+            /** @description Различные пары репозитория и пути. Поле присутствует, когда путь известен для каждой находки группы. */
+            affected_files?: number;
         };
         FindingDetail: {
             /** Format: uuid */
@@ -5048,7 +5780,7 @@ export interface components {
             location: components["schemas"]["CodeLocation"];
             /**
              * Format: uri
-             * @description Ссылка на место в репозитории GitLab по SHA отчёта. Поле отсутствует, если исходное место или адрес репозитория неизвестны.
+             * @description Ссылка на исходное место в GitLab по SHA отчёта или на конкретную находку в проекте SonarQube по ключу наблюдения из этого отчёта. Поле доступно при подтверждённых координатах источника.
              */
             source_url?: string;
             package: {
@@ -5066,6 +5798,11 @@ export interface components {
             report: {
                 /** Format: uuid */
                 id: string;
+                /**
+                 * Format: uuid
+                 * @description Доступный запуск CI этого отчёта с тем же SHA.
+                 */
+                pipeline_id?: string;
                 producer: string;
                 producer_version: string;
                 /** @description Профиль проверки, которым получен отчёт; `null` для отчёта клиента без профиля. */
@@ -5253,6 +5990,26 @@ export interface components {
             open_violations: number | null;
             /** Format: uri */
             source_url: string | null;
+        };
+        ProjectDocumentEntry: {
+            /** Format: uuid */
+            service_id: string;
+            service_name: string;
+            document: components["schemas"]["Document"];
+        };
+        DocumentCheckCounts: {
+            doc_format: string;
+            findings: number;
+            clear: number;
+            unchecked: number;
+            incomplete: number;
+        };
+        ProjectDocumentCatalog: {
+            data: components["schemas"]["ProjectDocumentEntry"][];
+            check_counts?: components["schemas"]["DocumentCheckCounts"][];
+            next_cursor?: string;
+            access_limited: boolean;
+            access_notes: components["schemas"]["AccessNote"][];
         };
         DocumentPage: {
             documentation_state: components["schemas"]["DataState"];
@@ -6364,6 +7121,437 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    startGitHubLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    intent: "login" | "link";
+                    slug?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Адрес GitHub для продолжения операции. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        url: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    completeGitHubLogin: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Возврат на страницу craftPulse после ответа GitHub. */
+            302: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+        };
+    };
+    getAccountOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Способы входа и доставки кодов. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOptions"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    requestAccountCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCodeForm"];
+            };
+        };
+        responses: {
+            /** @description Запросить код подтверждения почты. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountCodeResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    verifyAccountCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountVerifyForm"];
+            };
+        };
+        responses: {
+            /** @description Подтвердить почту одноразовым кодом. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    loginWithEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountLoginForm"];
+            };
+        };
+        responses: {
+            /** @description Войти по подтверждённой почте и паролю. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAccountOrganizations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Организации вошедшего пользователя. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountChoices"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAccountOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCreateForm"];
+            };
+        };
+        responses: {
+            /** @description Создать организацию подтверждённого пользователя. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    selectAccountOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountSelectForm"];
+            };
+        };
+        responses: {
+            /** @description Открыть доступную организацию. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    acceptAccountInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountAcceptForm"];
+            };
+        };
+        responses: {
+            /** @description Принять приглашение в организацию. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    registerOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterOrganizationForm"];
+            };
+        };
+        responses: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createLocalSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLocalSessionForm"];
+            };
+        };
+        responses: {
+            /** @description Войти в организацию с паролем craftPulse. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    recoverLocalAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoverLocalAccountForm"];
+            };
+        };
+        responses: {
+            /** @description Заменить пароль по одноразовому резервному коду. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createMemberInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMemberInvitationForm"];
+            };
+        };
+        responses: {
+            /** @description Создать или заменить приглашение с ролью для всей организации. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    acceptMemberInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptMemberInvitationForm"];
+            };
+        };
+        responses: {
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getLoginMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Локальный вход и доступные организации внешние провайдеры. Провайдер показывается при активном подключении и включённом входе. Вход по подтверждённой почте доступен независимо от подключений. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginMethods"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     logout: {
         parameters: {
             query?: never;
@@ -6543,9 +7731,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description Имя пользователя Jenkins. */
+                    /** @description Имя пользователя источника. */
                     login: string;
-                    /** @description Личный API-токен Jenkins. */
+                    /** @description Личный API-токен источника. */
                     token: string;
                 };
             };
@@ -6646,6 +7834,44 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    discoverComponentProposals: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    service_id: string;
+                    /** Format: uuid */
+                    repository_area_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Структура с предложениями, которые ожидают отдельного подтверждения. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationStructure"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            412: components["responses"]["PreconditionFailed"];
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
         };
     };
     getOrganizationStructure: {
@@ -10552,12 +11778,16 @@ export interface operations {
     listProjectTimeline: {
         parameters: {
             query: {
+                /** @description Включить динамику событий по неделям UTC за весь выбранный период (до 13 недель) и последний видимый запуск CI. */
+                activity?: boolean;
                 /** @description Начало периода включительно, RFC 3339. */
                 from: components["parameters"]["From"];
                 /** @description Конец периода исключительно, RFC 3339 (BR-006). */
                 to: components["parameters"]["To"];
                 actor_kind?: components["schemas"]["ActorKind"];
                 object_kind?: "task" | "merge_request" | "pipeline" | "document";
+                /** @description Исход завершённого запуска CI в выбранном периоде. Включает только pipeline_finished, без событий старта и попыток заданий. Допускает object_kind=pipeline или отсутствие object_kind. */
+                pipeline_outcome?: "success" | "failed" | "canceled" | "skipped" | "unknown";
                 /** @description Конкретная ревизия расчёта. Без параметра выдаётся актуальная ревизия ряда (FR-009). */
                 revision_id?: components["parameters"]["RevisionQuery"];
                 /** @description Размер страницы. */
@@ -10627,6 +11857,21 @@ export interface operations {
             query?: {
                 project_id?: string;
                 team_id?: string;
+                /** @description На первой странице включить сводку по всем видимым задачам текущей выборки. */
+                work_mix?: boolean;
+                /** @description На первой странице включить возраст незавершённых задач до пагинации. */
+                work_aging?: boolean;
+                /** @description С project_id включить на первой странице выборку подтверждённых связей задачи, MR и проверки текущего коммита MR. */
+                delivery_paths?: boolean;
+                /** @description Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления. */
+                aging_stage?: components["schemas"]["AgingStage"];
+                age_band?: components["schemas"]["TaskAgeBand"];
+                /** @description Метка снимка из сводки возраста для перехода к списку с тем же срезом данных. Текущие права проверяются повторно. */
+                aging_snapshot?: string;
+                /** @description Тип задачи из текущей проекции. */
+                task_type?: string;
+                /** @description Выбрать задачи без известного типа. */
+                untyped?: boolean;
                 status_meaning?: "intake" | "active" | "wait" | "blocked" | "done" | "cancelled" | "duplicate" | "unknown";
                 over_target?: boolean;
                 sort?: "age" | "-age" | "updated_at" | "-updated_at" | "key" | "-key";
@@ -11146,6 +12391,36 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getProjectCiTime: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Время выполнения доступных заданий. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectCITime"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
     getPipeline: {
         parameters: {
             query?: never;
@@ -11622,7 +12897,10 @@ export interface operations {
     };
     listBaselines: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Добавить измерения Lizard основной ветки из доступных репозиториев для пользователя с findings.read. */
+                include_component_complexity?: boolean;
+            };
             header?: never;
             path: {
                 project_id: components["parameters"]["ProjectId"];
@@ -11762,6 +13040,14 @@ export interface operations {
                 service_id?: string;
                 finding_kind?: "code" | "security" | "secret" | "dependency" | "iac" | "docs" | "openapi";
                 state?: "open" | "resolved" | "accepted_risk" | "false_positive" | "not_applicable" | "newly_observed";
+                /** @description Точное имя анализатора выбранного наблюдения. */
+                producer?: string;
+                /** @description Точный идентификатор правила выбранного наблюдения. */
+                rule_id?: string;
+                /** @description Оставить открытые и впервые замеченные (`open` и `newly_observed`). */
+                open_only?: boolean;
+                /** @description Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id. */
+                include_rule_breakdown?: boolean;
                 severity?: "critical" | "high" | "medium" | "low" | "info" | "unknown";
                 sort?: "severity" | "-severity" | "first_seen_at" | "-first_seen_at";
                 /** @description Размер страницы. */
@@ -12473,6 +13759,38 @@ export interface operations {
             412: components["responses"]["PreconditionFailed"];
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    listProjectDocuments: {
+        parameters: {
+            query?: {
+                doc_format?: "markdown" | "openapi" | "confluence";
+                check_state?: "findings" | "clear" | "unchecked" | "incomplete";
+                /** @description Размер страницы. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Доступные документы и их сервисы. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDocumentCatalog"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     listServiceDocuments: {

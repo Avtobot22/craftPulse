@@ -1,0 +1,21 @@
+.cp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--g-color-text-primary, #242126);
+  font:
+    520 22px/1 Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -1.3px;
+  white-space: nowrap;
+}
+.cp-brand img {
+  flex: none;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 26%;
+}
+.cp-brand strong {
+  font-weight: 720;
+}

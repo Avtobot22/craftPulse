@@ -11,7 +11,7 @@ import (
 func (*UseCase) SummarizeRun(run entity.CIRun) entity.RunSummary {
 	facts := entity.CIFacts{Runs: append([]entity.CIRunVersion{run.Run}, run.Children...), Attempts: run.Attempts}
 	c := ciSource{runs: ciRunsOf(facts)}
-	out := entity.RunSummary{UsageSeconds: c.overheadOf("total_seconds", period{}, true)}
+	out := entity.RunSummary{FirstOutcome: firstPipelineOutcome(run, &c), UsageSeconds: c.overheadOf("total_seconds", period{}, true)}
 	for i := range c.runs {
 		r := &c.runs[i]
 		for _, job := range r.jobs {
@@ -26,6 +26,55 @@ func (*UseCase) SummarizeRun(run entity.CIRun) entity.RunSummary {
 		}
 	}
 	return out
+}
+
+// A complete unretried run has the provider's recorded outcome. For retries, only
+// required first attempts can overturn a later success.
+func firstPipelineOutcome(run entity.CIRun, source *ciSource) entity.CIOutcome {
+	if run.History != entity.AttemptHistoryComplete || run.Run.AttemptHistory != entity.AttemptHistoryComplete || len(run.Attempts) == 0 {
+		return entity.CIUnknown
+	}
+	retried, failed := false, false
+	for i := range source.runs {
+		r := &source.runs[i]
+		if r.version.AttemptHistory != entity.AttemptHistoryComplete {
+			return entity.CIUnknown
+		}
+		for _, job := range r.jobs {
+			a := &job.attempts[0]
+			if a.AttemptNo != 1 {
+				return entity.CIUnknown
+			}
+			retried = retried || len(job.attempts) > 1
+			class := source.attemptClass(a)
+			switch {
+			case ciFailure(class):
+				if !a.AllowFailure {
+					failed = true
+				} else if !r.version.AllowFailureSemantics {
+					return entity.CIUnknown
+				}
+			case class == "success" || class == "skipped":
+			default:
+				return entity.CIUnknown
+			}
+		}
+	}
+	if !retried {
+		switch run.Run.Outcome {
+		case entity.CISuccess, entity.CIFailed, entity.CICanceled, entity.CISkipped:
+			return run.Run.Outcome
+		default:
+			return entity.CIUnknown
+		}
+	}
+	if failed {
+		return entity.CIFailed
+	}
+	if run.Run.Outcome == entity.CISuccess {
+		return entity.CISuccess
+	}
+	return entity.CIUnknown
 }
 
 // CalculateSummaryCI uses the CI series definitions for one pipeline, including its child runs.

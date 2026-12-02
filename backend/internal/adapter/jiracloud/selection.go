@@ -16,7 +16,7 @@ import (
 
 const (
 	_inventoryFields = "updated,created,project"
-	_taskFields      = "*all,-description,-attachment,-comment,-worklog"
+	_taskFields      = "*all,-attachment,-comment,-worklog"
 )
 
 type jiraTime struct{ time.Time }
@@ -229,7 +229,9 @@ func (s source) inventory(ctx context.Context, projectID string, in adaptersdk.M
 	limit := min(in.Limit, 100)
 	out := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, limit)}
 	last, err := s.scanIssues(ctx, projectID, _inventoryFields, in.Period, after, limit, func(issue *jiraIssue) error {
-		out.Items = append(out.Items, adaptersdk.ManifestItem{RecordKind: "task", NativeId: issue.ID, UpdatedAt: &issue.Fields.Updated.Time})
+		out.Items = append(out.Items, adaptersdk.ManifestItem{
+			RecordKind: "task", NativeId: issue.ID, UpdatedAt: &issue.Fields.Updated.Time, TaskContext: new(true),
+		})
 		return nil
 	})
 	if err != nil {

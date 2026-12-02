@@ -35,26 +35,44 @@ type FindingRepositories interface {
 }
 
 type ComponentCalculator interface {
-	ComponentCodeFacts(context.Context, entity.ID, entity.Component, []entity.ProfileEntry) ([]entity.ComponentCodeFact, error)
+	ComponentCodeFacts(context.Context, entity.ID, entity.Component, []entity.ProfileEntry) (entity.ComponentMeasurements, error)
 }
 
 type FindingDeps struct {
-	Reader       FindingReader
-	Rights       FindingRights
-	Structure    FindingStructure
-	Repositories FindingRepositories
-	Calculator   ComponentCalculator
-	Sources      interface {
+	Reader         FindingReader
+	Rights         FindingRights
+	Structure      FindingStructure
+	Repositories   FindingRepositories
+	RepositoryInfo interface {
+		ReadRepositoryVersion(context.Context, entity.ID, entity.ID) (entity.RepositoryVersion, error)
+	}
+	Calculator ComponentCalculator
+	Sources    interface {
 		GitLabFindingSource(context.Context, entity.ID, entity.ID, entity.ID) (entity.GitLabFindingSource, error)
+		SonarFindingProject(context.Context, entity.ID, entity.ID, entity.ID) (string, string, error)
 	}
 }
 
 func (u *UseCase) GetFinding(ctx context.Context, s entity.Subject, scope entity.Scope, id entity.ID) (entity.FindingDetail, error) {
 	finding, err := u.d.Findings.Reader.GetFinding(ctx, s, scope, id)
-	if err != nil || finding.Observation.Path == "" || !entity.ValidGitSHA(finding.Report.SHA) {
+	if err != nil || !entity.ValidGitSHA(finding.Report.SHA) {
 		return finding, err
 	}
 	err = u.d.Tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
+		if finding.ReportKind == "sonar" {
+			base, project, err := u.d.Findings.Sources.SonarFindingProject(ctx, s.OrganizationID, finding.AreaID, finding.Report.ID)
+			if err != nil {
+				return err
+			}
+			if project != "" && finding.Observation.NativeID != "" {
+				q := url.Values{"id": {project}, "open": {finding.Observation.NativeID}, "issues": {finding.Observation.NativeID}}
+				finding.SourceURL = sourceURL(base, "/project/issues?"+q.Encode())
+			}
+			return nil
+		}
+		if finding.Observation.Path == "" {
+			return nil
+		}
 		source, err := u.d.Findings.Sources.GitLabFindingSource(ctx, s.OrganizationID, finding.AreaID, finding.Report.ID)
 		if err != nil {
 			return err
@@ -98,15 +116,31 @@ func (u *UseCase) ListFindings(ctx context.Context, s entity.Subject, scope enti
 	if err != nil {
 		return entity.FindingPage{}, err
 	}
+	stateCounts := make(map[string]int)
+	var breakdown *ruleBreakdown
+	if q.IncludeRuleBreakdown {
+		breakdown = &ruleBreakdown{groups: make(map[ruleKey]*ruleCounter)}
+	}
 	rows = slices.DeleteFunc(rows, func(f entity.FindingDetail) bool {
+		if (q.Severity != "" && q.Severity != cmp.Or(f.Observation.MappedSeverity, "unknown")) ||
+			(q.Producer != "" && q.Producer != f.Report.Producer) ||
+			(q.RuleID != "" && q.RuleID != f.Observation.RuleID) || (q.OpenOnly && !openForTriage(f.State)) {
+			return true
+		}
+		stateCounts[f.State]++
+		if breakdown != nil && openForTriage(f.State) && (q.State == "" || f.State == q.State) {
+			breakdown.add(&f)
+		}
 		return (q.State != "" && f.State != q.State) ||
-			(q.Severity != "" && q.Severity != cmp.Or(f.Observation.MappedSeverity, "unknown")) ||
 			(q.After != nil && compareFindings(findingPosition(&f), *q.After, q.Sort) <= 0)
 	})
 	slices.SortFunc(rows, func(a, b entity.FindingDetail) int {
 		return compareFindings(findingPosition(&a), findingPosition(&b), q.Sort)
 	})
-	page := entity.FindingPage{Items: rows, Notes: notes}
+	page := entity.FindingPage{Items: rows, Notes: notes, StateCounts: stateCounts}
+	if breakdown != nil {
+		page.RuleBreakdown = breakdown.result()
+	}
 	if len(rows) > q.Limit {
 		page.Items = rows[:q.Limit]
 		page.Next = new(findingPosition(&page.Items[q.Limit-1]))
@@ -131,7 +165,8 @@ func (u *UseCase) findingCandidates(ctx context.Context, s entity.Subject, scope
 		if err != nil {
 			return nil, nil, err
 		}
-		for _, c := range st.Components {
+		for i := range st.Components {
+			c := &st.Components[i]
 			if c.ServiceID == q.ServiceID && c.Status == entity.ComponentConfirmed {
 				components = append(components, c.ID)
 				areas = append(areas, c.RepositoryAreaID)

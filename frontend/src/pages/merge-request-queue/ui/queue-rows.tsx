@@ -23,7 +23,7 @@ export function QueueRows({
   const [params] = useSearchParams()
   const scope = technicalScope(params)
   return (
-    <div className="cp-mr-queue__table-wrap">
+    <div className="cp-surface cp-mr-queue__table-wrap">
       <table
         className="cp-mr-queue__table"
         role="table"
@@ -34,7 +34,7 @@ export function QueueRows({
             <th scope="col">MR</th>
             <th scope="col">Репозиторий</th>
             <th scope="col">Автор</th>
-            <th scope="col">Готовность</th>
+            <th scope="col">Начало ожидания</th>
             <th
               scope="col"
               aria-sort={
@@ -53,11 +53,7 @@ export function QueueRows({
         <tbody role="rowgroup">
           {requests.map((mr) => {
             const key = mr.iid === null ? '' : `!${String(mr.iid)} · `
-            const readyAt =
-              mr.ready_at ??
-              (mr.review_wait?.fallback_open === false
-                ? mr.review_wait.since
-                : null)
+            const start = mr.review_wait?.since ?? mr.ready_at
             const search = new URLSearchParams(scope)
             search.set('head_sha', mr.head_sha)
             const summary = {
@@ -81,7 +77,7 @@ export function QueueRows({
                   >
                     Репозиторий
                   </span>
-                  {mr.area.display_name}
+                  {mr.area.display_name || 'Название не передано'}
                 </td>
                 <td role="cell">
                   <span
@@ -90,20 +86,29 @@ export function QueueRows({
                   >
                     Автор
                   </span>
-                  {mr.author.display_name ?? 'Неизвестный автор'}{' '}
-                  <ActorKindBadge kind={mr.author.kind} />
+                  {mr.author.display_name ?? 'Имя не передано'}{' '}
+                  {mr.author.kind !== 'unknown' && (
+                    <ActorKindBadge kind={mr.author.kind} />
+                  )}
                 </td>
                 <td role="cell">
                   <span
                     className="cp-mr-queue__mobile-label"
                     aria-hidden="true"
                   >
-                    Готовность
+                    Начало ожидания
                   </span>
-                  {readyAt ? (
-                    <ActivityTime instant={readyAt} />
+                  {start ? (
+                    <>
+                      <ActivityTime instant={start} />
+                      <small className="cp-mr-queue__subline">
+                        {mr.review_wait?.fallback_open
+                          ? 'Открыт MR'
+                          : 'Готов к ревью'}
+                      </small>
+                    </>
                   ) : (
-                    'Дата готовности неизвестна'
+                    'Нет даты начала'
                   )}
                 </td>
                 <td role="cell">
@@ -117,9 +122,13 @@ export function QueueRows({
                 </td>
                 <td role="cell">
                   {mr.source_url ? (
-                    <SourceLink url={mr.source_url} sourceName="GitLab" />
+                    <SourceLink url={mr.source_url}>
+                      {mr.review_wait?.kind === 'no_reviewer'
+                        ? 'Назначить ревьюера в источнике'
+                        : 'Открыть обсуждение в источнике'}
+                    </SourceLink>
                   ) : (
-                    'Ссылка на GitLab недоступна'
+                    'Ссылка на источник недоступна'
                   )}
                 </td>
               </tr>

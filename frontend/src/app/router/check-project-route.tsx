@@ -1,3 +1,4 @@
+import { ChevronRight } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
 import { generatePath, Link, useParams, useOutletContext } from 'react-router'
@@ -35,11 +36,12 @@ export function CheckProjectRoute({
           {projects.size > 0 ? (
             <nav aria-label="Выбор проекта">
               <p>Выберите проект</p>
-              <ul>
+              <ul className="cp-scope-options">
                 {Array.from(projects.values(), (project) => (
                   <li key={project.id}>
                     <Link to={generatePath(path, { projectId: project.id })}>
-                      {project.name}
+                      <span>{project.name}</span>
+                      <ChevronRight aria-hidden="true" />
                     </Link>
                   </li>
                 ))}

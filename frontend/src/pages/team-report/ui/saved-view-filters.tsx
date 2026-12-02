@@ -13,13 +13,17 @@ export function SavedViewFilters({
   taskType,
   size,
   groupBy,
+  minTaskAgeSeconds,
+  overTarget,
 }: {
   from: string
   to: string
-  step: 'week' | 'month'
+  step: 'day' | 'week' | 'month'
   projects: readonly string[]
   taskType?: string | undefined
   size?: string | undefined
+  minTaskAgeSeconds?: number | undefined
+  overTarget?: boolean | undefined
   groupBy?: keyof typeof groups | undefined
 }) {
   return (
@@ -34,7 +38,7 @@ export function SavedViewFilters({
       </div>
       <div>
         <dt>Шаг</dt>
-        <dd>{step === 'week' ? 'Неделя' : 'Месяц'}</dd>
+        <dd>{{ day: 'День', week: 'Неделя', month: 'Месяц' }[step]}</dd>
       </div>
       {projects.length > 0 && (
         <div>
@@ -52,6 +56,18 @@ export function SavedViewFilters({
         <div>
           <dt>Размер задачи</dt>
           <dd>{size === 'unknown' ? 'Без размера' : size}</dd>
+        </div>
+      )}
+      {minTaskAgeSeconds !== undefined && (
+        <div>
+          <dt>Минимальный возраст задачи</dt>
+          <dd>{minTaskAgeSeconds} с</dd>
+        </div>
+      )}
+      {overTarget !== undefined && (
+        <div>
+          <dt>Целевой срок задачи</dt>
+          <dd>{overTarget ? 'Превышен' : 'В пределах срока'}</dd>
         </div>
       )}
       {groupBy && (

@@ -190,6 +190,38 @@ it('waits for the server delay before showing the partial receipt and the reason
   expect(calls).toBe(2)
 })
 
+it('waits for the imported tasks to be published before offering the project link', async () => {
+  vi.useFakeTimers()
+  let reads = 0
+  mount({
+    respond: ({ pathname }) => {
+      if (pathname !== receiptApi) return undefined
+      reads += 1
+      return jsonResponse({
+        ...receiptExample,
+        channel: 'import',
+        schema_id: 'tasks',
+        status: 'accepted',
+        retry_after_seconds: reads === 1 ? 3 : null,
+        result_url: reads === 1 ? null : '/tasks?project_id=' + id,
+      } satisfies Schema['Receipt'])
+    },
+  })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20)
+  })
+  expect(screen.getByText(/Задачи добавляются в проект/)).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'К результату' })).toBeNull()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3100)
+  })
+  expect(screen.getByRole('link', { name: 'К результату' })).toHaveAttribute(
+    'href',
+    '/tasks?project_id=' + id,
+  )
+  expect(screen.queryByText(/Задачи добавляются в проект/)).toBeNull()
+})
+
 it('explains rejection of the entire package and opens the import fields with the known schema', async () => {
   const { router } = mount({
     path: receiptPath + '?outcome=rejected',

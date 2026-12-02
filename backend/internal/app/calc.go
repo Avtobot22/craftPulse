@@ -117,7 +117,7 @@ func newCalc(pool *pgxpool.Pool, m calcModules, c clock.Clock, reg prometheus.Re
 	return calc.New(calc.Deps{
 		ReportEvidence: evidence,
 		Structure:      m.structure, Facts: m.facts, TestCoverage: m.testCoverage, Security: m.security, Settings: m.settings,
-		Collection: m.collection, Activity: m.activity, Code: code, CodeSources: codeSources, Rights: m.rights, Links: links,
+		Collection: m.collection, Activity: m.activity, Code: code, CodeSources: codeSources, CodeExamples: normalizerepo.NewRepo(pool), Rights: m.rights, Links: links,
 		Docs: documentation, Wiki: m.wiki, DocReports: docReports, Decisions: m.decisions, Analysis: analysis,
 		Repo: calcrepo.NewRepo(pool), Tenants: platform.NewRepo(pool), Queue: queue.New(jobs), Tx: tx,
 		Metrics: metrics, Clock: c, NewID: newID,

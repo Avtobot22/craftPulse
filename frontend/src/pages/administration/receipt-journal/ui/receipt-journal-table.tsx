@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ReceiptStatusBadge } from '@/entities/receipt'
 import type { components, OpenCodes } from '@/shared/api'
 import { adminLabels, adminLinks, contractLabel } from '@/shared/config'
@@ -11,6 +11,8 @@ export function ReceiptJournalTable({
 }: {
   receipts: readonly ReceiptSummary[]
 }) {
+  const location = useLocation()
+  const journalState: unknown = location.state
   return (
     <DataTable label="Пакеты в журнале приёма">
       <thead>
@@ -31,7 +33,15 @@ export function ReceiptJournalTable({
         {receipts.map((receipt) => (
           <tr key={receipt.id}>
             <th scope="row">
-              <Link to={adminLinks.receipt(receipt.id)}>{receipt.id}</Link>
+              <Link
+                to={adminLinks.receipt(receipt.id)}
+                state={{
+                  journalSearch: location.search,
+                  journalState,
+                }}
+              >
+                {receipt.id}
+              </Link>
             </th>
             <td>
               <StatusTime value={receipt.received_at} />

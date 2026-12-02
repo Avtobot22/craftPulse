@@ -1,16 +1,6 @@
-import { CircleXmark, LogoGitlab } from '@gravity-ui/icons'
-import {
-  Alert,
-  Button,
-  Card,
-  Container,
-  Flex,
-  Icon,
-  Link,
-  Text,
-} from '@gravity-ui/uikit'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { Button, TextInput } from '@gravity-ui/uikit'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   createLoginPageUrl,
   isOrganizationSlug,
@@ -18,143 +8,219 @@ import {
   safeReturnTo,
 } from '@/shared/auth'
 import type { SessionController } from '@/shared/auth'
-import { layoutSizes } from '@/shared/config'
 import { loginErrorMessage } from '../model/login-errors'
+import { AccountShell } from '@/shared/ui'
+import { clearAccountIntent } from '@/shared/auth'
+import { useOrganizationMethods } from '../api/account'
+import { githubError } from '../model/account-errors'
+import { GitHubButton } from './github-button'
+import { AccountEntry, EmailLogin } from './account-entry'
+import { LocalAccountForm } from './local-account-form'
 
 export function LoginPage({ session }: { session: SessionController }) {
-  const { orgSlug: routeSlug } = useParams<'orgSlug'>()
+  const { orgSlug } = useParams<'orgSlug'>()
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const started = useRef(false)
-  const [redirecting, setRedirecting] = useState(false)
-  const organization =
-    routeSlug === undefined
-      ? session.getLoginOrganization()
-      : isOrganizationSlug(routeSlug)
-        ? routeSlug
-        : null
+  const organization = orgSlug ?? null
   const returnTo = safeReturnTo(params.get('return_to'))
   const errorCode = params.get('login_error')
-  const error = errorCode === null ? null : loginErrorMessage(errorCode)
-  useLayoutEffect(() => {
-    headingRef.current?.focus()
-  }, [errorCode, routeSlug])
+  const correlationId = params.get('correlation_id')
+  const hasDiagnosticId =
+    errorCode === 'provider_unavailable' &&
+    correlationId !== null &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      correlationId,
+    )
+  const error = errorCode ? loginErrorMessage(errorCode) : null
+  const started = useRef(false)
+  const [redirecting, setRedirecting] = useState(false)
+  const valid = isOrganizationSlug(organization)
+  const methods = useOrganizationMethods(valid && !error ? organization : null)
+  const githubMessage = githubError(params.get('github_error'))
   useEffect(() => {
-    started.current = false
-  }, [errorCode, routeSlug])
-  useEffect(() => {
-    function onPageShow() {
+    function reset() {
       started.current = false
       setRedirecting(false)
     }
-    window.addEventListener('pageshow', onPageShow)
+    window.addEventListener('pageshow', reset)
     return () => {
-      window.removeEventListener('pageshow', onPageShow)
+      window.removeEventListener('pageshow', reset)
     }
   }, [])
-
-  function beginLogin() {
-    if (!organization || started.current) return
+  function begin() {
+    if (!valid || started.current) return
     started.current = true
     setRedirecting(true)
     navigateToLogin(organization, returnTo)
   }
-  function toStart() {
-    started.current = false
-    setRedirecting(false)
-    void navigate(createLoginPageUrl(organization), { replace: true })
-  }
+  const choose = createLoginPageUrl(null, returnTo) + '&choose=1'
+  if (error)
+    return (
+      <AccountShell title="Не удалось войти">
+        <div role="alert">
+          {error.title && <strong>{error.title}</strong>}
+          <p>{error.message}</p>
+        </div>
+        {error.retry && valid && (
+          <Button view="action" size="xl" loading={redirecting} onClick={begin}>
+            {error.action}
+          </Button>
+        )}
+        <Button
+          size="xl"
+          onClick={() => void navigate(choose, { replace: true })}
+        >
+          Вернуться к началу
+        </Button>
+        {hasDiagnosticId && (
+          <label>
+            Код диагностики для поддержки
+            <TextInput
+              size="l"
+              value={correlationId}
+              readOnly
+              onFocus={(event) => {
+                event.target.select()
+              }}
+            />
+          </label>
+        )}
+      </AccountShell>
+    )
+  if (!organization && !params.has('choose'))
+    return <AccountEntry mode="login" />
+  if (!organization)
+    return (
+      <AccountShell title="Войти в организацию">
+        <p>
+          Введите короткий адрес своей организации. Он указан в ссылке для входа
+          после /o/.
+        </p>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            const slug = new FormData(event.currentTarget).get('slug')
+            if (isOrganizationSlug(slug))
+              void navigate(createLoginPageUrl(slug, returnTo))
+          }}
+        >
+          <label>
+            Адрес организации
+            <TextInput
+              size="l"
+              name="slug"
+              defaultValue={session.getLoginOrganization() ?? ''}
+              placeholder="Например, design-team"
+              controlProps={{
+                required: true,
+                pattern: '[a-z0-9\\-]{2,40}',
+                maxLength: 40,
+              }}
+            />
+          </label>
+          <Button view="action" size="xl" type="submit">
+            Продолжить
+          </Button>
+        </form>
+        <div className="cp-account__alternative">
+          <h2>Не помните адрес?</h2>
+          <p>Войдите по почте, чтобы увидеть свои организации.</p>
+          <Link to={createLoginPageUrl(null, returnTo)}>Войти по email</Link>
+        </div>
+      </AccountShell>
+    )
+  if (!valid || methods.data === null)
+    return (
+      <AccountShell title="Проверьте адрес организации">
+        <p>
+          По этой ссылке вход не настроен. Уточните адрес у администратора или
+          введите другой.
+        </p>
+        <Button href={choose} view="action" size="xl">
+          Указать другой адрес
+        </Button>
+      </AccountShell>
+    )
   return (
-    <Container
-      as="main"
-      maxWidth={layoutSizes.content}
-      paddingBlock={{ xs: 'spacing-4', m: 'spacing-6', xl: 'spacing-8' }}
-      style={{ boxSizing: 'border-box' }}
-    >
-      <Flex
-        minHeight="calc(100dvh - 64px)"
-        alignItems="center"
-        justifyContent="center"
-      >
-        <Card view="outlined" style={{ width: '100%', maxWidth: 560 }}>
-          <Flex direction="column" padding="spacing-6" gap="spacing-4">
-            <Text
-              ref={headingRef}
-              as="h1"
-              tabIndex={-1}
-              variant="header-1"
-              style={{ margin: 0 }}
-            >
-              {error ? 'Не удалось войти' : 'Вход'}
-            </Text>
-            {error ? (
-              <div role="alert">
-                <Alert
-                  theme="danger"
-                  view="filled"
-                  title={error.title}
-                  message={error.message}
-                  icon={
-                    <Icon
-                      data={CircleXmark}
-                      size={20}
-                      color="danger-heavy"
-                      style={{ verticalAlign: 'middle' }}
-                    />
-                  }
-                />
-              </div>
-            ) : (
-              <Text variant="body-short">
-                Вы перейдёте на страницу входа GitLab вашей организации.
-              </Text>
-            )}
-            {!organization && (
-              <Text variant="body-short">
-                Откройте ссылку входа, полученную у администратора организации.
-              </Text>
-            )}
-            {error?.retry === false ? (
-              <Button view="action" width="max" onClick={toStart}>
-                Вернуться к началу
-              </Button>
-            ) : (
+    <AccountShell title="Вход">
+      <p>
+        Организация <strong>{organization}</strong>
+      </p>
+      {githubMessage && <p role="alert">{githubMessage}</p>}
+      {params.get('recovered') === '1' && (
+        <p role="status">
+          Пароль изменён. Войдите в организацию с новым паролем.
+        </p>
+      )}
+      {methods.isPending && <p role="status">Проверяем способы входа…</p>}
+      {methods.isError && (
+        <>
+          <p role="alert">Не удалось загрузить способы входа.</p>
+          <Button onClick={() => void methods.refetch()}>Повторить</Button>
+        </>
+      )}
+      {methods.data && (
+        <section className="cp-account__stack">
+          <h2>Почта и пароль</h2>
+          <EmailLogin
+            organization={organization}
+            onSuccess={() => {
+              clearAccountIntent()
+              window.location.assign(returnTo)
+            }}
+          />
+          <a
+            href={
+              '/recover?' +
+              new URLSearchParams({
+                organization,
+                return_to: returnTo,
+              }).toString()
+            }
+          >
+            Забыли пароль?
+          </a>
+        </section>
+      )}
+      {methods.data && (methods.data.github || methods.data.host) && (
+        <section className="cp-account__alternative">
+          <h2>Сервисы организации</h2>
+          {methods.data.github && <GitHubButton slug={organization} />}
+          {methods.data.host && (
+            <>
+              <p>
+                Для подтверждения личности craftPulse откроет GitLab организации
+                на {methods.data.host}. После входа вы вернётесь в craftPulse.
+              </p>
               <Button
-                view="action"
-                width="max"
-                disabled={!organization || redirecting}
+                view="outlined"
+                size="xl"
                 loading={redirecting}
-                onClick={beginLogin}
+                onClick={begin}
               >
-                <Icon data={LogoGitlab} size={20} />
-                {error?.action ?? 'Войти через GitLab'}
+                Войти через GitLab
               </Button>
-            )}
-            {error?.retry && (
-              <Button view="outlined" width="max" onClick={toStart}>
-                Вернуться к началу
-              </Button>
-            )}
-            <Text as="span" role="status" variant="body-short">
-              {redirecting ? 'Переходим к провайдеру входа' : ''}
-            </Text>
-            <Text variant="body-short">
-              <Link href="#login-help">Помощь со входом</Link>
-            </Text>
-            <Text
-              as="p"
-              id="login-help"
-              variant="body-short"
-              color="secondary"
-              style={{ margin: 0 }}
-            >
-              За доступом к GitLab обратитесь к администратору вашей
-              организации.
-            </Text>
-          </Flex>
-        </Card>
-      </Flex>
-    </Container>
+              <span role="status">
+                {redirecting ? 'Переходим к провайдеру входа' : ''}
+              </span>
+            </>
+          )}
+        </section>
+      )}
+      {methods.data?.local && (
+        <section className="cp-account__alternative">
+          <h2>Логин организации</h2>
+          <LocalAccountForm
+            mode="login"
+            organization={organization}
+            returnTo={returnTo}
+          />
+          <a href={'/recover?org=' + encodeURIComponent(organization)}>
+            Восстановить доступ с резервным кодом
+          </a>
+        </section>
+      )}
+      <a href={choose}>Указать другую организацию</a>
+    </AccountShell>
   )
 }

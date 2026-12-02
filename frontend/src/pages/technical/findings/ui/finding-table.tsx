@@ -1,6 +1,10 @@
 import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
-import { formatFindingLocation } from '@/entities/finding'
+import {
+  findingRuleTitle,
+  findingSeverity,
+  formatFindingLocation,
+} from '@/entities/finding'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import { InspectionLink } from '@/shared/ui'
@@ -11,7 +15,7 @@ type Finding = OpenCodes<components['schemas']['Finding']>
 const columns = [
   'Правило',
   'Место',
-  'Серьёзность',
+  'Уровень',
   'Состояние',
   'Впервые замечена',
 ] as const
@@ -48,7 +52,7 @@ export function FindingTable({
   }
 
   return (
-    <div className="cp-findings__scroll">
+    <div className="cp-surface cp-findings__scroll">
       <table role="table" aria-label="Находки">
         <thead role="rowgroup">
           <tr role="row">
@@ -70,55 +74,66 @@ export function FindingTable({
               severity,
               state,
               first_seen_at,
-            }) => (
-              <tr key={id} role="row">
-                <Cell column="Правило">
-                  <InspectionLink
-                    id={`findings-row-${id}`}
-                    pageCount={pageCount}
-                    to={{
-                      pathname: generatePath(routePaths.findingDetail, {
-                        findingId: encodeURIComponent(id),
-                      }),
-                      search: scope.toString(),
-                    }}
-                  >
-                    <code>{rule_id}</code>
-                  </InspectionLink>
-                  <div>
-                    {contractLabel(technicalLabels.findingKind, finding_kind)}
-                  </div>
-                </Cell>
-                <Cell column="Место">
-                  {location ? (
-                    <code>{formatFindingLocation(location)}</code>
-                  ) : pkg && finding_kind !== 'secret' ? (
-                    <code>
-                      {pkg.purl}
-                      {pkg.version && ` · ${pkg.version}`}
-                    </code>
-                  ) : (
-                    'неизвестно'
-                  )}
-                </Cell>
-                <Cell column="Серьёзность">
-                  {contractLabel(
-                    technicalLabels.severity,
-                    severity.mapped ?? 'unknown',
-                  )}
-                  <div className="cp-findings__secondary">
-                    Исходная: {severity.native ?? 'неизвестно'} · версия
-                    сопоставления: {severity.mapping_version ?? 'неизвестно'}
-                  </div>
-                </Cell>
-                <Cell column="Состояние">
-                  {contractLabel(technicalLabels.findingState, state)}
-                </Cell>
-                <Cell column="Впервые замечена">
-                  <ActivityTime instant={first_seen_at} />
-                </Cell>
-              </tr>
-            ),
+            }) => {
+              const { mapped, native } = findingSeverity(severity)
+              const title = findingRuleTitle(finding_kind, rule_id)
+              return (
+                <tr key={id} role="row">
+                  <Cell column="Правило">
+                    <InspectionLink
+                      id={`findings-row-${id}`}
+                      pageCount={pageCount}
+                      to={{
+                        pathname: generatePath(routePaths.findingDetail, {
+                          findingId: encodeURIComponent(id),
+                        }),
+                        search: scope.toString(),
+                      }}
+                    >
+                      {title === rule_id ? <code>{rule_id}</code> : title}
+                    </InspectionLink>
+                    <div className="cp-findings__secondary">
+                      {title !== rule_id && (
+                        <>
+                          <code>{rule_id}</code> ·{' '}
+                        </>
+                      )}
+                      {contractLabel(technicalLabels.findingKind, finding_kind)}
+                    </div>
+                  </Cell>
+                  <Cell column="Место">
+                    {location ? (
+                      <code>{formatFindingLocation(location)}</code>
+                    ) : pkg && finding_kind !== 'secret' ? (
+                      <code>
+                        {pkg.purl}
+                        {pkg.version && ` · ${pkg.version}`}
+                      </code>
+                    ) : (
+                      'Место не указано'
+                    )}
+                  </Cell>
+                  <Cell column="Уровень">
+                    <span className="cp-findings__level">
+                      {mapped ?? native ?? 'Не указан'}
+                    </span>
+                    {(mapped ?? native) && (
+                      <div className="cp-findings__secondary">
+                        {mapped
+                          ? 'Серьёзность craftPulse'
+                          : 'Уровень инструмента'}
+                      </div>
+                    )}
+                  </Cell>
+                  <Cell column="Состояние">
+                    {contractLabel(technicalLabels.findingState, state)}
+                  </Cell>
+                  <Cell column="Впервые замечена">
+                    <ActivityTime instant={first_seen_at} />
+                  </Cell>
+                </tr>
+              )
+            },
           )}
         </tbody>
       </table>

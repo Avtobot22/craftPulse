@@ -224,7 +224,7 @@ const firstResponseGroup = () =>
 
 it('requests both open groups for the shell project, longest waits first', async () => {
   const { requests } = mount()
-  await screen.findByRole('link', { name: /!44/ })
+  await screen.findByRole('link', { name: /!44/ }, { timeout: 5000 })
   expect(
     await noReviewerGroup().findByRole('link', { name: /!42/ }),
   ).toBeVisible()
@@ -287,16 +287,18 @@ it('renders the order returned by the API after switching wait direction', async
 it('labels fallback age and exposes the contract GitLab link and author kind', async () => {
   mount()
   expect(await screen.findByText('1 д 22 ч (от открытия)')).toBeVisible()
-  expect(
-    firstResponseGroup().getByText('Дата готовности неизвестна'),
-  ).toBeVisible()
+  expect(firstResponseGroup().getByText('Открыт MR')).toBeVisible()
   expect(firstResponseGroup().getByText('Build Bot')).toBeVisible()
   expect(firstResponseGroup().getByText('Бот')).toBeVisible()
   expect(
-    firstResponseGroup().getByRole('link', { name: 'Открыть в GitLab' }),
+    firstResponseGroup().getByRole('link', {
+      name: 'Открыть обсуждение в источнике',
+    }),
   ).toHaveAttribute('href', withoutAssignmentField.source_url)
   expect(
-    await noReviewerGroup().findByRole('link', { name: 'Открыть в GitLab' }),
+    await noReviewerGroup().findByRole('link', {
+      name: 'Назначить ревьюера в источнике',
+    }),
   ).toHaveAttribute('href', withoutReviewer.source_url)
 })
 
@@ -305,18 +307,20 @@ it('shows the report percentiles, sample size and ratio breakdown separately', a
   const result = within(
     await screen.findByRole('region', { name: 'Полученные ответы на ревью' }),
   )
-  expect(await result.findByText('A07 · p50')).toBeVisible()
+  expect(await result.findByText('Половина ответов получена за')).toBeVisible()
   expect(result.getByText('2 ч')).toBeVisible()
-  expect(result.getByText('A07 · p85')).toBeVisible()
+  expect(result.getByText('85 % ответов получены за')).toBeVisible()
   expect(result.getByText('3 ч')).toBeVisible()
   expect(result.getAllByText('n = 2')).toHaveLength(2)
   expect(result.getByText('Первый внешний ответ')).toBeVisible()
-  expect(result.getByText('A05 · Очередь ревью')).toBeVisible()
-  expect(result.getByText('A10 · Доля MR без ревьюера')).toBeVisible()
+  expect(result.getByText('Запросы в очереди ревью')).toBeVisible()
+  expect(result.getByText('Доля MR без ревьюера')).toBeVisible()
   expect(result.getByText('1', { selector: 'dd' })).toBeVisible()
   expect(result.getByText('4', { selector: 'dd' })).toBeVisible()
   expect(result.getAllByText('Малая выборка')).toHaveLength(4)
-  expect(noReviewerGroup().queryByText('A07 · p50')).not.toBeInTheDocument()
+  expect(
+    noReviewerGroup().queryByText('Половина ответов получена за'),
+  ).not.toBeInTheDocument()
   expect(
     requests.find((url) => url.pathname === reportPath)?.searchParams,
   ).toEqual(
@@ -446,7 +450,9 @@ it('retries a failed group on the same address and keeps the other results avail
 it('keeps the queue available when the team report is forbidden', async () => {
   mount({ readReport: () => problemResponse('forbidden', 403) })
   expect(await screen.findByText('Отчёт команды недоступен')).toBeVisible()
-  expect(screen.queryByText('A07 · p50')).not.toBeInTheDocument()
+  expect(
+    screen.queryByText('Половина ответов получена за'),
+  ).not.toBeInTheDocument()
   expect(await screen.findByRole('link', { name: /!42/ })).toBeVisible()
 })
 

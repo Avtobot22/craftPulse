@@ -766,6 +766,15 @@
         }
       },
       {
+        "name": "description",
+        "schema": {
+          "types": [
+            "string"
+          ],
+          "max_length": 16000
+        }
+      },
+      {
         "name": "type_native_id",
         "schema": {
           "types": [
@@ -3552,6 +3561,16 @@
             }
           },
           {
+            "name": "description",
+            "schema": {
+              "types": [
+                "string",
+                "null"
+              ],
+              "max_length": 16000
+            }
+          },
+          {
             "name": "type_native_id",
             "schema": {
               "types": [
@@ -3648,6 +3667,47 @@
                 "null"
               ],
               "max_length": 255
+            }
+          },
+          {
+            "name": "related_tasks",
+            "schema": {
+              "types": [
+                "array"
+              ],
+              "max_items": 128,
+              "items": {
+                "types": [
+                  "object"
+                ],
+                "properties": [
+                  {
+                    "name": "task_native_id",
+                    "schema": {
+                      "types": [
+                        "string"
+                      ],
+                      "min_length": 1,
+                      "max_length": 255
+                    }
+                  },
+                  {
+                    "name": "label",
+                    "schema": {
+                      "types": [
+                        "string"
+                      ],
+                      "min_length": 1,
+                      "max_length": 255
+                    }
+                  }
+                ],
+                "required": [
+                  "task_native_id",
+                  "label"
+                ],
+                "closed": true
+              }
             }
           },
           {

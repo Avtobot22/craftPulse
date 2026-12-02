@@ -49,14 +49,26 @@ export function useSaveConnection(api: ApiClient) {
               )
         return { kind: 'saved', response } as const
       } catch (error) {
+        const uncertainResponse =
+          error instanceof ApiError
+            ? error.kind === 'network' ||
+              (error.kind === 'invalid-response' &&
+                error.status === undefined) ||
+              (error.status ?? 0) >= 500
+            : signal.aborted
         if (
           write.kind === 'create' &&
-          (!(error instanceof ApiError) ||
-            error.kind === 'network' ||
-            (error.kind === 'invalid-response' && error.status === undefined) ||
-            (error.status ?? 0) >= 500)
+          (uncertainResponse || !(error instanceof ApiError))
         ) {
           return { kind: 'create-uncertain' } as const
+        }
+        if (
+          write.kind === 'update' &&
+          uncertainResponse &&
+          credentials.current &&
+          Object.keys(credentials.current).length > 0
+        ) {
+          return { kind: 'rotation-uncertain' } as const
         }
         return writeFailure(error, write.fields)
       }

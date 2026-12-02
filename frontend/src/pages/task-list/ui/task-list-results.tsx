@@ -11,22 +11,41 @@ export function TaskListResults({
   sort,
   onSort,
   resetFilters,
+  openOrganization,
 }: {
   page: OpenCodes<components['schemas']['TaskPage']>
   scope: TaskDetailSearch
   sort: Sort
   onSort: (sort: Sort) => void
   resetFilters?: () => void
+  openOrganization?: () => void
 }) {
   const limited = page.access_limited || page.access_notes.length > 0
   const sourceLost = page.access_notes.some(
     ({ code }) => code === 'source_access_lost',
   )
+  const waiting = page.data.filter(
+    ({ status }) => status.meaning === 'wait',
+  ).length
+  const blocked = page.data.filter(
+    ({ status }) => status.meaning === 'blocked',
+  ).length
+  const overdue = page.data.filter(
+    ({ over_target }) => over_target === true,
+  ).length
+  const workSignals = [
+    waiting ? `в ожидании — ${String(waiting)}` : '',
+    blocked ? `заблокированы — ${String(blocked)}` : '',
+    overdue ? `срок превышен — ${String(overdue)}` : '',
+  ].filter(Boolean)
   return (
     <>
       <RestrictedResults access_limited={limited} />
       {sourceLost && (
         <p role="status">Подключение к источнику потеряло доступ.</p>
+      )}
+      {!limited && workSignals.length > 0 && (
+        <p>На этой странице {workSignals.join(', ')}.</p>
       )}
       {page.data.length ? (
         <TaskTable
@@ -38,9 +57,27 @@ export function TaskListResults({
       ) : limited ? (
         <p role="status">На странице нет доступных задач.</p>
       ) : page.empty_reason === 'source_not_configured' ? (
-        <EmptyState reason="source" />
+        <EmptyState
+          reason="source"
+          description={
+            openOrganization
+              ? 'Проверьте, какие области источников назначены проекту.'
+              : 'Попросите администратора проверить назначенные проекту области источников.'
+          }
+          {...(openOrganization
+            ? {
+                action: {
+                  label: 'Открыть структуру организации',
+                  onClick: openOrganization,
+                },
+              }
+            : {})}
+        />
       ) : page.empty_reason === 'history_not_received' ? (
-        <EmptyState reason="history" />
+        <EmptyState
+          reason="history"
+          description="Проверьте, завершился ли первый сбор задач и их истории. Для импорта проверьте квитанцию приёма."
+        />
       ) : (
         <EmptyState
           reason="filters"

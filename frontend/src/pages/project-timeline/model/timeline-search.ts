@@ -1,9 +1,9 @@
 import type { ProjectTimelineParams, TimelineEvent } from '@/shared/api'
-import { contractLabel } from '@/shared/config'
+import { contractLabel, pipelineCompletionLabels } from '@/shared/config'
 
 type Filters = Pick<
   ProjectTimelineParams,
-  'actor_kind' | 'object_kind' | 'revision_id' | 'limit'
+  'actor_kind' | 'object_kind' | 'pipeline_outcome' | 'revision_id' | 'limit'
 >
 
 export const actors = {
@@ -90,18 +90,29 @@ export function readTimelineSearch(search: URLSearchParams, today: string) {
   const object = (Object.keys(objects) as (keyof typeof objects)[]).find(
     (kind) => kind === search.get('object_kind'),
   )
+  const rawOutcome = search.get('pipeline_outcome')
+  const outcome = (
+    Object.keys(
+      pipelineCompletionLabels,
+    ) as (keyof typeof pipelineCompletionLabels)[]
+  ).find((value) => value === rawOutcome)
+  const outcomeValid =
+    rawOutcome === null ||
+    (outcome !== undefined && (!object || object === 'pipeline'))
+  const selectedObject = outcome ? 'pipeline' : object
   const revision = search.get('revision_id') ?? ''
   const revisionValid = revision === '' || uuid.test(revision)
   const limit =
     pageSizes.find((size) => String(size) === search.get('limit')) ?? 25
   const cursor = search.get('cursor')
   const params: ProjectTimelineParams | undefined =
-    period && revisionValid
+    period && revisionValid && outcomeValid
       ? {
           ...period,
           limit,
           ...(actor ? { actor_kind: actor } : {}),
-          ...(object ? { object_kind: object } : {}),
+          ...(selectedObject ? { object_kind: selectedObject } : {}),
+          ...(outcome ? { pipeline_outcome: outcome } : {}),
           ...(revision ? { revision_id: revision.toLowerCase() } : {}),
           ...(cursor ? { cursor } : {}),
         }
@@ -114,7 +125,8 @@ export function readTimelineSearch(search: URLSearchParams, today: string) {
       from: inputInstant(from),
       to: inputInstant(to),
       actor: actor ?? '',
-      object: object ?? '',
+      object: selectedObject ?? '',
+      outcome: outcome ?? '',
       revision,
       limit: String(limit),
     } as const,
@@ -124,7 +136,9 @@ export function readTimelineSearch(search: URLSearchParams, today: string) {
         : 'Укажите существующую дату.'
       : !revisionValid
         ? 'Укажите UUID ревизии.'
-        : '',
+        : !outcomeValid
+          ? 'Выберите исход завершённой сборки и вид объекта «Запуски CI».'
+          : '',
   }
 }
 

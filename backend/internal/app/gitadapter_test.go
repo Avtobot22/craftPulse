@@ -286,6 +286,7 @@ func (fx *gitFixture) session(ch ssh.Channel, requests <-chan *ssh.Request) {
 
 // gitAdapterEnv is the adapter git behind the contract, reaching git.test through a checked address.
 type gitAdapterEnv struct {
+	handler http.Handler
 	fx      *gitFixture
 	adapter *gitadapter.Adapter
 	url     string
@@ -332,6 +333,7 @@ func newGitAdapterEnv(t *testing.T, fx *gitFixture, edit ...func(*gitadapter.Con
 		Log: zerolog.New(e.journal), Probes: health.Probes{Ready: &health.Readiness{}}, SpoolDir: t.TempDir(),
 	})
 	require.NoError(t, err)
+	e.handler = h
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	e.url = srv.URL

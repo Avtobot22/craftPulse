@@ -1,0 +1,110 @@
+package handler
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/cookie"
+	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/middleware"
+	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+)
+
+type localAccountService interface {
+	LoginMethods(context.Context, string) (entity.LoginMethods, error)
+	Enroll(context.Context, entity.LocalAccountForm, bool, string) (entity.LocalEnrollment, error)
+	LoginLocal(context.Context, entity.LocalAccountForm, string) (string, error)
+	RecoverLocal(context.Context, entity.LocalAccountForm) (string, error)
+	Invite(context.Context, entity.Subject, string, entity.Role) (string, time.Time, error)
+}
+type localAccounts struct{ uc localAccountService }
+
+func (h localAccounts) GetLoginMethods(ctx context.Context, req openapi.GetLoginMethodsRequestObject) (openapi.GetLoginMethodsResponseObject, error) {
+	m, err := h.uc.LoginMethods(ctx, req.OrgSlug)
+	if err != nil {
+		return nil, err
+	}
+	return openapi.GetLoginMethods200JSONResponse{Local: m.Local, SsoHost: m.SSOHost, Github: m.GitHub}, nil
+}
+
+type accountResponse struct {
+	status  int
+	session string
+	body    any
+}
+
+func (r accountResponse) write(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.session != "" {
+		cookie.Set(w, cookie.Session, r.session, entity.SessionLifetime)
+	}
+	if r.body != nil {
+		w.Header().Set("Content-Type", "application/json")
+	}
+	w.WriteHeader(r.status)
+	if r.body != nil {
+		return json.NewEncoder(w).Encode(r.body)
+	}
+	return nil
+}
+
+func (r accountResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+	return r.write(w)
+}
+
+func (r accountResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+	return r.write(w)
+}
+
+func (r accountResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+	return r.write(w)
+}
+
+func (r accountResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+	return r.write(w)
+}
+
+func (r accountResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+	return r.write(w)
+}
+
+// Legacy clients must authenticate a verified account before creating or joining an organization.
+func (localAccounts) RegisterOrganization(context.Context, openapi.RegisterOrganizationRequestObject) (openapi.RegisterOrganizationResponseObject, error) {
+	return nil, entity.ErrForbidden
+}
+
+func (localAccounts) AcceptMemberInvitation(context.Context, openapi.AcceptMemberInvitationRequestObject) (openapi.AcceptMemberInvitationResponseObject, error) {
+	return nil, entity.ErrForbidden
+}
+
+func (h localAccounts) CreateLocalSession(ctx context.Context, req openapi.CreateLocalSessionRequestObject) (openapi.CreateLocalSessionResponseObject, error) {
+	b := req.Body
+	if b == nil {
+		return nil, errMalformedForm
+	}
+	token, err := h.uc.LoginLocal(ctx, entity.LocalAccountForm{Slug: b.Slug, Username: b.Username, Password: entity.Secret(value(b.Password))}, requestCookie(ctx, cookie.Session))
+	return accountResponse{status: http.StatusNoContent, session: token}, err
+}
+
+func (h localAccounts) RecoverLocalAccount(ctx context.Context, req openapi.RecoverLocalAccountRequestObject) (openapi.RecoverLocalAccountResponseObject, error) {
+	b := req.Body
+	if b == nil {
+		return nil, errMalformedForm
+	}
+	code, err := h.uc.RecoverLocal(ctx, entity.LocalAccountForm{Slug: b.Slug, Username: b.Username, Password: entity.Secret(value(b.Password)), RecoveryCode: entity.Secret(b.RecoveryCode)})
+	return accountResponse{status: http.StatusOK, body: openapi.EnrollmentResult{RecoveryCode: code}}, err
+}
+
+func (h localAccounts) CreateMemberInvitation(ctx context.Context, req openapi.CreateMemberInvitationRequestObject) (openapi.CreateMemberInvitationResponseObject, error) {
+	s, ok := middleware.SubjectFrom(ctx)
+	if !ok {
+		return nil, entity.ErrAuthRequired
+	}
+	if req.Body == nil {
+		return nil, errMalformedForm
+	}
+	token, expires, err := h.uc.Invite(ctx, s, req.Body.Username, entity.Role(req.Body.Role))
+	return accountResponse{status: http.StatusCreated, body: openapi.InvitationResult{Token: token, ExpiresAt: expires}}, err
+}

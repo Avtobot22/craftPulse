@@ -66,7 +66,7 @@ Docker daemon и постоянным адресом выхода к craftPulse.
    тег runner и правила для каждой job из [fixture.gitlab-ci.yml](fixture.gitlab-ci.yml)
    в корневом `.gitlab-ci.yml`. Проверь итог через GitLab CI Lint и внеси
    изменение обычным MR в Go fixture. Если ключ экземпляра GitLab в craftPulse
-   отличается от host и порта GitLab, задай `CRAFTPULSE_INSTANCE_KEY` в YAML
+   отличается от нормализованного базового URL GitLab, задай `CRAFTPULSE_INSTANCE_KEY` в YAML
    по настройке подключения.
 4. Pipeline после merge стартует в защищённой основной ветке. Для приёмки
    лёгкого MR-профиля разреши MR pipelines доступ к защищённым переменным

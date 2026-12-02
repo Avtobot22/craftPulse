@@ -45,7 +45,7 @@ export function AccountsTable({
 }) {
   return (
     <div
-      className="cp-accounts__scroll"
+      className="cp-surface cp-accounts__scroll"
       role="region"
       aria-label={label}
       tabIndex={0}

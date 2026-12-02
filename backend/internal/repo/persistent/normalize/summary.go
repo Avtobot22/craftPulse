@@ -67,6 +67,10 @@ func (r *Repo) SummaryTargets(ctx context.Context, org entity.ID, seq int64) ([]
 		SELECT m.mr_id FROM normalize.mr_version m
 		WHERE m.organization_id = $1 AND m.superseded_seq IS NULL AND (
 			m.known_seq = $2 OR EXISTS (
+				SELECT 1 FROM link.edge e WHERE e.organization_id = $1 AND e.from_object_id = m.mr_id
+					AND e.link_type = 'mr_run' AND e.method = 'source_explicit' AND e.status = 'confirmed'
+					AND (e.known_seq = $2 OR e.superseded_seq = $2)
+			) OR EXISTS (
 				SELECT 1 FROM normalize.mr_diff d JOIN normalize.mr_revision r
 					ON (r.organization_id,r.id) = (d.organization_id,d.mr_revision_id)
 				WHERE d.organization_id = $1 AND d.known_seq = $2 AND r.mr_id = m.mr_id AND r.head_sha = m.head_sha
@@ -74,8 +78,10 @@ func (r *Repo) SummaryTargets(ctx context.Context, org entity.ID, seq int64) ([]
 				SELECT 1 FROM scans s WHERE s.area_id = m.area_id AND s.sha IN (m.head_sha, m.base_sha, m.merge_base_sha)
 			) OR EXISTS (
 				SELECT 1 FROM normalize.ci_run_version c
+				LEFT JOIN link.edge e ON e.organization_id = c.organization_id AND e.to_object_id = c.run_id
+					AND e.link_type = 'mr_run' AND e.method = 'source_explicit' AND e.status = 'confirmed' AND e.superseded_seq IS NULL
 				WHERE c.organization_id = $1 AND c.superseded_seq IS NULL AND c.sha = m.head_sha
-				AND (c.mr_id = m.mr_id OR c.area_id = m.area_id AND c.mr_id IS NULL
+				AND (COALESCE(e.from_object_id, c.mr_id) = m.mr_id OR c.area_id = m.area_id AND COALESCE(e.from_object_id, c.mr_id) IS NULL
 					OR c.area_id IN (SELECT area_id FROM jenkins_scope WHERE repository_id = m.area_id))
 				AND c.run_id IN (SELECT run_id FROM runs)
 			)
@@ -132,10 +138,12 @@ func (r *Repo) SummaryMR(ctx context.Context, org, mr entity.ID, lock bool) (ent
 			SELECT max(f.known_seq)
 			FROM (
 				WITH RECURSIVE pipeline AS (
-					SELECT c.run_id, c.known_seq FROM normalize.ci_run_version c
+					SELECT c.run_id, GREATEST(c.known_seq, e.known_seq) AS known_seq FROM normalize.ci_run_version c
+					LEFT JOIN link.edge e ON e.organization_id = c.organization_id AND e.to_object_id = c.run_id
+						AND e.link_type = 'mr_run' AND e.method = 'source_explicit' AND e.status = 'confirmed' AND e.superseded_seq IS NULL
 					WHERE c.organization_id = $1 AND c.sha = m.head_sha AND c.superseded_seq IS NULL
 						AND c.parent_run_id IS NULL
-						AND (c.mr_id = $2 OR c.area_id IN (SELECT area_id FROM jenkins_scope WHERE repository_id = m.area_id))
+						AND (COALESCE(e.from_object_id, c.mr_id) = $2 OR c.area_id IN (SELECT area_id FROM jenkins_scope WHERE repository_id = m.area_id))
 					UNION
 					SELECT c.run_id, c.known_seq FROM normalize.ci_run_version c JOIN pipeline p ON p.run_id = c.parent_run_id
 					WHERE c.organization_id = $1 AND c.area_id = m.area_id AND c.superseded_seq IS NULL

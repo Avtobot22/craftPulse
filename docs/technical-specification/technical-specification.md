@@ -1550,6 +1550,22 @@ API craftPulse и API провайдеров разделены: браузер,
 |---|---|---|---|---|---|
 | `startLogin` | `GET /o/{org_slug}/login` | Начать вход через провайдера организации. FR-013, UC-03; UI-02, UI-03 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1o~1{org_slug}~1login/get) |
 | `completeLogin` | `GET /o/{org_slug}/callback` | Завершить вход по ответу провайдера. FR-013, FR-064, UC-03, UC-01; UI-02, UI-03, UI-06 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1o~1{org_slug}~1callback/get) |
+| `startGitHubLogin` | `POST /api/v1/session/github/start` | Начать вход через GitHub или привязку профиля. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1github~1start/post) |
+| `completeGitHubLogin` | `GET /auth/github/callback` | Завершить вход или привязку профиля GitHub. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1auth~1github~1callback/get) |
+| `getAccountOptions` | `GET /api/v1/session/account/options` | Способы входа и доставки кодов. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1account~1options/get) |
+| `requestAccountCode` | `POST /api/v1/session/email/code` | Запросить код подтверждения почты. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1email~1code/post) |
+| `verifyAccountCode` | `POST /api/v1/session/email/verify` | Подтвердить почту одноразовым кодом. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1email~1verify/post) |
+| `loginWithEmail` | `POST /api/v1/session/email/login` | Войти по подтверждённой почте и паролю. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1email~1login/post) |
+| `listAccountOrganizations` | `GET /api/v1/session/account/organizations` | Организации вошедшего пользователя. FR-064, UC-01; UI-02 | `public`; подтверждённый вход | M0 | [контракт](openapi.yaml#/paths/~1session~1account~1organizations/get) |
+| `createAccountOrganization` | `POST /api/v1/session/account/organizations` | Создать организацию подтверждённого пользователя. FR-064, UC-01; UI-02 | `public`; подтверждённый вход | M0 | [контракт](openapi.yaml#/paths/~1session~1account~1organizations/post) |
+| `selectAccountOrganization` | `POST /api/v1/session/account/select` | Открыть доступную организацию. FR-064, UC-01; UI-02 | `public`; подтверждённый вход | M0 | [контракт](openapi.yaml#/paths/~1session~1account~1select/post) |
+| `acceptAccountInvitation` | `POST /api/v1/session/account/enrollments` | Принять приглашение в организацию. FR-064, UC-01; UI-02 | `public`; подтверждённый вход | M0 | [контракт](openapi.yaml#/paths/~1session~1account~1enrollments/post) |
+| `registerOrganization` | `POST /api/v1/session/organizations` | Создание организации перенесено в createAccountOrganization. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1organizations/post) |
+| `createLocalSession` | `POST /api/v1/session/local` | Войти в организацию с паролем craftPulse. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1local/post) |
+| `recoverLocalAccount` | `POST /api/v1/session/recovery` | Заменить пароль по одноразовому резервному коду. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1recovery/post) |
+| `createMemberInvitation` | `POST /api/v1/member-invitations` | Создать или заменить приглашение с ролью для всей организации. FR-064, UC-01; UI-02 | `users.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1member-invitations/post) |
+| `acceptMemberInvitation` | `POST /api/v1/session/enrollments` | Принятие приглашения перенесено в acceptAccountInvitation. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1enrollments/post) |
+| `getLoginMethods` | `GET /api/v1/session/methods/{org_slug}` | Узнать настроенные способы входа по адресу организации. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1methods~1{org_slug}/get) |
 | `logout` | `POST /api/v1/session/logout` | Выйти из текущей сессии. FR-002, UC-03; UI-01, UI-06, UI-18 | `session.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1session~1logout/post) |
 | `getCurrentUser` | `GET /api/v1/me` | Получить текущего пользователя, организацию, роли и доступные действия. FR-001, FR-013, UC-03; UI-01, UI-06, UI-69 | `session.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1me/get) |
 | `getBackgroundOperation` | `GET /api/v1/operations/{operation_id}` | Получить состояние фоновой операции. FR-001, FR-006, FR-023, FR-047, UC-05, UC-10, UC-13, UC-37; UI-03, UI-11, UI-64, UI-65, UI-66 | `session.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1operations~1{operation_id}/get) |
@@ -1558,6 +1574,7 @@ API craftPulse и API провайдеров разделены: браузер,
 
 | operationId | Метод и путь | Назначение / FR / UC; UI | Право и вход | Поставка | Ссылка в OpenAPI |
 |---|---|---|---|---|---|
+| `discoverComponentProposals` | `POST /api/v1/organization/structure/component-proposals` | Найти предложения по манифестам выбранного Git-репозитория. FR-012, UC-02; UI-07 | `org.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1organization~1structure~1component-proposals/post) |
 | `getOrganizationStructure` | `GET /api/v1/organization/structure` | Получить структуру организации. FR-012, UC-02; UI-07 | `org.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1organization~1structure/get) |
 | `replaceOrganizationStructure` | `PUT /api/v1/organization/structure` | Подтвердить новую структуру организации. FR-012, FR-007, FR-008, UC-02; UI-07, UI-17 | `org.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1organization~1structure/put) |
 | `listTeams` | `GET /api/v1/teams` | Список доступных команд. FR-001, FR-024, UC-14; UI-01 | `org.read`; сессия, ключ API | M0 | [контракт](openapi.yaml#/paths/~1teams/get) |
@@ -1580,7 +1597,7 @@ API craftPulse и API провайдеров разделены: браузер,
 |---|---|---|---|---|---|
 | `listSourceLinks` | `GET /api/v1/me/source-links` | Список подключений, которым нужен доступ пользователя. FR-001, UC-03; UI-04, UI-73 | `profile.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1me~1source-links/get) |
 | `startSourceLink` | `POST /api/v1/me/source-links/{connection_id}/authorization` | Начать разрешение доступа к источнику через OAuth 2.0. FR-001, UC-03; UI-04, UI-73 | `profile.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1me~1source-links~1{connection_id}~1authorization/post) |
-| `putJenkinsSourceLink` | `PUT /api/v1/me/source-links/{connection_id}/authorization` | Сохранить личный API-токен Jenkins. FR-001, UC-03; UI-04, UI-73 | `profile.manage`; сессия | M1 | [контракт](openapi.yaml#/paths/~1me~1source-links~1{connection_id}~1authorization/put) |
+| `putJenkinsSourceLink` | `PUT /api/v1/me/source-links/{connection_id}/authorization` | Сохранить личный API-токен Jenkins или SonarQube. FR-001, UC-03; UI-04, UI-73 | `profile.manage`; сессия | M1 | [контракт](openapi.yaml#/paths/~1me~1source-links~1{connection_id}~1authorization/put) |
 | `deleteSourceLink` | `DELETE /api/v1/me/source-links/{connection_id}/authorization` | Отозвать доступ craftPulse к источнику от имени пользователя. FR-001, UC-03; UI-73 | `profile.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1me~1source-links~1{connection_id}~1authorization/delete) |
 | `completeSourceLink` | `GET /api/v1/source-links/callback` | Принять код авторизации источника. FR-001, UC-03; UI-73 | `profile.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1source-links~1callback/get) |
 | `listApiKeys` | `GET /api/v1/api-keys` | Ключи API организации. FR-022, UC-12; UI-08 | `api_keys.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1api-keys/get) |
@@ -1675,6 +1692,7 @@ API craftPulse и API провайдеров разделены: браузер,
 | `listMergeRequests` | `GET /api/v1/merge-requests` | MR в доступной области и очередь ревью. FR-031, UC-21; UI-27 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests/get) |
 | `getMergeRequest` | `GET /api/v1/merge-requests/{merge_request_id}` | MR. FR-031, FR-036, UC-21, UC-26; UI-53, UI-27 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests~1{merge_request_id}/get) |
 | `getMergeRequestSummary` | `GET /api/v1/merge-requests/{merge_request_id}/summary` | Сводка MR по точному head. FR-036, FR-059, FR-060, FR-062, UC-26; UI-53, UI-54 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests~1{merge_request_id}~1summary/get) |
+| `getProjectCiTime` | `GET /api/v1/projects/{project_id}/ci-time` | Время заданий CI в проекте. FR-039, UC-29; UI-56 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1projects~1{project_id}~1ci-time/get) |
 | `getPipeline` | `GET /api/v1/pipelines/{pipeline_id}` | Pipeline с оговорками. FR-039, FR-062, UC-29, UC-26; UI-55 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1pipelines~1{pipeline_id}/get) |
 | `listPipelineAttempts` | `GET /api/v1/pipelines/{pipeline_id}/attempts` | Jobs и все известные попытки. FR-039, UC-29; UI-56 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1pipelines~1{pipeline_id}~1attempts/get) |
 | `listTestExecutions` | `GET /api/v1/pipelines/{pipeline_id}/test-executions` | Выполнения тестов pipeline. FR-062, UC-26; UI-55 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1pipelines~1{pipeline_id}~1test-executions/get) |
@@ -1704,6 +1722,7 @@ API craftPulse и API провайдеров разделены: браузер,
 |---|---|---|---|---|---|
 | `listDocumentationRoots` | `GET /api/v1/services/{service_id}/documentation-roots` | Корни документации сервиса. FR-046, UC-36; UI-64 | `docs.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1services~1{service_id}~1documentation-roots/get) |
 | `replaceDocumentationRoots` | `PUT /api/v1/services/{service_id}/documentation-roots` | Подтвердить корни документации сервиса. FR-046, FR-007, FR-008, UC-36; UI-64, UI-17 | `docs.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1services~1{service_id}~1documentation-roots/put) |
+| `listProjectDocuments` | `GET /api/v1/projects/{project_id}/documents` | Документы проекта. FR-046, FR-047, UC-36; UI-65 | `docs.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1projects~1{project_id}~1documents/get) |
 | `listServiceDocuments` | `GET /api/v1/services/{service_id}/documents` | Корпус документации сервиса. FR-046, FR-047, UC-36, UC-37; UI-65, UI-33 | `docs.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1services~1{service_id}~1documents/get) |
 | `requestDocumentationCheck` | `POST /api/v1/services/{service_id}/documentation-checks` | Запросить повторную проверку документации. FR-047, UC-37; UI-66, UI-64, UI-65 | `docs.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1services~1{service_id}~1documentation-checks/post) |
 
@@ -2098,17 +2117,17 @@ G1 включает UI-01-UI-18 и UI-73; G2 - UI-19-UI-40 и UI-43; G3 - UI-41-
 
 | Поле | Описание |
 |---|---|
-| Назначение и роль | Пользователь без действующей сессии; переход из UI-01/UI-03 или по адресу организации. На M0 используется GitLab, SSO - только в поставке, где он настроен по Q-01. |
-| Структура | Название установки/организации без списка участников, объяснение внешнего входа, одна основная кнопка «Войти через <провайдер>», ссылка на помощь. Формы пароля craftPulse нет. |
-| Данные | Адрес организации задан ссылкой входа, провайдер определяется её конфигурацией. Путь возврата - только относительный путь этой установки без секретов; имя аккаунта и пароль вводятся на стороне провайдера. |
-| Формы | В приложении нет логина/пароля и выбора произвольного issuer. Если исходная ссылка содержит недопустимый путь возврата, он не используется: после входа открывается UI-01. Тексты ошибок не раскрывают, существует ли неизвестная организация. |
-| Действия | «Войти» выполняет `startLogin`, затем браузер переходит к провайдеру; повторный щелчок до перехода не создаёт параллельных форм. `completeLogin` завершает обмен и ведёт на разрешённый исходный путь либо UI-01/UI-06. Отказ провайдера → UI-03 с возможностью начать вход заново. Назад возвращает к старту входа, не создавая сессию. |
-| Состояния | Загрузка провайдера имеет текст «Переходим к провайдеру входа». Невозможный вход - UI-03. Отмена согласия и просроченный обмен не обозначаются успехом. Пустой список объектов, partial и устаревшие расчёты здесь неприменимы: данные продукта ещё не запрашиваются. |
+| Назначение и роль | Посетитель открывает главную, прямую ссылку организации или UI-03. На главной доступны «Создать организацию» и «Войти». Существующая установка GitLab сохраняет вход через настроенный провайдер. |
+| Структура | Публичная регистрация запрашивает почту и код. Страница входа предлагает почту и пароль. Страница организации учитывает подключённые репозитории и настроенных провайдеров входа. Для прежних локальных участников доступны логин организации и резервный код. |
+| Данные | Учётная запись с подтверждённой почтой объединяет членства пользователя. Первое членство возникает при создании организации или принятии приглашения. У существующего участника при привязке почты и GitHub сохраняются ID и роль. |
+| Формы | Пользователь запрашивает код, вводит восемь цифр из письма и задаёт пароль. После входа он выбирает организацию или указывает название, свободный адрес и своё имя для создания новой. При восстановлении по почте новый код позволяет задать пароль и завершает прежние сессии. |
+| Действия | Внешний вход выполняет `startLogin` и `completeLogin`. При доступной локальной учётной записи вход выполняется в craftPulse. Разрешённый относительный путь возврата сохраняется до завершения входа, включая повтор после отказа провайдера. Коннекторы настраивает администратор после входа. |
+| Состояния | Первое посещение открывает публичную главную. Истёкшая сессия ведёт в UI-03. Неизвестный адрес предлагает выбрать другой. Отказ провайдера позволяет повторить вход. При техническом сбое провайдера в UI-03 виден код диагностики запроса. |
 | Изменения и навигация | Перед перенаправлением сохраняется только безопасный путь и допустимый несекретный черновик текущего пользователя. Код и state передаются только в служебном обмене/callback, не отображаются полями формы и не копируются в URL предметного экрана или черновик; после callback адрес очищается. Nonce проверяет сервер. Ввод провайдера craftPulse не сохраняет. |
 | Доступность | Кнопка названа вместе с провайдером, доступна Enter/Space. Текст сообщает о внешнем переходе; после возврата фокус в заголовке результата, ошибка объявляется через alert. Внешняя форма использует доступность самого провайдера. |
 | Адаптация | Одна колонка и одна основная кнопка; на 320 px название провайдера и ошибки переносятся, кнопка на доступную ширину. Внешний сайт не стилизуется под собственные DS. |
-| Связи | UC-03 шаги 1-4, A1/A5; UC-01 шаг 6. FR-002/013/064; SEC-01-07/09. `startLogin`, `completeLogin`; DS-08/09/20/23/24/26. |
-| Приёмка | Вход не предлагает пароль craftPulse; отмена у провайдера не создаёт сессию; неизвестная организация не выдаёт её реквизиты. Допустимая глубокая ссылка возвращается после входа и повторной проверки прав. |
+| Связи | UC-01, UC-03, FR-013, FR-064. `startLogin`, `completeLogin`, `startGitHubLogin`, `completeGitHubLogin`, `getAccountOptions`, `requestAccountCode`, `verifyAccountCode`, `loginWithEmail`, `listAccountOrganizations`, `createAccountOrganization`, `selectAccountOrganization`, `acceptAccountInvitation`, `getLoginMethods`, `createLocalSession`, `recoverLocalAccount`, `createMemberInvitation`. Исторические маршруты `registerOrganization` и `acceptMemberInvitation` возвращают отказ и требуют перехода на вход с подтверждённой почтой. DS-08/09/20/23/24/26. |
+| Приёмка | Пользователь подтверждает почту и становится первым администратором своей организации. Приглашённый участник получает назначенную роль. После восстановления пароля прежние сессии закрываются. Существующий участник может привязать почту к прежнему профилю. После входа проверяются права на исходный экран. |
 | Figma | [Основной макет UI-02](https://www.figma.com/design/qIxePpWCulBcSVkhYscvyF?node-id=123-446). G1 / #27; карточка SRS 1.0. Маршрут и возврат - поле «Действия», варианты - поле «Состояния». Запись QA - по 6.4.8. |
 
 ##### UI-03. Вход невозможен или сессия истекла
@@ -2192,7 +2211,7 @@ G1 включает UI-01-UI-18 и UI-73; G2 - UI-19-UI-40 и UI-43; G3 - UI-41-
 | Изменения и навигация | URL хранит вкладку и ID записи; фильтр не удаляет скрытые им строки из полной замены. Несекретный черновик сохраняется в пределах пользователя/организации, изменения не отправляются при переключении вкладки. При конфликте слияние не выполняется молча: перечитать, проверить и подтвердить заново. |
 | Доступность | Сначала вкладки и поиск, затем список, поля и действия. Все назначения доступны селекторами без обязательного drag-and-drop. Ошибки сведены в DS-26 и связаны с полями; после добавления строки фокус в её имени, после удаления - в соседней строке. |
 | Адаптация | От 1280 px список и форма рядом; ниже 1280 px форма под списком; на 320-767 px одна колонка и вертикальные действия. Таблица связей прокручивается в подписанной области, имена и результат сохранения остаются читаемыми. |
-| Связи | UC-02 шаги 1-8, A1/A2; FR-007/008/012; BR-001/023. `getOrganizationStructure`, `replaceOrganizationStructure`, `listAreas`, `listPersons`; DS-08/09/10/11/12/13/18/14/15/19/26. |
+| Связи | UC-02 шаги 1-8, A1/A2; FR-007/008/012; BR-001/023. `getOrganizationStructure`, `replaceOrganizationStructure`, `listAreas`, `listPersons`, `discoverComponentProposals`; DS-08/09/10/11/12/13/18/14/15/19/26. |
 | Приёмка | Изменение имени не создаёт новый объект; снятие связи видно в подтверждении. Фильтр не стирает остальные проекты. Устаревший ETag не перезаписывает чужую правку; на M0 нет обещания исторической группировки M1. |
 | Figma | [Основной макет UI-07](https://www.figma.com/design/qIxePpWCulBcSVkhYscvyF?node-id=126-462). G1 / #27; карточка SRS 1.0. Маршрут и возврат - поле «Действия», варианты - поле «Состояния». Запись QA - по 6.4.8. |
 
@@ -2202,6 +2221,7 @@ G1 включает UI-01-UI-18 и UI-73; G2 - UI-19-UI-40 и UI-43; G3 - UI-41-
 |---|---|
 | Назначение и роль | Администратор с `users.manage`/`api_keys.manage`; открывается из настроек. Роли и области назначаются отдельно от прав в источниках. |
 | Структура | Список пользователей с фильтром статуса; карточка: роли и область, блокировка и сессии, ключи API владельца. Выпуск ключа - отдельная форма и отдельный однократный результат, а не текстовая колонка списка. |
+| Приглашение | Администратор указывает логин и роль во всей организации. Ссылка действует 48 часов и принимается один раз. Перевыпуск для того же логина заменяет прежнюю ссылку. Участник вводит имя, задаёт собственный пароль и получает резервный код для восстановления. |
 | Данные | Имя/логин, состояние active/blocked, назначения ролей и время изменения; у ключа ID, владелец, область, выпуск, срок и отзыв. Значения существующих ключей не возвращаются. Администратор не получает закрытый код или wiki вследствие просмотра этой карточки. |
 | Формы | Роль выбирается из каталога; область - не более одной команды, проекта или сервиса на назначение. Администратор задаётся для всей организации, владелец процесса - для команды, владелец сервиса - для сервиса. `security_access` и `wiki_access` задаются отдельно. Для ключа обязательны владелец, хотя бы одна область и дата и время окончания с явным часовым поясом позже текущего времени, не дальше 365 дней; передача на сервер в RFC 3339 UTC; срок по умолчанию не подставляется. Ошибки: «Выберите область роли», «Срок должен быть в будущем и не больше 365 дней», «Владелец или область недоступны». |
 | Действия | «Просмотреть изменения ролей» → UI-17; `replaceUserRoles` передаёт полный набор и ETag. «Заблокировать»/«Разблокировать», «Завершить все сессии», «Отозвать ключ» имеют отдельное подтверждение с точной областью действия. Блокировка прекращает сессии и ключи; завершение сессий не названо отзывом ключей. «Выпустить ключ» после подтверждения показывает значение один раз: «Скопировать» и «Закрыть»; при потере ответа клиент перечитывает список, не выпускает ключ вслепую повторно. |
@@ -3132,7 +3152,7 @@ S-01-S-10 и состояния данных 4.3 применяются к ка�
 | Изменения и навигация | Новая попытка добавляется по своему id и config, не переписывает первую. Прерванный внешний retry не отменяет факт прежнего приёма; origin периода/revision сохраняется. |
 | Доступность | Попытки - упорядоченный список/таблица с исходами словами, лог имеет безопасную текстовую ссылку. Длительности с единицей, без hover-only причины. |
 | Адаптация | 1280/1920 px: таблица attempts; 768/320 px: карточки попыток и отдельный блок конфигурации, прокрутка только кода/логов. |
-| Связи | UC-29: 3-5/A1-A3; FR-039; `listPipelineAttempts`; DS-12/16/18/24. |
+| Связи | UC-29: 3-5/A1-A3; FR-039; `listPipelineAttempts`, `getProjectCiTime`; DS-12/16/18/24. |
 | Приёмка | Попытки с одинаковым job-name и разной matrix не объединяются. Неполная история подписана нижней границей, неизвестная причина не приписывается автору. |
 | Figma | [Макеты G3](https://www.figma.com/design/qIxePpWCulBcSVkhYscvyF?node-id=2-5); фрейм `UI-56`. G3 / #29; карточка SRS 1.0. Маршрут и возврат - поле «Действия», варианты - поле «Состояния». Запись QA - по 6.4.8. |
 
@@ -3294,7 +3314,7 @@ S-01-S-10 и состояния данных 4.3 применяются к ка�
 | Изменения и навигация | Возврат из нарушения сохраняет root/фильтры/позицию и версию. Закрыть ожидание - прекратить наблюдение, не отменить серверное задание. Отзыв Confluence-допуска удаляет прежние выдержки и предлагает UI-73 без закрытого содержания. |
 | Доступность | Версия и состояние проверки подписаны, ссылка документа и проверка раздельны; после догрузки фокус на «Ещё», ошибка объявляется. |
 | Адаптация | 1280/1920 px: таблица и пробелы; 768/320 px: документы карточками, длинные пути и версии доступны без hover. |
-| Связи | UC-36: 4-6/A1/A2; UC-37: 1-2; FR-046/047; `listServiceDocuments`, `listFindings`, `requestDocumentationCheck`, `getBackgroundOperation`; DS-12/17/18/24. |
+| Связи | UC-36: 4-6/A1/A2; UC-37: 1-2; FR-046/047; `listServiceDocuments`, `listProjectDocuments`, `listFindings`, `requestDocumentationCheck`, `getBackgroundOperation`; DS-12/17/18/24. |
 | Приёмка | Неизвестные права не дают даже название; отсутствие корней не выглядит как 0 нарушений. Новая дата документа сама не подтверждает устранение нарушения. |
 | Figma | [Макеты G3](https://www.figma.com/design/qIxePpWCulBcSVkhYscvyF?node-id=2-5); фрейм `UI-65`. G3 / #29; карточка SRS 1.0. Маршрут и возврат - поле «Действия», варианты - поле «Состояния». Запись QA - по 6.4.8. |
 
@@ -4022,16 +4042,16 @@ Q-06 решён в разделах 7 и 13 и остаётся в таблиц�
 
 | UC и ветка | FR | UI / внешний интерфейс | operationId и право | Правила и данные | Приёмка | Поставка |
 |---|---|---|---|---|---|---|
-| **UC-01**, основной ход | FR-010, FR-011, FR-064 | UI-02, UI-05, UI-06 | `completeLogin`, `getLatestInstallationProtocol`; право `installation.read`, `public` | BR-001, BR-022, BR-023, BR-024, DR-001, DR-010, DR-011, DR-012, DR-018, NFR-011, NFR-014 | AC-FR-010, AC-FR-011, AC-FR-064; MVP AC-01 | M0 |
+| **UC-01**, основной ход | FR-010, FR-011, FR-064 | UI-02, UI-05, UI-06 | `acceptAccountInvitation`, `acceptMemberInvitation`, `completeGitHubLogin`, `completeLogin`, `createAccountOrganization`, `createLocalSession`, `createMemberInvitation`, `getAccountOptions`, `getLatestInstallationProtocol`, `getLoginMethods`, `listAccountOrganizations`, `loginWithEmail`, `recoverLocalAccount`, `registerOrganization`, `requestAccountCode`, `selectAccountOrganization`, `startGitHubLogin`, `verifyAccountCode`; право `installation.read`, `public`, `users.manage` | BR-001, BR-022, BR-023, BR-024, DR-001, DR-010, DR-011, DR-012, DR-018, NFR-011, NFR-014 | AC-FR-010, AC-FR-011, AC-FR-064; MVP AC-01 | M0 |
 | UC-01 A1. Не хватает параметров | FR-011 | UI-05 | `getLatestInstallationProtocol`; право `installation.read` | BR-022, BR-023, DR-001, DR-018 | AC-FR-011 | M0 |
 | UC-01 A2. Закрытый контур без выхода в интернет | FR-011 | UI-05 | `getLatestInstallationProtocol`; право `installation.read` | BR-022, BR-023, DR-001, DR-018 | AC-FR-011 | M0 |
 | UC-01 A3. Провайдер входа недоступен | FR-011 | UI-05 | `getLatestInstallationProtocol`; право `installation.read` | BR-022, BR-023, DR-001, DR-018 | AC-FR-011 | M0 |
-| UC-01 A4. Вошла другая учётная запись | FR-064 | UI-06 | `completeLogin`; право `public` | BR-001, BR-023, DR-001, DR-018 | AC-FR-064 | M0 |
+| UC-01 A4. Вошла другая учётная запись | FR-064 | UI-06 | `acceptAccountInvitation`, `acceptMemberInvitation`, `completeGitHubLogin`, `completeLogin`, `createAccountOrganization`, `createLocalSession`, `createMemberInvitation`, `getAccountOptions`, `getLoginMethods`, `listAccountOrganizations`, `loginWithEmail`, `recoverLocalAccount`, `registerOrganization`, `requestAccountCode`, `selectAccountOrganization`, `startGitHubLogin`, `verifyAccountCode`; право `public`, `users.manage` | BR-001, BR-023, DR-001, DR-018 | AC-FR-064 | M0 |
 | UC-01 ОВ-5. Повтор действия | FR-004, FR-007 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: общее правило применяется к операциям сценария | BR-001, BR-002, BR-024, DR-002, DR-003, DR-004, DR-006, DR-010, DR-018, NFR-007 | AC-FR-004, AC-FR-007 | M0 |
 | UC-01 ОВ-6. Отмена | FR-007 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: общее правило применяется к операциям сценария | BR-002, BR-024, DR-004, DR-010, DR-018 | AC-FR-007 | M0 |
-| **UC-02**, основной ход | FR-012 | UI-01, UI-07, UI-17 | `getOrganizationStructure`, `listAreas`, `replaceOrganizationStructure`; право `org.manage` | BR-001, BR-007, BR-023, DR-001, DR-004 | AC-FR-012; MVP входит в подготовку стенда | M0 |
-| UC-02 A1. Монорепозиторий | FR-012 | UI-07 | `getOrganizationStructure`, `listAreas`, `replaceOrganizationStructure`; право `org.manage` | BR-001, BR-007, BR-023, DR-001, DR-004 | AC-FR-012 | M0 |
-| UC-02 A2. Изменился состав команды | FR-012 | UI-07 | `getOrganizationStructure`, `listAreas`, `replaceOrganizationStructure`; право `org.manage` | BR-001, BR-007, BR-023, DR-001, DR-004 | AC-FR-012 | M0 |
+| **UC-02**, основной ход | FR-012 | UI-01, UI-07, UI-17 | `discoverComponentProposals`, `getOrganizationStructure`, `listAreas`, `replaceOrganizationStructure`; право `org.manage` | BR-001, BR-007, BR-023, DR-001, DR-004 | AC-FR-012; MVP входит в подготовку стенда | M0 |
+| UC-02 A1. Монорепозиторий | FR-012 | UI-07 | `discoverComponentProposals`, `getOrganizationStructure`, `listAreas`, `replaceOrganizationStructure`; право `org.manage` | BR-001, BR-007, BR-023, DR-001, DR-004 | AC-FR-012 | M0 |
+| UC-02 A2. Изменился состав команды | FR-012 | UI-07 | `discoverComponentProposals`, `getOrganizationStructure`, `listAreas`, `replaceOrganizationStructure`; право `org.manage` | BR-001, BR-007, BR-023, DR-001, DR-004 | AC-FR-012 | M0 |
 | UC-02 ОВ-6. Отмена | FR-007 | UI-17 | `replaceOrganizationStructure`; право `org.manage` | BR-002, BR-024, DR-004, DR-010, DR-018 | AC-FR-007 | M0 |
 | **UC-03**, основной ход | FR-013, FR-064 | UI-01, UI-02, UI-06, UI-08, UI-73 | `completeLogin`, `getCurrentUser`, `listUserRoles`, `listUsers`, `replaceUserRoles`, `startLogin`; право `public`, `session.read`, `users.manage` | BR-001, BR-014, BR-023, DR-001, DR-018, NFR-012 | AC-FR-013, AC-FR-064; MVP AC-01, AC-12 | M0 |
 | UC-03 A1. У пользователя нет учётной записи у провайдера | FR-013 | UI-03 | `completeLogin`, `getCurrentUser`, `listUserRoles`, `listUsers`, `replaceUserRoles`, `startLogin`; право `public`, `session.read`, `users.manage` | BR-014, BR-023, DR-001, DR-018, NFR-012 | AC-FR-013 | M0 |
@@ -4205,10 +4225,10 @@ Q-06 решён в разделах 7 и 13 и остаётся в таблиц�
 | UC-28 ОВ-1. Отзыв доступа | FR-001 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: общее правило применяется к операциям сценария | BR-023, DR-001, DR-011, DR-012, NFR-010, NFR-011 | AC-FR-001 | M0 |
 | UC-28 ОВ-5. Повтор действия | FR-004, FR-007 | общие состояния и подтверждения 6.1.6 в экранах сценария | `createException`; право `exceptions.manage` | BR-001, BR-002, BR-024, DR-002, DR-003, DR-004, DR-006, DR-010, DR-018, NFR-007 | AC-FR-004, AC-FR-007 | M0 |
 | UC-28 ОВ-6. Отмена | FR-007 | общие состояния и подтверждения 6.1.6 в экранах сценария | `createException`; право `exceptions.manage` | BR-002, BR-024, DR-004, DR-010, DR-018 | AC-FR-007 | M0 |
-| **UC-29**, основной ход | FR-039 | UI-55, UI-56 | `getPipeline`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039; MVP AC-08, AC-16 | M0 |
-| UC-29 A1. Одинаковые имена jobs | FR-039 | UI-55, UI-56 | `getPipeline`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
-| UC-29 A2. Причина падения неизвестна | FR-039 | UI-55, UI-56 | `getPipeline`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
-| UC-29 A3. История попыток неполная | FR-039 | UI-55, UI-56 | `getPipeline`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
+| **UC-29**, основной ход | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039; MVP AC-08, AC-16 | M0 |
+| UC-29 A1. Одинаковые имена jobs | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
+| UC-29 A2. Причина падения неизвестна | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
+| UC-29 A3. История попыток неполная | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
 | UC-29 ОВ-4. Неполная история | FR-003, FR-015 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: ветка меняет поведение операций основного хода, отдельного вызова нет | BR-002, BR-006, BR-022, BR-023, DR-002, DR-003, DR-005, DR-009, DR-011, NFR-008 | AC-FR-003, AC-FR-015 | M0 |
 | **UC-30**, основной ход | FR-040 | UI-57 | `compareTechnicalResults`; право `findings.read` | BR-009, BR-011, BR-025, DR-005, DR-009, DR-011, DR-013 | AC-FR-040; MVP AC-10 | M0 |
 | UC-30 A1. Несколько причин сразу | FR-040 | UI-57 | `compareTechnicalResults`; право `findings.read` | BR-009, BR-011, BR-025, DR-005, DR-009, DR-011, DR-013 | AC-FR-040 | M0 |
@@ -4244,9 +4264,9 @@ Q-06 решён в разделах 7 и 13 и остаётся в таблиц�
 | UC-35 A2. База не обновилась | FR-045 | UI-63 | `getArtifactPassport`, `listArtifacts`; право `findings.read` | BR-011, BR-020, BR-025, DR-003, DR-009, DR-013 | AC-FR-045 | M1 |
 | UC-35 ОВ-1. Отзыв доступа | FR-001 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: общее правило применяется к операциям сценария | BR-023, DR-001, DR-011, DR-012, NFR-010, NFR-011 | AC-FR-001 | M1 |
 | UC-35 ОВ-2. Устаревшие данные | FR-006 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: общее правило применяется к операциям сценария | BR-022, BR-023, DR-003, DR-011, DR-018, NFR-006, NFR-009, NFR-018 | AC-FR-006 | M1 |
-| **UC-36**, основной ход | FR-046 | UI-64, UI-65 | `listAreas`, `listDocumentationRoots`, `listServiceDocuments`, `replaceDocumentationRoots`; право `docs.manage`, `docs.read`, `org.manage` | BR-019, BR-023, DR-001, DR-012 | AC-FR-046; MVP AC-09 | M0 |
-| UC-36 A1. Корень не настроен | FR-046 | UI-64 | `listAreas`, `listDocumentationRoots`, `listServiceDocuments`, `replaceDocumentationRoots`; право `docs.manage`, `docs.read`, `org.manage` | BR-019, BR-023, DR-001, DR-012 | AC-FR-046 | M0 |
-| UC-36 A2. Корпус со смешанными правами | FR-046 | UI-64 | `listAreas`, `listDocumentationRoots`, `listServiceDocuments`, `replaceDocumentationRoots`; право `docs.manage`, `docs.read`, `org.manage` | BR-019, BR-023, DR-001, DR-012 | AC-FR-046 | M0 |
+| **UC-36**, основной ход | FR-046 | UI-64, UI-65 | `listAreas`, `listDocumentationRoots`, `listProjectDocuments`, `listServiceDocuments`, `replaceDocumentationRoots`; право `docs.manage`, `docs.read`, `org.manage` | BR-019, BR-023, DR-001, DR-012 | AC-FR-046; MVP AC-09 | M0 |
+| UC-36 A1. Корень не настроен | FR-046 | UI-64 | `listAreas`, `listDocumentationRoots`, `listProjectDocuments`, `listServiceDocuments`, `replaceDocumentationRoots`; право `docs.manage`, `docs.read`, `org.manage` | BR-019, BR-023, DR-001, DR-012 | AC-FR-046 | M0 |
+| UC-36 A2. Корпус со смешанными правами | FR-046 | UI-64 | `listAreas`, `listDocumentationRoots`, `listProjectDocuments`, `listServiceDocuments`, `replaceDocumentationRoots`; право `docs.manage`, `docs.read`, `org.manage` | BR-019, BR-023, DR-001, DR-012 | AC-FR-046 | M0 |
 | UC-36 ОВ-1. Отзыв доступа | FR-001 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: общее правило применяется к операциям сценария | BR-023, DR-001, DR-011, DR-012, NFR-010, NFR-011 | AC-FR-001 | M0 |
 | UC-36 ОВ-6. Отмена | FR-007 | общие состояния и подтверждения 6.1.6 в экранах сценария | `replaceDocumentationRoots`; право `docs.manage` | BR-002, BR-024, DR-004, DR-010, DR-018 | AC-FR-007 | M0 |
 | **UC-37**, основной ход | FR-047 | UI-65, UI-66 | `getBackgroundOperation`, `listFindings`, `listServiceDocuments`, `requestDocumentationCheck`; право `docs.manage`, `docs.read`, `findings.read`, `session.read` | BR-011, BR-019, DR-003, DR-009, DR-012 | AC-FR-047; MVP AC-09 | M0 |
@@ -4440,6 +4460,7 @@ I08 и I09 считают число и долю пропусков по зад�
 | `DeleteCredentials` | Подключение или учётная запись пользователя | Учётные данные удалены | `connect` при удалении подключения, `access` при отвязке | Повтор удаления даёт тот же результат |
 | `Probe` | Параметры подключения и область | Проверенные возможности с причиной для недоступных, версия и редакция источника (FR-014), поддерживаемая версия контракта | `connect` при подключении и повторной проверке | Неверная редакция, нет прав, сеть, неподдержанная версия контракта; возможность не объявляется рабочей |
 | `Fetch` | Вид данных, область, курсор, период | Канонический пакет одной страницы; в манифесте следующий курсор, признак конца выборки, известное общее число объектов | `sync`; `change` для текущего head MR | Классифицированная ошибка: `rate_limited` с `Retry-After`, `preparing` со временем повтора, `unavailable`, `timeout`, `auth`, `not_found`, `invalid_response` |
+| `DiscoverComponentManifests` | Область Git-репозитория | Ревизия, пути манифестов и идентификаторы Git-объектов | Предложения компонентов в структуре организации | Чтение подключённого репозитория |
 | `Manifest` | Вид данных, область, период | Список исходных ID и версий для сверки полноты | `sync` при сверке | Как у `Fetch` |
 | `CheckAccess` | Учётная запись пользователя в источнике, набор областей или объектов | Разрешено, запрещено или неизвестно для каждого элемента со временем проверки; режим проверки и его свежесть | `access` | Неизвестно трактуется как запрет (FR-001) |
 | `Publish` | Подтверждённое действие: комментарий MR или задача трекера, маркер объекта | Внешний ID и исход `succeeded`, `failed` или `unknown` | `outbound` | Нет права записи, конфликт head, потеря ответа |
@@ -6589,10 +6610,10 @@ CI репозитория на каждый PR запускает `repository-ch
 | Адаптеры Jira, GitLab, GitHub, Jenkins, SonarQube, Confluence | по 48 MiB, всего 288 MiB | Пул своей базы 2 соединения; страница фактов собирается потоком |
 | Адаптер `git` | 256 MiB | Кэш клонов до 2 GiB на диске, старые клоны вытесняются |
 | SeaweedFS | 256 MiB | Один узел |
-| VictoriaMetrics и VictoriaLogs | 256 MiB | Хранение 13 месяцев и 30 дней |
+| VictoriaMetrics и VictoriaLogs | 192 MiB и 128 MiB | Хранение 13 месяцев и 30 дней |
 | Grafana | 160 MiB | Дашборды и алерты из конфигурации репозитория |
 | nginx с frontend | 64 MiB | Статические файлы и проксирование к `api` |
-| Система | около 700 MiB | Остаток на ОС, кэш файлов и запас |
+| Система | около 640 MiB | Остаток на ОС, кэш файлов и запас |
 
 На двух ядрах фоновый импорт и чтение конкурируют за CPU. `worker` ограничен 1,5 vCPU, адаптер `git` - 1 vCPU, чтобы у `api` всегда оставалось процессорное время. Время отклика под импортом измеряется отдельно (NFR-019). Распределение проверяется серией NFR-019 и меняется по её результату.
 

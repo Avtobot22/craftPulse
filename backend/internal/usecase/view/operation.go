@@ -51,6 +51,7 @@ type Deps struct {
 	Summaries        Summaries
 	Tasks            TaskDeps
 	ReviewCalculator ReviewCalculator
+	ReviewAccounts   ReviewAccounts
 	ProjectAreas     ProjectAreas
 	Code             CodeFacts
 	SourceRights     SourceRights

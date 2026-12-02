@@ -3,6 +3,7 @@ package view
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
@@ -30,14 +31,77 @@ func (u *UseCase) ComponentOverview(ctx context.Context, s entity.Subject, scope
 	if err != nil {
 		return entity.ComponentOverview{}, err
 	}
-	var facts []entity.ComponentCodeFact
+	var measurements entity.ComponentMeasurements
 	if len(profiles) > 0 {
-		facts, err = u.d.Findings.Calculator.ComponentCodeFacts(ctx, org, component, profiles)
+		measurements, err = u.d.Findings.Calculator.ComponentCodeFacts(ctx, org, component, profiles)
 		if err != nil {
 			return entity.ComponentOverview{}, err
 		}
 	}
-	return entity.ComponentOverview{Component: component, Counts: componentFindingCounts(rows), Facts: facts, Notes: notes}, nil
+	out := entity.ComponentOverview{
+		Component: component, Counts: componentFindingCounts(rows), Facts: measurements.Facts,
+		Functions: measurements.Functions, CloneReports: measurements.CloneReports, Notes: notes,
+	}
+	switch {
+	case len(profiles) == 0:
+		out.FactsReason = "code_profile_missing"
+	case len(measurements.Facts) == 0:
+		out.FactsReason = "code_report_missing"
+	}
+	for i := range out.Functions {
+		example := &out.Functions[i]
+		err = u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+			source, err := u.d.Findings.Sources.GitLabFindingSource(ctx, org, component.RepositoryAreaID, example.ReportID)
+			if err == nil {
+				fn := &example.Function
+				example.SourceURL = findingGitLabURL(source, example.SHA, &entity.FindingOccurrence{
+					Path: fn.Path, LineStart: &fn.Start, LineEnd: &fn.End,
+				})
+			}
+			return err
+		})
+		if err != nil {
+			return entity.ComponentOverview{}, err
+		}
+	}
+	if err := u.componentCloneSources(ctx, org, component.RepositoryAreaID, out.CloneReports); err != nil {
+		return entity.ComponentOverview{}, err
+	}
+	if u.d.Findings.RepositoryInfo != nil {
+		err = u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+			repository, err := u.d.Findings.RepositoryInfo.ReadRepositoryVersion(ctx, org, component.RepositoryAreaID)
+			out.RepositoryName = cmp.Or(repository.Name, repository.Path)
+			return err
+		})
+		if err != nil && !errors.Is(err, entity.ErrNotFound) {
+			return entity.ComponentOverview{}, err
+		}
+	}
+	return out, nil
+}
+
+func (u *UseCase) componentCloneSources(ctx context.Context, org, area entity.ID, reports []entity.ComponentCloneReport) error {
+	if len(reports) == 0 {
+		return nil
+	}
+	return u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		for i := range reports {
+			report := &reports[i]
+			source, err := u.d.Findings.Sources.GitLabFindingSource(ctx, org, area, report.ReportID)
+			if err != nil {
+				return err
+			}
+			report.CommitURL = gitLabCIURL(entity.SourceInstance{BaseURL: source.InstanceURL},
+				entity.RepositoryVersion{WebURL: source.RepositoryURL}, source.ProjectPath, "/-/tree/"+report.SHA)
+			for j := range report.Locations {
+				location := &report.Locations[j]
+				location.SourceURL = findingGitLabURL(source, report.SHA, &entity.FindingOccurrence{
+					Path: location.Path, LineStart: &location.Start, LineEnd: &location.End,
+				})
+			}
+		}
+		return nil
+	})
 }
 
 func (u *UseCase) componentProfiles(ctx context.Context, org entity.ID, scope entity.Scope, component *entity.Component) ([]entity.ProfileEntry, error) {

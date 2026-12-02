@@ -80,6 +80,7 @@ export const anchorDetail = {
   evidence: { target_path: 'docs/guide.md', anchor: 'install' },
   report: {
     id: '0193a5b0-d4d4-7000-8000-000000000011',
+    pipeline_id: '0193a5b0-c1c1-7000-8000-000000000001',
     producer: 'goldmark',
     producer_version: '1.8.2',
     profile_id: root.profile_id,

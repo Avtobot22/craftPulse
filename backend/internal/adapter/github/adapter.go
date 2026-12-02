@@ -43,7 +43,8 @@ func (a *Adapter) bound(ctx context.Context, call adaptersdk.Call) (source, erro
 	if err != nil {
 		return source{}, err
 	}
-	if binding != githubBinding {
+	if binding.BaseURL != githubBinding.BaseURL || binding.InstanceKey != githubBinding.InstanceKey ||
+		binding.Edition != githubBinding.Edition || binding.Version != githubBinding.Version {
 		return source{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnsupportedEdition, "GitHub.com binding required")
 	}
 	token, err := readToken(secret)

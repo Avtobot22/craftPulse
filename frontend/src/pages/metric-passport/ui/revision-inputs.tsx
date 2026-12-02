@@ -1,3 +1,4 @@
+import { MetricTime } from '@/entities/metric'
 import type { MetricRevision } from '@/shared/api'
 
 const inputLabels: Readonly<Record<string, string>> = {
@@ -9,7 +10,7 @@ const inputLabels: Readonly<Record<string, string>> = {
   structure: 'Структура',
   accounts: 'Учётные записи',
   links: 'Связи',
-  source_watermark: 'Watermark источника',
+  source_watermark: 'Граница полноты истории источника',
   ci_rate: 'Ставка CI',
 }
 
@@ -19,12 +20,21 @@ const completenessLabels: Readonly<Record<string, string>> = {
   unknown: 'Полнота неизвестна',
 }
 
-function label(labels: Readonly<Record<string, string>>, key: string) {
-  return Object.hasOwn(labels, key) ? labels[key] : key
+function label(
+  labels: Readonly<Record<string, string>>,
+  key: string,
+  fallback: string,
+) {
+  return Object.hasOwn(labels, key) ? labels[key] : fallback
 }
 
-function RevisionTime({ value }: { value: string | null }) {
-  return value ? <time dateTime={value}>{value}</time> : 'Нет данных'
+function versionLabel(version: string | null) {
+  if (version === 'current_structure') return 'Текущий состав команды'
+  if (version === 'structure_at_date') return 'Состав команды на дату среза'
+  if (version === null) return 'Версия не записана'
+  return /^\d+(?:\.\d+)*$/u.test(version)
+    ? `Версия ${version}`
+    : 'Версия зафиксирована в ревизии'
 }
 
 export function RevisionInputs({
@@ -34,6 +44,22 @@ export function RevisionInputs({
   revision: MetricRevision
   step: string | null | undefined
 }) {
+  const inputs = new Map<string, number>()
+  for (const input of revision.inputs) {
+    const targetGroup =
+      input.input_kind === 'target' &&
+      /^[\p{L}\p{N} -]{1,60}\/[\p{L}\p{N} -]{1,30}$/u.test(input.input_id)
+        ? input.input_id
+        : null
+    const name = [
+      label(inputLabels, input.input_kind, 'Вход расчёта'),
+      targetGroup,
+      versionLabel(input.version),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    inputs.set(name, (inputs.get(name) ?? 0) + 1)
+  }
   return (
     <>
       <section aria-labelledby="metric-revision">
@@ -41,8 +67,15 @@ export function RevisionInputs({
         <dl className="cp-metric-passport__details">
           <dt>Период</dt>
           <dd>
-            <RevisionTime value={revision.window.from} /> —{' '}
-            <RevisionTime value={revision.window.to} />
+            <MetricTime
+              timeZone={revision.timezone}
+              value={revision.window.from}
+            />{' '}
+            —{' '}
+            <MetricTime
+              timeZone={revision.timezone}
+              value={revision.window.to}
+            />
           </dd>
           <dt>Шаг</dt>
           <dd>
@@ -56,7 +89,7 @@ export function RevisionInputs({
           </dd>
           <dt>Дата среза (as_of)</dt>
           <dd>
-            <RevisionTime value={revision.as_of} />
+            <MetricTime timeZone={revision.timezone} value={revision.as_of} />
           </dd>
           <dt>Часовой пояс</dt>
           <dd>{revision.timezone}</dd>
@@ -64,20 +97,21 @@ export function RevisionInputs({
           <dd>{revision.knowledge_seq}</dd>
           <dt>Опубликована</dt>
           <dd>
-            <RevisionTime value={revision.published_at} />
+            <MetricTime
+              timeZone={revision.timezone}
+              value={revision.published_at}
+            />
           </dd>
         </dl>
       </section>
       <section aria-labelledby="metric-inputs">
         <h2 id="metric-inputs">Версии входов</h2>
-        {revision.inputs.length ? (
+        {inputs.size ? (
           <ul>
-            {revision.inputs.map((input, index) => (
-              <li key={index}>
-                {label(inputLabels, input.input_kind)} · {input.input_id} ·{' '}
-                {input.version === null
-                  ? 'Версия неизвестна'
-                  : 'Версия ' + input.version}
+            {[...inputs].map(([name, count]) => (
+              <li key={name}>
+                {name}
+                {count > 1 && ` · записей ${String(count)}`}
               </li>
             ))}
           </ul>
@@ -91,9 +125,27 @@ export function RevisionInputs({
           <ul>
             {revision.source_watermarks.map((source) => (
               <li key={source.connection_id}>
-                {source.connection_id} ·{' '}
-                {label(completenessLabels, source.completeness)} · Watermark{' '}
-                <RevisionTime value={source.watermark} />
+                <strong>
+                  {source.connection_name ?? 'Название источника недоступно'}
+                </strong>
+                {' · '}
+                {label(
+                  completenessLabels,
+                  source.completeness,
+                  'Полнота неизвестна',
+                )}
+                {source.watermark ? (
+                  <>
+                    {' '}
+                    · история получена до{' '}
+                    <MetricTime
+                      timeZone={revision.timezone}
+                      value={source.watermark}
+                    />
+                  </>
+                ) : (
+                  ' · отметка последней загрузки отсутствует'
+                )}
               </li>
             ))}
           </ul>

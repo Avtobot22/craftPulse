@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import type { SubmitEvent } from 'react'
 
 interface Props {
+  providerName?: string
   linked: boolean
   pending: boolean
   disabled: boolean
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function JenkinsAuthorizationForm({
+  providerName = 'Jenkins',
   linked,
   pending,
   disabled,
@@ -33,7 +35,7 @@ export function JenkinsAuthorizationForm({
   return (
     <form onSubmit={submit}>
       <Flex direction="column" gap="spacing-2">
-        <label htmlFor={loginId}>Имя пользователя Jenkins</label>
+        <label htmlFor={loginId}>Имя пользователя {providerName}</label>
         <TextInput
           id={loginId}
           name="login"
@@ -41,7 +43,7 @@ export function JenkinsAuthorizationForm({
           disabled={disabled}
           controlProps={{ required: true, maxLength: 255 }}
         />
-        <label htmlFor={tokenId}>Личный API-токен Jenkins</label>
+        <label htmlFor={tokenId}>Личный API-токен {providerName}</label>
         <TextInput
           id={tokenId}
           type="password"

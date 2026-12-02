@@ -24,11 +24,18 @@ vi.mock('@/shared/auth', async (importOriginal) => {
 
 const cleanups: (() => void)[] = []
 beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(jsonResponse({ local: false, sso_host: 'gitlab.test' })),
+    ),
+  )
   sessionStorage.clear()
   vi.mocked(navigateToLogin).mockClear()
 })
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
+  vi.unstubAllGlobals()
 })
 
 function mount(
@@ -53,10 +60,88 @@ function mount(
   return { runtime, router, dispose }
 }
 
+describe('public product entry', () => {
+  it.each(['absent', 'no marker', 'unavailable'])(
+    'keeps the root landing with a %s session response',
+    async (status) => {
+      const response =
+        status === 'unavailable'
+          ? problemResponse('service_unavailable', 503)
+          : problemResponse('auth_required', 401)
+      if (status === 'absent')
+        response.headers.set('X-CraftPulse-Session', 'absent')
+      const runtime = createAppRuntime(
+        vi.fn<typeof fetch>().mockResolvedValue(response),
+      )
+      const { router } = mount('/', runtime)
+      await screen.findByRole('link', { name: 'К содержимому' })
+      expect(router.state.location.pathname).toBe('/')
+    },
+  )
+
+  it.each(['checking', 'authenticated', 'expired'])(
+    'opens /about in the %s state without another session or private request',
+    async (state) => {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          state === 'expired'
+            ? problemResponse('auth_required', 401)
+            : jsonResponse(currentUser),
+        )
+      const runtime = createAppRuntime(fetcher)
+      if (state !== 'checking') {
+        await runtime.queryClient
+          .query(runtime.session.currentUserOptions())
+          .catch(() => undefined)
+        expect(runtime.session.getSnapshot()).toBe(state)
+      }
+      fetcher.mockClear()
+      const { router } = mount('/about', runtime)
+      await screen.findByRole('link', { name: 'К содержимому' })
+      expect(router.state.location.pathname).toBe('/about')
+      expect(fetcher).not.toHaveBeenCalled()
+    },
+  )
+
+  it('recovers the old session-ended URL for the public home when storage is disabled', async () => {
+    const disabled = vi
+      .spyOn(window, 'sessionStorage', 'get')
+      .mockImplementation(() => {
+        throw new DOMException('Storage disabled', 'SecurityError')
+      })
+    try {
+      const fetcher = vi.fn<typeof fetch>()
+      const { router } = mount(
+        '/session-expired?return_to=%2F',
+        createAppRuntime(fetcher),
+      )
+      await screen.findByRole('link', { name: 'К содержимому' })
+      expect(router.state.location.pathname).toBe('/about')
+      expect(fetcher).not.toHaveBeenCalled()
+    } finally {
+      disabled.mockRestore()
+    }
+  })
+})
+
 describe('UI-02 and login errors', () => {
+  it('lets the user copy the server diagnostic ID and retry the original route', () => {
+    const id = '0195a43a-a25d-7ca4-8238-465ed7a829fe'
+    mount(
+      '/o/example?login_error=provider_unavailable&return_to=%2Fsettings%2Fusers&correlation_id=' +
+        id,
+    )
+    expect(screen.getByLabelText('Код диагностики для поддержки')).toHaveValue(
+      id,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить вход' }))
+    expect(navigateToLogin).toHaveBeenCalledWith('example', '/settings/users')
+  })
+
   it.each(['/login/example', '/o/example'])(
     'starts login from the organization address %s',
-    (path) => {
+    async (path) => {
       const fetcher = vi.fn<typeof fetch>()
       mount(
         path + '?return_to=' + encodeURIComponent('/users/123?tab=roles#form'),
@@ -66,7 +151,7 @@ describe('UI-02 and login errors', () => {
         screen.getByRole('heading', { name: 'Вход', level: 1 }),
       ).toHaveFocus()
       fireEvent.click(
-        screen.getByRole('button', { name: 'Войти через GitLab' }),
+        await screen.findByRole('button', { name: 'Войти через GitLab' }),
       )
       expect(navigateToLogin).toHaveBeenCalledWith(
         'example',
@@ -80,7 +165,7 @@ describe('UI-02 and login errors', () => {
         'Переходим к провайдеру входа',
       )
       fireEvent.click(
-        screen.getByRole('button', { name: 'Войти через GitLab' }),
+        await screen.findByRole('button', { name: 'Войти через GitLab' }),
       )
       expect(navigateToLogin).toHaveBeenCalledOnce()
     },
@@ -91,22 +176,32 @@ describe('UI-02 and login errors', () => {
     '//evil.example',
     '/%252f%252fevil.example',
     '/\\evil.example',
-  ])('rejects unsafe return_to %s', (path) => {
+  ])('rejects unsafe return_to %s', async (path) => {
     mount('/o/example?return_to=' + encodeURIComponent(path))
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledWith('example', '/')
   })
 
-  it('does not invent an organization on the first generic visit', () => {
-    mount('/login')
+  it('lets a first visitor select an organization or register', async () => {
+    const { router } = mount('/login')
+    expect(screen.getByLabelText('Электронная почта')).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Войти через GitLab' }),
-    ).toBeDisabled()
-    expect(
-      screen.getByText(/Откройте ссылку входа, полученную у администратора/),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+      screen.getByRole('link', { name: 'Создать организацию' }),
+    ).toHaveAttribute('href', '/register?create=1')
+    fireEvent.click(
+      screen.getByRole('link', {
+        name: 'Войти по адресу организации',
+      }),
+    )
+    const field = await screen.findByRole('textbox', {
+      name: 'Адрес организации',
+    })
+    fireEvent.change(field, { target: { value: 'team-one' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
+    await screen.findByRole('button', { name: 'Войти через GitLab' })
+    expect(router.state.location.pathname).toBe('/o/team-one')
   })
 
   it('starts organization login from an MR comment with empty browser storage', async () => {
@@ -134,7 +229,18 @@ describe('UI-02 and login errors', () => {
     first.queryClient.clear()
     const second = createAppRuntime(vi.fn<typeof fetch>())
     mount('/login', second)
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('link', {
+        name: 'Войти по адресу организации',
+      }),
+    )
+    expect(await screen.findByLabelText('Адрес организации')).toHaveValue(
+      'example',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledWith('example', '/')
     expect(document.body).not.toHaveTextContent(currentUser.user.display_name)
     expect(document.body).not.toHaveTextContent(currentUser.organization.name)
@@ -149,7 +255,9 @@ describe('UI-02 and login errors', () => {
     )
     await runtime.queryClient.query(runtime.session.currentUserOptions())
     mount('/o/another-org', runtime)
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledWith('another-org', '/')
   })
 
@@ -191,22 +299,26 @@ describe('UI-02 and login errors', () => {
       expect(document.body).not.toHaveTextContent('назначенный администратор')
       fireEvent.click(screen.getByRole('button', { name: action }))
       if (action === 'Вернуться к началу') {
-        await screen.findByRole('heading', { name: 'Вход' })
-        expect(router.state.location.pathname).toBe('/o/example')
+        await screen.findByRole('heading', { name: 'Войти в организацию' })
+        expect(router.state.location.pathname).toBe('/login')
         expect(router.state.location.search).not.toContain('login_error')
         expect(navigateToLogin).not.toHaveBeenCalled()
       } else expect(navigateToLogin).toHaveBeenCalledWith('example', '/')
     },
   )
 
-  it('allows another attempt after the browser returns from the provider', () => {
+  it('allows another attempt after the browser returns from the provider', async () => {
     mount('/o/example')
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     fireEvent(window, new Event('pageshow'))
     expect(
-      screen.getByRole('button', { name: 'Войти через GitLab' }),
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
     ).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledTimes(2)
   })
 
@@ -331,15 +443,21 @@ describe('UI-03 after a 401 on an edited form', () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Секретное поле')).not.toBeInTheDocument()
     expect(first.runtime.queryClient.getQueryCache().getAll()).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: 'Войти снова' }))
+    const login = screen.getByRole('link', { name: 'Войти снова' })
+    const target = '/o/example?return_to=%2Fedited%3Ftab%3Dsettings%23form'
+    expect(login).toHaveAttribute('href', target)
+    first.dispose()
+    const auth = mount(target)
     await screen.findByRole('heading', { name: 'Вход' })
-    fireEvent.click(screen.getByRole('button', { name: 'Войти через GitLab' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Войти через GitLab' }),
+    )
     expect(navigateToLogin).toHaveBeenCalledWith(
       'example',
       '/edited?tab=settings#form',
     )
     expect(submit).not.toHaveBeenCalled()
-    first.dispose()
+    auth.dispose()
     const second = renderEditor()
     await screen.findByRole('heading', { name: 'Закрытый объект' })
     expect(screen.getByLabelText('Описание изменения')).toHaveValue('')

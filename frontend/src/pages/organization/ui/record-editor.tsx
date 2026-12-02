@@ -22,6 +22,7 @@ export function RecordEditor({
   index,
   issues,
   catalog,
+  manifestBound,
   onChange,
   onRemove,
 }: {
@@ -29,6 +30,7 @@ export function RecordEditor({
   section: Section
   index: number
   issues: Issue[]
+  manifestBound: boolean
   catalog: Catalog
   onChange: (draft: Draft) => void
   onRemove: () => void
@@ -54,7 +56,11 @@ export function RecordEditor({
     (!catalog.people.length ? 'В организации пока нет участников' : undefined)
   if (!row)
     return (
-      <section className="cp-org__editor" id={fieldId(section)} tabIndex={-1}>
+      <section
+        className="cp-surface cp-org__editor"
+        id={fieldId(section)}
+        tabIndex={-1}
+      >
         <h2>Редактирование</h2>
         <p>Выберите запись в списке или добавьте новую.</p>
         <RowErrors issues={errors} />
@@ -63,7 +69,7 @@ export function RecordEditor({
 
   return (
     <section
-      className="cp-org__editor"
+      className="cp-surface cp-org__editor"
       id={fieldId(section)}
       tabIndex={-1}
       aria-label={sections[section] + ' · редактирование'}
@@ -85,6 +91,7 @@ export function RecordEditor({
         )}
       {'path_prefix' in row && (
         <ComponentFields
+          manifestBound={manifestBound}
           row={row}
           issues={errors}
           services={services}

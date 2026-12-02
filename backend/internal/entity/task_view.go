@@ -3,11 +3,20 @@ package entity
 import "time"
 
 type TaskViewQuery struct {
-	Project, Team *ID
-	Meaning, Sort string
-	OverTarget    *bool
-	Limit         int
-	After         *TaskViewCursor
+	WorkMix, WorkAging, Untyped, DeliveryPaths bool
+	Type                                       *string
+	Project, Team                              *ID
+	Meaning, Sort                              string
+	OverTarget                                 *bool
+	Limit                                      int
+	After                                      *TaskViewCursor
+	AgingStage, AgeBand                        string
+	AgingSnapshot                              *TaskAgingSnapshot
+}
+
+type TaskAgingSnapshot struct {
+	AsOf      time.Time
+	Knowledge int64
 }
 
 type TaskViewCursor struct {
@@ -26,11 +35,23 @@ const (
 	TaskHistoryNotReceived  TaskListEmptyReason = "history_not_received"
 )
 
+type WorkTypeCount struct {
+	Type  *string
+	Count int
+}
+type WorkMix struct {
+	AsOf                                           time.Time
+	Total, InProgress, AssessedTargets, OverTarget int
+	Types                                          []WorkTypeCount
+}
 type TaskViewPage struct {
-	Items       []TaskSummary
-	Next        *TaskViewCursor
-	Notes       []AccessNote
-	EmptyReason TaskListEmptyReason
+	DeliveryPaths *TaskDeliveryPaths
+	WorkAging     *TaskWorkAging
+	WorkMix       *WorkMix
+	Items         []TaskSummary
+	Next          *TaskViewCursor
+	Notes         []AccessNote
+	EmptyReason   TaskListEmptyReason
 }
 
 type TaskSummary struct {
@@ -39,6 +60,7 @@ type TaskSummary struct {
 	TeamID     *ID
 	StatusName string
 	SourceURL  *string
+	Provider   Provider
 	TaskWorkflow
 }
 
@@ -58,10 +80,17 @@ type TaskBlock struct {
 }
 
 type TaskDetail struct {
+	ImportReceiptID *ID
 	TaskSummary
 	Links        []TaskViewLink
+	RelatedTasks []TaskRelated
 	Observations []TaskObservation
 	Redactions   []string
+}
+
+type TaskRelated struct {
+	Kind, Label string
+	To          ObjectRef
 }
 
 type TaskViewLink struct {
@@ -81,12 +110,21 @@ type TaskEventCursor struct {
 	ID        ID
 }
 
+type ActivityWeek struct {
+	FinishedRuns                        map[string]int
+	Start                               time.Time
+	Tasks, MergeRequests, CI, Documents int
+}
+
 type TaskEventPage struct {
-	Items       []TaskHistoryEvent
-	HistoryFrom *time.Time
-	Sources     []TimelineSource
-	Notes       []AccessNote
-	Next        *TaskEventCursor
+	LatestFailedPipeline *ObjectRef
+	Activity             []ActivityWeek
+	LatestPipeline       *ObjectRef
+	Items                []TaskHistoryEvent
+	HistoryFrom          *time.Time
+	Sources              []TimelineSource
+	Notes                []AccessNote
+	Next                 *TaskEventCursor
 }
 
 type TaskHistoryEvent struct {
@@ -104,11 +142,13 @@ type TaskHistoryEvent struct {
 }
 
 type ProjectTimelineQuery struct {
+	Activity bool
 	TaskEventQuery
-	From, To   time.Time
-	RevisionID *ID
-	ActorKind  PersonKind
-	ObjectKind ObjectKind
+	From, To        time.Time
+	RevisionID      *ID
+	ActorKind       PersonKind
+	ObjectKind      ObjectKind
+	PipelineOutcome CIOutcome
 }
 
 type TimelineSource struct {

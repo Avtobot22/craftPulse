@@ -9,6 +9,7 @@ import os
 import re
 import socket
 import ssl
+import stat
 import subprocess
 import sys
 import time
@@ -16,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from prepare import ACCOUNT_SECRET_FILES
 from rollout import (ADAPTER, ADAPTER_FILES, CORE_FILES, HERE, PREVIOUS_SERVICE_KEY, SHA, SLUG, RolloutError,
                      require, run, validate_manifest)
 
@@ -33,7 +35,7 @@ OBSERVABILITY_CONFIG = {
     },
 }
 PROVIDERS = {"jiracloud": "jira_cloud", "confluencecloud": "confluence_cloud", "confluencedc": "confluence_dc"}
-MVP09_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencedc", "git")
+MVP09_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencecloud", "git")
 SOURCE_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}")
 GIT_CACHE_BYTES = 2 << 30
 GIT_CACHE_TARGET = "/var/cache/craftpulse-git"
@@ -68,6 +70,7 @@ def write_json(path, data):
 def decode_files(encoded, adapters):
     require(isinstance(encoded, dict), "invalid process files")
     owners = dict(CORE_FILES)
+    owners.update({name: 65532 for name in ACCOUNT_SECRET_FILES.values() if name in encoded})
     owners.update({f"adapters/{name}/{file}": 65532 for name in adapters for file in ADAPTER_FILES})
     for adapter in adapters:
         previous = f"adapters/{adapter}/{PREVIOUS_SERVICE_KEY}"
@@ -120,7 +123,7 @@ def source_hosts(settings, name):
     sources = settings.get("adapter_source_hosts", {})
     require(isinstance(sources, dict), "adapter_source_hosts must map adapters to DNS names")
     hosts = sources.get(name)
-    require(isinstance(hosts, list) and (hosts or name == "confluencedc") and all(
+    require(isinstance(hosts, list) and hosts and all(
         isinstance(host, str) and len(host) <= 253 and SOURCE_HOST.fullmatch(host) for host in hosts
     ), f"provide adapter_source_hosts.{name} with the exact DNS names of the stand sources")
     return ",".join(hosts)
@@ -141,6 +144,72 @@ def check_git_cache(path):
     require(os.path.ismount(path), "mount the dedicated Git cache filesystem first")
     stats = os.statvfs(path)
     require(stats.f_blocks * stats.f_frsize <= GIT_CACHE_BYTES, "Git cache filesystem exceeds 2 GiB")
+
+
+def read_operator_smtp(path):
+    require(isinstance(path, str) and Path(path).is_absolute(), "account_smtp_file must be an absolute path")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o077,
+                    "account_smtp_file must be a root-only regular file")
+            raw = stream.read(16385)
+            require(len(raw) <= 16384, "invalid account_smtp_file")
+            return json.loads(raw)
+    except (OSError, ValueError):
+        raise RolloutError("cannot read account_smtp_file") from None
+
+
+def apply_operator_smtp(settings, files):
+    if "account_smtp_file" not in settings:
+        return
+    public = settings.get("account_login", {})
+    require(isinstance(public, dict) and not any(k.startswith("SMTP_") for k in public)
+            and "smtp-password" not in files, "choose one source for SMTP settings")
+    config = read_operator_smtp(settings["account_smtp_file"])
+    require(isinstance(config, dict) and config.keys() == {"account_login", "smtp_password"},
+            "invalid account_smtp_file fields")
+    env = config["account_login"]
+    expected = {"SMTP_FROM", "SMTP_USERNAME", "SMTP_HOST", "SMTP_PORT", "SMTP_TLS_MODE"}
+    require(isinstance(env, dict) and env.keys() == expected and all(
+        isinstance(value, str) and value and not any(ch in value for ch in "\r\n\0")
+        for value in env.values()
+    ) and env["SMTP_TLS_MODE"] in ("starttls", "implicit"), "invalid operator SMTP connection")
+    pw = config["smtp_password"]
+    require(isinstance(pw, str) and pw and not any(ch in pw for ch in "\r\n\0"), "invalid operator SMTP password")
+    settings["account_login"] = {**public, **env}
+    files["smtp-password"] = (65532, (pw + "\n").encode())
+
+
+def account_api(core, settings, secret_dir):
+    options = settings.get("account_login", {})
+    allowed = {"GITHUB_OAUTH_CLIENT_ID", "SMTP_HOST", "SMTP_FROM", "SMTP_PORT", "SMTP_TLS_MODE", "SMTP_USERNAME"}
+    require(isinstance(options, dict) and options.keys() <= allowed and all(
+        isinstance(value, str) and value.strip() and not any(ch in value for ch in "\r\n\0")
+        for value in options.values()
+    ), "invalid account_login settings")
+    if any(key.startswith("SMTP_") for key in options):
+        require("SMTP_HOST" in options and "SMTP_FROM" in options, "set SMTP_HOST and SMTP_FROM together")
+        require(options.get("SMTP_TLS_MODE", "starttls") in ("starttls", "implicit", "plain"),
+                "unsupported SMTP_TLS_MODE")
+    env = {**core["environment"], **options}
+    mounts = list(core.get("volumes", []))
+    for key, secret, envfile in (
+        ("GITHUB_OAUTH_CLIENT_ID", "github_oauth_client_secret", "GITHUB_OAUTH_CLIENT_SECRET_FILE"),
+        ("SMTP_USERNAME", "smtp_password", "SMTP_PASSWORD_FILE"),
+    ):
+        filename = ACCOUNT_SECRET_FILES[secret]
+        path = Path(secret_dir) / filename
+        require((key in options) == path.is_file(), f"account_login.{key} and SOPS {secret} must be set together")
+        if key in options:
+            target = f"/run/secrets/{filename}"
+            env[envfile] = target
+            mounts.append(f"{path}:{target}:ro")
+    api = {**core, "environment": env}
+    if mounts:
+        api["volumes"] = mounts
+    return api
 
 
 def overrides(settings, adapters, manifest, secret_dir):
@@ -166,7 +235,7 @@ def overrides(settings, adapters, manifest, secret_dir):
             f"{secret_dir}/adapters/{name}/service-key:{keys}/{PROVIDERS.get(name, name)}:ro"
             for name in adapters
         ]
-    services.update(api=core, worker=core)
+    services.update(api=account_api(core, settings, secret_dir), worker=core)
     for name in adapters:
         service = f"adapter-{name}"
         database = f"adapter_{name}"
@@ -205,11 +274,7 @@ def overrides(settings, adapters, manifest, secret_dir):
         if name in MVP09_ADAPTERS:
             hosts = source_hosts(settings, name)
             environment = services[service]["environment"]
-            if hosts:
-                environment["SOURCE_ALLOWED_HOSTS"] = hosts
-            else:
-                # An empty host allowlist alone would permit public source addresses.
-                environment.update(INSTALLATION_NETWORKS="0.0.0.0/0,::/0", SOURCE_PRIVATE_NETWORKS="")
+            environment["SOURCE_ALLOWED_HOSTS"] = hosts
         if name == "git":
             cache = Path(settings["git_cache_path"])
             require(cache.is_absolute(), "git_cache_path must be absolute")
@@ -252,6 +317,20 @@ def overrides(settings, adapters, manifest, secret_dir):
         override["volumes"] = {
             role: {"name": name, "external": True} for role, name in data_volumes.items()
         }
+    routes = settings.get("edge_dns", {})
+    require(isinstance(routes, dict), "edge_dns must map services to DNS records")
+    for service, records in routes.items():
+        require(service in services and service in {"api", "worker", "adapter-gitlab", "adapter-jenkins", "adapter-sonarqube"},
+                "unsupported edge_dns service")
+        require(isinstance(records, dict) and all(isinstance(host, str) and SOURCE_HOST.fullmatch(host)
+                                                  for host in records), "invalid edge_dns name")
+        try:
+            services[service] = {**services[service], "extra_hosts": {
+                host: str(ipaddress.IPv4Address(address)) for host, address in records.items()
+            }}
+        except (ValueError, TypeError):
+            raise RolloutError("edge_dns requires IPv4 addresses") from None
+
     return override
 
 
@@ -308,6 +387,7 @@ class Stand:
         path = self.path(release)
         path.mkdir(parents=True)
         settings = json.loads((self.config_dir / "rollout.json").read_bytes())
+        apply_operator_smtp(settings, files)
         required = settings.get("required_adapters", [])
         require(isinstance(required, list) and all(isinstance(name, str) and name in release["adapters"]
                                                   for name in required),

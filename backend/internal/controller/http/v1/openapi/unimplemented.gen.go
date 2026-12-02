@@ -44,6 +44,10 @@ func (Unimplemented) ListAuditEvents(context.Context, ListAuditEventsRequestObje
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) CompleteGitHubLogin(context.Context, CompleteGitHubLoginRequestObject) (CompleteGitHubLoginResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) GetCiCost(context.Context, GetCiCostRequestObject) (GetCiCostResponseObject, error) {
 	return nil, ErrNotImplemented
 }
@@ -240,6 +244,10 @@ func (Unimplemented) PutJenkinsSourceLink(context.Context, PutJenkinsSourceLinkR
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) CreateMemberInvitation(context.Context, CreateMemberInvitationRequestObject) (CreateMemberInvitationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) ListMergeRequests(context.Context, ListMergeRequestsRequestObject) (ListMergeRequestsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
@@ -300,6 +308,10 @@ func (Unimplemented) ReplaceOrganizationStructure(context.Context, ReplaceOrgani
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) DiscoverComponentProposals(context.Context, DiscoverComponentProposalsRequestObject) (DiscoverComponentProposalsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) ListPersons(context.Context, ListPersonsRequestObject) (ListPersonsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
@@ -353,6 +365,14 @@ func (Unimplemented) GetCheckProfileOptions(context.Context, GetCheckProfileOpti
 }
 
 func (Unimplemented) GetCiConfiguration(context.Context, GetCiConfigurationRequestObject) (GetCiConfigurationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) GetProjectCiTime(context.Context, GetProjectCiTimeRequestObject) (GetProjectCiTimeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) ListProjectDocuments(context.Context, ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -456,7 +476,63 @@ func (Unimplemented) ListServiceDocuments(context.Context, ListServiceDocumentsR
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) AcceptAccountInvitation(context.Context, AcceptAccountInvitationRequestObject) (AcceptAccountInvitationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) GetAccountOptions(context.Context, GetAccountOptionsRequestObject) (GetAccountOptionsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) ListAccountOrganizations(context.Context, ListAccountOrganizationsRequestObject) (ListAccountOrganizationsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) CreateAccountOrganization(context.Context, CreateAccountOrganizationRequestObject) (CreateAccountOrganizationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) SelectAccountOrganization(context.Context, SelectAccountOrganizationRequestObject) (SelectAccountOrganizationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) RequestAccountCode(context.Context, RequestAccountCodeRequestObject) (RequestAccountCodeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) LoginWithEmail(context.Context, LoginWithEmailRequestObject) (LoginWithEmailResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) VerifyAccountCode(context.Context, VerifyAccountCodeRequestObject) (VerifyAccountCodeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) AcceptMemberInvitation(context.Context, AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) StartGitHubLogin(context.Context, StartGitHubLoginRequestObject) (StartGitHubLoginResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) CreateLocalSession(context.Context, CreateLocalSessionRequestObject) (CreateLocalSessionResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) Logout(context.Context, LogoutRequestObject) (LogoutResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) GetLoginMethods(context.Context, GetLoginMethodsRequestObject) (GetLoginMethodsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) RegisterOrganization(context.Context, RegisterOrganizationRequestObject) (RegisterOrganizationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) RecoverLocalAccount(context.Context, RecoverLocalAccountRequestObject) (RecoverLocalAccountResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

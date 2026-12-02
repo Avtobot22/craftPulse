@@ -123,10 +123,45 @@ func (a *Adapter) Probe(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	binding := adaptersdk.SourceBinding{
 		BaseURL: base, InstanceKey: out.InstanceKey, Edition: *out.Edition, Version: *out.Version,
 	}
+	for _, sc := range out.Scopes {
+		if sc.State == adaptersdk.ScopeCheckStateVerified {
+			binding.ProjectIDs = append(binding.ProjectIDs, sc.NativeScopeId)
+		}
+	}
 	if err := call.BindSource(ctx, secret, binding); err != nil {
 		return adaptersdk.ProbeResult{}, err
 	}
 	return out, nil
+}
+
+// VerifyCollectReplacement checks the candidate while readers still use the previous credential.
+func (a *Adapter) VerifyCollectReplacement(ctx context.Context, b adaptersdk.SourceBinding, secret string) error {
+	ctx, cancel := context.WithTimeout(ctx, adaptersdk.SourceTimeout)
+	defer cancel()
+	s, err := newSource(a.client, b, secret)
+	if err != nil {
+		return err
+	}
+	var actor jiraAccount
+	if err := s.get(ctx, "myself", "myself", nil, &actor); err != nil {
+		return err
+	}
+	if actor.AccountID == "" || !actor.Active {
+		return adaptersdk.NewError(adaptersdk.AdapterErrorCodeAuth, "Jira collector account is missing or inactive")
+	}
+	instance, err := s.instanceKey(ctx)
+	if err != nil {
+		return err
+	}
+	if instance != b.InstanceKey {
+		return invalidResponse("Jira instance identity differs from the verified source")
+	}
+	for _, id := range b.ProjectIDs {
+		if _, err := s.project(ctx, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 var _capabilities = [...]adaptersdk.CapabilityCapability{

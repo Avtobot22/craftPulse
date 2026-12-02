@@ -134,7 +134,7 @@ test('[02] UI-01, UI-04: scope, direct denial, installation and logout', async (
     await page.goto('/timeline?project_id=00000000-0000-4000-8000-000000000001')
     await expect(heading(page, 'Объект или область недоступны')).toBeFocused()
     await noPageOverflow(page)
-    await activate(page, button(page, 'К списку'))
+    await activate(page, button(page, 'К обзору'))
     await expect(heading(page, 'Обзор')).toBeFocused()
   })
 
@@ -328,7 +328,9 @@ test('[04] UI-07, UI-17, UI-18: validation, concurrence and unsaved changes', as
     const unsaved = page.getByRole('dialog', { name: 'Изменения не сохранены' })
     const keep = button(unsaved, 'Продолжить редактирование')
     const discard = button(unsaved, 'Отбросить изменения')
-    await activate(page, users)
+    // The main navigation precedes the editor in document order.
+    await tabTo(page, users, 'Shift+Tab')
+    await page.keyboard.press('Enter')
     await checkDialog(page, unsaved, users, keep, discard)
     await expect(name).toHaveValue('EV-11 discarded draft')
     await page.keyboard.press('Enter')

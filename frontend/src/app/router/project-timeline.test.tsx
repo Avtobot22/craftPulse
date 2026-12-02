@@ -118,6 +118,7 @@ function mount(
             query.get('object_kind') === object.kind),
       ),
     } satisfies Schema['TimelinePage']),
+  ciRead = false,
 ) {
   const requests = vi.fn(respond)
   const runtime = createAppRuntime((input) => {
@@ -128,7 +129,12 @@ function mount(
         return Promise.resolve(
           jsonResponse({
             ...currentUser,
-            actions: [...currentUser.actions, 'tasks.read', 'report.read'],
+            actions: [
+              ...currentUser.actions,
+              'tasks.read',
+              'report.read',
+              ...(ciRead ? ['ci.read' as const] : []),
+            ],
             areas: { ...currentUser.areas, projects: projects.data },
           }),
         )
@@ -162,6 +168,51 @@ function mount(
   })
   return { router, requests, queryClient: runtime.queryClient }
 }
+
+it('shows completed builds and a direct results link for the selected outcome', async () => {
+  const completed = {
+    ...systemEvent,
+    event_kind: 'pipeline_finished',
+    after_value: 'canceled',
+  } satisfies Schema['TimelineEvent']
+  const { router, requests } = mount(
+    origin + '&pipeline_outcome=canceled',
+    (query) =>
+      jsonResponse({
+        ...emptyPage,
+        data: query.get('pipeline_outcome') === 'canceled' ? [completed] : [],
+      }),
+    true,
+  )
+  expect(
+    await screen.findByRole('heading', { name: 'Завершённые сборки' }),
+  ).toBeVisible()
+  const list = within(
+    screen.getByRole('list', { name: 'Сборки по времени завершения' }),
+  )
+  expect(list.getByRole('link', { name: /^Открыть сборку/u })).toHaveAttribute(
+    'href',
+    `/pipelines/${pipelineReference.id}?project_id=${projectId}`,
+  )
+  expect(list.getByText(/^Отменено/u)).toBeVisible()
+  expect(list.queryByText('Запуск pipeline')).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Вид объекта')).toHaveValue('pipeline')
+  expect(Object.fromEntries(requests.mock.lastCall?.[0] ?? [])).toMatchObject({
+    object_kind: 'pipeline',
+    pipeline_outcome: 'canceled',
+  })
+
+  fireEvent.change(screen.getByLabelText('Исход завершённой сборки'), {
+    target: { value: 'skipped' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
+  expect(
+    await screen.findByText('Нет сборок с выбранным исходом за этот период'),
+  ).toBeVisible()
+  expect(
+    new URLSearchParams(router.state.location.search).get('pipeline_outcome'),
+  ).toBe('skipped')
+})
 
 it('applies the People and object filters through the URL and HTTP query', async () => {
   const { router, requests } = mount()
@@ -222,16 +273,20 @@ it('keeps late and backfilled events at event time and links each object to its 
   expect(row.getByText('Загружено с историей')).toBeVisible()
   expect(row.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
   expect(row.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
-  expect(row.getByRole('link', { name: 'Открыть в Jira DC' })).toHaveAttribute(
-    'href',
-    taskReference.source_url,
-  )
-  expect(list.getByRole('link', { name: 'Открыть в GitLab' })).toHaveAttribute(
-    'href',
-    mrReference.source_url,
-  )
   expect(
-    list.getByRole('link', { name: 'Открыть в GitLab CI' }),
+    row.getByRole('link', { name: 'Открыть в jira.example' }),
+  ).toHaveAttribute('href', taskReference.source_url)
+  expect(
+    list
+      .getAllByRole('link', { name: 'Открыть в gitlab.example' })
+      .find((link) => link.getAttribute('href') === mrReference.source_url),
+  ).toHaveAttribute('href', mrReference.source_url)
+  expect(
+    list
+      .getAllByRole('link', { name: 'Открыть в gitlab.example' })
+      .find(
+        (link) => link.getAttribute('href') === pipelineReference.source_url,
+      ),
   ).toHaveAttribute('href', pipelineReference.source_url)
 })
 
@@ -283,7 +338,7 @@ it('discloses the field, before and after values, actor, clocks and observation 
   expect(details.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
   expect(details.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
   expect(
-    details.getByRole('link', { name: 'Открыть в Jira DC' }),
+    details.getByRole('link', { name: 'Открыть в jira.example' }),
   ).toHaveAttribute('href', taskReference.source_url)
 })
 

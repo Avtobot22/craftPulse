@@ -1,4 +1,5 @@
-import { Button, Text } from '@gravity-ui/uikit'
+import { PlugConnection } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useRef } from 'react'
 import {
@@ -13,6 +14,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
 import {
+  PageHeading,
   CursorPagination,
   EmptyState,
   ErrorState,
@@ -36,9 +38,11 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
   const location = useLocation()
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
-  const status = connectionStatuses.find(
-    (value) => value === search.get('status'),
-  )
+  const filter = search.get('status')
+  const status =
+    filter === 'all'
+      ? undefined
+      : (connectionStatuses.find((value) => value === filter) ?? 'active')
   const cursor = search.get('cursor') ?? ''
   const previous = cursor ? readConnectionCursorHistory(location.state) : []
   const query = useQuery({
@@ -82,15 +86,15 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
   return (
     <section className="cp-connections" aria-labelledby="connections-heading">
       <header className="cp-connections__header">
-        <Text
-          as="h1"
+        <PageHeading
+          title="Подключения"
+          icon={PlugConnection}
           id="connections-heading"
-          variant="header-1"
-          ref={heading}
-          tabIndex={-1}
+          headingRef={heading}
         >
-          Подключения
-        </Text>
+          Источники организации, области сбора и результаты последней
+          синхронизации.
+        </PageHeading>
         <div className="cp-connections__actions">
           <Button view="action" size="xl" onClick={addConnection}>
             Добавить подключение
@@ -106,12 +110,12 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
       <label className="cp-connections__filter">
         Статус подключения
         <select
-          value={status ?? ''}
+          value={status ?? 'all'}
           onChange={(event) => {
             update(event.target.value, '')
           }}
         >
-          <option value="">Все статусы</option>
+          <option value="all">Все статусы</option>
           {connectionStatuses.map((value) => (
             <option key={value} value={value}>
               {connectionStatusLabels[value]}
@@ -134,6 +138,12 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
             api={api}
             connections={connections}
             canReadSync={canReadSync}
+          />
+        ) : !filter && !cursor ? (
+          <EmptyState
+            reason="filters"
+            title="Нет активных подключений"
+            action={{ label: 'Добавить подключение', onClick: addConnection }}
           />
         ) : status || cursor ? (
           <EmptyState
@@ -161,7 +171,7 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
           fixedSize
           goTo={(targetCursor, history) => {
             heading.current?.focus()
-            update(status ?? '', targetCursor, history)
+            update(filter ?? '', targetCursor, history)
           }}
         />
       ) : null}

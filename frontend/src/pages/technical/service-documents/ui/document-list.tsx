@@ -1,11 +1,10 @@
-import { Button } from '@gravity-ui/uikit'
+import { Button, Text } from '@gravity-ui/uikit'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import type { ServiceDocument } from '@/shared/api'
 
-const formats: Readonly<Record<string, string>> = {
+const gitFormats: Readonly<Record<string, string>> = {
   markdown: 'Markdown',
   openapi: 'OpenAPI',
-  confluence: 'Confluence',
 }
 
 export function DocumentList({
@@ -21,41 +20,74 @@ export function DocumentList({
 }) {
   return (
     <section aria-labelledby="service-document-list">
-      <h2 id="service-document-list">Документы текущей версии</h2>
+      <Text as="h2" variant="subheader-2" id="service-document-list">
+        Документы текущей версии
+      </Text>
       {documents.length > 0 ? (
         <ul className="cp-service-docs__cards">
-          {documents.map((document) => (
-            <li key={document.id}>
-              <h3>{document.title ?? document.path ?? 'Документ'}</h3>
-              <dl>
-                <dt>Формат</dt>
-                <dd>{formats[document.doc_format] ?? 'Неизвестно'}</dd>
-                <dt>Путь</dt>
-                <dd>{document.path ?? 'Неизвестно'}</dd>
-                <dt>Версия</dt>
-                <dd>
-                  <code>{document.version_ref}</code>
-                </dd>
-                <dt>Последняя проверка</dt>
-                <dd>
-                  {document.last_checked_at ? (
-                    <ActivityTime instant={document.last_checked_at} />
-                  ) : (
-                    'Неизвестно'
+          {documents.map((document) => {
+            const wiki = document.doc_format === 'confluence'
+            const gitFormat = gitFormats[document.doc_format]
+            const source = wiki ? 'Confluence' : gitFormat ? 'Git' : null
+            return (
+              <li key={document.id}>
+                <Text as="h3" variant="subheader-1">
+                  {document.title ?? document.path ?? 'Документ'}
+                </Text>
+                <dl>
+                  {source && (
+                    <>
+                      <dt>Источник</dt>
+                      <dd>{source}</dd>
+                    </>
                   )}
-                </dd>
-                <dt>Открытые нарушения</dt>
-                <dd>{document.open_violations ?? 'Неизвестно'}</dd>
-              </dl>
-              {document.source_url && (
-                <SourceLink url={document.source_url}>
-                  {document.doc_format === 'confluence'
-                    ? 'Открыть источник'
-                    : 'Открыть документ в GitLab'}
-                </SourceLink>
-              )}
-            </li>
-          ))}
+                  {gitFormat && (
+                    <>
+                      <dt>Формат</dt>
+                      <dd>{gitFormat}</dd>
+                    </>
+                  )}
+                  {!wiki && document.path && (
+                    <>
+                      <dt>Путь в репозитории</dt>
+                      <dd>{document.path}</dd>
+                    </>
+                  )}
+                  <dt>Версия</dt>
+                  <dd>
+                    {wiki ? (
+                      document.version_ref
+                    ) : (
+                      <code>{document.version_ref}</code>
+                    )}
+                  </dd>
+                  <dt>Проверка</dt>
+                  <dd>
+                    {document.last_checked_at ? (
+                      <ActivityTime instant={document.last_checked_at} />
+                    ) : (
+                      'Нет результата'
+                    )}
+                  </dd>
+                  {document.open_violations !== null && (
+                    <>
+                      <dt>Открытые нарушения</dt>
+                      <dd>{document.open_violations}</dd>
+                    </>
+                  )}
+                </dl>
+                {document.source_url && (
+                  <SourceLink url={document.source_url}>
+                    {wiki
+                      ? 'Открыть в Confluence'
+                      : gitFormat
+                        ? 'Открыть файл в репозитории'
+                        : 'Открыть источник'}
+                  </SourceLink>
+                )}
+              </li>
+            )
+          })}
         </ul>
       ) : (
         <p>Нет доступных документов.</p>

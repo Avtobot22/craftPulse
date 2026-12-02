@@ -47,6 +47,23 @@ func (h *organization) GetOrganizationStructure(ctx context.Context, _ openapi.G
 	}, nil
 }
 
+func (h *organization) DiscoverComponentProposals(ctx context.Context, req openapi.DiscoverComponentProposalsRequestObject) (openapi.DiscoverComponentProposalsResponseObject, error) {
+	s, ok := middleware.SubjectFrom(ctx)
+	if !ok {
+		return nil, entity.ErrAuthRequired
+	}
+	base, ok := parseETag(req.Params.IfMatch)
+	if !ok {
+		return nil, entity.ErrVersionConflict
+	}
+	st, err := h.structure.DiscoverComponents(ctx, s, base, entity.ID(req.Body.ServiceId), entity.ID(req.Body.RepositoryAreaId))
+	if err != nil {
+		return nil, err
+	}
+	tag := etag(st.Version)
+	return openapi.DiscoverComponentProposals200JSONResponse{Body: response.Structure(st), Headers: openapi.DiscoverComponentProposals200ResponseHeaders{ETag: &tag}}, nil
+}
+
 func (h *organization) ReplaceOrganizationStructure(ctx context.Context, req openapi.ReplaceOrganizationStructureRequestObject) (openapi.ReplaceOrganizationStructureResponseObject, error) {
 	s, ok := middleware.SubjectFrom(ctx)
 	if !ok {
