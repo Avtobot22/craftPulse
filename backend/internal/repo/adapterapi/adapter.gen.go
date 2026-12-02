@@ -700,6 +700,12 @@ type AuthorizeUrlResult struct {
 	Url string `json:"url"`
 }
 
+// BuildManifestFile defines model for BuildManifestFile.
+type BuildManifestFile struct {
+	Blob string `json:"blob"`
+	Path string `json:"path"`
+}
+
 // Capability defines model for Capability.
 type Capability struct {
 	// Capability Для SonarQube read_branch_analysis и read_mr_analysis показывают доступность анализа веток и MR. При отсутствии поддержки редакции адаптер передаёт partial с причиной.
@@ -737,6 +743,12 @@ type CheckAccessResult struct {
 
 // CheckAccessResultMode defines model for CheckAccessResult.Mode.
 type CheckAccessResultMode string
+
+// ComponentManifestInventory defines model for ComponentManifestInventory.
+type ComponentManifestInventory struct {
+	Files    []BuildManifestFile `json:"files"`
+	Revision string              `json:"revision"`
+}
 
 // CredentialsInput defines model for CredentialsInput.
 type CredentialsInput struct {
@@ -862,10 +874,13 @@ type ProbeInput struct {
 // ProbeResult defines model for ProbeResult.
 type ProbeResult struct {
 	// AccessMode Доступный режим `CheckAccess`; `null` - проверка прав недоступна.
-	AccessMode       *ProbeResultAccessMode `json:"access_mode"`
-	Capabilities     []Capability           `json:"capabilities"`
-	ContractVersions []string               `json:"contract_versions"`
-	Edition          *string                `json:"edition"`
+	AccessMode   *ProbeResultAccessMode `json:"access_mode"`
+	Capabilities []Capability           `json:"capabilities"`
+
+	// ComponentManifestDiscovery Поддерживается чтение манифестов сборки по проверенной Git-области.
+	ComponentManifestDiscovery *bool    `json:"component_manifest_discovery,omitempty"`
+	ContractVersions           []string `json:"contract_versions"`
+	Edition                    *string  `json:"edition"`
 
 	// InstanceKey Стабильный ID экземпляра или нормализованный базовый адрес (раздел 12.4).
 	InstanceKey string `json:"instance_key"`
@@ -1021,6 +1036,18 @@ type CheckAccessParams struct {
 	XCorrelationId CorrelationId `json:"X-Correlation-Id"`
 }
 
+// DiscoverComponentManifestsParams defines parameters for DiscoverComponentManifests.
+type DiscoverComponentManifestsParams struct {
+	// XCraftpulseOrganization Организация подключения.
+	XCraftpulseOrganization Organization `json:"X-Craftpulse-Organization"`
+
+	// XCraftpulseContractVersion Версия контракта вызова; неподдержанная даёт `unsupported_contract_version`.
+	XCraftpulseContractVersion ContractVersion `json:"X-Craftpulse-Contract-Version"`
+
+	// XCorrelationId Correlation ID вызова ядра для журналов (NFR-018).
+	XCorrelationId CorrelationId `json:"X-Correlation-Id"`
+}
+
 // DeleteCredentialsParams defines parameters for DeleteCredentials.
 type DeleteCredentialsParams struct {
 	Purpose *DeleteCredentialsParamsPurpose `form:"purpose,omitempty" json:"purpose,omitempty"`
@@ -1128,6 +1155,9 @@ type AuthorizeUrlJSONRequestBody = AuthorizeUrlInput
 
 // CheckAccessJSONRequestBody defines body for CheckAccess for application/json ContentType.
 type CheckAccessJSONRequestBody = CheckAccessInput
+
+// DiscoverComponentManifestsJSONRequestBody defines body for DiscoverComponentManifests for application/json ContentType.
+type DiscoverComponentManifestsJSONRequestBody = ScopeRef
 
 // PutCredentialsJSONRequestBody defines body for PutCredentials for application/json ContentType.
 type PutCredentialsJSONRequestBody = CredentialsInput
@@ -1267,6 +1297,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /connections/{connection_id}/check-access (the `CheckAccess` operationId).
 	CheckAccess(ctx context.Context, connectionId ConnectionId, params *CheckAccessParams, body CheckAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DiscoverComponentManifestsWithBody Получить манифесты сборки Git
+	//
+	// Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /connections/{connection_id}/component-manifests (the `DiscoverComponentManifests` operationId).
+	DiscoverComponentManifestsWithBody(ctx context.Context, connectionId ConnectionId, params *DiscoverComponentManifestsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DiscoverComponentManifests Получить манифесты сборки Git
+	//
+	// Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /connections/{connection_id}/component-manifests (the `DiscoverComponentManifests` operationId).
+	DiscoverComponentManifests(ctx context.Context, connectionId ConnectionId, params *DiscoverComponentManifestsParams, body DiscoverComponentManifestsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteCredentials Удалить учётные данные
 	//
@@ -1517,6 +1565,44 @@ func (c *Client) CheckAccessWithBody(ctx context.Context, connectionId Connectio
 // Corresponds with POST /connections/{connection_id}/check-access (the `CheckAccess` operationId).
 func (c *Client) CheckAccess(ctx context.Context, connectionId ConnectionId, params *CheckAccessParams, body CheckAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCheckAccessRequest(c.Server, connectionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DiscoverComponentManifestsWithBody Получить манифесты сборки Git
+//
+// Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /connections/{connection_id}/component-manifests (the `DiscoverComponentManifests` operationId).
+func (c *Client) DiscoverComponentManifestsWithBody(ctx context.Context, connectionId ConnectionId, params *DiscoverComponentManifestsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiscoverComponentManifestsRequestWithBody(c.Server, connectionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DiscoverComponentManifests Получить манифесты сборки Git
+//
+// Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /connections/{connection_id}/component-manifests (the `DiscoverComponentManifests` operationId).
+func (c *Client) DiscoverComponentManifests(ctx context.Context, connectionId ConnectionId, params *DiscoverComponentManifestsParams, body DiscoverComponentManifestsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiscoverComponentManifestsRequest(c.Server, connectionId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1957,6 +2043,84 @@ func NewCheckAccessRequestWithBody(server string, connectionId ConnectionId, par
 	}
 
 	operationPath := fmt.Sprintf("/connections/%s/check-access", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Craftpulse-Organization", params.XCraftpulseOrganization, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Craftpulse-Organization", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Craftpulse-Contract-Version", params.XCraftpulseContractVersion, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Craftpulse-Contract-Version", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-Correlation-Id", params.XCorrelationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Correlation-Id", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewDiscoverComponentManifestsRequest calls the generic DiscoverComponentManifests builder with application/json body
+func NewDiscoverComponentManifestsRequest(server string, connectionId ConnectionId, params *DiscoverComponentManifestsParams, body DiscoverComponentManifestsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDiscoverComponentManifestsRequestWithBody(server, connectionId, params, "application/json", bodyReader)
+}
+
+// NewDiscoverComponentManifestsRequestWithBody constructs an http.Request for the DiscoverComponentManifests method, with any body, and a specified content type
+func NewDiscoverComponentManifestsRequestWithBody(server string, connectionId ConnectionId, params *DiscoverComponentManifestsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "connection_id", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/connections/%s/component-manifests", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -2745,6 +2909,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /connections/{connection_id}/check-access (the `CheckAccess` operationId).
 	CheckAccessWithResponse(ctx context.Context, connectionId ConnectionId, params *CheckAccessParams, body CheckAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckAccessResponse, error)
 
+	// DiscoverComponentManifestsWithBodyWithResponse Получить манифесты сборки Git
+	//
+	// Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /connections/{connection_id}/component-manifests (the `DiscoverComponentManifests` operationId).
+	DiscoverComponentManifestsWithBodyWithResponse(ctx context.Context, connectionId ConnectionId, params *DiscoverComponentManifestsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiscoverComponentManifestsResponse, error)
+
+	// DiscoverComponentManifestsWithResponse Получить манифесты сборки Git
+	//
+	// Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /connections/{connection_id}/component-manifests (the `DiscoverComponentManifests` operationId).
+	DiscoverComponentManifestsWithResponse(ctx context.Context, connectionId ConnectionId, params *DiscoverComponentManifestsParams, body DiscoverComponentManifestsJSONRequestBody, reqEditors ...RequestEditorFn) (*DiscoverComponentManifestsResponse, error)
+
 	// DeleteCredentialsWithResponse Удалить учётные данные
 	//
 	// Удаляет учётные данные подключения с назначением `purpose`, токен пользователя `user_id`
@@ -3089,6 +3271,117 @@ func (r CheckAccessResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CheckAccessResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DiscoverComponentManifestsResponse429Headers the declared response headers of an HTTP 429 response for DiscoverComponentManifests
+type DiscoverComponentManifestsResponse429Headers struct {
+	RetryAfter *int
+}
+
+// DiscoverComponentManifestsResponse503Headers the declared response headers of an HTTP 503 response for DiscoverComponentManifests
+type DiscoverComponentManifestsResponse503Headers struct {
+	RetryAfter *int
+}
+
+type DiscoverComponentManifestsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ComponentManifestInventory
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *SourceForbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *InvalidResponse
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Unavailable
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *Timeout
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *DiscoverComponentManifestsResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *DiscoverComponentManifestsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON200() *ComponentManifestInventory {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON400() *BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON403() *SourceForbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON502() *InvalidResponse {
+	return r.JSON502
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON503() *Unavailable {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r DiscoverComponentManifestsResponse) GetJSON504() *Timeout {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r DiscoverComponentManifestsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DiscoverComponentManifestsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DiscoverComponentManifestsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DiscoverComponentManifestsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -3904,6 +4197,36 @@ func (c *ClientWithResponses) CheckAccessWithResponse(ctx context.Context, conne
 	return ParseCheckAccessResponse(rsp)
 }
 
+// DiscoverComponentManifestsWithBodyWithResponse Получить манифесты сборки Git
+//
+// Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /connections/{connection_id}/component-manifests (the `DiscoverComponentManifests` operationId).
+func (c *ClientWithResponses) DiscoverComponentManifestsWithBodyWithResponse(ctx context.Context, connectionId ConnectionId, params *DiscoverComponentManifestsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiscoverComponentManifestsResponse, error) {
+	rsp, err := c.DiscoverComponentManifestsWithBody(ctx, connectionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDiscoverComponentManifestsResponse(rsp)
+}
+
+// DiscoverComponentManifestsWithResponse Получить манифесты сборки Git
+//
+// Читает подтверждённые в дереве Git файлы go.mod и их идентификаторы на одной ревизии HEAD.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /connections/{connection_id}/component-manifests (the `DiscoverComponentManifests` operationId).
+func (c *ClientWithResponses) DiscoverComponentManifestsWithResponse(ctx context.Context, connectionId ConnectionId, params *DiscoverComponentManifestsParams, body DiscoverComponentManifestsJSONRequestBody, reqEditors ...RequestEditorFn) (*DiscoverComponentManifestsResponse, error) {
+	rsp, err := c.DiscoverComponentManifests(ctx, connectionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDiscoverComponentManifestsResponse(rsp)
+}
+
 // DeleteCredentialsWithResponse Удалить учётные данные
 //
 // Удаляет учётные данные подключения с назначением `purpose`, токен пользователя `user_id`
@@ -4315,6 +4638,111 @@ func ParseCheckAccessResponse(rsp *http.Response) (*CheckAccessResponse, error) 
 		response.Headers429 = &headers
 	case rsp.StatusCode == 503:
 		var headers CheckAccessResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDiscoverComponentManifestsResponse parses an HTTP response from a DiscoverComponentManifestsWithResponse call
+func ParseDiscoverComponentManifestsResponse(rsp *http.Response) (*DiscoverComponentManifestsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DiscoverComponentManifestsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ComponentManifestInventory
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest SourceForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest InvalidResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest Timeout
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers DiscoverComponentManifestsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers DiscoverComponentManifestsResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

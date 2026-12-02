@@ -71,6 +71,10 @@ func (fakeAccess) CurrentUser(context.Context, entity.Subject) (entity.CurrentUs
 
 type fakeStructure struct{}
 
+func (fakeStructure) DiscoverComponents(context.Context, entity.Subject, int64, entity.ID, entity.ID) (entity.Structure, error) {
+	return entity.Structure{}, entity.ErrNotFound
+}
+
 func (fakeStructure) Structure(context.Context, entity.Subject) (entity.Structure, error) {
 	return entity.Structure{Version: 7}, nil
 }

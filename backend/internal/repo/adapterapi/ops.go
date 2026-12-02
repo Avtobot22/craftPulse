@@ -106,6 +106,15 @@ func probeResult(res ProbeResult) (entity.ProbeResult, error) {
 			CheckedAt: cp.CheckedAt, SourceVersion: out.Version,
 		})
 	}
+	if res.ComponentManifestDiscovery != nil && *res.ComponentManifestDiscovery && out.Provider == entity.ProviderGit {
+		for _, cp := range out.Capabilities {
+			if cp.Name == "read_current" {
+				cp.Name = entity.ManifestDiscoveryCapability
+				out.Capabilities = append(out.Capabilities, cp)
+				break
+			}
+		}
+	}
 	for _, s := range res.Scopes {
 		if !s.Kind.Valid() || !s.State.Valid() {
 			return entity.ProbeResult{}, violation("probe result has an unknown scope kind or state")

@@ -13,6 +13,7 @@ import (
 
 // SourceBinding pairs the address read by Probe with the verified identity of the source.
 type SourceBinding struct {
+	ProjectIDs  []string `json:",omitempty"`
 	BaseURL     string
 	InstanceKey string
 	Version     string

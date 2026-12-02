@@ -38,4 +38,7 @@ type OrgComponent struct {
 	Origin           string
 	ConfirmedBy      uuid.NullUUID
 	ConfirmedAt      pgtype.Timestamptz
+	ManifestPath     string
+	ManifestRevision string
+	ManifestBlob     string
 }

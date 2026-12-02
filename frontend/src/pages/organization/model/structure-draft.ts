@@ -16,7 +16,7 @@ export type NamedSection = 'teams' | 'projects' | 'services'
 export type LinkSection = 'team_projects' | 'team_members' | 'project_areas'
 type Row<K extends Section> = Draft[K][number]
 export interface Draft extends Omit<StructureInput, 'components'> {
-  components: (Omit<Structure['components'][number], 'id'> & {
+  components: (Omit<Structure['components'][number], 'id' | 'manifest'> & {
     id: string | null
   })[]
 }
@@ -36,7 +36,23 @@ export function fromStructure({
     teams,
     projects,
     services,
-    components,
+    components: components.map(
+      ({
+        id,
+        service_id,
+        repository_area_id,
+        path_prefix,
+        status,
+        origin,
+      }) => ({
+        id,
+        service_id,
+        repository_area_id,
+        path_prefix,
+        status,
+        origin,
+      }),
+    ),
     team_projects: team_projects.map(({ team_id, project_id }) => ({
       team_id,
       project_id,

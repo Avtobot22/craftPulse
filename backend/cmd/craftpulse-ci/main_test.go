@@ -313,7 +313,7 @@ func TestUpload_PrintsReceiptOfAcceptedPackageWithFindings(t *testing.T) {
 	assert.Equal(t, saved, api.bodies[0])
 	result := checkPackage(t, api.bodies[0])
 	assert.Equal(t, envelope.ManifestSchemaIdCiRuns, result.Manifest.SchemaId)
-	assert.Equal(t, "gitlab.example", result.Manifest.Source.InstanceKey)
+	assert.Equal(t, "https://gitlab.example", result.Manifest.Source.InstanceKey)
 	assert.Equal(t, "42", result.Manifest.Area.NativeId)
 	require.Len(t, result.ScanManifest.Tools, 2)
 	builtin, imported := result.ScanManifest.Tools[0], result.ScanManifest.Tools[1]

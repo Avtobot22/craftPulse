@@ -12,19 +12,20 @@ import (
 )
 
 type ConnectConnectionScope struct {
-	OrganizationID    uuid.UUID
-	ID                uuid.UUID
-	ConnectionID      uuid.UUID
-	InstanceID        uuid.UUID
-	ScopeKind         string
-	NativeScopeID     string
-	DisplayName       string
-	HistoryFrom       pgtype.Timestamptz
-	RepositoryScopeID uuid.NullUUID
-	AreaID            uuid.NullUUID
-	Status            string
-	AddedAt           time.Time
-	RemovedAt         pgtype.Timestamptz
+	OrganizationID             uuid.UUID
+	ID                         uuid.UUID
+	ConnectionID               uuid.UUID
+	InstanceID                 uuid.UUID
+	ScopeKind                  string
+	NativeScopeID              string
+	DisplayName                string
+	HistoryFrom                pgtype.Timestamptz
+	RepositoryScopeID          uuid.NullUUID
+	AreaID                     uuid.NullUUID
+	Status                     string
+	AddedAt                    time.Time
+	RemovedAt                  pgtype.Timestamptz
+	ComponentManifestDiscovery bool
 }
 
 type ConnectProbe struct {

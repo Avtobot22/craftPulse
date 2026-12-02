@@ -52,6 +52,9 @@ func SourceAreas(in []entity.SourceArea) []openapi.AreaRef {
 		out[i] = openapi.AreaRef{
 			Id: openapi_types.UUID(a.ID), Kind: openapi.AreaRefKind(a.Kind), DisplayName: a.DisplayName, ConnectionId: optionalID(a.ConnectionID),
 		}
+		if a.ComponentManifestDiscovery {
+			out[i].ComponentManifestDiscovery = new(true)
+		}
 	}
 	return out
 }
@@ -107,7 +110,11 @@ func Structure(st entity.Structure) openapi.OrganizationStructure {
 }
 
 func Component(c *entity.Component) openapi.Component {
-	return openapi.Component{
+	var evidence *openapi.BuildManifestEvidence
+	if c.Manifest.Path != "" {
+		evidence = &openapi.BuildManifestEvidence{Path: c.Manifest.Path, Revision: c.Manifest.Revision, Blob: c.Manifest.Blob}
+	}
+	return openapi.Component{Manifest: evidence,
 		Id: openapi_types.UUID(c.ID), ServiceId: openapi_types.UUID(c.ServiceID), RepositoryAreaId: openapi_types.UUID(c.RepositoryAreaID),
 		PathPrefix: c.PathPrefix, Status: openapi.ComponentStatus(c.Status), Origin: openapi.ComponentOrigin(c.Origin),
 	}

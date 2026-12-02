@@ -252,6 +252,51 @@ function save(label = 'Сохранить черновик') {
   fireEvent.click(screen.getByRole('button', { name: label }))
 }
 
+it('передаёт многострочный ключ SSH и проверенные ключи хоста при создании подключения', async () => {
+  const multiline = 'fixture line one\nfixture line two\n'
+  const git = {
+    ...adapter,
+    provider: 'git',
+    display_name: 'Git',
+    base_url_schemes: ['https', 'ssh'],
+    scope_kinds: ['repository'],
+    credential_fields: [
+      {
+        name: 'private_key',
+        label: 'Закрытый ключ',
+        multiline: true,
+        secret: true,
+        required: true,
+      },
+      {
+        name: 'known_hosts',
+        label: 'Ключи хоста',
+        multiline: true,
+        secret: false,
+        required: true,
+      },
+    ],
+  } satisfies Schema['Adapter']
+  const { saves } = mount({ adapters: [git] })
+  fireEvent.click(await screen.findByRole('combobox', { name: 'Адаптер' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'Git' }))
+  fill('Имя подключения', 'Документация')
+  fill('Базовый адрес источника', 'ssh://git.example.org:2222')
+  fill('Идентификатор области в источнике', 'git.example.org:2222/team/docs')
+  expect(screen.getByLabelText('Закрытый ключ').tagName).toBe('TEXTAREA')
+  fill('Закрытый ключ', multiline)
+  fill('Ключи хоста', 'host-1 sample\nhost-2 sample')
+  save()
+  await waitFor(() => expect(saves).toHaveBeenCalledTimes(1))
+  expect(jsonBody(saves.mock.calls[0]?.[0])).toMatchObject({
+    base_url: 'ssh://git.example.org:2222',
+    credentials: {
+      private_key: multiline,
+      known_hosts: 'host-1 sample\nhost-2 sample',
+    },
+  })
+})
+
 it('создаёт черновик Jira Cloud с началом истории и открывает адрес подключения', async () => {
   const { router, cache, saves } = mount()
   await fillDraft()

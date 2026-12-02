@@ -330,51 +330,60 @@ it('does not request a detail route even when the successful callback points to 
   )
 })
 
-it('links a personal Jenkins token and retries the original page', async () => {
-  const { router, fetcher } = mount(detailPath, {
-    provider: 'jenkins',
-    start: () => Promise.resolve(new Response(null, { status: 204 })),
-  })
-  const offer = await screen.findByRole('region', { name: source.display_name })
-  const login = within(offer).getByLabelText('Имя пользователя Jenkins')
-  const token = within(offer).getByLabelText('Личный API-токен Jenkins')
-  expect(token).toHaveAttribute('type', 'password')
-  expect(within(offer).queryByRole('button', authorizationAction)).toBeNull()
-  fireEvent.change(login, { target: { value: 'alice' } })
-  fireEvent.change(token, { target: { value: 'synthetic-api-token' } })
-  fireEvent.click(
-    within(offer).getByRole('button', { name: 'Сохранить токен' }),
-  )
+it.each([
+  ['jenkins', 'Jenkins'],
+  ['sonarqube', 'SonarQube'],
+] as const)(
+  'links a personal %s token and retries the original page',
+  async (provider, label) => {
+    const { router, fetcher } = mount(detailPath, {
+      provider,
+      start: () => Promise.resolve(new Response(null, { status: 204 })),
+    })
+    const offer = await screen.findByRole('region', {
+      name: source.display_name,
+    })
+    const login = within(offer).getByLabelText(`Имя пользователя ${label}`)
+    const token = within(offer).getByLabelText(`Личный API-токен ${label}`)
+    expect(token).toHaveAttribute('type', 'password')
+    expect(within(offer).queryByRole('button', authorizationAction)).toBeNull()
+    fireEvent.change(login, { target: { value: 'alice' } })
+    fireEvent.change(token, { target: { value: 'synthetic-api-token' } })
+    fireEvent.click(
+      within(offer).getByRole('button', { name: 'Сохранить токен' }),
+    )
 
-  const action = await screen.findByRole('button', {
-    name: 'Повторить переход',
-  })
-  expect(screen.getByText('Токен Jenkins сохранён.')).toBeVisible()
-  const calls = fetcher.mock.calls.filter(
-    ([input]) =>
-      typeof input === 'string' &&
-      new URL(input, window.location.origin).pathname === startPath,
-  )
-  expect(calls).toHaveLength(1)
-  const requestUrl = calls[0]?.[0]
-  if (typeof requestUrl !== 'string') throw new Error('Expected a request URL')
-  expect(new URL(requestUrl, window.location.origin).search).toBe('')
-  expect(calls[0]?.[1]).toMatchObject({
-    method: 'PUT',
-    body: JSON.stringify({ login: 'alice', token: 'synthetic-api-token' }),
-  })
-  expect(router.state.location.search).not.toContain('synthetic-api-token')
-  expect(await screen.findByLabelText('Личный API-токен Jenkins')).toHaveValue(
-    '',
-  )
-  fireEvent.click(action)
-  await waitFor(() => {
+    const action = await screen.findByRole('button', {
+      name: 'Повторить переход',
+    })
+    expect(screen.getByText(`Токен ${label} сохранён.`)).toBeVisible()
+    const calls = fetcher.mock.calls.filter(
+      ([input]) =>
+        typeof input === 'string' &&
+        new URL(input, window.location.origin).pathname === startPath,
+    )
+    expect(calls).toHaveLength(1)
+    const requestUrl = calls[0]?.[0]
+    if (typeof requestUrl !== 'string')
+      throw new Error('Expected a request URL')
+    expect(new URL(requestUrl, window.location.origin).search).toBe('')
+    expect(calls[0]?.[1]).toMatchObject({
+      method: 'PUT',
+      body: JSON.stringify({ login: 'alice', token: 'synthetic-api-token' }),
+    })
+    expect(router.state.location.search).not.toContain('synthetic-api-token')
     expect(
-      fetcher.mock.calls.filter(
-        ([input]) =>
-          typeof input === 'string' &&
-          new URL(input, window.location.origin).pathname === taskApiPath,
-      ),
-    ).toHaveLength(2)
-  })
-})
+      await screen.findByLabelText(`Личный API-токен ${label}`),
+    ).toHaveValue('')
+    fireEvent.click(action)
+    await waitFor(() => {
+      expect(
+        fetcher.mock.calls.filter(
+          ([input]) =>
+            typeof input === 'string' &&
+            new URL(input, window.location.origin).pathname === taskApiPath,
+        ),
+      ).toHaveLength(2)
+    })
+  },
+)

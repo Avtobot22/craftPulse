@@ -34,7 +34,18 @@ function readComponent(value: unknown): Schema['Component'] {
     (raw.origin !== 'manual' && raw.origin !== 'manifest')
   )
     throw new InvalidResponse()
+  const evidence =
+    raw.manifest === undefined ? undefined : readRecord(raw.manifest)
   return {
+    ...(evidence
+      ? {
+          manifest: {
+            path: readString(evidence.path),
+            revision: readString(evidence.revision),
+            blob: readString(evidence.blob),
+          },
+        }
+      : {}),
     id: readString(raw.id),
     service_id: readString(raw.service_id),
     repository_area_id: readString(raw.repository_area_id),
@@ -92,6 +103,21 @@ export function getStructure(api: ApiClient, signal: AbortSignal) {
   return api.read('/organization/structure', readStructure, { signal })
 }
 
+export function discoverComponents(
+  api: ApiClient,
+  service: string,
+  repository: string,
+  ifMatch: string,
+) {
+  return api.update(
+    'POST',
+    '/organization/structure/component-proposals',
+    { service_id: service, repository_area_id: repository },
+    readStructure,
+    { ifMatch },
+  )
+}
+
 export function replaceStructure(
   api: ApiClient,
   body: StructureInput,
@@ -140,6 +166,8 @@ export function getAreas(api: ApiClient, signal: AbortSignal) {
                 id: readString(raw.id),
                 name: readString(raw.display_name),
                 kind: readString(raw.kind),
+                componentManifestDiscovery:
+                  raw.component_manifest_discovery === true,
               }
             }),
           { signal, query: { cursor } },

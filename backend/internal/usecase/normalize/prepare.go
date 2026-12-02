@@ -98,7 +98,8 @@ func prepare(rc entity.Receipt, pkg *envelope.Package, part []entity.IngestRecor
 	}
 
 	if rc.Channel == entity.ChannelImport && rc.ProjectID != nil &&
-		m.Area.Kind == envelope.AreaRefKindAnalysisProject && m.Area.NativeId == rc.ProjectID.String() {
+		m.Area.NativeId == rc.ProjectID.String() && (m.Area.Kind == envelope.AreaRefKindAnalysisProject ||
+		m.Area.Kind == envelope.AreaRefKindTrackerProject && m.Source.Provider == _providerUniversal && m.SchemaId == envelope.ManifestSchemaIdTasks) {
 		in.importProject = rc.ProjectID
 	}
 	taskNS := ""
@@ -235,7 +236,10 @@ func prepare(rc entity.Receipt, pkg *envelope.Package, part []entity.IngestRecor
 	return in, nil
 }
 
-func (in *input) hasImportedReport() bool {
+func (in *input) needsImportArea() bool {
+	if in.importProject != nil && in.area.Kind == entity.ObjectTrackerProject {
+		return len(in.tasks) > 0 || len(in.events) > 0
+	}
 	return in.importProject != nil && slices.ContainsFunc(in.reports, func(c *reportCandidate) bool {
 		return c.parser != nil && c.rejected == ""
 	})
@@ -275,6 +279,11 @@ func (in *input) task(rec *envelope.Record, base baseFact, ns string) (*taskCand
 			ResolutionNative: deref(p.ResolutionNativeId), CreatedSrcAt: p.CreatedAt, SizeNative: deref(p.Size), TeamNative: deref(p.Team),
 			RestrictionNative: deref(p.Restriction),
 		},
+	}
+	// For universal imports the destination project namespaces both the task and its area.
+	// A source-local project name can be reused in files uploaded to different projects.
+	if in.importProject != nil && in.area.Kind == entity.ObjectTrackerProject {
+		c.area = in.area
 	}
 	c.restricted = c.version.RestrictionNative != ""
 	if p.ParentNativeId != nil && *p.ParentNativeId != "" {

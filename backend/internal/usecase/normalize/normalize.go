@@ -112,7 +112,7 @@ func (u *UseCase) RunBatch(ctx context.Context, job entity.NormalizeBatchJob, co
 		areas := job.Areas
 		if in != nil {
 			var structureVersion *int64
-			if in.hasImportedReport() {
+			if in.needsImportArea() {
 				version, err := u.d.ReportAreas.LockStructureVersion(ctx, org)
 				if err != nil {
 					return err

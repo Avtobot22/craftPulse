@@ -700,6 +700,12 @@ type AuthorizeUrlResult struct {
 	Url string `json:"url"`
 }
 
+// BuildManifestFile defines model for BuildManifestFile.
+type BuildManifestFile struct {
+	Blob string `json:"blob"`
+	Path string `json:"path"`
+}
+
 // Capability defines model for Capability.
 type Capability struct {
 	// Capability Для SonarQube read_branch_analysis и read_mr_analysis показывают доступность анализа веток и MR. При отсутствии поддержки редакции адаптер передаёт partial с причиной.
@@ -737,6 +743,12 @@ type CheckAccessResult struct {
 
 // CheckAccessResultMode defines model for CheckAccessResult.Mode.
 type CheckAccessResultMode string
+
+// ComponentManifestInventory defines model for ComponentManifestInventory.
+type ComponentManifestInventory struct {
+	Files    []BuildManifestFile `json:"files"`
+	Revision string              `json:"revision"`
+}
 
 // CredentialsInput defines model for CredentialsInput.
 type CredentialsInput struct {
@@ -862,10 +874,13 @@ type ProbeInput struct {
 // ProbeResult defines model for ProbeResult.
 type ProbeResult struct {
 	// AccessMode Доступный режим `CheckAccess`; `null` - проверка прав недоступна.
-	AccessMode       *ProbeResultAccessMode `json:"access_mode"`
-	Capabilities     []Capability           `json:"capabilities"`
-	ContractVersions []string               `json:"contract_versions"`
-	Edition          *string                `json:"edition"`
+	AccessMode   *ProbeResultAccessMode `json:"access_mode"`
+	Capabilities []Capability           `json:"capabilities"`
+
+	// ComponentManifestDiscovery Поддерживается чтение манифестов сборки по проверенной Git-области.
+	ComponentManifestDiscovery *bool    `json:"component_manifest_discovery,omitempty"`
+	ContractVersions           []string `json:"contract_versions"`
+	Edition                    *string  `json:"edition"`
 
 	// InstanceKey Стабильный ID экземпляра или нормализованный базовый адрес (раздел 12.4).
 	InstanceKey string `json:"instance_key"`
@@ -1021,6 +1036,18 @@ type CheckAccessParams struct {
 	XCorrelationId CorrelationId `json:"X-Correlation-Id"`
 }
 
+// DiscoverComponentManifestsParams defines parameters for DiscoverComponentManifests.
+type DiscoverComponentManifestsParams struct {
+	// XCraftpulseOrganization Организация подключения.
+	XCraftpulseOrganization Organization `json:"X-Craftpulse-Organization"`
+
+	// XCraftpulseContractVersion Версия контракта вызова; неподдержанная даёт `unsupported_contract_version`.
+	XCraftpulseContractVersion ContractVersion `json:"X-Craftpulse-Contract-Version"`
+
+	// XCorrelationId Correlation ID вызова ядра для журналов (NFR-018).
+	XCorrelationId CorrelationId `json:"X-Correlation-Id"`
+}
+
 // DeleteCredentialsParams defines parameters for DeleteCredentials.
 type DeleteCredentialsParams struct {
 	Purpose *DeleteCredentialsParamsPurpose `form:"purpose,omitempty" json:"purpose,omitempty"`
@@ -1129,6 +1156,9 @@ type AuthorizeUrlJSONRequestBody = AuthorizeUrlInput
 // CheckAccessJSONRequestBody defines body for CheckAccess for application/json ContentType.
 type CheckAccessJSONRequestBody = CheckAccessInput
 
+// DiscoverComponentManifestsJSONRequestBody defines body for DiscoverComponentManifests for application/json ContentType.
+type DiscoverComponentManifestsJSONRequestBody = ScopeRef
+
 // PutCredentialsJSONRequestBody defines body for PutCredentials for application/json ContentType.
 type PutCredentialsJSONRequestBody = CredentialsInput
 
@@ -1158,6 +1188,9 @@ type ServerInterface interface {
 	// CheckAccess Проверить права пользователя
 	// (POST /connections/{connection_id}/check-access)
 	CheckAccess(c *gin.Context, connectionId ConnectionId, params CheckAccessParams)
+	// DiscoverComponentManifests Получить манифесты сборки Git
+	// (POST /connections/{connection_id}/component-manifests)
+	DiscoverComponentManifests(c *gin.Context, connectionId ConnectionId, params DiscoverComponentManifestsParams)
 	// DeleteCredentials Удалить учётные данные
 	// (DELETE /connections/{connection_id}/credentials)
 	DeleteCredentials(c *gin.Context, connectionId ConnectionId, params DeleteCredentialsParams)
@@ -1383,6 +1416,102 @@ func (siw *ServerInterfaceWrapper) CheckAccess(c *gin.Context) {
 	}
 
 	siw.Handler.CheckAccess(c, connectionId, params)
+}
+
+// DiscoverComponentManifests operation middleware
+func (siw *ServerInterfaceWrapper) DiscoverComponentManifests(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "connection_id" -------------
+	var connectionId ConnectionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "connection_id", c.Param("connection_id"), &connectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter connection_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiscoverComponentManifestsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Craftpulse-Organization" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Craftpulse-Organization")]; found {
+		var XCraftpulseOrganization Organization
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Craftpulse-Organization, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Craftpulse-Organization", valueList[0], &XCraftpulseOrganization, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Craftpulse-Organization: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XCraftpulseOrganization = XCraftpulseOrganization
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Craftpulse-Organization is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required header parameter "X-Craftpulse-Contract-Version" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Craftpulse-Contract-Version")]; found {
+		var XCraftpulseContractVersion ContractVersion
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Craftpulse-Contract-Version, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Craftpulse-Contract-Version", valueList[0], &XCraftpulseContractVersion, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Craftpulse-Contract-Version: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XCraftpulseContractVersion = XCraftpulseContractVersion
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Craftpulse-Contract-Version is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required header parameter "X-Correlation-Id" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Correlation-Id")]; found {
+		var XCorrelationId CorrelationId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Correlation-Id, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Correlation-Id", valueList[0], &XCorrelationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Correlation-Id: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XCorrelationId = XCorrelationId
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Correlation-Id is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DiscoverComponentManifests(c, connectionId, params)
 }
 
 // DeleteCredentials operation middleware
@@ -2201,6 +2330,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/connections/:connection_id/authorize-url", wrapper.AuthorizeUrl)
 	router.POST(options.BaseURL+"/connections/:connection_id/probe", wrapper.Probe)
 	router.POST(options.BaseURL+"/connections/:connection_id/fetch", wrapper.Fetch)
+	router.POST(options.BaseURL+"/connections/:connection_id/component-manifests", wrapper.DiscoverComponentManifests)
 	router.POST(options.BaseURL+"/connections/:connection_id/manifest", wrapper.Manifest)
 	router.POST(options.BaseURL+"/connections/:connection_id/check-access", wrapper.CheckAccess)
 	router.POST(options.BaseURL+"/connections/:connection_id/publish", wrapper.Publish)
@@ -2432,6 +2562,148 @@ func (response CheckAccess503JSONResponse) VisitCheckAccessResponse(w http.Respo
 type CheckAccess504JSONResponse struct{ TimeoutJSONResponse }
 
 func (response CheckAccess504JSONResponse) VisitCheckAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifestsRequestObject struct {
+	ConnectionId ConnectionId `json:"connection_id"`
+	Params       DiscoverComponentManifestsParams
+	Body         *DiscoverComponentManifestsJSONRequestBody
+}
+
+type DiscoverComponentManifestsResponseObject interface {
+	VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error
+}
+
+type DiscoverComponentManifests200JSONResponse ComponentManifestInventory
+
+func (response DiscoverComponentManifests200JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifests400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DiscoverComponentManifests400JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifests401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DiscoverComponentManifests401JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifests403JSONResponse struct{ SourceForbiddenJSONResponse }
+
+func (response DiscoverComponentManifests403JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifests404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DiscoverComponentManifests404JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifests429JSONResponse struct{ RateLimitedJSONResponse }
+
+func (response DiscoverComponentManifests429JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifests502JSONResponse struct{ InvalidResponseJSONResponse }
+
+func (response DiscoverComponentManifests502JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifests503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DiscoverComponentManifests503JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentManifests504JSONResponse struct{ TimeoutJSONResponse }
+
+func (response DiscoverComponentManifests504JSONResponse) VisitDiscoverComponentManifestsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -3366,6 +3638,9 @@ type StrictServerInterface interface {
 	// CheckAccess Проверить права пользователя
 	// (POST /connections/{connection_id}/check-access)
 	CheckAccess(ctx context.Context, request CheckAccessRequestObject) (CheckAccessResponseObject, error)
+	// DiscoverComponentManifests Получить манифесты сборки Git
+	// (POST /connections/{connection_id}/component-manifests)
+	DiscoverComponentManifests(ctx context.Context, request DiscoverComponentManifestsRequestObject) (DiscoverComponentManifestsResponseObject, error)
 	// DeleteCredentials Удалить учётные данные
 	// (DELETE /connections/{connection_id}/credentials)
 	DeleteCredentials(ctx context.Context, request DeleteCredentialsRequestObject) (DeleteCredentialsResponseObject, error)
@@ -3532,6 +3807,51 @@ func (sh *strictHandler) CheckAccess(ctx *gin.Context, connectionId ConnectionId
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(CheckAccessResponseObject); ok {
 		if err := validResponse.VisitCheckAccessResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiscoverComponentManifests operation middleware
+func (sh *strictHandler) DiscoverComponentManifests(ctx *gin.Context, connectionId ConnectionId, params DiscoverComponentManifestsParams) {
+	var request DiscoverComponentManifestsRequestObject
+
+	request.ConnectionId = connectionId
+	request.Params = params
+
+	var body DiscoverComponentManifestsJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DiscoverComponentManifests(ctx, request.(DiscoverComponentManifestsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiscoverComponentManifests")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DiscoverComponentManifestsResponseObject); ok {
+		if err := validResponse.VisitDiscoverComponentManifestsResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

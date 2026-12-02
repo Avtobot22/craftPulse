@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -80,7 +81,7 @@ func (f *jiraFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(f.responses["tenant"])
 		return
 	}
-	if email, token, valid := r.BasicAuth(); !valid || email != _jiraFixtureEmail || token != _jiraFixtureToken {
+	if email, token, valid := r.BasicAuth(); !valid || email != _jiraFixtureEmail || (token != _jiraFixtureToken && token != _jiraFixtureToken+"-replacement") {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
@@ -430,4 +431,42 @@ func TestJiraCloudAdapterProbeAndFailures(t *testing.T) {
 	var actual adaptersdk.AdapterError
 	require.NoError(t, json.Unmarshal(body, &actual))
 	assert.Equal(t, adaptersdk.AdapterErrorCodeUnsupportedEdition, actual.Code)
+}
+
+func TestJiraCollectCredentialRotation(t *testing.T) {
+	e := newJiraTestEnv(t)
+	e.credentials(t)
+	e.probe(t)
+	in := e.target.Fetch
+	e.fetch(t, in)
+	put := func(secret string, want int) {
+		t.Helper()
+		status, _, _ := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{Purpose: adaptersdk.CredentialsInputPurposeCollect, Secret: &secret})
+		require.Equal(t, want, status)
+	}
+	put(strings.ReplaceAll(_jiraFixtureCredentials, _jiraFixtureToken, "invalid-fixture-token"), 403)
+	e.fetch(t, in)
+	put(strings.ReplaceAll(_jiraFixtureCredentials, _jiraFixtureToken, _jiraFixtureToken+"-replacement"), 204)
+	e.fetch(t, in)
+}
+
+func TestJiraCloudOAuthStart(t *testing.T) {
+	e := newJiraTestEnv(t)
+	e.credentials(t)
+	e.probe(t)
+	client := `{"client_id":"test-app","client_secret":"fixture-only-client-secret"}`
+	status, _, _ := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{Purpose: adaptersdk.CredentialsInputPurposeOauthClient, Secret: &client})
+	require.Equal(t, 204, status)
+	in := adaptersdk.AuthorizeUrlInput{UserId: uuid.New(), RedirectUri: "https://craftpulse.example/source-links/callback", State: "fixture-only-state-0001"}
+	status, _, reply := e.call(t, http.MethodPost, "authorize-url", in)
+	require.Equal(t, 200, status)
+	var out adaptersdk.AuthorizeUrlResult
+	require.NoError(t, json.Unmarshal(reply, &out))
+	u, err := url.Parse(out.Url)
+	require.NoError(t, err)
+	require.Equal(t, "auth.atlassian.com", u.Host)
+	require.Equal(t, in.RedirectUri, u.Query().Get("redirect_uri"))
+	require.Equal(t, in.State, u.Query().Get("state"))
+	require.Equal(t, "read:jira-work read:jira-user offline_access", u.Query().Get("scope"))
+	require.NotContains(t, e.logs.String(), "fixture-only-client-secret")
 }

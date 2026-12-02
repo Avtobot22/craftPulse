@@ -4,7 +4,7 @@ import type { Draft, LinkSection } from '../model/structure-draft'
 import { StructureTable } from './structure-table'
 
 export interface Catalog {
-  areas: (Choice & { kind: string })[]
+  areas: (Choice & { kind: string; componentManifestDiscovery?: boolean })[]
   people: Choice[]
   areaProblem?: string | undefined
   peopleProblem?: string | undefined

@@ -16,11 +16,12 @@ var _catalog = []entity.AdapterInfo{
 		CredentialFields: []entity.CredentialField{
 			{Name: "email", Label: "Email служебной учётной записи Atlassian", Required: true},
 			{Name: "token", Label: "API token служебной учётной записи Atlassian", Required: true, Secret: true},
+			{Name: "oauth_client", Label: "Приложение OAuth для входа в Jira (JSON с client_id и client_secret)", Secret: true},
 		},
 	},
 	{
 		Provider: entity.ProviderGitLab, DisplayName: "GitLab self-managed", Editions: []string{"ce", "ee"},
-		DataKinds:  []string{"merge_requests", "ci", "reports", "accounts", "permissions"},
+		DataKinds:  []string{"merge_requests", "ci", "accounts", "permissions"},
 		ScopeKinds: []entity.ScopeKind{entity.ScopeRepository},
 		CredentialFields: []entity.CredentialField{
 			{Name: "read_token", Label: "Токен чтения API и репозитория", Required: true, Secret: true},
@@ -57,27 +58,25 @@ var _catalog = []entity.AdapterInfo{
 		},
 	},
 	{
-		Provider: entity.ProviderConfluenceDC, DisplayName: "Confluence Data Center", Editions: []string{"Data Center"},
+		Provider: entity.ProviderConfluenceCloud, DisplayName: "Confluence Cloud", Editions: []string{"cloud"},
 		DataKinds:  []string{"documents"},
 		ScopeKinds: []entity.ScopeKind{entity.ScopeWikiSpace},
 		CredentialFields: []entity.CredentialField{
-			{Name: "token", Label: "Токен чтения Confluence", Required: true, Secret: true},
-			{Name: "edition", Label: "Редакция экземпляра (Data Center)", Required: true},
-			{Name: "version", Label: "Версия экземпляра Confluence", Required: true},
-			{Name: "oauth2_incoming", Label: "Входящая ссылка OAuth 2.0 подтверждена (true)", Required: true},
-			{Name: "oauth_client", Label: "Учётные данные входящей ссылки (JSON)", Required: true, Secret: true},
+			{Name: "email", Label: "Email служебной учётной записи Atlassian", Required: true},
+			{Name: "token", Label: "API token служебной учётной записи Atlassian", Required: true, Secret: true},
+			{Name: "oauth_client", Label: "Клиент OAuth 2.0 для доступа участников (JSON)", Required: true, Secret: true},
 		},
 	},
 	{
 		// Areas are repositories by their normalized remote; https takes a token, ssh a key with host keys.
-		Provider: entity.ProviderGit, DisplayName: "Git по SSH или HTTPS",
+		Provider: entity.ProviderGit, DisplayName: "Git по SSH или HTTPS", BaseURLSchemes: []string{"https", "ssh"},
 		DataKinds:  []string{"documents"},
 		ScopeKinds: []entity.ScopeKind{entity.ScopeRepository},
 		CredentialFields: []entity.CredentialField{
 			{Name: "token", Label: "Токен чтения репозитория для HTTPS", Secret: true},
 			{Name: "username", Label: "Имя пользователя для токена HTTPS"},
-			{Name: "private_key", Label: "Закрытый ключ SSH только на чтение", Secret: true},
-			{Name: "known_hosts", Label: "Ключи хоста SSH в формате known_hosts"},
+			{Name: "private_key", Multiline: true, Label: "Закрытый ключ SSH только на чтение", Secret: true},
+			{Name: "known_hosts", Multiline: true, Label: "Ключи хоста SSH в формате known_hosts"},
 			{Name: "ssh_user", Label: "Пользователь SSH, по умолчанию git"},
 		},
 	},

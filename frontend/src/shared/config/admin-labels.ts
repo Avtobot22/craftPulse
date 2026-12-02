@@ -37,6 +37,7 @@ export const adminLabels = {
     write_tracker_issue: 'Создание задач в трекере',
     webhook: 'Приём вебхуков',
     read_branch_analysis: 'Чтение анализов веток',
+    read_component_manifests: 'Поиск манифестов сборки Go',
     read_mr_analysis: 'Чтение анализов MR в SonarQube',
   } satisfies Record<Schema['Capability']['capability'], string>,
   capabilityState: {

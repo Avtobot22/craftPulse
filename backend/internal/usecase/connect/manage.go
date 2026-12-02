@@ -178,12 +178,6 @@ func (u *UseCase) Update(ctx context.Context, s entity.Subject, id entity.ID, ba
 		}
 	}
 	now := u.d.Clock.Now()
-	if len(p.Credentials) > 0 {
-		if err := u.sendCredentials(ctx, next, p.Credentials); err != nil {
-			return entity.ConnectionState{}, err
-		}
-		next.CredentialsSetAt = &now
-	}
 	err = u.d.Tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
 		locked, err := u.d.Repo.LockConnection(ctx, s.OrganizationID, id)
 		if err != nil {
@@ -191,6 +185,12 @@ func (u *UseCase) Update(ctx context.Context, s entity.Subject, id entity.ID, ba
 		}
 		if locked.RowVersion != baseVersion || locked.Status == entity.ConnectionDeleted {
 			return entity.ErrVersionConflict
+		}
+		if len(p.Credentials) > 0 {
+			if err := u.sendCredentials(ctx, next, p.Credentials); err != nil {
+				return err
+			}
+			next.CredentialsSetAt = &now
 		}
 		next.PausedUntil, next.AccessLostAt, next.Status = locked.PausedUntil, locked.AccessLostAt, locked.Status
 		return u.applyPatch(ctx, s, cur, next, p, now)
@@ -459,7 +459,7 @@ func separateCredentialPurpose(provider entity.Provider, kind entity.AdapterKind
 		switch provider {
 		case entity.ProviderGitHub:
 			return "write_bot"
-		case entity.ProviderConfluenceDC:
+		case entity.ProviderJiraCloud, entity.ProviderConfluenceCloud, entity.ProviderConfluenceDC:
 			return "oauth_client"
 		default:
 			return ""

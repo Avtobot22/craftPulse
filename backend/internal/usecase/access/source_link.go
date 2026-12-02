@@ -29,6 +29,15 @@ type LinkAuditor interface {
 	Record(context.Context, entity.AuditEvent) error
 }
 
+func authorizationMethod(p entity.Provider) string {
+	switch p {
+	case entity.ProviderJenkins, entity.ProviderSonarQube:
+		return "personal_token"
+	default:
+		return "oauth"
+	}
+}
+
 func (u *UseCase) ListSourceLinks(ctx context.Context, s entity.Subject) ([]entity.SourceLink, error) {
 	connections, err := u.visibleSources(ctx, s)
 	if err != nil {
@@ -50,6 +59,7 @@ func (u *UseCase) ListSourceLinks(ctx context.Context, s entity.Subject) ([]enti
 				break
 			}
 		}
+		l.AuthorizationMethod = authorizationMethod(c.Provider)
 		l.ConnectionID, l.Provider, l.DisplayName = c.ID, c.Provider, c.Name
 		out = append(out, l)
 	}
@@ -126,7 +136,7 @@ func (u *UseCase) PutJenkinsSourceLink(ctx context.Context, s entity.Subject, co
 	if err != nil {
 		return err
 	}
-	if provider != entity.ProviderJenkins {
+	if authorizationMethod(provider) != "personal_token" {
 		return entity.ErrStateConflict
 	}
 	secret, err := jenkinsToken(credentials)
@@ -158,10 +168,10 @@ func jenkinsToken(in entity.JenkinsCredentials) (entity.Secret, error) {
 	login, token := in.Login, in.Token.Value()
 	if strings.TrimSpace(login) == "" || len([]rune(login)) > 255 ||
 		strings.Contains(login, ":") || strings.ContainsFunc(login, unicode.IsControl) {
-		v.Add("/login", entity.FieldInvalidFormat, "invalid Jenkins login")
+		v.Add("/login", entity.FieldInvalidFormat, "invalid source login")
 	}
 	if strings.TrimSpace(token) == "" || len([]rune(token)) > 4096 || strings.ContainsFunc(token, unicode.IsControl) {
-		v.Add("/token", entity.FieldInvalidFormat, "invalid Jenkins API token")
+		v.Add("/token", entity.FieldInvalidFormat, "invalid personal API token")
 	}
 	if len(v.Fields) > 0 {
 		return "", v

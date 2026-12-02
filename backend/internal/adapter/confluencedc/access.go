@@ -72,12 +72,15 @@ func (a *Adapter) verifiedUser(ctx context.Context, call adaptersdk.Call, in ada
 		return source{}, "confluence_user_unverified"
 	}
 	s := source{client: a.client, binding: binding, token: tok.Access, slots: a.accessSlots}
-	var user account
-	if err := s.get(ctx, _currentUser, nil, &user); err != nil {
+	actor, err := s.userIdentity(ctx)
+	if err != nil {
 		return source{}, accessFailure(ctx, err, "confluence_user_unverified")
 	}
-	if user.Key != tok.AccountNativeID {
+	if actor != tok.AccountNativeID {
 		return source{}, "confluence_user_unverified"
+	}
+	if s.cloud() {
+		s.binding.BaseURL = s.oauthBase()
 	}
 	return s, ""
 }
@@ -107,6 +110,14 @@ func (s source) checkItem(ctx context.Context, item adaptersdk.AccessItem) adapt
 	case item.ItemKind == adaptersdk.AccessItemItemKindObject && item.ObjectKind != nil &&
 		*item.ObjectKind == adaptersdk.AccessItemObjectKindDocument && item.AreaKind == nil &&
 		item.NativeNs == "" && _pageID.MatchString(item.NativeId):
+		if s.cloud() {
+			var p cloudPage
+			err = s.get(ctx, "/api/v2/pages/"+item.NativeId, nil, &p)
+			if err == nil && (p.ID != item.NativeId || p.Status != "current") {
+				err = adaptersdk.InvalidResponseError("page identity not confirmed")
+			}
+			break
+		}
 		var p contentRef
 		err = s.get(ctx, "/rest/api/content/"+item.NativeId, url.Values{"status": {"current"}}, &p)
 		if err == nil && (p.ID != item.NativeId || p.Type != "page" || p.Status != "current") {

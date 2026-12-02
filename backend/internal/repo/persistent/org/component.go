@@ -62,7 +62,7 @@ func (r *Repo) InsertComponent(ctx context.Context, orgID entity.ID, c entity.Co
 	err := New(postgres.Conn(ctx, r.pool)).InsertComponent(ctx, InsertComponentParams{
 		OrganizationID: uuid.UUID(orgID), ID: uuid.UUID(c.ID), KnownSeq: seq, ServiceID: uuid.UUID(c.ServiceID),
 		RepositoryAreaID: uuid.UUID(c.RepositoryAreaID), PathPrefix: c.PathPrefix, Status: c.Status, Origin: c.Origin,
-		ConfirmedBy: optionalID(c.ConfirmedBy), ConfirmedAt: tstz(c.ConfirmedAt),
+		ManifestPath: c.Manifest.Path, ManifestRevision: c.Manifest.Revision, ManifestBlob: c.Manifest.Blob, ConfirmedBy: optionalID(c.ConfirmedBy), ConfirmedAt: tstz(c.ConfirmedAt),
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == _uniqueViolation && pgErr.ConstraintName == "component_path_uq" {
@@ -77,7 +77,7 @@ func (r *Repo) InsertComponent(ctx context.Context, orgID entity.ID, c entity.Co
 func component(row OrgComponent) entity.Component {
 	c := entity.Component{
 		ID: entity.ID(row.ID), ServiceID: entity.ID(row.ServiceID), RepositoryAreaID: entity.ID(row.RepositoryAreaID),
-		PathPrefix: row.PathPrefix, Status: row.Status, Origin: row.Origin,
+		PathPrefix: row.PathPrefix, Status: row.Status, Origin: row.Origin, Manifest: entity.BuildManifestEvidence{Path: row.ManifestPath, Revision: row.ManifestRevision, Blob: row.ManifestBlob},
 	}
 	if row.ConfirmedBy.Valid {
 		id := entity.ID(row.ConfirmedBy.UUID)

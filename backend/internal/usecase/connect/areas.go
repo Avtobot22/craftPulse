@@ -12,7 +12,7 @@ func (u *UseCase) AreaSources(ctx context.Context, orgID entity.ID, areaIDs []en
 		return nil, nil
 	}
 	var out []entity.AreaSource
-	err := u.d.Tx.InOrgTx(ctx, orgID, func(ctx context.Context) error {
+	err := u.d.Tx.JoinOrgTx(ctx, orgID, func(ctx context.Context) error {
 		var err error
 		out, err = u.d.Repo.AreaSources(ctx, orgID, areaIDs)
 		return err

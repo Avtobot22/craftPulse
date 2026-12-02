@@ -36,6 +36,7 @@ type Links interface {
 
 // Structure is the org module for the confirmed structure of the organization (UC-02, FR-012).
 type Structure interface {
+	DiscoverComponents(context.Context, entity.Subject, int64, entity.ID, entity.ID) (entity.Structure, error)
 	Structure(ctx context.Context, s entity.Subject) (entity.Structure, error)
 	ReplaceStructure(ctx context.Context, s entity.Subject, baseVersion int64, in entity.StructureInput) (entity.Structure, error)
 	ListAreas(ctx context.Context, s entity.Subject, scope entity.Scope, kind entity.AreaKind, f entity.AreaFilter,

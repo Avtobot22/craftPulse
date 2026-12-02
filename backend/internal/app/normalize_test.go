@@ -219,6 +219,24 @@ func TestNormalize_SameKeyInJiraAndUniversalImportGivesTwoObjects(t *testing.T) 
 	assert.Equal(t, 0, e.n(t, "SELECT count(*) FROM normalize.source_object WHERE identity_quality <> 'stable'"))
 }
 
+func TestNormalize_UniversalTasksUseTheSelectedProject(t *testing.T) {
+	t.Parallel()
+	e := newNormalizeEnv(t)
+	snapshot := manifestOf(envelope.ManifestSchemaIdTasks, envelope.SourceProviderUniversal, "import.example.test", e.project.String())
+	snapshot.Snapshot = true
+	snapshot.ReadId = new("an07")
+	csv := []byte("native_id,project_native_id,task_key,type_native_id,status_native_id,created_at\nIMP-1,external-project,IMP-1,Story,Done,2026-02-03T09:00:00Z\n")
+	imported := e.imported(t, e.admin, packCSV(t, snapshot, csv))
+	require.Equal(t, entity.ReceiptAccepted, imported.Status)
+	e.drain(t)
+	e.renormalize(t, imported.ID)
+	e.drain(t)
+	require.Equal(t, 1, e.n(t, `SELECT count(*) FROM normalize.task_version v
+ JOIN normalize.source_object t ON t.organization_id=v.organization_id AND t.id=v.task_id AND t.current_area_id=v.area_id
+ JOIN org.project_area a ON a.organization_id=v.organization_id AND a.area_id=v.area_id AND a.superseded_seq IS NULL
+ WHERE v.receipt_id=$1 AND a.project_id=$2 AND t.native_ns=$3`, uuid.UUID(imported.ID), uuid.UUID(e.project), e.project.String()))
+}
+
 func packCSV(t *testing.T, m *envelope.Manifest, rows []byte) []byte {
 	t.Helper()
 	var buf bytes.Buffer

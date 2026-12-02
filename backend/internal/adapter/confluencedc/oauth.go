@@ -34,7 +34,7 @@ type oauthToken struct {
 
 func (*Adapter) RequiresUserOAuth() bool { return true }
 
-func (*Adapter) AuthorizeURL(ctx context.Context, call adaptersdk.Call, in adaptersdk.AuthorizeUrlInput) (adaptersdk.AuthorizeUrlResult, error) {
+func (a *Adapter) AuthorizeURL(ctx context.Context, call adaptersdk.Call, in adaptersdk.AuthorizeUrlInput) (adaptersdk.AuthorizeUrlResult, error) {
 	if !validRedirectURI(in.RedirectUri) || len(in.State) < 16 || len(in.State) > 255 {
 		return adaptersdk.AuthorizeUrlResult{}, invalidRequest("Confluence requires a redirect URI and state")
 	}
@@ -50,6 +50,11 @@ func (*Adapter) AuthorizeURL(ctx context.Context, call adaptersdk.Call, in adapt
 		"client_id": {client.ID}, "redirect_uri": {in.RedirectUri},
 		"response_type": {"code"}, "state": {in.State}, "scope": {_readScope},
 	}
+	if a.cloud {
+		const scope = "offline_access read:space:confluence read:page:confluence read:confluence-user"
+		return adaptersdk.AuthorizeUrlResult{Url: adaptersdk.AtlassianAuthorizeURL(client.ID, in.RedirectUri, in.State, scope)}, nil
+	}
+
 	return adaptersdk.AuthorizeUrlResult{Url: binding.BaseURL + _oauthAuthorize + "?" + query.Encode()}, nil
 }
 
@@ -75,11 +80,11 @@ func (a *Adapter) ExchangeCode(ctx context.Context, call adaptersdk.Call, code, 
 		return adaptersdk.UserToken{}, err
 	}
 	s := source{client: a.client, binding: binding, token: tok.Access}
-	var actor account
-	if err := s.get(ctx, _currentUser, nil, &actor); err != nil || !validAccount(actor.Key) {
+	actor, err := s.userIdentity(ctx)
+	if err != nil || !validAccount(actor) {
 		return adaptersdk.UserToken{}, oauthFailure()
 	}
-	tok.AccountNativeID = actor.Key
+	tok.AccountNativeID = actor
 	return tok, nil
 }
 
@@ -98,6 +103,9 @@ func readOAuthClient(ctx context.Context, call adaptersdk.Call) (oauthClient, er
 func (a *Adapter) exchange(ctx context.Context, binding adaptersdk.SourceBinding, client oauthClient, form url.Values, previousRefresh string) (adaptersdk.UserToken, error) {
 	form.Set("client_id", client.ID)
 	form.Set("client_secret", client.Secret)
+	if a.cloud {
+		return a.client.ExchangeAtlassianToken(ctx, form)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, binding.BaseURL+_oauthExchangePath, strings.NewReader(form.Encode()))
 	if err != nil {
 		return adaptersdk.UserToken{}, oauthFailure()

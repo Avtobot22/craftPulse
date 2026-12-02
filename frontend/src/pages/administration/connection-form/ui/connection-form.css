@@ -116,3 +116,7 @@
     gap: 16px;
   }
 }
+
+.cp-connection__secret textarea {
+  -webkit-text-security: disc;
+}

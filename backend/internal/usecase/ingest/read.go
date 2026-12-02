@@ -92,6 +92,16 @@ func (u *UseCase) Receipt(ctx context.Context, s entity.Subject, id entity.ID) (
 	if err := u.visible(ctx, s, rc); err != nil {
 		return entity.Receipt{}, err
 	}
+	if rc.Channel == entity.ChannelImport && rc.SchemaID == "tasks" && rc.ProjectID != nil && rc.AcceptedCount > 0 {
+		_, err := u.d.Access.Authorize(ctx, s, entity.AccessRequest{
+			Operation: "listTasks", Action: "tasks.read", Area: entity.AreaRef{Kind: entity.AreaProject, ID: *rc.ProjectID},
+		})
+		if err == nil {
+			rc.ResultURL = "/tasks?project_id=" + rc.ProjectID.String()
+		} else if !errors.Is(err, entity.ErrForbidden) && !errors.Is(err, entity.ErrNotFound) {
+			return entity.Receipt{}, err
+		}
+	}
 	return rc, nil
 }
 

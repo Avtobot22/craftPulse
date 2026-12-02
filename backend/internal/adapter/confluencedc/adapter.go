@@ -16,12 +16,19 @@ import (
 
 type Adapter struct {
 	adaptersdk.Unimplemented
+	cloud       bool
 	client      *adaptersdk.SourceClient
 	accessSlots chan struct{}
 }
 
 func New(client *adaptersdk.SourceClient) *Adapter {
 	return &Adapter{client: client, accessSlots: make(chan struct{}, _accessWorkers)}
+}
+
+func NewCloud(client *adaptersdk.SourceClient) *Adapter {
+	a := New(client)
+	a.cloud = true
+	return a
 }
 
 var _ adaptersdk.Source = (*Adapter)(nil)
@@ -36,6 +43,7 @@ var (
 // Edition, version and the incoming link setting are taken from the instance acceptance protocol.
 // The link is an administrative setting, independent of the service account's ability to read.
 type collectCredential struct {
+	Email         string `json:"email"`
 	Token         string `json:"token"`
 	Edition       string `json:"edition"`
 	Version       string `json:"version"`
@@ -59,7 +67,7 @@ func validScope(scope adaptersdk.ScopeRef) bool {
 }
 
 func (a *Adapter) bound(ctx context.Context, call adaptersdk.Call, scope adaptersdk.ScopeRef) (source, error) {
-	if !validScope(scope) {
+	if !validScope(scope) || a.cloud && !_pageID.MatchString(scope.NativeScopeId) {
 		return source{}, invalidRequest("Confluence requires a wiki_space key")
 	}
 	binding, secret, err := call.BoundSource(ctx)
@@ -67,7 +75,7 @@ func (a *Adapter) bound(ctx context.Context, call adaptersdk.Call, scope adapter
 		return source{}, err
 	}
 	c, err := credential(secret)
-	return source{client: a.client, binding: binding, token: c.Token}, err
+	return source{client: a.client, binding: binding, token: c.Token, email: c.Email}, err
 }
 
 func (a *Adapter) Probe(ctx context.Context, call adaptersdk.Call, in adaptersdk.ProbeInput) (adaptersdk.ProbeResult, error) {
@@ -86,14 +94,19 @@ func (a *Adapter) Probe(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	if err != nil {
 		return adaptersdk.ProbeResult{}, err
 	}
-	if !c.IncomingOAuth {
-		return adaptersdk.ProbeResult{}, unsupported("Confluence incoming OAuth 2.0 is not confirmed")
-	}
-	if c.Edition != _dataCenter || c.Version == "" {
-		return adaptersdk.ProbeResult{}, unsupported("Confluence Data Center edition and version must be confirmed")
-	}
 	s := source{client: a.client, token: c.Token, binding: adaptersdk.SourceBinding{BaseURL: base}}
-	binding, err := s.identity(ctx, c.Version)
+	var binding adaptersdk.SourceBinding
+	provider := adaptersdk.ProbeResultProviderConfluenceDc
+	if a.cloud {
+		provider = adaptersdk.ProbeResultProviderConfluenceCloud
+		binding, err = s.cloudIdentity(ctx, c.Email)
+		s.binding, s.email = binding, c.Email
+	} else {
+		if !c.IncomingOAuth || c.Edition != _dataCenter || c.Version == "" {
+			return adaptersdk.ProbeResult{}, unsupported("Confluence Data Center requires confirmed edition, version and incoming OAuth 2.0")
+		}
+		binding, err = s.identity(ctx, c.Version)
+	}
 	if err != nil {
 		return adaptersdk.ProbeResult{}, err
 	}
@@ -103,7 +116,7 @@ func (a *Adapter) Probe(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	for _, scope := range in.Scopes {
 		check := adaptersdk.ScopeCheck{Kind: adaptersdk.ScopeCheckKind(scope.Kind), NativeScopeId: scope.NativeScopeId}
 		switch {
-		case !validScope(scope):
+		case !validScope(scope) || a.cloud && !_pageID.MatchString(scope.NativeScopeId):
 			check.State, check.ReasonCode = adaptersdk.ScopeCheckStateMissing, new("invalid_wiki_space")
 		default:
 			err := s.readSpace(ctx, scope.NativeScopeId)
@@ -134,7 +147,7 @@ func (a *Adapter) Probe(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	}
 	return adaptersdk.ProbeResult{
 		ContractVersions: []string{adaptersdk.CurrentContractVersion},
-		Provider:         adaptersdk.ProbeResultProviderConfluenceDc, InstanceKey: binding.InstanceKey,
+		Provider:         provider, InstanceKey: binding.InstanceKey,
 		Version: &binding.Version, Edition: &binding.Edition, Scopes: checks,
 		AccessMode: new(adaptersdk.ProbeResultAccessModeUserToken), Capabilities: []adaptersdk.Capability{read},
 	}, nil
@@ -166,6 +179,9 @@ func (s source) identity(ctx context.Context, expectedVersion string) (adaptersd
 }
 
 func (s source) readSpace(ctx context.Context, key string) error {
+	if s.cloud() {
+		return s.readCloudSpace(ctx, key)
+	}
 	var space spaceRef
 	if err := s.get(ctx, "/rest/api/space/"+key, nil, &space); err != nil {
 		return err

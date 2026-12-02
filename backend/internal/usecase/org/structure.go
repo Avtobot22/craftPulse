@@ -93,6 +93,9 @@ func (u *UseCase) ReplaceStructure(ctx context.Context, s entity.Subject, baseVe
 		if err != nil {
 			return err
 		}
+		if err := u.checkManifestDecisions(ctx, orgID, current, in); err != nil {
+			return err
+		}
 		plan, err := u.plan(ctx, orgID, current, in, areaRefs{known: known, repositories: repositories}, entity.Confirmation{ConfirmedBy: s.UserID, ConfirmedAt: now})
 		if err != nil {
 			return err
@@ -656,6 +659,7 @@ func (u *UseCase) planComponents(p *structurePlan, verr *entity.ValidationError,
 				continue
 			}
 			next.Origin = old.Origin
+			next.Manifest = old.Manifest
 			p.replaced[c.ID] = true
 		}
 		if next.Status == entity.ComponentConfirmed {

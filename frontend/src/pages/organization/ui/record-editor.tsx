@@ -22,6 +22,7 @@ export function RecordEditor({
   index,
   issues,
   catalog,
+  manifestBound,
   onChange,
   onRemove,
 }: {
@@ -29,6 +30,7 @@ export function RecordEditor({
   section: Section
   index: number
   issues: Issue[]
+  manifestBound: boolean
   catalog: Catalog
   onChange: (draft: Draft) => void
   onRemove: () => void
@@ -85,6 +87,7 @@ export function RecordEditor({
         )}
       {'path_prefix' in row && (
         <ComponentFields
+          manifestBound={manifestBound}
           row={row}
           issues={errors}
           services={services}

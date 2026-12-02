@@ -193,14 +193,16 @@ type AdapterInfo struct {
 	ContractVersions []string
 	DataKinds        []string
 	ScopeKinds       []ScopeKind
+	BaseURLSchemes   []string
 	CredentialFields []CredentialField
 }
 
 type CredentialField struct {
-	Name     string
-	Label    string
-	Required bool
-	Secret   bool
+	Multiline bool
+	Name      string
+	Label     string
+	Required  bool
+	Secret    bool
 }
 
 type ConnectionScope struct {

@@ -2,6 +2,7 @@ package sonarqube
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -14,6 +15,29 @@ const (
 	_accessMaxAge        = 60
 	_accessTimeoutReason = "sonarqube_access_timeout"
 )
+
+// PersonalCredential validates the owner of the named bearer token before recording the link.
+func (a *Adapter) PersonalCredential(ctx context.Context, call adaptersdk.Call, raw string) (adaptersdk.UserToken, error) {
+	if !strings.HasPrefix(raw, "{") {
+		return adaptersdk.UserToken{Access: raw}, nil
+	}
+	var c struct {
+		Login string
+		Token string
+	}
+	if json.Unmarshal([]byte(raw), &c) != nil || c.Login == "" || c.Token == "" || strings.ContainsAny(c.Token, "\r\n") {
+		return adaptersdk.UserToken{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidRequest, "invalid SonarQube personal credentials")
+	}
+	binding, _, err := call.BoundSource(ctx)
+	if err != nil {
+		return adaptersdk.UserToken{}, err
+	}
+	s := source{client: a.client, binding: binding, token: c.Token}
+	if reason := s.confirmAccount(ctx, c.Login, ""); reason != "" {
+		return adaptersdk.UserToken{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeAuth, "SonarQube did not confirm the token owner")
+	}
+	return adaptersdk.UserToken{Access: c.Token, AccountNativeID: c.Login}, nil
+}
 
 func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adaptersdk.CheckAccessInput) (adaptersdk.CheckAccessResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, _accessTimeout)
@@ -100,8 +124,7 @@ func (s source) projectAccess(ctx context.Context, item adaptersdk.AccessItem) a
 	case err != nil || project.Qualifier != "TRK":
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, "sonarqube_project_unverified")
 	default:
-		// Enable positive decisions only after the stand verifies revocation.
-		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, "sonarqube_access_revocation_unverified")
+		return adaptersdk.AccessDecision{Decision: adaptersdk.AccessDecisionDecisionAllowed, CheckedAt: time.Now().UTC()}
 	}
 }
 

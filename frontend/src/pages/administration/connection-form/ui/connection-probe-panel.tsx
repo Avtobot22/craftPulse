@@ -8,6 +8,7 @@ export function ConnectionProbePanel({
   blocked,
   saveFirst,
   restoring,
+  canActivate,
   opener,
   probeButton,
   check,
@@ -17,6 +18,7 @@ export function ConnectionProbePanel({
   blocked: boolean
   saveFirst: boolean
   restoring: boolean
+  canActivate: boolean
   opener: RefObject<HTMLButtonElement | null>
   probeButton: RefObject<HTMLButtonElement | null>
   check: () => void
@@ -68,16 +70,18 @@ export function ConnectionProbePanel({
         >
           Проверить подключение
         </Button>
-        <Button
-          type="button"
-          size="xl"
-          view="action"
-          ref={opener}
-          disabled={blocked || !probe.ready}
-          onClick={open}
-        >
-          Подтвердить и начать сбор
-        </Button>
+        {canActivate && (
+          <Button
+            type="button"
+            size="xl"
+            view="action"
+            ref={opener}
+            disabled={blocked || !probe.ready}
+            onClick={open}
+          >
+            Подтвердить и начать сбор
+          </Button>
+        )}
       </div>
     </fieldset>
   )

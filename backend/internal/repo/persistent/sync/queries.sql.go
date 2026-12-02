@@ -496,9 +496,15 @@ func (q *Queries) LeaseHeld(ctx context.Context, arg LeaseHeldParams) (bool, err
 }
 
 const listStates = `-- name: ListStates :many
-SELECT organization_id, connection_id, data_kind, phase, cursor, checkpoint_at, failed_cursor, last_attempt_at, last_outcome, last_error_code, last_success_at, watermark, history_from, completeness FROM sync.state WHERE organization_id = $1
-    AND (NOT $2::bool OR connection_id = $3::uuid)
-ORDER BY connection_id, data_kind
+SELECT s.organization_id, s.connection_id, s.data_kind, s.phase, s.cursor, s.checkpoint_at, s.failed_cursor, s.last_attempt_at, s.last_outcome, s.last_error_code, s.last_success_at, s.watermark, s.history_from, s.completeness FROM sync.state s WHERE s.organization_id = $1
+    AND (NOT $2::bool OR s.connection_id = $3::uuid)
+    AND (s.data_kind <> 'reports' OR NOT EXISTS (
+        SELECT 1 FROM connect.connection c
+        JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
+        WHERE c.organization_id = s.organization_id AND c.id = s.connection_id
+          AND c.adapter_kind = 'builtin' AND i.provider = 'gitlab'
+    ))
+ORDER BY s.connection_id, s.data_kind
 `
 
 type ListStatesParams struct {

@@ -21,7 +21,8 @@ func (r *Repo) AreaSources(ctx context.Context, orgID entity.ID, areaIDs []entit
 	for i := range rows {
 		row := &rows[i]
 		out[i] = entity.AreaSource{
-			ScopeID: entity.ID(row.ScopeID), HistoryFrom: timePtr(row.HistoryFrom),
+			ComponentManifestDiscovery: row.ComponentManifestDiscovery,
+			ScopeID:                    entity.ID(row.ScopeID), HistoryFrom: timePtr(row.HistoryFrom),
 			UserToken: row.AccessMode == string(entity.AccessUserToken), AreaID: entity.ID(row.AreaID), ConnectionID: entity.ID(row.ConnectionID), InstanceID: entity.ID(row.InstanceID),
 			Kind: entity.ScopeKind(row.ScopeKind), NativeScopeID: row.NativeScopeID, Active: row.ScopeStatus == "active",
 			ConnectionStatus: entity.ConnectionStatus(row.ConnectionStatus), PausedUntil: timePtr(row.PausedUntil),
@@ -48,7 +49,8 @@ func (r *Repo) PageSourceAreas(ctx context.Context, orgID entity.ID, f entity.So
 	out := make([]entity.SourceArea, len(rows))
 	for i, row := range rows {
 		out[i] = entity.SourceArea{
-			ID: entity.ID(row.AreaID), Kind: entity.ScopeKind(row.ScopeKind), DisplayName: row.DisplayName,
+			ComponentManifestDiscovery: row.ComponentManifestDiscovery,
+			ID:                         entity.ID(row.AreaID), Kind: entity.ScopeKind(row.ScopeKind), DisplayName: row.DisplayName,
 			ConnectionID: entity.ID(row.ConnectionID),
 		}
 	}
@@ -72,4 +74,8 @@ func (r *Repo) SourceConnections(ctx context.Context, orgID entity.ID) ([]entity
 		out = append(out, item)
 	}
 	return out, nil
+}
+
+func (r *Repo) SetManifestScopes(ctx context.Context, org, conn entity.ID, scopes []string) error {
+	return New(postgres.Conn(ctx, r.pool)).SetManifestScopes(ctx, SetManifestScopesParams{OrganizationID: uuid.UUID(org), ConnectionID: uuid.UUID(conn), NativeIds: scopes})
 }

@@ -56,6 +56,12 @@ func (s *Store) Ready(context.Context) error {
 
 // PutCredential replaces the value of the purpose and keeps the former one until DropPrevious.
 func (s *Store) PutCredential(ctx context.Context, org, conn uuid.UUID, purpose CredentialsInputPurpose, secret string) (time.Time, error) {
+	return s.putCredential(ctx, org, conn, purpose, secret, nil)
+}
+
+type replacementCheck func(context.Context, SourceBinding, string) error
+
+func (s *Store) putCredential(ctx context.Context, org, conn uuid.UUID, purpose CredentialsInputPurpose, secret string, verify replacementCheck) (time.Time, error) {
 	at := s.stamp()
 	err := s.inOrg(ctx, org, func(ctx context.Context, db postgres.DBTX) error {
 		key, err := s.dataKey(ctx, db, org, true)
@@ -66,6 +72,18 @@ func (s *Store) PutCredential(ctx context.Context, org, conn uuid.UUID, purpose 
 		if err != nil {
 			return err
 		}
+		var binding *SourceBinding
+		if verify != nil && purpose == CredentialsInputPurposeCollect {
+			err = db.QueryRow(ctx, `SELECT source_binding FROM adapter.credential WHERE connection_id=$1 AND purpose='collect' FOR UPDATE`, conn).Scan(&binding)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if binding != nil {
+				if err := verify(ctx, *binding, secret); err != nil {
+					return err
+				}
+			}
+		}
 		_, err = db.Exec(ctx, `
 INSERT INTO adapter.credential (organization_id, connection_id, purpose, ciphertext, nonce, replaced_at)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -74,8 +92,8 @@ ON CONFLICT (connection_id, purpose) DO UPDATE SET
     previous_nonce = adapter.credential.nonce,
     ciphertext = EXCLUDED.ciphertext,
     nonce = EXCLUDED.nonce,
-    source_binding = NULL,
-    replaced_at = EXCLUDED.replaced_at`, org, conn, string(purpose), ciphertext, nonce, at)
+    source_binding = $7,
+    replaced_at = EXCLUDED.replaced_at`, org, conn, string(purpose), ciphertext, nonce, at, binding)
 		if err != nil {
 			return fmt.Errorf("adaptersdk: save credential: %w", err)
 		}

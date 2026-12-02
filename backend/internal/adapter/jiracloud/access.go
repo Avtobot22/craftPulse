@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sync"
 	"time"
@@ -99,7 +100,18 @@ type accessUser struct {
 
 func (a *Adapter) accessUser(ctx context.Context, call adaptersdk.Call, gate *accessGate, in adaptersdk.CheckAccessInput) (user accessUser, reason string) {
 	token, err := call.UserToken(ctx, in.UserId)
+	if err == nil && token.Refresh != "" && token.ExpiresAt != nil && !time.Now().Before(*token.ExpiresAt) {
+		client, clientErr := jiraOAuthClient(ctx, call)
+		if clientErr != nil {
+			return accessUser{}, "jira_oauth_client_unavailable"
+		}
+		token, err = call.RefreshUserToken(ctx, in.UserId, adaptersdk.SourceTimeout, func(work context.Context, previous adaptersdk.UserToken) (adaptersdk.UserToken, error) {
+			return a.client.ExchangeAtlassianToken(work, url.Values{"client_id": {client.ID}, "client_secret": {client.Secret}, "grant_type": {"refresh_token"}, "refresh_token": {previous.Refresh}})
+		})
+	}
 	switch {
+	case errors.Is(err, adaptersdk.ErrUserTokenExpired):
+		return accessUser{}, "token_expired"
 	case errors.Is(err, adaptersdk.ErrNoCredential):
 		return accessUser{}, "jira_user_token_missing"
 	case err != nil:

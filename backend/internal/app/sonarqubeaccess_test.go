@@ -112,10 +112,10 @@ func TestSonarQubeCheckAccess_BrowseAndRevocation(t *testing.T) {
 	e, f := newSonarAccessFixture(t)
 	in := *e.target.CheckAccess
 	in.AccountNativeId = "viewer"
-	// A successful source check reaches the revocation gate.
+	// Both the token owner and the exact project have been checked.
 	got := checkSonarAccess(t, e, in)
-	assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, got[0].Decision)
-	assert.Equal(t, new("sonarqube_access_revocation_unverified"), got[0].ReasonCode)
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, got[0].Decision)
+	assert.Nil(t, got[0].ReasonCode)
 
 	f.projectStatus.Store(http.StatusForbidden)
 	got = checkSonarAccess(t, e, in)
@@ -124,8 +124,8 @@ func TestSonarQubeCheckAccess_BrowseAndRevocation(t *testing.T) {
 
 	f.projectStatus.Store(0)
 	got = checkSonarAccess(t, e, in)
-	assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, got[0].Decision)
-	assert.Equal(t, new("sonarqube_access_revocation_unverified"), got[0].ReasonCode)
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, got[0].Decision)
+	assert.Nil(t, got[0].ReasonCode)
 	assert.EqualValues(t, 3, f.projectReads.Load())
 }
 
@@ -192,5 +192,19 @@ func TestSonarQubeCheckAccess_Timeout(t *testing.T) {
 	for _, decision := range got[1:] {
 		assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, decision.Decision)
 		assert.Equal(t, new("sonarqube_access_timeout"), decision.ReasonCode)
+	}
+}
+
+func TestSonarQubePersonalTokenOwner(t *testing.T) {
+	e, _ := newSonarAccessFixture(t)
+	user := uuid.New()
+	for _, tc := range []struct {
+		login  string
+		status int
+	}{{"viewer", 204}, {"different", 403}} {
+		b, err := json.Marshal(map[string]string{"login": tc.login, "token": _sonarUserToken})
+		require.NoError(t, err)
+		status, _ := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{Purpose: adaptersdk.CredentialsInputPurposeUserToken, UserId: &user, Secret: new(string(b))})
+		require.Equal(t, tc.status, status)
 	}
 }
