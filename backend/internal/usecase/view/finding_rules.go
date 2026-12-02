@@ -9,11 +9,13 @@ import (
 
 const _ruleBreakdownLimit = 8
 
-type ruleKey struct{ producer, ruleID string }
-type findingFile struct {
-	area entity.ID
-	path string
-}
+type (
+	ruleKey     struct{ producer, ruleID string }
+	findingFile struct {
+		area entity.ID
+		path string
+	}
+)
 
 type ruleCounter struct {
 	frequency entity.FindingRuleFrequency

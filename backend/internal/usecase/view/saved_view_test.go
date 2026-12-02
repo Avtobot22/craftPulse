@@ -4,8 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
 func TestSavedViewPreservesX03Filters(t *testing.T) {

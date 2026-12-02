@@ -165,7 +165,8 @@ func (u *UseCase) findingCandidates(ctx context.Context, s entity.Subject, scope
 		if err != nil {
 			return nil, nil, err
 		}
-		for _, c := range st.Components {
+		for i := range st.Components {
+			c := &st.Components[i]
 			if c.ServiceID == q.ServiceID && c.Status == entity.ComponentConfirmed {
 				components = append(components, c.ID)
 				areas = append(areas, c.RepositoryAreaID)

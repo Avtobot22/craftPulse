@@ -19,8 +19,14 @@ func TestTaskDeliverySelectsNewestVisibleRunOnExactHead(t *testing.T) {
 		unconfirmed: {mr: entity.TaskDeliveryMR{HeadSHA: "current"}, ciState: entity.DeliveryNotConfirmed},
 		unavailable: {mr: entity.TaskDeliveryMR{HeadSHA: "current"}, ciState: entity.DeliveryNotConfirmed},
 	}
-	edges := []entity.LinkEdge{{From: mr, To: current}, {From: mr, To: older}, {From: mr, To: denied}, {From: mr, To: oldHead},
-		{From: unconfirmed, To: oldHead}, {From: unavailable, To: denied}}
+	edges := []entity.LinkEdge{
+		{From: mr, To: current},
+		{From: mr, To: older},
+		{From: mr, To: denied},
+		{From: mr, To: oldHead},
+		{From: unconfirmed, To: oldHead},
+		{From: unavailable, To: denied},
+	}
 	versions := []entity.CIRunVersion{
 		{RunID: oldHead, SHA: "previous", Outcome: entity.CISuccess, StartedAt: new(now.Add(time.Hour))},
 		{RunID: older, SHA: "current", Outcome: entity.CISuccess, StartedAt: new(now.Add(-time.Hour))},

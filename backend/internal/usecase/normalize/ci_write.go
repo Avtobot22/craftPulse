@@ -123,16 +123,17 @@ func (w *writer) resolvePendingCIRuns(ctx context.Context, in *input) error {
 		return err
 	}
 	matches := make([]entity.RunMRMatch, 0, len(versions))
-	for _, v := range versions {
+	for i := range versions {
+		v := &versions[i]
 		matches = append(matches, entity.RunMRMatch{MRNativeID: v.SourceMRNativeID, AreaID: v.AreaID, SHA: v.SHA})
 	}
 	mrs, err := w.u.d.Repo.MatchRunMRs(ctx, w.org, in.instance, matches)
 	if err != nil || len(mrs) == 0 {
 		return err
 	}
-	for i, v := range versions {
+	for i := range versions {
 		if mr, ok := mrs[i]; ok {
-			if err := w.attachCIRun(ctx, v, mr); err != nil {
+			if err := w.attachCIRun(ctx, versions[i], mr); err != nil {
 				return err
 			}
 		}

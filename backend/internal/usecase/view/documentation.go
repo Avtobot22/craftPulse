@@ -79,7 +79,8 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 	out := entity.ProjectDocuments{Notes: visible.Notes}
 	counts := map[string]*entity.DocumentCheckCounts{}
 	var matched []entity.ServiceDocument
-	for _, doc := range visible.Items {
+	for i := range visible.Items {
+		doc := &visible.Items[i]
 		group := counts[doc.Format]
 		if group == nil {
 			group = &entity.DocumentCheckCounts{Format: doc.Format}
@@ -88,7 +89,7 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 		state := countDocumentCheck(group, doc)
 		if q.Limit > 0 && (q.Format == "" || q.Format == doc.Format) && (q.CheckState == "" || q.CheckState == state) &&
 			bytes.Compare(doc.DocumentID[:], q.After[:]) > 0 && len(matched) <= q.Limit {
-			matched = append(matched, doc)
+			matched = append(matched, *doc)
 		}
 	}
 	for _, group := range counts {
@@ -101,13 +102,13 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 		matched = matched[:q.Limit]
 		out.Next = &matched[q.Limit-1].DocumentID
 	}
-	for _, doc := range matched {
-		out.Items = append(out.Items, entity.ProjectDocument{ServiceName: services[doc.ServiceID], Document: doc})
+	for i := range matched {
+		out.Items = append(out.Items, entity.ProjectDocument{ServiceName: services[matched[i].ServiceID], Document: matched[i]})
 	}
 	return out, nil
 }
 
-func countDocumentCheck(group *entity.DocumentCheckCounts, doc entity.ServiceDocument) string {
+func countDocumentCheck(group *entity.DocumentCheckCounts, doc *entity.ServiceDocument) string {
 	switch {
 	case doc.LastCheckedAt == nil:
 		group.Unchecked++

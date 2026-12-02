@@ -4,8 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
 func TestProjectActivityCountsBeforePaginationAndExcludesFuture(t *testing.T) {

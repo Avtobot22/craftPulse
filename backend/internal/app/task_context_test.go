@@ -26,12 +26,16 @@ func TestTaskViews_DescriptionAndSourceRelationsRespectPersonalAccess(t *testing
 	const privateDescription = "Внутренние детали закрытого возврата"
 	const privateRelation = "Блокируется проверкой возврата"
 	taskRecord := func(native, key, title, body, revision string, updated time.Time) envelope.TaskV1 {
-		return envelope.TaskV1{ProjectNativeId: "10000", TaskKey: &key, Title: &title, Description: &body,
-			TypeNativeId: "10001", StatusNativeId: "3", CreatedAt: e.day(0), UpdatedAt: &updated, Version: &revision}
+		return envelope.TaskV1{
+			ProjectNativeId: "10000", TaskKey: &key, Title: &title, Description: &body,
+			TypeNativeId: "10001", StatusNativeId: "3", CreatedAt: e.day(0), UpdatedAt: &updated, Version: &revision,
+		}
 	}
 	current := taskRecord(public, "PA-36011", "Повторный callback", description, "2", e.day(2))
-	current.RelatedTasks = new([]envelope.TaskRelatedV1{{TaskNativeId: private, Label: privateRelation},
-		{TaskNativeId: missing, Label: "Связь с ещё неизвестной задачей"}})
+	current.RelatedTasks = new([]envelope.TaskRelatedV1{
+		{TaskNativeId: private, Label: privateRelation},
+		{TaskNativeId: missing, Label: "Связь с ещё неизвестной задачей"},
+	})
 	other := taskRecord(private, "PA-36012", privateTitle, privateDescription, "1", e.day(1))
 	other.Restriction = new("private-refunds")
 	old := taskRecord(public, "PA-36011", "Повторный callback", oldText, "1", e.day(1))

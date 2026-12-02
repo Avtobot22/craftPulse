@@ -52,7 +52,8 @@ func (r *taskRead) deliveryPaths(ctx context.Context, s entity.Subject, project 
 	}
 	out.AccessLimited = out.AccessLimited || hidden
 	links := make(map[entity.ID][]entity.ID, len(candidates))
-	for _, edge := range candidates {
+	for i := range candidates {
+		edge := &candidates[i]
 		links[edge.From] = append(links[edge.From], edge.To)
 	}
 	var complete, gaps []entity.TaskDeliveryRow
@@ -85,7 +86,7 @@ func (r *taskRead) deliveryPaths(ctx context.Context, s entity.Subject, project 
 	return out, nil
 }
 
-func (r *taskRead) loadDeliveryProofs(ctx context.Context, s entity.Subject, project entity.ID, tasks []entity.ID) (map[entity.ID]*deliveryProof, []entity.LinkEdge, bool, error) {
+func (r *taskRead) loadDeliveryProofs(ctx context.Context, s entity.Subject, project entity.ID, tasks []entity.ID) (paths map[entity.ID]*deliveryProof, edges []entity.LinkEdge, hidden bool, err error) {
 	u := r.uc
 	mrScope, allowed, err := u.deliveryAction(ctx, s, project, "mr.read")
 	if !allowed || err != nil {
@@ -101,8 +102,9 @@ func (r *taskRead) loadDeliveryProofs(ctx context.Context, s entity.Subject, pro
 		return nil, nil, false, err
 	}
 	mrs := make([]entity.ID, 0, len(versions))
-	for _, version := range versions {
-		object, err := r.taskMRRef(ctx, refs.scope, refs.ends[version.MRID], &version)
+	for i := range versions {
+		version := &versions[i]
+		object, err := r.taskMRRef(ctx, refs.scope, refs.ends[version.MRID], version)
 		if err != nil {
 			return nil, nil, false, err
 		}
@@ -183,12 +185,13 @@ func (r *taskRead) loadDeliveryRuns(ctx context.Context, s entity.Subject, proje
 }
 
 func applyDeliveryRuns(edges []entity.LinkEdge, ends map[entity.ID]entity.LinkEnd, runs []entity.CIRunVersion, proofs map[entity.ID]*deliveryProof) bool {
-	byID := make(map[entity.ID]entity.CIRunVersion, len(runs))
-	for _, run := range runs {
-		byID[run.RunID] = run
+	byID := make(map[entity.ID]*entity.CIRunVersion, len(runs))
+	for i := range runs {
+		byID[runs[i].RunID] = &runs[i]
 	}
 	hidden := false
-	for _, edge := range edges {
+	for i := range edges {
+		edge := &edges[i]
 		proof := proofs[edge.From]
 		run, ok := byID[edge.To]
 		if !ok {

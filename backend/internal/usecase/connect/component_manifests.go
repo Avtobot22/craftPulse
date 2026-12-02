@@ -12,7 +12,8 @@ func (u *UseCase) ComponentManifests(ctx context.Context, org, area entity.ID) (
 	if err != nil {
 		return nil, err
 	}
-	for _, s := range sources {
+	for i := range sources {
+		s := &sources[i]
 		if !s.ComponentManifestDiscovery || !s.Active || s.Kind != entity.ScopeRepository || s.ConnectionStatus != entity.ConnectionActive {
 			continue
 		}

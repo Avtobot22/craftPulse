@@ -48,6 +48,8 @@ func summarizeActivity(page *entity.TaskEventPage, from, to, asOf time.Time) {
 				ref := event.Object
 				page.LatestPipeline, latest = &ref, event.EventTime
 			}
+		default:
+			continue
 		}
 	}
 }

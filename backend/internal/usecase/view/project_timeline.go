@@ -102,7 +102,8 @@ func (u *UseCase) timelineObjectScope(ctx context.Context, s entity.Subject, sco
 		return entity.Scope{}, err
 	}
 	objects = slices.DeleteFunc(objects, func(o entity.RestrictedObject) bool {
-		return kind != "" && o.Kind != kind && !(includeAttempts && kind == entity.ObjectCIRun && o.Kind == entity.ObjectCIAttempt)
+		attemptMatchesRun := includeAttempts && kind == entity.ObjectCIRun && o.Kind == entity.ObjectCIAttempt
+		return kind != "" && o.Kind != kind && !attemptMatchesRun
 	})
 	if len(objects) == 0 {
 		return scope, nil

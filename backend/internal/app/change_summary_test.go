@@ -163,8 +163,10 @@ func TestChangeSummary_ShowsExactPipelineBeforeFirstProfile(t *testing.T) {
 	mr := mrID(t, e.normalized, "9001")
 	job := entity.ChangeSummaryJob{OrganizationID: e.orgID, MRID: mr}
 	source := &summaryTestAdapter{
-		source: entity.AreaSource{InstanceID: *first.SourceInstanceID, Kind: entity.ScopeRepository, NativeScopeID: "42",
-			Active: true, ConnectionStatus: entity.ConnectionActive},
+		source: entity.AreaSource{
+			InstanceID: *first.SourceInstanceID, Kind: entity.ScopeRepository, NativeScopeID: "42",
+			Active: true, ConnectionStatus: entity.ConnectionActive,
+		},
 		fetch: func(entity.FetchInput) []byte { return mrPage },
 	}
 	deps, err := newSummaryDeps(e.app, source, e.norm, new(calc.UseCase), e.store, prometheus.NewRegistry())

@@ -29,8 +29,9 @@ func (u *UseCase) reviewAuthorNames(ctx context.Context, org entity.ID, ids []en
 		if err != nil {
 			return err
 		}
-		for id, account := range accounts {
-			names[id] = cmp.Or(account.Account.DisplayName, account.Account.Login)
+		for id := range accounts {
+			account := accounts[id].Account
+			names[id] = cmp.Or(account.DisplayName, account.Login)
 		}
 		return nil
 	})

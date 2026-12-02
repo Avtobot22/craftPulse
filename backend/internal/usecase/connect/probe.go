@@ -171,8 +171,8 @@ func (u *UseCase) finishProbe(ctx context.Context, orgID entity.ID, p entity.Pro
 		}
 		if c.Provider == entity.ProviderGit && c.Status != entity.ConnectionDeleted && c.RowVersion == p.ConfigurationVersion {
 			verified := []string{}
-			if slices.ContainsFunc(p.Capabilities, func(cap entity.Capability) bool {
-				return cap.Name == entity.ManifestDiscoveryCapability && cap.State == entity.CapabilityVerified
+			if slices.ContainsFunc(p.Capabilities, func(capability entity.Capability) bool {
+				return capability.Name == entity.ManifestDiscoveryCapability && capability.State == entity.CapabilityVerified
 			}) {
 				for _, scope := range res.Scopes {
 					if scope.Verified && scope.Kind == entity.ScopeRepository {

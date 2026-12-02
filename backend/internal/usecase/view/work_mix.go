@@ -14,7 +14,8 @@ func summarizeWorkMix(at time.Time, rows []entity.TaskSummary) *entity.WorkMix {
 	out := &entity.WorkMix{AsOf: at, Total: len(rows)}
 	counts := map[string]int{}
 	missing := 0
-	for _, row := range rows {
+	for i := range rows {
+		row := &rows[i]
 		if row.Type == nil {
 			missing++
 		} else {
