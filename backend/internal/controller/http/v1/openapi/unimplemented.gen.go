@@ -364,6 +364,10 @@ func (Unimplemented) GetCiConfiguration(context.Context, GetCiConfigurationReque
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) GetProjectCITime(context.Context, GetProjectCITimeRequestObject) (GetProjectCITimeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) ListProjectDocuments(context.Context, ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error) {
 	return nil, ErrNotImplemented
 }

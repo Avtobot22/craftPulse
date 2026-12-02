@@ -12,6 +12,7 @@ import {
 import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
+import './build-outcomes.css'
 
 const kinds = [
   { key: 'tasks', label: 'Задачи', filter: 'task' },
@@ -105,6 +106,247 @@ function ActivityChart({
   )
 }
 
+type BuildOutcome = keyof typeof pipelineCompletionLabels
+interface BuildPeriod {
+  from: string
+  to: string
+}
+type BuildChartMode = 'count' | 'share'
+
+const buildOutcomes = Object.keys(pipelineCompletionLabels) as BuildOutcome[]
+const outcomeMarks: Record<BuildOutcome, string> = {
+  success: '✓',
+  failed: '×',
+  canceled: '■',
+  skipped: '–',
+  unknown: '?',
+}
+const buildCount = new Intl.NumberFormat('ru-RU')
+const buildShare = new Intl.NumberFormat('ru-RU', {
+  style: 'percent',
+  maximumFractionDigits: 1,
+})
+
+function outcomeLink(
+  link: ScopeLink,
+  period: BuildPeriod,
+  outcome: BuildOutcome,
+) {
+  return link(routePaths.projectTimeline, {
+    ...period,
+    object_kind: 'pipeline',
+    pipeline_outcome: outcome,
+  })
+}
+
+function outcomeWeeks(
+  bins: NonNullable<ProjectTimelinePageData['activity']>,
+  period: BuildPeriod,
+) {
+  const selectedStart = Date.parse(period.from)
+  const selectedEnd = Date.parse(period.to)
+  return bins.flatMap((bin) => {
+    const weekStart = Date.parse(bin.start)
+    const from = Math.max(weekStart, selectedStart)
+    const to = Math.min(weekStart + weekMs, selectedEnd)
+    if (from >= to) return []
+    const interval = {
+      from: new Date(from).toISOString(),
+      to: new Date(to).toISOString(),
+    }
+    return [
+      {
+        label: `${shortDate(interval.from)} – ${shortDate(new Date(to - 1).toISOString())}`,
+        interval,
+        partial: from !== weekStart || to !== weekStart + weekMs,
+        counts: bin.finished_runs ?? {},
+        total: buildOutcomes.reduce(
+          (sum, outcome) => sum + (bin.finished_runs?.[outcome] ?? 0),
+          0,
+        ),
+      },
+    ]
+  })
+}
+
+type OutcomeWeek = ReturnType<typeof outcomeWeeks>[number]
+
+function weekOutcomeLabel(
+  week: OutcomeWeek,
+  outcome: BuildOutcome,
+  count: number,
+) {
+  return `${week.label}${week.partial ? ', неполная неделя' : ''}. ${pipelineCompletionLabels[outcome]}: ${buildCount.format(count)} из ${buildCount.format(week.total)} (${buildShare.format(count / week.total)})`
+}
+
+function OutcomeChart({
+  weeks,
+  link,
+  mode,
+}: {
+  weeks: OutcomeWeek[]
+  link: ScopeLink
+  mode: BuildChartMode
+}) {
+  const maximum = Math.max(0, ...weeks.map(({ total }) => total))
+  return (
+    <figure
+      className="cp-build-outcomes__figure"
+      aria-labelledby="build-outcomes-chart"
+    >
+      <figcaption id="build-outcomes-chart">
+        {mode === 'count'
+          ? 'Число завершённых сборок'
+          : 'Доля от завершённых сборок'}
+      </figcaption>
+      <div className="cp-build-outcomes__axis" aria-hidden="true">
+        <span>Неделя</span>
+        <div>
+          <span>0</span>
+          <span>
+            {mode === 'share'
+              ? '100 %'
+              : maximum > 0
+                ? buildCount.format(maximum)
+                : ''}
+          </span>
+        </div>
+        <span>Всего</span>
+      </div>
+      <ol
+        className="cp-build-outcomes__weeks"
+        role="list"
+        aria-label="Исходы по неделям"
+      >
+        {weeks.map((week) => (
+          <li key={week.interval.from} className="cp-build-outcomes__week">
+            <div className="cp-build-outcomes__date">
+              <span>{week.label}</span>
+              {week.partial && <small>Неполная неделя</small>}
+            </div>
+            <div className="cp-build-outcomes__track">
+              {week.total > 0 && (
+                <div
+                  className="cp-build-outcomes__bar"
+                  style={{
+                    width:
+                      mode === 'share'
+                        ? '100%'
+                        : String((week.total / maximum) * 100) + '%',
+                  }}
+                >
+                  {buildOutcomes.map((outcome) => {
+                    const count = week.counts[outcome] ?? 0
+                    if (count === 0) return null
+                    const label = weekOutcomeLabel(week, outcome, count)
+                    return (
+                      <Link
+                        key={outcome}
+                        className="cp-build-outcomes__segment"
+                        data-outcome={outcome}
+                        style={{ flexGrow: count }}
+                        to={outcomeLink(link, week.interval, outcome)}
+                        aria-label={label}
+                        title={label}
+                      >
+                        <span aria-hidden="true">
+                          {outcomeMarks[outcome]}{' '}
+                          {mode === 'count'
+                            ? buildCount.format(count)
+                            : buildShare.format(count / week.total)}
+                        </span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+            <strong>
+              <span className="cp-build-outcomes__sr-only">Всего сборок: </span>
+              {buildCount.format(week.total)}
+            </strong>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  )
+}
+
+function OutcomeTable({
+  weeks,
+  link,
+  mode,
+}: {
+  weeks: OutcomeWeek[]
+  link: ScopeLink
+  mode: BuildChartMode
+}) {
+  return (
+    <details className="cp-build-outcomes__details">
+      <summary>Таблица по неделям</summary>
+      <div
+        className="cp-build-outcomes__table-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Таблица исходов с прокруткой"
+      >
+        <table className="cp-build-outcomes__table">
+          <caption>
+            {mode === 'count'
+              ? 'Число сборок по неделям, UTC'
+              : 'Доля сборок по неделям, UTC'}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Неделя</th>
+              {buildOutcomes.map((outcome) => (
+                <th scope="col" key={outcome}>
+                  {pipelineCompletionLabels[outcome]}
+                </th>
+              ))}
+              <th scope="col">Всего</th>
+            </tr>
+          </thead>
+          <tbody>
+            {weeks.map((week) => (
+              <tr key={week.interval.from}>
+                <th scope="row">
+                  {week.label}
+                  {week.partial && <small>Неполная неделя</small>}
+                </th>
+                {buildOutcomes.map((outcome) => {
+                  const count = week.counts[outcome] ?? 0
+                  const value =
+                    mode === 'count'
+                      ? buildCount.format(count)
+                      : week.total === 0
+                        ? '—'
+                        : buildShare.format(count / week.total)
+                  return (
+                    <td key={outcome}>
+                      {count > 0 ? (
+                        <Link
+                          to={outcomeLink(link, week.interval, outcome)}
+                          aria-label={weekOutcomeLabel(week, outcome, count)}
+                        >
+                          {value}
+                        </Link>
+                      ) : (
+                        value
+                      )}
+                    </td>
+                  )
+                })}
+                <td>{buildCount.format(week.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )
+}
+
 function RunOutcomes({
   data,
   link,
@@ -112,71 +354,110 @@ function RunOutcomes({
 }: {
   data: ProjectTimelinePageData
   link: ScopeLink
-  period: { from: string; to: string }
+  period: BuildPeriod
 }) {
-  const weeks = data.activity
-  if (!weeks?.every((w) => w.finished_runs !== undefined)) return null
-  const counts = new Map<string, number>()
-  for (const week of weeks)
-    for (const [kind, n] of Object.entries(week.finished_runs ?? {}))
-      counts.set(kind, (counts.get(kind) ?? 0) + n)
-  const finished = [...counts.values()].reduce((acc, n) => acc + n, 0)
+  const [mode, setMode] = useState<BuildChartMode>('count')
+  const bins = data.activity
+  if (!bins?.every((w) => w.finished_runs !== undefined)) return null
+  const weeks = outcomeWeeks(bins, period)
+  const finished = weeks.some((week) => week.total > 0)
   return (
-    <section className="cp-ops__panel">
-      <h2>Исходы сборок за период</h2>
-      {finished > 0 ? (
-        <>
-          <p>
-            Окончательный исход каждого завершённого запуска CI. Повторные
-            попытки заданий остаются в карточке сборки.
-          </p>
-          <dl className="cp-ops__facts">
-            {Object.entries(pipelineCompletionLabels).map(
-              ([outcome, label]) => {
-                const count = counts.get(outcome) ?? 0
-                return (
-                  <div key={outcome}>
-                    <dt>{label}</dt>
-                    <dd>
-                      {count > 0 ? (
-                        <Link
-                          aria-label={`${label}: ${String(count)}`}
-                          to={link(routePaths.projectTimeline, {
-                            ...period,
-                            object_kind: 'pipeline',
-                            pipeline_outcome: outcome,
-                          })}
-                        >
-                          {count.toLocaleString('ru-RU')}
-                        </Link>
-                      ) : (
-                        0
-                      )}
-                    </dd>
-                  </div>
-                )
-              },
-            )}
-          </dl>
-          {data.latest_failed_pipeline && (
-            <Link
-              className="cp-ops__more"
-              to={link(
-                generatePath(routePaths.pipeline, {
-                  pipelineId: data.latest_failed_pipeline.id,
-                }),
-              )}
-            >
-              Разобрать последнюю неудачную сборку{' '}
-              {data.latest_failed_pipeline.display_key} →
-            </Link>
-          )}
-        </>
+    <section
+      className="cp-ops__panel cp-build-outcomes"
+      aria-labelledby="build-outcomes-heading"
+    >
+      <h2 id="build-outcomes-heading">Исходы сборок за период</h2>
+      <p>По времени завершения сборки, недели с понедельника, UTC.</p>
+      {finished ? (
+        <dl className="cp-ops__facts">
+          {buildOutcomes.map((outcome) => {
+            const label = pipelineCompletionLabels[outcome]
+            const count = weeks.reduce(
+              (sum, week) => sum + (week.counts[outcome] ?? 0),
+              0,
+            )
+            return (
+              <div key={outcome}>
+                <dt>{label}</dt>
+                <dd>
+                  {count > 0 ? (
+                    <Link
+                      aria-label={`${label}: ${String(count)}`}
+                      to={outcomeLink(link, period, outcome)}
+                    >
+                      {count.toLocaleString('ru-RU')}
+                    </Link>
+                  ) : (
+                    0
+                  )}
+                </dd>
+              </div>
+            )
+          })}
+        </dl>
       ) : (
         <p>
           За выбранный период не получено событий завершения доступных запусков
           CI.
         </p>
+      )}
+      <div
+        className="cp-ops__series"
+        role="group"
+        aria-label="Режим графика исходов"
+      >
+        <button
+          type="button"
+          aria-pressed={mode === 'count'}
+          onClick={() => {
+            setMode('count')
+          }}
+        >
+          Количество
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === 'share'}
+          onClick={() => {
+            setMode('share')
+          }}
+        >
+          Доля
+        </button>
+      </div>
+      <ul
+        className="cp-build-outcomes__legend"
+        role="list"
+        aria-label="Легенда исходов"
+      >
+        {buildOutcomes.map((outcome) => (
+          <li key={outcome}>
+            <span data-outcome={outcome} aria-hidden="true">
+              {outcomeMarks[outcome]}
+            </span>
+            {pipelineCompletionLabels[outcome]}
+          </li>
+        ))}
+      </ul>
+      <OutcomeChart weeks={weeks} link={link} mode={mode} />
+      {mode === 'share' && weeks.some((week) => week.total === 0) && (
+        <p className="cp-ops__note">
+          Для недель без сборок доля не определяется.
+        </p>
+      )}
+      <OutcomeTable weeks={weeks} link={link} mode={mode} />
+      {data.latest_failed_pipeline && (
+        <Link
+          className="cp-ops__more"
+          to={link(
+            generatePath(routePaths.pipeline, {
+              pipelineId: data.latest_failed_pipeline.id,
+            }),
+          )}
+        >
+          Разобрать последнюю неудачную сборку{' '}
+          {data.latest_failed_pipeline.display_key} →
+        </Link>
       )}
     </section>
   )
@@ -258,7 +539,7 @@ export function ProjectActivity({
   const last = data?.latest_pipeline
   return (
     <>
-      <section className="cp-ops__panel cp-ops__activity">
+      <section id="project-activity" className="cp-ops__panel cp-ops__activity">
         <header>
           <div>
             <h2>Активность проекта</h2>

@@ -278,6 +278,7 @@ type CodeDetails interface {
 	TestExecutions(ctx context.Context, s entity.Subject, scope entity.Scope, id entity.ID, q entity.TestExecutionQuery) (entity.TestExecutionList, error)
 	MergeRequest(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.MRDetail, error)
 	Pipeline(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.PipelineDetail, error)
+	ProjectCITime(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ProjectCITimeQuery) (entity.ProjectCITime, error)
 	PipelineAttempts(context.Context, entity.Subject, entity.Scope, entity.ID, entity.AttemptQuery) (entity.AttemptList, error)
 }
 

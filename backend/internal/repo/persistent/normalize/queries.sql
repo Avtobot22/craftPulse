@@ -947,3 +947,64 @@ WHERE r.area_id = sqlc.arg(area_id) AND r.component_id IS NOT DISTINCT FROM sqlc
   AND r.known_seq <= sqlc.arg(known_seq) AND r.finished_at <= sqlc.arg(as_of)
   AND r.completeness = 'complete' AND r.exit_class IN ('success', 'findings')
 ORDER BY v.document_id, r.finished_at, v.id, r.id;
+
+-- name: CIAreas :many
+SELECT area_id FROM normalize.area
+WHERE organization_id = $1 AND area_id = ANY(sqlc.arg(ids)::uuid[]) AND area_kind IN ('repository', 'ci_project');
+
+-- An attempt inherits the area of its owning run when it has no own placement.
+-- name: RestrictedProjectCIAttempts :many
+SELECT j.id, p.current_area_id AS area_id, j.object_kind, j.native_ns, j.native_id
+FROM normalize.ci_attempt_version a
+JOIN normalize.source_object p ON p.organization_id = a.organization_id AND p.id = a.run_id
+JOIN normalize.source_object j ON j.organization_id = a.organization_id AND j.id = a.attempt_id
+WHERE a.organization_id = sqlc.arg(organization_id) AND a.superseded_seq IS NULL
+    AND p.deleted_at IS NULL AND j.deleted_at IS NULL AND j.restricted
+    AND p.current_area_id = ANY(sqlc.arg(areas)::uuid[])
+    AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
+    AND (NOT p.restricted OR p.id = ANY(sqlc.arg(allowed)::uuid[]))
+    AND a.started_at IS NOT NULL AND a.finished_at >= sqlc.arg(finished_from)::timestamptz
+    AND a.finished_at < sqlc.arg(finished_before)::timestamptz
+ORDER BY p.current_area_id, j.id;
+
+-- name: ProjectCIJobTimes :many
+WITH executions AS (
+    SELECT p.current_area_id AS area_id, a.run_id, a.job_key, a.config_fingerprint,
+        a.attempt_no, a.duration_s, a.finished_at, a.attempt_id, v.attempt_history
+    FROM normalize.ci_run_version v
+    JOIN normalize.source_object p ON p.organization_id = v.organization_id AND p.id = v.run_id
+    JOIN normalize.ci_attempt_version a ON a.organization_id = v.organization_id AND a.run_id = v.run_id
+    JOIN normalize.source_object j ON j.organization_id = a.organization_id AND j.id = a.attempt_id
+    WHERE v.organization_id = sqlc.arg(organization_id)
+        AND v.superseded_seq IS NULL AND a.superseded_seq IS NULL
+        AND p.deleted_at IS NULL AND j.deleted_at IS NULL
+        AND p.current_area_id = ANY(sqlc.arg(areas)::uuid[])
+        AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
+        AND (NOT p.restricted OR p.id = ANY(sqlc.arg(allowed)::uuid[]))
+        AND (NOT j.restricted OR j.id = ANY(sqlc.arg(allowed)::uuid[]))
+        AND a.started_at IS NOT NULL AND a.finished_at >= sqlc.arg(finished_from)::timestamptz
+        AND a.finished_at < sqlc.arg(finished_before)::timestamptz
+), grouped AS (
+    SELECT area_id, job_key, count(*) AS attempts, count(duration_s) AS measured,
+        COALESCE(sum(duration_s), 0)::bigint AS total_seconds,
+        count(*) FILTER (WHERE attempt_no > 1) AS retries,
+        count(duration_s) FILTER (WHERE attempt_no > 1) AS measured_retries,
+        COALESCE(sum(duration_s) FILTER (WHERE attempt_no > 1), 0)::bigint AS retry_seconds,
+        bool_or(attempt_history <> 'complete') AS incomplete_history
+    FROM executions GROUP BY area_id, job_key
+), examples AS (
+    SELECT DISTINCT ON (area_id, job_key) area_id, job_key, run_id, config_fingerprint
+    FROM executions ORDER BY area_id, job_key, duration_s DESC NULLS LAST, finished_at DESC, attempt_id DESC
+)
+SELECT g.area_id, g.job_key, e.run_id, encode(e.config_fingerprint, 'hex')::text AS config_fingerprint,
+    COALESCE(NULLIF(r.path, ''), NULLIF(r.name, ''), si.provider)::text AS source_name,
+    g.attempts, g.measured, g.total_seconds, g.retries, g.measured_retries, g.retry_seconds,
+    count(*) OVER ()::bigint AS job_count, sum(g.attempts) OVER ()::bigint AS all_attempts,
+    sum(g.measured) OVER ()::bigint AS all_measured,
+    bool_or(g.incomplete_history) OVER ()::boolean AS incomplete_history
+FROM grouped g JOIN examples e USING (area_id, job_key)
+JOIN normalize.source_object o ON o.organization_id = sqlc.arg(organization_id) AND o.id = g.area_id AND o.deleted_at IS NULL
+JOIN connect.source_instance si ON si.organization_id = o.organization_id AND si.id = o.instance_id
+LEFT JOIN normalize.repository_version r ON r.organization_id = o.organization_id AND r.repository_id = o.id AND r.superseded_seq IS NULL
+ORDER BY g.total_seconds DESC, g.measured DESC, g.attempts DESC, g.job_key, g.area_id
+LIMIT 15;

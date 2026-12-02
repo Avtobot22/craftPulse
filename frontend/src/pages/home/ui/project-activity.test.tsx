@@ -1,17 +1,27 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApiClient } from '@/shared/api'
+import type { ProjectTimelinePageData } from '@/shared/api'
 import { jsonResponse } from '../../../../test/fixtures'
-import { activityPeriod, operationsLink } from '../model/operations'
+import { activityPeriod, operationsLink, weekMs } from '../model/operations'
 import { ProjectActivity } from './project-activity'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
-it('opens the same period for each nonzero build outcome', async () => {
-  const project = '0193a5b0-5555-7000-8000-000000000001'
-  const period = activityPeriod(8, new Date().toISOString().slice(0, 10))
+const project = '0193a5b0-5555-7000-8000-000000000001'
+
+function mount(activity: NonNullable<ProjectTimelinePageData['activity']>) {
   const fetcher = vi.fn<typeof fetch>(() =>
     Promise.resolve(
       jsonResponse({
@@ -20,16 +30,7 @@ it('opens the same period for each nonzero build outcome', async () => {
         access_notes: [],
         access_limited: false,
         history_from: null,
-        activity: [
-          {
-            start: period.from,
-            tasks: 0,
-            merge_requests: 0,
-            documents: 0,
-            ci: 54,
-            finished_runs: { success: 47, canceled: 4, skipped: 2, unknown: 1 },
-          },
-        ],
+        activity,
       }),
     ),
   )
@@ -48,6 +49,20 @@ it('opens the same period for each nonzero build outcome', async () => {
       </QueryClientProvider>
     </MemoryRouter>,
   )
+}
+
+it('opens the same period for each nonzero build outcome', async () => {
+  const period = activityPeriod(8, new Date().toISOString().slice(0, 10))
+  mount([
+    {
+      start: period.from,
+      tasks: 0,
+      merge_requests: 0,
+      documents: 0,
+      ci: 54,
+      finished_runs: { success: 47, canceled: 4, skipped: 2, unknown: 1 },
+    },
+  ])
   const heading = await screen.findByRole('heading', {
     name: 'Исходы сборок за период',
   })
@@ -72,9 +87,104 @@ it('opens the same period for each nonzero build outcome', async () => {
       pipeline_outcome: outcome,
     })
   }
-  expect(within(panel).getByText('С ошибкой')).toBeVisible()
+  expect(within(panel).getAllByText('С ошибкой')[0]).toBeVisible()
   expect(
     within(panel).queryByRole('link', { name: 'С ошибкой: 0' }),
   ).not.toBeInTheDocument()
   expect(within(panel).queryByText('Другой исход')).not.toBeInTheDocument()
+})
+
+it('switches scale and keeps zero, full and partial weeks in the keyboard table', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-02T13:00:00Z'))
+  const period = activityPeriod(8, '2026-12-02')
+  const failedWeek = new Date(Date.parse(period.from) + weekMs).toISOString()
+  const partialWeek = '2026-11-30T00:00:00.000Z'
+  mount(
+    Array.from({ length: 8 }, (_, index) => {
+      const finished_runs =
+        index === 1
+          ? { failed: 2, success: 2 }
+          : index === 7
+            ? { canceled: 4, success: 4 }
+            : {}
+      return {
+        start: new Date(Date.parse(period.from) + index * weekMs).toISOString(),
+        tasks: 0,
+        merge_requests: 0,
+        documents: 0,
+        ci: 0,
+        finished_runs,
+      }
+    }),
+  )
+
+  const chart = await screen.findByRole('figure', {
+    name: 'Число завершённых сборок',
+  })
+  const weeks = within(chart).getByRole('list', { name: 'Исходы по неделям' })
+  expect(within(weeks).getAllByRole('listitem')).toHaveLength(8)
+  expect(
+    within(chart).getByRole('link', { name: /С ошибкой: 2 из 4/u })
+      .parentElement,
+  ).toHaveStyle({ width: '50%' })
+  const canceled = within(chart).getByRole('link', {
+    name: /неполная неделя. Отменено: 4 из 8/u,
+  })
+  expect(canceled).toHaveAttribute(
+    'href',
+    expect.stringContaining('pipeline_outcome=canceled'),
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Доля' }))
+  expect(screen.getByRole('button', { name: 'Доля' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(
+    screen.getByRole('figure', { name: 'Доля от завершённых сборок' }),
+  ).toBeVisible()
+  expect(
+    within(chart).getByRole('link', { name: /С ошибкой: 2 из 4/u })
+      .parentElement,
+  ).toHaveStyle({ width: '100%' })
+  expect(
+    screen.getByText('Для недель без сборок доля не определяется.'),
+  ).toBeVisible()
+
+  fireEvent.click(screen.getByText('Таблица по неделям'))
+  const table = within(
+    screen.getByRole('table', { name: 'Доля сборок по неделям, UTC' }),
+  )
+  expect(table.getAllByRole('row')).toHaveLength(9)
+  expect(table.getAllByText('—')).toHaveLength(30)
+  const failureLink = table.getByRole('link', { name: /С ошибкой: 2 из 4/u })
+  expect(failureLink).toHaveTextContent(/50\s*%/u)
+  const urls = [
+    [
+      failureLink,
+      failedWeek,
+      new Date(Date.parse(failedWeek) + weekMs).toISOString(),
+      'failed',
+    ],
+    [
+      table.getByRole('link', { name: /Отменено: 4 из 8/u }),
+      partialWeek,
+      period.to,
+      'canceled',
+    ],
+  ] as const
+  for (const [link, from, to, outcome] of urls) {
+    const url = new URL(
+      link.getAttribute('href') ?? '',
+      'https://craftpulse.test',
+    )
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      from,
+      to,
+      project_id: project,
+      object_kind: 'pipeline',
+      pipeline_outcome: outcome,
+    })
+  }
 })
