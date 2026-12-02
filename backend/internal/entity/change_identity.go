@@ -70,4 +70,5 @@ type BaselineState struct {
 type BaselinePage struct {
 	Rows       []BaselineState
 	Components []Component
+	Profiles   []ProfileEntry
 }

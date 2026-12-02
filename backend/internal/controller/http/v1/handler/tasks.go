@@ -30,6 +30,10 @@ func (h *tasks) ListTasks(ctx context.Context, req openapi.ListTasksRequestObjec
 		return nil, err
 	}
 	out := openapi.TaskPage{Data: make([]openapi.TaskSummary, len(page.Items)), AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes)}
+	if aging := page.WorkAging; aging != nil {
+		summary := taskAgingBody(aging, taskAgingBinding(s, q))
+		out.WorkAging = &summary
+	}
 	if mix := page.WorkMix; mix != nil {
 		summary := openapi.WorkMix{AsOf: mix.AsOf, Total: mix.Total, InProgress: mix.InProgress, AssessedTargets: mix.AssessedTargets, OverTarget: mix.OverTarget}
 		summary.Types = make([]struct {
@@ -102,12 +106,19 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 	if q.Type != nil {
 		filter += ":type=" + *q.Type
 	}
+	filter, err = readTaskAgingRequest(s, p, &q, filter)
+	if err != nil {
+		return q, "", err
+	}
 	if p.Cursor == nil {
 		return q, filter, nil
 	}
 	c, ok := decodeCursor(*p.Cursor)
 	if !ok || c.Kind != "tasks" || c.Name != filter || c.At.IsZero() || c.ID == uuid.Nil || c.Seq == nil || *c.Seq < 0 ||
 		c.TaskAge != nil && *c.TaskAge < 0 {
+		return q, "", errMalformedPage
+	}
+	if snap := q.AgingSnapshot; snap != nil && (!snap.AsOf.Equal(c.At) || snap.Knowledge != *c.Seq) {
 		return q, "", errMalformedPage
 	}
 	q.After = &entity.TaskViewCursor{AsOf: c.At, Knowledge: *c.Seq, ID: entity.ID(c.ID), Age: c.TaskAge, Key: c.TaskKey}

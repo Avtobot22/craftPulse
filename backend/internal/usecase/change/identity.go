@@ -22,6 +22,7 @@ type Reports interface {
 	TechnicalOccurrences(ctx context.Context, orgID entity.ID, ids []entity.ID) (map[entity.ID][]entity.ReportOccurrence, error)
 	LastBranchReports(ctx context.Context, orgID entity.ID, queries []entity.BranchReportQuery) ([]entity.ReportFindings, error)
 	DefaultBranches(ctx context.Context, orgID entity.ID, repositories []entity.ID) (map[entity.ID]string, error)
+	ComponentComplexity(context.Context, entity.ID, []entity.ComponentComplexityTarget) ([]entity.ComponentComplexity, error)
 }
 
 // Complete ends the job in the transaction of its result.
@@ -229,6 +230,7 @@ func (u *UseCase) Baselines(ctx context.Context, s entity.Subject, projectID ent
 		if err != nil {
 			return err
 		}
+		out.Profiles = v.Entries
 		out.Rows, err = u.baselineStates(ctx, org, v.Entries, components)
 		return err
 	})

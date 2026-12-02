@@ -2341,7 +2341,9 @@ export interface paths {
          * @description До трёх текущих документов из подтверждённых корней доступных сервисов.
          *     В выборку входят корни в областях, связанных с проектом. Применяются
          *     актуальные права сервиса, области источника и отдельных документов.
-         *     Время проверки относится к указанной версии.
+         *     Время проверки относится к указанной версии. Сводка по форматам учитывает
+         *     весь доступный каталог. С фильтром, limit или cursor возвращается страница
+         *     документов вместо подборки из трёх примеров.
          */
         get: operations["listProjectDocuments"];
         put?: never;
@@ -4997,8 +4999,35 @@ export interface components {
                 count: number;
             }[];
         };
+        /** @enum {string} */
+        AgingStage: "active" | "wait" | "blocked" | "unknown";
+        /**
+         * @description Полные дни по 24 часа от начала текущего эпизода до UTC-снимка: [0,7), [7,14), [14,30), [30,∞). unknown — начало неизвестно.
+         * @enum {string}
+         */
+        TaskAgeBand: "under_7d" | "days_7_13" | "days_14_29" | "days_30_plus" | "unknown";
+        TaskAgeCell: {
+            stage: components["schemas"]["AgingStage"];
+            band: components["schemas"]["TaskAgeBand"];
+            count: number;
+        };
+        TaskAgingStatusCount: {
+            name: string;
+            count: number;
+        };
+        TaskWorkAging: {
+            /** Format: date-time */
+            as_of: string;
+            snapshot: string;
+            in_progress: number;
+            /** @description Не подтверждена полнота сбора хотя бы для одной доступной подключённой области трекера. */
+            incomplete_collection: boolean;
+            cells: components["schemas"]["TaskAgeCell"][];
+            unmapped_statuses: components["schemas"]["TaskAgingStatusCount"][];
+        };
         TaskPage: {
             work_mix?: components["schemas"]["WorkMix"];
+            work_aging?: components["schemas"]["TaskWorkAging"];
             data: components["schemas"]["TaskSummary"][];
             /**
              * @description Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
@@ -5435,6 +5464,8 @@ export interface components {
             path_prefix: string;
         };
         BaselineList: {
+            /** @description Отчёты штатного Lizard основной ветки только для компонентов проекта, доступных в источнике. Для чтения также требуется findings.read. */
+            component_complexity?: components["schemas"]["ComponentComplexity"][];
             /** @description Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы. */
             components?: components["schemas"]["ProjectComponent"][];
             data: {
@@ -5454,6 +5485,22 @@ export interface components {
                 established_at: string | null;
                 reason_code: string | null;
             }[];
+        };
+        ComponentComplexity: {
+            /** Format: uuid */
+            component_id: string;
+            component_path: string;
+            repository_name?: string;
+            language: string;
+            branch?: string;
+            /** @enum {string} */
+            state: "measured" | "profile_missing" | "branch_missing" | "report_missing" | "report_incomplete" | "threshold_missing" | "no_analyzed_functions";
+            sha?: string;
+            /** Format: uuid */
+            run_id?: string;
+            ccn_threshold?: number;
+            measured_functions?: number;
+            functions_above_threshold?: number;
         };
         ComponentOverview: {
             component: components["schemas"]["Component"];
@@ -5806,8 +5853,17 @@ export interface components {
             service_name: string;
             document: components["schemas"]["Document"];
         };
+        DocumentCheckCounts: {
+            doc_format: string;
+            findings: number;
+            clear: number;
+            unchecked: number;
+            incomplete: number;
+        };
         ProjectDocumentCatalog: {
             data: components["schemas"]["ProjectDocumentEntry"][];
+            check_counts?: components["schemas"]["DocumentCheckCounts"][];
+            next_cursor?: string;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
         };
@@ -11598,6 +11654,13 @@ export interface operations {
                 team_id?: string;
                 /** @description На первой странице включить сводку по всем видимым задачам текущей выборки. */
                 work_mix?: boolean;
+                /** @description На первой странице включить возраст незавершённых задач до пагинации. */
+                work_aging?: boolean;
+                /** @description Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления. */
+                aging_stage?: components["schemas"]["AgingStage"];
+                age_band?: components["schemas"]["TaskAgeBand"];
+                /** @description Метка снимка из сводки возраста для перехода к списку с тем же срезом данных. Текущие права проверяются повторно. */
+                aging_snapshot?: string;
                 /** @description Тип задачи из текущей проекции. */
                 task_type?: string;
                 /** @description Выбрать задачи без известного типа. */
@@ -12597,7 +12660,10 @@ export interface operations {
     };
     listBaselines: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Добавить измерения Lizard основной ветки из доступных репозиториев для пользователя с findings.read. */
+                include_component_complexity?: boolean;
+            };
             header?: never;
             path: {
                 project_id: components["parameters"]["ProjectId"];
@@ -13452,7 +13518,14 @@ export interface operations {
     };
     listProjectDocuments: {
         parameters: {
-            query?: never;
+            query?: {
+                doc_format?: "markdown" | "openapi" | "confluence";
+                check_state?: "findings" | "clear" | "unchecked" | "incomplete";
+                /** @description Размер страницы. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч. */
+                cursor?: components["parameters"]["Cursor"];
+            };
             header?: never;
             path: {
                 project_id: components["parameters"]["ProjectId"];

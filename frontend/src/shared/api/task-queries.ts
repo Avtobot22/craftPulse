@@ -21,6 +21,7 @@ type Schema = components['schemas']
 export type TaskListParams = NonNullable<
   operations['listTasks']['parameters']['query']
 >
+export type TaskWorkAging = OpenCodes<Schema['TaskWorkAging']>
 
 function readTaskSummary(
   raw: Record<string, unknown>,
@@ -72,6 +73,28 @@ function readWorkMix(
   }
 }
 
+function readTaskWorkAging(value: unknown): TaskWorkAging {
+  const raw = readRecord(value)
+  return {
+    as_of: readString(raw.as_of),
+    snapshot: readString(raw.snapshot),
+    in_progress: readNumber(raw.in_progress),
+    incomplete_collection: readBoolean(raw.incomplete_collection),
+    cells: readArray(raw.cells, (value) => {
+      const cell = readRecord(value)
+      return {
+        stage: readString(cell.stage),
+        band: readString(cell.band),
+        count: readNumber(cell.count),
+      }
+    }),
+    unmapped_statuses: readArray(raw.unmapped_statuses, (value) => {
+      const status = readRecord(value)
+      return { name: readString(status.name), count: readNumber(status.count) }
+    }),
+  }
+}
+
 function readTaskPage(value: unknown): OpenCodes<Schema['TaskPage']> {
   const raw = readRecord(value)
   return {
@@ -79,6 +102,9 @@ function readTaskPage(value: unknown): OpenCodes<Schema['TaskPage']> {
     ...(raw.work_mix === undefined
       ? {}
       : { work_mix: readWorkMix(raw.work_mix) }),
+    ...(raw.work_aging === undefined
+      ? {}
+      : { work_aging: readTaskWorkAging(raw.work_aging) }),
     ...(raw.empty_reason === undefined
       ? {}
       : { empty_reason: readString(raw.empty_reason) }),

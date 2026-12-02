@@ -340,6 +340,79 @@ afterEach(() => {
   localStorage.clear()
 })
 
+it('сравнивает измеренные функции в пределах одного порога и отделяет отсутствие отчёта', async () => {
+  const { requests } = mount(baselinesPath, {
+    loadBaselines: () => ({
+      ...baselines,
+      component_complexity: [
+        {
+          component_id: component.id,
+          component_path: component.path_prefix,
+          repository_name: 'Payments Reliability',
+          language: 'go',
+          branch: 'main',
+          state: 'measured',
+          measured_functions: 28,
+          functions_above_threshold: 0,
+          ccn_threshold: 10,
+          run_id: reportId,
+        },
+        {
+          component_id: component.id,
+          component_path: component.path_prefix,
+          language: 'javascript',
+          state: 'measured',
+          measured_functions: 4,
+          functions_above_threshold: 1,
+          ccn_threshold: 8,
+        },
+        {
+          component_id: reportId,
+          component_path: 'docs',
+          language: '',
+          state: 'profile_missing',
+        },
+      ],
+    }),
+  })
+  const chart = within(
+    await screen.findByRole('figure', {
+      name: 'Сложность функций по компонентам',
+    }),
+  )
+  expect(chart.getByRole('heading', { name: 'Порог CCN 10' })).toBeVisible()
+  expect(chart.getByRole('heading', { name: 'Порог CCN 8' })).toBeVisible()
+  expect(chart.getByText('0 из 28')).toBeVisible()
+  expect(chart.getByText('1 из 4')).toBeVisible()
+  expect(
+    chart.getByText('Штатный Lizard не настроен для компонента.'),
+  ).toBeVisible()
+  expect(chart.getByRole('link', { name: 'Прогон main' })).toHaveAttribute(
+    'href',
+    `/pipelines/${reportId}?project_id=${projectId}`,
+  )
+  expect(
+    chart.getAllByRole('link', { name: component.path_prefix })[0],
+  ).toHaveAttribute('href', `${componentPath}?project_id=${projectId}`)
+  expect(
+    requests
+      .find(({ pathname }) => pathname === baselineRequest)
+      ?.searchParams.get('include_component_complexity'),
+  ).toBe('true')
+
+  fireEvent.click(chart.getByRole('button', { name: 'Go' }))
+  expect(chart.getByRole('button', { name: 'Go' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(chart.queryByRole('heading', { name: 'Порог CCN 8' })).toBeNull()
+  expect(
+    chart.queryByText('Штатный Lizard не настроен для компонента.'),
+  ).toBeNull()
+  fireEvent.click(chart.getByRole('button', { name: 'Все языки' }))
+  expect(chart.getByRole('heading', { name: 'Порог CCN 8' })).toBeVisible()
+})
+
 it('показывает факты каждого источника со своим окном и состоянием доступа', async () => {
   mount(componentPath)
   const facts = await screen.findByRole('region', { name: 'Структура кода' })

@@ -114,12 +114,46 @@ func (h *documentation) ListProjectDocuments(ctx context.Context, req openapi.Li
 	if err != nil {
 		return nil, err
 	}
-	page, err := h.documents.ListProjectDocuments(ctx, s, scope, entity.ID(req.ProjectId))
+	q := entity.ProjectDocumentQuery{}
+	params := req.Params
+	if params.CheckState != nil {
+		q.CheckState = string(*params.CheckState)
+	}
+	if params.DocFormat != nil {
+		q.Format = string(*params.DocFormat)
+	}
+	const kind = "project_documents"
+	key := s.OrganizationID.String() + ":" + s.UserID.String() + ":" + req.ProjectId.String() + ":" + q.Format + ":" + q.CheckState
+	if params.CheckState != nil || params.DocFormat != nil || params.Cursor != nil || params.Limit != nil {
+		q.Limit, err = pageLimit(params.Limit)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if params.Cursor != nil {
+		if len(*params.Cursor) > 512 {
+			return nil, errMalformedPage
+		}
+		page, ok := decodeCursor(*params.Cursor)
+		if !ok || page.Kind != kind || page.Name != key || page.ID == uuid.Nil {
+			return nil, errMalformedPage
+		}
+		q.After = entity.ID(page.ID)
+	}
+	page, err := h.documents.ListProjectDocuments(ctx, s, scope, entity.ID(req.ProjectId), q)
 	if err != nil {
 		return nil, err
 	}
 	out := openapi.ProjectDocumentCatalog{
 		Data: make([]openapi.ProjectDocumentEntry, len(page.Items)), AccessNotes: accessNotes(page.Notes), AccessLimited: len(page.Notes) != 0,
+	}
+	counts := make([]openapi.DocumentCheckCounts, 0, len(page.Counts))
+	for _, c := range page.Counts {
+		counts = append(counts, openapi.DocumentCheckCounts{DocFormat: c.Format, Findings: c.Findings, Clear: c.Clear, Unchecked: c.Unchecked, Incomplete: c.Incomplete})
+	}
+	out.CheckCounts = &counts
+	if page.Next != nil {
+		out.NextCursor = new(encodeCursor(cursorData{Kind: kind, Name: key, ID: uuid.UUID(*page.Next)}))
 	}
 	for i := range page.Items {
 		d := &page.Items[i]

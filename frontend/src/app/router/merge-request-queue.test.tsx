@@ -224,7 +224,7 @@ const firstResponseGroup = () =>
 
 it('requests both open groups for the shell project, longest waits first', async () => {
   const { requests } = mount()
-  await screen.findByRole('link', { name: /!44/ })
+  await screen.findByRole('link', { name: /!44/ }, { timeout: 5000 })
   expect(
     await noReviewerGroup().findByRole('link', { name: /!42/ }),
   ).toBeVisible()

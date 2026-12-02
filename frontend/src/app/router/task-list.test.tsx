@@ -90,6 +90,40 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
 })
 
+it('preserves the aging cohort while paging and removes its snapshot when cleared', async () => {
+  const { requests } = mount(
+    `/tasks?team_id=${teamId}&aging_stage=blocked&age_band=days_30_plus&aging_snapshot=age-snapshot`,
+    () => jsonResponse({ ...taskPage, next_cursor: 'aging-next' }),
+  )
+  expect(
+    await screen.findByText(
+      'Возраст работы · Заблокирована · 30 дней и больше',
+    ),
+  ).toBeVisible()
+  await screen.findByRole('link', { name: taskTitle })
+  const expected = {
+    team_id: teamId,
+    aging_stage: 'blocked',
+    age_band: 'days_30_plus',
+    aging_snapshot: 'age-snapshot',
+  }
+  expect(
+    Object.fromEntries(requests[0] ?? new URLSearchParams()),
+  ).toMatchObject(expected)
+  fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
+  await waitFor(() => {
+    expect(
+      Object.fromEntries(requests.at(-1) ?? new URLSearchParams()),
+    ).toMatchObject({ ...expected, cursor: 'aging-next' })
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Снять фильтр возраста' }))
+  await waitFor(() => {
+    expect(
+      Object.fromEntries(requests.at(-1) ?? new URLSearchParams()),
+    ).toEqual({ team_id: teamId, sort: '-age', limit: '25' })
+  })
+})
+
 it('applies explicit status and deadline filters and drops the previous cursor in the URL and request', async () => {
   const { router, requests } = mount(
     `/tasks?team_id=${teamId}&cursor=older&sort=-updated_at`,

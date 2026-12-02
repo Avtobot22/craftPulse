@@ -190,9 +190,11 @@ func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesReq
 		}
 	}
 	catalog := make([]openapi.ProjectComponent, 0, len(page.Components))
+	var visibleComponents []entity.Component
 	paths := make(map[entity.ID]string, len(page.Components))
 	for _, component := range page.Components {
 		if visible.Area(component.RepositoryAreaID) {
+			visibleComponents = append(visibleComponents, component)
 			catalog = append(catalog, openapi.ProjectComponent{
 				Id: uuid.UUID(component.ID), ServiceId: uuid.UUID(component.ServiceID), PathPrefix: component.PathPrefix,
 			})
@@ -200,6 +202,18 @@ func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesReq
 		}
 	}
 	out.Components = &catalog
+	if req.Params.IncludeComponentComplexity != nil && *req.Params.IncludeComponentComplexity && h.access != nil {
+		project := entity.AreaRef{Kind: entity.AreaProject, ID: entity.ID(req.ProjectId)}
+		if _, err := h.access.Authorize(ctx, s, entity.AccessRequest{
+			Operation: "listBaselines", Action: "findings.read", Area: project, Optional: true,
+		}); err == nil {
+			rows, err := h.uc.ComponentComplexity(ctx, s.OrganizationID, visibleComponents, page.Profiles)
+			if err != nil {
+				return nil, err
+			}
+			out.ComponentComplexity = new(componentComplexityBody(rows))
+		}
+	}
 	list := page.Rows
 	out.Data = emptyOf(out.Data, len(list))
 	for i := range list {
@@ -221,4 +235,21 @@ func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesReq
 		out.Data = append(out.Data, *item)
 	}
 	return openapi.ListBaselines200JSONResponse(out), nil
+}
+
+func componentComplexityBody(rows []entity.ComponentComplexity) []openapi.ComponentComplexity {
+	out := make([]openapi.ComponentComplexity, 0, len(rows))
+	for _, row := range rows {
+		item := openapi.ComponentComplexity{
+			ComponentId: uuid.UUID(row.ComponentID), ComponentPath: row.PathPrefix,
+			RepositoryName: optional(row.RepositoryName), Language: row.Language, Branch: optional(row.Branch),
+			State: openapi.ComponentComplexityState(row.State), Sha: optional(row.SHA),
+			MeasuredFunctions: row.Measured, FunctionsAboveThreshold: row.Above, CcnThreshold: row.Threshold,
+		}
+		if row.RunID != nil {
+			item.RunId = new(uuid.UUID(*row.RunID))
+		}
+		out = append(out, item)
+	}
+	return out
 }

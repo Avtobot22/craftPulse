@@ -160,6 +160,30 @@ func (e AdapterScopeKinds) Valid() bool {
 	}
 }
 
+// Defines values for AgingStage.
+const (
+	AgingStageActive  AgingStage = "active"
+	AgingStageBlocked AgingStage = "blocked"
+	AgingStageUnknown AgingStage = "unknown"
+	AgingStageWait    AgingStage = "wait"
+)
+
+// Valid indicates whether the value is a known member of the AgingStage enum.
+func (e AgingStage) Valid() bool {
+	switch e {
+	case AgingStageActive:
+		return true
+	case AgingStageBlocked:
+		return true
+	case AgingStageUnknown:
+		return true
+	case AgingStageWait:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AnalysisKind.
 const (
 	AnalysisKindCode     AnalysisKind = "code"
@@ -837,34 +861,67 @@ func (e ComponentStatus) Valid() bool {
 
 // Defines values for ComponentCloneReportState.
 const (
-	LocationsUnavailable ComponentCloneReportState = "locations_unavailable"
-	NoAnalyzedLines      ComponentCloneReportState = "no_analyzed_lines"
-	NoDuplicates         ComponentCloneReportState = "no_duplicates"
-	Observed             ComponentCloneReportState = "observed"
-	ObservedPartial      ComponentCloneReportState = "observed_partial"
-	ReportIncomplete     ComponentCloneReportState = "report_incomplete"
-	ReportUnavailable    ComponentCloneReportState = "report_unavailable"
-	ScopeUnverified      ComponentCloneReportState = "scope_unverified"
+	ComponentCloneReportStateLocationsUnavailable ComponentCloneReportState = "locations_unavailable"
+	ComponentCloneReportStateNoAnalyzedLines      ComponentCloneReportState = "no_analyzed_lines"
+	ComponentCloneReportStateNoDuplicates         ComponentCloneReportState = "no_duplicates"
+	ComponentCloneReportStateObserved             ComponentCloneReportState = "observed"
+	ComponentCloneReportStateObservedPartial      ComponentCloneReportState = "observed_partial"
+	ComponentCloneReportStateReportIncomplete     ComponentCloneReportState = "report_incomplete"
+	ComponentCloneReportStateReportUnavailable    ComponentCloneReportState = "report_unavailable"
+	ComponentCloneReportStateScopeUnverified      ComponentCloneReportState = "scope_unverified"
 )
 
 // Valid indicates whether the value is a known member of the ComponentCloneReportState enum.
 func (e ComponentCloneReportState) Valid() bool {
 	switch e {
-	case LocationsUnavailable:
+	case ComponentCloneReportStateLocationsUnavailable:
 		return true
-	case NoAnalyzedLines:
+	case ComponentCloneReportStateNoAnalyzedLines:
 		return true
-	case NoDuplicates:
+	case ComponentCloneReportStateNoDuplicates:
 		return true
-	case Observed:
+	case ComponentCloneReportStateObserved:
 		return true
-	case ObservedPartial:
+	case ComponentCloneReportStateObservedPartial:
 		return true
-	case ReportIncomplete:
+	case ComponentCloneReportStateReportIncomplete:
 		return true
-	case ReportUnavailable:
+	case ComponentCloneReportStateReportUnavailable:
 		return true
-	case ScopeUnverified:
+	case ComponentCloneReportStateScopeUnverified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComponentComplexityState.
+const (
+	ComponentComplexityStateBranchMissing       ComponentComplexityState = "branch_missing"
+	ComponentComplexityStateMeasured            ComponentComplexityState = "measured"
+	ComponentComplexityStateNoAnalyzedFunctions ComponentComplexityState = "no_analyzed_functions"
+	ComponentComplexityStateProfileMissing      ComponentComplexityState = "profile_missing"
+	ComponentComplexityStateReportIncomplete    ComponentComplexityState = "report_incomplete"
+	ComponentComplexityStateReportMissing       ComponentComplexityState = "report_missing"
+	ComponentComplexityStateThresholdMissing    ComponentComplexityState = "threshold_missing"
+)
+
+// Valid indicates whether the value is a known member of the ComponentComplexityState enum.
+func (e ComponentComplexityState) Valid() bool {
+	switch e {
+	case ComponentComplexityStateBranchMissing:
+		return true
+	case ComponentComplexityStateMeasured:
+		return true
+	case ComponentComplexityStateNoAnalyzedFunctions:
+		return true
+	case ComponentComplexityStateProfileMissing:
+		return true
+	case ComponentComplexityStateReportIncomplete:
+		return true
+	case ComponentComplexityStateReportMissing:
+		return true
+	case ComponentComplexityStateThresholdMissing:
 		return true
 	default:
 		return false
@@ -3595,6 +3652,33 @@ func (e TargetVersionBasis) Valid() bool {
 	}
 }
 
+// Defines values for TaskAgeBand.
+const (
+	TaskAgeBandDays1429   TaskAgeBand = "days_14_29"
+	TaskAgeBandDays30Plus TaskAgeBand = "days_30_plus"
+	TaskAgeBandDays713    TaskAgeBand = "days_7_13"
+	TaskAgeBandUnder7d    TaskAgeBand = "under_7d"
+	TaskAgeBandUnknown    TaskAgeBand = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TaskAgeBand enum.
+func (e TaskAgeBand) Valid() bool {
+	switch e {
+	case TaskAgeBandDays1429:
+		return true
+	case TaskAgeBandDays30Plus:
+		return true
+	case TaskAgeBandDays713:
+		return true
+	case TaskAgeBandUnder7d:
+		return true
+	case TaskAgeBandUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskDetailObservationsAction.
 const (
 	AssignReviewer   TaskDetailObservationsAction = "assign_reviewer"
@@ -4723,6 +4807,51 @@ func (e GetCiConfigurationParamsCiSystem) Valid() bool {
 	}
 }
 
+// Defines values for ListProjectDocumentsParamsDocFormat.
+const (
+	ListProjectDocumentsParamsDocFormatConfluence ListProjectDocumentsParamsDocFormat = "confluence"
+	ListProjectDocumentsParamsDocFormatMarkdown   ListProjectDocumentsParamsDocFormat = "markdown"
+	ListProjectDocumentsParamsDocFormatOpenapi    ListProjectDocumentsParamsDocFormat = "openapi"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectDocumentsParamsDocFormat enum.
+func (e ListProjectDocumentsParamsDocFormat) Valid() bool {
+	switch e {
+	case ListProjectDocumentsParamsDocFormatConfluence:
+		return true
+	case ListProjectDocumentsParamsDocFormatMarkdown:
+		return true
+	case ListProjectDocumentsParamsDocFormatOpenapi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListProjectDocumentsParamsCheckState.
+const (
+	ListProjectDocumentsParamsCheckStateClear      ListProjectDocumentsParamsCheckState = "clear"
+	ListProjectDocumentsParamsCheckStateFindings   ListProjectDocumentsParamsCheckState = "findings"
+	ListProjectDocumentsParamsCheckStateIncomplete ListProjectDocumentsParamsCheckState = "incomplete"
+	ListProjectDocumentsParamsCheckStateUnchecked  ListProjectDocumentsParamsCheckState = "unchecked"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectDocumentsParamsCheckState enum.
+func (e ListProjectDocumentsParamsCheckState) Valid() bool {
+	switch e {
+	case ListProjectDocumentsParamsCheckStateClear:
+		return true
+	case ListProjectDocumentsParamsCheckStateFindings:
+		return true
+	case ListProjectDocumentsParamsCheckStateIncomplete:
+		return true
+	case ListProjectDocumentsParamsCheckStateUnchecked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListProjectTimelineParamsObjectKind.
 const (
 	ListProjectTimelineParamsObjectKindDocument     ListProjectTimelineParamsObjectKind = "document"
@@ -5260,6 +5389,9 @@ type AdapterList struct {
 	Data []Adapter `json:"data"`
 }
 
+// AgingStage defines model for AgingStage.
+type AgingStage string
+
 // AnalysisKind defines model for AnalysisKind.
 type AnalysisKind string
 
@@ -5481,6 +5613,9 @@ type BackgroundOperationStatus string
 
 // BaselineList defines model for BaselineList.
 type BaselineList struct {
+	// ComponentComplexity Отчёты штатного Lizard основной ветки только для компонентов проекта, доступных в источнике. Для чтения также требуется findings.read.
+	ComponentComplexity *[]ComponentComplexity `json:"component_complexity,omitempty"`
+
 	// Components Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы.
 	Components *[]ProjectComponent `json:"components,omitempty"`
 	Data       []struct {
@@ -5906,6 +6041,24 @@ type ComponentCloneReport struct {
 // ComponentCloneReportState defines model for ComponentCloneReport.State.
 type ComponentCloneReportState string
 
+// ComponentComplexity defines model for ComponentComplexity.
+type ComponentComplexity struct {
+	Branch                  *string                  `json:"branch,omitempty"`
+	CcnThreshold            *int                     `json:"ccn_threshold,omitempty"`
+	ComponentId             openapi_types.UUID       `json:"component_id"`
+	ComponentPath           string                   `json:"component_path"`
+	FunctionsAboveThreshold *int                     `json:"functions_above_threshold,omitempty"`
+	Language                string                   `json:"language"`
+	MeasuredFunctions       *int                     `json:"measured_functions,omitempty"`
+	RepositoryName          *string                  `json:"repository_name,omitempty"`
+	RunId                   *openapi_types.UUID      `json:"run_id,omitempty"`
+	Sha                     *string                  `json:"sha,omitempty"`
+	State                   ComponentComplexityState `json:"state"`
+}
+
+// ComponentComplexityState defines model for ComponentComplexity.State.
+type ComponentComplexityState string
+
 // ComponentInput defines model for ComponentInput.
 type ComponentInput struct {
 	// Id `null` - новый компонент.
@@ -6281,6 +6434,15 @@ type Document struct {
 
 // DocumentDocFormat defines model for Document.DocFormat.
 type DocumentDocFormat string
+
+// DocumentCheckCounts defines model for DocumentCheckCounts.
+type DocumentCheckCounts struct {
+	Clear      int    `json:"clear"`
+	DocFormat  string `json:"doc_format"`
+	Findings   int    `json:"findings"`
+	Incomplete int    `json:"incomplete"`
+	Unchecked  int    `json:"unchecked"`
+}
 
 // DocumentPage defines model for DocumentPage.
 type DocumentPage struct {
@@ -7641,7 +7803,9 @@ type ProjectComponent struct {
 type ProjectDocumentCatalog struct {
 	AccessLimited bool                   `json:"access_limited"`
 	AccessNotes   []AccessNote           `json:"access_notes"`
+	CheckCounts   *[]DocumentCheckCounts `json:"check_counts,omitempty"`
 	Data          []ProjectDocumentEntry `json:"data"`
+	NextCursor    *string                `json:"next_cursor,omitempty"`
 }
 
 // ProjectDocumentEntry defines model for ProjectDocumentEntry.
@@ -8420,6 +8584,23 @@ type TargetVersionPage struct {
 	NextCursor *string         `json:"next_cursor"`
 }
 
+// TaskAgeBand Полные дни по 24 часа от начала текущего эпизода до UTC-снимка: [0,7), [7,14), [14,30), [30,∞). unknown — начало неизвестно.
+type TaskAgeBand string
+
+// TaskAgeCell defines model for TaskAgeCell.
+type TaskAgeCell struct {
+	// Band Полные дни по 24 часа от начала текущего эпизода до UTC-снимка: [0,7), [7,14), [14,30), [30,∞). unknown — начало неизвестно.
+	Band  TaskAgeBand `json:"band"`
+	Count int         `json:"count"`
+	Stage AgingStage  `json:"stage"`
+}
+
+// TaskAgingStatusCount defines model for TaskAgingStatusCount.
+type TaskAgingStatusCount struct {
+	Count int    `json:"count"`
+	Name  string `json:"name"`
+}
+
 // TaskDetail defines model for TaskDetail.
 type TaskDetail struct {
 	AgeSeconds       *int `json:"age_seconds"`
@@ -8516,6 +8697,7 @@ type TaskPage struct {
 	// EmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
 	EmptyReason *TaskPageEmptyReason `json:"empty_reason,omitempty"`
 	NextCursor  *string              `json:"next_cursor"`
+	WorkAging   *TaskWorkAging       `json:"work_aging,omitempty"`
 	WorkMix     *WorkMix             `json:"work_mix,omitempty"`
 }
 
@@ -8573,6 +8755,18 @@ type TaskSummary struct {
 	TeamId    *openapi_types.UUID `json:"team_id"`
 	Title     *string             `json:"title"`
 	UpdatedAt *time.Time          `json:"updated_at"`
+}
+
+// TaskWorkAging defines model for TaskWorkAging.
+type TaskWorkAging struct {
+	AsOf       time.Time     `json:"as_of"`
+	Cells      []TaskAgeCell `json:"cells"`
+	InProgress int           `json:"in_progress"`
+
+	// IncompleteCollection Не подтверждена полнота сбора хотя бы для одной доступной подключённой области трекера.
+	IncompleteCollection bool                   `json:"incomplete_collection"`
+	Snapshot             string                 `json:"snapshot"`
+	UnmappedStatuses     []TaskAgingStatusCount `json:"unmapped_statuses"`
 }
 
 // Team defines model for Team.
@@ -9528,6 +9722,12 @@ type ListProjectsParams struct {
 // ListProjectsParamsSort defines parameters for ListProjects.
 type ListProjectsParamsSort string
 
+// ListBaselinesParams defines parameters for ListBaselines.
+type ListBaselinesParams struct {
+	// IncludeComponentComplexity Добавить измерения Lizard основной ветки из доступных репозиториев для пользователя с findings.read.
+	IncludeComponentComplexity *bool `form:"include_component_complexity,omitempty" json:"include_component_complexity,omitempty"`
+}
+
 // ListCheckPolicyVersionsParams defines parameters for ListCheckPolicyVersions.
 type ListCheckPolicyVersionsParams struct {
 	// Limit Размер страницы.
@@ -9562,6 +9762,24 @@ type GetCiConfigurationParams struct {
 
 // GetCiConfigurationParamsCiSystem defines parameters for GetCiConfiguration.
 type GetCiConfigurationParamsCiSystem string
+
+// ListProjectDocumentsParams defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParams struct {
+	DocFormat  *ListProjectDocumentsParamsDocFormat  `form:"doc_format,omitempty" json:"doc_format,omitempty"`
+	CheckState *ListProjectDocumentsParamsCheckState `form:"check_state,omitempty" json:"check_state,omitempty"`
+
+	// Limit Размер страницы.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListProjectDocumentsParamsDocFormat defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParamsDocFormat string
+
+// ListProjectDocumentsParamsCheckState defines parameters for ListProjectDocuments.
+type ListProjectDocumentsParamsCheckState string
 
 // DecideHandoverParams defines parameters for DecideHandover.
 type DecideHandoverParams struct {
@@ -9811,6 +10029,16 @@ type ListTasksParams struct {
 
 	// WorkMix На первой странице включить сводку по всем видимым задачам текущей выборки.
 	WorkMix *bool `form:"work_mix,omitempty" json:"work_mix,omitempty"`
+
+	// WorkAging На первой странице включить возраст незавершённых задач до пагинации.
+	WorkAging *bool `form:"work_aging,omitempty" json:"work_aging,omitempty"`
+
+	// AgingStage Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления.
+	AgingStage *AgingStage  `form:"aging_stage,omitempty" json:"aging_stage,omitempty"`
+	AgeBand    *TaskAgeBand `form:"age_band,omitempty" json:"age_band,omitempty"`
+
+	// AgingSnapshot Метка снимка из сводки возраста для перехода к списку с тем же срезом данных. Текущие права проверяются повторно.
+	AgingSnapshot *string `form:"aging_snapshot,omitempty" json:"aging_snapshot,omitempty"`
 
 	// TaskType Тип задачи из текущей проекции.
 	TaskType *string `form:"task_type,omitempty" json:"task_type,omitempty"`
@@ -10470,7 +10698,7 @@ type ServerInterface interface {
 	ListProjects(c *gin.Context, params ListProjectsParams)
 	// ListBaselines Базовые линии проекта
 	// (GET /projects/{project_id}/baselines)
-	ListBaselines(c *gin.Context, projectId ProjectId)
+	ListBaselines(c *gin.Context, projectId ProjectId, params ListBaselinesParams)
 	// ListCheckPolicyVersions Версии политики обязательных проверок
 	// (GET /projects/{project_id}/check-policies)
 	ListCheckPolicyVersions(c *gin.Context, projectId ProjectId, params ListCheckPolicyVersionsParams)
@@ -10491,7 +10719,7 @@ type ServerInterface interface {
 	GetCiConfiguration(c *gin.Context, projectId ProjectId, params GetCiConfigurationParams)
 	// ListProjectDocuments Документы проекта
 	// (GET /projects/{project_id}/documents)
-	ListProjectDocuments(c *gin.Context, projectId ProjectId)
+	ListProjectDocuments(c *gin.Context, projectId ProjectId, params ListProjectDocumentsParams)
 	// GetHandoverPackage Комплект передачи проекта
 	// (GET /projects/{project_id}/handover)
 	GetHandoverPackage(c *gin.Context, projectId ProjectId)
@@ -13723,6 +13951,17 @@ func (siw *ServerInterfaceWrapper) ListBaselines(c *gin.Context) {
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBaselinesParams
+
+	// ------------- Optional query parameter "include_component_complexity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_component_complexity", c.Request.URL.Query(), &params.IncludeComponentComplexity, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter include_component_complexity: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -13730,7 +13969,7 @@ func (siw *ServerInterfaceWrapper) ListBaselines(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.ListBaselines(c, projectId)
+	siw.Handler.ListBaselines(c, projectId, params)
 }
 
 // ListCheckPolicyVersions operation middleware
@@ -14026,6 +14265,41 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(c *gin.Context) {
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectDocumentsParams
+
+	// ------------- Optional query parameter "doc_format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "doc_format", c.Request.URL.Query(), &params.DocFormat, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter doc_format: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "check_state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "check_state", c.Request.URL.Query(), &params.CheckState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter check_state: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", c.Request.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -14033,7 +14307,7 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.ListProjectDocuments(c, projectId)
+	siw.Handler.ListProjectDocuments(c, projectId, params)
 }
 
 // GetHandoverPackage operation middleware
@@ -15608,6 +15882,38 @@ func (siw *ServerInterfaceWrapper) ListTasks(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "work_mix", c.Request.URL.Query(), &params.WorkMix, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter work_mix: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "work_aging" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "work_aging", c.Request.URL.Query(), &params.WorkAging, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter work_aging: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "aging_stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "aging_stage", c.Request.URL.Query(), &params.AgingStage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter aging_stage: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "age_band" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "age_band", c.Request.URL.Query(), &params.AgeBand, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter age_band: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "aging_snapshot" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "aging_snapshot", c.Request.URL.Query(), &params.AgingSnapshot, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter aging_snapshot: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -24147,6 +24453,7 @@ func (response ListProjects401ApplicationProblemPlusJSONResponse) VisitListProje
 
 type ListBaselinesRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
+	Params    ListBaselinesParams
 }
 
 type ListBaselinesResponseObject interface {
@@ -24859,6 +25166,7 @@ func (response GetCiConfiguration404ApplicationProblemPlusJSONResponse) VisitGet
 
 type ListProjectDocumentsRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
+	Params    ListProjectDocumentsParams
 }
 
 type ListProjectDocumentsResponseObject interface {
@@ -35122,10 +35430,11 @@ func (sh *strictHandler) ListProjects(ctx *gin.Context, params ListProjectsParam
 }
 
 // ListBaselines operation middleware
-func (sh *strictHandler) ListBaselines(ctx *gin.Context, projectId ProjectId) {
+func (sh *strictHandler) ListBaselines(ctx *gin.Context, projectId ProjectId, params ListBaselinesParams) {
 	var request ListBaselinesRequestObject
 
 	request.ProjectId = projectId
+	request.Params = params
 
 	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.ListBaselines(ctx, request.(ListBaselinesRequestObject))
@@ -35344,10 +35653,11 @@ func (sh *strictHandler) GetCiConfiguration(ctx *gin.Context, projectId ProjectI
 }
 
 // ListProjectDocuments operation middleware
-func (sh *strictHandler) ListProjectDocuments(ctx *gin.Context, projectId ProjectId) {
+func (sh *strictHandler) ListProjectDocuments(ctx *gin.Context, projectId ProjectId, params ListProjectDocumentsParams) {
 	var request ListProjectDocumentsRequestObject
 
 	request.ProjectId = projectId
+	request.Params = params
 
 	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.ListProjectDocuments(ctx, request.(ListProjectDocumentsRequestObject))

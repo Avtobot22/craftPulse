@@ -5,6 +5,7 @@ import { RestrictedResults } from '@/entities/result-access'
 import { projectDocuments } from '@/shared/api'
 import type { ApiClient, ServiceDocument } from '@/shared/api'
 import { documentationCorpus, technicalScope } from '@/shared/config'
+import { DocumentCheckChart } from './document-check-chart'
 import './project-documents.css'
 
 const origins: Readonly<Record<string, string>> = {
@@ -57,6 +58,17 @@ export function ProjectDocuments({
       <h2 id="project-documents-title">Документы проекта</h2>
       {data && data.data.length > 0 ? (
         <>
+          {data.check_counts && data.check_counts.length > 0 && (
+            <DocumentCheckChart
+              key={project}
+              api={api}
+              project={project}
+              rows={data.check_counts}
+            />
+          )}
+          {data.check_counts && data.check_counts.length > 0 && (
+            <h3>Примеры документов</h3>
+          )}
           <ul>
             {data.data.map(({ document, service_name }) => (
               <li key={document.id}>

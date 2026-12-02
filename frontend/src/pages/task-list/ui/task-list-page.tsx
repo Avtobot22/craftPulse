@@ -22,6 +22,7 @@ import {
 import {
   readPreviousCursors,
   readTaskListSearch,
+  taskAgingFilterLabel,
 } from '../model/task-list-search'
 import { TaskFilters } from './task-filters'
 import { TaskListResults } from './task-list-results'
@@ -46,6 +47,7 @@ export function TaskListPage({ api }: { api: ApiClient }) {
   } = params
   const previous = cursor ? readPreviousCursors(location.state) : []
   const deadline = overTarget === undefined ? '' : String(overTarget)
+  const aging = taskAgingFilterLabel(params)
   const scope = {
     ...(team_id ? { team_id } : {}),
     ...(project_id ? { project_id } : {}),
@@ -101,6 +103,10 @@ export function TaskListPage({ api }: { api: ApiClient }) {
     update({ status_meaning: status, over_target: target, cursor: '' })
   }
 
+  function clearAging() {
+    update({ aging_stage: '', age_band: '', aging_snapshot: '', cursor: '' })
+  }
+
   const results = page && (
     <TaskListResults
       page={page}
@@ -143,6 +149,14 @@ export function TaskListPage({ api }: { api: ApiClient }) {
             }}
           >
             Показать все типы
+          </button>
+        </div>
+      )}
+      {aging && (
+        <div className="cp-filter-panel">
+          <strong>Возраст работы · {aging}</strong>
+          <button type="button" onClick={clearAging}>
+            Снять фильтр возраста
           </button>
         </div>
       )}

@@ -205,6 +205,7 @@ type CheckProfiles interface {
 	CICheckProfile(ctx context.Context, s entity.Subject) (entity.CICheckProfile, error)
 	CIConfiguration(ctx context.Context, s entity.Subject, projectID entity.ID, system string) (entity.CIConfiguration, error)
 	Baselines(ctx context.Context, s entity.Subject, projectID entity.ID) (entity.BaselinePage, error)
+	ComponentComplexity(context.Context, entity.ID, []entity.Component, []entity.ProfileEntry) ([]entity.ComponentComplexity, error)
 }
 
 // Identifier runs the job of change that gives the findings of reports their canonical findings and decides the
@@ -251,7 +252,7 @@ type Documentation interface {
 // ServiceDocumentation exposes the service corpus and requests for repeat checks.
 type ServiceDocumentation interface {
 	ListServiceDocuments(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ID, int) (entity.ServiceDocuments, error)
-	ListProjectDocuments(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.ProjectDocuments, error)
+	ListProjectDocuments(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ProjectDocumentQuery) (entity.ProjectDocuments, error)
 	RequestDocumentationCheck(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ID) (entity.Operation, error)
 }
 

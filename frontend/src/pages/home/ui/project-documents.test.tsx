@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApiClient } from '@/shared/api'
@@ -90,4 +96,50 @@ it('показывает отсутствие доступных результ�
   ).toBeVisible()
   expect(screen.getByText('Есть закрытые результаты.')).toBeVisible()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
+})
+
+it('открывает список документов из выбранной группы по текущим правам', async () => {
+  const document = documentPage.data[0]
+  if (!document) throw new Error('Expected Git document')
+  const fetcher = mount({
+    data: [{ document, service_id: service.id, service_name: 'Billing' }],
+    check_counts: [
+      {
+        doc_format: 'markdown',
+        findings: 1,
+        clear: 0,
+        unchecked: 0,
+        incomplete: 0,
+      },
+    ],
+    access_limited: false,
+    access_notes: [],
+  })
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Git · Markdown · С замечаниями · 1',
+    }),
+  )
+  const detail = await screen.findByRole('region', {
+    name: 'Выбранные документы',
+  })
+  expect(
+    await within(detail).findByRole('link', { name: document.title ?? '' }),
+  ).toHaveAttribute('href', document.source_url)
+  const urls = fetcher.mock.calls.map(
+    ([url]) => new URL(String(url), 'https://craftpulse.test'),
+  )
+  expect(
+    urls.some(
+      (url) =>
+        url.searchParams.get('check_state') === 'findings' &&
+        url.searchParams.get('doc_format') === 'markdown',
+    ),
+  ).toBe(true)
+  fireEvent.click(
+    within(detail).getByRole('button', { name: 'Закрыть список' }),
+  )
+  expect(
+    screen.queryByRole('region', { name: 'Выбранные документы' }),
+  ).toBeNull()
 })

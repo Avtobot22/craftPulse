@@ -268,16 +268,18 @@ export function HomePage({
   const hasProjectParam = Boolean(params.get(projectParam))
   const hasTeamParam = Boolean(params.get(teamParam))
   const checkingTeam =
-    (isReport
-      ? canReadReport
-      : canManageProcess || (canReadAnalysis && hasTeamParam)) &&
+    ((isHome && hasTeamParam) ||
+      (isReport
+        ? canReadReport
+        : canManageProcess || (canReadAnalysis && hasTeamParam))) &&
     hasAreas &&
     (hasTeamParam || hasProjectParam) &&
     !scope.teams.isSuccess
   const checkingProject =
-    (isReport
-      ? canReadReport
-      : canReadAnalysis || currentSetting?.action === 'process.manage') &&
+    (isHome ||
+      (isReport
+        ? canReadReport
+        : canReadAnalysis || currentSetting?.action === 'process.manage')) &&
     hasProjectParam &&
     Boolean(scope.team) &&
     !scope.projects.isSuccess

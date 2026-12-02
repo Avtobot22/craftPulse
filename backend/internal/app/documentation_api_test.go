@@ -282,6 +282,31 @@ func TestDocumentationAPI_AddWikiRootKeepsGitEvidence(t *testing.T) {
 	}
 	assert.True(t, wikiPresent && gitPresent, "preview includes both available sources")
 
+	require.NotNil(t, project.CheckCounts)
+	wikiCount := 0
+	var catalogCount int
+	for _, group := range *project.CheckCounts {
+		catalogCount += group.Findings + group.Clear + group.Unchecked + group.Incomplete
+		if group.DocFormat == "confluence" {
+			wikiCount = group.Unchecked
+		}
+	}
+	assert.Equal(t, len(wikiTitles), wikiCount)
+	assert.Greater(t, catalogCount, len(project.Data))
+	checkPath := projectPath + "?doc_format=confluence&check_state=unchecked&limit=1"
+	first := api.call(t, owner, "", http.MethodGet, checkPath, nil, nil)
+	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
+	docPage := decode[openapi.ProjectDocumentCatalog](t, first)
+	require.Len(t, docPage.Data, 1)
+	require.NotNil(t, docPage.NextCursor)
+	second := api.call(t, owner, "", http.MethodGet, checkPath+"&cursor="+url.QueryEscape(*docPage.NextCursor), nil, nil)
+	require.Equal(t, http.StatusOK, second.Code, second.Body.String())
+	nextPage := decode[openapi.ProjectDocumentCatalog](t, second)
+	require.Len(t, nextPage.Data, 1)
+	assert.NotEqual(t, docPage.Data[0].Document.Id, nextPage.Data[0].Document.Id)
+	assert.Nil(t, nextPage.NextCursor)
+	assert.Equal(t, http.StatusBadRequest, api.call(t, owner, "", http.MethodGet, projectPath+"?check_state=clear&cursor="+url.QueryEscape(*docPage.NextCursor), nil, nil).Code)
+
 	member := newBrowser()
 	require.Equal(t, http.StatusFound, e.login(t, member, _otherSub).Code)
 	rec := api.call(t, member, "", http.MethodGet, projectPath, nil, nil)
@@ -291,7 +316,10 @@ func TestDocumentationAPI_AddWikiRootKeepsGitEvidence(t *testing.T) {
 	_, err = orgs.ReplaceUserRoles(t.Context(), e.admin, e.member.UserID, roles.Version,
 		append(roles.Roles, entity.RoleAssignment{Role: entity.RoleProjectManager, ProjectID: e.project}))
 	require.NoError(t, err)
-	assert.Empty(t, projectCatalog(member).Data, "project membership alone does not grant service access")
+	limitedCatalog := projectCatalog(member)
+	assert.Empty(t, limitedCatalog.Data, "project membership alone does not grant service access")
+	require.NotNil(t, limitedCatalog.CheckCounts)
+	assert.Empty(t, *limitedCatalog.CheckCounts, "hidden documents cannot contribute to totals")
 
 	next, err := docs.ReplaceRoots(t.Context(), e.admin, scope.ServiceID, saved.Version, entity.ID(uuid.New()), []entity.DocumentationRoot{wiki})
 	require.NoError(t, err)

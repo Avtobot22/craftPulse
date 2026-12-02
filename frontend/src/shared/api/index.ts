@@ -47,7 +47,7 @@ export type {
 export type { components, operations, paths } from './generated/schema'
 
 export { getTask, listTasks } from './task-queries'
-export type { TaskListParams } from './task-queries'
+export type { TaskListParams, TaskWorkAging } from './task-queries'
 export {
   listProjectTimeline,
   listTaskEvents,
@@ -131,6 +131,7 @@ export {
   listDocumentationRoots,
   listServiceDocuments,
   projectDocuments,
+  projectDocumentsByCheck,
   serviceDocumentPages,
   readDocumentationRoots,
   replaceDocumentationRoots,
@@ -209,3 +210,5 @@ export { loadCohort, parseRole } from './revision-cohort'
 export type { CohortItem, CohortQuery, CohortRole } from './revision-cohort'
 
 export { isUnavailableError } from './problem'
+
+export type { DocumentCheckFilter } from './documentation-queries'

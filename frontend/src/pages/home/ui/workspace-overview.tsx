@@ -23,6 +23,8 @@ import { ProjectActivity } from './project-activity'
 import './workspace-overview.css'
 import { ProjectPortfolio, WorkDistribution } from './work-distribution'
 import { ProjectDocuments } from './project-documents'
+import { TaskAging } from './task-aging'
+import { ProjectCodeComplexity } from './project-code-complexity'
 import './operations.css'
 
 const directories = [
@@ -170,6 +172,27 @@ export function WorkspaceOverview({
         current.actions.includes('tasks.read') && (
           <ProjectPortfolio api={api} projects={activeAreas.projects} />
         )}
+      {project && (
+        <nav className="cp-project-sections" aria-label="Графики проекта">
+          {current.actions.includes('tasks.read') && (
+            <>
+              <a href="#project-activity">
+                {current.actions.includes('ci.read')
+                  ? 'Активность и сборки'
+                  : 'Активность'}
+              </a>
+              <a href="#project-task-aging">Возраст задач</a>
+            </>
+          )}
+          {current.actions.includes('findings.read') &&
+            current.actions.includes('ci.read') && (
+              <a href="#project-code">Сложность кода</a>
+            )}
+          {current.actions.includes('docs.read') && (
+            <a href="#project-documents-title">Документация</a>
+          )}
+        </nav>
+      )}
       {(project ?? team) && (
         <div className="cp-ops">
           {project && current.actions.includes('tasks.read') && (
@@ -180,6 +203,16 @@ export function WorkspaceOverview({
               link={link}
               canReadCI={current.actions.includes('ci.read')}
             />
+          )}
+          {current.actions.includes('tasks.read') && (
+            <div className="cp-ops__wide" id="project-task-aging">
+              <TaskAging
+                key={project?.id ?? team?.id}
+                api={api}
+                project={project?.id}
+                team={team?.id}
+              />
+            </div>
           )}
           {team && report && (
             <TaskFlow
@@ -205,6 +238,17 @@ export function WorkspaceOverview({
               link={link}
             />
           )}
+          {project &&
+            current.actions.includes('ci.read') &&
+            current.actions.includes('findings.read') && (
+              <section id="project-code" className="cp-ops__wide">
+                <ProjectCodeComplexity
+                  key={project.id}
+                  api={api}
+                  project={project.id}
+                />
+              </section>
+            )}
           {project &&
             current.actions.includes('findings.read') &&
             (['code', 'docs'] as const).map((kind) => (

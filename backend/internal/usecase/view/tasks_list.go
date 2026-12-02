@@ -13,7 +13,11 @@ func (u *UseCase) ListTasks(ctx context.Context, s entity.Subject, scope entity.
 		return entity.TaskViewPage{}, entity.ErrInvalidCursor
 	}
 	org := s.OrganizationID
-	cut, err := u.taskCut(ctx, org, q.After)
+	cutSelector := q.After
+	if cutSelector == nil && q.AgingSnapshot != nil {
+		cutSelector = &entity.TaskViewCursor{AsOf: q.AgingSnapshot.AsOf, Knowledge: q.AgingSnapshot.Knowledge}
+	}
+	cut, err := u.taskCut(ctx, org, cutSelector)
 	if err != nil {
 		return entity.TaskViewPage{}, err
 	}
@@ -65,6 +69,9 @@ func (u *UseCase) ListTasks(ctx context.Context, s entity.Subject, scope entity.
 	}
 	if q.WorkMix && q.After == nil {
 		page.WorkMix = summarizeWorkMix(cut.asOf, page.Items)
+	}
+	if q.WorkAging && q.After == nil {
+		page.WorkAging = summarizeTaskAging(cut, read.collection, page.Items)
 	}
 	slices.SortFunc(page.Items, func(a, b entity.TaskSummary) int {
 		return compareTaskPosition(taskPosition(&a, cut), taskPosition(&b, cut), q.Sort)
@@ -190,6 +197,9 @@ func (r *taskRead) listRows(ctx context.Context, facts *entity.AreaFacts, q enti
 			q.Meaning != "" && row.Meaning != q.Meaning ||
 			q.OverTarget != nil && (row.OverTarget == nil || *row.OverTarget != *q.OverTarget) ||
 			q.After != nil && compareTaskPosition(taskPosition(&row, r.cut), *q.After, q.Sort) <= 0 {
+			continue
+		}
+		if !matchesTaskAging(&row, q.AgingStage, q.AgeBand) {
 			continue
 		}
 		out = append(out, row)

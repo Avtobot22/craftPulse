@@ -122,6 +122,7 @@ type DocumentationCheck struct {
 // ServiceDocument combines an accessible Git version with the last checked state.
 type ServiceDocument struct {
 	DocumentVersion
+	CheckComplete  bool
 	ServiceID      ID
 	LastCheckedAt  *time.Time
 	OpenViolations *int
@@ -133,9 +134,22 @@ type ProjectDocument struct {
 	Document    ServiceDocument
 }
 
+type DocumentCheckCounts struct {
+	Format                                 string
+	Findings, Clear, Unchecked, Incomplete int
+}
+
+type ProjectDocumentQuery struct {
+	Format, CheckState string
+	After              ID
+	Limit              int // Zero selects the project preview.
+}
+
 type ProjectDocuments struct {
-	Items []ProjectDocument
-	Notes []AccessNote
+	Counts []DocumentCheckCounts
+	Next   *ID
+	Items  []ProjectDocument
+	Notes  []AccessNote
 }
 
 // ServiceDocuments is a page of a service's documentation corpus.

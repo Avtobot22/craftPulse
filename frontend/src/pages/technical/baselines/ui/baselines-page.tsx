@@ -9,6 +9,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router'
+import { ComponentComplexityChart } from '@/entities/component'
 import {
   getCheckProfileOptions,
   isUnavailableError,
@@ -132,7 +133,10 @@ function BaselineContent({
   actions: CurrentUser['actions']
 }) {
   const query = useQuery({
-    ...listBaselines(api, projectId),
+    ...listBaselines(api, projectId, {
+      includeComponentComplexity:
+        reportId === undefined && actions.includes('findings.read'),
+    }),
     refetchOnMount: 'always',
   })
   const options = useQuery({
@@ -246,6 +250,12 @@ function BaselineContent({
           ? 'Обновляются базовые линии'
           : 'Базовые линии загружены'}
       </div>
+      {query.data.component_complexity !== undefined && (
+        <ComponentComplexityChart
+          rows={query.data.component_complexity}
+          context={scope}
+        />
+      )}
       <BaselineMatrix
         rows={rowsWithPaths}
         projectId={projectId}

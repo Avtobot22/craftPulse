@@ -3080,6 +3080,10 @@ paths:
         - {name: project_id, in: query, schema: {type: string, format: uuid}}
         - {name: team_id, in: query, schema: {type: string, format: uuid}}
         - {name: work_mix, in: query, description: 'На первой странице включить сводку по всем видимым задачам текущей выборки.', schema: {type: boolean}}
+        - {name: work_aging, in: query, description: 'На первой странице включить возраст незавершённых задач до пагинации.', schema: {type: boolean}}
+        - {name: aging_stage, in: query, description: 'Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления.', schema: {$ref: '#/components/schemas/AgingStage'}}
+        - {name: age_band, in: query, schema: {$ref: '#/components/schemas/TaskAgeBand'}}
+        - {name: aging_snapshot, in: query, description: 'Метка снимка из сводки возраста для перехода к списку с тем же срезом данных. Текущие права проверяются повторно.', schema: {type: string}}
         - {name: task_type, in: query, description: Тип задачи из текущей проекции., schema: {type: string, minLength: 1, maxLength: 255}}
         - {name: untyped, in: query, description: Выбрать задачи без известного типа., schema: {type: boolean}}
         - {name: status_meaning, in: query, schema: {type: string, enum: [intake, active, wait, blocked, done, cancelled, duplicate, unknown]}}
@@ -3648,6 +3652,10 @@ paths:
       x-craftpulse-trace: [FR-035, FR-036, UC-25, UC-26, UI-52]
       parameters:
         - $ref: '#/components/parameters/ProjectId'
+        - name: include_component_complexity
+          in: query
+          schema: {type: boolean, default: false}
+          description: Добавить измерения Lizard основной ветки из доступных репозиториев для пользователя с findings.read.
       responses:
         '200':
           description: Базовые линии.
@@ -4081,13 +4089,19 @@ paths:
         До трёх текущих документов из подтверждённых корней доступных сервисов.
         В выборку входят корни в областях, связанных с проектом. Применяются
         актуальные права сервиса, области источника и отдельных документов.
-        Время проверки относится к указанной версии.
+        Время проверки относится к указанной версии. Сводка по форматам учитывает
+        весь доступный каталог. С фильтром, limit или cursor возвращается страница
+        документов вместо подборки из трёх примеров.
       tags: [documentation]
       x-craftpulse-action: docs.read
       x-craftpulse-delivery: M0
       x-craftpulse-trace: [FR-046, FR-047, UC-36, UI-65]
       parameters:
         - $ref: '#/components/parameters/ProjectId'
+        - {name: doc_format, in: query, schema: {type: string, enum: [markdown, openapi, confluence]}}
+        - {name: check_state, in: query, schema: {type: string, enum: [findings, clear, unchecked, incomplete]}}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
           description: Доступные документы и их сервисы.
@@ -7743,11 +7757,42 @@ components:
             properties:
               task_type: {type: [string, 'null']}
               count: {type: integer, minimum: 1}
+    AgingStage:
+      type: string
+      enum: [active, wait, blocked, unknown]
+    TaskAgeBand:
+      type: string
+      enum: [under_7d, days_7_13, days_14_29, days_30_plus, unknown]
+      description: 'Полные дни по 24 часа от начала текущего эпизода до UTC-снимка: [0,7), [7,14), [14,30), [30,∞). unknown — начало неизвестно.'
+    TaskAgeCell:
+      type: object
+      required: [stage, band, count]
+      properties:
+        stage: {$ref: '#/components/schemas/AgingStage'}
+        band: {$ref: '#/components/schemas/TaskAgeBand'}
+        count: {type: integer, minimum: 0}
+    TaskAgingStatusCount:
+      type: object
+      required: [name, count]
+      properties:
+        name: {type: string}
+        count: {type: integer, minimum: 1}
+    TaskWorkAging:
+      type: object
+      required: [as_of, snapshot, in_progress, incomplete_collection, cells, unmapped_statuses]
+      properties:
+        as_of: {type: string, format: date-time}
+        snapshot: {type: string}
+        in_progress: {type: integer, minimum: 0}
+        incomplete_collection: {type: boolean, description: 'Не подтверждена полнота сбора хотя бы для одной доступной подключённой области трекера.'}
+        cells: {type: array, items: {$ref: '#/components/schemas/TaskAgeCell'}}
+        unmapped_statuses: {type: array, items: {$ref: '#/components/schemas/TaskAgingStatusCount'}}
     TaskPage:
       type: object
       required: [data, next_cursor, access_limited, access_notes]
       properties:
         work_mix: {$ref: '#/components/schemas/WorkMix'}
+        work_aging: {$ref: '#/components/schemas/TaskWorkAging'}
         data: {type: array, items: {$ref: '#/components/schemas/TaskSummary'}}
         empty_reason:
           type: string
@@ -8180,6 +8225,10 @@ components:
       type: object
       required: [data]
       properties:
+        component_complexity:
+          type: array
+          description: Отчёты штатного Lizard основной ветки только для компонентов проекта, доступных в источнике. Для чтения также требуется findings.read.
+          items: {$ref: '#/components/schemas/ComponentComplexity'}
         components:
           type: array
           description: Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы.
@@ -8200,6 +8249,21 @@ components:
               sha: {type: [string, 'null'], pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'}
               established_at: {type: [string, 'null'], format: date-time}
               reason_code: {type: [string, 'null']}
+    ComponentComplexity:
+      type: object
+      required: [component_id, component_path, language, state]
+      properties:
+        component_id: {type: string, format: uuid}
+        component_path: {type: string}
+        repository_name: {type: string}
+        language: {type: string}
+        branch: {type: string}
+        state: {type: string, enum: [measured, profile_missing, branch_missing, report_missing, report_incomplete, threshold_missing, no_analyzed_functions]}
+        sha: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'}
+        run_id: {type: string, format: uuid}
+        ccn_threshold: {type: integer, minimum: 0}
+        measured_functions: {type: integer, minimum: 1}
+        functions_above_threshold: {type: integer, minimum: 0}
     ComponentOverview:
       type: object
       required: [component, findings_by_state, facts, hotspots, access_limited, access_notes, redactions]
@@ -8566,14 +8630,25 @@ components:
         service_id: {type: string, format: uuid}
         service_name: {type: string}
         document: {$ref: '#/components/schemas/Document'}
+    DocumentCheckCounts:
+      type: object
+      required: [doc_format, findings, clear, unchecked, incomplete]
+      properties:
+        doc_format: {type: string}
+        findings: {type: integer, minimum: 0}
+        clear: {type: integer, minimum: 0}
+        unchecked: {type: integer, minimum: 0}
+        incomplete: {type: integer, minimum: 0}
     ProjectDocumentCatalog:
       type: object
       required: [data, access_limited, access_notes]
       properties:
         data:
           type: array
-          maxItems: 3
+          maxItems: 200
           items: {$ref: '#/components/schemas/ProjectDocumentEntry'}
+        check_counts: {type: array, items: {$ref: '#/components/schemas/DocumentCheckCounts'}}
+        next_cursor: {type: string}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
     DocumentPage:

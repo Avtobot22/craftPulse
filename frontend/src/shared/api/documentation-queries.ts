@@ -7,6 +7,7 @@ import {
   readAccessNotes,
   readCursorPage,
   readNullableNumber,
+  readNumber,
   readScopedPage,
 } from './read-fields'
 import {
@@ -51,6 +52,23 @@ function readProjectDocuments(
 ): OpenCodes<Schema['ProjectDocumentCatalog']> {
   const raw = readRecord(value)
   return {
+    ...(raw.next_cursor == null
+      ? {}
+      : { next_cursor: readString(raw.next_cursor) }),
+    ...(raw.check_counts === undefined
+      ? {}
+      : {
+          check_counts: readArray(raw.check_counts, (value) => {
+            const row = readRecord(value)
+            return {
+              doc_format: readString(row.doc_format),
+              clear: readNumber(row.clear),
+              findings: readNumber(row.findings),
+              unchecked: readNumber(row.unchecked),
+              incomplete: readNumber(row.incomplete),
+            }
+          }),
+        }),
     access_limited: readBoolean(raw.access_limited),
     access_notes: readAccessNotes(raw.access_notes),
     data: readArray(raw.data, (value) => {
@@ -84,6 +102,41 @@ export function projectDocuments(api: ApiClient, project: string) {
           },
         )
       ).data,
+  })
+}
+
+type ProjectDocumentParams = NonNullable<
+  operations['listProjectDocuments']['parameters']['query']
+>
+export type DocumentCheckFilter = Required<
+  Pick<ProjectDocumentParams, 'doc_format' | 'check_state'>
+>
+
+export function projectDocumentsByCheck(
+  api: ApiClient,
+  project: string,
+  filter: DocumentCheckFilter,
+) {
+  return infiniteQueryOptions({
+    queryKey: ['documentation', 'project-checks', project, filter],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) =>
+      (
+        await api.read(
+          '/projects/{project_id}/documents',
+          readProjectDocuments,
+          {
+            pathParams: { project_id: project },
+            query: {
+              ...filter,
+              limit: 20,
+              ...(pageParam ? { cursor: pageParam } : {}),
+            },
+            signal,
+          },
+        )
+      ).data,
+    getNextPageParam: (page) => page.next_cursor,
   })
 }
 

@@ -270,3 +270,27 @@
     color: var(--ws-muted);
   }
 }
+.cp-project-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 12px 0 18px;
+}
+.cp-project-sections a {
+  color: var(--ws-accent);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.cp-ops__wide {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.cp-ops
+  :is(
+    #project-activity,
+    #project-task-aging,
+    #project-code,
+    #project-documents-title
+  ) {
+  scroll-margin-top: 16px;
+}

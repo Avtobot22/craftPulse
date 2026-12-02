@@ -60,7 +60,7 @@ func (u *UseCase) ListServiceDocuments(ctx context.Context, s entity.Subject, sc
 	return out, nil
 }
 
-func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, project entity.ID) (entity.ProjectDocuments, error) {
+func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, project entity.ID, q entity.ProjectDocumentQuery) (entity.ProjectDocuments, error) {
 	bound, err := u.d.Documentation.Roots.ListProjectRoots(ctx, s, scope, project)
 	if err != nil {
 		return entity.ProjectDocuments{}, err
@@ -77,10 +77,51 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 	}
 	slices.SortFunc(visible.Items, compareDocumentID)
 	out := entity.ProjectDocuments{Notes: visible.Notes}
-	for _, doc := range projectDocumentSample(visible.Items) {
+	counts := map[string]*entity.DocumentCheckCounts{}
+	var matched []entity.ServiceDocument
+	for _, doc := range visible.Items {
+		group := counts[doc.Format]
+		if group == nil {
+			group = &entity.DocumentCheckCounts{Format: doc.Format}
+			counts[doc.Format] = group
+		}
+		state := countDocumentCheck(group, doc)
+		if q.Limit > 0 && (q.Format == "" || q.Format == doc.Format) && (q.CheckState == "" || q.CheckState == state) &&
+			bytes.Compare(doc.DocumentID[:], q.After[:]) > 0 && len(matched) <= q.Limit {
+			matched = append(matched, doc)
+		}
+	}
+	for _, group := range counts {
+		out.Counts = append(out.Counts, *group)
+	}
+	slices.SortFunc(out.Counts, func(a, b entity.DocumentCheckCounts) int { return strings.Compare(a.Format, b.Format) })
+	if q.Limit == 0 {
+		matched = projectDocumentSample(visible.Items)
+	} else if len(matched) > q.Limit {
+		matched = matched[:q.Limit]
+		out.Next = &matched[q.Limit-1].DocumentID
+	}
+	for _, doc := range matched {
 		out.Items = append(out.Items, entity.ProjectDocument{ServiceName: services[doc.ServiceID], Document: doc})
 	}
 	return out, nil
+}
+
+func countDocumentCheck(group *entity.DocumentCheckCounts, doc entity.ServiceDocument) string {
+	switch {
+	case doc.LastCheckedAt == nil:
+		group.Unchecked++
+		return "unchecked"
+	case doc.OpenViolations != nil && *doc.OpenViolations > 0:
+		group.Findings++
+		return "findings"
+	case !doc.CheckComplete || doc.OpenViolations == nil:
+		group.Incomplete++
+		return "incomplete"
+	default:
+		group.Clear++
+		return "clear"
+	}
 }
 
 func compareDocumentID(a, b entity.ServiceDocument) int {
@@ -202,6 +243,7 @@ func (u *UseCase) addRootDocuments(ctx context.Context, org entity.ID, scope ent
 	if err != nil || inventory == nil || len(inventory.Documents) == 0 {
 		return err
 	}
+	checkComplete := documentationComplete(checks)
 	reportIDs, lastChecked := documentationEvidence(checks)
 	counts, err := d.Findings.OpenDocumentationViolations(ctx, org, reportIDs)
 	if err != nil {
@@ -212,7 +254,7 @@ func (u *UseCase) addRootDocuments(ctx context.Context, org entity.ID, scope ent
 		if doc.ACLState != "known" {
 			continue
 		}
-		item := &entity.ServiceDocument{DocumentVersion: *doc, ServiceID: root.ServiceID, LastCheckedAt: lastChecked, SourceURL: documentationURL(checks[0], doc.VersionRef, doc.Path)}
+		item := &entity.ServiceDocument{DocumentVersion: *doc, ServiceID: root.ServiceID, CheckComplete: checkComplete, LastCheckedAt: lastChecked, SourceURL: documentationURL(checks[0], doc.VersionRef, doc.Path)}
 		if len(reportIDs) > 0 {
 			item.OpenViolations = new(counts[doc.Path])
 		}

@@ -3,13 +3,20 @@ package entity
 import "time"
 
 type TaskViewQuery struct {
-	WorkMix, Untyped bool
-	Type             *string
-	Project, Team    *ID
-	Meaning, Sort    string
-	OverTarget       *bool
-	Limit            int
-	After            *TaskViewCursor
+	WorkMix, WorkAging, Untyped bool
+	Type                        *string
+	Project, Team               *ID
+	Meaning, Sort               string
+	OverTarget                  *bool
+	Limit                       int
+	After                       *TaskViewCursor
+	AgingStage, AgeBand         string
+	AgingSnapshot               *TaskAgingSnapshot
+}
+
+type TaskAgingSnapshot struct {
+	AsOf      time.Time
+	Knowledge int64
 }
 
 type TaskViewCursor struct {
@@ -38,6 +45,7 @@ type WorkMix struct {
 	Types                                          []WorkTypeCount
 }
 type TaskViewPage struct {
+	WorkAging   *TaskWorkAging
 	WorkMix     *WorkMix
 	Items       []TaskSummary
 	Next        *TaskViewCursor

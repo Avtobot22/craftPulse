@@ -852,6 +852,45 @@ describe('UI-01', () => {
     )
   })
 
+  it('waits for the explicit project before opening overview data in its team', async () => {
+    const pending = deferred<Response>()
+    const fetcher = mockApi(currentUser, teams.data, () => pending.promise)
+    function agingRequests() {
+      return fetcher.mock.calls.flatMap(([input]) =>
+        typeof input === 'string' && input.includes('work_aging')
+          ? [input]
+          : [],
+      )
+    }
+    mount(
+      `/?team_id=${team.id}&project_id=${project.id}#project-task-aging`,
+      fetcher,
+    )
+    await waitFor(() => {
+      expect(fetcher).toHaveBeenCalledWith(
+        `/api/v1/projects?team_id=${team.id}`,
+        expect.objectContaining({ method: 'GET' }),
+      )
+    })
+    expect(
+      screen.queryByRole('heading', { name: 'Какие задачи застряли и где?' }),
+    ).toBeNull()
+    expect(agingRequests()).toHaveLength(0)
+
+    await act(async () => {
+      pending.resolve(jsonResponse(projects))
+      await pending.promise
+    })
+    await screen.findByRole('heading', { name: 'Какие задачи застряли и где?' })
+    await waitFor(() => {
+      const request = agingRequests()[0]
+      if (!request) throw new Error('Expected the scoped aging request')
+      const query = new URL(request, 'https://craftpulse.test').searchParams
+      expect(query.get('team_id')).toBe(team.id)
+      expect(query.get('project_id')).toBe(project.id)
+    })
+  })
+
   it('preserves view and period but drops the previous project, revision and object on scope change', async () => {
     const { router } = mount(
       `/users/123?team_id=${team.id}&project_id=${project.id}&view=overview&from=2026-10-01&revision_id=r1#form`,

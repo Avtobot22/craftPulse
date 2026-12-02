@@ -320,6 +320,7 @@ type NormalizeRepo interface {
 	WikiDocumentsAt(context.Context, entity.ID, entity.ID, string, int64) ([]entity.DocumentVersion, error)
 	DocumentationAreaKinds(context.Context, entity.ID, []entity.ID) (map[entity.ID]entity.ScopeKind, error)
 	CodeReportSources(context.Context, entity.ID, []entity.ID) (map[entity.ID]entity.CodeReportSource, error)
+	ComponentComplexity(context.Context, entity.ID, []entity.ComponentComplexityTarget) ([]entity.ComponentComplexity, error)
 	TimelineFacts(context.Context, entity.ID, []entity.ID, []entity.ID, entity.TimelineFactQuery) ([]entity.TimelineFact, error)
 	InsertAnalysisRuns(ctx context.Context, org entity.ID, runs []entity.AnalysisRun) error
 	ReadAnalysisFacts(ctx context.Context, org entity.ID, scope entity.AnalysisScope, seq int64, asOf time.Time) (entity.AnalysisFacts, error)
