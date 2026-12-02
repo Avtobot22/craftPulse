@@ -79,6 +79,9 @@ function readFindingDetail(value: unknown): FindingDetail {
       rules_version: readNullableString(report.rules_version),
       db_version: readNullableString(report.db_version),
       sha: readNullableString(report.sha),
+      ...(report.pipeline_id === undefined
+        ? {}
+        : { pipeline_id: readString(report.pipeline_id) }),
       completeness: readString(report.completeness),
     },
     external_triage: readArray(raw.external_triage, (value) => {

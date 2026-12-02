@@ -33,11 +33,13 @@
 
 .cp-receipt__filter {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--g-spacing-2);
 }
 
 .cp-receipt__filter select {
+  min-width: 0;
   max-width: 100%;
   min-height: 44px;
   padding-inline: 12px;

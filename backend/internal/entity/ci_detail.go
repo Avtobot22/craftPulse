@@ -29,6 +29,7 @@ type MRDetail struct {
 }
 
 type RunSummary struct {
+	FirstOutcome    CIOutcome
 	AttemptsTotal   int
 	RetriedJobs     int
 	AllowedFailures int

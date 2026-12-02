@@ -1,8 +1,15 @@
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useEffect, useRef } from 'react'
+import {
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useSearchParams,
+} from 'react-router'
 import { ApiError, listTasks } from '@/shared/api'
+import type { CurrentUser } from '@/shared/auth'
+import { routePaths } from '@/shared/config'
 import type { ApiClient } from '@/shared/api'
 import {
   CursorPagination,
@@ -21,6 +28,9 @@ import './task-list-page.css'
 
 export function TaskListPage({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
+  const { actions } = useOutletContext<CurrentUser>()
+  const navigate = useNavigate()
+  const retryFocus = useRef(false)
   const location = useLocation()
   const heading = useRef<HTMLHeadingElement>(null)
   const params = readTaskListSearch(search)
@@ -44,6 +54,12 @@ export function TaskListPage({ api }: { api: ApiClient }) {
     ...listTasks(api, params),
     refetchOnMount: 'always',
   })
+  useEffect(() => {
+    if (!retryFocus.current || query.isFetching) return
+    retryFocus.current = false
+    if (query.isSuccess && document.activeElement === document.body)
+      heading.current?.focus()
+  }, [query.isFetching, query.isSuccess])
   const error = query.error instanceof ApiError ? query.error : null
   const correlationId = error?.problem?.correlation_id
   if (error?.kind === 'forbidden' || error?.kind === 'not-found') {
@@ -60,7 +76,10 @@ export function TaskListPage({ api }: { api: ApiClient }) {
       reason="Не удалось загрузить список задач"
       {...(correlationId ? { correlationId } : {})}
       retrying={query.isFetching}
-      onRetry={() => void query.refetch()}
+      onRetry={() => {
+        retryFocus.current = true
+        void query.refetch()
+      }}
     />
   )
 
@@ -85,6 +104,9 @@ export function TaskListPage({ api }: { api: ApiClient }) {
     <TaskListResults
       page={page}
       scope={scope}
+      {...(actions.includes('org.manage')
+        ? { openOrganization: () => void navigate(routePaths.organization) }
+        : {})}
       sort={sort}
       onSort={(nextSort) => {
         update({ sort: nextSort, cursor: '' })

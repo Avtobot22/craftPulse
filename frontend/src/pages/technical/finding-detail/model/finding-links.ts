@@ -85,7 +85,7 @@ export function findingComparisonLink(
   }
 }
 
-export function gitLabLocationUrl(source: string | undefined) {
+export function findingSourceUrl(source: string | undefined) {
   const url = source ? URL.parse(source) : null
   if (
     !url ||

@@ -46,15 +46,30 @@ type FindingDeps struct {
 	Calculator   ComponentCalculator
 	Sources      interface {
 		GitLabFindingSource(context.Context, entity.ID, entity.ID, entity.ID) (entity.GitLabFindingSource, error)
+		SonarFindingProject(context.Context, entity.ID, entity.ID, entity.ID) (string, string, error)
 	}
 }
 
 func (u *UseCase) GetFinding(ctx context.Context, s entity.Subject, scope entity.Scope, id entity.ID) (entity.FindingDetail, error) {
 	finding, err := u.d.Findings.Reader.GetFinding(ctx, s, scope, id)
-	if err != nil || finding.Observation.Path == "" || !entity.ValidGitSHA(finding.Report.SHA) {
+	if err != nil || !entity.ValidGitSHA(finding.Report.SHA) {
 		return finding, err
 	}
 	err = u.d.Tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
+		if finding.ReportKind == "sonar" {
+			base, project, err := u.d.Findings.Sources.SonarFindingProject(ctx, s.OrganizationID, finding.AreaID, finding.Report.ID)
+			if err != nil {
+				return err
+			}
+			if project != "" && finding.Observation.NativeID != "" {
+				q := url.Values{"id": {project}, "open": {finding.Observation.NativeID}, "issues": {finding.Observation.NativeID}}
+				finding.SourceURL = sourceURL(base, "/project/issues?"+q.Encode())
+			}
+			return nil
+		}
+		if finding.Observation.Path == "" {
+			return nil
+		}
 		source, err := u.d.Findings.Sources.GitLabFindingSource(ctx, s.OrganizationID, finding.AreaID, finding.Report.ID)
 		if err != nil {
 			return err

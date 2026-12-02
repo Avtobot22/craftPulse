@@ -6,11 +6,7 @@ import type {
   CohortQuery,
   ReportSeries,
 } from '@/shared/api'
-import {
-  readReportParams,
-  technicalCohortTaskType,
-  technicalReportFilters,
-} from '@/shared/config'
+import { technicalCohortTaskType } from '@/shared/config'
 import type { ReportBlockProps } from './metrics'
 
 type VisibleItem = Extract<CohortItem, { deleted: false }>
@@ -21,7 +17,6 @@ export function useTechnicalCohort(
   series: ReportSeries,
   point: string,
   gaps: boolean,
-  search: URLSearchParams,
 ) {
   const { groupBy, projectIds, report } = block
   const taskType =
@@ -38,9 +33,7 @@ export function useTechnicalCohort(
     ...(projectIds?.length ? { project_id: projectIds } : {}),
     ...technicalCohortTaskType(series.metric_id, taskType),
     ...(size ? { size_label: size } : {}),
-    ...(series.metric_id === 'X03'
-      ? technicalReportFilters(readReportParams(search))
-      : {}),
+    ...(series.metric_id === 'X03' ? block.technicalFilters : {}),
     ...(!gaps ? { role: 'numerator' } : {}),
     limit: 100,
   } satisfies CohortQuery

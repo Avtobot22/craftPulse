@@ -11,12 +11,14 @@ export function TaskListResults({
   sort,
   onSort,
   resetFilters,
+  openOrganization,
 }: {
   page: OpenCodes<components['schemas']['TaskPage']>
   scope: TaskDetailSearch
   sort: Sort
   onSort: (sort: Sort) => void
   resetFilters?: () => void
+  openOrganization?: () => void
 }) {
   const limited = page.access_limited || page.access_notes.length > 0
   const sourceLost = page.access_notes.some(
@@ -38,7 +40,22 @@ export function TaskListResults({
       ) : limited ? (
         <p role="status">На странице нет доступных задач.</p>
       ) : page.empty_reason === 'source_not_configured' ? (
-        <EmptyState reason="source" />
+        <EmptyState
+          reason="source"
+          description={
+            openOrganization
+              ? 'Проверьте, какие области источников назначены проекту.'
+              : 'Попросите администратора проверить назначенные проекту области источников.'
+          }
+          {...(openOrganization
+            ? {
+                action: {
+                  label: 'Открыть структуру организации',
+                  onClick: openOrganization,
+                },
+              }
+            : {})}
+        />
       ) : page.empty_reason === 'history_not_received' ? (
         <EmptyState reason="history" />
       ) : (

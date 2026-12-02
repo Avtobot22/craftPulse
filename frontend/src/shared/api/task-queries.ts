@@ -65,6 +65,9 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
   const target = raw.target === null ? null : readRecord(raw.target)
   return {
     ...readTaskSummary(raw),
+    ...(raw.import_receipt_id === undefined
+      ? {}
+      : { import_receipt_id: readString(raw.import_receipt_id) }),
     target: target && {
       duration_seconds: readNumber(target.duration_seconds),
       version_no: readNumber(target.version_no),

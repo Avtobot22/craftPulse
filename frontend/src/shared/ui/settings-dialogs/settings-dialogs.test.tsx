@@ -27,6 +27,7 @@ import {
 } from '../../../../test/fixtures'
 import { ChangeConfirmationDialog, UnsavedChangesDialog } from '../index'
 import type { ChangeAttempt, ChangeProposal, ChangeValidation } from '../index'
+import { DialogFrame } from './dialog-frame'
 
 // jsdom has no modal implementation. Browser-generated Escape is sent as a cancel event.
 beforeAll(() => {
@@ -51,6 +52,26 @@ beforeAll(() => {
 
 const path = '/organization/structure'
 const field = '/teams/0/name'
+
+it('сначала закрывает раскрытый список по Escape, оставляя диалог открытым', () => {
+  const renderDialog = (open: boolean) => (
+    <DialogFrame
+      title="Настройки"
+      description="Выберите проект"
+      actions={null}
+      onCancel={vi.fn()}
+    >
+      <button aria-haspopup="listbox" aria-expanded={open}>
+        Проект
+      </button>
+    </DialogFrame>
+  )
+  const { rerender } = render(renderDialog(true))
+  const control = screen.getByRole('button', { name: 'Проект' })
+  expect(fireEvent.keyDown(control, { key: 'Escape' })).toBe(false)
+  rerender(renderDialog(false))
+  expect(fireEvent.keyDown(control, { key: 'Escape' })).toBe(true)
+})
 
 interface Settings {
   version: number

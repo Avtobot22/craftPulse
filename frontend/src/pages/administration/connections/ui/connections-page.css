@@ -93,7 +93,12 @@
 }
 
 .cp-connections__table td:last-child {
-  min-width: 320px;
+  min-width: 160px;
+}
+
+.cp-connections__table summary {
+  cursor: pointer;
+  color: var(--g-color-text-link);
 }
 
 .cp-connections__summary {

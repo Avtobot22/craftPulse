@@ -88,7 +88,7 @@ export function UnavailablePage({
           }
           {...(code ? { correlationId: code } : {})}
           action={{
-            label: 'К списку',
+            label: back ? 'К списку' : 'К обзору',
             onClick: () => {
               if (back?.viaHistory) {
                 void navigate(-1)

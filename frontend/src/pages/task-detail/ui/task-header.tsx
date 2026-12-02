@@ -1,6 +1,7 @@
 import { Text } from '@gravity-ui/uikit'
+import { generatePath, Link } from 'react-router'
 import { SourceLink } from '@/entities/activity'
-import { contractLabel, contractLabels } from '@/shared/config'
+import { contractLabel, contractLabels, routePaths } from '@/shared/config'
 import type { TaskDetail } from '../model/task-evidence'
 
 export function TaskHeader({
@@ -20,6 +21,20 @@ export function TaskHeader({
       </Text>
       {task && (
         <dl className="cp-task-detail__meta">
+          {task.import_receipt_id && (
+            <div>
+              <dt>Источник</dt>
+              <dd>
+                <Link
+                  to={generatePath(routePaths.receipt, {
+                    receiptId: task.import_receipt_id,
+                  })}
+                >
+                  Открыть квитанцию импорта
+                </Link>
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Статус</dt>
             <dd>

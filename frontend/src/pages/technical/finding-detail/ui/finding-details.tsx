@@ -6,7 +6,7 @@ import { routePaths } from '@/shared/config'
 import { InspectionLink } from '@/shared/ui'
 import {
   findingComparisonLink,
-  gitLabLocationUrl,
+  findingSourceUrl,
   readFindingContext,
 } from '../model/finding-links'
 import type { FindingDetail } from '../model/finding-links'
@@ -26,7 +26,8 @@ export function FindingDetails({ finding }: { finding: FindingDetail }) {
   const context = readFindingContext(search)
   const current = useOutletContext<CurrentUser | undefined>()
   const canReadMr = current?.actions.includes('mr.read') ?? false
-  const locationUrl = gitLabLocationUrl(finding.source_url)
+  const locationUrl = findingSourceUrl(finding.source_url)
+  const sonarIssue = finding.report.producer.toLowerCase() === 'sonarqube'
   const secret = finding.finding_kind === 'secret'
   const evidence = secret ? [] : Object.entries(finding.evidence)
   const exceptionSearch = new URLSearchParams(search)
@@ -39,7 +40,15 @@ export function FindingDetails({ finding }: { finding: FindingDetail }) {
       <div className="cp-finding-detail__columns">
         <section>
           <h2>Правило и место</h2>
-          <FindingRow finding={finding} locationUrl={locationUrl} />
+          <FindingRow
+            finding={finding}
+            locationUrl={sonarIssue ? undefined : locationUrl}
+          />
+          {sonarIssue && locationUrl && (
+            <p>
+              <a href={locationUrl}>Открыть находку в SonarQube</a>
+            </p>
+          )}
           {finding.package && !secret && (
             <p>
               Пакет: <code>{finding.package.purl}</code>

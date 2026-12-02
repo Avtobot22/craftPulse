@@ -144,8 +144,11 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
     `/merge-requests/${v28.merge_request_id ?? ''}/summary?head_sha=${v28.sha}`,
   )
   expect(
-    screen.getByRole('link', { name: 'Открыть CI в GitLab' }),
+    screen.getByRole('link', { name: 'Открыть запуск в источнике' }),
   ).toHaveAttribute('href', v28.source_url)
+  expect(
+    screen.getByText('Первый исход запуска').nextElementSibling,
+  ).toHaveTextContent('Сбой')
   expect(within(failedJob.row).getAllByRole('cell').slice(1, 3)).toEqual([
     expect.toHaveTextContent('Сбой'),
     expect.toHaveTextContent('Успешно'),

@@ -115,6 +115,9 @@ export function NamedFields({
           <TextInput
             id={id}
             value={row.name}
+            {...(attributes['aria-invalid']
+              ? { validationState: 'invalid' }
+              : {})}
             controlProps={attributes}
             onUpdate={(name) => {
               onChange({ ...row, name })
@@ -151,11 +154,13 @@ export function ComponentFields({
   row,
   services,
   repositories,
+  manifestBound,
   unavailable,
   onChange,
 }: Editor & {
   row: Draft['components'][number]
   services: Choice[]
+  manifestBound: boolean
   repositories: Choice[]
   unavailable?: string | undefined
   onChange: (row: Draft['components'][number]) => void
@@ -171,6 +176,9 @@ export function ComponentFields({
         field="service_id"
         section={section}
         options={services}
+        unavailable={
+          manifestBound ? 'Сервис выбран при поиске манифеста.' : undefined
+        }
         value={row.service_id}
         onChange={(service_id) => {
           onChange({ ...row, service_id })
@@ -182,7 +190,11 @@ export function ComponentFields({
         section={section}
         options={repositories}
         value={row.repository_area_id}
-        unavailable={unavailable}
+        unavailable={
+          manifestBound
+            ? 'Репозиторий указан в источнике предложения.'
+            : unavailable
+        }
         onChange={(repository_area_id) => {
           onChange({ ...row, repository_area_id })
         }}
@@ -192,6 +204,9 @@ export function ComponentFields({
           <TextInput
             id={id}
             value={row.path_prefix}
+            {...(attributes['aria-invalid']
+              ? { validationState: 'invalid' }
+              : {})}
             controlProps={attributes}
             placeholder="Весь репозиторий"
             onUpdate={(path_prefix) => {

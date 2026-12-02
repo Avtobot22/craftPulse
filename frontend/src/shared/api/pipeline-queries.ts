@@ -27,6 +27,9 @@ function readPipeline(value: unknown): OpenCodes<Schema['Pipeline']> {
     sha: readString(raw.sha),
     merge_request_id: readNullableString(raw.merge_request_id),
     outcome: readString(raw.outcome),
+    ...(raw.first_outcome === undefined
+      ? {}
+      : { first_outcome: readString(raw.first_outcome) }),
     native_status: readString(raw.native_status),
     started_at: readNullableString(raw.started_at),
     finished_at: readNullableString(raw.finished_at),

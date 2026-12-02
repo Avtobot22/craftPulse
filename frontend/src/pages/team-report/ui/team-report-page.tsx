@@ -32,6 +32,7 @@ import {
   periodError,
   readReportParams,
   reportQuery,
+  technicalReportFilters,
   writeReportParams,
 } from '@/shared/config'
 import type { ReportParams } from '@/shared/config'
@@ -207,7 +208,10 @@ function TeamReportContent({
   const readingMetadata = Boolean(revisionId) && revision.isPending
   const unsafeMetadata = isAccessFailure(revision.error)
   const historicalStep =
-    params.revision && (snapshot?.step === 'week' || snapshot?.step === 'month')
+    params.revision &&
+    (snapshot?.step === 'day' ||
+      snapshot?.step === 'week' ||
+      snapshot?.step === 'month')
       ? snapshot.step
       : undefined
   const visible =
@@ -390,6 +394,7 @@ function TeamReportContent({
     metadata,
     groupBy: params.groupBy,
     focus,
+    technicalFilters: technicalReportFilters(params),
     projectIds: query.project_id,
     taskType: query.task_type,
     size: query.size_label,
@@ -498,6 +503,7 @@ function TeamReportContent({
                 seriesId: snapshot.revision.series_id,
                 revisionId: snapshot.revision.id,
                 filters: {
+                  ...technicalReportFilters(params),
                   from: params.from,
                   to: params.to,
                   step: params.step,

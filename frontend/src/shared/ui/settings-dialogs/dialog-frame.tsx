@@ -1,3 +1,4 @@
+import { PortalProvider } from '@gravity-ui/uikit'
 import { useId, useLayoutEffect, useRef } from 'react'
 import type { KeyboardEvent, ReactNode, RefObject } from 'react'
 import './settings-dialogs.css'
@@ -132,6 +133,16 @@ export function DialogFrame({
       }
       aria-labelledby={id + '-title'}
       aria-describedby={id + '-description'}
+      onKeyDownCapture={(event) => {
+        // Let the active popup handle Escape before the browser closes the dialog.
+        if (
+          event.key === 'Escape' &&
+          event.currentTarget.querySelector(
+            '[aria-haspopup][aria-expanded="true"], [role="tooltip"]',
+          )
+        )
+          event.preventDefault()
+      }}
       onCancel={(event) => {
         event.preventDefault()
         onCancel()
@@ -142,8 +153,10 @@ export function DialogFrame({
         {title}
       </h2>
       <p id={id + '-description'}>{description}</p>
-      {children}
-      <footer className="cp-settings-dialog__actions">{actions}</footer>
+      <PortalProvider container={dialogRef}>
+        {children}
+        <footer className="cp-settings-dialog__actions">{actions}</footer>
+      </PortalProvider>
     </dialog>
   )
 }

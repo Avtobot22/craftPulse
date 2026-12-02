@@ -222,16 +222,20 @@ it('keeps late and backfilled events at event time and links each object to its 
   expect(row.getByText('Загружено с историей')).toBeVisible()
   expect(row.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
   expect(row.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
-  expect(row.getByRole('link', { name: 'Открыть в Jira DC' })).toHaveAttribute(
-    'href',
-    taskReference.source_url,
-  )
-  expect(list.getByRole('link', { name: 'Открыть в GitLab' })).toHaveAttribute(
-    'href',
-    mrReference.source_url,
-  )
   expect(
-    list.getByRole('link', { name: 'Открыть в GitLab CI' }),
+    row.getByRole('link', { name: 'Открыть в jira.example' }),
+  ).toHaveAttribute('href', taskReference.source_url)
+  expect(
+    list
+      .getAllByRole('link', { name: 'Открыть в gitlab.example' })
+      .find((link) => link.getAttribute('href') === mrReference.source_url),
+  ).toHaveAttribute('href', mrReference.source_url)
+  expect(
+    list
+      .getAllByRole('link', { name: 'Открыть в gitlab.example' })
+      .find(
+        (link) => link.getAttribute('href') === pipelineReference.source_url,
+      ),
   ).toHaveAttribute('href', pipelineReference.source_url)
 })
 
@@ -283,7 +287,7 @@ it('discloses the field, before and after values, actor, clocks and observation 
   expect(details.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
   expect(details.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
   expect(
-    details.getByRole('link', { name: 'Открыть в Jira DC' }),
+    details.getByRole('link', { name: 'Открыть в jira.example' }),
   ).toHaveAttribute('href', taskReference.source_url)
 })
 

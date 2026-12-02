@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
   generatePath,
@@ -7,8 +8,9 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router'
+import { SourceLink } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
-import { isUnavailableError } from '@/shared/api'
+import { ApiError, getMergeRequest, isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
@@ -87,6 +89,16 @@ function SummaryContent({
   useInspectionReturn(query.isSuccess)
   if (query.isPending) return <LoadingState />
   if (query.isError) {
+    if (query.error instanceof ApiError && query.error.kind === 'not-found')
+      return (
+        <UnpublishedSummary
+          api={api}
+          mr={mr}
+          requestedHead={head}
+          revision={revision}
+          onRead={() => void query.refetch()}
+        />
+      )
     if (isUnavailableError(query.error))
       return <UnavailableRedirect error={query.error} />
     return (
@@ -225,5 +237,65 @@ function SummaryContent({
         </section>
       </div>
     </article>
+  )
+}
+
+function UnpublishedSummary({
+  api,
+  mr,
+  requestedHead,
+  revision,
+  onRead,
+}: {
+  api: ApiClient
+  mr: string
+  requestedHead: string | undefined
+  revision: number | undefined
+  onRead: () => void
+}) {
+  const current = useQuery({
+    ...getMergeRequest(api, mr),
+    refetchOnMount: 'always',
+  })
+  if (current.isPending || (!current.isFetchedAfterMount && current.isFetching))
+    return <LoadingState />
+  if (current.isError) {
+    if (isUnavailableError(current.error))
+      return <UnavailableRedirect error={current.error} />
+    return (
+      <ErrorState
+        reason="Не удалось загрузить запрос на слияние"
+        onRetry={() => void current.refetch()}
+      />
+    )
+  }
+  const item = current.data
+  return (
+    <section>
+      <h1>{item.title ?? 'Запрос на слияние'}</h1>
+      <p>
+        {item.area.display_name}
+        {item.iid != null && ` · !${String(item.iid)}`}
+      </p>
+      <p>
+        Текущий head SHA <code>{item.head_sha}</code>
+      </p>
+      <p role="status">
+        {revision
+          ? `Сводка №${String(revision)} недоступна.`
+          : requestedHead && requestedHead !== item.head_sha
+            ? `Сводка для коммита ${requestedHead} недоступна.`
+            : 'Для текущего коммита пока нет доступной сводки проверок.'}
+      </p>
+      <SourceLink url={item.source_url}>
+        Открыть запрос на слияние в источнике
+      </SourceLink>
+      <p>
+        <Button size="l" onClick={onRead}>
+          Обновить сводку
+        </Button>
+      </p>
+      <Link to={routePaths.mergeRequestQueue}>К очереди запросов</Link>
+    </section>
   )
 }

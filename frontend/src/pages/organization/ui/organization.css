@@ -29,6 +29,7 @@
 
 .cp-org__list,
 .cp-org__editor {
+  min-inline-size: 0;
   border: 1px solid var(--g-color-line-generic);
   border-radius: var(--g-border-radius-l);
   padding: 16px;

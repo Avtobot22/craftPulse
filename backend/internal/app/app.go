@@ -127,7 +127,7 @@ func RunAPI(cfg config.Config, site config.Site, adapters config.Adapters, check
 	if err != nil {
 		return err
 	}
-	views := newView(pool, viewModules{tasks: taskViews(normalizer, orgs, settings, collection, calculator), code: normalizer, reviewCalculator: calculator, projectAreas: orgs, runCalculator: calculator, collection: collection, series: calculator, reports: calculator, instances: connections, rights: rights}, clock.System{})
+	views := newView(pool, viewModules{tasks: taskViews(normalizer, orgs, settings, collection, calculator, intake), code: normalizer, reviewCalculator: calculator, projectAreas: orgs, runCalculator: calculator, collection: collection, series: calculator, reports: calculator, instances: connections, rights: rights}, clock.System{})
 	modules := apiModules{
 		orgs: orgs, access: rights, connections: connections, intake: intake, sync: collection, webhooks: collection,
 		collection: collection, series: calculator, reports: views, code: views, tasks: views, process: settings, previews: calculator, targets: calculator, documentationAreas: normalizer, links: normalizer,
@@ -216,7 +216,7 @@ func RunWorker(cfg config.Config, adapters config.Adapters, checks config.Checks
 	if err != nil {
 		return err
 	}
-	views := newView(pool, viewModules{tasks: taskViews(normalizer, orgs, settings, collection, calculator), code: normalizer, reviewCalculator: calculator, projectAreas: orgs, runCalculator: calculator, collection: collection, series: calculator, reports: calculator, instances: connections, rights: rights}, clock.System{})
+	views := newView(pool, viewModules{tasks: taskViews(normalizer, orgs, settings, collection, calculator, packages), code: normalizer, reviewCalculator: calculator, projectAreas: orgs, runCalculator: calculator, collection: collection, series: calculator, reports: calculator, instances: connections, rights: rights}, clock.System{})
 	purges := newRetention(pool, connections, views, clock.System{})
 	summary, err := newSummaryDeps(pool, connections, normalizer, calculator, store, reg)
 	if err != nil {

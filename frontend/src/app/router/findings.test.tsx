@@ -310,6 +310,24 @@ it('догружает курсор, повторяет ошибку и восс
   expect(screen.getByRole('combobox', { name: 'Вид' })).toHaveValue('security')
 })
 
+it('открывает исходную находку SonarQube по ключу из показанного отчёта', async () => {
+  const source =
+    'https://sonar.example/project/issues?id=orders&open=I-3&issues=I-3'
+  mount('/findings/' + restrictedFinding.id, (url) => {
+    if (url.pathname === apiPath + '/' + restrictedFinding.id)
+      return jsonResponse({
+        ...acceptedDetail,
+        ...restrictedFinding,
+        report: { ...acceptedDetail.report, producer: 'sonarqube' },
+        source_url: source,
+      })
+    return undefined
+  })
+  expect(
+    await screen.findByRole('link', { name: 'Открыть находку в SonarQube' }),
+  ).toHaveAttribute('href', source)
+})
+
 it('открывает исходный файл по SHA и строке из карточки отфильтрованной находки', async () => {
   const source = `https://gitlab.example/team/billing/-/blob/${acceptedDetail.report.sha}/services/billing/repo.go#L88`
   const { router } = mount('/findings?finding_kind=security', (url) => {

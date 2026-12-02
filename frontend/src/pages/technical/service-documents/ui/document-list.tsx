@@ -51,7 +51,7 @@ export function DocumentList({
                 <SourceLink url={document.source_url}>
                   {document.doc_format === 'confluence'
                     ? 'Открыть источник'
-                    : 'Открыть документ в GitLab'}
+                    : 'Открыть файл в репозитории'}
                 </SourceLink>
               )}
             </li>

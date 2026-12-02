@@ -28,10 +28,9 @@ export function ConnectionsTable({
           <tr>
             <th scope="col">Подключение</th>
             <th scope="col">Статус</th>
-            <th scope="col">Источник</th>
-            <th scope="col">Области</th>
+
             <th scope="col">Последний успешный сбор</th>
-            <th scope="col">Состояние сбора</th>
+            <th scope="col">Подробности</th>
           </tr>
         </thead>
         <tbody>
@@ -59,28 +58,32 @@ export function ConnectionsTable({
                   >
                     {name}
                   </Link>
+                  <div>{providerLabel(provider)}</div>
                 </th>
                 <td>{contractLabel(connectionStatusLabels, status)}</td>
-                <td>
-                  <div>{providerLabel(provider)}</div>
-                  <div>{instance.base_url ?? 'Адрес не указан'}</div>
-                  <div>Редакция: {instance.edition ?? 'нет данных'}</div>
-                  <div>Версия: {instance.source_version ?? 'нет данных'}</div>
-                </td>
-                <td>
-                  {scopes.length
-                    ? scopes.map(({ display_name }) => display_name).join(', ')
-                    : 'Не заданы'}
-                </td>
                 <td>
                   <StatusTime value={last_success_at} />
                 </td>
                 <td>
-                  <ConnectionSyncSummary
-                    api={api}
-                    connection={connection}
-                    canReadSync={canReadSync}
-                  />
+                  <details>
+                    <summary>Источник и сбор</summary>
+                    <div>{instance.base_url ?? 'Адрес не указан'}</div>
+                    <div>Редакция: {instance.edition ?? 'нет данных'}</div>
+                    <div>Версия: {instance.source_version ?? 'нет данных'}</div>
+                    <div>
+                      Области:{' '}
+                      {scopes.length
+                        ? scopes
+                            .map(({ display_name }) => display_name)
+                            .join(', ')
+                        : 'Не заданы'}
+                    </div>
+                    <ConnectionSyncSummary
+                      api={api}
+                      connection={connection}
+                      canReadSync={canReadSync}
+                    />
+                  </details>
                 </td>
               </tr>
             )

@@ -57,7 +57,12 @@ type TimelineRevisions interface {
 	TimelinePublications(context.Context, entity.ID, []entity.ID, time.Time, time.Time) ([]entity.TimelinePublication, error)
 }
 
+type TaskReceiptReader interface {
+	Receipt(context.Context, entity.Subject, entity.ID) (entity.Receipt, error)
+}
+
 type TaskDeps struct {
+	Receipts     TaskReceiptReader
 	Revisions    TimelineRevisions
 	Facts        TaskFacts
 	Structure    TaskStructure

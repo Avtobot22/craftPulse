@@ -1,27 +1,7 @@
 import type { ReportPointFocus } from '@/shared/config'
 import type { ReportSeries, RevisionMetadata, TeamReport } from '@/shared/api'
 
-const titles: Readonly<Record<string, string>> = {
-  T04: 'Начатые задачи',
-  T05: 'Впервые завершённые задачи',
-  T07: 'Отмены и дубликаты',
-  T08: 'Длительность цикла',
-  T10: 'Соблюдение целевых сроков',
-  T11: 'Превышения целевых сроков',
-  T14: 'Возраст текущего эпизода',
-  T15: 'Время блокировок',
-  T23: 'Переоткрытия workflow',
-  T12: 'Задачи в работе (WIP)',
-  T13: 'Заблокированные задачи внутри WIP',
-  T18: 'Баланс потока',
-  T38: 'Полнота полей',
-  T39: 'Полнота истории',
-  T40: 'Свежесть данных',
-  T41: 'Покрытие сопоставления',
-  T42: 'Расхождения при сверке',
-  X01: 'Задачи в работе с ожиданием ревью',
-  X02: 'Задачи в работе с оговорками CI',
-}
+import { metricTitle } from '@/entities/metric'
 
 export const outcomeReasons: Readonly<Record<string, string>> = {
   cancelled: 'Отменены',
@@ -50,7 +30,7 @@ const estimators: Readonly<Record<string, string>> = {
 
 export function seriesTitle(series: ReportSeries, groupBy: string) {
   const { metric_id, estimator, group } = series
-  const title = titles[metric_id] ?? metric_id
+  const title = metricTitle(metric_id)
   const label =
     estimator &&
     (estimators[`${metric_id}:${estimator}`] ??
@@ -87,6 +67,7 @@ export function latestPoint(series: ReportSeries) {
 
 export interface ReportBlockProps {
   report: TeamReport
+  technicalFilters?: { min_task_age_seconds?: number; over_target?: boolean }
   detailsCacheKey?: string
   metadata: RevisionMetadata | undefined
   groupBy: string

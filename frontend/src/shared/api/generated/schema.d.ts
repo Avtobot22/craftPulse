@@ -46,6 +46,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/session/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Создать организацию и войти первым администратором */
+        post: operations["registerOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Войти в организацию с паролем craftPulse */
+        post: operations["createLocalSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Заменить пароль по одноразовому резервному коду */
+        post: operations["recoverLocalAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/member-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Создать или заменить приглашение с ролью для всей организации */
+        post: operations["createMemberInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Принять приглашение в организацию */
+        post: operations["acceptMemberInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/methods/{org_slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Узнать настроенные способы входа по адресу организации */
+        get: operations["getLoginMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/session/logout": {
         parameters: {
             query?: never;
@@ -137,8 +239,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Сохранить личный API-токен Jenkins
-         * @description Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение Jenkins в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
+         * Сохранить личный API-токен Jenkins или SonarQube
+         * @description Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение источника в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
          */
         put: operations["putJenkinsSourceLink"];
         /**
@@ -2996,6 +3098,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RegisterOrganizationForm: {
+            slug: string;
+            organization_name: string;
+            username: string;
+            display_name: string;
+            /** Format: password */
+            password: string;
+        };
+        CreateLocalSessionForm: {
+            slug: string;
+            username: string;
+            /** Format: password */
+            password: string;
+        };
+        RecoverLocalAccountForm: {
+            slug: string;
+            username: string;
+            /** Format: password */
+            password: string;
+            recovery_code: string;
+        };
+        CreateMemberInvitationForm: {
+            username: string;
+            /** @enum {string} */
+            role: "developer" | "tech_lead" | "project_manager";
+        };
+        AcceptMemberInvitationForm: {
+            slug: string;
+            username: string;
+            display_name: string;
+            /** Format: password */
+            password: string;
+            token: string;
+        };
+        LoginMethods: {
+            local: boolean;
+            sso_host: string;
+        };
+        EnrollmentResult: {
+            recovery_code: string;
+        };
+        InvitationResult: {
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
         /** @description Ошибка по RFC 9457 с расширениями craftPulse. Стек, SQL, внутренние адреса и значения параметров в ответ не попадают (SEC-23). */
         Problem: {
             /**
@@ -3243,6 +3391,11 @@ export interface components {
             connection_id: string;
             provider: components["schemas"]["Provider"];
             display_name: string;
+            /**
+             * @description Способ подключения личной учётной записи в этой установке.
+             * @enum {string}
+             */
+            authorization_method?: "oauth" | "personal_token";
             /** @enum {string} */
             state: "not_linked" | "linked" | "expired" | "revoked";
             /** Format: date-time */
@@ -3576,12 +3729,16 @@ export interface components {
             data_kinds: components["schemas"]["DataKind"][];
             /** @description Виды областей, которые принимает адаптер в `ConnectionScopeInput.kind`. */
             scope_kinds: ("tracker_project" | "repository" | "wiki_space" | "ci_project" | "analysis_project")[];
+            /** @description Допустимые протоколы базового адреса. По умолчанию HTTPS. */
+            base_url_schemes?: string[];
             /** @description Поля `Credentials` этого адаптера; по ним строится блок «Учётные данные» формы UI-10. */
             credential_fields: {
                 /** @description Ключ в `Credentials`. */
                 name: string;
                 label: string;
                 required: boolean;
+                /** @description Сохранять переносы строк при вводе. */
+                multiline?: boolean;
                 /** @description Значение вводится скрытым полем и после сохранения не показывается. */
                 secret: boolean;
             }[];
@@ -4371,13 +4528,16 @@ export interface components {
             to?: string;
             period_days?: number;
             /** @enum {string} */
-            step?: "week" | "month";
+            step?: "day" | "week" | "month";
             project_id?: string[];
             task_type?: string;
             /** @description unknown - группа без размера. */
             size_label?: string;
             /** @enum {string} */
             group_by?: "task_type" | "size_label";
+            /** Format: int64 */
+            min_task_age_seconds?: number;
+            over_target?: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -4576,6 +4736,11 @@ export interface components {
             decision: "confirm" | "reject";
         };
         TaskDetail: {
+            /**
+             * Format: uuid
+             * @description Квитанция этой версии импортированной задачи при наличии права на её чтение.
+             */
+            import_receipt_id?: string;
             /** Format: uuid */
             id: string;
             key: string | null;
@@ -4799,6 +4964,11 @@ export interface components {
             merge_request_id: string | null;
             /** @enum {string} */
             outcome: "running" | "success" | "failed" | "canceled" | "skipped" | "unknown";
+            /**
+             * @description Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.
+             * @enum {string}
+             */
+            first_outcome?: "success" | "failed" | "canceled" | "skipped" | "unknown";
             native_status: string;
             /** Format: date-time */
             started_at: string | null;
@@ -5048,7 +5218,7 @@ export interface components {
             location: components["schemas"]["CodeLocation"];
             /**
              * Format: uri
-             * @description Ссылка на место в репозитории GitLab по SHA отчёта. Поле отсутствует, если исходное место или адрес репозитория неизвестны.
+             * @description Ссылка на исходное место в GitLab по SHA отчёта или на конкретную находку в проекте SonarQube по ключу наблюдения из этого отчёта. Поле доступно при подтверждённых координатах источника.
              */
             source_url?: string;
             package: {
@@ -5066,6 +5236,11 @@ export interface components {
             report: {
                 /** Format: uuid */
                 id: string;
+                /**
+                 * Format: uuid
+                 * @description Доступный запуск CI этого отчёта с тем же SHA.
+                 */
+                pipeline_id?: string;
                 producer: string;
                 producer_version: string;
                 /** @description Профиль проверки, которым получен отчёт; `null` для отчёта клиента без профиля. */
@@ -6364,6 +6539,172 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    registerOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterOrganizationForm"];
+            };
+        };
+        responses: {
+            /** @description Создать организацию и войти первым администратором. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createLocalSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLocalSessionForm"];
+            };
+        };
+        responses: {
+            /** @description Войти в организацию с паролем craftPulse. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    recoverLocalAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoverLocalAccountForm"];
+            };
+        };
+        responses: {
+            /** @description Заменить пароль по одноразовому резервному коду. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createMemberInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMemberInvitationForm"];
+            };
+        };
+        responses: {
+            /** @description Создать или заменить приглашение с ролью для всей организации. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    acceptMemberInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptMemberInvitationForm"];
+            };
+        };
+        responses: {
+            /** @description Принять приглашение в организацию. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getLoginMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Способы входа и публичное имя узла SSO. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginMethods"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     logout: {
         parameters: {
             query?: never;
@@ -6543,9 +6884,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description Имя пользователя Jenkins. */
+                    /** @description Имя пользователя источника. */
                     login: string;
-                    /** @description Личный API-токен Jenkins. */
+                    /** @description Личный API-токен источника. */
                     token: string;
                 };
             };

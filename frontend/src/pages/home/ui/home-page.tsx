@@ -1,8 +1,9 @@
-import { Button, Container, Grid, Text } from '@gravity-ui/uikit'
+import { Button, Container, Grid, Select, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import {
+  generatePath,
   Link,
   matchPath,
   Navigate,
@@ -18,6 +19,9 @@ import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser, SessionController } from '@/shared/auth'
 import {
   contentGridProps,
+  selectTheme,
+  themeNames,
+  useThemePreference,
   layoutSizes,
   readTaskReturnFocus,
   routePaths,
@@ -31,6 +35,7 @@ import {
   outsideAreas,
   projectParam,
   rememberScope,
+  serviceParam,
   teamParam,
 } from '../model/scope'
 import {
@@ -60,6 +65,11 @@ const reportPaths = [
 ]
 
 const settings = [
+  {
+    path: routePaths.sourceLinks,
+    action: 'profile.manage',
+    label: 'Личный доступ к источникам',
+  },
   {
     path: routePaths.installation,
     action: 'installation.read',
@@ -105,6 +115,7 @@ export function HomePage({
   api: ApiClient
   session: SessionController
 }) {
+  const theme = useThemePreference()
   const current = useOutletContext<CurrentUser>()
   const location = useLocation()
   const navigate = useNavigate()
@@ -119,8 +130,17 @@ export function HomePage({
   const storageKey = `craftpulse.scope.${current.organization.id}.${current.user.id}`
   const isUnavailable = location.pathname === routePaths.unavailable
   const params = new URLSearchParams(isUnavailable ? '' : location.search)
-  const projectId = useMatches().at(-1)?.params.projectId
-  const areaDenied = outsideAreas(current.areas, params, projectId)
+  const routeParams = useMatches().at(-1)?.params
+  const projectId = routeParams?.projectId
+  const serviceId = routeParams?.serviceId ?? params.get(serviceParam)
+  const service = current.areas.services.find(({ id }) => id === serviceId)
+  const docsIndex = generatePath(routePaths.serviceDocuments)
+
+  const areaDenied =
+    outsideAreas(current.areas, params, projectId) ||
+    (location.pathname === routePaths.home &&
+      params.has(serviceParam) &&
+      !service)
   const isHome = location.pathname === routePaths.home
   const isWelcome = location.pathname === routePaths.welcome
   const isDefaultStart = isHome && !location.search && !location.hash
@@ -164,7 +184,8 @@ export function HomePage({
     params,
     restore,
     current.areas,
-    Boolean(analysisSection ?? technicalAction),
+    Boolean(analysisSection ?? technicalAction) ||
+      (isHome && Boolean(service ?? params.get(projectParam))),
     areaDenied || isUnavailable,
   )
   const active = settingRoutes.find(
@@ -186,6 +207,32 @@ export function HomePage({
         current.actions.includes('sync.read'))) &&
     (action !== 'process.manage' || ownsProcess)
   const allowed = settings.filter(canOpenSetting)
+  const parentPath = adminDetailRoutes.find(
+    ({ path }) => path === active?.path,
+  )?.parent
+  const parentSetting = allowed.find(({ path }) => path === parentPath)
+  const journalOrigin =
+    parentPath === routePaths.receiptJournal &&
+    state &&
+    typeof state === 'object' &&
+    'journalSearch' in state &&
+    typeof state.journalSearch === 'string' &&
+    state.journalSearch.startsWith('?')
+      ? state.journalSearch
+      : ''
+  const parentLocation =
+    parentSetting?.path === routePaths.receiptJournal
+      ? { pathname: parentSetting.path, search: journalOrigin }
+      : parentSetting
+        ? goTo(parentSetting.path)
+        : undefined
+  const parentState =
+    parentPath === routePaths.receiptJournal &&
+    state &&
+    typeof state === 'object' &&
+    'journalState' in state
+      ? state.journalState
+      : undefined
   const currentSetting = active && canOpenSetting(active) ? active : undefined
   const isProcessSetting = active?.action === 'process.manage'
   const isReport = reportPaths.some((path) =>
@@ -263,7 +310,12 @@ export function HomePage({
       ? state.scopeMessage
       : null
   const hasRememberedTeam = scope.remembered?.has(teamParam) ?? false
-  const restoring = Boolean(hasRememberedTeam && scope.ready && scope.team)
+  const rememberedService = current.areas.services.find(
+    ({ id }) => id === scope.remembered?.get(serviceParam),
+  )
+  const restoring = Boolean(
+    rememberedService ?? (hasRememberedTeam && scope.ready && scope.team),
+  )
   const focusId = readTaskReturnFocus(state)
   useEffect(() => {
     const main = content.current
@@ -271,7 +323,12 @@ export function HomePage({
     if (heading) heading.tabIndex = -1
     const opener = focusId ? document.getElementById(focusId) : null
     const target = opener && main?.contains(opener) ? opener : (heading ?? main)
-    target?.focus()
+    if (opener && target === opener) opener.focus()
+    else {
+      target?.focus({ preventScroll: true })
+      if (document.scrollingElement?.scrollTop)
+        document.scrollingElement.scrollTop = 0
+    }
   }, [
     location.pathname,
     focusId,
@@ -288,20 +345,60 @@ export function HomePage({
       ? isTaskDetail
         ? routePaths.taskList
         : location.pathname
-      : isFindingsList
-        ? routePaths.findings
-        : (active?.path ?? (isReport ? routePaths.teamReport : routePaths.home))
+      : routeParams?.serviceId
+        ? docsIndex
+        : isFindingsList
+          ? routePaths.findings
+          : (active?.path ??
+            (isReport ? routePaths.teamReport : routePaths.home))
     const { params: next, reset } = changeScope(params, team, project, {
-      projectOnly: analysisSection !== undefined || isFindingsList,
+      projectOnly:
+        analysisSection !== undefined ||
+        isFindingsList ||
+        nextPath === docsIndex ||
+        isHome,
       keepDate: nextPath === routePaths.projectTimeline,
     })
-    if (!team && !project) rememberScope(storageKey, '', '')
+    if (!team) rememberScope(storageKey, '', '')
     void navigate(
       { pathname: nextPath, search: next.toString() },
       {
         state: {
           scopeMessage:
             reset || location.hash || nextPath !== location.pathname
+              ? 'Несовместимые параметры сброшены при смене области.'
+              : null,
+        },
+      },
+    )
+  }
+
+  function updateService(id: string) {
+    const onDocumentation =
+      matchPath(routePaths.serviceDocuments, location.pathname) ??
+      routeParams?.serviceId
+    const pathname = onDocumentation
+      ? generatePath(routePaths.serviceDocuments, {
+          serviceId: id || undefined,
+        })
+      : isFindingsList
+        ? routePaths.findings
+        : routePaths.home
+    const previous = new URLSearchParams(params)
+    previous.delete(serviceParam)
+    const { params: next, reset } = changeScope(previous, '')
+    if (id && !onDocumentation) next.set(serviceParam, id)
+    rememberScope(storageKey, '', '', id)
+    void navigate(
+      { pathname, search: next.toString() },
+      {
+        state: {
+          skipScopeRestore: true,
+          scopeMessage:
+            reset ||
+            params.has(teamParam) ||
+            location.hash ||
+            (pathname !== location.pathname && !onDocumentation)
               ? 'Несовместимые параметры сброшены при смене области.'
               : null,
         },
@@ -338,6 +435,14 @@ export function HomePage({
         keepDate: pathname === routePaths.projectTimeline,
       },
     )
+    if (service) {
+      if (pathname === docsIndex)
+        pathname = generatePath(routePaths.serviceDocuments, {
+          serviceId: service.id,
+        })
+      if (pathname === routePaths.findings || pathname === routePaths.home)
+        next.set(serviceParam, service.id)
+    }
     return { pathname, search: next.toString() }
   }
 
@@ -352,6 +457,19 @@ export function HomePage({
     return <Navigate to={routePaths.welcome} replace />
   if (isWelcome && structure.isSuccess && !checkingSetup && !needsSetup)
     return <Navigate to={routePaths.home} replace />
+
+  if (rememberedService)
+    return (
+      <Navigate
+        to={{
+          pathname: routePaths.home,
+          search: new URLSearchParams({
+            [serviceParam]: rememberedService.id,
+          }).toString(),
+        }}
+        replace
+      />
+    )
 
   if (restoring && scope.team) {
     const { params: previous } = changeScope(
@@ -380,9 +498,32 @@ export function HomePage({
     allowed.length > 0 ||
     analysisNavigation.length > 0 ||
     technicalLinks.length > 0
+  const themeControl = (
+    <label>
+      Тема
+      <select
+        value={theme}
+        onChange={(event) => {
+          selectTheme(event.target.value)
+        }}
+      >
+        {Object.entries(themeNames).map(([id, label]) => (
+          <option value={id} key={id}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
   return (
     <div
       className={hasNavigation ? 'cp-shell' : 'cp-shell cp-shell--without-nav'}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && menuOpen && !event.defaultPrevented) {
+          setMenuOpen(false)
+          navButton.current?.focus()
+        }
+      }}
       style={
         { '--cp-navigation-width': layoutSizes.navigation } as CSSProperties
       }
@@ -452,6 +593,27 @@ export function HomePage({
                   ))}
               </select>
             </label>
+            {current.areas.services.length > 0 && (
+              <div className="cp-shell__service">
+                <span id="shell-service-label">Сервис</span>
+                <Select
+                  aria-labelledby="shell-service-label"
+                  size="xl"
+                  filterable
+                  hasClear
+                  placeholder="Выберите сервис"
+                  filterPlaceholder="Найти сервис"
+                  value={service ? [service.id] : []}
+                  options={current.areas.services.map(({ id, name }) => ({
+                    value: id,
+                    content: name,
+                  }))}
+                  onUpdate={([id]) => {
+                    updateService(id ?? '')
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
         {hasAreas && !isUnavailable && availableViews.length > 0 && (
@@ -508,6 +670,7 @@ export function HomePage({
             </select>
           </label>
         )}
+        {!hasNavigation && themeControl}
         <div className="cp-shell__profile" role="group" aria-label="Профиль">
           <span>{current.user.display_name ?? 'Профиль'}</span>
           <Button loading={logout === 'pending'} onClick={() => void signOut()}>
@@ -516,15 +679,7 @@ export function HomePage({
         </div>
       </header>
       {hasNavigation && (
-        <div
-          className="cp-shell__navigation"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && menuOpen) {
-              setMenuOpen(false)
-              navButton.current?.focus()
-            }
-          }}
-        >
+        <div className="cp-shell__navigation">
           <button
             className="cp-shell__menu"
             ref={navButton}
@@ -621,7 +776,13 @@ export function HomePage({
                 {allowed.map(({ path, label }) => (
                   <Link
                     key={path}
-                    aria-current={active?.path === path ? 'page' : undefined}
+                    aria-current={
+                      active?.path === path
+                        ? 'page'
+                        : parentSetting?.path === path
+                          ? 'location'
+                          : undefined
+                    }
                     to={goTo(path)}
                     onClick={() => {
                       setMenuOpen(false)
@@ -634,6 +795,7 @@ export function HomePage({
                 ))}
               </div>
             )}
+            <div className="cp-shell__theme">{themeControl}</div>
           </nav>
         </div>
       )}
@@ -675,6 +837,13 @@ export function HomePage({
                     {scope.team && <li>{scope.team.name}</li>}
                     {scope.project && <li>{scope.project.name}</li>}
                     {currentSetting && <li>Настройки</li>}
+                    {parentLocation && parentSetting && (
+                      <li>
+                        <Link to={parentLocation} state={parentState}>
+                          {parentSetting.label}
+                        </Link>
+                      </li>
+                    )}
                     <li aria-current="page">
                       {currentSetting?.label ?? 'Обзор'}
                     </li>
@@ -708,11 +877,62 @@ export function HomePage({
                     <Text as="h1" variant="header-1">
                       Обзор
                     </Text>
-                    {scope.teamChoices?.length === 0 ? (
+                    {service ? (
+                      <p>
+                        {service.name}
+                        {current.actions.includes('docs.read') && (
+                          <>
+                            {' '}
+                            ·{' '}
+                            <Link to={goTo(docsIndex)}>
+                              Открыть документацию сервиса
+                            </Link>
+                          </>
+                        )}
+                        {current.actions.includes('findings.read') && (
+                          <>
+                            {' '}
+                            ·{' '}
+                            <Link to={goTo(routePaths.findings)}>
+                              Открыть находки сервиса
+                            </Link>
+                          </>
+                        )}
+                      </p>
+                    ) : current.areas.services.length > 0 && !scope.team ? (
+                      <p>
+                        {scope.teamChoices?.length
+                          ? 'Выберите команду или сервис.'
+                          : 'Выберите сервис вверху страницы.'}
+                      </p>
+                    ) : scope.teamChoices?.length === 0 ? (
                       <p>Нет доступных команд. Обратитесь к администратору.</p>
                     ) : !scope.team && !teamError ? (
                       <p>Выберите команду и проект.</p>
+                    ) : scope.team &&
+                      !scope.project &&
+                      !scope.projects.isPending &&
+                      !projectError ? (
+                      <p>
+                        {scope.projectChoices?.length
+                          ? 'Выберите проект вверху страницы.'
+                          : 'У команды пока нет доступных проектов.'}
+                      </p>
                     ) : null}
+                    {scope.team && overview && (
+                      <p>
+                        <Link to={goTo(report.path)}>
+                          Открыть отчёт команды
+                        </Link>
+                      </p>
+                    )}
+                    {canSetUp && !scope.project && (
+                      <p>
+                        <Link to={goTo(routePaths.organization)}>
+                          Настроить команды и проекты
+                        </Link>
+                      </p>
+                    )}
                   </section>
                 ))
               )}

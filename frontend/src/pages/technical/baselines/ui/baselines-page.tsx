@@ -165,7 +165,7 @@ function BaselineContent({
     <>
       <div className="cp-baselines__controls">
         <Button
-          size="l"
+          size="xl"
           aria-disabled={query.isFetching}
           onClick={() => {
             if (!query.isFetching) void query.refetch()

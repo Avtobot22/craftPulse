@@ -102,7 +102,7 @@ export function TimelineEvents({
                   <div className="cp-timeline__row">
                     <EventRow
                       event={event}
-                      sourceName={activitySourceName(event.object.kind)}
+                      sourceName={activitySourceName(event.object.source_url)}
                       eventHeading={
                         <button
                           id={id}

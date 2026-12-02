@@ -94,7 +94,7 @@ func New(d Deps) *Handler {
 		checks:         checks{uc: d.Checks},
 		exceptions:     exceptions{uc: d.Exceptions, drafts: d.ExceptionDrafts},
 		comparisons:    comparisons{uc: d.Comparisons},
-		findings:       findings{uc: d.Findings},
+		findings:       findings{uc: d.Findings, code: d.Code, access: d.Access},
 		codeDetails:    codeDetails{uc: d.Code},
 		tasks:          tasks{uc: d.Tasks},
 		reports:        reports{operations: d.Operations, views: d.Reports},

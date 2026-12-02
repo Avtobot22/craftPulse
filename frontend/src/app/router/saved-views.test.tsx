@@ -52,6 +52,8 @@ const teamId = team.id
 const period = { from: '2026-10-01T00:00:00Z', to: '2026-11-01T00:00:00Z' }
 const filters = {
   ...period,
+  min_task_age_seconds: 0,
+  over_target: false,
   step: 'month',
   project_id: [project.id],
   task_type: 'Story',
@@ -74,6 +76,8 @@ const reportSearch = new URLSearchParams({
   task_type: filters.task_type,
   size_label: filters.size_label,
   group_by: filters.group_by,
+  min_task_age_seconds: String(filters.min_task_age_seconds),
+  over_target: String(filters.over_target),
 })
 
 function report(id = firstRevision, limited = false): Schemas['TeamReport'] {
@@ -226,7 +230,11 @@ it('возвращает из списка срезов к тем же филь�
         ? jsonResponse({ data: [view], next_cursor: null })
         : jsonResponse({ ...view, report: report() }),
   )
-  await screen.findByRole('region', { name: 'Ревизия отчёта' })
+  await screen.findByRole(
+    'region',
+    { name: 'Ревизия отчёта' },
+    { timeout: 3_000 },
+  )
   fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
   await screen.findByRole('heading', { name: 'Сохранённые срезы' })
   fireEvent.click(await screen.findByRole('link', { name: view.name }))

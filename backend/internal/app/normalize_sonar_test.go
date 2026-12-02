@@ -92,8 +92,18 @@ func TestNormalizeSonar_AnalysisReports(t *testing.T) {
 	assert.Equal(t, "repository_binding_missing", state.Capabilities[0].ReasonCode)
 	assert.Equal(t, entity.CapabilityMissing, state.Capabilities[0].State)
 	var unbound bool
-	require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT repository_id IS NULL FROM normalize.report WHERE receipt_id=$1`,
-		uuid.UUID(rc.ID)).Scan(&unbound))
+	var sourceReport, sourceArea uuid.UUID
+	require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT repository_id IS NULL,id,area_id FROM normalize.report WHERE receipt_id=$1`, uuid.UUID(rc.ID)).Scan(&unbound, &sourceReport, &sourceArea))
+	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.orgID), func(ctx context.Context) error {
+		sources := changerepo.NewRepo(e.app)
+		base, got, err := sources.SonarFindingProject(ctx, e.orgID, entity.ID(sourceArea), entity.ID(sourceReport))
+		require.NoError(t, err)
+		require.NotEmpty(t, base)
+		require.Equal(t, project, got)
+		_, missing, err := sources.SonarFindingProject(ctx, e.orgID, entity.ID(sourceArea), entity.ID(uuid.New()))
+		require.Empty(t, missing)
+		return err
+	}))
 	assert.True(t, unbound)
 
 	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.orgID), func(ctx context.Context) error {

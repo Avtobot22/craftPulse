@@ -2,6 +2,7 @@ import type { CurrentUser } from '@/shared/auth'
 
 export const teamParam = 'team_id'
 export const projectParam = 'project_id'
+export const serviceParam = 'service_id'
 
 const compatible = new Set(['from', 'to', 'as_of', 'period', 'view'])
 
@@ -31,10 +32,16 @@ export function readLastScope(key: string) {
   }
 }
 
-export function rememberScope(key: string, team: string, project: string) {
+export function rememberScope(
+  key: string,
+  team: string,
+  project: string,
+  service = '',
+) {
   try {
-    if (team) {
+    if (team || service) {
       const { params } = changeScope(new URLSearchParams(), team, project)
+      if (service) params.set(serviceParam, service)
       localStorage.setItem(key, params.toString())
     } else localStorage.removeItem(key)
   } catch {

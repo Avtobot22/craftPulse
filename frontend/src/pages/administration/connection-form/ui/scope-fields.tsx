@@ -108,7 +108,7 @@ function ScopeFields({
             />
             <Checkbox
               disabled={disabled}
-              size="l"
+              size="xl"
               checked={row.history_from === null}
               onUpdate={(checked) => {
                 edit({ ...row, history_from: checked ? null : '' })
@@ -119,7 +119,7 @@ function ScopeFields({
           </>
         )}
       </Field>
-      <Button type="button" size="l" onClick={remove} disabled={disabled}>
+      <Button type="button" size="xl" onClick={remove} disabled={disabled}>
         Удалить область {index + 1}
       </Button>
     </fieldset>
@@ -173,7 +173,7 @@ export function ScopeSection({
       <div>
         <Button
           type="button"
-          size="l"
+          size="xl"
           disabled={disabled || !kinds.length || rows.length >= 500}
           onClick={() => {
             change([...rows, newScope(kinds[0])])

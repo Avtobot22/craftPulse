@@ -47,3 +47,5 @@ export {
   documentationRoots,
   documentationFinding,
 } from './documentation'
+
+export { selectTheme, themeNames, useThemePreference } from './theme-preference'

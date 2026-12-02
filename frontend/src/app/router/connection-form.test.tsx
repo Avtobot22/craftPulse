@@ -287,7 +287,9 @@ it('передаёт многострочный ключ SSH и проверен
   fill('Закрытый ключ', multiline)
   fill('Ключи хоста', 'host-1 sample\nhost-2 sample')
   save()
-  await waitFor(() => expect(saves).toHaveBeenCalledTimes(1))
+  await waitFor(() => {
+    expect(saves).toHaveBeenCalledTimes(1)
+  })
   expect(jsonBody(saves.mock.calls[0]?.[0])).toMatchObject({
     base_url: 'ssh://git.example.org:2222',
     credentials: {
@@ -566,6 +568,114 @@ it('заменяет учётные данные через merge patch и по�
   expect(cache.getMutationCache().getAll()).toHaveLength(0)
   expect(screen.queryByLabelText('API token Atlassian')).not.toBeInTheDocument()
 })
+
+const rotationWarning = 'Результат замены учётных данных неизвестен'
+
+it.each([500, 503, 'обрыв', 'обрыв тела ответа'] as const)(
+  'при неопределённом результате ротации (%s) предлагает ручную проверку без повтора записи',
+  async (failure) => {
+    const { saves, starts } = mount({
+      path: detailPath,
+      connection: active,
+      write: () => {
+        if (failure === 'обрыв') throw new TypeError('Connection lost')
+        if (failure === 'обрыв тела ответа') {
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new TypeError('Connection lost'))
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          )
+        }
+        return problemResponse('internal_error', failure)
+      },
+    })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Заменить учётные данные' }),
+    )
+    fillCredentials()
+    save('Сохранить')
+    expect(await screen.findByText(rotationWarning)).toBeVisible()
+    expect(
+      screen.getByText(/при прежней версии подключения \(ETag\)/),
+    ).toBeVisible()
+    expect(
+      screen.queryByLabelText('API token Atlassian'),
+    ).not.toBeInTheDocument()
+    expect(starts).not.toHaveBeenCalled()
+    await startCheck()
+    expect(
+      await screen.findByText('Проверка завершена', {}, { timeout: 3000 }),
+    ).toBeVisible()
+    expect(starts).toHaveBeenCalledOnce()
+    expect(saves).toHaveBeenCalledOnce()
+    expect(
+      screen.queryByRole('button', { name: 'Подтвердить и начать сбор' }),
+    ).not.toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Заменить учётные данные' }),
+    )
+    expect(screen.getByLabelText('API token Atlassian')).toHaveValue('')
+    fillCredentials()
+    saves.mockImplementationOnce(() =>
+      jsonResponse(active, 200, { ETag: '"2"' }),
+    )
+    save('Сохранить')
+    expect(await screen.findByText('Подключение сохранено')).toBeVisible()
+    expect(saves).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText(rotationWarning)).not.toBeInTheDocument()
+  },
+)
+
+it.each([
+  ['ротация', 412],
+  ['ротация', 422],
+  ['имя', 503],
+] as const)(
+  'сохраняет обычную обработку для изменения «%s» и ответа %s',
+  async (operation, status) => {
+    const { saves } = mount({
+      path: detailPath,
+      connection: active,
+      write: () =>
+        problemResponse(
+          status === 412
+            ? 'version_conflict'
+            : status === 422
+              ? 'outside_scope'
+              : 'internal_error',
+          status,
+        ),
+    })
+    await screen.findByDisplayValue(active.name)
+    if (operation === 'ротация') {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Заменить учётные данные' }),
+      )
+      fillCredentials()
+    } else {
+      fill('Имя подключения', 'Новое имя')
+    }
+    save('Сохранить')
+    if (status === 412) {
+      expect(
+        await screen.findByRole('dialog', {
+          name: 'Данные подключения изменились',
+        }),
+      ).toBeVisible()
+    } else {
+      expect(
+        await screen.findByText('Не удалось сохранить подключение', {
+          selector: 'strong',
+        }),
+      ).toBeVisible()
+    }
+    expect(screen.queryByText(rotationWarning)).not.toBeInTheDocument()
+    expect(saves).toHaveBeenCalledOnce()
+  },
+)
 
 it('предупреждает о возврате в черновик перед заменой области активного подключения', async () => {
   let respond: (response: Response) => void = () => {

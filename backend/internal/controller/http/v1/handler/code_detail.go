@@ -64,6 +64,7 @@ func (h *codeDetails) GetPipeline(ctx context.Context, req openapi.GetPipelineRe
 	out := openapi.Pipeline{
 		Id: uuid.UUID(run.RunID), MergeRequestId: uuidPtr(run.MRID), Sha: run.SHA, RefName: run.RefName,
 		NativeStatus: run.NativeStatus, Outcome: openapi.PipelineOutcome(run.Outcome), StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
+		FirstOutcome:   new(openapi.PipelineFirstOutcome(summary.FirstOutcome)),
 		AttemptHistory: openapi.PipelineAttemptHistory(detail.Run.History), AttemptsTotal: summary.AttemptsTotal,
 		RetriedJobs: summary.RetriedJobs, AllowedFailures: summary.AllowedFailures, SourceUrl: detail.SourceURL,
 		Coverage: &openapi.PipelineCoverage{

@@ -9,7 +9,7 @@ const inputLabels: Readonly<Record<string, string>> = {
   structure: 'Структура',
   accounts: 'Учётные записи',
   links: 'Связи',
-  source_watermark: 'Watermark источника',
+  source_watermark: 'Граница полноты истории источника',
   ci_rate: 'Ставка CI',
 }
 
@@ -92,8 +92,8 @@ export function RevisionInputs({
             {revision.source_watermarks.map((source) => (
               <li key={source.connection_id}>
                 {source.connection_id} ·{' '}
-                {label(completenessLabels, source.completeness)} · Watermark{' '}
-                <RevisionTime value={source.watermark} />
+                {label(completenessLabels, source.completeness)} · история
+                получена до <RevisionTime value={source.watermark} />
               </li>
             ))}
           </ul>

@@ -7,6 +7,7 @@ type FindingDetail struct {
 	FindingIdentity
 	Observation FindingOccurrence
 	Report      TechnicalReport
+	ReportRunID *ID
 	ReportKind  string
 	ComponentID *ID
 	State       string

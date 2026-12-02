@@ -41,6 +41,12 @@
   margin-inline-start: auto;
 }
 
+.cp-shell__theme {
+  margin: var(--g-spacing-4) var(--g-spacing-3);
+}
+
+.cp-shell__service,
+.cp-shell__theme label,
 .cp-shell__header label {
   display: grid;
   gap: var(--g-spacing-1);
@@ -48,9 +54,10 @@
   max-width: 100%;
 }
 
+.cp-shell__theme select,
 .cp-shell__header select,
 .cp-shell__menu {
-  min-height: 36px;
+  min-height: 44px;
   width: max-content;
   max-width: min(100%, 16rem);
   padding-inline: var(--g-spacing-2);
@@ -138,6 +145,26 @@
   }
 }
 
+@media (max-width: 1279px) {
+  .cp-shell__navigation {
+    position: relative;
+  }
+
+  .cp-shell__navigation nav[data-open='true'] {
+    position: absolute;
+    z-index: 2;
+    inset-inline: var(--g-spacing-4);
+    inset-block-start: 100%;
+    max-block-size: min(60dvh, 30rem);
+    overflow: auto;
+    margin-block-start: 0;
+    padding: var(--g-spacing-2);
+    border: 1px solid var(--g-color-line-generic-solid);
+    border-radius: var(--g-border-radius-m);
+    background: var(--g-color-base-background);
+  }
+}
+
 @media (min-width: 1280px) {
   .cp-shell {
     grid-template-columns: var(--cp-navigation-width) minmax(0, 1fr);
@@ -177,4 +204,8 @@
   .cp-shell--without-nav .cp-shell__main {
     grid-column: 1;
   }
+}
+
+.cp-shell__service {
+  width: min(100%, 13rem);
 }

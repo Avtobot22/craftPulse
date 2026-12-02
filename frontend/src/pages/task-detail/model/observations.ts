@@ -21,17 +21,17 @@ const labels = {
 
 const actions = {
   assign_reviewer: {
-    label: 'Назначить ревьюера в GitLab',
+    label: 'Назначить ревьюера',
     kind: 'merge_request',
   },
-  request_review: { label: 'Запросить ревью в GitLab', kind: 'merge_request' },
-  check_pipeline: { label: 'Проверить pipeline в GitLab CI', kind: 'pipeline' },
-  restore_report: { label: 'Проверить отчёт в GitLab CI', kind: 'pipeline' },
-  review_finding: { label: 'Проверить находку в GitLab CI', kind: 'finding' },
-  resolve_blocker: { label: 'Уточнить блокировку в Jira DC', kind: 'task' },
-  link_merge_request: { label: 'Проверить связь с MR в Jira DC', kind: 'task' },
+  request_review: { label: 'Запросить ревью', kind: 'merge_request' },
+  check_pipeline: { label: 'Проверить запуск CI', kind: 'pipeline' },
+  restore_report: { label: 'Проверить отчёт', kind: 'pipeline' },
+  review_finding: { label: 'Проверить находку', kind: 'finding' },
+  resolve_blocker: { label: 'Уточнить блокировку', kind: 'task' },
+  link_merge_request: { label: 'Проверить связь с MR', kind: 'task' },
   review_target: { label: 'Проверить целевой срок в craftPulse' },
-  clarify_reason: { label: 'Уточнить у исполнителя в Jira DC', kind: 'task' },
+  clarify_reason: { label: 'Уточнить у исполнителя', kind: 'task' },
 } satisfies Record<KnownObservation['action'], { label: string; kind?: string }>
 
 function lookup<T>(values: Readonly<Record<string, T>>, key: string) {

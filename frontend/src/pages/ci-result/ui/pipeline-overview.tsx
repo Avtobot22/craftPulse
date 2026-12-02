@@ -34,13 +34,22 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
       </Text>
       <dl className="cp-ci-facts">
         <div>
-          <dt>Исход</dt>
+          <dt>Итоговый исход</dt>
           <dd>
             <Label
               theme={pipeline.outcome === 'success' ? 'success' : 'normal'}
             >
               {contractLabel(contractLabels.ciOutcome, pipeline.outcome)}
             </Label>
+          </dd>
+        </div>
+        <div>
+          <dt>Первый исход запуска</dt>
+          <dd>
+            {contractLabel(
+              contractLabels.ciOutcome,
+              pipeline.first_outcome ?? 'unknown',
+            )}
           </dd>
         </div>
         <div>
@@ -101,7 +110,7 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
         </div>
       </dl>
       <SourceLink url={pipeline.source_url}>
-        {pipeline.source_url ? 'Открыть CI в GitLab' : null}
+        {pipeline.source_url ? 'Открыть запуск в источнике' : null}
       </SourceLink>
     </Card>
   )

@@ -4,6 +4,13 @@
   max-width: 960px;
 }
 
+.cp-sync-status__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-2) var(--g-spacing-4);
+  margin-block-end: var(--g-spacing-3);
+}
+
 .cp-sync-status__details {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);

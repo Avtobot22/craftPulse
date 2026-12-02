@@ -42,6 +42,10 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
+.cp-team-report__filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
 .cp-team-report__charts {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
 }
@@ -58,6 +62,7 @@
 .cp-team-report__filters input,
 .cp-team-report__filters select {
   min-height: 44px;
+  min-width: 0;
   width: 100%;
   padding-inline: 8px;
   font: inherit;
@@ -154,6 +159,12 @@
 @media (max-width: 768px) {
   .cp-team-report__panel {
     padding: 16px;
+  }
+}
+
+@media (max-width: 375px) {
+  .cp-team-report__steps .g-segmented-radio-group__option-text {
+    margin-inline: var(--g-spacing-2);
   }
 }
 

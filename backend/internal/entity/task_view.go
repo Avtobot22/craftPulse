@@ -58,6 +58,7 @@ type TaskBlock struct {
 }
 
 type TaskDetail struct {
+	ImportReceiptID *ID
 	TaskSummary
 	Links        []TaskViewLink
 	Observations []TaskObservation

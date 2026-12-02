@@ -8,7 +8,11 @@ import {
 } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { routePaths, writeReportParams } from '@/shared/config'
+import {
+  routePaths,
+  technicalReportFilters,
+  writeReportParams,
+} from '@/shared/config'
 import type { ReportParams, TeamReportScope } from '@/shared/config'
 import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
 import { getSavedView, savedViewKey } from '../api/saved-views'
@@ -93,6 +97,8 @@ function SavedViewReport({
     taskType: filters.task_type ?? '',
     size: filters.size_label ?? '',
     groupBy: filters.group_by ?? '',
+    minTaskAgeSeconds: filters.min_task_age_seconds,
+    overTarget: filters.over_target,
     revision: '',
   }
   const search = writeReportParams(
@@ -171,6 +177,7 @@ function SavedViewReport({
           metadata,
           groupBy: params.groupBy,
           focus: scope.focus,
+          technicalFilters: technicalReportFilters(params),
           projectIds: filters.project_id,
           taskType: filters.task_type,
           size: filters.size_label,

@@ -46,6 +46,15 @@ func (u *UseCase) GetTask(ctx context.Context, s entity.Subject, scope entity.Sc
 		ID: id, Kind: entity.ObjectTask, DisplayKey: taskKey(summary.Version.TaskKey), Title: taskKey(summary.Version.Title), SourceURL: summary.SourceURL,
 	}}
 	out := entity.TaskDetail{TaskSummary: summary}
+	if u.d.Tasks.Receipts != nil && summary.SourceURL == nil {
+		rc, err := u.d.Tasks.Receipts.Receipt(ctx, s, summary.Version.Record.ReceiptID)
+		if err != nil && !errors.Is(err, entity.ErrForbidden) && !errors.Is(err, entity.ErrNotFound) {
+			return entity.TaskDetail{}, err
+		}
+		if err == nil && rc.Channel == entity.ChannelImport {
+			out.ImportReceiptID = &rc.ID
+		}
+	}
 	if err := read.linkedFacts(ctx, s, scope, facts, &out); err != nil {
 		return entity.TaskDetail{}, err
 	}

@@ -46,6 +46,7 @@ const coverage: Schema['MetricValue'] = {
 
 export const v28: Schema['Pipeline'] = {
   ...noReports,
+  first_outcome: 'failed',
   attempts_total: 3,
   retried_jobs: 1,
   reports: [

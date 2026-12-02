@@ -876,6 +876,72 @@ describe('UI-01', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('filters allowed services, preserves a service in compatible links, and restores it on Back and reload', async () => {
+    const secondService = {
+      ...service,
+      id: '0193a5b0-6666-7000-8000-000000000002',
+      name: 'Search',
+    }
+    const reader = {
+      ...currentUser,
+      actions: [...currentUser.actions, 'docs.read', 'findings.read'],
+      areas: { ...currentUser.areas, services: [service, secondService] },
+    }
+    const { router, dispose } = mount('/?period=week', mockApi(reader))
+    const shell = () =>
+      within(screen.getByRole('group', { name: 'Выбор области' }))
+    const picker = await screen.findByRole('combobox', { name: 'Сервис' })
+    fireEvent.click(picker)
+    const search = await screen.findByPlaceholderText('Найти сервис')
+    expect(await screen.findByText('Billing')).toBeVisible()
+    expect(screen.getByText('Search')).toBeVisible()
+    fireEvent.change(search, { target: { value: 'ear' } })
+    await waitFor(() => {
+      expect(screen.queryByText('Billing')).not.toBeInTheDocument()
+    })
+    fireEvent.click(screen.getByText('Search'))
+    const expected = '/?period=week&service_id=' + secondService.id
+    await waitFor(() => {
+      expect(
+        router.state.location.pathname + router.state.location.search,
+      ).toBe(expected)
+    })
+    expect(
+      await screen.findByRole('link', { name: 'Открыть документацию сервиса' }),
+    ).toHaveAttribute(
+      'href',
+      '/documentation/services/' + secondService.id + '?period=week',
+    )
+    expect(
+      screen.getByRole('link', { name: 'Открыть находки сервиса' }),
+    ).toHaveAttribute(
+      'href',
+      '/findings?period=week&service_id=' + secondService.id,
+    )
+    fireEvent.change(shell().getByRole('combobox', { name: 'Проект' }), {
+      target: { value: project.id },
+    })
+    await waitFor(() => {
+      expect(router.state.location.search).toBe(
+        '?period=week&project_id=' + project.id,
+      )
+    })
+    expect(
+      await screen.findByText(
+        'Несовместимые параметры сброшены при смене области.',
+      ),
+    ).toBeVisible()
+    await act(() => router.navigate(-1))
+    expect(shell().getByRole('combobox', { name: 'Сервис' })).toHaveTextContent(
+      'Search',
+    )
+    dispose()
+    mount(expected, mockApi(reader))
+    expect(
+      await screen.findByRole('combobox', { name: 'Сервис' }),
+    ).toHaveTextContent('Search')
+  })
+
   it('uses the last accessible area on an unqualified start and changes only view', async () => {
     localStorage.setItem(
       `craftpulse.scope.${currentUser.organization.id}.${currentUser.user.id}`,
@@ -925,7 +991,7 @@ describe('UI-01', () => {
         '/api/v1/me/source-links',
       ])
     })
-    const back = screen.getByRole('button', { name: 'К списку' })
+    const back = screen.getByRole('button', { name: 'К обзору' })
     back.focus()
     expect(back).toHaveFocus()
     fireEvent.click(back, { detail: 0 })
@@ -995,7 +1061,7 @@ describe('UI-01', () => {
     })
     await screen.findByText(nextUser.organization.name)
     expect(screen.queryByRole('option', { name: team.name })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'К списку' }), {
+    fireEvent.click(screen.getByRole('button', { name: 'К обзору' }), {
       detail: 0,
     })
     await screen.findByRole('option', { name: secondTeam.name })
@@ -1694,7 +1760,13 @@ describe('MR summary and technical comparison', () => {
   ) {
     const fallback = mockApi({
       ...currentUser,
-      actions: ['session.read', 'mr.read', 'ci.read', 'findings.read'],
+      actions: [
+        'session.read',
+        'profile.manage',
+        'mr.read',
+        'ci.read',
+        'findings.read',
+      ],
     })
     return vi.fn<typeof fetch>().mockImplementation((input, init) => {
       if (typeof input !== 'string') throw new Error('Expected a request URL')

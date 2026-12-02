@@ -104,7 +104,7 @@ export function listReceipts(api: ApiClient, params: ReceiptListParams = {}) {
 
 export function getReceipt(api: ApiClient, receiptId: ReceiptId) {
   return queryOptions({
-    ...operationPolling('quarantined'),
+    ...operationPolling('quarantined', 'accepted', 'partial'),
     queryKey: ['receipts', 'detail', receiptId],
     queryFn: async ({ signal }) =>
       (

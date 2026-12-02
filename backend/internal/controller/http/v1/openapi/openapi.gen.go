@@ -1006,6 +1006,27 @@ func (e ConnectionScopeInputKind) Valid() bool {
 	}
 }
 
+// Defines values for CreateMemberInvitationFormRole.
+const (
+	CreateMemberInvitationFormRoleDeveloper      CreateMemberInvitationFormRole = "developer"
+	CreateMemberInvitationFormRoleProjectManager CreateMemberInvitationFormRole = "project_manager"
+	CreateMemberInvitationFormRoleTechLead       CreateMemberInvitationFormRole = "tech_lead"
+)
+
+// Valid indicates whether the value is a known member of the CreateMemberInvitationFormRole enum.
+func (e CreateMemberInvitationFormRole) Valid() bool {
+	switch e {
+	case CreateMemberInvitationFormRoleDeveloper:
+		return true
+	case CreateMemberInvitationFormRoleProjectManager:
+		return true
+	case CreateMemberInvitationFormRoleTechLead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CurrentUserOrganizationStatus.
 const (
 	CurrentUserOrganizationStatusActive   CurrentUserOrganizationStatus = "active"
@@ -2440,6 +2461,33 @@ func (e PipelineAttemptHistory) Valid() bool {
 	}
 }
 
+// Defines values for PipelineFirstOutcome.
+const (
+	PipelineFirstOutcomeCanceled PipelineFirstOutcome = "canceled"
+	PipelineFirstOutcomeFailed   PipelineFirstOutcome = "failed"
+	PipelineFirstOutcomeSkipped  PipelineFirstOutcome = "skipped"
+	PipelineFirstOutcomeSuccess  PipelineFirstOutcome = "success"
+	PipelineFirstOutcomeUnknown  PipelineFirstOutcome = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the PipelineFirstOutcome enum.
+func (e PipelineFirstOutcome) Valid() bool {
+	switch e {
+	case PipelineFirstOutcomeCanceled:
+		return true
+	case PipelineFirstOutcomeFailed:
+		return true
+	case PipelineFirstOutcomeSkipped:
+		return true
+	case PipelineFirstOutcomeSuccess:
+		return true
+	case PipelineFirstOutcomeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PipelineOutcome.
 const (
 	PipelineOutcomeCanceled PipelineOutcome = "canceled"
@@ -2952,37 +3000,37 @@ func (e RevisionSummaryIrreproducibleReason) Valid() bool {
 
 // Defines values for Role.
 const (
-	Administrator  Role = "administrator"
-	DevLead        Role = "dev_lead"
-	Developer      Role = "developer"
-	ProcessOwner   Role = "process_owner"
-	ProjectManager Role = "project_manager"
-	SecurityAccess Role = "security_access"
-	ServiceOwner   Role = "service_owner"
-	TechLead       Role = "tech_lead"
-	WikiAccess     Role = "wiki_access"
+	RoleAdministrator  Role = "administrator"
+	RoleDevLead        Role = "dev_lead"
+	RoleDeveloper      Role = "developer"
+	RoleProcessOwner   Role = "process_owner"
+	RoleProjectManager Role = "project_manager"
+	RoleSecurityAccess Role = "security_access"
+	RoleServiceOwner   Role = "service_owner"
+	RoleTechLead       Role = "tech_lead"
+	RoleWikiAccess     Role = "wiki_access"
 )
 
 // Valid indicates whether the value is a known member of the Role enum.
 func (e Role) Valid() bool {
 	switch e {
-	case Administrator:
+	case RoleAdministrator:
 		return true
-	case DevLead:
+	case RoleDevLead:
 		return true
-	case Developer:
+	case RoleDeveloper:
 		return true
-	case ProcessOwner:
+	case RoleProcessOwner:
 		return true
-	case ProjectManager:
+	case RoleProjectManager:
 		return true
-	case SecurityAccess:
+	case RoleSecurityAccess:
 		return true
-	case ServiceOwner:
+	case RoleServiceOwner:
 		return true
-	case TechLead:
+	case RoleTechLead:
 		return true
-	case WikiAccess:
+	case RoleWikiAccess:
 		return true
 	default:
 		return false
@@ -3112,6 +3160,24 @@ func (e SourceAccountProposalsBasis) Valid() bool {
 	case LoginMatch:
 		return true
 	case ProviderIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SourceLinkAuthorizationMethod.
+const (
+	Oauth         SourceLinkAuthorizationMethod = "oauth"
+	PersonalToken SourceLinkAuthorizationMethod = "personal_token"
+)
+
+// Valid indicates whether the value is a known member of the SourceLinkAuthorizationMethod enum.
+func (e SourceLinkAuthorizationMethod) Valid() bool {
+	switch e {
+	case Oauth:
+		return true
+	case PersonalToken:
 		return true
 	default:
 		return false
@@ -4885,6 +4951,15 @@ func (e ListUsersParamsSort) Valid() bool {
 	}
 }
 
+// AcceptMemberInvitationForm defines model for AcceptMemberInvitationForm.
+type AcceptMemberInvitationForm struct {
+	DisplayName string  `json:"display_name"`
+	Password    *string `json:"password,omitempty"`
+	Slug        string  `json:"slug"`
+	Token       string  `json:"token"`
+	Username    string  `json:"username"`
+}
+
 // AccessNote Отметка ограничения выдачи без числа и названий скрытых объектов (FR-001).
 type AccessNote struct {
 	// Code `restricted_by_access` - часть объектов закрыта правами; `access_check_unavailable` -
@@ -4946,11 +5021,16 @@ type ActorRefKind string
 
 // Adapter defines model for Adapter.
 type Adapter struct {
-	ContractVersions []string `json:"contract_versions"`
+	// BaseUrlSchemes Допустимые протоколы базового адреса. По умолчанию HTTPS.
+	BaseUrlSchemes   *[]string `json:"base_url_schemes,omitempty"`
+	ContractVersions []string  `json:"contract_versions"`
 
 	// CredentialFields Поля `Credentials` этого адаптера; по ним строится блок «Учётные данные» формы UI-10.
 	CredentialFields []struct {
 		Label string `json:"label"`
+
+		// Multiline Сохранять переносы строк при вводе.
+		Multiline *bool `json:"multiline,omitempty"`
 
 		// Name Ключ в `Credentials`.
 		Name     string `json:"name"`
@@ -5787,6 +5867,22 @@ type ConnectionScopeInput struct {
 // ConnectionScopeInputKind defines model for ConnectionScopeInput.Kind.
 type ConnectionScopeInputKind string
 
+// CreateLocalSessionForm defines model for CreateLocalSessionForm.
+type CreateLocalSessionForm struct {
+	Password *string `json:"password,omitempty"`
+	Slug     string  `json:"slug"`
+	Username string  `json:"username"`
+}
+
+// CreateMemberInvitationForm defines model for CreateMemberInvitationForm.
+type CreateMemberInvitationForm struct {
+	Role     CreateMemberInvitationFormRole `json:"role"`
+	Username string                         `json:"username"`
+}
+
+// CreateMemberInvitationFormRole defines model for CreateMemberInvitationForm.Role.
+type CreateMemberInvitationFormRole string
+
 // Credentials Учётные данные в формате адаптера. Передаются адаптеру и не сохраняются ядром; в ответах отсутствуют.
 type Credentials map[string]string
 
@@ -6041,6 +6137,11 @@ type DodVersionPage struct {
 	NextCursor *string      `json:"next_cursor"`
 }
 
+// EnrollmentResult defines model for EnrollmentResult.
+type EnrollmentResult struct {
+	RecoveryCode string `json:"recovery_code"`
+}
+
 // ExceptionDecision defines model for ExceptionDecision.
 type ExceptionDecision struct {
 	Comment  *string                   `json:"comment,omitempty"`
@@ -6258,12 +6359,15 @@ type FindingDetail struct {
 	// Redactions Имена отсутствующих необязательных полей, закрытых правами. Индексы и пути к скрытым элементам коллекции запрещены: элементы отфильтровываются, а ограничение отмечается access_limited/access_notes. Обязательные поля схемы не маскируются отдельно; отсутствие права на такой объект закрывает весь объект.
 	Redactions Redactions `json:"redactions"`
 	Report     struct {
-		Completeness    FindingDetailReportCompleteness `json:"completeness"`
-		DbVersion       *string                         `json:"db_version"`
-		Id              openapi_types.UUID              `json:"id"`
-		Mode            *FindingDetailReportMode        `json:"mode,omitempty"`
-		Producer        string                          `json:"producer"`
-		ProducerVersion string                          `json:"producer_version"`
+		Completeness FindingDetailReportCompleteness `json:"completeness"`
+		DbVersion    *string                         `json:"db_version"`
+		Id           openapi_types.UUID              `json:"id"`
+		Mode         *FindingDetailReportMode        `json:"mode,omitempty"`
+
+		// PipelineId Доступный запуск CI этого отчёта с тем же SHA.
+		PipelineId      *openapi_types.UUID `json:"pipeline_id,omitempty"`
+		Producer        string              `json:"producer"`
+		ProducerVersion string              `json:"producer_version"`
 
 		// ProfileId Профиль проверки, которым получен отчёт; `null` для отчёта клиента без профиля.
 		ProfileId    *string `json:"profile_id,omitempty"`
@@ -6273,7 +6377,7 @@ type FindingDetail struct {
 	RuleId   string   `json:"rule_id"`
 	Severity Severity `json:"severity"`
 
-	// SourceUrl Ссылка на место в репозитории GitLab по SHA отчёта. Поле отсутствует, если исходное место или адрес репозитория неизвестны.
+	// SourceUrl Ссылка на исходное место в GitLab по SHA отчёта или на конкретную находку в проекте SonarQube по ключу наблюдения из этого отчёта. Поле доступно при подтверждённых координатах источника.
 	SourceUrl *string `json:"source_url,omitempty"`
 
 	// State `accepted_risk` не равно исправлению: находка остаётся открытой в истории (BR-012).
@@ -6538,6 +6642,12 @@ type Interval struct {
 	ValidTo   *time.Time `json:"valid_to"`
 }
 
+// InvitationResult defines model for InvitationResult.
+type InvitationResult struct {
+	ExpiresAt time.Time `json:"expires_at"`
+	Token     string    `json:"token"`
+}
+
 // Link defines model for Link.
 type Link struct {
 	DecidedAt    *time.Time         `json:"decided_at"`
@@ -6569,6 +6679,12 @@ type LinkDecision struct {
 
 // LinkDecisionDecision defines model for LinkDecision.Decision.
 type LinkDecisionDecision string
+
+// LoginMethods defines model for LoginMethods.
+type LoginMethods struct {
+	Local   bool   `json:"local"`
+	SsoHost string `json:"sso_host"`
+}
 
 // MappingDraft defines model for MappingDraft.
 type MappingDraft struct {
@@ -7091,11 +7207,14 @@ type Pipeline struct {
 	AttemptsTotal  int                    `json:"attempts_total"`
 	Coverage       *PipelineCoverage      `json:"coverage,omitempty"`
 	FinishedAt     *time.Time             `json:"finished_at"`
-	Id             openapi_types.UUID     `json:"id"`
-	MergeRequestId *openapi_types.UUID    `json:"merge_request_id"`
-	NativeStatus   string                 `json:"native_status"`
-	Outcome        PipelineOutcome        `json:"outcome"`
-	RefName        string                 `json:"ref_name"`
+
+	// FirstOutcome Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.
+	FirstOutcome   *PipelineFirstOutcome `json:"first_outcome,omitempty"`
+	Id             openapi_types.UUID    `json:"id"`
+	MergeRequestId *openapi_types.UUID   `json:"merge_request_id"`
+	NativeStatus   string                `json:"native_status"`
+	Outcome        PipelineOutcome       `json:"outcome"`
+	RefName        string                `json:"ref_name"`
 	Reports        []struct {
 		AnalysisKind AnalysisKind         `json:"analysis_kind"`
 		State        PipelineReportsState `json:"state"`
@@ -7119,6 +7238,9 @@ type Pipeline struct {
 
 // PipelineAttemptHistory `truncated` - внутренние повторы известны не все (например, Jenkins без манифеста).
 type PipelineAttemptHistory string
+
+// PipelineFirstOutcome Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.
+type PipelineFirstOutcome string
 
 // PipelineOutcome defines model for Pipeline.Outcome.
 type PipelineOutcome string
@@ -7369,8 +7491,25 @@ type RecommendationFeedbackInput struct {
 // RecommendationFeedbackInputVerdict defines model for RecommendationFeedbackInput.Verdict.
 type RecommendationFeedbackInputVerdict string
 
+// RecoverLocalAccountForm defines model for RecoverLocalAccountForm.
+type RecoverLocalAccountForm struct {
+	Password     *string `json:"password,omitempty"`
+	RecoveryCode string  `json:"recovery_code"`
+	Slug         string  `json:"slug"`
+	Username     string  `json:"username"`
+}
+
 // Redactions Имена отсутствующих необязательных полей, закрытых правами. Индексы и пути к скрытым элементам коллекции запрещены: элементы отфильтровываются, а ограничение отмечается access_limited/access_notes. Обязательные поля схемы не маскируются отдельно; отсутствие права на такой объект закрывает весь объект.
 type Redactions = []string
+
+// RegisterOrganizationForm defines model for RegisterOrganizationForm.
+type RegisterOrganizationForm struct {
+	DisplayName      string  `json:"display_name"`
+	OrganizationName string  `json:"organization_name"`
+	Password         *string `json:"password,omitempty"`
+	Slug             string  `json:"slug"`
+	Username         string  `json:"username"`
+}
 
 // ReviewParticipation defines model for ReviewParticipation.
 type ReviewParticipation struct {
@@ -7682,14 +7821,19 @@ type SourceAccountPage struct {
 
 // SourceLink defines model for SourceLink.
 type SourceLink struct {
-	ConnectionId openapi_types.UUID `json:"connection_id"`
-	DisplayName  string             `json:"display_name"`
-	LinkedAt     *time.Time         `json:"linked_at"`
+	// AuthorizationMethod Способ подключения личной учётной записи в этой установке.
+	AuthorizationMethod *SourceLinkAuthorizationMethod `json:"authorization_method,omitempty"`
+	ConnectionId        openapi_types.UUID             `json:"connection_id"`
+	DisplayName         string                         `json:"display_name"`
+	LinkedAt            *time.Time                     `json:"linked_at"`
 
 	// Provider Вид источника. Клиент показывает неизвестное значение как «другой источник».
 	Provider Provider        `json:"provider"`
 	State    SourceLinkState `json:"state"`
 }
+
+// SourceLinkAuthorizationMethod Способ подключения личной учётной записи в этой установке.
+type SourceLinkAuthorizationMethod string
 
 // SourceLinkState defines model for SourceLink.State.
 type SourceLinkState string
@@ -7976,9 +8120,12 @@ type TaskDetail struct {
 		// To `null` - блокировка открыта на as_of.
 		To *time.Time `json:"to"`
 	} `json:"blocked_intervals"`
-	Id    openapi_types.UUID `json:"id"`
-	Key   *string            `json:"key"`
-	Links []Link             `json:"links"`
+	Id openapi_types.UUID `json:"id"`
+
+	// ImportReceiptId Квитанция этой версии импортированной задачи при наличии права на её чтение.
+	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
+	Key             *string             `json:"key"`
+	Links           []Link              `json:"links"`
 
 	// Observations Наблюдения о текущем эпизоде задачи по основаниям (FR-029), от самого раннего. У задачи их может быть
 	// несколько: например, MR без ревьюера и успешный pipeline после повторов. Если фактов для вывода
@@ -8834,10 +8981,10 @@ type StartSourceLinkParams struct {
 
 // PutJenkinsSourceLinkJSONBody defines parameters for PutJenkinsSourceLink.
 type PutJenkinsSourceLinkJSONBody struct {
-	// Login Имя пользователя Jenkins.
+	// Login Имя пользователя источника.
 	Login string `json:"login"`
 
-	// Token Личный API-токен Jenkins.
+	// Token Личный API-токен источника.
 	Token *string `json:"token,omitempty"`
 }
 
@@ -9578,6 +9725,9 @@ type SetReviewParticipationJSONRequestBody = ReviewParticipation
 // PutJenkinsSourceLinkJSONRequestBody defines body for PutJenkinsSourceLink for application/json ContentType.
 type PutJenkinsSourceLinkJSONRequestBody PutJenkinsSourceLinkJSONBody
 
+// CreateMemberInvitationJSONRequestBody defines body for CreateMemberInvitation for application/json ContentType.
+type CreateMemberInvitationJSONRequestBody = CreateMemberInvitationForm
+
 // CreateReviewRouteFeedbackJSONRequestBody defines body for CreateReviewRouteFeedback for application/json ContentType.
 type CreateReviewRouteFeedbackJSONRequestBody = RecommendationFeedbackInput
 
@@ -9610,6 +9760,18 @@ type RequestDocumentationCheckJSONRequestBody = DocumentationCheckRequest
 
 // ReplaceDocumentationRootsJSONRequestBody defines body for ReplaceDocumentationRoots for application/json ContentType.
 type ReplaceDocumentationRootsJSONRequestBody = DocumentationRootListInput
+
+// AcceptMemberInvitationJSONRequestBody defines body for AcceptMemberInvitation for application/json ContentType.
+type AcceptMemberInvitationJSONRequestBody = AcceptMemberInvitationForm
+
+// CreateLocalSessionJSONRequestBody defines body for CreateLocalSession for application/json ContentType.
+type CreateLocalSessionJSONRequestBody = CreateLocalSessionForm
+
+// RegisterOrganizationJSONRequestBody defines body for RegisterOrganization for application/json ContentType.
+type RegisterOrganizationJSONRequestBody = RegisterOrganizationForm
+
+// RecoverLocalAccountJSONRequestBody defines body for RecoverLocalAccount for application/json ContentType.
+type RecoverLocalAccountJSONRequestBody = RecoverLocalAccountForm
 
 // SubmitSurveyResponseJSONRequestBody defines body for SubmitSurveyResponse for application/json ContentType.
 type SubmitSurveyResponseJSONRequestBody = SurveyResponseInput
@@ -9817,9 +9979,12 @@ type ServerInterface interface {
 	// StartSourceLink Начать разрешение доступа к источнику через OAuth 2.0
 	// (POST /me/source-links/{connection_id}/authorization)
 	StartSourceLink(c *gin.Context, connectionId ConnectionId, params StartSourceLinkParams)
-	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins
+	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins или SonarQube
 	// (PUT /me/source-links/{connection_id}/authorization)
 	PutJenkinsSourceLink(c *gin.Context, connectionId ConnectionId)
+	// CreateMemberInvitation Создать или заменить приглашение с ролью для всей организации
+	// (POST /member-invitations)
+	CreateMemberInvitation(c *gin.Context)
 	// ListMergeRequests MR в доступной области и очередь ревью
 	// (GET /merge-requests)
 	ListMergeRequests(c *gin.Context, params ListMergeRequestsParams)
@@ -9982,9 +10147,24 @@ type ServerInterface interface {
 	// ListServiceDocuments Корпус документации сервиса
 	// (GET /services/{service_id}/documents)
 	ListServiceDocuments(c *gin.Context, serviceId ServiceId, params ListServiceDocumentsParams)
+	// AcceptMemberInvitation Принять приглашение в организацию
+	// (POST /session/enrollments)
+	AcceptMemberInvitation(c *gin.Context)
+	// CreateLocalSession Войти в организацию с паролем craftPulse
+	// (POST /session/local)
+	CreateLocalSession(c *gin.Context)
 	// Logout Выйти из текущей сессии
 	// (POST /session/logout)
 	Logout(c *gin.Context)
+	// GetLoginMethods Узнать настроенные способы входа по адресу организации
+	// (GET /session/methods/{org_slug})
+	GetLoginMethods(c *gin.Context, orgSlug string)
+	// RegisterOrganization Создать организацию и войти первым администратором
+	// (POST /session/organizations)
+	RegisterOrganization(c *gin.Context)
+	// RecoverLocalAccount Заменить пароль по одноразовому резервному коду
+	// (POST /session/recovery)
+	RecoverLocalAccount(c *gin.Context)
 	// ListSourceAccounts Учётные записи источников и кандидаты сопоставления
 	// (GET /source-accounts)
 	ListSourceAccounts(c *gin.Context, params ListSourceAccountsParams)
@@ -12145,6 +12325,19 @@ func (siw *ServerInterfaceWrapper) PutJenkinsSourceLink(c *gin.Context) {
 	}
 
 	siw.Handler.PutJenkinsSourceLink(c, connectionId)
+}
+
+// CreateMemberInvitation operation middleware
+func (siw *ServerInterfaceWrapper) CreateMemberInvitation(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateMemberInvitation(c)
 }
 
 // ListMergeRequests operation middleware
@@ -14446,6 +14639,32 @@ func (siw *ServerInterfaceWrapper) ListServiceDocuments(c *gin.Context) {
 	siw.Handler.ListServiceDocuments(c, serviceId, params)
 }
 
+// AcceptMemberInvitation operation middleware
+func (siw *ServerInterfaceWrapper) AcceptMemberInvitation(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptMemberInvitation(c)
+}
+
+// CreateLocalSession operation middleware
+func (siw *ServerInterfaceWrapper) CreateLocalSession(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateLocalSession(c)
+}
+
 // Logout operation middleware
 func (siw *ServerInterfaceWrapper) Logout(c *gin.Context) {
 
@@ -14457,6 +14676,57 @@ func (siw *ServerInterfaceWrapper) Logout(c *gin.Context) {
 	}
 
 	siw.Handler.Logout(c)
+}
+
+// GetLoginMethods operation middleware
+func (siw *ServerInterfaceWrapper) GetLoginMethods(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "org_slug" -------------
+	var orgSlug string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "org_slug", c.Param("org_slug"), &orgSlug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter org_slug: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetLoginMethods(c, orgSlug)
+}
+
+// RegisterOrganization operation middleware
+func (siw *ServerInterfaceWrapper) RegisterOrganization(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RegisterOrganization(c)
+}
+
+// RecoverLocalAccount operation middleware
+func (siw *ServerInterfaceWrapper) RecoverLocalAccount(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RecoverLocalAccount(c)
 }
 
 // ListSourceAccounts operation middleware
@@ -16196,6 +16466,12 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.GET(options.BaseURL+"/o/:org_slug/login", wrapper.StartLogin)
 	router.GET(options.BaseURL+"/o/:org_slug/callback", wrapper.CompleteLogin)
+	router.POST(options.BaseURL+"/session/organizations", wrapper.RegisterOrganization)
+	router.POST(options.BaseURL+"/session/local", wrapper.CreateLocalSession)
+	router.POST(options.BaseURL+"/session/recovery", wrapper.RecoverLocalAccount)
+	router.POST(options.BaseURL+"/member-invitations", wrapper.CreateMemberInvitation)
+	router.POST(options.BaseURL+"/session/enrollments", wrapper.AcceptMemberInvitation)
+	router.GET(options.BaseURL+"/session/methods/:org_slug", wrapper.GetLoginMethods)
 	router.POST(options.BaseURL+"/session/logout", wrapper.Logout)
 	router.GET(options.BaseURL+"/me", wrapper.GetCurrentUser)
 	router.PUT(options.BaseURL+"/me/review-participation", wrapper.SetReviewParticipation)
@@ -21421,6 +21697,111 @@ func (response PutJenkinsSourceLink503ApplicationProblemPlusJSONResponse) VisitP
 	return err
 }
 
+type CreateMemberInvitationRequestObject struct {
+	Body *CreateMemberInvitationJSONRequestBody
+}
+
+type CreateMemberInvitationResponseObject interface {
+	VisitCreateMemberInvitationResponse(w http.ResponseWriter) error
+}
+
+type CreateMemberInvitation201JSONResponse InvitationResult
+
+func (response CreateMemberInvitation201JSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation401ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation403ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation409ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation422ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMemberInvitation429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMemberInvitation429ApplicationProblemPlusJSONResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMergeRequestsRequestObject struct {
 	Params ListMergeRequestsParams
 }
@@ -25641,6 +26022,210 @@ func (response ListServiceDocuments404ApplicationProblemPlusJSONResponse) VisitL
 	return err
 }
 
+type AcceptMemberInvitationRequestObject struct {
+	Body *AcceptMemberInvitationJSONRequestBody
+}
+
+type AcceptMemberInvitationResponseObject interface {
+	VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error
+}
+
+type AcceptMemberInvitation201JSONResponse EnrollmentResult
+
+func (response AcceptMemberInvitation201JSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation401ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation403ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation409ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation422ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitation429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptMemberInvitation429ApplicationProblemPlusJSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSessionRequestObject struct {
+	Body *CreateLocalSessionJSONRequestBody
+}
+
+type CreateLocalSessionResponseObject interface {
+	VisitCreateLocalSessionResponse(w http.ResponseWriter) error
+}
+
+type CreateLocalSession204Response struct {
+}
+
+func (response CreateLocalSession204Response) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CreateLocalSession401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession401ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSession403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession403ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSession409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession409ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSession422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession422ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLocalSession429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateLocalSession429ApplicationProblemPlusJSONResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type LogoutRequestObject struct {
 }
 
@@ -25684,6 +26269,254 @@ func (response Logout403ApplicationProblemPlusJSONResponse) VisitLogoutResponse(
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLoginMethodsRequestObject struct {
+	OrgSlug string `json:"org_slug"`
+}
+
+type GetLoginMethodsResponseObject interface {
+	VisitGetLoginMethodsResponse(w http.ResponseWriter) error
+}
+
+type GetLoginMethods200JSONResponse LoginMethods
+
+func (response GetLoginMethods200JSONResponse) VisitGetLoginMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLoginMethods404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetLoginMethods404ApplicationProblemPlusJSONResponse) VisitGetLoginMethodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganizationRequestObject struct {
+	Body *RegisterOrganizationJSONRequestBody
+}
+
+type RegisterOrganizationResponseObject interface {
+	VisitRegisterOrganizationResponse(w http.ResponseWriter) error
+}
+
+type RegisterOrganization201JSONResponse EnrollmentResult
+
+func (response RegisterOrganization201JSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization401ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization403ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization409ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization422ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegisterOrganization429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterOrganization429ApplicationProblemPlusJSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccountRequestObject struct {
+	Body *RecoverLocalAccountJSONRequestBody
+}
+
+type RecoverLocalAccountResponseObject interface {
+	VisitRecoverLocalAccountResponse(w http.ResponseWriter) error
+}
+
+type RecoverLocalAccount200JSONResponse EnrollmentResult
+
+func (response RecoverLocalAccount200JSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount401ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount403ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount409ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount422ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverLocalAccount429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverLocalAccount429ApplicationProblemPlusJSONResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29483,9 +30316,12 @@ type StrictServerInterface interface {
 	// StartSourceLink Начать разрешение доступа к источнику через OAuth 2.0
 	// (POST /me/source-links/{connection_id}/authorization)
 	StartSourceLink(ctx context.Context, request StartSourceLinkRequestObject) (StartSourceLinkResponseObject, error)
-	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins
+	// PutJenkinsSourceLink Сохранить личный API-токен Jenkins или SonarQube
 	// (PUT /me/source-links/{connection_id}/authorization)
 	PutJenkinsSourceLink(ctx context.Context, request PutJenkinsSourceLinkRequestObject) (PutJenkinsSourceLinkResponseObject, error)
+	// CreateMemberInvitation Создать или заменить приглашение с ролью для всей организации
+	// (POST /member-invitations)
+	CreateMemberInvitation(ctx context.Context, request CreateMemberInvitationRequestObject) (CreateMemberInvitationResponseObject, error)
 	// ListMergeRequests MR в доступной области и очередь ревью
 	// (GET /merge-requests)
 	ListMergeRequests(ctx context.Context, request ListMergeRequestsRequestObject) (ListMergeRequestsResponseObject, error)
@@ -29648,9 +30484,24 @@ type StrictServerInterface interface {
 	// ListServiceDocuments Корпус документации сервиса
 	// (GET /services/{service_id}/documents)
 	ListServiceDocuments(ctx context.Context, request ListServiceDocumentsRequestObject) (ListServiceDocumentsResponseObject, error)
+	// AcceptMemberInvitation Принять приглашение в организацию
+	// (POST /session/enrollments)
+	AcceptMemberInvitation(ctx context.Context, request AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error)
+	// CreateLocalSession Войти в организацию с паролем craftPulse
+	// (POST /session/local)
+	CreateLocalSession(ctx context.Context, request CreateLocalSessionRequestObject) (CreateLocalSessionResponseObject, error)
 	// Logout Выйти из текущей сессии
 	// (POST /session/logout)
 	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
+	// GetLoginMethods Узнать настроенные способы входа по адресу организации
+	// (GET /session/methods/{org_slug})
+	GetLoginMethods(ctx context.Context, request GetLoginMethodsRequestObject) (GetLoginMethodsResponseObject, error)
+	// RegisterOrganization Создать организацию и войти первым администратором
+	// (POST /session/organizations)
+	RegisterOrganization(ctx context.Context, request RegisterOrganizationRequestObject) (RegisterOrganizationResponseObject, error)
+	// RecoverLocalAccount Заменить пароль по одноразовому резервному коду
+	// (POST /session/recovery)
+	RecoverLocalAccount(ctx context.Context, request RecoverLocalAccountRequestObject) (RecoverLocalAccountResponseObject, error)
 	// ListSourceAccounts Учётные записи источников и кандидаты сопоставления
 	// (GET /source-accounts)
 	ListSourceAccounts(ctx context.Context, request ListSourceAccountsRequestObject) (ListSourceAccountsResponseObject, error)
@@ -31718,6 +32569,48 @@ func (sh *strictHandler) PutJenkinsSourceLink(ctx *gin.Context, connectionId Con
 	}
 }
 
+// CreateMemberInvitation operation middleware
+func (sh *strictHandler) CreateMemberInvitation(ctx *gin.Context) {
+	var request CreateMemberInvitationRequestObject
+
+	var body CreateMemberInvitationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateMemberInvitation(ctx, request.(CreateMemberInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMemberInvitation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateMemberInvitationResponseObject); ok {
+		if err := validResponse.VisitCreateMemberInvitationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMergeRequests operation middleware
 func (sh *strictHandler) ListMergeRequests(ctx *gin.Context, params ListMergeRequestsParams) {
 	var request ListMergeRequestsRequestObject
@@ -33337,6 +34230,90 @@ func (sh *strictHandler) ListServiceDocuments(ctx *gin.Context, serviceId Servic
 	}
 }
 
+// AcceptMemberInvitation operation middleware
+func (sh *strictHandler) AcceptMemberInvitation(ctx *gin.Context) {
+	var request AcceptMemberInvitationRequestObject
+
+	var body AcceptMemberInvitationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptMemberInvitation(ctx, request.(AcceptMemberInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptMemberInvitation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(AcceptMemberInvitationResponseObject); ok {
+		if err := validResponse.VisitAcceptMemberInvitationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateLocalSession operation middleware
+func (sh *strictHandler) CreateLocalSession(ctx *gin.Context) {
+	var request CreateLocalSessionRequestObject
+
+	var body CreateLocalSessionJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateLocalSession(ctx, request.(CreateLocalSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateLocalSession")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateLocalSessionResponseObject); ok {
+		if err := validResponse.VisitCreateLocalSessionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Logout operation middleware
 func (sh *strictHandler) Logout(ctx *gin.Context) {
 	var request LogoutRequestObject
@@ -33354,6 +34331,116 @@ func (sh *strictHandler) Logout(ctx *gin.Context) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(LogoutResponseObject); ok {
 		if err := validResponse.VisitLogoutResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLoginMethods operation middleware
+func (sh *strictHandler) GetLoginMethods(ctx *gin.Context, orgSlug string) {
+	var request GetLoginMethodsRequestObject
+
+	request.OrgSlug = orgSlug
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLoginMethods(ctx, request.(GetLoginMethodsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLoginMethods")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetLoginMethodsResponseObject); ok {
+		if err := validResponse.VisitGetLoginMethodsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RegisterOrganization operation middleware
+func (sh *strictHandler) RegisterOrganization(ctx *gin.Context) {
+	var request RegisterOrganizationRequestObject
+
+	var body RegisterOrganizationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RegisterOrganization(ctx, request.(RegisterOrganizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RegisterOrganization")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RegisterOrganizationResponseObject); ok {
+		if err := validResponse.VisitRegisterOrganizationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecoverLocalAccount operation middleware
+func (sh *strictHandler) RecoverLocalAccount(ctx *gin.Context) {
+	var request RecoverLocalAccountRequestObject
+
+	var body RecoverLocalAccountJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RecoverLocalAccount(ctx, request.(RecoverLocalAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecoverLocalAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RecoverLocalAccountResponseObject); ok {
+		if err := validResponse.VisitRecoverLocalAccountResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

@@ -293,10 +293,14 @@ it('labels fallback age and exposes the contract GitLab link and author kind', a
   expect(firstResponseGroup().getByText('Build Bot')).toBeVisible()
   expect(firstResponseGroup().getByText('Бот')).toBeVisible()
   expect(
-    firstResponseGroup().getByRole('link', { name: 'Открыть в GitLab' }),
+    firstResponseGroup().getByRole('link', {
+      name: 'Открыть в gitlab.example',
+    }),
   ).toHaveAttribute('href', withoutAssignmentField.source_url)
   expect(
-    await noReviewerGroup().findByRole('link', { name: 'Открыть в GitLab' }),
+    await noReviewerGroup().findByRole('link', {
+      name: 'Открыть в gitlab.example',
+    }),
   ).toHaveAttribute('href', withoutReviewer.source_url)
 })
 

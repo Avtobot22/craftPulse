@@ -2,6 +2,8 @@ import {
   InvalidResponse,
   isDateTime,
   readArray,
+  readBoolean,
+  readNumber,
   readEnum,
   readNullableString,
   readRecord,
@@ -16,10 +18,16 @@ type SavedFilters = Schemas['SavedViewFilters']
 
 function readFilters(value: unknown): SavedFilters {
   const filters = readRecord(value)
-  const step = readEnum(filters.step ?? '', ['week', 'month'])
+  const step = readEnum(filters.step ?? '', ['day', 'week', 'month'])
   const group = readEnum(filters.group_by ?? '', ['task_type', 'size_label'])
   return {
     ...(step === 'unknown' ? {} : { step }),
+    ...(filters.min_task_age_seconds === undefined
+      ? {}
+      : { min_task_age_seconds: readNumber(filters.min_task_age_seconds) }),
+    ...(filters.over_target === undefined
+      ? {}
+      : { over_target: readBoolean(filters.over_target) }),
     ...(group === 'unknown' ? {} : { group_by: group }),
     ...(filters.project_id === undefined
       ? {}
@@ -85,7 +93,7 @@ export async function getSavedView(
         report.revision.series_id !== view.series_id ||
         (view.pinned_revision_id !== null &&
           report.revision.id !== view.pinned_revision_id) ||
-        (report.step !== 'week' && report.step !== 'month') ||
+        report.step === 'unknown' ||
         (view.filters.step !== undefined && report.step !== view.filters.step)
       )
         throw new InvalidResponse()

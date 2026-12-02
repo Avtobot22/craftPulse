@@ -24,13 +24,14 @@ function BasisItem({
   observation: Observation
   events: readonly TimelineEvent[]
 }) {
-  const system = activitySourceName(basis.kind)
   const label = basisLabel(basis) || 'Объект'
   const evidence = observationEvents(observation, basis, events)
   return (
     <li>
       <SourceLink url={basis.source_url}>
-        {[label, system].filter(Boolean).join(' · ')}
+        {[label, activitySourceName(basis.source_url)]
+          .filter(Boolean)
+          .join(' · ')}
       </SourceLink>
       {basis.kind === 'finding' && <span> (косвенная связь через MR)</span>}
       {evidence.length > 0 && (
@@ -38,8 +39,12 @@ function BasisItem({
           {evidence.map((event) => (
             <li key={event.id}>
               <SourceLink url={event.object.source_url}>
-                {contractLabel(contractLabels.eventKind, event.event_kind)}
-                {system && ` · ${system}`}
+                {[
+                  contractLabel(contractLabels.eventKind, event.event_kind),
+                  activitySourceName(event.object.source_url),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </SourceLink>
               {' · '}
               <ActivityTime instant={event.event_time} />

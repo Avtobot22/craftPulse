@@ -4,6 +4,7 @@ import {
   InspectionReturn,
   isRevisionAccessDenied,
   metricDetailsLink,
+  metricTitle,
   reportHistoryDepth,
   useMetricInspection,
   useMetricRevision,
@@ -72,7 +73,7 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
         data && (
           <>
             <p>
-              {definition?.name ?? selection.metricId} · Ревизия{' '}
+              {metricTitle(selection.metricId, definition?.name)} · Ревизия{' '}
               {data.revision_no} ·{' '}
               <time dateTime={selection.point}>{selection.point}</time>
             </p>

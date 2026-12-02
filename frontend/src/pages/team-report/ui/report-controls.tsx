@@ -95,6 +95,7 @@ export function ReportControls({
           value={applied.step}
           onUpdate={onStep}
           options={[
+            { value: 'day', content: 'День' },
             { value: 'week', content: 'Неделя' },
             { value: 'month', content: 'Месяц' },
           ]}
@@ -127,6 +128,7 @@ export function ReportControls({
             required
             value={localTime(draft.from)}
             aria-invalid={Boolean(error)}
+            aria-describedby={error ? formId + '-error' : undefined}
             onChange={(event) => {
               setDraft({
                 ...draft,
@@ -143,6 +145,7 @@ export function ReportControls({
             required
             value={localTime(draft.to)}
             aria-invalid={Boolean(error)}
+            aria-describedby={error ? formId + '-error' : undefined}
             onChange={(event) => {
               setDraft({
                 ...draft,
@@ -221,7 +224,11 @@ export function ReportControls({
             <option value="size_label">{groupLabels.size_label}</option>
           </select>
         </label>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p id={formId + '-error'} role="alert">
+            {error}
+          </p>
+        )}
         <div className="cp-team-report__actions">
           <Button type="submit" view="action" size="xl">
             Применить

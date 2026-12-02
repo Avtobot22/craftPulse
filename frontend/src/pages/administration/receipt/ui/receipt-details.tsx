@@ -31,6 +31,19 @@ export function ReceiptDetails({
     <>
       <div role="status" aria-atomic="true">
         <ReceiptStatusBadge status={receipt.status} />
+        {receipt.channel === 'import' &&
+          receipt.schema_id === 'tasks' &&
+          !waiting &&
+          receipt.retry_after_seconds !== null && (
+            <p>Задачи добавляются в проект. Ссылка появится после обработки.</p>
+          )}
+        {receipt.conflict_count > 0 && (
+          <p>
+            Пакет обработан. Принято новых записей: {receipt.accepted_count} из{' '}
+            {receipt.record_count}. Записей с конфликтом:{' '}
+            {receipt.conflict_count}. По ним сохранены прежние данные.
+          </p>
+        )}
         {duplicate && (
           <p>Повтор доставки: пакет уже принят, новых записей нет</p>
         )}
@@ -94,19 +107,25 @@ export function ReceiptDetails({
         {result && (result !== '/' || receipt.result_url === '/') && (
           <Link to={result}>К результату</Link>
         )}
-        {!waiting && !duplicate && actions.includes('imports.create') && (
-          <Link
-            to={adminLinks.importPackage({
-              ...(receipt.schema_id ? { schema_id: receipt.schema_id } : {}),
-              ...(receipt.schema_version
-                ? { schema_version: receipt.schema_version }
-                : {}),
-            })}
-            state={{ returnReceiptId: receipt.id, returnReceiptSearch: search }}
-          >
-            Исправить и повторить
-          </Link>
-        )}
+        {!waiting &&
+          !duplicate &&
+          (receipt.status === 'rejected' || receipt.rejected_count > 0) &&
+          actions.includes('imports.create') && (
+            <Link
+              to={adminLinks.importPackage({
+                ...(receipt.schema_id ? { schema_id: receipt.schema_id } : {}),
+                ...(receipt.schema_version
+                  ? { schema_version: receipt.schema_version }
+                  : {}),
+              })}
+              state={{
+                returnReceiptId: receipt.id,
+                returnReceiptSearch: search,
+              }}
+            >
+              Исправить и повторить
+            </Link>
+          )}
         {receipt.conflict_count > 0 &&
           actions.includes('connections.manage') && (
             <Link to={adminLinks.ingestConflicts()}>

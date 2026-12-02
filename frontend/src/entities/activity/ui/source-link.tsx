@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@gravity-ui/uikit'
+import { activitySourceUrl } from '../lib/source-name'
 
 export function SourceLink({
   url,
@@ -10,15 +11,8 @@ export function SourceLink({
   sourceName?: string | undefined
   children?: ReactNode
 }) {
-  if (!url) return children ?? null
-  const parsed = URL.parse(url)
-  if (
-    !parsed ||
-    (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
-    parsed.username ||
-    parsed.password
-  )
-    return children ?? null
+  const parsed = activitySourceUrl(url)
+  if (!parsed) return children ?? null
 
   return (
     <Link href={parsed.href}>

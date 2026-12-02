@@ -305,6 +305,18 @@ describe('UI-20', () => {
     },
   )
 
+  it('opens the requested daily scale and sends the daily report query', async () => {
+    const { fetcher } = mount({
+      path: reportUrl.replace('step=week', 'step=day'),
+    })
+    await reportReady()
+    expect(screen.getByRole('radio', { name: 'День' })).toBeChecked()
+    expect(fetcher).toHaveBeenCalledWith(
+      expect.stringContaining('step=day'),
+      expect.anything(),
+    )
+  })
+
   it('applies and resets report filters while retaining the team scope', async () => {
     const { currentSearch, fetcher } = mount()
     await reportReady()
@@ -1665,6 +1677,38 @@ describe('Раскрытие точки отчёта', () => {
     ).toBeInTheDocument()
   })
 
+  it('объясняет пустую когорту T05 с ограниченным доступом без счётчиков', async () => {
+    mount({
+      path: inspectionPath('T05', revisionId, true),
+      read: () =>
+        jsonResponse({
+          ...flowReport(),
+          metrics: [
+            metric('T05', 0, {
+              value: {
+                state: 'NOT_EVALUATED',
+                value: null,
+                reason_code: 'mapping_missing',
+              },
+            }),
+          ],
+        }),
+      readRevision: (id) => ({
+        ...revision(id),
+        definitions: [definition('T05')],
+      }),
+      readCohort: () => ({ ...cohort, access_limited: true, data: [] }),
+    })
+    expect(
+      await screen.findByText(
+        'Не рассчитано. Соответствие статусов не настроено',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(/Числитель:|Знаменатель:/u),
+    ).not.toBeInTheDocument()
+  })
+
   it('показывает доступную часть когорты и скрывает содержимое удалённого основания', async () => {
     const privateItem = contribution(1, 'excluded', 'PRIVATE-1')
     mount({
@@ -1765,7 +1809,7 @@ describe('Раскрытие точки отчёта', () => {
       },
     })
     expect(
-      await screen.findByRole('heading', { name: 'Завершено' }),
+      await screen.findByText('Название в каталоге: Завершено'),
     ).toBeVisible()
     expect(screen.getByText(/Определение версии 1/u)).toBeVisible()
     expect(screen.queryByText('Новое определение')).not.toBeInTheDocument()

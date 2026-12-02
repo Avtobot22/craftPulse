@@ -56,7 +56,12 @@ function mount(
     if (typeof input !== 'string') throw new Error('Expected a request URL')
     switch (new URL(input, window.location.origin).pathname) {
       case '/api/v1/me':
-        return Promise.resolve(jsonResponse(currentUser))
+        return Promise.resolve(
+          jsonResponse({
+            ...currentUser,
+            actions: [...currentUser.actions, 'profile.manage'],
+          }),
+        )
       case '/api/v1/teams':
         return Promise.resolve(jsonResponse(teams))
       case taskApiPath:

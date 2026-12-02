@@ -15,7 +15,11 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
-type findings struct{ uc usecase.Findings }
+type findings struct {
+	uc     usecase.Findings
+	code   usecase.CodeDetails
+	access usecase.Access
+}
 
 func (h *findings) GetFinding(ctx context.Context, req openapi.GetFindingRequestObject) (openapi.GetFindingResponseObject, error) {
 	s, scope, err := subjectScope(ctx)
@@ -29,6 +33,17 @@ func (h *findings) GetFinding(ctx context.Context, req openapi.GetFindingRequest
 	body, err := findingBody(&f)
 	if err != nil {
 		return nil, err
+	}
+	// Enforce the pipeline role, area and source-object access checks before
+	// returning the optional link. A finding remains readable when CI is unavailable.
+	if h.code != nil && (f.Kind == "docs" || f.Kind == "openapi") && f.ReportRunID != nil && f.Report.SHA != "" {
+		ciScope, authErr := h.access.Authorize(ctx, s, entity.AccessRequest{Operation: "getPipeline", Action: "ci.read", Optional: true})
+		if authErr == nil {
+			run, readErr := h.code.Pipeline(ctx, s, ciScope, *f.ReportRunID)
+			if readErr == nil && run.Run.Run.SHA == f.Report.SHA && run.Run.Run.AreaID == f.AreaID {
+				body.Report.PipelineId = uuidPtr(f.ReportRunID)
+			}
+		}
 	}
 	return openapi.GetFinding200JSONResponse(body), nil
 }

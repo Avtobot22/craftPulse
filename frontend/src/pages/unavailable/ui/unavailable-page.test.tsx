@@ -59,7 +59,7 @@ it.each([
   expect(
     screen.getByRole('heading', { name: 'Объект или область недоступны' }),
   ).toBeVisible()
-  expect(screen.getByRole('button', { name: 'К списку' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'К обзору' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Разрешить доступ' })).toBeNull()
   expect(screen.queryByRole('region', { name: 'Confluence' })).toBeNull()
 })

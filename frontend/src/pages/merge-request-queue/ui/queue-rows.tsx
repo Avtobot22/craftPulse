@@ -117,7 +117,7 @@ export function QueueRows({
                 </td>
                 <td role="cell">
                   {mr.source_url ? (
-                    <SourceLink url={mr.source_url} sourceName="GitLab" />
+                    <SourceLink url={mr.source_url} />
                   ) : (
                     'Ссылка на GitLab недоступна'
                   )}

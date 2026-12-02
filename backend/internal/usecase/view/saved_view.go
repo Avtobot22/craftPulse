@@ -16,14 +16,16 @@ const _savedPeriodDays = 90
 // savedFilters describes the supported UI-20 parameters. Other UI state stays opaque; no field can
 // supply a subject, scope, access grant or a different revision.
 type savedFilters struct {
-	From       *time.Time     `json:"from"`
-	To         *time.Time     `json:"to"`
-	PeriodDays *int           `json:"period_days"`
-	Step       entity.Step    `json:"step"`
-	Projects   []entity.ID    `json:"project_id"`
-	TaskType   *string        `json:"task_type"`
-	SizeLabel  *string        `json:"size_label"`
-	GroupBy    entity.GroupBy `json:"group_by"`
+	From              *time.Time     `json:"from"`
+	To                *time.Time     `json:"to"`
+	PeriodDays        *int           `json:"period_days"`
+	Step              entity.Step    `json:"step"`
+	Projects          []entity.ID    `json:"project_id"`
+	TaskType          *string        `json:"task_type"`
+	SizeLabel         *string        `json:"size_label"`
+	GroupBy           entity.GroupBy `json:"group_by"`
+	MinTaskAgeSeconds *int64         `json:"min_task_age_seconds"`
+	OverTarget        *bool          `json:"over_target"`
 }
 
 func parseSavedFilters(raw json.RawMessage, step entity.Step) (savedFilters, error) {
@@ -32,7 +34,7 @@ func parseSavedFilters(raw json.RawMessage, step entity.Step) (savedFilters, err
 	if err := json.Unmarshal(raw, &fields); err != nil || fields == nil || len(fields) > 50 {
 		return f, savedField("filters", entity.FieldInvalidFormat)
 	}
-	for _, key := range []string{"from", "to", "period_days", "step", "project_id", "task_type", "size_label", "group_by"} {
+	for _, key := range []string{"from", "to", "period_days", "step", "project_id", "task_type", "size_label", "group_by", "min_task_age_seconds", "over_target"} {
 		if value, ok := fields[key]; ok && string(value) == "null" {
 			return f, savedField("filters."+key, entity.FieldInvalidFormat)
 		}
@@ -40,7 +42,7 @@ func parseSavedFilters(raw json.RawMessage, step entity.Step) (savedFilters, err
 	if err := json.Unmarshal(raw, &f); err != nil {
 		return f, savedField("filters", entity.FieldInvalidFormat)
 	}
-	if f.Step != step || (f.Step != entity.StepWeek && f.Step != entity.StepMonth) {
+	if f.Step != step || (f.Step != entity.StepDay && f.Step != entity.StepWeek && f.Step != entity.StepMonth) {
 		return f, savedField("filters.step", entity.FieldNotAllowedValue)
 	}
 	if (f.From == nil) != (f.To == nil) || (f.From != nil && !f.From.Before(*f.To)) {
@@ -48,6 +50,9 @@ func parseSavedFilters(raw json.RawMessage, step entity.Step) (savedFilters, err
 	}
 	if f.PeriodDays != nil && (*f.PeriodDays < 1 || *f.PeriodDays > 3660 || f.From != nil) {
 		return f, savedField("filters.period_days", entity.FieldOutOfRange)
+	}
+	if f.MinTaskAgeSeconds != nil && *f.MinTaskAgeSeconds < 0 {
+		return f, savedField("filters.min_task_age_seconds", entity.FieldOutOfRange)
 	}
 	if f.GroupBy != "" && f.GroupBy != entity.GroupTaskType && f.GroupBy != entity.GroupSizeLabel {
 		return f, savedField("filters.group_by", entity.FieldNotAllowedValue)
@@ -142,7 +147,10 @@ func (u *UseCase) OpenSavedView(ctx context.Context, s entity.Subject, id entity
 func (f *savedFilters) query(team entity.ID, rev *entity.CalcRevision) entity.ReportQuery {
 	q := entity.ReportQuery{
 		TeamID: team, Step: f.Step, RevisionID: &rev.ID,
-		Filter: entity.ReportFilter{Projects: f.Projects, TaskType: f.TaskType, SizeLabel: f.SizeLabel, GroupBy: f.GroupBy},
+		Filter: entity.ReportFilter{
+			Projects: f.Projects, TaskType: f.TaskType, SizeLabel: f.SizeLabel, GroupBy: f.GroupBy,
+			MinTaskAgeSeconds: f.MinTaskAgeSeconds, OverTarget: f.OverTarget,
+		},
 	}
 	if f.SizeLabel != nil && *f.SizeLabel == "unknown" {
 		q.Filter.UnknownSize, q.Filter.SizeLabel = true, nil

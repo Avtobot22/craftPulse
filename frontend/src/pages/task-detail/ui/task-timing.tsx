@@ -162,7 +162,7 @@ export function TaskBlocks({
                 )}
                 {start?.object.source_url ? (
                   <SourceLink url={start.object.source_url}>
-                    Событие начала блокировки в Jira DC
+                    Событие начала блокировки
                   </SourceLink>
                 ) : (
                   <p>Ссылка на событие начала недоступна</p>

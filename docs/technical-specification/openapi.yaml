@@ -167,6 +167,145 @@ paths:
           headers:
             Location: {$ref: '#/components/headers/Location'}
         '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/organizations:
+    post:
+      operationId: registerOrganization
+      summary: Создать организацию и войти первым администратором
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegisterOrganizationForm'}
+      responses:
+        '201':
+          description: Создать организацию и войти первым администратором.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EnrollmentResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/local:
+    post:
+      operationId: createLocalSession
+      summary: Войти в организацию с паролем craftPulse
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateLocalSessionForm'}
+      responses:
+        '204':
+          description: Войти в организацию с паролем craftPulse.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/recovery:
+    post:
+      operationId: recoverLocalAccount
+      summary: Заменить пароль по одноразовому резервному коду
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecoverLocalAccountForm'}
+      responses:
+        '200':
+          description: Заменить пароль по одноразовому резервному коду.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EnrollmentResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /member-invitations:
+    post:
+      operationId: createMemberInvitation
+      summary: Создать или заменить приглашение с ролью для всей организации
+      tags: [session]
+      x-craftpulse-action: users.manage
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateMemberInvitationForm'}
+      responses:
+        '201':
+          description: Создать или заменить приглашение с ролью для всей организации.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InvitationResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/enrollments:
+    post:
+      operationId: acceptMemberInvitation
+      summary: Принять приглашение в организацию
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AcceptMemberInvitationForm'}
+      responses:
+        '201':
+          description: Принять приглашение в организацию.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EnrollmentResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/methods/{org_slug}:
+    get:
+      operationId: getLoginMethods
+      summary: Узнать настроенные способы входа по адресу организации
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      parameters:
+        - {name: org_slug, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9-]{2,40}$'}}
+      responses:
+        '200':
+          description: Способы входа и публичное имя узла SSO.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoginMethods'}
+        '404': {$ref: '#/components/responses/NotFound'}
   /session/logout:
     post:
       operationId: logout
@@ -281,8 +420,8 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
     put:
       operationId: putJenkinsSourceLink
-      summary: Сохранить личный API-токен Jenkins
-      description: Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение Jenkins в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
+      summary: Сохранить личный API-токен Jenkins или SonarQube
+      description: Сохраняет токен в адаптере для пользователя текущей сессии и отмечает активное подключение источника в режиме user_token как связанное. Право чтения job проверяется отдельно при чтении данных.
       tags: [credentials]
       x-craftpulse-action: profile.manage
       x-craftpulse-delivery: M1
@@ -298,8 +437,8 @@ paths:
               additionalProperties: false
               required: [login, token]
               properties:
-                login: {type: string, minLength: 1, maxLength: 255, description: Имя пользователя Jenkins.}
-                token: {type: string, minLength: 1, maxLength: 4096, writeOnly: true, description: Личный API-токен Jenkins.}
+                login: {type: string, minLength: 1, maxLength: 255, description: Имя пользователя источника.}
+                token: {type: string, minLength: 1, maxLength: 4096, writeOnly: true, description: Личный API-токен источника.}
       responses:
         '204': {description: 'Токен сохранён, подключение связано.'}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -5613,6 +5752,67 @@ components:
             code: service_unavailable
             correlation_id: 0193a5b0-7c2e-7d41-8a10-5e2f0c9d4b1c
   schemas:
+    RegisterOrganizationForm:
+      type: object
+      additionalProperties: false
+      required: [slug, organization_name, username, display_name, password]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        organization_name: {type: string, minLength: 1, maxLength: 200}
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        display_name: {type: string, minLength: 1, maxLength: 200}
+        password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 72}
+    CreateLocalSessionForm:
+      type: object
+      additionalProperties: false
+      required: [slug, username, password]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 72}
+    RecoverLocalAccountForm:
+      type: object
+      additionalProperties: false
+      required: [slug, username, password, recovery_code]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 72}
+        recovery_code: {type: string, minLength: 43, maxLength: 43}
+    CreateMemberInvitationForm:
+      type: object
+      additionalProperties: false
+      required: [username, role]
+      properties:
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        role: {type: string, enum: [developer, tech_lead, project_manager]}
+    AcceptMemberInvitationForm:
+      type: object
+      additionalProperties: false
+      required: [slug, username, display_name, password, token]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        username: {type: string, pattern: '^[a-z0-9][a-z0-9._-]{1,63}$'}
+        display_name: {type: string, minLength: 1, maxLength: 200}
+        password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 72}
+        token: {type: string, minLength: 43, maxLength: 43}
+    LoginMethods:
+      type: object
+      required: [local, sso_host]
+      properties:
+        local: {type: boolean}
+        sso_host: {type: string}
+    EnrollmentResult:
+      type: object
+      required: [recovery_code]
+      properties:
+        recovery_code: {type: string}
+    InvitationResult:
+      type: object
+      required: [token, expires_at]
+      properties:
+        token: {type: string}
+        expires_at: {type: string, format: date-time}
     Problem:
       type: object
       description: Ошибка по RFC 9457 с расширениями craftPulse. Стек, SQL, внутренние адреса и значения параметров в ответ не попадают (SEC-23).
@@ -5867,6 +6067,7 @@ components:
         connection_id: {type: string, format: uuid}
         provider: {$ref: '#/components/schemas/Provider'}
         display_name: {type: string}
+        authorization_method: {type: string, enum: [oauth, personal_token], description: Способ подключения личной учётной записи в этой установке.}
         state: {type: string, enum: [not_linked, linked, expired, revoked]}
         linked_at: {type: [string, 'null'], format: date-time}
     SourceLinkList:
@@ -6206,6 +6407,10 @@ components:
           type: array
           description: Виды областей, которые принимает адаптер в `ConnectionScopeInput.kind`.
           items: {type: string, enum: [tracker_project, repository, wiki_space, ci_project, analysis_project]}
+        base_url_schemes:
+          type: array
+          description: Допустимые протоколы базового адреса. По умолчанию HTTPS.
+          items: {type: string}
         credential_fields:
           type: array
           description: Поля `Credentials` этого адаптера; по ним строится блок «Учётные данные» формы UI-10.
@@ -6216,6 +6421,7 @@ components:
               name: {type: string, maxLength: 64, description: Ключ в `Credentials`.}
               label: {type: string}
               required: {type: boolean}
+              multiline: {type: boolean, description: Сохранять переносы строк при вводе.}
               secret: {type: boolean, description: Значение вводится скрытым полем и после сохранения не показывается.}
     AdapterList:
       type: object
@@ -7002,11 +7208,13 @@ components:
         from: {type: string, format: date-time}
         to: {type: string, format: date-time}
         period_days: {type: integer, minimum: 1, maximum: 3660}
-        step: {type: string, enum: [week, month]}
+        step: {type: string, enum: [day, week, month]}
         project_id: {type: array, items: {type: string, format: uuid}}
         task_type: {type: string}
         size_label: {type: string, description: 'unknown - группа без размера.'}
         group_by: {type: string, enum: [task_type, size_label]}
+        min_task_age_seconds: {type: integer, format: int64, minimum: 0}
+        over_target: {type: boolean}
     SavedViewInput:
       type: object
       additionalProperties: false
@@ -7188,6 +7396,7 @@ components:
       type: object
       required: [id, key, title, project_id, status, task_type, size_label, team_id, age_seconds, over_target, updated_at, source_url, target, blocked_intervals, observations, links, redactions]
       properties:
+        import_receipt_id: {type: string, format: uuid, description: Квитанция этой версии импортированной задачи при наличии права на её чтение.}
         id: {type: string, format: uuid}
         key: {type: [string, 'null']}
         title: {type: [string, 'null']}
@@ -7399,6 +7608,7 @@ components:
         sha: {$ref: '#/components/schemas/GitSha'}
         merge_request_id: {type: [string, 'null'], format: uuid}
         outcome: {type: string, enum: [running, success, failed, canceled, skipped, unknown]}
+        first_outcome: {type: string, enum: [success, failed, canceled, skipped, unknown], description: Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.}
         native_status: {type: string}
         started_at: {type: [string, 'null'], format: date-time}
         finished_at: {type: [string, 'null'], format: date-time}
@@ -7680,7 +7890,7 @@ components:
         source_url:
           type: string
           format: uri
-          description: Ссылка на место в репозитории GitLab по SHA отчёта. Поле отсутствует, если исходное место или адрес репозитория неизвестны.
+          description: Ссылка на исходное место в GitLab по SHA отчёта или на конкретную находку в проекте SonarQube по ключу наблюдения из этого отчёта. Поле доступно при подтверждённых координатах источника.
         package:
           type: [object, 'null']
           required: [purl, version]
@@ -7698,6 +7908,7 @@ components:
           required: [id, producer, producer_version, rules_version, db_version, sha, completeness]
           properties:
             id: {type: string, format: uuid}
+            pipeline_id: {type: string, format: uuid, description: Доступный запуск CI этого отчёта с тем же SHA.}
             producer: {type: string}
             producer_version: {type: string}
             profile_id: {type: [string, 'null'], description: 'Профиль проверки, которым получен отчёт; `null` для отчёта клиента без профиля.'}

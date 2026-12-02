@@ -116,7 +116,10 @@ afterEach(() => {
 })
 
 async function row(name = connectionExample.name) {
-  return within(await screen.findByRole('row', { name: new RegExp(name, 'u') }))
+  const item = await screen.findByRole('row', { name: new RegExp(name, 'u') })
+  const details = item.querySelector('details')
+  if (!details?.open) fireEvent.click(within(item).getByText('Источник и сбор'))
+  return within(item)
 }
 
 function field(scope: Pick<typeof screen, 'getByText'>, label: string) {
@@ -135,7 +138,7 @@ it('shows an active connection, instance, scope and separate healthy collection 
   expect(connection.getByText('https://example.atlassian.net')).toBeVisible()
   expect(connection.getByText('Редакция: cloud')).toBeVisible()
   expect(connection.getByText('Версия: 1001.0.0-SNAPSHOT')).toBeVisible()
-  expect(connection.getByText('CORE')).toBeVisible()
+  expect(connection.getByText('Области: CORE')).toBeVisible()
   expect(field(connection, 'Фаза')).toHaveTextContent('Сбор изменений')
   expect(field(connection, 'Ошибка')).toHaveTextContent('Нет ошибок')
   expect(field(connection, 'Полнота')).toHaveTextContent('Полные данные')

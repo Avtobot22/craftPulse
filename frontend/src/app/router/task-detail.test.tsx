@@ -134,13 +134,13 @@ it('shows the ready MR, the original ready event, and the GitLab reviewer action
     }),
   ).toBeVisible()
   expect(
-    facts.getByRole('link', { name: '!42 · Перенос отчёта · GitLab' }),
+    facts.getByRole('link', { name: '!42 · Перенос отчёта · gitlab.example' }),
   ).toHaveAttribute('href', mrReference.source_url)
   expect(
-    await facts.findByRole('link', { name: 'Готов к ревью · GitLab' }),
+    await facts.findByRole('link', { name: 'Готов к ревью · gitlab.example' }),
   ).toHaveAttribute('href', readyEvent.object.source_url)
   expect(
-    facts.getByRole('link', { name: 'Назначить ревьюера в GitLab' }),
+    facts.getByRole('link', { name: 'Назначить ревьюера' }),
   ).toHaveAttribute('href', mrReference.source_url)
   expect(screen.getByRole('link', { name: taskTitle })).toHaveAttribute(
     'href',
@@ -171,7 +171,7 @@ it('finds ready evidence on a later page without opening more history', async ()
     await screen.findByRole('region', { name: 'Наблюдения' }),
   )
   expect(
-    await facts.findByRole('link', { name: 'Готов к ревью · GitLab' }),
+    await facts.findByRole('link', { name: 'Готов к ревью · gitlab.example' }),
   ).toHaveAttribute('href', readyEvent.object.source_url)
   expect(fetcher).toHaveBeenCalledWith(
     `/api/v1/tasks/${taskId}/events?cursor=older`,
@@ -206,7 +206,7 @@ it('continues looking for the ready event when a reviewer change shares its time
     await screen.findByRole('region', { name: 'Наблюдения' }),
   )
   expect(
-    await facts.findByRole('link', { name: 'Готов к ревью · GitLab' }),
+    await facts.findByRole('link', { name: 'Готов к ревью · gitlab.example' }),
   ).toHaveAttribute('href', readyEvent.object.source_url)
 })
 
@@ -328,7 +328,9 @@ it('uses the generic template for a new observation code', async () => {
     observations.getByRole('heading', { name: 'new_observation_code' }),
   ).toBeVisible()
   expect(
-    observations.getByRole('link', { name: '!42 · Перенос отчёта · GitLab' }),
+    observations.getByRole('link', {
+      name: '!42 · Перенос отчёта · gitlab.example',
+    }),
   ).toBeVisible()
   expect(observations.getByText('check_new_signal')).toBeVisible()
 })
@@ -364,7 +366,7 @@ it('shows an open blocking interval with its start event and metric passport', a
   expect(blocks.getByText(/\d+ д \d+ ч/)).toBeVisible()
   expect(
     await blocks.findByRole('link', {
-      name: 'Событие начала блокировки в Jira DC',
+      name: 'Событие начала блокировки',
     }),
   ).toHaveAttribute('href', blockEvent.object.source_url)
   expect(blocks.getByRole('link', { name: 'Как рассчитано' })).toHaveAttribute(
@@ -422,10 +424,10 @@ it('filters human and bot events across cursor pages while keeping their source 
   const filter = await history.findByRole('combobox', { name: 'Вид участника' })
   expect(history.getByText(/Граница истории/)).toBeVisible()
   expect(
-    history.getByRole('link', { name: 'Открыть в Jira DC' }),
+    history.getByRole('link', { name: 'Открыть в example.atlassian.net' }),
   ).toHaveAttribute('href', lateTimelineEvent.object.source_url)
   expect(
-    history.getByRole('link', { name: 'Открыть в GitLab' }),
+    history.getByRole('link', { name: 'Открыть в gitlab.example' }),
   ).toHaveAttribute('href', readyEvent.object.source_url)
   fireEvent.change(filter, { target: { value: 'bot' } })
   expect(
@@ -434,7 +436,7 @@ it('filters human and bot events across cursor pages while keeping their source 
   fireEvent.click(history.getByRole('button', { name: 'Загрузить ещё' }))
   expect(await history.findByText('Бот', { selector: 'span' })).toBeVisible()
   expect(
-    history.getByRole('link', { name: 'Открыть в GitLab CI' }),
+    history.getByRole('link', { name: 'Открыть в gitlab.example' }),
   ).toHaveAttribute('href', botEvent.object.source_url)
   expect(fetcher).toHaveBeenCalledWith(
     `/api/v1/tasks/${taskId}/events?cursor=page-two`,

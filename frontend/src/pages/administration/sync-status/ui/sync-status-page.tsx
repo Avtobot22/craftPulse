@@ -56,6 +56,8 @@ function SyncStatusContent({
   canReadSync: boolean
   canManage: boolean
 }) {
+  const canAssign =
+    useOutletContext<CurrentUser>().actions.includes('org.manage')
   const client = useQueryClient()
   const connection = useQuery({
     ...getConnection(api, connectionId),
@@ -142,12 +144,39 @@ function SyncStatusContent({
   return (
     <section className="cp-sync-status" aria-label="Состояние сбора">
       {resource && effectiveStatus ? (
-        <ConnectionHeader connection={resource.data} status={effectiveStatus} />
+        <ConnectionHeader
+          connection={resource.data}
+          status={effectiveStatus}
+          canAssign={canAssign}
+        />
       ) : (
         <Text as="h1" variant="header-1">
           Состояние сбора
         </Text>
       )}
+      <nav aria-label="Диагностика приёма">
+        <ul>
+          {canReadSync && (
+            <li>
+              <Link
+                to={adminLinks.receiptJournal({
+                  connection_id: connectionId,
+                  channel: 'sync',
+                })}
+              >
+                Журнал приёма сбора
+              </Link>
+            </li>
+          )}
+          {(canReadSync || canManage) && (
+            <li>
+              <Link to={adminLinks.ingestConflicts()}>
+                Конфликты приёма организации
+              </Link>
+            </li>
+          )}
+        </ul>
+      </nav>
       {!resource && effectiveStatus === 'access_lost' && (
         <p role="status">
           Доступ к источнику потерян. Текущие результаты этого источника
@@ -216,29 +245,6 @@ function SyncStatusContent({
         <p>Состояние по видам данных ещё не получено</p>
       )}
       {data && <ReconcileSummary reconcile={data.last_reconcile} />}
-      <nav aria-label="Диагностика приёма">
-        <ul>
-          {canReadSync && (
-            <li>
-              <Link
-                to={adminLinks.receiptJournal({
-                  connection_id: connectionId,
-                  channel: 'sync',
-                })}
-              >
-                Журнал приёма сбора
-              </Link>
-            </li>
-          )}
-          {(canReadSync || canManage) && (
-            <li>
-              <Link to={adminLinks.ingestConflicts()}>
-                Конфликты приёма организации
-              </Link>
-            </li>
-          )}
-        </ul>
-      </nav>
     </section>
   )
 }

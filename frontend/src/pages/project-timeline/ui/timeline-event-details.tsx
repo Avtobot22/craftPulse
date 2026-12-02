@@ -72,7 +72,7 @@ export function TimelineEventDetails({
       <div className="cp-timeline__actions">
         <SourceLink
           url={object.source_url}
-          sourceName={activitySourceName(object.kind)}
+          sourceName={activitySourceName(object.source_url)}
         />
         {object.kind === 'task' && (
           <TaskDetailLink

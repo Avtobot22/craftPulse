@@ -146,16 +146,23 @@ WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id) AND stat
 
 -- name: AreaSources :many
 SELECT s.area_id::uuid AS area_id, s.connection_id, s.instance_id, s.scope_kind, s.native_scope_id, s.status AS scope_status,
-    c.status AS connection_status, c.paused_until, c.access_mode, s.id AS scope_id, s.history_from
+    c.status AS connection_status, c.paused_until, c.access_mode, s.id AS scope_id, s.history_from, s.component_manifest_discovery
 FROM connect.connection_scope s
 JOIN connect.connection c ON c.organization_id = s.organization_id AND c.id = s.connection_id
 WHERE s.organization_id = sqlc.arg(organization_id) AND s.area_id = ANY (sqlc.arg(area_ids)::uuid[])
 ORDER BY s.area_id, s.added_at DESC, s.id;
 
 -- name: PageSourceAreas :many
-SELECT s.area_id::uuid AS area_id, s.scope_kind, s.display_name, s.connection_id
+SELECT s.area_id::uuid AS area_id, s.scope_kind,
+    CASE WHEN s.scope_kind = 'repository'
+        THEN COALESCE(NULLIF(repo.path, ''), NULLIF(repo.name, ''), s.display_name) || ' · ' || c.name
+        ELSE s.display_name END::text AS display_name,
+    s.connection_id, s.component_manifest_discovery
 FROM connect.connection_scope s
 JOIN connect.connection c ON c.organization_id = s.organization_id AND c.id = s.connection_id
+LEFT JOIN normalize.repository_version repo
+    ON s.scope_kind = 'repository' AND repo.organization_id = s.organization_id
+    AND repo.repository_id = s.area_id AND repo.superseded_seq IS NULL
 WHERE s.organization_id = sqlc.arg(organization_id) AND s.status = 'active' AND c.status = 'active'
     AND s.area_id IS NOT NULL
     AND (sqlc.narg(scope_kind)::text IS NULL OR s.scope_kind = sqlc.narg(scope_kind)::text)
@@ -195,3 +202,9 @@ ON CONFLICT (organization_id, connection_id) WHERE revoked_at IS NULL DO NOTHING
 
 -- name: RevokeWebhookRoutes :exec
 UPDATE connect.webhook_route SET revoked_at = $3 WHERE organization_id = $1 AND connection_id = $2 AND revoked_at IS NULL;
+
+
+-- name: SetManifestScopes :exec
+UPDATE connect.connection_scope
+SET component_manifest_discovery = (status = 'active' AND scope_kind = 'repository' AND native_scope_id = ANY(sqlc.arg(native_ids)::text[]))
+WHERE organization_id = sqlc.arg(organization_id) AND connection_id = sqlc.arg(connection_id);

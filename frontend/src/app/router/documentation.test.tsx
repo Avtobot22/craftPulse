@@ -160,10 +160,16 @@ it('открывает битый якорь из корпуса и показы
     await screen.findByRole('heading', { name: 'Руководство Billing' }),
   ).toBeVisible()
   expect(
-    screen.getByRole('link', { name: 'Открыть документ в GitLab' }),
+    screen.getByRole('link', { name: 'Открыть файл в репозитории' }),
   ).toHaveAttribute('href', documentPage.data[0]?.source_url)
   fireEvent.click(await screen.findByRole('link', { name: /missing-anchor/ }))
   expect(await screen.findByText('#install')).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: 'Открыть запуск CI этой версии' }),
+  ).toHaveAttribute(
+    'href',
+    expect.stringContaining('/pipelines/' + anchorDetail.report.pipeline_id),
+  )
   expect(screen.getByText('docs/README.md:12')).toBeVisible()
   expect(screen.getByText('docs/guide.md')).toBeVisible()
 })
