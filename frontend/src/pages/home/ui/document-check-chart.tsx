@@ -155,8 +155,9 @@ export function DocumentCheckChart({
                         picked?.doc_format === format &&
                         picked.check_state === k
                       }
-                      onClick={() => { setPicked({ doc_format: format, check_state: k }); }
-                      }
+                      onClick={() => {
+                        setPicked({ doc_format: format, check_state: k })
+                      }}
                     >
                       {states[k]} <b>{row[k]}</b>
                     </button>
@@ -175,7 +176,9 @@ export function DocumentCheckChart({
           api={api}
           project={project}
           filter={picked}
-          onClose={() => { setPicked(undefined); }}
+          onClose={() => {
+            setPicked(undefined)
+          }}
         />
       )}
     </section>
