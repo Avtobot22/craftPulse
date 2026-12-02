@@ -113,15 +113,19 @@ func (u *UseCase) ListFindings(ctx context.Context, s entity.Subject, scope enti
 	if err != nil {
 		return entity.FindingPage{}, err
 	}
+	stateCounts := make(map[string]int)
 	rows = slices.DeleteFunc(rows, func(f entity.FindingDetail) bool {
+		if q.Severity != "" && q.Severity != cmp.Or(f.Observation.MappedSeverity, "unknown") {
+			return true
+		}
+		stateCounts[f.State]++
 		return (q.State != "" && f.State != q.State) ||
-			(q.Severity != "" && q.Severity != cmp.Or(f.Observation.MappedSeverity, "unknown")) ||
 			(q.After != nil && compareFindings(findingPosition(&f), *q.After, q.Sort) <= 0)
 	})
 	slices.SortFunc(rows, func(a, b entity.FindingDetail) int {
 		return compareFindings(findingPosition(&a), findingPosition(&b), q.Sort)
 	})
-	page := entity.FindingPage{Items: rows, Notes: notes}
+	page := entity.FindingPage{Items: rows, Notes: notes, StateCounts: stateCounts}
 	if len(rows) > q.Limit {
 		page.Items = rows[:q.Limit]
 		page.Next = new(findingPosition(&page.Items[q.Limit-1]))

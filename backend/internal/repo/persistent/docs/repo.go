@@ -117,10 +117,15 @@ func mapRoots(rows []DocsRoot) []entity.DocumentationRoot {
 	return roots
 }
 
-func (r *Repo) SupersedeRoots(ctx context.Context, orgID, serviceID entity.ID, seq int64, at time.Time) error {
+func (r *Repo) SupersedeRoots(ctx context.Context, orgID, serviceID entity.ID, seq int64, at time.Time, keep []entity.ID) error {
+	ids := make([]uuid.UUID, len(keep))
+	for i, id := range keep {
+		ids[i] = uuid.UUID(id)
+	}
 	if err := r.q(ctx).SupersedeRoots(ctx, SupersedeRootsParams{
 		OrganizationID: uuid.UUID(orgID), ServiceID: uuid.UUID(serviceID),
 		SupersededSeq: pgtype.Int8{Int64: seq, Valid: true}, SupersededAt: pgtype.Timestamptz{Time: at, Valid: true},
+		KeepIds: ids,
 	}); err != nil {
 		return fmt.Errorf("docs: supersede roots: %w", err)
 	}

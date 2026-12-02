@@ -1,14 +1,17 @@
 import { Card, Text } from '@gravity-ui/uikit'
 import { useSearchParams } from 'react-router'
+import { SourceLink } from '@/entities/activity'
 import { contractLabel, contractLabels } from '@/shared/config'
 import { InspectionLink } from '@/shared/ui'
 import {
+  attemptFailure,
   attemptUsage,
   configParam,
   groupJobs,
   isAccessError,
   jobPath,
   jobPipelineParam,
+  secondsText,
 } from '../model/pipeline'
 import type { Job, Pipeline } from '../model/pipeline'
 import type { usePipelineAttempts } from '../model/use-pipeline-attempts'
@@ -89,6 +92,7 @@ function PipelineJobTable({
           outcome === 'success' && attempt_no > firstFailure.attempt_no,
       )
     const allowedFailure = last.outcome === 'failed' && last.allow_failure
+    const failure = attemptFailure(last)
     return {
       key: job.key,
       cells: [
@@ -106,7 +110,22 @@ function PipelineJobTable({
         first.attempt_no === 1
           ? contractLabel(contractLabels.ciOutcome, first.outcome)
           : 'Неизвестен',
-        contractLabel(contractLabels.ciOutcome, last.outcome),
+        <div key="outcome">
+          {contractLabel(contractLabels.ciOutcome, last.outcome)}
+          {failure && <div>{failure}</div>}
+        </div>,
+        <div key="duration">
+          {last.duration_seconds === null
+            ? 'Нет данных'
+            : secondsText(last.duration_seconds)}
+          {last.source_url && (
+            <div>
+              <SourceLink url={last.source_url}>
+                Попытка № {last.attempt_no}
+              </SourceLink>
+            </div>
+          )}
+        </div>,
         <>
           {passedAfterFailure && <div>Сбой → успех после повтора</div>}
           {allowedFailure && <div>Разрешённое падение</div>}
@@ -131,6 +150,7 @@ function PipelineJobTable({
         'Конфигурация',
         'Первый исход',
         partial ? 'Последний известный исход' : 'Итоговый исход',
+        'Время последней попытки',
         'Оговорки',
         'Pipeline',
       ]}

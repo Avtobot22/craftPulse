@@ -270,6 +270,7 @@ func (q *Queries) RootsAt(ctx context.Context, arg RootsAtParams) ([]DocsRoot, e
 const supersedeRoots = `-- name: SupersedeRoots :exec
 UPDATE docs.root SET superseded_seq = $3, superseded_at = $4
 WHERE organization_id = $1 AND service_id = $2 AND superseded_seq IS NULL
+    AND id <> ALL($5::uuid[])
 `
 
 type SupersedeRootsParams struct {
@@ -277,6 +278,7 @@ type SupersedeRootsParams struct {
 	ServiceID      uuid.UUID
 	SupersededSeq  pgtype.Int8
 	SupersededAt   pgtype.Timestamptz
+	KeepIds        []uuid.UUID
 }
 
 func (q *Queries) SupersedeRoots(ctx context.Context, arg SupersedeRootsParams) error {
@@ -285,6 +287,7 @@ func (q *Queries) SupersedeRoots(ctx context.Context, arg SupersedeRootsParams) 
 		arg.ServiceID,
 		arg.SupersededSeq,
 		arg.SupersededAt,
+		arg.KeepIds,
 	)
 	return err
 }

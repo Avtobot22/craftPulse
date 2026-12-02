@@ -48,7 +48,7 @@ func (h *findings) ListFindings(ctx context.Context, req openapi.ListFindingsReq
 	if err != nil {
 		return nil, err
 	}
-	out := openapi.FindingPage{Data: make([]openapi.Finding, len(page.Items)), AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes)}
+	out := openapi.FindingPage{StateCounts: &page.StateCounts, Data: make([]openapi.Finding, len(page.Items)), AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes)}
 	for i := range page.Items {
 		out.Data[i], _, err = findingSummary(&page.Items[i])
 		if err != nil {

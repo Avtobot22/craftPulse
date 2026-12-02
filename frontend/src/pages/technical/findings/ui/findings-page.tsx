@@ -42,8 +42,7 @@ export function FindingsPage({ api }: { api: ApiClient }) {
           id="findings-heading"
           headingRef={heading}
         >
-          Отберите находки по серьёзности и состоянию, чтобы выбрать следующую
-          для разбора.
+          Откройте правило, чтобы увидеть место, отчёт и доступные действия.
         </PageHeading>
         <InspectionBack />
       </header>

@@ -52,11 +52,11 @@ function PipelineContent({
   const [params] = useSearchParams()
   const attempts = usePipelineAttempts(api, pipeline.id)
   useInspectionReturn(!attempts.isPending, 'pipeline-heading')
-  const canListExecutions = pipeline.reports.some(
-    ({ analysis_kind, state }) =>
-      analysis_kind === 'junit' &&
-      (state === 'received' || state === 'partial'),
+  const junit = pipeline.reports.find(
+    ({ analysis_kind }) => analysis_kind === 'junit',
   )
+  const canListExecutions =
+    junit?.state === 'received' || junit?.state === 'partial'
   function refreshAll() {
     refresh()
     void attempts.refetch()
@@ -81,16 +81,11 @@ function PipelineContent({
           Обновить
         </Button>
       </div>
-      <PipelineOverview pipeline={pipeline} />
       <div className="cp-ci-summary">
-        <PipelineReports pipeline={pipeline} />
-        <PipelineTests
-          pipeline={pipeline}
-          canListExecutions={canListExecutions}
-        />
+        <PipelineTests tests={pipeline.tests} junit={junit?.state} />
         <PipelineCoverage coverage={pipeline.coverage} />
       </div>
-      <PipelineJobs pipeline={pipeline} query={attempts} />
+      <PipelineOverview pipeline={pipeline} />
       {canListExecutions && (
         <PipelineTestExecutions
           api={api}
@@ -102,6 +97,8 @@ function PipelineContent({
           }
         />
       )}
+      <PipelineJobs pipeline={pipeline} query={attempts} />
+      <PipelineReports pipeline={pipeline} />
     </>
   )
 }

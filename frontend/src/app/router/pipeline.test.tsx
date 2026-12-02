@@ -80,6 +80,15 @@ function mount({
     }
   })
   vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
+  // jsdom does not implement scrolling to a URL fragment.
+  const scrollIntoView = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'scrollIntoView',
+  )
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: vi.fn(),
+  })
   window.history.replaceState(null, '', initial)
   const runtime = createAppRuntime(fetcher)
   const router = createBrowserRouter(createAppRoutes(runtime))
@@ -93,6 +102,9 @@ function mount({
     router.dispose()
     runtime.session.dispose()
     runtime.queryClient.clear()
+    if (scrollIntoView)
+      Object.defineProperty(Element.prototype, 'scrollIntoView', scrollIntoView)
+    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   })
   return { router, fetcher }
 }
@@ -289,9 +301,10 @@ it('не подставляет процент и нули вместо отсу
   const { fetcher } = mount({ pipeline: noReports })
   await screen.findByText('Покрытие строк')
   expect(screen.getAllByText('Не измерено')).toHaveLength(2)
-  expect(screen.getByText('Прошли').nextElementSibling).toHaveTextContent(
-    'Нет данных',
-  )
+  expect(
+    screen.getByText('Сведений об отчёте JUnit для этого запуска нет.'),
+  ).toBeVisible()
+  expect(screen.queryByText('Прошли')).not.toBeInTheDocument()
   expect(
     screen.queryByText('Доля успешных без пропущенных'),
   ).not.toBeInTheDocument()
@@ -325,6 +338,11 @@ it('показывает состояние I19 и измеряет строки
   expect(
     screen.getByText('Покрытие ветвей').nextElementSibling,
   ).toHaveTextContent(/25\s*%/u)
+  expect(screen.getByText('Охват: 2 из 4')).toBeVisible()
+  expect(screen.getByText('Охват: 1 из 4')).toBeVisible()
+  expect(
+    screen.getByText('Длительность запуска').nextElementSibling,
+  ).toHaveTextContent('660 с')
 })
 
 it('показывает пропущенный отчёт, повреждённый JUnit и разрешённое падение при успехе', async () => {
@@ -345,7 +363,12 @@ it('показывает пропущенный отчёт, повреждённ
         ...v28Attempts,
         data: v28Attempts.data
           .filter(({ outcome }) => outcome === 'failed')
-          .map((attempt) => ({ ...attempt, allow_failure: true })),
+          .map((attempt) => ({
+            ...attempt,
+            allow_failure: true,
+            failure_kind: 'runner_system_failure',
+            duration_seconds: null,
+          })),
       } satisfies Schema['AttemptPage']),
   })
   const { row } = await jobFor(linux)
@@ -353,9 +376,15 @@ it('показывает пропущенный отчёт, повреждённ
     screen.getByText('Разрешённые падения').nextElementSibling,
   ).toHaveTextContent('1')
   expect(within(row).getByText('Разрешённое падение')).toBeVisible()
+  expect(within(row).getByText('Сбой раннера')).toBeVisible()
+  expect(within(row).getByText('Нет данных')).toBeVisible()
+  expect(
+    within(row).getByRole('link', { name: 'Попытка № 1' }),
+  ).toHaveAttribute('href', 'https://gitlab.example/core/-/jobs/99101')
   expect(
     screen.getByText('Отчёт о тестах JUnit').nextElementSibling,
   ).toHaveTextContent('повреждён')
+  expect(screen.getByText('Отчёт JUnit не удалось прочитать.')).toBeVisible()
   expect(
     screen.getByText('Покрытие тестами').nextElementSibling,
   ).toHaveTextContent('Не получен')
@@ -415,9 +444,10 @@ it('сохраняет два выполнения одного теста и п
   expect(
     screen.getByRole('heading', { name: 'Выполнения тестов' }),
   ).toHaveFocus()
-  fireEvent.change(screen.getByRole('combobox', { name: 'Исход теста' }), {
-    target: { value: 'failed' },
-  })
+  activateFromKeyboard(screen.getByRole('link', { name: 'Показать упавшие' }))
+  expect(screen.getByRole('combobox', { name: 'Исход теста' })).toHaveValue(
+    'failed',
+  )
   const filtered = await screen.findByRole('table', {
     name: 'Выполнения тестов',
   })

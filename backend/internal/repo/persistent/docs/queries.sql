@@ -20,7 +20,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 
 -- name: SupersedeRoots :exec
 UPDATE docs.root SET superseded_seq = $3, superseded_at = $4
-WHERE organization_id = $1 AND service_id = $2 AND superseded_seq IS NULL;
+WHERE organization_id = $1 AND service_id = $2 AND superseded_seq IS NULL
+    AND id <> ALL(sqlc.arg(keep_ids)::uuid[]);
 
 -- name: InsertRoot :exec
 INSERT INTO docs.root (organization_id, id, service_id, area_id, path_prefix, profile_id, owner_person_id, audience,

@@ -32,10 +32,9 @@ it.each(Object.entries(states))(
     expect(screen.getByText(`Состояние: ${text}`)).toBeVisible()
     expect(screen.getByText('example-rule')).toBeVisible()
     expect(screen.getByText('src/example.go:12-15')).toBeVisible()
-    expect(screen.getByText('Исходная серьёзность: ERROR')).toBeVisible()
-    expect(
-      screen.getByText('Сопоставленная серьёзность: Высокая'),
-    ).toBeVisible()
-    expect(screen.getByText('Уверенность: неизвестно')).toBeVisible()
+    expect(screen.getByText('Уровень инструмента · Ошибка ·')).toBeVisible()
+    expect(screen.getByText('ERROR')).toBeVisible()
+    expect(screen.getByText('Серьёзность craftPulse · Высокая')).toBeVisible()
+    expect(screen.queryByText(/Уверенность/u)).toBeNull()
   },
 )

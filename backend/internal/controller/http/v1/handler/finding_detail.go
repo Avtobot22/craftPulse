@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"encoding/hex"
 	"encoding/json"
@@ -36,7 +37,7 @@ func (h *findings) GetFinding(ctx context.Context, req openapi.GetFindingRequest
 	}
 	// Enforce the pipeline role, area and source-object access checks before
 	// returning the optional link. A finding remains readable when CI is unavailable.
-	if h.code != nil && (f.Kind == "docs" || f.Kind == "openapi") && f.ReportRunID != nil && f.Report.SHA != "" {
+	if h.code != nil && f.ReportRunID != nil && entity.ValidGitSHA(f.Report.SHA) {
 		ciScope, authErr := h.access.Authorize(ctx, s, entity.AccessRequest{Operation: "getPipeline", Action: "ci.read", Optional: true})
 		if authErr == nil {
 			run, readErr := h.code.Pipeline(ctx, s, ciScope, *f.ReportRunID)
@@ -104,10 +105,15 @@ func findingBody(f *entity.FindingDetail) (openapi.FindingDetail, error) {
 	if f.Kind == entity.FindingSecret {
 		return out, nil
 	}
-	for key, value := range map[string]string{
-		"rule_name": safe.RuleName, "rule_description": safe.RuleDescription,
-		"target_path": safe.Link.TargetPath, "anchor": safe.Link.Anchor,
-	} {
+	guidance := findingRuleGuidance(&f.Observation, report)
+	values := map[string]string{
+		"rule_name": safe.RuleName, "rule_description": cmp.Or(safe.RuleDescription, guidance.description),
+		"remediation": guidance.remediation, "target_path": safe.Link.TargetPath, "anchor": safe.Link.Anchor,
+	}
+	if f.Kind == entity.FindingDependency && safe.Package != nil {
+		values["fixed_version"] = safe.Package.FixedVersion
+	}
+	for key, value := range values {
 		if value != "" {
 			runes := []rune(value)
 			out.Evidence[key] = string(runes[:min(len(runes), 4096)])

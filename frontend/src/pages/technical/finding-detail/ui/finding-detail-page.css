@@ -37,6 +37,16 @@
   white-space: pre-wrap;
 }
 
+.cp-finding-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--g-spacing-2) var(--g-spacing-4);
+}
+
+.cp-finding-detail section > a {
+  justify-self: start;
+}
+
 .cp-finding-detail nav {
   display: flex;
   flex-wrap: wrap;

@@ -23,7 +23,13 @@ import {
   routePaths,
 } from '@/shared/config'
 import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
-import { audienceLabel, noOwner } from '../model/root-set'
+import {
+  audienceLabel,
+  noOwner,
+  profileLabel,
+  rootLocation,
+  wikiProfile,
+} from '../model/root-set'
 import { RootEditor } from './root-editor'
 import './documentation-roots.css'
 
@@ -117,14 +123,22 @@ function ServiceRoots({
               {rootSet.data.map((root) => (
                 <li key={root.id}>
                   <dl>
-                    <dt>Репозиторий</dt>
+                    <dt>
+                      {root.profile_id === wikiProfile
+                        ? 'Область Confluence'
+                        : 'Репозиторий'}
+                    </dt>
                     <dd>
                       {repositories.data?.get(root.area_id) ?? root.area_id}
                     </dd>
-                    <dt>Путь</dt>
-                    <dd>{root.path_prefix || 'Весь репозиторий'}</dd>
+                    <dt>
+                      {root.profile_id === wikiProfile
+                        ? 'Корневая страница'
+                        : 'Путь'}
+                    </dt>
+                    <dd>{rootLocation(root)}</dd>
                     <dt>Профиль</dt>
-                    <dd>{root.profile_id}</dd>
+                    <dd>{profileLabel(root.profile_id)}</dd>
                     <dt>Владелец</dt>
                     <dd>
                       {root.owner_person_id

@@ -6,6 +6,7 @@ import {
   readLocation,
   readScopedPage,
   readNullableNumber,
+  readNumber,
   readStringMap,
 } from './read-fields'
 import type { OpenCodes } from './read-fields'
@@ -51,7 +52,20 @@ function readFinding(value: unknown): OpenCodes<Schema['Finding']> {
 
 function readFindingPage(value: unknown): OpenCodes<Schema['FindingPage']> {
   const raw = readRecord(value)
-  return { ...readScopedPage(raw), data: readArray(raw.data, readFinding) }
+  return {
+    ...readScopedPage(raw),
+    data: readArray(raw.data, readFinding),
+    ...(raw.state_counts === undefined
+      ? {}
+      : {
+          state_counts: Object.fromEntries(
+            Object.entries(readRecord(raw.state_counts)).map(([key, value]) => [
+              key,
+              readNumber(value),
+            ]),
+          ),
+        }),
+  }
 }
 
 export type FindingDetail = OpenCodes<Schema['FindingDetail']>

@@ -36,9 +36,10 @@ type FindingPosition struct {
 }
 
 type FindingPage struct {
-	Items []FindingDetail
-	Next  *FindingPosition
-	Notes []AccessNote
+	StateCounts map[string]int
+	Items       []FindingDetail
+	Next        *FindingPosition
+	Notes       []AccessNote
 }
 
 type FindingSelection struct {

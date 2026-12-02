@@ -12,7 +12,11 @@ import {
 const filters = [
   { name: 'finding_kind', label: 'Вид', options: technicalLabels.findingKind },
   { name: 'state', label: 'Состояние', options: technicalLabels.findingState },
-  { name: 'severity', label: 'Серьёзность', options: technicalLabels.severity },
+  {
+    name: 'severity',
+    label: 'Серьёзность craftPulse',
+    options: technicalLabels.severity,
+  },
   { name: 'sort', label: 'Сортировка', options: findingSorts },
 ] as const
 

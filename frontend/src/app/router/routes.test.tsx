@@ -1873,7 +1873,7 @@ describe('MR summary and technical comparison', () => {
       expect(link).toHaveFocus()
       fireEvent.click(link, { detail: 0 })
       expect(
-        await screen.findByText('Исходная серьёзность: high'),
+        await screen.findByText('Уровень инструмента · Высокий ·'),
       ).toBeVisible()
       expect(
         await screen.findByRole('link', { name: 'src/handler.ts:7' }),
@@ -1930,7 +1930,7 @@ describe('MR summary and technical comparison', () => {
       expect(factorLink).toHaveFocus()
       fireEvent.click(factorLink, { detail: 0 })
       expect(
-        await screen.findByText('Исходная серьёзность: high'),
+        await screen.findByText('Уровень инструмента · Высокий ·'),
       ).toBeVisible()
       await act(() => router.navigate(-1))
       const restoredFactor = await screen.findByRole('link', {

@@ -15,8 +15,6 @@ import { FindingReport } from './finding-report'
 
 const evidenceLabels: Record<string, string> = {
   rule_name: 'Название правила',
-  rule_description: 'Описание правила',
-  snippet: 'Фрагмент',
   target_path: 'Целевой путь',
   anchor: 'Якорь',
 }
@@ -29,7 +27,19 @@ export function FindingDetails({ finding }: { finding: FindingDetail }) {
   const locationUrl = findingSourceUrl(finding.source_url)
   const sonarIssue = finding.report.producer.toLowerCase() === 'sonarqube'
   const secret = finding.finding_kind === 'secret'
-  const evidence = secret ? [] : Object.entries(finding.evidence)
+  const resolved = finding.state === 'resolved'
+  const evidence = secret
+    ? []
+    : Object.entries(evidenceLabels).flatMap(([key, title]) => {
+        const value = finding.evidence[key]
+        return value ? [{ key, title, value }] : []
+      })
+  const description = secret ? undefined : finding.evidence.rule_description
+  const remediation = secret ? undefined : finding.evidence.remediation
+  const fixedVersion =
+    finding.finding_kind === 'dependency'
+      ? finding.evidence.fixed_version
+      : undefined
   const exceptionSearch = new URLSearchParams(search)
   exceptionSearch.set('finding_id', finding.id)
   exceptionSearch.set('state', 'pending')
@@ -44,44 +54,68 @@ export function FindingDetails({ finding }: { finding: FindingDetail }) {
             finding={finding}
             locationUrl={sonarIssue ? undefined : locationUrl}
           />
-          {sonarIssue && locationUrl && (
+          {locationUrl && (sonarIssue || !finding.location) && (
             <p>
-              <a href={locationUrl}>Открыть находку в SonarQube</a>
+              <a href={locationUrl}>
+                {sonarIssue
+                  ? 'Открыть находку в SonarQube'
+                  : 'Открыть место в источнике'}
+              </a>
             </p>
           )}
           {finding.package && !secret && (
             <p>
-              Пакет: <code>{finding.package.purl}</code>
+              Пакет · <code>{finding.package.purl}</code>
               {finding.package.version && ` · ${finding.package.version}`}
             </p>
           )}
         </section>
         <section>
-          <h2>Основание</h2>
-          {secret ? (
+          <h2>{resolved ? 'Исправление зафиксировано' : 'Что проверить'}</h2>
+          {resolved && (
+            <p>
+              Проверка больше не обнаруживает находку. Сравнение покажет, на
+              каком коммите она исчезла.
+            </p>
+          )}
+          {description && <p>{description}</p>}
+          {secret && !resolved && (
             <p>
               Значение секрета скрыто. Проверьте указанное место, отзовите или
               замените секрет, удалите его из дерева и проверьте историю Git.
             </p>
-          ) : evidence.length ? (
+          )}
+          {!resolved && remediation && <p>{remediation}</p>}
+          {!resolved && fixedVersion && (
+            <p>
+              Выберите исправленную версию из отчёта <code>{fixedVersion}</code>{' '}
+              и повторите проверку.
+            </p>
+          )}
+          {!secret && !resolved && !remediation && !fixedVersion && (
+            <p>
+              {locationUrl
+                ? 'Откройте указанное место в источнике и сверьтесь с правилом анализатора.'
+                : 'Сверьтесь с правилом анализатора в исходном отчёте.'}
+            </p>
+          )}
+          {evidence.length > 0 && (
             <dl>
-              {evidence.map(([key, value]) => (
+              {evidence.map(({ key, title, value }) => (
                 <div key={key}>
-                  <dt>
-                    {Object.hasOwn(evidenceLabels, key)
-                      ? evidenceLabels[key]
-                      : key}
-                  </dt>
+                  <dt>{title}</dt>
                   <dd className="cp-finding-detail__evidence">{value}</dd>
                 </div>
               ))}
             </dl>
-          ) : (
-            <p>Очищенное основание отсутствует.</p>
           )}
         </section>
       </div>
-      <FindingReport report={finding.report} />
+      <FindingReport
+        report={finding.report}
+        scope={context.scope}
+        canReadPipeline={current?.actions.includes('ci.read') ?? false}
+      />
       <FindingDecisions finding={finding} />
       <nav aria-label="Действия и связанные результаты">
         {finding.actions.includes('create_exception') && (

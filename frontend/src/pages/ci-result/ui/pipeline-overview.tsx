@@ -13,7 +13,7 @@ import {
 } from '@/shared/config'
 import { DataStateBadge, InspectionLink } from '@/shared/ui'
 import type { Pipeline, Usage } from '../model/pipeline'
-import { secondsText } from '../model/pipeline'
+import { pipelineDuration, secondsText } from '../model/pipeline'
 
 export function AttemptHistory({ state }: { state: string }) {
   if (state === 'complete') return 'Полная'
@@ -27,6 +27,7 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
   const mr = pipeline.merge_request_id
   const mrParams = technicalScope(params)
   mrParams.set('head_sha', pipeline.sha)
+  const duration = pipelineDuration(pipeline)
   return (
     <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
@@ -107,6 +108,10 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
               'Неизвестно'
             )}
           </dd>
+        </div>
+        <div>
+          <dt>Длительность запуска</dt>
+          <dd>{duration ?? 'Нет данных'}</dd>
         </div>
       </dl>
       <SourceLink url={pipeline.source_url}>
@@ -205,7 +210,7 @@ function CoverageValue({
   if (value.state === 'NOT_APPLICABLE')
     return <DataStateBadge state="NOT_APPLICABLE" />
   if (value.state === 'UNKNOWN') return <DataStateBadge state="UNKNOWN" />
-  return <MetricValue value={value} />
+  return <MetricValue value={value} showCompleteness />
 }
 
 export function PipelineCoverage({

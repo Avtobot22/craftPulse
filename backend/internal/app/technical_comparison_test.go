@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -158,4 +159,62 @@ func factorNames(c *openapi.TechnicalComparison) []openapi.TechnicalComparisonFa
 		out[i] = c.Factors[i].Factor
 	}
 	return out
+}
+
+func TestTechnicalComparison_DocumentationFindingsIgnoreInventory(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		kind, producer, path string
+	}{
+		{entity.AnalysisDocs, "craftpulse-docs", "services/billing/README.md"},
+		{entity.AnalysisOpenAPI, "spectral", "services/billing/refunds.openapi.yaml"},
+	} {
+		t.Run(tt.kind, func(t *testing.T) {
+			e := newIdentityEnv(t)
+			project := uuid.UUID(e.project)
+			lead := e.exceptionActor(t, "docs-comparison-lead", []roleInput{{Role: "tech_lead", ProjectID: &project}})
+			_, err := e.owner.Exec(t.Context(), "DELETE FROM connect.connection_scope WHERE organization_id=$1 AND area_id=$2",
+				uuid.UUID(e.orgID), e.areas["42"])
+			require.NoError(t, err)
+
+			component := &envelope.ScanComponent{Id: &e.goComponent, PathPrefix: "services/billing"}
+			sarif := reportSpec{
+				name: "report.sarif", kind: tt.kind, format: "sarif", formatVersion: "2.1.0",
+				producer: tt.producer, version: "1", profileID: "git-markdown-openapi", component: component,
+				exit: "findings", completeness: "complete",
+			}
+			inventory := sarif
+			inventory.name, inventory.format, inventory.formatVersion = "inventory.json", "docs_json", "1"
+			inventory.omitScannedCount = true
+			inventory.content = []byte(`{"format_version":"1","path_prefix":"services/billing","anchor_rule":"github","documents":[]}`)
+			base, head := strings.Repeat("1", 40), strings.Repeat("2", 40)
+			persistent := hit{rule: "persistent", path: tt.path, line: 2}
+			sarif.content = sarifOf(persistent, hit{rule: "repaired", path: tt.path, line: 4})
+			first := e.submit(t, reportPackageOf(t, _checksInstance, base, sarif, inventory))
+			ids := e.identities(t, first)
+			require.Len(t, ids, 2)
+			assert.Equal(t, "persistent", ids[0].rule)
+			assert.Equal(t, "repaired", ids[1].rule)
+
+			sarif.content = sarifOf(persistent)
+			// The later inventory belongs to the same scan scope and has no finding occurrences.
+			sarif.reportTimeOffset, inventory.reportTimeOffset = 2*time.Minute, 2*time.Minute
+			e.submit(t, reportPackageOf(t, _checksInstance, head, sarif, inventory))
+			r := e.call(t, lead, "", http.MethodGet,
+				technicalComparisonURL(e.goComponent, base, head, tt.kind), nil, nil)
+			require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+			result := decode[openapi.TechnicalComparison](t, r)
+			assert.True(t, result.Comparable, "%+v", result)
+			require.Len(t, result.Factors, 1)
+			assert.Equal(t, new(1), result.Factors[0].ResolvedCount)
+			assert.Equal(t, []uuid.UUID{ids[1].identity}, result.Factors[0].FindingIds)
+
+			persistentCard := e.call(t, lead, "", http.MethodGet, "/api/v1/findings/"+ids[0].identity.String(), nil, nil)
+			require.Equal(t, http.StatusOK, persistentCard.Code, persistentCard.Body.String())
+			assert.Equal(t, openapi.FindingStateOpen, decode[openapi.FindingDetail](t, persistentCard).State)
+			repairedCard := e.call(t, lead, "", http.MethodGet, "/api/v1/findings/"+ids[1].identity.String(), nil, nil)
+			require.Equal(t, http.StatusOK, repairedCard.Code, repairedCard.Body.String())
+			assert.Equal(t, openapi.FindingStateResolved, decode[openapi.FindingDetail](t, repairedCard).State)
+		})
+	}
 }

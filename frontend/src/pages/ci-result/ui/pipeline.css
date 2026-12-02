@@ -39,6 +39,18 @@
   margin: var(--g-spacing-1) 0 0;
 }
 
+.cp-ci-test-counts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+}
+
+.cp-ci-test-counts dd {
+  font-size: 1.15rem;
+}
+
+#test-executions {
+  scroll-margin-block-start: var(--g-spacing-6);
+}
+
 .cp-ci-filter {
   display: flex;
   flex-wrap: wrap;

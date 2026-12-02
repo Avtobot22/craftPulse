@@ -6,6 +6,7 @@ import type { ApiClient } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
 import { InspectionBack } from '@/shared/ui'
 import {
+  attemptFailure,
   attemptUsage,
   configParam,
   groupJobs,
@@ -188,11 +189,7 @@ function JobAttempts({
               {attempt.native_status && <div>{attempt.native_status}</div>}
             </>,
             attempt.allow_failure ? 'Да' : 'Нет',
-            attempt.failure_kind
-              ? contractLabel(contractLabels.failureKind, attempt.failure_kind)
-              : attempt.outcome === 'failed'
-                ? 'Причина неизвестна'
-                : 'Не указана',
+            attemptFailure(attempt) ?? 'Не указана',
             attempt.runner_class ?? 'Неизвестен',
             <AttemptTime key="start" instant={attempt.started_at} />,
             <AttemptTime key="finish" instant={attempt.finished_at} />,

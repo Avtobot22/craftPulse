@@ -72,6 +72,7 @@ function mount(path: string, respond?: (url: URL) => Response | undefined) {
               'session.read',
               'findings.read',
               'mr.read',
+              'ci.read',
               'exceptions.manage',
             ],
           } satisfies Schema['CurrentUser']),
@@ -130,8 +131,8 @@ it('показывает правило, строки и метаданные о
   expect(
     screen.queryByRole('link', { name: 'deploy/config.yaml:12-14' }),
   ).toBeNull()
-  expect(screen.getByText('Уверенность: неизвестно')).toBeVisible()
-  expect(screen.getByText('Версия сопоставления: 2')).toBeVisible()
+  expect(screen.queryByText(/Уверенность/u)).toBeNull()
+  expect(screen.getByText('Версия сопоставления · 2')).toBeVisible()
   for (const text of [
     'gitleaks',
     '8.28.0',
@@ -147,6 +148,61 @@ it('показывает правило, строки и метаданные о
   expect(document.body.innerHTML).not.toContain('3f9c2a7b')
   expect(document.body.innerHTML).not.toContain('[REDACTED]')
   expect(screen.queryByRole('link', { name: 'Оформить исключение' })).toBeNull()
+})
+
+it('показывает правило и уровень Ruff, конкретное исправление и запуск на коммите отчёта', async () => {
+  const finding = {
+    ...secretFinding,
+    finding_kind: 'code',
+    rule_id: 'F401',
+    severity: { native: 'error', mapped: null, mapping_version: null },
+    location: {
+      path: 'checks-fixture/python_validation.py',
+      line_start: 2,
+      line_end: 2,
+    },
+  } satisfies Schema['Finding']
+  const run = '0193a5b0-d1d1-7000-8000-000000000001'
+  const source =
+    'https://gitlab.example/payments/-/blob/abc/checks-fixture/python_validation.py#L2'
+  mount(`/findings?project_id=${projectId}`, (url) => {
+    if (url.pathname === apiPath) return page([finding])
+    if (url.pathname === `${apiPath}/${finding.id}`)
+      return jsonResponse({
+        ...secretDetail,
+        ...finding,
+        evidence: {
+          remediation: 'Удалите лишний импорт и повторите проверку Python.',
+        },
+        source_url: source,
+        report: {
+          ...secretDetail.report,
+          producer: 'ruff',
+          profile_id: 'python-default',
+          pipeline_id: run,
+        },
+      } satisfies Schema['FindingDetail'])
+    return undefined
+  })
+
+  const link = await screen.findByRole('link', {
+    name: 'Неиспользуемый импорт Python',
+  })
+  expect(screen.getByText('F401')).toBeVisible()
+  expect(screen.getByText('Ошибка')).toBeVisible()
+  expect(
+    within(screen.getByRole('table', { name: 'Находки' })).queryByText(
+      'Неизвестно',
+    ),
+  ).toBeNull()
+  fireEvent.click(link)
+  expect(await screen.findByText(/Удалите лишний импорт/u)).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: 'checks-fixture/python_validation.py:2' }),
+  ).toHaveAttribute('href', source)
+  expect(
+    screen.getByRole('link', { name: 'Открыть запуск CI на этом коммите' }),
+  ).toHaveAttribute('href', `/pipelines/${run}?project_id=${projectId}`)
 })
 
 it('показывает принятую находку, срок исключения и ссылки на разрешённые действия', async () => {
@@ -200,7 +256,7 @@ it('применяет фильтры и сортировку через URL, с
   for (const [name, value] of [
     ['Вид', 'security'],
     ['Состояние', 'accepted_risk'],
-    ['Серьёзность', 'high'],
+    ['Серьёзность craftPulse', 'high'],
     ['Сортировка', '-first_seen_at'],
   ] as const) {
     fireEvent.change(within(form).getByRole('combobox', { name }), {

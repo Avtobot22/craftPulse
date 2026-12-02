@@ -154,6 +154,102 @@ it('подписывает корень без владельца', async () => 
   expect(screen.getByLabelText(/Репозиторий/)).toHaveValue(root.area_id)
 })
 
+it('добавляет корневую страницу Confluence рядом с существующим Git-корнем', async () => {
+  const wikiRoot = {
+    ...root,
+    id: '0193a5b0-e4e4-7000-8000-000000000002',
+    area_id: '0193a5b0-8888-7000-8000-000000000002',
+    path_prefix: '3571713',
+    profile_id: 'wiki-inventory',
+  } satisfies Schema['DocumentationRoot']
+  const fetcher = mount(rootsPath, (url, request) => {
+    if (url.pathname !== rootsApi || request?.method !== 'PUT') return undefined
+    const { id: gitId, ...gitInput } = root
+    const { id: wikiId, ...wikiInput } = wikiRoot
+    expect(request.body).toBe(JSON.stringify({ data: [gitInput, wikiInput] }))
+    return jsonResponse(
+      {
+        data: [
+          { id: gitId, ...gitInput },
+          { id: wikiId, ...wikiInput },
+        ],
+      },
+      200,
+      { ETag: '"2"' },
+    )
+  })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Добавить корень' }),
+  )
+  const group = within(screen.getByRole('group', { name: 'Корень 2' }))
+  fireEvent.change(group.getByLabelText('Профиль проверки'), {
+    target: { value: wikiRoot.profile_id },
+  })
+  fireEvent.change(group.getByLabelText('Область Confluence (ID)'), {
+    target: { value: wikiRoot.area_id },
+  })
+  fireEvent.change(group.getByLabelText('Корневая страница (ID)'), {
+    target: { value: wikiRoot.path_prefix },
+  })
+  fireEvent.change(group.getByLabelText('Аудитория'), {
+    target: { value: wikiRoot.audience },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить набор' }))
+  const dialog = within(
+    await screen.findByRole('dialog', {
+      name: 'Подтверждение корней документации',
+    }),
+  )
+  expect(dialog.getByText(/Confluence · страницы/u)).toBeVisible()
+  expect(dialog.getByText(/3571713/u)).toBeVisible()
+  fireEvent.click(dialog.getByRole('button', { name: 'Подтвердить' }))
+  expect(await screen.findByText('Руководство Billing')).toBeVisible()
+  expect(fetcher).toHaveBeenCalledWith(
+    rootsApi,
+    expect.objectContaining({ method: 'PUT' }),
+  )
+})
+
+it('показывает происхождение документов, прямые ссылки и подключение личного доступа', async () => {
+  const wikiDocument = {
+    id: '0193a5b0-e5e5-7000-8000-000000000002',
+    title: 'Расчёт доступной суммы возврата',
+    doc_format: 'confluence',
+    path: null,
+    version_ref: '2',
+    last_checked_at: null,
+    open_violations: null,
+    source_url:
+      'https://docs.example/wiki/pages/viewpage.action?pageId=3571713',
+  } satisfies Schema['Document']
+  mount(corpusPath, (url) =>
+    url.pathname === documentsApi
+      ? jsonResponse({
+          ...documentPage,
+          data: [...documentPage.data, wikiDocument],
+          access_limited: true,
+        } satisfies Schema['DocumentPage'])
+      : undefined,
+  )
+  const wiki = await screen.findByRole('heading', { name: wikiDocument.title })
+  const wikiCard = wiki.closest('li')
+  if (!wikiCard) throw new Error('Missing Confluence document card')
+  const card = within(wikiCard)
+  expect(card.getByText('Confluence')).toBeVisible()
+  expect(card.getByText('Нет результата')).toBeVisible()
+  expect(card.queryByText('Путь в репозитории')).not.toBeInTheDocument()
+  expect(
+    card.getByRole('link', { name: 'Открыть в Confluence' }),
+  ).toHaveAttribute('href', wikiDocument.source_url)
+  expect(screen.getByText('Git')).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: 'Открыть файл в репозитории' }),
+  ).toHaveAttribute('href', documentPage.data[0]?.source_url)
+  expect(
+    screen.getByRole('link', { name: 'Подключить учётную запись источника' }),
+  ).toHaveAttribute('href', '/source-links')
+})
+
 it('открывает битый якорь из корпуса и показывает исходный файл и цель', async () => {
   mount(corpusPath)
   expect(

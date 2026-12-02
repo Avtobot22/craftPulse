@@ -5,7 +5,7 @@ import type {
   OpenCodes,
   TestExecutionListParams,
 } from '@/shared/api'
-import { routePaths } from '@/shared/config'
+import { contractLabel, contractLabels, routePaths } from '@/shared/config'
 
 type Schema = components['schemas']
 export type Pipeline = OpenCodes<Schema['Pipeline']>
@@ -93,8 +93,25 @@ export function attemptUsage(
   const known = attempts.flatMap(({ duration_seconds }) =>
     duration_seconds === null ? [] : [duration_seconds],
   )
+  if (known.length === 0 && (incomplete || attempts.length > 0))
+    return 'Нет данных'
   const seconds = known.reduce((sum, value) => sum + value, 0)
   return secondsText(seconds, incomplete || known.length < attempts.length)
+}
+
+export function attemptFailure(attempt: Attempt) {
+  if (attempt.failure_kind)
+    return contractLabel(contractLabels.failureKind, attempt.failure_kind)
+  return attempt.outcome === 'failed' ? 'Причина неизвестна' : undefined
+}
+
+export function pipelineDuration(pipeline: Pipeline) {
+  if (!pipeline.started_at || !pipeline.finished_at) return undefined
+  const elapsed =
+    (Date.parse(pipeline.finished_at) - Date.parse(pipeline.started_at)) / 1000
+  return Number.isFinite(elapsed) && elapsed >= 0
+    ? secondsText(Math.round(elapsed))
+    : undefined
 }
 
 export function secondsText(seconds: number, lowerBound = false) {

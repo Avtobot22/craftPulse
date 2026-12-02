@@ -177,6 +177,75 @@ func TestDocumentationAPI_CheckStateAndRecheck(t *testing.T) {
 	}
 }
 
+func TestDocumentationAPI_AddWikiRootKeepsGitEvidence(t *testing.T) {
+	pinSpectralFixture(t)
+	e, docs, scope := docsCalcEnv(t)
+	api, owner := documentationAPI(t, e)
+	scope.SHA = strings.Repeat("a", 40)
+	profile, err := ci.LoadDocsProfile(filepath.Join("..", "ci", "profiles", "git-markdown-openapi"))
+	require.NoError(t, err)
+	now := e.clock.Now().Add(-time.Second)
+	gitReceipt := e.imported(t, e.admin, docsProfilePackage(t, profile, now, now, scope, documentationCheckout(t), 0))
+	require.Equal(t, entity.ReceiptAccepted, gitReceipt.Status, gitReceipt.ReasonCode)
+	e.drain(t)
+	git := readmeDocument(t, documentPage(t, api, owner, scope.ServiceID, ""))
+	require.NotNil(t, git.LastCheckedAt)
+
+	wikiReceipt := e.imported(t, e.admin, pack(t, wikiManifest(),
+		wikiRecord(t, "100", "1", "known", nil, []string{}, nil, now),
+		wikiRecord(t, "101", "1", "known", nil, []string{"100"}, nil, now),
+		wikiRecord(t, "102", "1", "known", nil, []string{}, nil, now),
+	))
+	require.Equal(t, entity.ReceiptAccepted, wikiReceipt.Status, wikiReceipt.ReasonCode)
+	e.drain(t)
+	wikiArea, err := e.norm.AreaOf(t.Context(), e.orgID, *wikiReceipt.SourceInstanceID, entity.ObjectKind(entity.ScopeWikiSpace), "ENG")
+	require.NoError(t, err)
+
+	readScope, err := e.rights.Authorize(t.Context(), e.admin, entity.AccessRequest{
+		Action: "docs.read", Area: entity.AreaRef{Kind: entity.AreaService, ID: scope.ServiceID},
+	})
+	require.NoError(t, err)
+	initial, err := docs.ListRoots(t.Context(), e.admin, readScope, scope.ServiceID)
+	require.NoError(t, err)
+	require.Len(t, initial.Roots, 1)
+	before := initial.Roots[0]
+
+	wiki := entity.DocumentationRoot{AreaID: wikiArea, ProfileID: entity.WikiInventoryProfile, PathPrefix: "100", Audience: "team"}
+	confirmation := entity.ID(uuid.New())
+	saved, err := docs.ReplaceRoots(t.Context(), e.admin, scope.ServiceID, initial.Version, confirmation,
+		[]entity.DocumentationRoot{before, wiki})
+	require.NoError(t, err)
+	require.Len(t, saved.Roots, 2)
+	assert.Contains(t, saved.Roots, before)
+
+	page := documentPage(t, api, owner, scope.ServiceID, "")
+	assert.Equal(t, git, readmeDocument(t, page))
+	var wikiTitles []string
+	for _, doc := range page.Data {
+		if doc.DocFormat == "confluence" {
+			require.NotNil(t, doc.Title)
+			require.NotNil(t, doc.SourceUrl)
+			assert.Nil(t, doc.LastCheckedAt)
+			wikiTitles = append(wikiTitles, *doc.Title)
+		}
+	}
+	assert.ElementsMatch(t, []string{"Page 100", "Page 101"}, wikiTitles)
+
+	next, err := docs.ReplaceRoots(t.Context(), e.admin, scope.ServiceID, saved.Version, entity.ID(uuid.New()), []entity.DocumentationRoot{wiki})
+	require.NoError(t, err)
+	require.Len(t, next.Roots, 1)
+	assert.Equal(t, wikiArea, next.Roots[0].AreaID)
+	for _, doc := range documentPage(t, api, owner, scope.ServiceID, "").Data {
+		assert.Equal(t, "confluence", string(doc.DocFormat))
+	}
+	replayed, err := docs.ReplaceRoots(t.Context(), e.admin, scope.ServiceID, initial.Version, confirmation,
+		[]entity.DocumentationRoot{before, wiki})
+	require.NoError(t, err)
+	require.Equal(t, saved.Version, replayed.Version)
+	require.Len(t, replayed.Roots, 2)
+	assert.Contains(t, []entity.ID{replayed.Roots[0].ID, replayed.Roots[1].ID}, scope.RootID)
+}
+
 func omitAnchorWithChangedProfile(t *testing.T, e *reviewEnv, receipt entity.ID, rulesChanged bool) {
 	t.Helper()
 	result, err := e.owner.Exec(t.Context(), `WITH changed AS (

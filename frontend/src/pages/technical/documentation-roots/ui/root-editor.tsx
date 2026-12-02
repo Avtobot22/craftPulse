@@ -18,7 +18,8 @@ import type {
 import { ChangeConfirmationDialog, UnsavedChangesDialog } from '@/shared/ui'
 import type { ChangeProposal } from '@/shared/ui'
 import {
-  gitProfile,
+  duplicateRoot,
+  isRootProfile,
   rootFields,
   rootProposal,
   validationIssues,
@@ -100,10 +101,10 @@ export function RootEditor({
       if (seen.has(identity))
         invalid.push({
           field: path + '/path_prefix',
-          message: 'Этот путь в репозитории уже добавлен.',
+          message: duplicateRoot,
         })
       seen.add(identity)
-      if (profile_id !== gitProfile)
+      if (!isRootProfile(profile_id))
         invalid.push({
           field: path + '/profile_id',
           message: 'Выберите поддерживаемый профиль.',

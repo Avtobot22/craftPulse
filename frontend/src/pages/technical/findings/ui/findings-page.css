@@ -78,6 +78,10 @@
   color: var(--g-color-text-secondary);
 }
 
+.cp-findings__level {
+  font-weight: 600;
+}
+
 .cp-findings__mobile-label {
   display: none;
 }

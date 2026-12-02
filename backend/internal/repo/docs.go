@@ -15,5 +15,5 @@ type DocumentationRepo interface {
 	RootsAt(ctx context.Context, orgID, serviceID entity.ID, seq int64) ([]entity.DocumentationRoot, error)
 	CurrentAreaRoots(ctx context.Context, orgID entity.ID, areaIDs []entity.ID) ([]entity.DocumentationRoot, error)
 	InsertRootSet(ctx context.Context, orgID entity.ID, set entity.DocumentationRootSet) error
-	SupersedeRoots(ctx context.Context, orgID, serviceID entity.ID, seq int64, at time.Time) error
+	SupersedeRoots(ctx context.Context, orgID, serviceID entity.ID, seq int64, at time.Time, keep []entity.ID) error
 }

@@ -171,6 +171,11 @@ function ServiceCorpus({
             <DataStateBadge state={state} />
             {disconnected && <p>Документация не подключена.</p>}
             <RestrictedResults access_limited={limited} />
+            {limited && (
+              <Link to={routePaths.sourceLinks}>
+                Подключить учётную запись источника
+              </Link>
+            )}
           </div>
           {!disconnected && (
             <>
