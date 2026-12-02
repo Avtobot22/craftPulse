@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   BookOpen,
   ChartColumn,
@@ -6,26 +6,11 @@ import {
   Layers,
   LogoGithub,
   LogoGitlab,
-  Pulse,
   Terminal,
 } from '@gravity-ui/icons'
+import { Brand } from '@/shared/brand'
 import { LandingReport } from './landing-report'
 import './public-home.css'
-
-function Brand() {
-  return (
-    <a
-      className="cp-landing__brand"
-      href="#top"
-      aria-label="craftPulse, в начало"
-    >
-      <span aria-hidden="true">
-        <Pulse width={26} height={26} />
-      </span>
-      craftPulse
-    </a>
-  )
-}
 
 const questions = [
   {
@@ -48,6 +33,79 @@ const questions = [
   },
 ]
 
+const workflows = [
+  {
+    role: 'Тимлиду',
+    title: 'Найти, где команда теряет время на ревью',
+    description:
+      'На командной встрече откройте показатель времени до первого ревью. Из выборки перейдите к запросу на слияние и посмотрите, на каком этапе потребовалась помощь.',
+    steps: ['Отчёт команды', 'Выборка запросов', 'Ревью в репозитории'],
+  },
+  {
+    role: 'Менеджеру проекта',
+    title: 'Понять, какие задачи рискуют выйти за срок',
+    description:
+      'Сравните длительность этапов и отберите задачи с превышенным целевым сроком. В истории задачи видно, когда она сменила статус. Этого достаточно, чтобы обсудить следующий шаг с командой.',
+    steps: [
+      'Длительность этапа',
+      'Задачи за пределами срока',
+      'История задачи',
+    ],
+  },
+  {
+    role: 'Разработчику',
+    title: 'Разобраться, какая проверка остановила сборку',
+    description:
+      'Начните со сводки запроса на слияние. Откройте связанный запуск CI, выберите упавшую проверку и перейдите к исходному заданию за подробностями.',
+    steps: ['Запрос на слияние', 'Результаты CI', 'Задание сборки'],
+  },
+] as const
+
+function TeamWorkflows() {
+  const [selected, setSelected] = useState(0)
+  const workflow = workflows[selected] ?? workflows[0]
+  return (
+    <section
+      className="cp-landing__workflows"
+      id="teams"
+      aria-labelledby="landing-teams"
+    >
+      <div className="cp-landing__wrap">
+        <h2 id="landing-teams">Как команда использует craftPulse</h2>
+        <div className="cp-landing__workbench">
+          <div
+            className="cp-landing__roles"
+            role="group"
+            aria-label="Выберите роль"
+          >
+            {workflows.map(({ role }, index) => (
+              <button
+                key={role}
+                type="button"
+                aria-pressed={selected === index}
+                onClick={() => {
+                  setSelected(index)
+                }}
+              >
+                {role}
+              </button>
+            ))}
+          </div>
+          <div className="cp-landing__workflow" aria-live="polite">
+            <h3>{workflow.title}</h3>
+            <p>{workflow.description}</p>
+            <ol aria-label="Путь в продукте">
+              {workflow.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function PublicHome() {
   useEffect(() => {
     const original = document.title
@@ -64,13 +122,22 @@ export function PublicHome() {
       </a>
       <header className="cp-landing__nav">
         <div className="cp-landing__wrap">
-          <Brand />
+          <a
+            className="cp-landing__brand"
+            href="#top"
+            aria-label="craftPulse, в начало"
+          >
+            <Brand />
+          </a>
           <nav aria-label="О продукте">
             <a href="#overview">Возможности</a>
+            <a href="#teams">Для кого</a>
             <a href="#start">Как начать</a>
-            <a href="#help">Помощь со входом</a>
+            <a className="cp-landing__help-link" href="#help">
+              Помощь
+            </a>
           </nav>
-          <a className="cp-landing__login" href="/login?choose=1">
+          <a className="cp-landing__login" href="/login">
             Войти
           </a>
         </div>
@@ -83,7 +150,7 @@ export function PublicHome() {
           <div className="cp-landing__pitch">
             <p className="cp-landing__kicker">
               <span aria-hidden="true" />
-              Аналитика инженерных команд
+              Платформа аналитики разработки
             </p>
             <h1 id="landing-title">
               От задачи
@@ -91,9 +158,10 @@ export function PublicHome() {
               <em>до релиза.</em>
             </h1>
             <p className="cp-landing__lead">
-              Где застревают задачи, сколько занимает ревью и почему падают
-              сборки? craftPulse собирает ответы из трекера, репозиториев и CI в
-              одном месте.
+              craftPulse объединяет задачи, изменения кода и сборки в одном
+              отчёте. Команда видит, где работа задерживается, и может открыть
+              конкретную задачу, ревью или проверку, чтобы разобраться в
+              причине.
             </p>
             <div className="cp-landing__actions">
               <a className="cp-landing__primary" href="/register?create=1">
@@ -113,8 +181,7 @@ export function PublicHome() {
         >
           <div className="cp-landing__wrap">
             <h2 id="landing-integrations">
-              Подключите инструменты
-              <br />
+              Подключите инструменты <br />
               вашей команды
             </h2>
             <ul>
@@ -174,6 +241,7 @@ export function PublicHome() {
           </div>
         </section>
 
+        <TeamWorkflows />
         <section
           className="cp-landing__start"
           id="start"
@@ -271,7 +339,13 @@ export function PublicHome() {
       </main>
       <footer className="cp-landing__footer">
         <div className="cp-landing__wrap">
-          <Brand />
+          <a
+            className="cp-landing__brand"
+            href="#top"
+            aria-label="craftPulse, в начало"
+          >
+            <Brand />
+          </a>
           <a href="/login?choose=1">Войти в организацию</a>
         </div>
       </footer>

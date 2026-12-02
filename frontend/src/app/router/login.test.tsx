@@ -60,6 +60,71 @@ function mount(
   return { runtime, router, dispose }
 }
 
+describe('public product entry', () => {
+  it.each(['absent', 'no marker', 'unavailable'])(
+    'keeps the root landing with a %s session response',
+    async (status) => {
+      const response =
+        status === 'unavailable'
+          ? problemResponse('service_unavailable', 503)
+          : problemResponse('auth_required', 401)
+      if (status === 'absent')
+        response.headers.set('X-CraftPulse-Session', 'absent')
+      const runtime = createAppRuntime(
+        vi.fn<typeof fetch>().mockResolvedValue(response),
+      )
+      const { router } = mount('/', runtime)
+      await screen.findByRole('link', { name: 'К содержимому' })
+      expect(router.state.location.pathname).toBe('/')
+    },
+  )
+
+  it.each(['checking', 'authenticated', 'expired'])(
+    'opens /about in the %s state without another session or private request',
+    async (state) => {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          state === 'expired'
+            ? problemResponse('auth_required', 401)
+            : jsonResponse(currentUser),
+        )
+      const runtime = createAppRuntime(fetcher)
+      if (state !== 'checking') {
+        await runtime.queryClient
+          .query(runtime.session.currentUserOptions())
+          .catch(() => undefined)
+        expect(runtime.session.getSnapshot()).toBe(state)
+      }
+      fetcher.mockClear()
+      const { router } = mount('/about', runtime)
+      await screen.findByRole('link', { name: 'К содержимому' })
+      expect(router.state.location.pathname).toBe('/about')
+      expect(fetcher).not.toHaveBeenCalled()
+    },
+  )
+
+  it('recovers the old session-ended URL for the public home when storage is disabled', async () => {
+    const disabled = vi
+      .spyOn(window, 'sessionStorage', 'get')
+      .mockImplementation(() => {
+        throw new DOMException('Storage disabled', 'SecurityError')
+      })
+    try {
+      const fetcher = vi.fn<typeof fetch>()
+      const { router } = mount(
+        '/session-expired?return_to=%2F',
+        createAppRuntime(fetcher),
+      )
+      await screen.findByRole('link', { name: 'К содержимому' })
+      expect(router.state.location.pathname).toBe('/about')
+      expect(fetcher).not.toHaveBeenCalled()
+    } finally {
+      disabled.mockRestore()
+    }
+  })
+})
+
 describe('UI-02 and login errors', () => {
   it('lets the user copy the server diagnostic ID and retry the original route', () => {
     const id = '0195a43a-a25d-7ca4-8238-465ed7a829fe'
@@ -378,7 +443,11 @@ describe('UI-03 after a 401 on an edited form', () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Секретное поле')).not.toBeInTheDocument()
     expect(first.runtime.queryClient.getQueryCache().getAll()).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: 'Войти снова' }))
+    const login = screen.getByRole('link', { name: 'Войти снова' })
+    const target = '/o/example?return_to=%2Fedited%3Ftab%3Dsettings%23form'
+    expect(login).toHaveAttribute('href', target)
+    first.dispose()
+    const auth = mount(target)
     await screen.findByRole('heading', { name: 'Вход' })
     fireEvent.click(
       await screen.findByRole('button', { name: 'Войти через GitLab' }),
@@ -388,7 +457,7 @@ describe('UI-03 after a 401 on an edited form', () => {
       '/edited?tab=settings#form',
     )
     expect(submit).not.toHaveBeenCalled()
-    first.dispose()
+    auth.dispose()
     const second = renderEditor()
     await screen.findByRole('heading', { name: 'Закрытый объект' })
     expect(screen.getByLabelText('Описание изменения')).toHaveValue('')

@@ -5,7 +5,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { readSourceLinkResult, UnavailablePage } from '@/pages/unavailable'
 import { ApiError, isUnavailableError } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { AccountShell, ErrorState, LoadingState } from '@/shared/ui'
 import type { AppRuntime } from '../initialization/runtime'
 import { sessionEndPath } from './session-navigation'
 
@@ -15,8 +15,12 @@ export function ProtectedRoute({ runtime }: { runtime: AppRuntime }) {
     runtime.session.getSnapshot,
   )
   const location = useLocation()
+  if (
+    location.pathname === '/' &&
+    (state === 'anonymous' || state === 'expired')
+  )
+    return <PublicHome />
   if (state === 'anonymous') {
-    if (location.pathname === '/') return <PublicHome />
     return <Navigate to={sessionEndPath('anonymous', location)} replace />
   }
   if (state === 'expired' || state === 'signed-out')
@@ -27,8 +31,16 @@ export function ProtectedRoute({ runtime }: { runtime: AppRuntime }) {
 function SessionGate({ runtime }: { runtime: AppRuntime }) {
   const location = useLocation()
   const query = useQuery(runtime.session.currentUserOptions())
-  if (query.isPending) return <LoadingState />
+  if (query.isPending) {
+    if (
+      location.pathname === '/' &&
+      document.getElementById('root')?.hasAttribute('data-public-entry')
+    )
+      return <PublicHome />
+    return <LoadingState />
+  }
   if (query.error) {
+    if (location.pathname === '/') return <PublicHome />
     const error = query.error
     if (isUnavailableError(error)) {
       return (
@@ -40,16 +52,19 @@ function SessionGate({ runtime }: { runtime: AppRuntime }) {
       )
     }
     return (
-      <ErrorState
-        reason="Не удалось проверить сессию"
-        {...(error instanceof ApiError && error.problem
-          ? { correlationId: error.problem.correlation_id }
-          : {})}
-        retrying={query.isFetching}
-        onRetry={() => {
-          void query.refetch()
-        }}
-      />
+      <AccountShell title="Проверка сессии">
+        <ErrorState
+          reason="Не удалось проверить сессию"
+          {...(error instanceof ApiError && error.problem
+            ? { correlationId: error.problem.correlation_id }
+            : {})}
+          retrying={query.isFetching}
+          onRetry={() => {
+            void query.refetch()
+          }}
+        />
+        <a href={routePaths.about}>О craftPulse</a>
+      </AccountShell>
     )
   }
   // A source callback may return to a detail URL. Wait for explicit retry

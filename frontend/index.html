@@ -3,10 +3,65 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/jpeg" href="/craftpulse-logo.jpg" />
+    <meta
+      name="description"
+      content="craftPulse объединяет задачи, ревью кода и сборки CI. Узнайте, где задерживается работа команды, и перейдите из отчёта к её источнику."
+    />
     <title>craftPulse</title>
+    <script src="/entry-recovery.js"></script>
+    <noscript>
+      <style>
+        #entry-recovery[hidden] {
+          display: block;
+        }
+        [data-public-entry] #entry-recovery,
+        .cp-landing__report-tabs,
+        .cp-landing__roles {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <style>
+      #entry-recovery {
+        max-width: 32rem;
+        margin: 12vh auto;
+        padding: 2rem;
+        border: 1px solid #dcd7d0;
+        border-radius: 1rem;
+        background: #fff;
+        color: #242323;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      #entry-recovery img {
+        vertical-align: middle;
+        border-radius: 0.4rem;
+      }
+      #entry-recovery a {
+        color: #8d342b;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="entry-recovery" hidden>
+        <a href="/about"
+          ><img src="/craftpulse-logo.jpg" width="36" height="36" alt="" />
+          craftPulse</a
+        >
+        <h1>Не удалось загрузить страницу</h1>
+        <noscript
+          ><p>
+            Для входа и работы с данными включите JavaScript.
+            <a href="/about">Открыть описание craftPulse</a>
+          </p></noscript
+        >
+        <p>Откройте страницу ещё раз, чтобы загрузить текущую версию.</p>
+        <a href="">Обновить страницу</a> · <a href="/login">Войти</a>
+      </main>
+    </div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

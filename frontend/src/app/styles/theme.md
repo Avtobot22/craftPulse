@@ -22,7 +22,7 @@ npm run check:theme
 | DS-05 | Семантические пары Themer; `Alert`, `Label`                         | Positive/warning/danger/info с текстом и иконкой. Для UNKNOWN применяется нейтральная тема Label.                                                                                                                                                       |
 | DS-06 | `--g-spacing-*`, `--g-border-radius-*`, `--g-color-sfx-*`           | Штатные отступы с базой 4 px, радиусы и тени UIKit; отступы композиций задаются props Box/Flex.                                                                                                                                                         |
 | DS-07 | `Provider.layout`, `Container`, `Grid`, `layoutSizes`               | Breakpoints 768/1280; сетка 4/8/12 колонок, gap 16/16/24, padding 16/24/32. layoutSizes: content=1600px, navigation=240px, form=720px, reading=80ch. Полная оболочка UI-01 реализуется в #264.                                                          |
-| DS-08 | `--g-color-line-focus`, публичные focus-переменные UIKit            | Светлый фокус #7C3AED, тёмный #C4B5FD. Кнопка и Link используют offset 2 px; поля и выбор сохраняют штатное расположение кольца.                                                                                                                        |
+| DS-08 | `--g-color-line-focus`, публичные focus-переменные UIKit            | Светлый фокус #B42336, тёмный #FFB8B2. Кнопка и Link используют offset 2 px; поля и выбор сохраняют штатное расположение кольца.                                                                                                                        |
 | DS-09 | `Provider.defaultProps.Button`, `--g-button-*`                      | Размер xl даёт высоту 44 px. Шрифт 14 px, вес 600, padding 12, gap 8. Поведение и геометрия иконок остаются у Button.                                                                                                                                   |
 | DS-10 | `Provider.defaultProps.TextInput/TextArea`                          | Размер xl; textarea minRows=5 с ростом. Границы и фокус настроены публичными CSS-переменными.                                                                                                                                                           |
 | DS-11 | `Select size=xl`, `popupClassName`, `--g-list-item-view-min-height` | Поле и строки выбора от 44 px. Публичный popupClassName ограничивает список до min(320px, 100dvh - 32px). Календарь этой задачей не устанавливается.                                                                                                    |
@@ -65,7 +65,7 @@ UIKit Toaster 8.1.0 приостанавливает таймер при hover �
 
 ## Контраст
 
-Проверка выполнена в Chromium 157.0.8103.78 24 ноября 2026 года с итоговыми стилями и Provider каждой из четырёх тем. Использованы вычисленные браузером sRGB-цвета. Прозрачная поверхность накладывается на base-background, затем текст на полученную поверхность. Контраст вычисляется как `(Lmax + 0.05) / (Lmin + 0.05)` после линеаризации sRGB.
+Проверка выполнена 2 декабря 2026 года в Chromium 158.0.8127.18 с итоговыми стилями каждой из четырёх тем. Использованы вычисленные браузером sRGB-цвета. Прозрачная поверхность накладывается на base-background, затем текст на полученную поверхность. Контраст вычисляется как `(Lmax + 0.05) / (Lmin + 0.05)` после линеаризации sRGB.
 
 Проверены 70 пар на тему, включая текст подсказок, hover и active границ полей, Checkbox/Radio, а также текст и границы popup. Ниже префикс `--g-color-` опущен. Порог обычного текста 4,5:1, границ и фокуса 3:1. Значения округлены до трёх знаков только для таблицы.
 
@@ -74,53 +74,53 @@ UIKit Toaster 8.1.0 приостанавливает таймер при hover �
 | `text-primary`              | `base-background`     | 4.5:1 | 15.085 | 12.241 | 21.000   | 18.840  |
 | `text-secondary`            | `base-background`     | 4.5:1 | 7.557  | 11.250 | 7.557    | 12.786  |
 | `text-hint`                 | `base-background`     | 4.5:1 | 7.557  | 7.921  | 7.557    | 9.003   |
-| `text-link`                 | `base-background`     | 4.5:1 | 9.187  | 8.979  | 9.187    | 10.205  |
-| `text-link-hover`           | `base-background`     | 4.5:1 | 11.506 | 10.259 | 11.506   | 11.660  |
-| `text-link-visited`         | `base-background`     | 4.5:1 | 8.720  | 12.177 | 8.720    | 13.840  |
-| `text-link-visited-hover`   | `base-background`     | 4.5:1 | 10.876 | 14.049 | 10.876   | 15.967  |
+| `text-link`                 | `base-background`     | 4.5:1 | 10.074 | 10.065 | 10.074   | 11.440  |
+| `text-link-hover`           | `base-background`     | 4.5:1 | 12.467 | 11.130 | 12.467   | 12.650  |
+| `text-link-visited`         | `base-background`     | 4.5:1 | 8.566  | 12.010 | 8.566    | 13.651  |
+| `text-link-visited-hover`   | `base-background`     | 4.5:1 | 11.456 | 13.947 | 11.456   | 15.852  |
 | `line-generic`              | `base-background`     | 3:1   | 4.501  | 5.768  | 4.501    | 6.556   |
 | `line-generic-solid`        | `base-background`     | 3:1   | 4.501  | 5.768  | 4.501    | 6.556   |
 | `line-generic-accent`       | `base-background`     | 3:1   | 7.054  | 8.480  | 7.054    | 9.638   |
 | `line-generic-hover`        | `base-background`     | 3:1   | 7.054  | 8.480  | 7.054    | 9.638   |
-| `line-generic-active`       | `base-background`     | 3:1   | 5.699  | 8.979  | 5.699    | 10.205  |
+| `line-generic-active`       | `base-background`     | 3:1   | 6.493  | 10.065 | 6.493    | 11.440  |
 | `line-generic-accent-hover` | `base-background`     | 3:1   | 10.437 | 11.250 | 10.437   | 12.786  |
-| `line-brand`                | `base-background`     | 3:1   | 5.699  | 8.979  | 5.699    | 10.205  |
+| `line-brand`                | `base-background`     | 3:1   | 6.493  | 10.065 | 6.493    | 11.440  |
 | `line-danger`               | `base-background`     | 3:1   | 8.310  | 8.766  | 8.310    | 9.964   |
-| `line-focus`                | `base-background`     | 3:1   | 5.699  | 8.979  | 5.699    | 10.205  |
+| `line-focus`                | `base-background`     | 3:1   | 6.493  | 10.065 | 6.493    | 11.440  |
 | `text-primary`              | `base-generic`        | 4.5:1 | 13.838 | 9.362  | 14.841   | 14.537  |
 | `text-secondary`            | `base-generic`        | 4.5:1 | 6.766  | 8.334  | 5.341    | 9.865   |
 | `text-hint`                 | `base-generic`        | 4.5:1 | 6.766  | 5.868  | 5.341    | 6.946   |
-| `text-link`                 | `base-generic`        | 4.5:1 | 8.225  | 6.652  | 6.493    | 7.874   |
-| `text-link-hover`           | `base-generic`        | 4.5:1 | 10.301 | 7.600  | 8.132    | 8.996   |
-| `text-link-visited`         | `base-generic`        | 4.5:1 | 7.807  | 9.021  | 6.163    | 10.679  |
-| `text-link-visited-hover`   | `base-generic`        | 4.5:1 | 9.736  | 10.407 | 7.686    | 12.320  |
+| `text-link`                 | `base-generic`        | 4.5:1 | 9.019  | 7.456  | 7.120    | 8.827   |
+| `text-link-hover`           | `base-generic`        | 4.5:1 | 11.161 | 8.245  | 8.811    | 9.760   |
+| `text-link-visited`         | `base-generic`        | 4.5:1 | 7.669  | 8.897  | 6.054    | 10.533  |
+| `text-link-visited-hover`   | `base-generic`        | 4.5:1 | 10.256 | 10.332 | 8.096    | 12.231  |
 | `line-generic`              | `base-generic`        | 3:1   | 4.029  | 4.273  | 3.181    | 5.059   |
 | `line-generic-solid`        | `base-generic`        | 3:1   | 4.029  | 4.273  | 3.181    | 5.059   |
 | `line-generic-accent`       | `base-generic`        | 3:1   | 6.315  | 6.282  | 4.985    | 7.437   |
 | `line-generic-hover`        | `base-generic`        | 3:1   | 6.315  | 6.282  | 4.985    | 7.437   |
-| `line-generic-active`       | `base-generic`        | 3:1   | 5.102  | 6.652  | 4.027    | 7.874   |
+| `line-generic-active`       | `base-generic`        | 3:1   | 5.813  | 7.456  | 4.589    | 8.827   |
 | `line-generic-accent-hover` | `base-generic`        | 3:1   | 9.343  | 8.334  | 7.376    | 9.865   |
-| `line-brand`                | `base-generic`        | 3:1   | 5.102  | 6.652  | 4.027    | 7.874   |
+| `line-brand`                | `base-generic`        | 3:1   | 5.813  | 7.456  | 4.589    | 8.827   |
 | `line-danger`               | `base-generic`        | 3:1   | 7.440  | 6.494  | 5.873    | 7.688   |
-| `line-focus`                | `base-generic`        | 3:1   | 5.102  | 6.652  | 4.027    | 7.874   |
+| `line-focus`                | `base-generic`        | 3:1   | 5.813  | 7.456  | 4.589    | 8.827   |
 | `text-primary`              | `base-float`          | 4.5:1 | 15.085 | 9.331  | 21.000   | 14.492  |
 | `text-secondary`            | `base-float`          | 4.5:1 | 7.557  | 8.303  | 7.557    | 9.835   |
 | `text-hint`                 | `base-float`          | 4.5:1 | 7.557  | 5.846  | 7.557    | 6.925   |
-| `text-link`                 | `base-float`          | 4.5:1 | 9.187  | 6.627  | 9.187    | 7.850   |
-| `text-link-hover`           | `base-float`          | 4.5:1 | 11.506 | 7.572  | 11.506   | 8.969   |
-| `text-link-visited`         | `base-float`          | 4.5:1 | 8.720  | 8.987  | 8.720    | 10.646  |
-| `text-link-visited-hover`   | `base-float`          | 4.5:1 | 10.876 | 10.369 | 10.876   | 12.282  |
+| `text-link`                 | `base-float`          | 4.5:1 | 10.074 | 7.429  | 10.074   | 8.800   |
+| `text-link-hover`           | `base-float`          | 4.5:1 | 12.467 | 8.214  | 12.467   | 9.730   |
+| `text-link-visited`         | `base-float`          | 4.5:1 | 8.566  | 8.865  | 8.566    | 10.500  |
+| `text-link-visited-hover`   | `base-float`          | 4.5:1 | 11.456 | 10.294 | 11.456   | 12.193  |
 | `line-generic`              | `base-float`          | 3:1   | 4.501  | 4.257  | 4.501    | 5.043   |
 | `line-generic-solid`        | `base-float`          | 3:1   | 4.501  | 4.257  | 4.501    | 5.043   |
 | `line-generic-accent`       | `base-float`          | 3:1   | 7.054  | 6.259  | 7.054    | 7.414   |
 | `line-generic-hover`        | `base-float`          | 3:1   | 7.054  | 6.259  | 7.054    | 7.414   |
-| `line-generic-active`       | `base-float`          | 3:1   | 5.699  | 6.627  | 5.699    | 7.850   |
+| `line-generic-active`       | `base-float`          | 3:1   | 6.493  | 7.429  | 6.493    | 8.800   |
 | `line-generic-accent-hover` | `base-float`          | 3:1   | 10.437 | 8.303  | 10.437   | 9.835   |
-| `line-brand`                | `base-float`          | 3:1   | 5.699  | 6.627  | 5.699    | 7.850   |
+| `line-brand`                | `base-float`          | 3:1   | 6.493  | 7.429  | 6.493    | 8.800   |
 | `line-danger`               | `base-float`          | 3:1   | 8.310  | 6.470  | 8.310    | 7.664   |
-| `line-focus`                | `base-float`          | 3:1   | 5.699  | 6.627  | 5.699    | 7.850   |
-| `text-brand-contrast`       | `base-brand`          | 4.5:1 | 5.699  | 9.318  | 5.699    | 9.318   |
-| `text-brand-contrast`       | `base-brand-hover`    | 4.5:1 | 6.408  | 10.645 | 6.408    | 10.645  |
+| `line-focus`                | `base-float`          | 3:1   | 6.493  | 7.429  | 6.493    | 8.800   |
+| `text-brand-contrast`       | `base-brand`          | 4.5:1 | 6.493  | 10.044 | 6.493    | 10.044  |
+| `text-brand-contrast`       | `base-brand-hover`    | 4.5:1 | 7.296  | 11.106 | 7.296    | 11.106  |
 | `text-positive`             | `base-positive-light` | 4.5:1 | 8.549  | 9.806  | 8.549    | 9.806   |
 | `text-positive-heavy`       | `base-positive-light` | 4.5:1 | 8.549  | 9.806  | 8.549    | 9.806   |
 | `text-primary`              | `base-positive-light` | 4.5:1 | 14.358 | 10.354 | 19.704   | 13.768  |

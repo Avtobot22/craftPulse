@@ -1,3 +1,4 @@
+import { Key } from '@gravity-ui/icons'
 import { formValue } from '../model/form-value'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { useState } from 'react'
@@ -19,7 +20,7 @@ import {
   invitationFromLink,
   rememberAccountIntent,
 } from '@/shared/auth'
-import { AccountShell } from './account-shell'
+import { AccountShell } from '@/shared/ui'
 import { EmailFlow } from './email-flow'
 import { LocalAccountForm } from './local-account-form'
 
@@ -180,7 +181,10 @@ export function AccountEntry({
         />
       )
     return (
-      <AccountShell title="Восстановить доступ">
+      <AccountShell
+        title="Восстановить доступ"
+        icon={<Key width={27} height={27} />}
+      >
         {options.data?.email && (
           <>
             <p>

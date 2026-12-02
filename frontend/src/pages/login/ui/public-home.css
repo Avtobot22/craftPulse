@@ -1,9 +1,9 @@
 .cp-landing {
   --ink: #20202c;
   --secondary: #565664;
-  --violet: #6838c9;
-  --line: #dedbe6;
-  --paper: #faf9fc;
+  --accent: #b42336;
+  --line: #dedad9;
+  --paper: #fcfbf9;
   color: var(--ink);
   background: var(--paper);
   font-family: Inter, Arial, sans-serif;
@@ -28,7 +28,7 @@
 .cp-landing a:focus-visible,
 .cp-landing button:focus-visible,
 .cp-landing summary:focus-visible {
-  outline: 3px solid #8e61eb;
+  outline: 3px solid #af2337;
   outline-offset: 4px;
 }
 .cp-landing__wrap {
@@ -64,20 +64,9 @@
 }
 .cp-landing__brand {
   display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 23px;
-  font-weight: 600;
-  letter-spacing: -1.5px;
 }
-.cp-landing__brand > span {
-  display: grid;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  border-radius: 10px;
-  background: #6b3bd2;
-  color: #fff;
+.cp-landing .cp-brand {
+  color: var(--ink);
 }
 .cp-landing__nav nav {
   display: flex;
@@ -91,7 +80,7 @@
 }
 .cp-landing__nav nav a:hover,
 .cp-landing__footer a:last-child:hover {
-  color: var(--violet);
+  color: var(--accent);
 }
 .cp-landing__login,
 .cp-landing__secondary,
@@ -122,7 +111,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #5e4d7b;
+  color: #805358;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 1.6px;
@@ -133,7 +122,7 @@
   display: block;
   width: 24px;
   height: 2px;
-  background: #8d5be9;
+  background: #ec3848;
 }
 .cp-landing__pitch h1 {
   font-size: clamp(58px, 6.5vw, 100px);
@@ -143,7 +132,7 @@
   margin: 23px 0;
 }
 .cp-landing em {
-  color: var(--violet);
+  color: var(--accent);
   font-style: normal;
 }
 .cp-landing__lead,
@@ -162,12 +151,12 @@
   margin-top: 28px;
 }
 .cp-landing a.cp-landing__primary {
-  background: var(--violet);
+  background: var(--accent);
   color: white;
   padding: 12px 22px;
 }
 .cp-landing a.cp-landing__primary:hover {
-  background: #5026a3;
+  background: #931428;
 }
 .cp-landing__secondary {
   border: 1px solid #c9c4d5;
@@ -175,10 +164,10 @@
   background: #fff;
 }
 .cp-landing__secondary:hover {
-  border-color: var(--violet);
+  border-color: var(--accent);
 }
 .cp-landing a.cp-landing__login:hover {
-  background: #49365f;
+  background: #57373e;
 }
 
 .cp-landing__report-frame {
@@ -188,14 +177,14 @@
   align-items: center;
   min-height: clamp(350px, 31vw, 444px);
   padding: clamp(20px, 3.3vw, 50px);
-  border: 1px solid #d6cbeb;
+  border: 1px solid #e6ccca;
   border-radius: 22px;
-  background-color: #e7dff5;
+  background-color: #f3dedb;
   background-image:
-    linear-gradient(90deg, #8264a51e 1px, transparent 1px),
-    linear-gradient(#8264a51e 1px, transparent 1px),
-    radial-gradient(ellipse at 75% 4%, #f6efff 4%, transparent 60%),
-    linear-gradient(145deg, #ddd0f1, #e8e1f4 52%, #cfb9ee);
+    linear-gradient(90deg, #9956541c 1px, transparent 1px),
+    linear-gradient(#9956541c 1px, transparent 1px),
+    radial-gradient(ellipse at 75% 4%, #fff7ef 4%, transparent 60%),
+    linear-gradient(145deg, #f2dfda, #f7e8e2 52%, #ecc5bf);
   background-size:
     24px 24px,
     24px 24px,
@@ -206,7 +195,7 @@
   min-width: 0;
   overflow: hidden;
   color: #f7f4ff;
-  background: linear-gradient(123deg, #262334 20%, #2c263b 100%);
+  background: linear-gradient(123deg, #27272c 20%, #322b30 100%);
   border: 1px solid #3c344a;
   border-radius: 14px;
   box-shadow:
@@ -232,7 +221,7 @@
   gap: 8px;
 }
 .cp-landing__report-top svg {
-  color: #c9b0ff;
+  color: #ffb1a7;
 }
 .cp-landing__demo {
   font-size: 10px;
@@ -263,11 +252,11 @@
 }
 .cp-landing__report-tabs button[aria-pressed='true'] {
   color: #f6f1ff;
-  background: #59446e;
+  background: #6a4148;
 }
 .cp-landing__report-tabs button:hover {
   color: white;
-  background: #483953;
+  background: #514147;
 }
 .cp-landing__stat {
   margin: 16px 21px 2px;
@@ -327,7 +316,7 @@
 
 .cp-landing__integrations {
   border-block: 1px solid var(--line);
-  background: #f5f3f8;
+  background: #f4f2ef;
 }
 .cp-landing__integrations .cp-landing__wrap {
   display: flex;
@@ -406,8 +395,8 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  color: #6644a2;
-  background: #ece5f8;
+  color: #933746;
+  background: #f8e5e3;
   margin-bottom: 22px;
 }
 .cp-landing__cards article:nth-child(2) .cp-landing__card-icon {
@@ -435,7 +424,7 @@
 }
 .cp-landing__start {
   color: #f9f7fe;
-  background: #252131;
+  background: #26232a;
 }
 .cp-landing__start .cp-landing__wrap,
 .cp-landing__help {
@@ -449,15 +438,15 @@
 }
 .cp-landing__start .cp-landing__kicker,
 .cp-landing__start em {
-  color: #d5b9fc;
+  color: #ffaaa4;
 }
 .cp-landing__start .cp-landing__primary {
   margin-top: 26px;
-  background: #d4b7ff !important;
-  color: #251538 !important;
+  background: #ffc4bc !important;
+  color: #34181d !important;
 }
 .cp-landing__start .cp-landing__primary:hover {
-  background: #e2cfff !important;
+  background: #ffd9d3 !important;
 }
 .cp-landing__start ol {
   margin: 0;
@@ -478,14 +467,14 @@
 }
 .cp-landing__start li::before {
   content: counter(start);
-  border: 1px solid #78638d;
+  border: 1px solid #88696e;
   border-radius: 50%;
   display: grid;
   place-items: center;
   flex: 0 0 28px;
   height: 28px;
   font-size: 13px;
-  color: #dcc1ff;
+  color: #ffd1c9;
 }
 .cp-landing__start h3 {
   font-size: 18px;
@@ -518,7 +507,7 @@
 }
 .cp-landing__faq summary::after {
   content: '+';
-  color: var(--violet);
+  color: var(--accent);
   font-size: 23px;
   font-weight: 400;
   line-height: 1;
@@ -532,7 +521,7 @@
   color: var(--secondary);
 }
 .cp-landing__faq a {
-  color: var(--violet);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -581,7 +570,16 @@
     min-height: 62px;
   }
   .cp-landing__nav nav {
+    margin-left: auto;
+  }
+  .cp-landing__nav nav a:not(.cp-landing__help-link) {
     display: none;
+  }
+  .cp-landing__nav .cp-landing__wrap {
+    gap: 12px;
+  }
+  .cp-landing a.cp-landing__login {
+    padding-inline: 14px;
   }
   .cp-landing__hero {
     grid-template-columns: 1fr;
@@ -657,4 +655,98 @@
   .cp-landing__plot {
     margin-inline: 13px;
   }
+}
+.cp-landing__workflows {
+  padding-block: clamp(42px, 6vw, 82px);
+  border-top: 1px solid var(--line);
+  background: #f3f1ef;
+}
+.cp-landing .cp-landing__workflows h2 {
+  max-width: 20ch;
+  margin: 0 0 30px;
+}
+.cp-landing__workbench {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2.45fr);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: white;
+}
+.cp-landing__roles {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: clamp(14px, 2.5vw, 30px);
+  border-inline-end: 1px solid var(--line);
+}
+.cp-landing__roles button {
+  padding: 13px 15px;
+  text-align: start;
+  color: var(--secondary);
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.cp-landing__roles button:hover {
+  background: #f7f4f3;
+}
+.cp-landing__roles button[aria-pressed='true'] {
+  background: #f8e6e5;
+  color: #902638;
+}
+.cp-landing__workflow {
+  padding: clamp(22px, 4vw, 50px);
+}
+.cp-landing__workflow h3 {
+  max-width: 24ch;
+  font-size: clamp(24px, 2.8vw, 40px);
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+}
+.cp-landing__workflow p {
+  margin-block: 14px 22px;
+  color: var(--secondary);
+  max-width: 64ch;
+}
+.cp-landing__workflow ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.cp-landing__workflow li {
+  font-size: 13px;
+  font-weight: 600;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid #e77676;
+}
+@media (max-width: 760px) {
+  .cp-landing__workbench {
+    grid-template-columns: 1fr;
+  }
+  .cp-landing__roles {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr));
+    border-inline-end: none;
+    border-block-end: 1px solid var(--line);
+    padding: 10px;
+  }
+  .cp-landing__roles button {
+    font-size: 14px;
+    padding: 9px;
+  }
+}
+
+/* The initial HTML keeps ordinary navigation and FAQ usable without a bundle. */
+.cp-static-home .cp-landing__report-tabs,
+.cp-static-home .cp-landing__roles {
+  display: none;
+}
+.cp-static-home .cp-landing__workbench {
+  grid-template-columns: minmax(0, 1fr);
 }

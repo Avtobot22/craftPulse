@@ -1,6 +1,7 @@
 export const routePaths = Object.freeze({
   home: '/',
   login: '/login',
+  about: '/about',
   sessionExpired: '/session-expired',
   unavailable: '/access-denied',
   sourceLinks: '/source-links',

@@ -33,16 +33,21 @@ export function SessionNavigation({ runtime }: { runtime: AppRuntime }) {
   const location = useLocation()
   const navigate = useNavigate()
   const toaster = useToaster()
-  const isPublicAuthRoute = [
-    '/register',
-    '/join',
-    '/account/choose',
-    '/recover',
-    routePaths.login,
-    routePaths.login + '/:orgSlug',
-    '/o/:orgSlug',
-    routePaths.sessionExpired,
-  ].some((pattern) => matchPath(pattern, location.pathname) !== null)
+  const publicHome =
+    location.pathname === '/' && (state === 'anonymous' || state === 'expired')
+  const isPublicAuthRoute =
+    publicHome ||
+    [
+      '/register',
+      '/join',
+      '/account/choose',
+      '/recover',
+      routePaths.about,
+      routePaths.login,
+      routePaths.login + '/:orgSlug',
+      '/o/:orgSlug',
+      routePaths.sessionExpired,
+    ].some((pattern) => matchPath(pattern, location.pathname) !== null)
   useEffect(() => {
     if (handled.current === state) return
     handled.current = state

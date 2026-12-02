@@ -9,7 +9,7 @@ import {
 } from '@/shared/auth'
 import type { SessionController } from '@/shared/auth'
 import { loginErrorMessage } from '../model/login-errors'
-import { AccountShell } from './account-shell'
+import { AccountShell } from '@/shared/ui'
 import { clearAccountIntent } from '@/shared/auth'
 import { useOrganizationMethods } from '../api/account'
 import { githubError } from '../model/account-errors'

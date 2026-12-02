@@ -284,7 +284,7 @@ test('[04] expired session and return without form replay', async ({
 
       await test.step('sign in again and verify no replay', async () => {
         await second
-          .getByRole('button', { name: 'Войти снова', exact: true })
+          .getByRole('link', { name: 'Войти снова', exact: true })
           .click()
         await gitlabFlow(second, run, 'adminB')
         await expect(second).toHaveURL(url)

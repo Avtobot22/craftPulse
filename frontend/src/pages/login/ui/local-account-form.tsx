@@ -1,3 +1,4 @@
+import { Key } from '@gravity-ui/icons'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
@@ -7,7 +8,7 @@ import {
   createLoginPageUrl,
   safeReturnTo,
 } from '@/shared/auth'
-import { AccountShell } from './account-shell'
+import { AccountShell } from '@/shared/ui'
 
 type Mode = 'recover' | 'login'
 const endpoint = {
@@ -191,7 +192,10 @@ export function LocalAccountForm({
   )
   if (mode === 'login') return form
   return (
-    <AccountShell title="Восстановить доступ">
+    <AccountShell
+      title="Восстановить доступ"
+      icon={<Key width={27} height={27} />}
+    >
       <p>
         Введите код, который вы сохранили при создании учётной записи, и
         выберите новый пароль.

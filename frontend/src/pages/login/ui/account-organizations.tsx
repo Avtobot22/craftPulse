@@ -17,7 +17,7 @@ import {
   readAccountIntent,
   rememberAccountIntent,
 } from '@/shared/auth'
-import { AccountShell } from './account-shell'
+import { AccountShell } from '@/shared/ui'
 
 export function AccountOrganizations() {
   const navigate = useNavigate()

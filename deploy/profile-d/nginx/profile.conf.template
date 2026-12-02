@@ -16,6 +16,12 @@ upstream craftpulse_api {
     keepalive 8;
 }
 
+# Choose the initial document only. The API validates every member session.
+map $http_cookie $cp_home_document {
+    default /index.html;
+    "~(?:^|; *)__Host-cp_session=[^;]+" /app.html;
+}
+
 server {
     listen 8080;
     return 308 ${CRAFTPULSE_SITE_URL}$request_uri;
@@ -63,11 +69,35 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable";
     }
 
+    # Old clients used this bookmark for a public home that no longer requires sign-in.
+    location = /session-expired {
+        absolute_redirect off;
+        add_header Cache-Control "no-store" always;
+        if ($args ~* "^return_to=(%2f|/)$") {
+            return 302 /about;
+        }
+        try_files /app.html =404;
+    }
+
+    location = / {
+        add_header Cache-Control "private, no-cache, no-store" always;
+        try_files $cp_home_document =404;
+    }
+
+    location = /about {
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files /index.html =404;
+    }
+
+    location = /app.html {
+        add_header Cache-Control "no-cache, must-revalidate" always;
+    }
+
     location = /index.html {
         add_header Cache-Control "no-cache, must-revalidate" always;
     }
 
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/ /app.html;
     }
 }

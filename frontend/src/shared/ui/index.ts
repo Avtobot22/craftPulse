@@ -1,3 +1,4 @@
+export { Brand } from './brand'
 export { DataStateBadge } from './data-state-badge'
 export type { DataState, DataStateBadgeProps } from './data-state-badge'
 export { LoadingState } from './loading-state'

@@ -33,7 +33,7 @@ export function LandingReport() {
     8 + (i * 484) / (report.series.length - 1),
     124 - (value / report.max) * 114,
   ])
-  const line = points.map(([x, y]) => x + ',' + y).join(' ')
+  const line = points.map((point) => point.join(',')).join(' ')
   const value = report.series.at(-1)?.toLocaleString('ru-RU')
   return (
     <div className="cp-landing__report-frame">
@@ -54,7 +54,9 @@ export function LandingReport() {
               type="button"
               aria-pressed={i === selected}
               key={label}
-              onClick={() => setSelected(i)}
+              onClick={() => {
+                setSelected(i)
+              }}
             >
               <Icon width={15} height={15} />
               {label}
@@ -91,8 +93,8 @@ export function LandingReport() {
           >
             <defs>
               <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#b89aff" stopOpacity=".4" />
-                <stop offset="100%" stopColor="#ae83ff" stopOpacity=".015" />
+                <stop offset="0%" stopColor="#fa9e95" stopOpacity=".4" />
+                <stop offset="100%" stopColor="#fa8d85" stopOpacity=".015" />
               </linearGradient>
             </defs>
             {[10, 48, 86, 124].map((y) => (
@@ -102,7 +104,7 @@ export function LandingReport() {
                 x2="500"
                 y1={y}
                 y2={y}
-                stroke="#5b5473"
+                stroke="#75616a"
                 strokeDasharray="3 5"
                 strokeWidth=".8"
               />
@@ -113,7 +115,7 @@ export function LandingReport() {
             />
             <polyline
               fill="none"
-              stroke="#c4a4ff"
+              stroke="#ff9b94"
               strokeWidth="3"
               vectorEffect="non-scaling-stroke"
               strokeLinejoin="round"
@@ -125,8 +127,8 @@ export function LandingReport() {
                 cx={x}
                 cy={y}
                 r={i === points.length - 1 ? 4.5 : 2.8}
-                fill="#e1cfff"
-                stroke="#392c50"
+                fill="#ffe2d9"
+                stroke="#493137"
                 strokeWidth="1.5"
               />
             ))}

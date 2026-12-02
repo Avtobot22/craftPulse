@@ -4,7 +4,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router'
 import type { CurrentUser } from '@/shared/auth'
 import { useAccountOptions, useOrganizationMethods } from '../api/account'
 import { githubError } from '../model/account-errors'
-import { AccountShell } from './account-shell'
+import { AccountShell } from '@/shared/ui'
 import { EmailFlow } from './email-flow'
 import { GitHubButton } from './github-button'
 

@@ -27,7 +27,12 @@ import {
   routePaths,
 } from '@/shared/config'
 import type { ReportPointFocus, TeamReportScope } from '@/shared/config'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  Brand,
+  ErrorState,
+  LoadingState,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import { organizationStructureVersion } from '../api/organization-structure'
 import { adminDetailRoutes, adminNavigation } from '../model/admin-navigation'
 import {
@@ -542,7 +547,15 @@ export function HomePage({
         К содержимому
       </a>
       <header className="cp-shell__header">
-        <Text variant="subheader-2">{current.organization.name}</Text>
+        <div className="cp-shell__identity">
+          <Link
+            to={routePaths.home}
+            aria-label="craftPulse, рабочее пространство"
+          >
+            <Brand />
+          </Link>
+          <Text variant="subheader-2">{current.organization.name}</Text>
+        </div>
         {hasAreas && !isUnavailable && (
           <div
             className="cp-shell__controls"
