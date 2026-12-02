@@ -29,6 +29,7 @@ import (
 	httpctrl "github.com/Avtobot22/craftPulse/backend/internal/controller/http"
 	workerctrl "github.com/Avtobot22/craftPulse/backend/internal/controller/worker"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/accountmail"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/githubidentity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/oidc"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/change"
@@ -130,8 +131,13 @@ func RunAPI(cfg config.Config, site config.Site, adapters config.Adapters, check
 		return err
 	}
 	views := newView(pool, viewModules{tasks: taskViews(normalizer, orgs, settings, collection, calculator, intake), code: normalizer, reviewCalculator: calculator, projectAreas: orgs, runCalculator: calculator, collection: collection, series: calculator, reports: calculator, instances: connections, rights: rights}, clock.System{})
+	sender, err := accountmail.FromEnvironment()
+	if err != nil {
+		return fmt.Errorf("app: SMTP configuration: %w", err)
+	}
 	modules := apiModules{
-		orgs: orgs, access: rights, connections: connections, intake: intake, sync: collection, webhooks: collection,
+		accountSender: sender,
+		orgs:          orgs, access: rights, connections: connections, intake: intake, sync: collection, webhooks: collection,
 		collection: collection, series: calculator, reports: views, code: views, tasks: views, process: settings, previews: calculator, targets: calculator, documentationAreas: normalizer, links: normalizer,
 		findingReports: normalizer, componentCalculator: calculator, catalog: catalog, decisions: exceptions,
 	}

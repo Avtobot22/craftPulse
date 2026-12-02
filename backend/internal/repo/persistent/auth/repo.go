@@ -251,12 +251,23 @@ func (r *Repo) PurgeLoginAttempts(ctx context.Context, before time.Time, limit i
 	if err != nil {
 		return 0, fmt.Errorf("auth: purge login attempts: %w", err)
 	}
-	if n >= int64(limit) {
-		return n, nil
+	// Keep consumed challenges for one hour so the delivery quota survives verification.
+	for _, query := range []string{
+		`DELETE FROM auth.github_login_attempt WHERE cookie_hash IN (SELECT cookie_hash FROM auth.github_login_attempt WHERE expires_at <= $1 ORDER BY expires_at LIMIT $2)`,
+		`DELETE FROM auth.account_grant WHERE token_hash IN (SELECT token_hash FROM auth.account_grant WHERE expires_at <= $1 ORDER BY expires_at LIMIT $2)`,
+		`DELETE FROM auth.account_login_limit WHERE email_hash IN (SELECT email_hash FROM auth.account_login_limit WHERE started_at <= $1::timestamptz-interval '10 minutes' ORDER BY started_at LIMIT $2)`,
+		`DELETE FROM auth.email_challenge WHERE challenge_hash IN (SELECT challenge_hash FROM auth.email_challenge WHERE created_at <= $1::timestamptz-interval '1 hour' ORDER BY created_at LIMIT $2)`,
+	} {
+		if n >= int64(limit) {
+			break
+		}
+		tag, err := postgres.Conn(ctx, r.pool).Exec(ctx, query, before, int64(limit)-n)
+		if err != nil {
+			return n, err
+		}
+		n += tag.RowsAffected()
 	}
-	tag, err := postgres.Conn(ctx, r.pool).Exec(ctx, `DELETE FROM auth.github_login_attempt WHERE cookie_hash IN
-		(SELECT cookie_hash FROM auth.github_login_attempt WHERE expires_at <= $1 ORDER BY expires_at LIMIT $2)`, before, int64(limit)-n)
-	return n + tag.RowsAffected(), err
+	return n, nil
 }
 
 // PurgeSessions deletes up to limit sessions that expired by before; an ended session expires within its lifetime.

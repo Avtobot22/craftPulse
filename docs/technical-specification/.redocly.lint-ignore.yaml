@@ -5,3 +5,6 @@ openapi.yaml:
     - '#/paths/~1o~1{org_slug}~1login/get/responses'
     - '#/paths/~1o~1{org_slug}~1callback/get/responses'
     - '#/paths/~1source-links~1callback/get/responses'
+    # Retired public enrollment routes deliberately return 403 to old clients.
+    - '#/paths/~1session~1organizations/post/responses'
+    - '#/paths/~1session~1enrollments/post/responses'

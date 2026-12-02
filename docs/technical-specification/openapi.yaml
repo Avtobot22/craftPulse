@@ -167,10 +167,202 @@ paths:
           headers:
             Location: {$ref: '#/components/headers/Location'}
         '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/account/options:
+    get:
+      operationId: getAccountOptions
+      description: Возвращает настройки входа по почте. Провайдеры организации публикуются через getLoginMethods.
+      summary: Способы входа и доставки кодов
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      responses:
+        '200':
+          description: Способы входа и доставки кодов.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountOptions'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/email/code:
+    post:
+      operationId: requestAccountCode
+      description: Отправляет восьмизначный код на указанный адрес. Возвращает идентификатор проверки. Для привязки почты требуется текущая сессия участника.
+      summary: Запросить код подтверждения почты
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountCodeForm'}
+      responses:
+        '202':
+          description: Запросить код подтверждения почты.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountCodeResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/email/verify:
+    post:
+      operationId: verifyAccountCode
+      description: Погашает действующий код. Регистрация и восстановление выдают cookie для выбора организации, привязка требует ту же сессию участника.
+      summary: Подтвердить почту одноразовым кодом
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountVerifyForm'}
+      responses:
+        '204':
+          description: Подтвердить почту одноразовым кодом.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/email/login:
+    post:
+      operationId: loginWithEmail
+      description: Проверяет пароль владельца подтверждённого адреса. При переданном slug открывает сессию только в указанной организации после проверки членства. Без slug выдаёт краткосрочную cookie личного аккаунта.
+      summary: Войти по подтверждённой почте и паролю
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountLoginForm'}
+      responses:
+        '204':
+          description: Войти по подтверждённой почте и паролю.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/account/organizations:
+    get:
+      operationId: listAccountOrganizations
+      description: Возвращает активные организации текущей учётной записи, в которых её участник имеет доступ.
+      summary: Организации вошедшего пользователя
+      tags: [session]
+      security: [{accountGrant: []}]
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      responses:
+        '200':
+          description: Организации вошедшего пользователя.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountChoices'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+    post:
+      operationId: createAccountOrganization
+      description: Погашает подтверждение входа, создаёт организацию и выдаёт её первому администратору рабочую сессию.
+      summary: Создать организацию подтверждённого пользователя
+      tags: [session]
+      security: [{accountGrant: []}]
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountCreateForm'}
+      responses:
+        '201':
+          description: Создать организацию подтверждённого пользователя.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/account/select:
+    post:
+      operationId: selectAccountOrganization
+      description: Проверяет активное членство, погашает подтверждение входа и устанавливает сессию выбранной организации.
+      summary: Открыть доступную организацию
+      tags: [session]
+      security: [{accountGrant: []}]
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountSelectForm'}
+      responses:
+        '204':
+          description: Открыть доступную организацию.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /session/account/enrollments:
+    post:
+      operationId: acceptAccountInvitation
+      description: Проверяет приглашение, назначает указанную администратором роль и открывает сессию участника в организации.
+      summary: Принять приглашение в организацию
+      tags: [session]
+      security: [{accountGrant: []}]
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountAcceptForm'}
+      responses:
+        '201':
+          description: Принять приглашение в организацию.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
   /session/organizations:
     post:
       operationId: registerOrganization
-      summary: Создать организацию и войти первым администратором
+      description: Архивный маршрут возвращает 403. После подтверждения почты клиент создаёт организацию через createAccountOrganization.
+      deprecated: true
+      summary: Создание организации перенесено в createAccountOrganization
       tags: [session]
       security: []
       x-craftpulse-action: public
@@ -182,11 +374,6 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/RegisterOrganizationForm'}
       responses:
-        '201':
-          description: Создать организацию и войти первым администратором.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/EnrollmentResult'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
@@ -195,6 +382,7 @@ paths:
   /session/local:
     post:
       operationId: createLocalSession
+      description: Открывает рабочую сессию существующего участника по историческому логину организации.
       summary: Войти в организацию с паролем craftPulse
       tags: [session]
       security: []
@@ -217,6 +405,7 @@ paths:
   /session/recovery:
     post:
       operationId: recoverLocalAccount
+      description: Проверяет резервный код, обновляет пароль и выдаёт новый одноразовый код прежней локальной учётной записи.
       summary: Заменить пароль по одноразовому резервному коду
       tags: [session]
       security: []
@@ -242,6 +431,7 @@ paths:
   /member-invitations:
     post:
       operationId: createMemberInvitation
+      description: Администратор задаёт логин и роль приглашённого. Возвращённая ссылка действует 48 часов.
       summary: Создать или заменить приглашение с ролью для всей организации
       tags: [session]
       x-craftpulse-action: users.manage
@@ -266,7 +456,9 @@ paths:
   /session/enrollments:
     post:
       operationId: acceptMemberInvitation
-      summary: Принять приглашение в организацию
+      description: Архивный маршрут возвращает 403. После входа приглашённый использует acceptAccountInvitation.
+      deprecated: true
+      summary: Принятие приглашения перенесено в acceptAccountInvitation
       tags: [session]
       security: []
       x-craftpulse-action: public
@@ -278,11 +470,6 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/AcceptMemberInvitationForm'}
       responses:
-        '201':
-          description: Принять приглашение в организацию.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/EnrollmentResult'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
@@ -291,6 +478,7 @@ paths:
   /session/methods/{org_slug}:
     get:
       operationId: getLoginMethods
+      description: Показывает доступность исторического пароля и провайдеров входа для конкретной организации.
       summary: Узнать настроенные способы входа по адресу организации
       tags: [session]
       security: []
@@ -485,6 +673,7 @@ paths:
   /organization/structure/component-proposals:
     post:
       operationId: discoverComponentProposals
+      description: Читает манифесты в выбранной области репозитория и возвращает предложения для рассмотрения администратором.
       summary: Найти предложения по манифестам выбранного Git-репозитория
       tags: [organization]
       x-craftpulse-action: org.manage
@@ -5521,6 +5710,11 @@ paths:
           $ref: "#/components/responses/NotFound"
 components:
   securitySchemes:
+    accountGrant:
+      type: apiKey
+      in: cookie
+      name: __Host-cp_account
+      description: Одноразовое подтверждение входа на десять минут для выбора организации, регистрации организации или принятия приглашения.
     cookieSession:
       type: apiKey
       in: cookie
@@ -5786,6 +5980,79 @@ components:
             code: service_unavailable
             correlation_id: 0193a5b0-7c2e-7d41-8a10-5e2f0c9d4b1c
   schemas:
+    AccountOptions:
+      type: object
+      additionalProperties: false
+      required: [email, github]
+      properties:
+        email: {type: boolean}
+        github: {type: boolean}
+    AccountCodeForm:
+      type: object
+      additionalProperties: false
+      required: [email, purpose]
+      properties:
+        email: {type: string, maxLength: 254}
+        purpose: {type: string, enum: [register, link, reset]}
+    AccountCodeResult:
+      type: object
+      additionalProperties: false
+      required: [challenge]
+      properties:
+        challenge: {type: string}
+    AccountVerifyForm:
+      type: object
+      additionalProperties: false
+      required: [challenge, code, password]
+      properties:
+        challenge: {type: string}
+        code: {type: string, pattern: '^[0-9]{8}$'}
+        password: {type: string, minLength: 12, maxLength: 72}
+    AccountLoginForm:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, maxLength: 254}
+        password: {type: string, minLength: 12, maxLength: 72}
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+    AccountChoice:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        name: {type: string}
+    AccountChoices:
+      type: object
+      additionalProperties: false
+      required: [email_verified, organizations]
+      properties:
+        email_verified: {type: boolean}
+        organizations: {type: array, items: {$ref: '#/components/schemas/AccountChoice'}}
+    AccountCreateForm:
+      type: object
+      additionalProperties: false
+      required: [slug, organization_name, display_name]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        organization_name: {type: string, maxLength: 200}
+        display_name: {type: string, maxLength: 200}
+    AccountSelectForm:
+      type: object
+      additionalProperties: false
+      required: [slug]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+    AccountAcceptForm:
+      type: object
+      additionalProperties: false
+      required: [slug, username, token, display_name]
+      properties:
+        slug: {type: string, pattern: '^[a-z0-9-]{2,40}$'}
+        username: {type: string}
+        token: {type: string}
+        display_name: {type: string, maxLength: 200}
     RegisterOrganizationForm:
       type: object
       additionalProperties: false

@@ -34,6 +34,7 @@ import (
 
 // apiModules are the modules the api process builds before its handlers.
 type apiModules struct {
+	accountSender      auth.CodeSender
 	githubProvider     auth.GitHubProvider
 	orgs               *org.UseCase
 	access             *access.UseCase
@@ -99,10 +100,13 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 			Roots: documentation, Reports: docReports, Findings: checks, Access: decisions, Tenants: platform.NewRepo(pool),
 		},
 	})
+	local := auth.NewLocalAccounts(logins, sessions, orgs, orgrepo.NewRepo(pool), newID, connectrepo.NewRepo(pool), m.githubProvider != nil)
+	accounts := auth.NewAccounts(local, sessions, m.accountSender)
 	return v1.Deps{
+		GitHub: auth.NewGitHub(sessions, accounts, logins, m.githubProvider, c),
 		Handler: handler.New(handler.Deps{
-			LocalAccounts: auth.NewLocalAccounts(logins, sessions, orgs, orgrepo.NewRepo(pool), newID, connectrepo.NewRepo(pool), m.githubProvider != nil),
-			SourceLinks:   decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
+			LocalAccounts: local, GlobalAccounts: accounts,
+			SourceLinks: decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
 			Links: m.links, Exceptions: m.decisions, ExceptionDrafts: checks, Comparisons: checks, Findings: findingViews,
 			UploadTokens: logins, Logins: logins, Access: decisions, Structure: orgs, Users: orgs, Audit: auditor,
 			Protocols: install.New(install.Deps{Repo: installrepo.NewRepo(pool)}), Registerer: reg, Connections: m.connections,

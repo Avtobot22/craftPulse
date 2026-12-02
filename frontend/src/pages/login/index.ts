@@ -1,3 +1,5 @@
 export { LoginPage } from './ui/login-page'
 export { PublicHome } from './ui/public-home'
-export { LocalAccountForm } from './ui/local-account-form'
+export { AccountEntry } from './ui/account-entry'
+export { AccountOrganizations } from './ui/account-organizations'
+export { AccountSecurity } from './ui/account-security'

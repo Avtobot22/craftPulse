@@ -26,6 +26,7 @@ type Problem struct {
 }
 
 var (
+	RateLimited          = Problem{http.StatusTooManyRequests, "rate_limited", "Too many requests"}
 	StateConflict        = Problem{http.StatusConflict, "state_conflict", "Resource state conflicts with this operation"}
 	MalformedRequest     = Problem{http.StatusBadRequest, "malformed_request", "Malformed request"}
 	UnknownParameter     = Problem{http.StatusBadRequest, "unknown_parameter", "Unknown query parameter"}

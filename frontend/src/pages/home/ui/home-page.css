@@ -41,6 +41,13 @@
   margin-inline-start: auto;
 }
 
+.cp-shell__account {
+  display: grid;
+  gap: var(--g-spacing-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .cp-shell__theme {
   margin: var(--g-spacing-4) var(--g-spacing-3);
 }

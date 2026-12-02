@@ -464,6 +464,38 @@ func (Unimplemented) ListServiceDocuments(context.Context, ListServiceDocumentsR
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) AcceptAccountInvitation(context.Context, AcceptAccountInvitationRequestObject) (AcceptAccountInvitationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) GetAccountOptions(context.Context, GetAccountOptionsRequestObject) (GetAccountOptionsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) ListAccountOrganizations(context.Context, ListAccountOrganizationsRequestObject) (ListAccountOrganizationsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) CreateAccountOrganization(context.Context, CreateAccountOrganizationRequestObject) (CreateAccountOrganizationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) SelectAccountOrganization(context.Context, SelectAccountOrganizationRequestObject) (SelectAccountOrganizationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) RequestAccountCode(context.Context, RequestAccountCodeRequestObject) (RequestAccountCodeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) LoginWithEmail(context.Context, LoginWithEmailRequestObject) (LoginWithEmailResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) VerifyAccountCode(context.Context, VerifyAccountCodeRequestObject) (VerifyAccountCodeResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) AcceptMemberInvitation(context.Context, AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error) {
 	return nil, ErrNotImplemented
 }

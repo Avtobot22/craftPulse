@@ -13,6 +13,8 @@ import {
   rememberLoginOrganization,
 } from './login-organization'
 
+import { clearAccountIntent } from './account-intent'
+
 const currentUserQueryKey = ['session', 'current-user'] as const
 
 export type SessionState =
@@ -88,6 +90,7 @@ export class SessionController {
 
   async logout(): Promise<void> {
     await this.api.logout()
+    clearAccountIntent()
     this.api.endSession()
     this.queries.clear()
     this.setState('signed-out')

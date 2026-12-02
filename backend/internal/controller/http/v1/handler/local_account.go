@@ -49,40 +49,36 @@ func (r accountResponse) write(w http.ResponseWriter) error {
 	}
 	return nil
 }
+
 func (r accountResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
 	return r.write(w)
 }
+
 func (r accountResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
 	return r.write(w)
 }
+
 func (r accountResponse) VisitCreateLocalSessionResponse(w http.ResponseWriter) error {
 	return r.write(w)
 }
+
 func (r accountResponse) VisitRecoverLocalAccountResponse(w http.ResponseWriter) error {
 	return r.write(w)
 }
+
 func (r accountResponse) VisitCreateMemberInvitationResponse(w http.ResponseWriter) error {
 	return r.write(w)
 }
 
-func (h localAccounts) RegisterOrganization(ctx context.Context, req openapi.RegisterOrganizationRequestObject) (openapi.RegisterOrganizationResponseObject, error) {
-	b := req.Body
-	if b == nil {
-		return nil, errMalformedForm
-	}
-	return h.enroll(ctx, entity.LocalAccountForm{Slug: b.Slug, Username: b.Username, DisplayName: b.DisplayName, OrganizationName: b.OrganizationName, Password: entity.Secret(value(b.Password))}, true)
+// Legacy clients must authenticate a verified account before creating or joining an organization.
+func (localAccounts) RegisterOrganization(context.Context, openapi.RegisterOrganizationRequestObject) (openapi.RegisterOrganizationResponseObject, error) {
+	return nil, entity.ErrForbidden
 }
-func (h localAccounts) AcceptMemberInvitation(ctx context.Context, req openapi.AcceptMemberInvitationRequestObject) (openapi.AcceptMemberInvitationResponseObject, error) {
-	b := req.Body
-	if b == nil {
-		return nil, errMalformedForm
-	}
-	return h.enroll(ctx, entity.LocalAccountForm{Slug: b.Slug, Username: b.Username, DisplayName: b.DisplayName, Password: entity.Secret(value(b.Password)), InvitationToken: entity.Secret(b.Token)}, false)
+
+func (localAccounts) AcceptMemberInvitation(context.Context, openapi.AcceptMemberInvitationRequestObject) (openapi.AcceptMemberInvitationResponseObject, error) {
+	return nil, entity.ErrForbidden
 }
-func (h localAccounts) enroll(ctx context.Context, f entity.LocalAccountForm, create bool) (accountResponse, error) {
-	res, err := h.uc.Enroll(ctx, f, create, requestCookie(ctx, cookie.Session))
-	return accountResponse{status: http.StatusCreated, session: res.SessionToken, body: openapi.EnrollmentResult{RecoveryCode: res.RecoveryCode}}, err
-}
+
 func (h localAccounts) CreateLocalSession(ctx context.Context, req openapi.CreateLocalSessionRequestObject) (openapi.CreateLocalSessionResponseObject, error) {
 	b := req.Body
 	if b == nil {
@@ -91,6 +87,7 @@ func (h localAccounts) CreateLocalSession(ctx context.Context, req openapi.Creat
 	token, err := h.uc.LoginLocal(ctx, entity.LocalAccountForm{Slug: b.Slug, Username: b.Username, Password: entity.Secret(value(b.Password))}, requestCookie(ctx, cookie.Session))
 	return accountResponse{status: http.StatusNoContent, session: token}, err
 }
+
 func (h localAccounts) RecoverLocalAccount(ctx context.Context, req openapi.RecoverLocalAccountRequestObject) (openapi.RecoverLocalAccountResponseObject, error) {
 	b := req.Body
 	if b == nil {
@@ -99,6 +96,7 @@ func (h localAccounts) RecoverLocalAccount(ctx context.Context, req openapi.Reco
 	code, err := h.uc.RecoverLocal(ctx, entity.LocalAccountForm{Slug: b.Slug, Username: b.Username, Password: entity.Secret(value(b.Password)), RecoveryCode: entity.Secret(b.RecoveryCode)})
 	return accountResponse{status: http.StatusOK, body: openapi.EnrollmentResult{RecoveryCode: code}}, err
 }
+
 func (h localAccounts) CreateMemberInvitation(ctx context.Context, req openapi.CreateMemberInvitationRequestObject) (openapi.CreateMemberInvitationResponseObject, error) {
 	s, ok := middleware.SubjectFrom(ctx)
 	if !ok {

@@ -34,3 +34,39 @@
 .cp-account a:not(.g-button) {
   color: var(--g-color-text-link);
 }
+
+.cp-account__stack,
+.cp-account__organizations {
+  display: grid;
+  gap: 12px;
+}
+.cp-account__card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cp-account__stack h2,
+.cp-account__subheading {
+  margin: 0;
+  font-size: var(--g-text-subheader-3-font-size);
+}
+.cp-account__inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cp-account__organizations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cp-account__organizations button {
+  width: 100%;
+}
+.cp-account__organizations small {
+  color: var(--g-color-text-secondary);
+}
+@media (max-width: 480px) {
+  .cp-account {
+    padding: 12px;
+  }
+}

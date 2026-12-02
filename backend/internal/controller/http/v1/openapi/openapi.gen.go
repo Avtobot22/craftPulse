@@ -64,6 +64,27 @@ func (e AccountAssignmentBatchResultItemsOutcome) Valid() bool {
 	}
 }
 
+// Defines values for AccountCodeFormPurpose.
+const (
+	AccountCodeFormPurposeLink     AccountCodeFormPurpose = "link"
+	AccountCodeFormPurposeRegister AccountCodeFormPurpose = "register"
+	AccountCodeFormPurposeReset    AccountCodeFormPurpose = "reset"
+)
+
+// Valid indicates whether the value is a known member of the AccountCodeFormPurpose enum.
+func (e AccountCodeFormPurpose) Valid() bool {
+	switch e {
+	case AccountCodeFormPurposeLink:
+		return true
+	case AccountCodeFormPurposeRegister:
+		return true
+	case AccountCodeFormPurposeReset:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActorKind.
 const (
 	ActorKindBot     ActorKind = "bot"
@@ -4977,6 +4998,14 @@ type AccessNote struct {
 // подключение потеряло доступ.
 type AccessNoteCode string
 
+// AccountAcceptForm defines model for AccountAcceptForm.
+type AccountAcceptForm struct {
+	DisplayName string `json:"display_name"`
+	Slug        string `json:"slug"`
+	Token       string `json:"token"`
+	Username    string `json:"username"`
+}
+
 // AccountAssignmentBatch defines model for AccountAssignmentBatch.
 type AccountAssignmentBatch struct {
 	Items []struct {
@@ -5008,6 +5037,64 @@ type AccountAssignmentBatchResult struct {
 
 // AccountAssignmentBatchResultItemsOutcome defines model for AccountAssignmentBatchResult.Items.Outcome.
 type AccountAssignmentBatchResultItemsOutcome string
+
+// AccountChoice defines model for AccountChoice.
+type AccountChoice struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
+
+// AccountChoices defines model for AccountChoices.
+type AccountChoices struct {
+	EmailVerified bool            `json:"email_verified"`
+	Organizations []AccountChoice `json:"organizations"`
+}
+
+// AccountCodeForm defines model for AccountCodeForm.
+type AccountCodeForm struct {
+	Email   string                 `json:"email"`
+	Purpose AccountCodeFormPurpose `json:"purpose"`
+}
+
+// AccountCodeFormPurpose defines model for AccountCodeForm.Purpose.
+type AccountCodeFormPurpose string
+
+// AccountCodeResult defines model for AccountCodeResult.
+type AccountCodeResult struct {
+	Challenge string `json:"challenge"`
+}
+
+// AccountCreateForm defines model for AccountCreateForm.
+type AccountCreateForm struct {
+	DisplayName      string `json:"display_name"`
+	OrganizationName string `json:"organization_name"`
+	Slug             string `json:"slug"`
+}
+
+// AccountLoginForm defines model for AccountLoginForm.
+type AccountLoginForm struct {
+	Email    string  `json:"email"`
+	Password string  `json:"password"`
+	Slug     *string `json:"slug,omitempty"`
+}
+
+// AccountOptions defines model for AccountOptions.
+type AccountOptions struct {
+	Email  bool `json:"email"`
+	Github bool `json:"github"`
+}
+
+// AccountSelectForm defines model for AccountSelectForm.
+type AccountSelectForm struct {
+	Slug string `json:"slug"`
+}
+
+// AccountVerifyForm defines model for AccountVerifyForm.
+type AccountVerifyForm struct {
+	Challenge string `json:"challenge"`
+	Code      string `json:"code"`
+	Password  string `json:"password"`
+}
 
 // ActorKind defines model for ActorKind.
 type ActorKind string
@@ -9792,13 +9879,35 @@ type RequestDocumentationCheckJSONRequestBody = DocumentationCheckRequest
 // ReplaceDocumentationRootsJSONRequestBody defines body for ReplaceDocumentationRoots for application/json ContentType.
 type ReplaceDocumentationRootsJSONRequestBody = DocumentationRootListInput
 
+// AcceptAccountInvitationJSONRequestBody defines body for AcceptAccountInvitation for application/json ContentType.
+type AcceptAccountInvitationJSONRequestBody = AccountAcceptForm
+
+// CreateAccountOrganizationJSONRequestBody defines body for CreateAccountOrganization for application/json ContentType.
+type CreateAccountOrganizationJSONRequestBody = AccountCreateForm
+
+// SelectAccountOrganizationJSONRequestBody defines body for SelectAccountOrganization for application/json ContentType.
+type SelectAccountOrganizationJSONRequestBody = AccountSelectForm
+
+// RequestAccountCodeJSONRequestBody defines body for RequestAccountCode for application/json ContentType.
+type RequestAccountCodeJSONRequestBody = AccountCodeForm
+
+// LoginWithEmailJSONRequestBody defines body for LoginWithEmail for application/json ContentType.
+type LoginWithEmailJSONRequestBody = AccountLoginForm
+
+// VerifyAccountCodeJSONRequestBody defines body for VerifyAccountCode for application/json ContentType.
+type VerifyAccountCodeJSONRequestBody = AccountVerifyForm
+
 // AcceptMemberInvitationJSONRequestBody defines body for AcceptMemberInvitation for application/json ContentType.
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type AcceptMemberInvitationJSONRequestBody = AcceptMemberInvitationForm
 
 // CreateLocalSessionJSONRequestBody defines body for CreateLocalSession for application/json ContentType.
 type CreateLocalSessionJSONRequestBody = CreateLocalSessionForm
 
 // RegisterOrganizationJSONRequestBody defines body for RegisterOrganization for application/json ContentType.
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type RegisterOrganizationJSONRequestBody = RegisterOrganizationForm
 
 // RecoverLocalAccountJSONRequestBody defines body for RecoverLocalAccount for application/json ContentType.
@@ -10181,8 +10290,34 @@ type ServerInterface interface {
 	// ListServiceDocuments Корпус документации сервиса
 	// (GET /services/{service_id}/documents)
 	ListServiceDocuments(c *gin.Context, serviceId ServiceId, params ListServiceDocumentsParams)
-	// AcceptMemberInvitation Принять приглашение в организацию
+	// AcceptAccountInvitation Принять приглашение в организацию
+	// (POST /session/account/enrollments)
+	AcceptAccountInvitation(c *gin.Context)
+	// GetAccountOptions Способы входа и доставки кодов
+	// (GET /session/account/options)
+	GetAccountOptions(c *gin.Context)
+	// ListAccountOrganizations Организации вошедшего пользователя
+	// (GET /session/account/organizations)
+	ListAccountOrganizations(c *gin.Context)
+	// CreateAccountOrganization Создать организацию подтверждённого пользователя
+	// (POST /session/account/organizations)
+	CreateAccountOrganization(c *gin.Context)
+	// SelectAccountOrganization Открыть доступную организацию
+	// (POST /session/account/select)
+	SelectAccountOrganization(c *gin.Context)
+	// RequestAccountCode Запросить код подтверждения почты
+	// (POST /session/email/code)
+	RequestAccountCode(c *gin.Context)
+	// LoginWithEmail Войти по подтверждённой почте и паролю
+	// (POST /session/email/login)
+	LoginWithEmail(c *gin.Context)
+	// VerifyAccountCode Подтвердить почту одноразовым кодом
+	// (POST /session/email/verify)
+	VerifyAccountCode(c *gin.Context)
+	// AcceptMemberInvitation Принятие приглашения перенесено в acceptAccountInvitation
 	// (POST /session/enrollments)
+	//
+	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	AcceptMemberInvitation(c *gin.Context)
 	// CreateLocalSession Войти в организацию с паролем craftPulse
 	// (POST /session/local)
@@ -10193,8 +10328,10 @@ type ServerInterface interface {
 	// GetLoginMethods Узнать настроенные способы входа по адресу организации
 	// (GET /session/methods/{org_slug})
 	GetLoginMethods(c *gin.Context, orgSlug string)
-	// RegisterOrganization Создать организацию и войти первым администратором
+	// RegisterOrganization Создание организации перенесено в createAccountOrganization
 	// (POST /session/organizations)
+	//
+	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	RegisterOrganization(c *gin.Context)
 	// RecoverLocalAccount Заменить пароль по одноразовому резервному коду
 	// (POST /session/recovery)
@@ -14716,6 +14853,110 @@ func (siw *ServerInterfaceWrapper) ListServiceDocuments(c *gin.Context) {
 	siw.Handler.ListServiceDocuments(c, serviceId, params)
 }
 
+// AcceptAccountInvitation operation middleware
+func (siw *ServerInterfaceWrapper) AcceptAccountInvitation(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptAccountInvitation(c)
+}
+
+// GetAccountOptions operation middleware
+func (siw *ServerInterfaceWrapper) GetAccountOptions(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetAccountOptions(c)
+}
+
+// ListAccountOrganizations operation middleware
+func (siw *ServerInterfaceWrapper) ListAccountOrganizations(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListAccountOrganizations(c)
+}
+
+// CreateAccountOrganization operation middleware
+func (siw *ServerInterfaceWrapper) CreateAccountOrganization(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateAccountOrganization(c)
+}
+
+// SelectAccountOrganization operation middleware
+func (siw *ServerInterfaceWrapper) SelectAccountOrganization(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SelectAccountOrganization(c)
+}
+
+// RequestAccountCode operation middleware
+func (siw *ServerInterfaceWrapper) RequestAccountCode(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RequestAccountCode(c)
+}
+
+// LoginWithEmail operation middleware
+func (siw *ServerInterfaceWrapper) LoginWithEmail(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.LoginWithEmail(c)
+}
+
+// VerifyAccountCode operation middleware
+func (siw *ServerInterfaceWrapper) VerifyAccountCode(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.VerifyAccountCode(c)
+}
+
 // AcceptMemberInvitation operation middleware
 func (siw *ServerInterfaceWrapper) AcceptMemberInvitation(c *gin.Context) {
 
@@ -16543,6 +16784,14 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.GET(options.BaseURL+"/o/:org_slug/login", wrapper.StartLogin)
 	router.GET(options.BaseURL+"/o/:org_slug/callback", wrapper.CompleteLogin)
+	router.GET(options.BaseURL+"/session/account/options", wrapper.GetAccountOptions)
+	router.POST(options.BaseURL+"/session/email/code", wrapper.RequestAccountCode)
+	router.POST(options.BaseURL+"/session/email/verify", wrapper.VerifyAccountCode)
+	router.POST(options.BaseURL+"/session/email/login", wrapper.LoginWithEmail)
+	router.GET(options.BaseURL+"/session/account/organizations", wrapper.ListAccountOrganizations)
+	router.POST(options.BaseURL+"/session/account/organizations", wrapper.CreateAccountOrganization)
+	router.POST(options.BaseURL+"/session/account/select", wrapper.SelectAccountOrganization)
+	router.POST(options.BaseURL+"/session/account/enrollments", wrapper.AcceptAccountInvitation)
 	router.POST(options.BaseURL+"/session/organizations", wrapper.RegisterOrganization)
 	router.POST(options.BaseURL+"/session/local", wrapper.CreateLocalSession)
 	router.POST(options.BaseURL+"/session/recovery", wrapper.RecoverLocalAccount)
@@ -26213,26 +26462,972 @@ func (response ListServiceDocuments404ApplicationProblemPlusJSONResponse) VisitL
 	return err
 }
 
-type AcceptMemberInvitationRequestObject struct {
-	Body *AcceptMemberInvitationJSONRequestBody
+type AcceptAccountInvitationRequestObject struct {
+	Body *AcceptAccountInvitationJSONRequestBody
 }
 
-type AcceptMemberInvitationResponseObject interface {
-	VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error
+type AcceptAccountInvitationResponseObject interface {
+	VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error
 }
 
-type AcceptMemberInvitation201JSONResponse EnrollmentResult
+type AcceptAccountInvitation201Response struct {
+}
 
-func (response AcceptMemberInvitation201JSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+func (response AcceptAccountInvitation201Response) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(201)
+	return nil
+}
+
+type AcceptAccountInvitation401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation401ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation403ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation409ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation422ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation429ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptAccountInvitation503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvitation503ApplicationProblemPlusJSONResponse) VisitAcceptAccountInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptionsRequestObject struct {
+}
+
+type GetAccountOptionsResponseObject interface {
+	VisitGetAccountOptionsResponse(w http.ResponseWriter) error
+}
+
+type GetAccountOptions200JSONResponse AccountOptions
+
+func (response GetAccountOptions200JSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(201)
+	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetAccountOptions401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions401ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions403ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions409ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions422ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions429ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccountOptions503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccountOptions503ApplicationProblemPlusJSONResponse) VisitGetAccountOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizationsRequestObject struct {
+}
+
+type ListAccountOrganizationsResponseObject interface {
+	VisitListAccountOrganizationsResponse(w http.ResponseWriter) error
+}
+
+type ListAccountOrganizations200JSONResponse AccountChoices
+
+func (response ListAccountOrganizations200JSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations401ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations403ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations409ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations422ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations429ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAccountOrganizations503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountOrganizations503ApplicationProblemPlusJSONResponse) VisitListAccountOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganizationRequestObject struct {
+	Body *CreateAccountOrganizationJSONRequestBody
+}
+
+type CreateAccountOrganizationResponseObject interface {
+	VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error
+}
+
+type CreateAccountOrganization201Response struct {
+}
+
+func (response CreateAccountOrganization201Response) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(201)
+	return nil
+}
+
+type CreateAccountOrganization401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization401ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization403ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization409ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization422ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization429ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAccountOrganization503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountOrganization503ApplicationProblemPlusJSONResponse) VisitCreateAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganizationRequestObject struct {
+	Body *SelectAccountOrganizationJSONRequestBody
+}
+
+type SelectAccountOrganizationResponseObject interface {
+	VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error
+}
+
+type SelectAccountOrganization204Response struct {
+}
+
+func (response SelectAccountOrganization204Response) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SelectAccountOrganization401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization401ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization403ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization409ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization422ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization429ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectAccountOrganization503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response SelectAccountOrganization503ApplicationProblemPlusJSONResponse) VisitSelectAccountOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCodeRequestObject struct {
+	Body *RequestAccountCodeJSONRequestBody
+}
+
+type RequestAccountCodeResponseObject interface {
+	VisitRequestAccountCodeResponse(w http.ResponseWriter) error
+}
+
+type RequestAccountCode202JSONResponse AccountCodeResult
+
+func (response RequestAccountCode202JSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode401ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode403ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode409ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode422ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode429ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestAccountCode503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response RequestAccountCode503ApplicationProblemPlusJSONResponse) VisitRequestAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmailRequestObject struct {
+	Body *LoginWithEmailJSONRequestBody
+}
+
+type LoginWithEmailResponseObject interface {
+	VisitLoginWithEmailResponse(w http.ResponseWriter) error
+}
+
+type LoginWithEmail204Response struct {
+}
+
+func (response LoginWithEmail204Response) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type LoginWithEmail401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail401ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail403ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail409ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail422ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail429ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithEmail503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithEmail503ApplicationProblemPlusJSONResponse) VisitLoginWithEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCodeRequestObject struct {
+	Body *VerifyAccountCodeJSONRequestBody
+}
+
+type VerifyAccountCodeResponseObject interface {
+	VisitVerifyAccountCodeResponse(w http.ResponseWriter) error
+}
+
+type VerifyAccountCode204Response struct {
+}
+
+func (response VerifyAccountCode204Response) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type VerifyAccountCode401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode401ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode403ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode409ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode422ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode429ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyAccountCode503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyAccountCode503ApplicationProblemPlusJSONResponse) VisitVerifyAccountCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptMemberInvitationRequestObject struct {
+	Body *AcceptMemberInvitationJSONRequestBody
+}
+
+type AcceptMemberInvitationResponseObject interface {
+	VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error
 }
 
 type AcceptMemberInvitation401ApplicationProblemPlusJSONResponse struct {
@@ -26508,20 +27703,6 @@ type RegisterOrganizationRequestObject struct {
 
 type RegisterOrganizationResponseObject interface {
 	VisitRegisterOrganizationResponse(w http.ResponseWriter) error
-}
-
-type RegisterOrganization201JSONResponse EnrollmentResult
-
-func (response RegisterOrganization201JSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(201)
-	_, err := buf.WriteTo(w)
-	return err
 }
 
 type RegisterOrganization401ApplicationProblemPlusJSONResponse struct {
@@ -30678,8 +31859,34 @@ type StrictServerInterface interface {
 	// ListServiceDocuments Корпус документации сервиса
 	// (GET /services/{service_id}/documents)
 	ListServiceDocuments(ctx context.Context, request ListServiceDocumentsRequestObject) (ListServiceDocumentsResponseObject, error)
-	// AcceptMemberInvitation Принять приглашение в организацию
+	// AcceptAccountInvitation Принять приглашение в организацию
+	// (POST /session/account/enrollments)
+	AcceptAccountInvitation(ctx context.Context, request AcceptAccountInvitationRequestObject) (AcceptAccountInvitationResponseObject, error)
+	// GetAccountOptions Способы входа и доставки кодов
+	// (GET /session/account/options)
+	GetAccountOptions(ctx context.Context, request GetAccountOptionsRequestObject) (GetAccountOptionsResponseObject, error)
+	// ListAccountOrganizations Организации вошедшего пользователя
+	// (GET /session/account/organizations)
+	ListAccountOrganizations(ctx context.Context, request ListAccountOrganizationsRequestObject) (ListAccountOrganizationsResponseObject, error)
+	// CreateAccountOrganization Создать организацию подтверждённого пользователя
+	// (POST /session/account/organizations)
+	CreateAccountOrganization(ctx context.Context, request CreateAccountOrganizationRequestObject) (CreateAccountOrganizationResponseObject, error)
+	// SelectAccountOrganization Открыть доступную организацию
+	// (POST /session/account/select)
+	SelectAccountOrganization(ctx context.Context, request SelectAccountOrganizationRequestObject) (SelectAccountOrganizationResponseObject, error)
+	// RequestAccountCode Запросить код подтверждения почты
+	// (POST /session/email/code)
+	RequestAccountCode(ctx context.Context, request RequestAccountCodeRequestObject) (RequestAccountCodeResponseObject, error)
+	// LoginWithEmail Войти по подтверждённой почте и паролю
+	// (POST /session/email/login)
+	LoginWithEmail(ctx context.Context, request LoginWithEmailRequestObject) (LoginWithEmailResponseObject, error)
+	// VerifyAccountCode Подтвердить почту одноразовым кодом
+	// (POST /session/email/verify)
+	VerifyAccountCode(ctx context.Context, request VerifyAccountCodeRequestObject) (VerifyAccountCodeResponseObject, error)
+	// AcceptMemberInvitation Принятие приглашения перенесено в acceptAccountInvitation
 	// (POST /session/enrollments)
+	//
+	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	AcceptMemberInvitation(ctx context.Context, request AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error)
 	// CreateLocalSession Войти в организацию с паролем craftPulse
 	// (POST /session/local)
@@ -30690,8 +31897,10 @@ type StrictServerInterface interface {
 	// GetLoginMethods Узнать настроенные способы входа по адресу организации
 	// (GET /session/methods/{org_slug})
 	GetLoginMethods(ctx context.Context, request GetLoginMethodsRequestObject) (GetLoginMethodsResponseObject, error)
-	// RegisterOrganization Создать организацию и войти первым администратором
+	// RegisterOrganization Создание организации перенесено в createAccountOrganization
 	// (POST /session/organizations)
+	//
+	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	RegisterOrganization(ctx context.Context, request RegisterOrganizationRequestObject) (RegisterOrganizationResponseObject, error)
 	// RecoverLocalAccount Заменить пароль по одноразовому резервному коду
 	// (POST /session/recovery)
@@ -34461,6 +35670,306 @@ func (sh *strictHandler) ListServiceDocuments(ctx *gin.Context, serviceId Servic
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ListServiceDocumentsResponseObject); ok {
 		if err := validResponse.VisitListServiceDocumentsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcceptAccountInvitation operation middleware
+func (sh *strictHandler) AcceptAccountInvitation(ctx *gin.Context) {
+	var request AcceptAccountInvitationRequestObject
+
+	var body AcceptAccountInvitationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptAccountInvitation(ctx, request.(AcceptAccountInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptAccountInvitation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(AcceptAccountInvitationResponseObject); ok {
+		if err := validResponse.VisitAcceptAccountInvitationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAccountOptions operation middleware
+func (sh *strictHandler) GetAccountOptions(ctx *gin.Context) {
+	var request GetAccountOptionsRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAccountOptions(ctx, request.(GetAccountOptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAccountOptions")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetAccountOptionsResponseObject); ok {
+		if err := validResponse.VisitGetAccountOptionsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAccountOrganizations operation middleware
+func (sh *strictHandler) ListAccountOrganizations(ctx *gin.Context) {
+	var request ListAccountOrganizationsRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAccountOrganizations(ctx, request.(ListAccountOrganizationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAccountOrganizations")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListAccountOrganizationsResponseObject); ok {
+		if err := validResponse.VisitListAccountOrganizationsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAccountOrganization operation middleware
+func (sh *strictHandler) CreateAccountOrganization(ctx *gin.Context) {
+	var request CreateAccountOrganizationRequestObject
+
+	var body CreateAccountOrganizationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAccountOrganization(ctx, request.(CreateAccountOrganizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAccountOrganization")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateAccountOrganizationResponseObject); ok {
+		if err := validResponse.VisitCreateAccountOrganizationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SelectAccountOrganization operation middleware
+func (sh *strictHandler) SelectAccountOrganization(ctx *gin.Context) {
+	var request SelectAccountOrganizationRequestObject
+
+	var body SelectAccountOrganizationJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.SelectAccountOrganization(ctx, request.(SelectAccountOrganizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SelectAccountOrganization")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(SelectAccountOrganizationResponseObject); ok {
+		if err := validResponse.VisitSelectAccountOrganizationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RequestAccountCode operation middleware
+func (sh *strictHandler) RequestAccountCode(ctx *gin.Context) {
+	var request RequestAccountCodeRequestObject
+
+	var body RequestAccountCodeJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RequestAccountCode(ctx, request.(RequestAccountCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestAccountCode")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RequestAccountCodeResponseObject); ok {
+		if err := validResponse.VisitRequestAccountCodeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LoginWithEmail operation middleware
+func (sh *strictHandler) LoginWithEmail(ctx *gin.Context) {
+	var request LoginWithEmailRequestObject
+
+	var body LoginWithEmailJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.LoginWithEmail(ctx, request.(LoginWithEmailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LoginWithEmail")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(LoginWithEmailResponseObject); ok {
+		if err := validResponse.VisitLoginWithEmailResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VerifyAccountCode operation middleware
+func (sh *strictHandler) VerifyAccountCode(ctx *gin.Context) {
+	var request VerifyAccountCodeRequestObject
+
+	var body VerifyAccountCodeJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.VerifyAccountCode(ctx, request.(VerifyAccountCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VerifyAccountCode")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(VerifyAccountCodeResponseObject); ok {
+		if err := validResponse.VisitVerifyAccountCodeResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

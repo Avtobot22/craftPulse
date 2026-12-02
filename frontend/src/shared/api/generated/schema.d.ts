@@ -46,6 +46,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/session/account/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Способы входа и доставки кодов
+         * @description Возвращает настройки входа по почте. Провайдеры организации публикуются через getLoginMethods.
+         */
+        get: operations["getAccountOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/email/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Запросить код подтверждения почты
+         * @description Отправляет восьмизначный код на указанный адрес. Возвращает идентификатор проверки. Для привязки почты требуется текущая сессия участника.
+         */
+        post: operations["requestAccountCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердить почту одноразовым кодом
+         * @description Погашает действующий код. Регистрация и восстановление выдают cookie для выбора организации, привязка требует ту же сессию участника.
+         */
+        post: operations["verifyAccountCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/email/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Войти по подтверждённой почте и паролю
+         * @description Проверяет пароль владельца подтверждённого адреса. При переданном slug открывает сессию только в указанной организации после проверки членства. Без slug выдаёт краткосрочную cookie личного аккаунта.
+         */
+        post: operations["loginWithEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/account/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Организации вошедшего пользователя
+         * @description Возвращает активные организации текущей учётной записи, в которых её участник имеет доступ.
+         */
+        get: operations["listAccountOrganizations"];
+        put?: never;
+        /**
+         * Создать организацию подтверждённого пользователя
+         * @description Погашает подтверждение входа, создаёт организацию и выдаёт её первому администратору рабочую сессию.
+         */
+        post: operations["createAccountOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/account/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Открыть доступную организацию
+         * @description Проверяет активное членство, погашает подтверждение входа и устанавливает сессию выбранной организации.
+         */
+        post: operations["selectAccountOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session/account/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Принять приглашение в организацию
+         * @description Проверяет приглашение, назначает указанную администратором роль и открывает сессию участника в организации.
+         */
+        post: operations["acceptAccountInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/session/organizations": {
         parameters: {
             query?: never;
@@ -55,7 +199,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Создать организацию и войти первым администратором */
+        /**
+         * Создание организации перенесено в createAccountOrganization
+         * @deprecated
+         * @description Архивный маршрут возвращает 403. После подтверждения почты клиент создаёт организацию через createAccountOrganization.
+         */
         post: operations["registerOrganization"];
         delete?: never;
         options?: never;
@@ -72,7 +220,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Войти в организацию с паролем craftPulse */
+        /**
+         * Войти в организацию с паролем craftPulse
+         * @description Открывает рабочую сессию существующего участника по историческому логину организации.
+         */
         post: operations["createLocalSession"];
         delete?: never;
         options?: never;
@@ -89,7 +240,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Заменить пароль по одноразовому резервному коду */
+        /**
+         * Заменить пароль по одноразовому резервному коду
+         * @description Проверяет резервный код, обновляет пароль и выдаёт новый одноразовый код прежней локальной учётной записи.
+         */
         post: operations["recoverLocalAccount"];
         delete?: never;
         options?: never;
@@ -106,7 +260,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Создать или заменить приглашение с ролью для всей организации */
+        /**
+         * Создать или заменить приглашение с ролью для всей организации
+         * @description Администратор задаёт логин и роль приглашённого. Возвращённая ссылка действует 48 часов.
+         */
         post: operations["createMemberInvitation"];
         delete?: never;
         options?: never;
@@ -123,7 +280,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Принять приглашение в организацию */
+        /**
+         * Принятие приглашения перенесено в acceptAccountInvitation
+         * @deprecated
+         * @description Архивный маршрут возвращает 403. После входа приглашённый использует acceptAccountInvitation.
+         */
         post: operations["acceptMemberInvitation"];
         delete?: never;
         options?: never;
@@ -138,7 +299,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Узнать настроенные способы входа по адресу организации */
+        /**
+         * Узнать настроенные способы входа по адресу организации
+         * @description Показывает доступность исторического пароля и провайдеров входа для конкретной организации.
+         */
         get: operations["getLoginMethods"];
         put?: never;
         post?: never;
@@ -287,7 +451,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Найти предложения по манифестам выбранного Git-репозитория */
+        /**
+         * Найти предложения по манифестам выбранного Git-репозитория
+         * @description Читает манифесты в выбранной области репозитория и возвращает предложения для рассмотрения администратором.
+         */
         post: operations["discoverComponentProposals"];
         delete?: never;
         options?: never;
@@ -3115,6 +3282,50 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountOptions: {
+            email: boolean;
+            github: boolean;
+        };
+        AccountCodeForm: {
+            email: string;
+            /** @enum {string} */
+            purpose: "register" | "link" | "reset";
+        };
+        AccountCodeResult: {
+            challenge: string;
+        };
+        AccountVerifyForm: {
+            challenge: string;
+            code: string;
+            password: string;
+        };
+        AccountLoginForm: {
+            email: string;
+            password: string;
+            slug?: string;
+        };
+        AccountChoice: {
+            slug: string;
+            name: string;
+        };
+        AccountChoices: {
+            email_verified: boolean;
+            organizations: components["schemas"]["AccountChoice"][];
+        };
+        AccountCreateForm: {
+            slug: string;
+            organization_name: string;
+            display_name: string;
+        };
+        AccountSelectForm: {
+            slug: string;
+        };
+        AccountAcceptForm: {
+            slug: string;
+            username: string;
+            token: string;
+            display_name: string;
+        };
         RegisterOrganizationForm: {
             slug: string;
             organization_name: string;
@@ -6566,6 +6777,228 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    getAccountOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Способы входа и доставки кодов. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOptions"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    requestAccountCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCodeForm"];
+            };
+        };
+        responses: {
+            /** @description Запросить код подтверждения почты. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountCodeResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    verifyAccountCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountVerifyForm"];
+            };
+        };
+        responses: {
+            /** @description Подтвердить почту одноразовым кодом. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    loginWithEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountLoginForm"];
+            };
+        };
+        responses: {
+            /** @description Войти по подтверждённой почте и паролю. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAccountOrganizations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Организации вошедшего пользователя. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountChoices"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAccountOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountCreateForm"];
+            };
+        };
+        responses: {
+            /** @description Создать организацию подтверждённого пользователя. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    selectAccountOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountSelectForm"];
+            };
+        };
+        responses: {
+            /** @description Открыть доступную организацию. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    acceptAccountInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountAcceptForm"];
+            };
+        };
+        responses: {
+            /** @description Принять приглашение в организацию. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     registerOrganization: {
         parameters: {
             query?: never;
@@ -6579,15 +7012,6 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Создать организацию и войти первым администратором. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EnrollmentResult"];
-                };
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
@@ -6693,15 +7117,6 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Принять приглашение в организацию. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EnrollmentResult"];
-                };
-            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];

@@ -14,10 +14,12 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/response"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase"
+	"github.com/Avtobot22/craftPulse/backend/internal/usecase/auth"
 )
 
 // Domain handlers are embedded here; the fallback is one level deeper, so their methods win.
 type Handler struct {
+	globalAccounts
 	localAccounts
 	webhooks usecase.Webhooks
 	sourceLinks
@@ -46,6 +48,7 @@ type fallback struct {
 }
 
 type Deps struct {
+	GlobalAccounts  *auth.Accounts
 	LocalAccounts   localAccountService
 	Webhooks        usecase.Webhooks
 	SourceLinks     usecase.SourceLinks
@@ -81,6 +84,7 @@ type Deps struct {
 
 func New(d Deps) *Handler {
 	return &Handler{
+		globalAccounts: globalAccounts{service: d.GlobalAccounts},
 		localAccounts:  localAccounts{uc: d.LocalAccounts},
 		webhooks:       d.Webhooks,
 		sourceLinks:    sourceLinks{uc: d.SourceLinks, callbackURL: d.SiteURL + "/source-links/callback"},
@@ -128,6 +132,14 @@ func RequestError(c *gin.Context, err error) {
 
 func Error(c *gin.Context, err error) {
 	switch {
+	case errors.Is(err, entity.ErrEmailUnavailable):
+		c.Header("Retry-After", "60")
+		response.Write(c, response.ServiceUnavailable)
+		return
+	case errors.Is(err, entity.ErrAccountRateLimit):
+		c.Header("Retry-After", "60")
+		response.Write(c, response.RateLimited)
+		return
 	case errors.Is(err, entity.ErrObjectStoreUnavailable):
 		_ = c.Error(err)
 		c.Header("Retry-After", "3")

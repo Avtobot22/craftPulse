@@ -2,7 +2,12 @@ import type { RouteObject } from 'react-router'
 import { PipelineJobPage, PipelinePage } from '@/pages/ci-result'
 import { HomePage } from '@/pages/home'
 import { MergeRequestSummaryPage } from '@/pages/merge-request-summary'
-import { LocalAccountForm, LoginPage } from '@/pages/login'
+import {
+  AccountEntry,
+  AccountOrganizations,
+  AccountSecurity,
+  LoginPage,
+} from '@/pages/login'
 import { SessionExpiredPage } from '@/pages/session-expired'
 import { UnavailablePage } from '@/pages/unavailable'
 import { InstallationPage } from '@/pages/installation'
@@ -30,9 +35,10 @@ export function createAppRoutes(runtime: AppRuntime): RouteObject[] {
     {
       element: <SessionNavigation runtime={runtime} />,
       children: [
-        { path: '/register', element: <LocalAccountForm mode="register" /> },
-        { path: '/join', element: <LocalAccountForm mode="join" /> },
-        { path: '/recover', element: <LocalAccountForm mode="recover" /> },
+        { path: '/account/choose', element: <AccountOrganizations /> },
+        { path: '/register', element: <AccountEntry mode="register" /> },
+        { path: '/join', element: <AccountEntry mode="join" /> },
+        { path: '/recover', element: <AccountEntry mode="recover" /> },
         {
           path: routePaths.login,
           element: <LoginPage session={runtime.session} />,
@@ -155,6 +161,7 @@ export function createAppRoutes(runtime: AppRuntime): RouteObject[] {
                 { path: '*', element: <UnavailablePage api={runtime.api} /> },
               ],
             },
+            { path: '/account/security', element: <AccountSecurity /> },
           ],
         },
       ],

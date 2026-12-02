@@ -121,10 +121,18 @@ describe('UI-02 and login errors', () => {
 
   it('lets a first visitor select an organization or register', async () => {
     const { router } = mount('/login')
-    const field = screen.getByRole('textbox', { name: 'Адрес организации' })
+    expect(screen.getByLabelText('Электронная почта')).toBeVisible()
     expect(
       screen.getByRole('link', { name: 'Создать организацию' }),
-    ).toHaveAttribute('href', '/register')
+    ).toHaveAttribute('href', '/register?create=1')
+    fireEvent.click(
+      screen.getByRole('link', {
+        name: 'Войти по адресу организации',
+      }),
+    )
+    const field = await screen.findByRole('textbox', {
+      name: 'Адрес организации',
+    })
     fireEvent.change(field, { target: { value: 'team-one' } })
     fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
     await screen.findByRole('button', { name: 'Войти через GitLab' })
@@ -156,6 +164,15 @@ describe('UI-02 and login errors', () => {
     first.queryClient.clear()
     const second = createAppRuntime(vi.fn<typeof fetch>())
     mount('/login', second)
+    fireEvent.click(
+      await screen.findByRole('link', {
+        name: 'Войти по адресу организации',
+      }),
+    )
+    expect(await screen.findByLabelText('Адрес организации')).toHaveValue(
+      'example',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
     fireEvent.click(
       await screen.findByRole('button', { name: 'Войти через GitLab' }),
     )
@@ -217,7 +234,7 @@ describe('UI-02 and login errors', () => {
       expect(document.body).not.toHaveTextContent('назначенный администратор')
       fireEvent.click(screen.getByRole('button', { name: action }))
       if (action === 'Вернуться к началу') {
-        await screen.findByRole('heading', { name: 'Вход' })
+        await screen.findByRole('heading', { name: 'Войти в организацию' })
         expect(router.state.location.pathname).toBe('/login')
         expect(router.state.location.search).not.toContain('login_error')
         expect(navigateToLogin).not.toHaveBeenCalled()

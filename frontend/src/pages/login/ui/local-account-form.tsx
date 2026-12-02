@@ -2,25 +2,19 @@ import { Button, TextInput } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { createLoginPageUrl, safeReturnTo } from '@/shared/auth'
+import {
+  clearAccountIntent,
+  createLoginPageUrl,
+  safeReturnTo,
+} from '@/shared/auth'
 import { AccountShell } from './account-shell'
 
-type Mode = 'register' | 'join' | 'recover' | 'login'
+type Mode = 'recover' | 'login'
 const endpoint = {
-  register: 'organizations',
-  join: 'enrollments',
   recover: 'recovery',
   login: 'local',
 }
-const titles = {
-  register: 'Создать организацию',
-  join: 'Принять приглашение',
-  recover: 'Восстановить доступ',
-  login: 'Войти',
-}
 const actions = {
-  register: 'Создать организацию',
-  join: 'Принять приглашение',
   recover: 'Сменить пароль',
   login: 'Войти с паролем',
 }
@@ -47,9 +41,6 @@ export function LocalAccountForm({
     const values = Object.fromEntries(
       new FormData(event.currentTarget).entries(),
     )
-    if (mode === 'join')
-      values.token =
-        new URLSearchParams(location.hash.slice(1)).get('token') ?? ''
     setError('')
     setBusy(true)
     try {
@@ -61,20 +52,10 @@ export function LocalAccountForm({
         cache: 'no-store',
       })
       if (!response.ok) {
-        if (response.status === 401 && mode === 'join')
-          throw new Error(
-            'Ссылка использована, заменена или просрочена. Попросите администратора создать новое приглашение.',
-          )
         if (response.status === 401 && mode === 'recover')
           throw new Error('Проверьте адрес организации, логин и резервный код.')
         if (response.status === 401)
           throw new Error('Проверьте адрес организации, логин и пароль.')
-        if (response.status === 409)
-          throw new Error(
-            mode === 'register'
-              ? 'Этот адрес организации занят. Выберите другой адрес или войдите.'
-              : 'Этот логин уже используется в организации.',
-          )
         if (response.status === 422)
           throw new Error(
             'Проверьте введённые данные. Пароль должен занимать от 12 до 72 байт.',
@@ -89,6 +70,7 @@ export function LocalAccountForm({
           'Не удалось связаться с craftPulse. Попробуйте ещё раз.',
         )
       }
+      clearAccountIntent()
       if (mode === 'login') {
         window.location.assign(safeReturnTo(returnTo))
         return
@@ -103,12 +85,6 @@ export function LocalAccountForm({
         throw new Error('Сервер не вернул резервный код.')
       setResultSlug(typeof values.slug === 'string' ? values.slug : '')
       setCode(data.recovery_code)
-      if (mode === 'join')
-        window.history.replaceState(
-          null,
-          '',
-          location.pathname + location.search,
-        )
     } catch (err) {
       setError(
         err instanceof TypeError
@@ -123,9 +99,7 @@ export function LocalAccountForm({
   }
   if (code)
     return (
-      <AccountShell
-        title={mode === 'recover' ? 'Пароль изменён' : 'Доступ открыт'}
-      >
+      <AccountShell title="Пароль изменён">
         <p>
           Сохраните одноразовый резервный код в менеджере паролей. Он
           понадобится для восстановления доступа к организации{' '}
@@ -147,14 +121,8 @@ export function LocalAccountForm({
         >
           {revealed ? 'Скрыть код' : 'Показать код'}
         </Button>
-        <Button
-          href={mode === 'recover' ? createLoginPageUrl(resultSlug) : '/'}
-          view="action"
-          size="xl"
-        >
-          {mode === 'recover'
-            ? 'Перейти ко входу'
-            : 'Открыть рабочее пространство'}
+        <Button href={createLoginPageUrl(resultSlug)} view="action" size="xl">
+          Перейти ко входу
         </Button>
       </AccountShell>
     )
@@ -164,24 +132,13 @@ export function LocalAccountForm({
         void submit(event)
       }}
     >
-      {mode === 'register' && (
-        <label>
-          Название организации
-          <TextInput
-            size="l"
-            name="organization_name"
-            autoComplete="organization"
-            controlProps={{ required: true, maxLength: 200 }}
-          />
-        </label>
-      )}
       <label>
         Адрес организации
         <TextInput
           size="l"
           name="slug"
           defaultValue={slug}
-          readOnly={mode === 'login' || mode === 'join'}
+          readOnly={mode === 'login'}
           controlProps={{
             required: true,
             pattern: '[a-z0-9\\-]{2,40}',
@@ -189,31 +146,12 @@ export function LocalAccountForm({
           }}
         />
       </label>
-      {mode === 'register' && (
-        <p>
-          От 2 до 40 строчных латинских букв, цифр или дефисов. Коллеги будут
-          входить по адресу /o/ваша-команда.
-        </p>
-      )}
-      {(mode === 'join' || mode === 'register') && (
-        <label>
-          Ваше имя
-          <TextInput
-            size="l"
-            name="display_name"
-            autoComplete="name"
-            controlProps={{ required: true, maxLength: 200 }}
-          />
-        </label>
-      )}
       <label>
         Логин
         <TextInput
           size="l"
           name="username"
           autoComplete="username"
-          defaultValue={mode === 'join' ? (params.get('user') ?? '') : ''}
-          readOnly={mode === 'join'}
           controlProps={{
             required: true,
             minLength: 2,
@@ -222,12 +160,6 @@ export function LocalAccountForm({
           }}
         />
       </label>
-      {(mode === 'register' || mode === 'join') && (
-        <p>
-          Для логина используйте строчные латинские буквы и цифры. Также
-          подходят точка, дефис и знак подчёркивания.
-        </p>
-      )}
       {mode === 'recover' && (
         <label>
           Одноразовый резервный код
@@ -259,25 +191,11 @@ export function LocalAccountForm({
   )
   if (mode === 'login') return form
   return (
-    <AccountShell title={titles[mode]}>
-      {mode === 'register' && (
-        <p>
-          Вы станете первым администратором и сможете пригласить коллег.
-          Источники данных подключаются после регистрации.
-        </p>
-      )}
-      {mode === 'join' && (
-        <p>
-          Создайте пароль для входа в организацию {slug}. Роль уже указал
-          администратор в приглашении.
-        </p>
-      )}
-      {mode === 'recover' && (
-        <p>
-          Введите код, который вы сохранили при создании учётной записи, и
-          выберите новый пароль.
-        </p>
-      )}
+    <AccountShell title="Восстановить доступ">
+      <p>
+        Введите код, который вы сохранили при создании учётной записи, и
+        выберите новый пароль.
+      </p>
       {form}
       <a href="/login">Перейти ко входу</a>
     </AccountShell>

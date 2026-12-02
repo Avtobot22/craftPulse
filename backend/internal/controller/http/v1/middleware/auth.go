@@ -68,7 +68,7 @@ func Authenticate(logins usecase.Logins, siteOrigin string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if c.GetString(_actionKey) == openapi.ActionPublic {
 			switch c.GetString(_operationKey) {
-			case "registerOrganization", "acceptMemberInvitation", "createLocalSession", "recoverLocalAccount":
+			case "requestAccountCode", "verifyAccountCode", "loginWithEmail", "selectAccountOrganization", "createAccountOrganization", "acceptAccountInvitation", "registerOrganization", "acceptMemberInvitation", "createLocalSession", "recoverLocalAccount":
 				if c.GetHeader("Origin") != siteOrigin {
 					response.Write(c, response.OriginRejected)
 					return

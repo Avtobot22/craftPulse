@@ -38,6 +38,7 @@ func registerGitHub(root *gin.RouterGroup, service *auth.GitHub, origin string) 
 		body.DisallowUnknownFields()
 		var form struct {
 			Intent string `json:"intent"`
+			Slug   string `json:"slug"`
 		}
 		err = body.Decode(&form)
 		if err == nil {
@@ -50,9 +51,11 @@ func registerGitHub(root *gin.RouterGroup, service *auth.GitHub, origin string) 
 			return
 		}
 		session, _ := c.Cookie(cookie.Session)
-		start, err := service.Start(c.Request.Context(), form.Intent, session)
+		start, err := service.Start(c.Request.Context(), form.Intent, form.Slug, session)
 		if err != nil {
 			switch {
+			case errors.Is(err, entity.ErrForbidden):
+				response.Write(c, response.Forbidden)
 			case errors.Is(err, entity.ErrAuthRequired):
 				response.Write(c, response.AuthRequired)
 			default:
@@ -79,6 +82,9 @@ func registerGitHub(root *gin.RouterGroup, service *auth.GitHub, origin string) 
 		}
 		if err != nil {
 			target := "/login"
+			if result.Intent == "login" && result.OrganizationSlug != "" {
+				target = "/login/" + result.OrganizationSlug
+			}
 			if result.Intent == "link" {
 				target = "/account/security"
 			}
@@ -101,7 +107,8 @@ func registerGitHub(root *gin.RouterGroup, service *auth.GitHub, origin string) 
 			c.Redirect(http.StatusFound, "/account/security?linked=github")
 			return
 		}
-		cookie.Set(c.Writer, "__Host-cp_account", result.Grant, auth.GitHubLoginTTL)
-		c.Redirect(http.StatusFound, "/account/choose")
+		cookie.Clear(c.Writer, cookie.Account)
+		cookie.Set(c.Writer, cookie.Session, result.Session, entity.SessionLifetime)
+		c.Redirect(http.StatusFound, "/")
 	})
 }

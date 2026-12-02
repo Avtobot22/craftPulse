@@ -36,6 +36,7 @@ export function SessionNavigation({ runtime }: { runtime: AppRuntime }) {
   const isPublicAuthRoute = [
     '/register',
     '/join',
+    '/account/choose',
     '/recover',
     routePaths.login,
     routePaths.login + '/:orgSlug',

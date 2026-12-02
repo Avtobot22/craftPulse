@@ -1,12 +1,16 @@
 package app
 
 import (
-	"errors"
-	"fmt"
-	"sync"
-
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
 	auditrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/audit"
@@ -15,12 +19,16 @@ import (
 	orgrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/org"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/audit"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/auth"
-	"net/http"
-	"testing"
-	"time"
-
-	"github.com/stretchr/testify/require"
 )
+
+func legacyAccounts(t *testing.T, e *loginEnv) *auth.LocalAccounts {
+	t.Helper()
+	repo := authrepo.NewRepo(e.app)
+	tx := persistent.NewTransactor(e.app)
+	orgs := e.modules(t).orgs
+	uc := auth.New(auth.Deps{Repo: repo, Tx: tx, Users: orgs, Auditor: audit.New(auditrepo.NewRepo(e.app), tx, e.clock), Clock: e.clock})
+	return auth.NewLocalAccounts(uc, repo, orgs, orgrepo.NewRepo(e.app), newID, connectrepo.NewRepo(e.app), false)
+}
 
 func TestLocalOrganizationLifecycle(t *testing.T) {
 	e := newLoginEnv(t)
@@ -39,8 +47,17 @@ func TestLocalOrganizationLifecycle(t *testing.T) {
 		return out
 	}
 	reg := map[string]string{"slug": "entry-qa", "organization_name": "QA workspace", "username": "owner", "display_name": "Owner", "password": "registration-password"}
-	recovery := post(owner, "session/organizations", reg, 201)["recovery_code"].(string)
-	post(newBrowser(), "session/organizations", reg, 409)
+	post(owner, "session/organizations", reg, http.StatusForbidden)
+
+	// Existing local credentials predate verified account registration.
+	accounts := legacyAccounts(t, e)
+	existingOwner, err := accounts.Enroll(t.Context(), entity.LocalAccountForm{
+		Slug: reg["slug"], OrganizationName: reg["organization_name"],
+		Username: reg["username"], DisplayName: reg["display_name"], Password: entity.Secret(reg["password"]),
+	}, true, "")
+	require.NoError(t, err)
+	login := map[string]string{"slug": reg["slug"], "username": reg["username"], "password": reg["password"]}
+	post(owner, "session/local", login, http.StatusNoContent)
 	me := func(b *browser, role string) {
 		t.Helper()
 		rec := e.do(t, b, "GET", "/api/v1/me", nil)
@@ -56,37 +73,33 @@ func TestLocalOrganizationLifecycle(t *testing.T) {
 	}
 	me(owner, "administrator")
 	inv := map[string]string{"username": "teammate", "role": "developer"}
-	link := post(owner, "member-invitations", inv, 201)["token"].(string)
-	join := map[string]string{"slug": "entry-qa", "username": "teammate", "display_name": "Team Member", "password": "member-password", "token": link}
-	renew := post(owner, "member-invitations", inv, 201)["token"].(string)
-	post(member, "session/enrollments", join, 401)
-	join["token"] = renew
-	post(member, "session/enrollments", join, 201)
+	token := post(owner, "member-invitations", inv, http.StatusCreated)["token"].(string)
+	join := map[string]string{"slug": reg["slug"], "username": inv["username"], "display_name": "Team Member", "password": "member-password", "token": token}
+	post(member, "session/enrollments", join, http.StatusForbidden)
+	_, err = accounts.Enroll(t.Context(), entity.LocalAccountForm{
+		Slug: join["slug"], Username: join["username"], DisplayName: join["display_name"],
+		Password: entity.Secret(join["password"]), InvitationToken: entity.Secret(token),
+	}, false, "")
+	require.NoError(t, err)
+	post(member, "session/local", map[string]string{"slug": join["slug"], "username": join["username"], "password": join["password"]}, http.StatusNoContent)
 	me(member, "developer")
-	post(newBrowser(), "session/enrollments", join, 401)
 	post(member, "member-invitations", inv, 403)
 	post(owner, "session/logout", nil, 204)
-	login := map[string]string{"slug": "entry-qa", "username": "owner", "password": reg["password"]}
 	post(owner, "session/local", login, 204)
 	me(owner, "administrator")
-	reset := map[string]string{"slug": "entry-qa", "username": "owner", "password": "replacement-password", "recovery_code": recovery}
+	reset := map[string]string{"slug": "entry-qa", "username": "owner", "password": "replacement-password", "recovery_code": existingOwner.RecoveryCode}
 	post(newBrowser(), "session/recovery", reset, 200)
 	require.Equal(t, 401, e.do(t, owner, "GET", "/api/v1/me", nil).Code)
 	post(newBrowser(), "session/recovery", reset, 401)
+	post(newBrowser(), "session/local", login, http.StatusUnauthorized)
 	login["password"] = reset["password"]
 	post(owner, "session/local", login, 204)
 	me(owner, "administrator")
-	inv["username"] = "another"
-	link = post(owner, "member-invitations", inv, 201)["token"].(string)
-	e.clock.Advance(49 * time.Hour)
-	join["username"], join["token"] = "another", link
-	post(newBrowser(), "session/enrollments", join, 401)
 }
 
 func TestConcurrentPublicOrganizationRegistration(t *testing.T) {
 	e := newLoginEnv(t)
-	uc := auth.New(auth.Deps{Repo: authrepo.NewRepo(e.app), Tx: persistent.NewTransactor(e.app), Users: e.modules(t).orgs, Auditor: audit.New(auditrepo.NewRepo(e.app), persistent.NewTransactor(e.app), e.clock), Clock: e.clock})
-	accounts := auth.NewLocalAccounts(uc, authrepo.NewRepo(e.app), e.modules(t).orgs, orgrepo.NewRepo(e.app), newID, connectrepo.NewRepo(e.app), false)
+	accounts := legacyAccounts(t, e)
 	var wg sync.WaitGroup
 	var got [2]error
 	start := make(chan struct{})

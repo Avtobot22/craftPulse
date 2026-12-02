@@ -672,7 +672,10 @@ export function HomePage({
         )}
         {!hasNavigation && themeControl}
         <div className="cp-shell__profile" role="group" aria-label="Профиль">
-          <span>{current.user.display_name ?? 'Профиль'}</span>
+          <div className="cp-shell__account">
+            <span>{current.user.display_name ?? 'Профиль'}</span>
+            <Link to="/account/security">Способы входа</Link>
+          </div>
           <Button loading={logout === 'pending'} onClick={() => void signOut()}>
             Выход
           </Button>

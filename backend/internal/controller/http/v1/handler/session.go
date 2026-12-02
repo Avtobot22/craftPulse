@@ -149,6 +149,7 @@ func (r redirect) visit(w http.ResponseWriter) error {
 type loggedOut struct{}
 
 func (loggedOut) VisitLogoutResponse(w http.ResponseWriter) error {
+	cookie.Clear(w, cookie.Account)
 	cookie.Clear(w, cookie.Session)
 	w.WriteHeader(http.StatusNoContent)
 	return nil
