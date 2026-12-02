@@ -8,10 +8,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"reflect"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 )
@@ -80,9 +78,15 @@ func TestAccessChecksShareDeadlineAndRequireVerifiedAccount(t *testing.T) {
 			defer cancel()
 			decisions := make([]adaptersdk.AccessDecision, len(items))
 			s.checkUserItems(ctx, "fixture-account", items, decisions)
-			require.Len(t, decisions, 1)
-			assert.Equal(t, tc.want, decisions[0].Decision)
-			assert.Equal(t, tc.reason, decisions[0].ReasonCode)
+			if len(decisions) != 1 {
+				t.Fatalf("got %d decisions, want 1", len(decisions))
+			}
+			if got := decisions[0].Decision; got != tc.want {
+				t.Errorf("decision = %q, want %q", got, tc.want)
+			}
+			if got := decisions[0].ReasonCode; !reflect.DeepEqual(got, tc.reason) {
+				t.Errorf("reason code = %v, want %v", got, tc.reason)
+			}
 		})
 	}
 }

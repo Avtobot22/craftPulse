@@ -35,7 +35,8 @@ func firstPipelineOutcome(run entity.CIRun, source *ciSource) entity.CIOutcome {
 		return entity.CIUnknown
 	}
 	retried, failed := false, false
-	for _, r := range source.runs {
+	for i := range source.runs {
+		r := &source.runs[i]
 		if r.version.AttemptHistory != entity.AttemptHistoryComplete {
 			return entity.CIUnknown
 		}

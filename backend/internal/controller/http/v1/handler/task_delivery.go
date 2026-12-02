@@ -10,7 +10,8 @@ func taskDeliveryBody(paths *entity.TaskDeliveryPaths) openapi.TaskDeliveryPaths
 		From: paths.From, AsOf: paths.AsOf, SampleLimit: paths.SampleLimit, ScanLimited: paths.ScanLimited, AccessLimited: paths.AccessLimited,
 		Rows: make([]openapi.TaskDeliveryRow, len(paths.Rows)),
 	}
-	for i, row := range paths.Rows {
+	for i := range paths.Rows {
+		row := &paths.Rows[i]
 		item := &out.Rows[i]
 		item.Task, item.Provider = taskObjectRef(row.Task), openapi.Provider(row.Provider)
 		item.MrState, item.CiState = openapi.DeliveryLinkState(row.MRState), openapi.DeliveryLinkState(row.CIState)

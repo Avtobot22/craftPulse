@@ -41,7 +41,8 @@ func (h *checks) GetCheckProfileOptions(ctx context.Context, req openapi.GetChec
 	}
 	var out openapi.CheckProfileOptions
 	out.Components = emptyOf(out.Components, len(options.Components))
-	for _, c := range options.Components {
+	for i := range options.Components {
+		c := &options.Components[i]
 		item := elemOf(out.Components)
 		item.Id, item.PathPrefix = uuid.UUID(c.ID), c.PathPrefix
 		out.Components = append(out.Components, *item)
@@ -178,7 +179,8 @@ func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesReq
 	}
 	var out openapi.BaselineList
 	areas := make([]entity.ID, 0, len(page.Components))
-	for _, component := range page.Components {
+	for i := range page.Components {
+		component := &page.Components[i]
 		if !slices.Contains(areas, component.RepositoryAreaID) {
 			areas = append(areas, component.RepositoryAreaID)
 		}
@@ -192,9 +194,10 @@ func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesReq
 	catalog := make([]openapi.ProjectComponent, 0, len(page.Components))
 	var visibleComponents []entity.Component
 	paths := make(map[entity.ID]string, len(page.Components))
-	for _, component := range page.Components {
+	for i := range page.Components {
+		component := &page.Components[i]
 		if visible.Area(component.RepositoryAreaID) {
-			visibleComponents = append(visibleComponents, component)
+			visibleComponents = append(visibleComponents, *component)
 			catalog = append(catalog, openapi.ProjectComponent{
 				Id: uuid.UUID(component.ID), ServiceId: uuid.UUID(component.ServiceID), PathPrefix: component.PathPrefix,
 			})
@@ -239,7 +242,8 @@ func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesReq
 
 func componentComplexityBody(rows []entity.ComponentComplexity) []openapi.ComponentComplexity {
 	out := make([]openapi.ComponentComplexity, 0, len(rows))
-	for _, row := range rows {
+	for i := range rows {
+		row := &rows[i]
 		item := openapi.ComponentComplexity{
 			ComponentId: uuid.UUID(row.ComponentID), ComponentPath: row.PathPrefix,
 			RepositoryName: optional(row.RepositoryName), Language: row.Language, Branch: optional(row.Branch),

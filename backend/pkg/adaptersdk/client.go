@@ -117,7 +117,11 @@ func (c *SourceClient) CheckHost(ctx context.Context, host string) ([]netip.Addr
 // invalid_response, a body cut by the deadline is timeout.
 func DecodeJSON(resp *http.Response, v any) error {
 	defer func() { _ = resp.Body.Close() }()
-	err := json.NewDecoder(resp.Body).Decode(v)
+	return decodeJSONBody(resp.Body, v)
+}
+
+func decodeJSONBody(body io.Reader, v any) error {
+	err := json.NewDecoder(body).Decode(v)
 	if err == nil {
 		return nil
 	}

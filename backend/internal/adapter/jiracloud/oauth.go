@@ -32,7 +32,7 @@ func jiraOAuthClient(ctx context.Context, call adaptersdk.Call) (oauthClient, er
 	return c, nil
 }
 
-func (a *Adapter) AuthorizeURL(ctx context.Context, call adaptersdk.Call, in adaptersdk.AuthorizeUrlInput) (adaptersdk.AuthorizeUrlResult, error) {
+func (*Adapter) AuthorizeURL(ctx context.Context, call adaptersdk.Call, in adaptersdk.AuthorizeUrlInput) (adaptersdk.AuthorizeUrlResult, error) {
 	redirect, err := url.Parse(in.RedirectUri)
 	if err != nil || redirect.Scheme != "https" || redirect.Host == "" || redirect.User != nil || redirect.Fragment != "" || redirect.RawQuery != "" || len(in.State) < 16 {
 		return adaptersdk.AuthorizeUrlResult{}, invalidRequest("invalid Jira authorization request")
@@ -56,6 +56,7 @@ func (a *Adapter) exchangeToken(ctx context.Context, call adaptersdk.Call, field
 	fields.Set("client_secret", client.Secret)
 	return a.client.ExchangeAtlassianToken(ctx, fields)
 }
+
 func (a *Adapter) ExchangeCode(ctx context.Context, call adaptersdk.Call, code, redirectURI string) (adaptersdk.UserToken, error) {
 	binding, _, err := call.BoundSource(ctx)
 	if err != nil {

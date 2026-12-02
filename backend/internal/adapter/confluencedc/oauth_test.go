@@ -2,11 +2,9 @@ package confluencedc
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 )
@@ -20,17 +18,26 @@ func TestCloudAuthorizationUsesGranularReadScopes(t *testing.T) {
 	}
 	raw := NewCloud(nil).authorizationURL("https://wiki.example", "qa-oauth-client", request)
 	target, err := url.Parse(raw)
-	require.NoError(t, err)
-	assert.Equal(t, "https", target.Scheme)
-	assert.Equal(t, "auth.atlassian.com", target.Host)
-	assert.Equal(t, "/authorize", target.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target.Scheme != "https" || target.Host != "auth.atlassian.com" || target.Path != "/authorize" {
+		t.Errorf("authorization endpoint = %s://%s%s", target.Scheme, target.Host, target.Path)
+	}
 	query := target.Query()
-	assert.Equal(t, request.RedirectUri, query.Get("redirect_uri"))
-	assert.Equal(t, request.State, query.Get("state"))
-	assert.ElementsMatch(t, []string{
+	if got := query.Get("redirect_uri"); got != request.RedirectUri {
+		t.Errorf("redirect URI = %q, want %q", got, request.RedirectUri)
+	}
+	if got := query.Get("state"); got != request.State {
+		t.Errorf("state = %q, want %q", got, request.State)
+	}
+	wantScopes := []string{
 		"offline_access",
-		"read:space:confluence",
-		"read:page:confluence",
 		"read:content-details:confluence",
-	}, strings.Fields(query.Get("scope")))
+		"read:page:confluence",
+		"read:space:confluence",
+	}
+	if got := slices.Sorted(strings.FieldsSeq(query.Get("scope"))); !slices.Equal(got, wantScopes) {
+		t.Errorf("scopes = %q, want %q", got, wantScopes)
+	}
 }

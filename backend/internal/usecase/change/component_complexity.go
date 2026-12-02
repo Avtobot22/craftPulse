@@ -19,7 +19,8 @@ func (u *UseCase) ComponentComplexity(ctx context.Context, org entity.ID, compon
 	}
 	targets := make([]entity.ComponentComplexityTarget, 0, len(components))
 	paths := make(map[entity.ID]string, len(components))
-	for _, component := range components {
+	for i := range components {
+		component := &components[i]
 		paths[component.ID] = component.PathPrefix
 		base := entity.ComponentComplexityTarget{ComponentID: component.ID, AreaID: component.RepositoryAreaID}
 		entries := profiles[component.ID]

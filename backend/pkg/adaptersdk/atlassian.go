@@ -9,12 +9,23 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // AtlassianAuthorizeURL starts 3LO at Atlassian's fixed authorization endpoint.
 func AtlassianAuthorizeURL(clientID, redirectURI, state, scope string) string {
 	q := url.Values{"audience": {"api.atlassian.com"}, "client_id": {clientID}, "redirect_uri": {redirectURI}, "state": {state}, "scope": {scope}, "response_type": {"code"}, "prompt": {"consent"}}
 	return "https://auth.atlassian.com/authorize?" + q.Encode()
+}
+
+// AtlassianCloudID validates the site ID returned by Atlassian and normalizes it for the 3LO gateway.
+func AtlassianCloudID(value string) (string, error) {
+	id, err := uuid.Parse(value)
+	if err != nil || id == uuid.Nil {
+		return "", InvalidResponseError("invalid Atlassian cloudId")
+	}
+	return id.String(), nil
 }
 
 // ExchangeAtlassianToken handles authorization-code exchange and rotating refresh tokens.
@@ -39,13 +50,14 @@ func (c *SourceClient) ExchangeAtlassianToken(ctx context.Context, fields url.Va
 	if err != nil {
 		return UserToken{}, failure
 	}
+	defer func() { _ = resp.Body.Close() }()
 	var token struct {
 		Access  string `json:"access_token"`
 		Refresh string `json:"refresh_token"`
 		Type    string `json:"token_type"`
 		Expires int64  `json:"expires_in"`
 	}
-	if err := DecodeJSON(resp, &token); err != nil || resp.StatusCode != http.StatusOK || !strings.EqualFold(token.Type, "bearer") || token.Access == "" || token.Refresh == "" || strings.ContainsAny(token.Access+token.Refresh, " \r\n\t") || token.Expires < 1 || token.Expires > math.MaxInt64/int64(time.Second) {
+	if err := decodeJSONBody(resp.Body, &token); err != nil || resp.StatusCode != http.StatusOK || !strings.EqualFold(token.Type, "bearer") || token.Access == "" || token.Refresh == "" || strings.ContainsAny(token.Access+token.Refresh, " \r\n\t") || token.Expires < 1 || token.Expires > math.MaxInt64/int64(time.Second) {
 		return UserToken{}, failure
 	}
 	expires := start.Add(time.Duration(token.Expires) * time.Second).UTC()

@@ -66,7 +66,7 @@ func (s *server) PutCredentials(ctx context.Context, req PutCredentialsRequestOb
 	}); ok {
 		verify = src.VerifyCollectReplacement
 	}
-	at, err := s.store.putCredential(ctx, call.Organization, call.Connection, in.Purpose, *in.Secret, verify)
+	at, err := s.store.replaceCredential(ctx, call.Organization, call.Connection, in.Purpose, *in.Secret, verify)
 	if err != nil {
 		return nil, err
 	}

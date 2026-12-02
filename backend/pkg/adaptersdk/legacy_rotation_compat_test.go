@@ -9,9 +9,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 )
 
 // Exercise the actual v1 adapter through the same HTTP read that a rollback would perform.
@@ -100,5 +101,5 @@ func TestAstraCredentialReaderCompatibility(t *testing.T) {
 	result := map[string]any{"tested_sha": os.Getenv("ASTRA_CANDIDATE_SHA"), "v1_probe_with_optional_generation_header": map[string]any{"http": status, "selected": "legacy"}, "v1_probe_on_distinct_generation_path": map[string]any{"http": distinct, "source_calls": 0}, "legacy_mirror_before_core_rollback": map[string]any{"committed_core_reader": "A", "actual_v1_probe": "B"}, "legacy_mirror_after_core_commit_before_copy": map[string]any{"committed_core_reader": "B", "actual_v1_probe": "A"}, "fixture": "Two isolated PostgreSQL databases, actual v1 SDK and HTTP Probe; proposed selector and set slots modeled with deterministic fixture records; no deployed feature."}
 	raw, err := json.MarshalIndent(result, "", "  ")
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(os.Getenv("ASTRA_RUN_DIR"), "legacy-routing.json"), raw, 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(os.Getenv("ASTRA_RUN_DIR"), "legacy-routing.json"), raw, 0o600))
 }

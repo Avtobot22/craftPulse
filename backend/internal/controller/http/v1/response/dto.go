@@ -114,8 +114,9 @@ func Component(c *entity.Component) openapi.Component {
 	if c.Manifest.Path != "" {
 		evidence = &openapi.BuildManifestEvidence{Path: c.Manifest.Path, Revision: c.Manifest.Revision, Blob: c.Manifest.Blob}
 	}
-	return openapi.Component{Manifest: evidence,
-		Id: openapi_types.UUID(c.ID), ServiceId: openapi_types.UUID(c.ServiceID), RepositoryAreaId: openapi_types.UUID(c.RepositoryAreaID),
+	return openapi.Component{
+		Manifest: evidence,
+		Id:       openapi_types.UUID(c.ID), ServiceId: openapi_types.UUID(c.ServiceID), RepositoryAreaId: openapi_types.UUID(c.RepositoryAreaID),
 		PathPrefix: c.PathPrefix, Status: openapi.ComponentStatus(c.Status), Origin: openapi.ComponentOrigin(c.Origin),
 	}
 }

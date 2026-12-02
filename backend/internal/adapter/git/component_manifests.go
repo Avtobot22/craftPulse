@@ -10,9 +10,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"golang.org/x/mod/modfile"
-	"golang.org/x/mod/module"
-
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 )
 
@@ -48,7 +45,7 @@ func (a *Adapter) DiscoverComponentManifests(ctx context.Context, call adaptersd
 	// credential-scoped, pinned session. Temporary packs disappear with the session, while
 	// complete clones can supply existing objects from their own object directory.
 	scratch := filepath.Join(s.dir, "objects")
-	if err := os.Mkdir(scratch, 0700); err != nil {
+	if err := os.Mkdir(scratch, 0o700); err != nil {
 		return adaptersdk.ComponentManifestInventory{}, err
 	}
 	s.env = append(s.env, "GIT_NO_LAZY_FETCH=0", "GIT_OBJECT_DIRECTORY="+scratch, "GIT_ALTERNATE_OBJECT_DIRECTORIES="+filepath.Join(cl.dir, "objects"))
@@ -90,8 +87,7 @@ func (a *Adapter) buildManifests(ctx context.Context, s *session, dir, revision 
 		if err != nil {
 			return adaptersdk.ComponentManifestInventory{}, err
 		}
-		manifest, err := modfile.ParseLax(p, body, nil)
-		if err == nil && manifest.Module != nil && module.CheckImportPath(manifest.Module.Mod.Path) == nil {
+		if adaptersdk.ValidGoModuleManifest(p, body) {
 			result.Files = append(result.Files, adaptersdk.BuildManifestFile{Path: p, Blob: fields[2]})
 		}
 	}

@@ -24,7 +24,8 @@ func (h *codeDetails) GetProjectCITime(ctx context.Context, req openapi.GetProje
 		Attempts: page.Attempts, MeasuredAttempts: page.Measured, IncompleteHistory: page.IncompleteHistory,
 		AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes),
 	}
-	for i, row := range page.Jobs {
+	for i := range page.Jobs {
+		row := &page.Jobs[i]
 		item := openapi.ProjectCIJobTime{
 			AreaId: uuid.UUID(row.AreaID), SourceName: row.SourceName, JobKey: row.JobKey,
 			ExamplePipelineId: uuid.UUID(row.PipelineID), ExampleConfigFingerprint: row.ConfigFingerprint,

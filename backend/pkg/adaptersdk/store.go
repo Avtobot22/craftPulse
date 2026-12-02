@@ -56,12 +56,12 @@ func (s *Store) Ready(context.Context) error {
 
 // PutCredential replaces the value of the purpose and keeps the former one until DropPrevious.
 func (s *Store) PutCredential(ctx context.Context, org, conn uuid.UUID, purpose CredentialsInputPurpose, secret string) (time.Time, error) {
-	return s.putCredential(ctx, org, conn, purpose, secret, nil)
+	return s.replaceCredential(ctx, org, conn, purpose, secret, nil)
 }
 
 type replacementCheck func(context.Context, SourceBinding, string) error
 
-func (s *Store) putCredential(ctx context.Context, org, conn uuid.UUID, purpose CredentialsInputPurpose, secret string, verify replacementCheck) (time.Time, error) {
+func (s *Store) replaceCredential(ctx context.Context, org, conn uuid.UUID, purpose CredentialsInputPurpose, secret string, verify replacementCheck) (time.Time, error) {
 	at := s.stamp()
 	err := s.inOrg(ctx, org, func(ctx context.Context, db postgres.DBTX) error {
 		key, err := s.dataKey(ctx, db, org, true)

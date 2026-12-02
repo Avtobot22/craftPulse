@@ -63,21 +63,33 @@ func TestFindingBodyShowsApplicableGuidance(t *testing.T) {
 		name, kind, mode, profile, producer, rule, evidence string
 		description, remediation, fixed                     string
 	}{
-		{name: "native code", kind: entity.FindingCode, mode: entity.CheckModeBuiltin,
+		{
+			name: "native code", kind: entity.FindingCode, mode: entity.CheckModeBuiltin,
 			profile: "python-default", producer: "ruff", rule: "F401",
-			description: "Ruff нашёл импорт", remediation: "Удалите лишний импорт"},
-		{name: "native docs", kind: entity.FindingDocs, mode: entity.CheckModeBuiltin,
+			description: "Ruff нашёл импорт", remediation: "Удалите лишний импорт",
+		},
+		{
+			name: "native docs", kind: entity.FindingDocs, mode: entity.CheckModeBuiltin,
 			profile: "git-markdown-openapi", producer: "craftpulse-docs", rule: "missing-anchor", evidence: content,
-			description: "Report rule description", remediation: "Сверьте якорь"},
-		{name: "unrelated profile", kind: entity.FindingCode, mode: entity.CheckModeBuiltin,
-			profile: "js-default", producer: "ruff", rule: "F401"},
-		{name: "import", kind: entity.FindingCode, mode: entity.CheckModeImport,
+			description: "Report rule description", remediation: "Сверьте якорь",
+		},
+		{
+			name: "unrelated profile", kind: entity.FindingCode, mode: entity.CheckModeBuiltin,
+			profile: "js-default", producer: "ruff", rule: "F401",
+		},
+		{
+			name: "import", kind: entity.FindingCode, mode: entity.CheckModeImport,
 			profile: "python-default", producer: "ruff", rule: "F401", evidence: content,
-			description: "Report rule description"},
-		{name: "dependency", kind: entity.FindingDependency, mode: entity.CheckModeImport,
-			evidence: content, description: "Report rule description", fixed: "1.2.3"},
-		{name: "secret", kind: entity.FindingSecret, mode: entity.CheckModeBuiltin,
-			profile: "python-default", producer: "ruff", rule: "F401", evidence: content},
+			description: "Report rule description",
+		},
+		{
+			name: "dependency", kind: entity.FindingDependency, mode: entity.CheckModeImport,
+			evidence: content, description: "Report rule description", fixed: "1.2.3",
+		},
+		{
+			name: "secret", kind: entity.FindingSecret, mode: entity.CheckModeBuiltin,
+			profile: "python-default", producer: "ruff", rule: "F401", evidence: content,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := findingBody(&entity.FindingDetail{

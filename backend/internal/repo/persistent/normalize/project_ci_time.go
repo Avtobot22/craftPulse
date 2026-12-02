@@ -19,7 +19,8 @@ func (r *Repo) ProjectCIJobTime(ctx context.Context, org entity.ID, areas, allow
 		JobCount: rows[0].JobCount, Attempts: rows[0].AllAttempts, Measured: rows[0].AllMeasured,
 		IncompleteHistory: rows[0].IncompleteHistory, Jobs: make([]entity.ProjectCIJobTime, len(rows)),
 	}
-	for i, row := range rows {
+	for i := range rows {
+		row := &rows[i]
 		out.Jobs[i] = entity.ProjectCIJobTime{
 			AreaID: entity.ID(row.AreaID.UUID), PipelineID: entity.ID(row.RunID), JobKey: row.JobKey,
 			SourceName: row.SourceName, ConfigFingerprint: row.ConfigFingerprint, Attempts: row.Attempts,

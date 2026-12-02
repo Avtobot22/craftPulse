@@ -13,7 +13,7 @@ import (
 
 // SourceBinding pairs the address read by Probe with the verified identity of the source.
 type SourceBinding struct {
-	ProjectIDs  []string `json:",omitempty"`
+	ProjectIDs  []string `json:"ProjectIDs,omitempty"` //nolint:tagliatelle // Keep the persisted credential binding key.
 	BaseURL     string
 	InstanceKey string
 	Version     string

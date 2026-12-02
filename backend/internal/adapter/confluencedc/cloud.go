@@ -7,8 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
-
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 )
 
@@ -25,16 +23,16 @@ func (s source) cloudIdentity(ctx context.Context, email string) (adaptersdk.Sou
 	s.binding.BaseURL = u.String()
 	s.token = ""
 	var tenant struct {
-		ID string `json:"cloudId"`
+		ID string `json:"cloudId"` //nolint:tagliatelle // Atlassian tenant info field.
 	}
 	if err := s.get(ctx, "/_edge/tenant_info", nil, &tenant); err != nil {
 		return adaptersdk.SourceBinding{}, err
 	}
-	id, err := uuid.Parse(tenant.ID)
-	if err != nil || id == uuid.Nil {
-		return adaptersdk.SourceBinding{}, adaptersdk.InvalidResponseError("invalid Atlassian cloudId")
+	id, err := adaptersdk.AtlassianCloudID(tenant.ID)
+	if err != nil {
+		return adaptersdk.SourceBinding{}, err
 	}
-	return adaptersdk.SourceBinding{BaseURL: u.String() + "/wiki", InstanceKey: id.String(), Version: "v2", Edition: "cloud"}, nil
+	return adaptersdk.SourceBinding{BaseURL: u.String() + "/wiki", InstanceKey: id, Version: "v2", Edition: "cloud"}, nil
 }
 
 func (s source) readCloudSpace(ctx context.Context, id string) error {
@@ -53,6 +51,7 @@ func (s source) readCloudSpace(ctx context.Context, id string) error {
 	return nil
 }
 
+//nolint:tagliatelle // These fields follow the Confluence v2 response.
 type cloudVersion struct {
 	Number int64     `json:"number"`
 	When   time.Time `json:"createdAt"`
@@ -65,7 +64,7 @@ func (v cloudVersion) version() version {
 
 type cloudPage struct {
 	ID      string       `json:"id"`
-	Space   string       `json:"spaceId"`
+	Space   string       `json:"spaceId"` //nolint:tagliatelle // Confluence v2 page field.
 	Title   string       `json:"title"`
 	Status  string       `json:"status"`
 	Version cloudVersion `json:"version"`
@@ -82,14 +81,14 @@ func (p cloudPage) ref() contentRef {
 
 // Consume only the opaque cursor. Every following request keeps its original
 // origin, space and path, including when Atlassian returns an absolute next URL.
-func cloudList[T any](ctx context.Context, s source, path, cursor string, limit int) ([]T, string, error) {
+func cloudList[T any](ctx context.Context, s source, path, cursor string, limit int) (results []T, nextCursor string, err error) {
 	query := url.Values{"limit": {strconv.Itoa(limit)}}
 	if cursor != "" {
 		query.Set("cursor", cursor)
 	}
 	var list struct {
 		Results boundedItems[T] `json:"results"`
-		Links   pagingLinks     `json:"_links"`
+		Links   pagingLinks     `json:"_links"` //nolint:tagliatelle // Confluence paging metadata.
 	}
 	if err := s.get(ctx, path, query, &list); err != nil {
 		return nil, "", err
@@ -197,8 +196,8 @@ func (a *Adapter) cloudManifest(ctx context.Context, call adaptersdk.Call, in ad
 		return adaptersdk.ManifestPage{}, err
 	}
 	out := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, len(rows))}
-	for _, r := range rows {
-		p, err := s.cloudDetail(ctx, r.ID)
+	for i := range rows {
+		p, err := s.cloudDetail(ctx, rows[i].ID)
 		if err != nil {
 			return adaptersdk.ManifestPage{}, err
 		}
@@ -206,7 +205,7 @@ func (a *Adapter) cloudManifest(ctx context.Context, call adaptersdk.Call, in ad
 			return adaptersdk.ManifestPage{}, adaptersdk.InvalidResponseError("page moved during inventory")
 		}
 		state := manifestACLState(pageVisibility(ctx, &p.contentRef, s.restriction))
-		out.Items = append(out.Items, adaptersdk.ManifestItem{RecordKind: "document", NativeId: r.ID, Version: new(strconv.FormatInt(p.Version.Number, 10)), UpdatedAt: &p.Version.When, WikiAclState: &state})
+		out.Items = append(out.Items, adaptersdk.ManifestItem{RecordKind: "document", NativeId: p.ID, Version: new(strconv.FormatInt(p.Version.Number, 10)), UpdatedAt: &p.Version.When, WikiAclState: &state})
 	}
 	if next != "" {
 		out.NextCursor = &next

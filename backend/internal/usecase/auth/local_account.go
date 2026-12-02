@@ -17,8 +17,10 @@ import (
 
 const localIssuer = "urn:craftpulse:local"
 
-var localUsername = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{1,63}$`)
-var orgSlug = regexp.MustCompile(`^[a-z0-9-]{2,40}$`)
+var (
+	localUsername = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{1,63}$`)
+	orgSlug       = regexp.MustCompile(`^[a-z0-9-]{2,40}$`)
+)
 
 type LocalAccountStore interface {
 	ReserveLocalRoute(context.Context, string, entity.ID) error
@@ -59,6 +61,7 @@ func invalidField(path string) error {
 	v.Add("/"+path, entity.FieldNotAllowedValue, "")
 	return v
 }
+
 func validateCredential(f entity.LocalAccountForm) error {
 	switch {
 	case !orgSlug.MatchString(f.Slug):
@@ -70,6 +73,7 @@ func validateCredential(f entity.LocalAccountForm) error {
 	}
 	return nil
 }
+
 func validName(s string) bool { return strings.TrimSpace(s) != "" && utf8.RuneCountInString(s) <= 200 }
 
 func (u *LocalAccounts) LoginMethods(ctx context.Context, slug string) (entity.LoginMethods, error) {

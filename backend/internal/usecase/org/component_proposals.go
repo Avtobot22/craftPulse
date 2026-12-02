@@ -52,7 +52,8 @@ func (u *UseCase) DiscoverComponents(ctx context.Context, s entity.Subject, base
 		}
 		now := u.clock.Now()
 		taken := map[string]bool{}
-		for _, c := range st.Components {
+		for i := range st.Components {
+			c := &st.Components[i]
 			if c.ServiceID == service && c.RepositoryAreaID == area {
 				taken[c.PathPrefix] = true
 				if c.Manifest.Path != "" {
@@ -89,15 +90,15 @@ func (u *UseCase) DiscoverComponents(ctx context.Context, s entity.Subject, base
 		if err != nil {
 			return err
 		}
-		for _, c := range added {
-			if err = u.orgs.InsertComponent(ctx, s.OrganizationID, c, seq); err != nil {
+		for i := range added {
+			if err := u.orgs.InsertComponent(ctx, s.OrganizationID, added[i], seq); err != nil {
 				return err
 			}
 		}
-		if err = u.orgs.SetStructureVersion(ctx, s.OrganizationID, version+1); err != nil {
+		if err := u.orgs.SetStructureVersion(ctx, s.OrganizationID, version+1); err != nil {
 			return err
 		}
-		if err = u.auditor.Record(ctx, entity.AuditEvent{
+		if err := u.auditor.Record(ctx, entity.AuditEvent{
 			OrganizationID: s.OrganizationID, OccurredAt: now, ActorKind: entity.ActorUser, ActorID: s.UserID,
 			Operation: "discoverComponentProposals", ObjectKind: "organization", ObjectID: s.OrganizationID, Outcome: entity.AuditSucceeded,
 			BaseVersion: strconv.FormatInt(version, 10), NewVersion: strconv.FormatInt(version+1, 10), CorrelationID: entity.ID(logger.CorrelationID(ctx)),
@@ -120,9 +121,10 @@ func manifestPrefix(file string) string {
 
 func (u *UseCase) checkManifestDecisions(ctx context.Context, org entity.ID, current entity.Structure, in entity.StructureInput) error {
 	proposals := make(map[entity.ID]entity.Component)
-	for _, c := range current.Components {
+	for i := range current.Components {
+		c := &current.Components[i]
 		if c.Manifest.Path != "" {
-			proposals[c.ID] = c
+			proposals[c.ID] = *c
 		}
 	}
 	var ids []entity.ID
@@ -157,7 +159,8 @@ func (u *UseCase) requireActiveRepositories(ctx context.Context, org entity.ID, 
 		return err
 	}
 	available := make(map[entity.ID]bool)
-	for _, src := range sources {
+	for i := range sources {
+		src := &sources[i]
 		if src.ComponentManifestDiscovery && src.Active && src.Kind == entity.ScopeRepository && src.ConnectionStatus == entity.ConnectionActive {
 			available[src.AreaID] = true
 		}

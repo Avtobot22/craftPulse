@@ -113,6 +113,7 @@ func TestDirtyReadRejectsNonAdvancingPage(t *testing.T) {
 		})
 	}
 }
+
 func TestDirtyKeysForRunBoundsBuiltinJiraHistoryReads(t *testing.T) {
 	t.Parallel()
 	keys := make([]entity.DirtyKey, _dirtyBatch)

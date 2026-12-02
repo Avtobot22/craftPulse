@@ -40,8 +40,8 @@ func (u *UseCase) matrix(ctx context.Context, orgID, projectID entity.ID, roots 
 			return err
 		}
 		m.components = make(map[entity.ID]entity.Component, len(components))
-		for _, c := range components {
-			m.components[c.ID] = c
+		for i := range components {
+			m.components[components[i].ID] = components[i]
 		}
 		if !roots {
 			return nil
