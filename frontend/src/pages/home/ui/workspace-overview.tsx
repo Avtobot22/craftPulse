@@ -11,8 +11,8 @@ import {
   Shield,
   SquareListUl,
 } from '@gravity-ui/icons'
-import { useRef, useState } from 'react'
-import { generatePath, Link } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { generatePath, Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
@@ -23,8 +23,12 @@ import { ProjectActivity } from './project-activity'
 import './workspace-overview.css'
 import { ProjectPortfolio, WorkDistribution } from './work-distribution'
 import { ProjectDocuments } from './project-documents'
+import { TaskDelivery } from './task-delivery'
+import { ProjectCITime } from './project-ci-time'
 import { TaskAging } from './task-aging'
 import { ProjectCodeComplexity } from './project-code-complexity'
+import { ProjectFindingRules } from './project-finding-rules'
+import { ReviewAttention } from './review-attention'
 import './operations.css'
 
 const directories = [
@@ -66,6 +70,47 @@ export function WorkspaceOverview({
   onProject,
   onService,
 }: OverviewProps) {
+  const location = useLocation()
+  const canTasks = current.actions.includes('tasks.read')
+  const canCI = current.actions.includes('ci.read')
+  const canMR = current.actions.includes('mr.read')
+  const canFindings = current.actions.includes('findings.read')
+  const canDocs = current.actions.includes('docs.read')
+  const sections = [
+    {
+      id: 'project-brief',
+      label: 'Рабочая сводка',
+      visible: canMR || canCI || canFindings || canTasks,
+    },
+    {
+      id: 'project-activity',
+      label: canCI ? 'Активность и сборки' : 'Активность',
+      visible: canTasks,
+    },
+    { id: 'project-task-aging', label: 'Возраст задач', visible: canTasks },
+    {
+      id: 'project-code',
+      label: 'Сложность кода',
+      visible: canCI && canFindings,
+    },
+    { id: 'project-documents-title', label: 'Документация', visible: canDocs },
+  ].filter((section) => section.visible)
+  const selectedSection =
+    project && sections.find(({ id }) => location.hash === '#' + id)?.id
+  const show = (id: string) => !selectedSection || selectedSection === id
+  useEffect(() => {
+    if (!selectedSection) return
+    const frame = requestAnimationFrame(() => {
+      const section = document.getElementById(selectedSection)
+      if (section)
+        window.scrollTo({
+          top: window.scrollY + section.getBoundingClientRect().top - 16,
+        })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+    }
+  }, [selectedSection, project?.id])
   const activeAreas = {
     teams: current.areas.teams.filter((area) => area.status === 'active'),
     projects: current.areas.projects.filter((area) => area.status === 'active'),
@@ -172,30 +217,68 @@ export function WorkspaceOverview({
         current.actions.includes('tasks.read') && (
           <ProjectPortfolio api={api} projects={activeAreas.projects} />
         )}
-      {project && (
+      {project && sections.length > 0 && (
         <nav className="cp-project-sections" aria-label="Графики проекта">
-          {current.actions.includes('tasks.read') && (
-            <>
-              <a href="#project-activity">
-                {current.actions.includes('ci.read')
-                  ? 'Активность и сборки'
-                  : 'Активность'}
-              </a>
-              <a href="#project-task-aging">Возраст задач</a>
-            </>
-          )}
-          {current.actions.includes('findings.read') &&
-            current.actions.includes('ci.read') && (
-              <a href="#project-code">Сложность кода</a>
-            )}
-          {current.actions.includes('docs.read') && (
-            <a href="#project-documents-title">Документация</a>
-          )}
+          <Link
+            to={{
+              pathname: location.pathname,
+              search: location.search,
+              hash: '',
+            }}
+            aria-current={!selectedSection ? 'page' : undefined}
+          >
+            Все графики
+          </Link>
+          {sections.map(({ id, label }) => (
+            <Link
+              key={id}
+              to={{
+                pathname: location.pathname,
+                search: location.search,
+                hash: '#' + id,
+              }}
+              aria-current={selectedSection === id ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
         </nav>
       )}
       {(project ?? team) && (
         <div className="cp-ops">
-          {project && current.actions.includes('tasks.read') && (
+          {project && selectedSection === 'project-brief' && (
+            <div className="cp-ops__wide cp-project-brief" id="project-brief">
+              <h2>Рабочая сводка проекта</h2>
+              {canTasks && (
+                <div id="project-task-delivery">
+                  <TaskDelivery
+                    api={api}
+                    project={project.id}
+                    team={team?.id}
+                  />
+                </div>
+              )}
+              {canMR && (
+                <ReviewAttention api={api} project={project.id} link={link} />
+              )}
+              {canCI && (
+                <ProjectCITime
+                  key={project.id}
+                  api={api}
+                  project={project.id}
+                  link={link}
+                />
+              )}
+              {canFindings && (
+                <ProjectFindingRules
+                  api={api}
+                  project={project.id}
+                  team={team?.id}
+                />
+              )}
+            </div>
+          )}
+          {project && canTasks && show('project-activity') && (
             <ProjectActivity
               key={project.id}
               api={api}
@@ -204,7 +287,7 @@ export function WorkspaceOverview({
               canReadCI={current.actions.includes('ci.read')}
             />
           )}
-          {current.actions.includes('tasks.read') && (
+          {canTasks && show('project-task-aging') && (
             <div className="cp-ops__wide" id="project-task-aging">
               <TaskAging
                 key={project?.id ?? team?.id}
@@ -214,7 +297,7 @@ export function WorkspaceOverview({
               />
             </div>
           )}
-          {team && report && (
+          {!selectedSection && team && report && (
             <TaskFlow
               api={api}
               team={team.id}
@@ -222,7 +305,7 @@ export function WorkspaceOverview({
               link={link}
             />
           )}
-          {current.actions.includes('tasks.read') && (
+          {!selectedSection && canTasks && (
             <TaskRisks
               api={api}
               project={project?.id}
@@ -230,7 +313,7 @@ export function WorkspaceOverview({
               link={link}
             />
           )}
-          {current.actions.includes('tasks.read') && (
+          {!selectedSection && canTasks && (
             <WorkDistribution
               api={api}
               project={project?.id}
@@ -239,6 +322,7 @@ export function WorkspaceOverview({
             />
           )}
           {project &&
+            show('project-code') &&
             current.actions.includes('ci.read') &&
             current.actions.includes('findings.read') && (
               <section id="project-code" className="cp-ops__wide">
@@ -249,7 +333,8 @@ export function WorkspaceOverview({
                 />
               </section>
             )}
-          {project &&
+          {!selectedSection &&
+            project &&
             current.actions.includes('findings.read') &&
             (['code', 'docs'] as const).map((kind) => (
               <QualityChecks
@@ -261,7 +346,7 @@ export function WorkspaceOverview({
                 docs={current.actions.includes('docs.read')}
               />
             ))}
-          {project && current.actions.includes('docs.read') && (
+          {project && show('project-documents-title') && canDocs && (
             <ProjectDocuments api={api} project={project.id} />
           )}
         </div>

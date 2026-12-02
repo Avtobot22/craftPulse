@@ -6,7 +6,7 @@ import type { ApiClient } from '@/shared/api'
 interface Props {
   api: ApiClient
   project: string
-  team?: string
+  team?: string | undefined
 }
 export function ProjectFindingRules({ api, project, team }: Props) {
   const query = useQuery({
@@ -30,7 +30,7 @@ export function ProjectFindingRules({ api, project, team }: Props) {
         <FindingRuleBreakdown
           breakdown={breakdown}
           context={context}
-          accessLimited={query.data?.access_limited}
+          accessLimited={query.data?.access_limited === true}
         />
       ) : (
         <>

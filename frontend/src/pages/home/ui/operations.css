@@ -294,3 +294,40 @@
   ) {
   scroll-margin-top: 16px;
 }
+.cp-project-brief__review {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 16px 24px;
+}
+.cp-project-brief__group h3 {
+  margin: 8px 0;
+}
+.cp-project-brief__group ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.cp-project-brief__group li {
+  padding: 9px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.cp-project-brief__group li small {
+  display: block;
+}
+.cp-project-brief__group li a {
+  display: inline;
+}
+.cp-project-sections [aria-current] {
+  color: var(--ws-ink);
+  text-decoration-thickness: 2px;
+}
+.cp-project-brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.cp-project-brief > h2 {
+  margin: 0;
+}
