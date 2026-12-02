@@ -241,6 +241,7 @@ components:
         project_native_id: {type: string}
         task_key: {type: string}
         title: {type: string}
+        description: {type: string, maxLength: 16000, description: Текст описания задачи.}
         type_native_id: {type: string}
         status_native_id: {type: string}
         resolution_native_id: {type: string}
@@ -261,6 +262,7 @@ components:
         project_native_id: {type: string, minLength: 1, maxLength: 255}
         task_key: {type: [string, 'null'], maxLength: 255}
         title: {type: [string, 'null'], maxLength: 1024}
+        description: {type: [string, 'null'], maxLength: 16000, description: Обычный текст описания задачи.}
         type_native_id: {type: string, minLength: 1, maxLength: 255}
         status_native_id: {type: string, minLength: 1, maxLength: 255}
         resolution_native_id: {type: [string, 'null'], maxLength: 255}
@@ -271,12 +273,24 @@ components:
         team: {type: [string, 'null'], maxLength: 255}
         assignee_account_native_id: {type: [string, 'null'], maxLength: 255}
         parent_native_id: {type: [string, 'null'], maxLength: 255}
+        related_tasks:
+          type: array
+          maxItems: 128
+          description: Связи, явно указанные источником, с формулировкой в направлении от этой задачи.
+          items: {$ref: '#/components/schemas/TaskRelatedV1'}
         restriction: {type: [string, 'null'], maxLength: 255, description: Ограничение видимости задачи у источника.}
         raw_fields:
           type: [object, 'null']
           description: Прочие поля источника без описания задачи и вложений.
           additionalProperties: {type: [string, 'null'], maxLength: 1024}
       example: {project_native_id: '10000', task_key: PA-3, title: Blocked task, type_native_id: '10001', status_native_id: '3', resolution_native_id: null, created_at: '2026-02-02T09:00:00+03:00', updated_at: '2026-03-04T10:00:00+03:00', version: null, size: S, team: team-1, assignee_account_native_id: demo-person-05, parent_native_id: null, restriction: null, raw_fields: {customfield_10020: Impediment}}
+    TaskRelatedV1:
+      type: object
+      required: [task_native_id, label]
+      additionalProperties: false
+      properties:
+        task_native_id: {type: string, minLength: 1, maxLength: 255}
+        label: {type: string, minLength: 1, maxLength: 255}
     TaskEventV1:
       type: object
       description: |

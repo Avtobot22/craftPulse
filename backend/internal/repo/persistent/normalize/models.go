@@ -253,4 +253,6 @@ type NormalizeTaskVersion struct {
 	ParentTaskID       uuid.NullUUID
 	RestrictionNative  pgtype.Text
 	RawFields          []byte
+	Description        pgtype.Text
+	RelatedTasks       []byte
 }

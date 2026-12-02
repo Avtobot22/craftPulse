@@ -92,6 +92,7 @@ type TaskVersion struct {
 	SourceUpdatedAt   *time.Time
 	TaskKey           string
 	Title             string
+	Description       string
 	TypeNativeID      string
 	StatusNativeID    string
 	ResolutionNative  string
@@ -102,6 +103,7 @@ type TaskVersion struct {
 	ParentTaskID      *ID
 	RestrictionNative string
 	RawFields         []byte
+	RelatedTasks      []byte
 }
 
 type TaskEventKind string

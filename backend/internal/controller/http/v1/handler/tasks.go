@@ -137,6 +137,7 @@ func (h *tasks) ListProjectTimeline(ctx context.Context, req openapi.ListProject
 		return nil, err
 	}
 	q := entity.ProjectTimelineQuery{
+		Activity:       p.Activity != nil && *p.Activity,
 		TaskEventQuery: entity.TaskEventQuery{Limit: limit},
 		From:           p.From, To: p.To, RevisionID: (*entity.ID)(p.RevisionId),
 	}
@@ -187,6 +188,17 @@ func timelineBody(page *entity.TaskEventPage, kind, binding string) openapi.Time
 	out := openapi.TimelinePage{
 		Data: make([]openapi.TimelineEvent, len(page.Items)), HistoryFrom: page.HistoryFrom,
 		AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes),
+	}
+	if page.Activity != nil {
+		weeks := make([]openapi.ActivityWeek, len(page.Activity))
+		for i, week := range page.Activity {
+			weeks[i] = openapi.ActivityWeek{Start: week.Start, Tasks: week.Tasks, MergeRequests: week.MergeRequests, Ci: week.CI, Documents: week.Documents}
+		}
+		out.Activity = &weeks
+		if page.LatestPipeline != nil {
+			object := taskObjectRef(*page.LatestPipeline)
+			out.LatestPipeline = &object
+		}
 	}
 	for i := range page.Items {
 		event := &page.Items[i]
@@ -248,6 +260,7 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 	}
 	out := openapi.TaskDetail{
 		ImportReceiptId: uuidPtr(detail.ImportReceiptID),
+		Description:     optional(detail.Version.Description),
 		Id:              s.Id, Key: s.Key, Title: s.Title, ProjectId: s.ProjectId, TeamId: s.TeamId, TaskType: s.TaskType, SizeLabel: s.SizeLabel,
 		Status: s.Status, AgeSeconds: s.AgeSeconds, OverTarget: s.OverTarget, UpdatedAt: s.UpdatedAt, SourceUrl: s.SourceUrl,
 		BlockedIntervals: make([]block, len(detail.Blocked)), Observations: make([]observation, len(detail.Observations)),
@@ -281,6 +294,13 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 			Id: uuid.UUID(e.ID), FromObjectId: uuid.UUID(e.From), LinkType: openapi.LinkLinkType(e.Type),
 			Status: openapi.LinkStatus(e.Status), Method: openapi.LinkMethod(e.Method), DecidedAt: e.DecidedAt, To: taskObjectRef(link.To),
 		}
+	}
+	if len(detail.RelatedTasks) > 0 {
+		items := make([]openapi.TaskRelated, len(detail.RelatedTasks))
+		for i, rel := range detail.RelatedTasks {
+			items[i] = openapi.TaskRelated{Kind: openapi.TaskRelatedKind(rel.Kind), Label: rel.Label, To: taskObjectRef(rel.To)}
+		}
+		out.RelatedTasks = &items
 	}
 	return out
 }

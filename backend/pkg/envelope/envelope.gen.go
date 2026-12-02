@@ -2157,19 +2157,22 @@ type SourceProvider string
 // `native_id` обязательна, остальные совпадают с полями `TaskV1`. Пустая ячейка - нет
 // значения. Каждая строка становится записью `snapshot` вида `task`.
 type TaskCsvRow struct {
-	AssigneeAccountNativeId *string    `json:"assignee_account_native_id,omitempty"`
-	CreatedAt               time.Time  `json:"created_at"`
-	NativeId                string     `json:"native_id"`
-	ParentNativeId          *string    `json:"parent_native_id,omitempty"`
-	ProjectNativeId         string     `json:"project_native_id"`
-	ResolutionNativeId      *string    `json:"resolution_native_id,omitempty"`
-	Size                    *string    `json:"size,omitempty"`
-	StatusNativeId          string     `json:"status_native_id"`
-	TaskKey                 *string    `json:"task_key,omitempty"`
-	Team                    *string    `json:"team,omitempty"`
-	Title                   *string    `json:"title,omitempty"`
-	TypeNativeId            string     `json:"type_native_id"`
-	UpdatedAt               *time.Time `json:"updated_at,omitempty"`
+	AssigneeAccountNativeId *string   `json:"assignee_account_native_id,omitempty"`
+	CreatedAt               time.Time `json:"created_at"`
+
+	// Description Текст описания задачи.
+	Description        *string    `json:"description,omitempty"`
+	NativeId           string     `json:"native_id"`
+	ParentNativeId     *string    `json:"parent_native_id,omitempty"`
+	ProjectNativeId    string     `json:"project_native_id"`
+	ResolutionNativeId *string    `json:"resolution_native_id,omitempty"`
+	Size               *string    `json:"size,omitempty"`
+	StatusNativeId     string     `json:"status_native_id"`
+	TaskKey            *string    `json:"task_key,omitempty"`
+	Team               *string    `json:"team,omitempty"`
+	Title              *string    `json:"title,omitempty"`
+	TypeNativeId       string     `json:"type_native_id"`
+	UpdatedAt          *time.Time `json:"updated_at,omitempty"`
 }
 
 // TaskEventV1 Событие истории задачи (`normalize.task_event`). `native_ns` - ID задачи, `native_id` -
@@ -2199,6 +2202,12 @@ type TaskFieldV1 struct {
 	ValueType string `json:"value_type"`
 }
 
+// TaskRelatedV1 defines model for TaskRelatedV1.
+type TaskRelatedV1 struct {
+	Label        string `json:"label"`
+	TaskNativeId string `json:"task_native_id"`
+}
+
 // TaskResolutionV1 Исход задачи. `native_id` - ID исхода.
 type TaskResolutionV1 struct {
 	Name string `json:"name"`
@@ -2224,12 +2233,18 @@ type TaskTypeV1 struct {
 type TaskV1 struct {
 	AssigneeAccountNativeId *string   `json:"assignee_account_native_id,omitempty"`
 	CreatedAt               time.Time `json:"created_at"`
-	ParentNativeId          *string   `json:"parent_native_id,omitempty"`
-	ProjectNativeId         string    `json:"project_native_id"`
+
+	// Description Обычный текст описания задачи.
+	Description     *string `json:"description,omitempty"`
+	ParentNativeId  *string `json:"parent_native_id,omitempty"`
+	ProjectNativeId string  `json:"project_native_id"`
 
 	// RawFields Прочие поля источника без описания задачи и вложений.
-	RawFields          *map[string]*string `json:"raw_fields,omitempty"`
-	ResolutionNativeId *string             `json:"resolution_native_id,omitempty"`
+	RawFields *map[string]*string `json:"raw_fields,omitempty"`
+
+	// RelatedTasks Связи, явно указанные источником, с формулировкой в направлении от этой задачи.
+	RelatedTasks       *[]TaskRelatedV1 `json:"related_tasks,omitempty"`
+	ResolutionNativeId *string          `json:"resolution_native_id,omitempty"`
 
 	// Restriction Ограничение видимости задачи у источника.
 	Restriction    *string `json:"restriction,omitempty"`

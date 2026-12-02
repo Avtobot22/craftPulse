@@ -3028,6 +3028,7 @@ paths:
       x-craftpulse-delivery: M0
       x-craftpulse-trace: [FR-030, UC-20, UI-26]
       parameters:
+        - {name: activity, in: query, description: 'Включить динамику событий по неделям UTC за весь выбранный период (до 13 недель) и последний видимый запуск CI.', schema: {type: boolean}}
         - $ref: '#/components/parameters/ProjectId'
         - $ref: '#/components/parameters/From'
         - $ref: '#/components/parameters/To'
@@ -7630,10 +7631,25 @@ components:
         observed_at: {type: string, format: date-time}
         observed_via: {type: string, enum: [webhook, incremental, backfill, reconcile, import]}
         late: {type: boolean, description: 'Событие получено позже, чем было учтено в ранее опубликованных ревизиях.'}
+    ActivityWeek:
+      type: object
+      required: [start, tasks, merge_requests, ci, documents]
+      properties:
+        start: {type: string, format: date-time}
+        tasks: {type: integer, minimum: 0}
+        merge_requests: {type: integer, minimum: 0}
+        ci: {type: integer, minimum: 0, description: События запусков CI и попыток заданий.}
+        documents: {type: integer, minimum: 0}
     TimelinePage:
       type: object
       required: [data, history_from, next_cursor, access_limited, access_notes]
       properties:
+        activity:
+          type: array
+          description: Недели с понедельника UTC. Счётчики включают только доступные события за запрошенный интервал до пагинации.
+          items: {$ref: '#/components/schemas/ActivityWeek'}
+        latest_pipeline:
+          $ref: '#/components/schemas/ObjectRef'
         data: {type: array, items: {$ref: '#/components/schemas/TimelineEvent'}}
         history_from: {type: [string, 'null'], format: date-time, description: 'Самая поздняя из границ истории подключений проекта: раньше неё часть событий отсутствует в данных, а не в источнике.'}
         sources:
@@ -7711,6 +7727,7 @@ components:
         id: {type: string, format: uuid}
         key: {type: [string, 'null']}
         title: {type: [string, 'null']}
+        description: {type: string, minLength: 1, maxLength: 16000, description: Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.}
         project_id: {type: [string, 'null'], format: uuid}
         status: {$ref: '#/components/schemas/TaskStatus'}
         task_type: {type: [string, 'null']}
@@ -7762,9 +7779,20 @@ components:
                 enum: [reviewer_assigned, merge_request_exists, delay_reason]
                 description: 'Недостающий вопрос при действии `clarify_reason`: назначен ли ревьюер в MR (поле ревьюера недоступно), есть ли MR по задаче, что задерживает задачу. У остальных наблюдений отсутствует.'
         links: {type: array, items: {$ref: '#/components/schemas/Link'}}
+        related_tasks:
+          type: array
+          description: Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас.
+          items: {$ref: '#/components/schemas/TaskRelated'}
         redactions:
           $ref: '#/components/schemas/Redactions'
           description: Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов.
+    TaskRelated:
+      type: object
+      required: [kind, label, to]
+      properties:
+        kind: {type: string, enum: [parent, issue_link]}
+        label: {type: string, minLength: 1, description: Направление связи с точки зрения открытой задачи.}
+        to: {$ref: '#/components/schemas/ObjectRef'}
     ReviewWait:
       type: [object, 'null']
       required: [kind, since, wait_seconds, fallback_open]
@@ -8182,6 +8210,10 @@ components:
       type: object
       required: [data, next_cursor, access_limited, access_notes]
       properties:
+        state_counts:
+          type: object
+          description: Количество видимых находок каждого состояния для текущей области, вида и серьёзности до применения фильтра состояния и пагинации.
+          additionalProperties: {type: integer, minimum: 0}
         data: {type: array, items: {$ref: '#/components/schemas/Finding'}}
         next_cursor: {type: [string, 'null']}
         access_limited: {type: boolean}

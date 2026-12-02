@@ -3706,6 +3706,24 @@ func (e TaskPageEmptyReason) Valid() bool {
 	}
 }
 
+// Defines values for TaskRelatedKind.
+const (
+	IssueLink TaskRelatedKind = "issue_link"
+	Parent    TaskRelatedKind = "parent"
+)
+
+// Valid indicates whether the value is a known member of the TaskRelatedKind enum.
+func (e TaskRelatedKind) Valid() bool {
+	switch e {
+	case IssueLink:
+		return true
+	case Parent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskStatusMeaning.
 const (
 	TaskStatusMeaningActive    TaskStatusMeaning = "active"
@@ -5094,6 +5112,16 @@ type AccountVerifyForm struct {
 	Challenge string `json:"challenge"`
 	Code      string `json:"code"`
 	Password  string `json:"password"`
+}
+
+// ActivityWeek defines model for ActivityWeek.
+type ActivityWeek struct {
+	// Ci События запусков CI и попыток заданий.
+	Ci            int       `json:"ci"`
+	Documents     int       `json:"documents"`
+	MergeRequests int       `json:"merge_requests"`
+	Start         time.Time `json:"start"`
+	Tasks         int       `json:"tasks"`
 }
 
 // ActorKind defines model for ActorKind.
@@ -6505,6 +6533,9 @@ type FindingPage struct {
 	AccessNotes   []AccessNote `json:"access_notes"`
 	Data          []Finding    `json:"data"`
 	NextCursor    *string      `json:"next_cursor"`
+
+	// StateCounts Количество видимых находок каждого состояния для текущей области, вида и серьёзности до применения фильтра состояния и пагинации.
+	StateCounts *map[string]int `json:"state_counts,omitempty"`
 }
 
 // FindingState `accepted_risk` не равно исправлению: находка остаётся открытой в истории (BR-012).
@@ -8223,7 +8254,10 @@ type TaskDetail struct {
 		// To `null` - блокировка открыта на as_of.
 		To *time.Time `json:"to"`
 	} `json:"blocked_intervals"`
-	Id openapi_types.UUID `json:"id"`
+
+	// Description Обычный текст описания из доступной версии задачи. Отсутствует
+	Description *string            `json:"description,omitempty"`
+	Id          openapi_types.UUID `json:"id"`
 
 	// ImportReceiptId Квитанция этой версии импортированной задачи при наличии права на её чтение.
 	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
@@ -8252,10 +8286,13 @@ type TaskDetail struct {
 
 	// Redactions Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов.
 	Redactions Redactions `json:"redactions"`
-	SizeLabel  *string    `json:"size_label"`
-	SourceUrl  *string    `json:"source_url"`
-	Status     TaskStatus `json:"status"`
-	Target     *struct {
+
+	// RelatedTasks Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас.
+	RelatedTasks *[]TaskRelated `json:"related_tasks,omitempty"`
+	SizeLabel    *string        `json:"size_label"`
+	SourceUrl    *string        `json:"source_url"`
+	Status       TaskStatus     `json:"status"`
+	Target       *struct {
 		DurationSeconds int `json:"duration_seconds"`
 		VersionNo       int `json:"version_no"`
 	} `json:"target"`
@@ -8308,6 +8345,20 @@ type TaskPage struct {
 
 // TaskPageEmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
 type TaskPageEmptyReason string
+
+// TaskRelated defines model for TaskRelated.
+type TaskRelated struct {
+	Kind TaskRelatedKind `json:"kind"`
+
+	// Label Направление связи с точки зрения открытой задачи.
+	Label string `json:"label"`
+
+	// To Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	To ObjectRef `json:"to"`
+}
+
+// TaskRelatedKind defines model for TaskRelated.Kind.
+type TaskRelatedKind string
 
 // TaskStatus defines model for TaskStatus.
 type TaskStatus struct {
@@ -8536,13 +8587,19 @@ type TimelineEventObservedVia string
 
 // TimelinePage defines model for TimelinePage.
 type TimelinePage struct {
-	AccessLimited bool            `json:"access_limited"`
-	AccessNotes   []AccessNote    `json:"access_notes"`
-	Data          []TimelineEvent `json:"data"`
+	AccessLimited bool         `json:"access_limited"`
+	AccessNotes   []AccessNote `json:"access_notes"`
+
+	// Activity Недели с понедельника UTC. Счётчики включают только доступные события за запрошенный интервал до пагинации.
+	Activity *[]ActivityWeek `json:"activity,omitempty"`
+	Data     []TimelineEvent `json:"data"`
 
 	// HistoryFrom Самая поздняя из границ истории подключений проекта: раньше неё часть событий отсутствует в данных, а не в источнике.
 	HistoryFrom *time.Time `json:"history_from"`
-	NextCursor  *string    `json:"next_cursor"`
+
+	// LatestPipeline Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	LatestPipeline *ObjectRef `json:"latest_pipeline,omitempty"`
+	NextCursor     *string    `json:"next_cursor"`
 
 	// Sources Граница и полнота истории по каждому подключению проекта.
 	Sources *[]struct {
@@ -9345,6 +9402,9 @@ type CreateTestSelectionExperimentParams struct {
 
 // ListProjectTimelineParams defines parameters for ListProjectTimeline.
 type ListProjectTimelineParams struct {
+	// Activity Включить динамику событий по неделям UTC за весь выбранный период (до 13 недель) и последний видимый запуск CI.
+	Activity *bool `form:"activity,omitempty" json:"activity,omitempty"`
+
 	// From Начало периода включительно, RFC 3339.
 	From From `form:"from" json:"from"`
 
@@ -14004,6 +14064,14 @@ func (siw *ServerInterfaceWrapper) ListProjectTimeline(c *gin.Context) {
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListProjectTimelineParams
+
+	// ------------- Optional query parameter "activity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "activity", c.Request.URL.Query(), &params.Activity, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter activity: %w", err), http.StatusBadRequest)
+		return
+	}
 
 	// ------------- Required query parameter "from" -------------
 

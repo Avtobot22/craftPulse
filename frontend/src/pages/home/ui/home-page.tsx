@@ -988,6 +988,7 @@ export function HomePage({
               ) : (
                 (outlet ?? (
                   <WorkspaceOverview
+                    api={api}
                     current={current}
                     teams={scope.teamChoices}
                     projects={scope.projectChoices}

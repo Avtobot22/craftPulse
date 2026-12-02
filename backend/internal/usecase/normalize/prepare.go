@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
@@ -275,7 +276,8 @@ func (in *input) task(rec *envelope.Record, base baseFact, ns string) (*taskCand
 		snapshot: string(rec.RecordClass) == _classSnapshot,
 		version: entity.TaskVersion{
 			Record: base.ref, Revision: base.revision, ObservedAt: base.observed, SourceUpdatedAt: p.UpdatedAt,
-			TaskKey: deref(p.TaskKey), Title: deref(p.Title), TypeNativeID: p.TypeNativeId, StatusNativeID: p.StatusNativeId,
+			TaskKey: deref(p.TaskKey), Title: deref(p.Title), Description: strings.TrimSpace(strings.ReplaceAll(deref(p.Description), "\x00", "")),
+			TypeNativeID: p.TypeNativeId, StatusNativeID: p.StatusNativeId,
 			ResolutionNative: deref(p.ResolutionNativeId), CreatedSrcAt: p.CreatedAt, SizeNative: deref(p.Size), TeamNative: deref(p.Team),
 			RestrictionNative: deref(p.Restriction),
 		},
@@ -295,6 +297,13 @@ func (in *input) task(rec *envelope.Record, base baseFact, ns string) (*taskCand
 			return nil, fmt.Errorf("normalize: encode raw fields of %s: %w", rec.NativeId, err)
 		}
 		c.version.RawFields = raw
+	}
+	if p.RelatedTasks != nil {
+		related, err := json.Marshal(*p.RelatedTasks)
+		if err != nil {
+			return nil, fmt.Errorf("normalize: encode related tasks of %s: %w", rec.NativeId, err)
+		}
+		c.version.RelatedTasks = related
 	}
 	c.assignee = in.refer(p.AssigneeAccountNativeId)
 	return c, nil

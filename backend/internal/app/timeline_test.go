@@ -70,6 +70,21 @@ func TestProjectTimeline_RevisionActorsAndHistory(t *testing.T) {
 	require.NotEqual(t, old.Revision.ID, current.Revision.ID)
 	q.Set("revision_id", current.Revision.ID.String())
 	pipelines := read().Data
+	q.Set("activity", "true")
+	q.Set("limit", "1")
+	overview := read()
+	require.Len(t, overview.Data, 1)
+	require.NotNil(t, overview.Activity)
+	var visibleCI int
+	for _, week := range *overview.Activity {
+		visibleCI += week.Ci
+		assert.Zero(t, week.Tasks+week.MergeRequests+week.Documents)
+	}
+	require.Equal(t, len(pipelines), visibleCI)
+	require.NotNil(t, overview.LatestPipeline)
+	require.Equal(t, run, overview.LatestPipeline.Id)
+	q.Del("activity")
+	q.Del("limit")
 	late := timelineEvent(t, pipelines, run, "pipeline_started")
 	assert.True(t, late.Late)
 	assert.True(t, start.Equal(late.EventTime))

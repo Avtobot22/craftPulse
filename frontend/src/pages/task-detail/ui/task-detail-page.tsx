@@ -20,6 +20,7 @@ import {
 } from '@/shared/ui'
 import { useTaskHistory } from '../model/use-task-history'
 import { TaskChangeDetails } from './task-change-details'
+import { TaskContext } from './task-context'
 import { TaskHeader } from './task-header'
 import { TaskHistory } from './task-history'
 import { TaskObservations } from './task-observations'
@@ -116,6 +117,7 @@ function TaskDetailContent({
   const content = !waiting && detail && (
     <>
       <RestrictedResults redactions={detail.redactions} />
+      <TaskContext task={detail} />
       <TaskObservations task={detail} events={events} />
       <TaskTiming task={detail} revision={revision} />
       <TaskBlocks

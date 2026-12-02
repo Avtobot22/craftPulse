@@ -34,6 +34,13 @@ function candidateBasis(link: TaskLink, key: string | null) {
   return null
 }
 
+function confirmedBasis(link: TaskLink) {
+  if (link.method === 'source_explicit') return 'Связь указана в источнике.'
+  if (link.method === 'user_confirmed')
+    return 'Участник проекта подтвердил связь задачи с этим изменением.'
+  return null
+}
+
 export function TaskLinks({
   api,
   task,
@@ -78,6 +85,7 @@ export function TaskLinks({
                 <LinkReference link={link} />
                 {' · '}
                 {contractLabel(contractLabels.linkMethod, link.method)}
+                {confirmedBasis(link) && <p>{confirmedBasis(link)}</p>}
               </li>
             ))}
           </ul>

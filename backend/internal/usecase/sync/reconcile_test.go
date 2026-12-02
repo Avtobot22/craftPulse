@@ -3,6 +3,7 @@ package sync
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,6 +24,40 @@ type manifestVersions struct{ Normalize }
 
 func (manifestVersions) AreaOf(context.Context, entity.ID, entity.ID, entity.ObjectKind, string) (entity.ID, error) {
 	return entity.ID{}, entity.ErrNotFound
+}
+
+type taskContentVersions struct {
+	Normalize
+	updated *time.Time
+}
+
+func (s taskContentVersions) CurrentTasks(context.Context, entity.ID, entity.ID, []string) (map[string]entity.TaskVersion, error) {
+	return map[string]entity.TaskVersion{
+		"legacy": {SourceUpdatedAt: s.updated},
+		"empty":  {SourceUpdatedAt: s.updated, RelatedTasks: []byte("[]")},
+	}, nil
+}
+
+func TestCompareRefreshesLegacyBuiltinJiraTaskContent(t *testing.T) {
+	t.Parallel()
+	at := time.Now()
+	u := New(Deps{Normalize: taskContentVersions{updated: &at}})
+	items := []entity.ManifestItem{
+		{RecordKind: "task", NativeID: "legacy", UpdatedAt: &at},
+		{RecordKind: "task", NativeID: "empty", UpdatedAt: &at},
+	}
+	area := entity.ID{1}
+	for _, check := range []bool{false, true} {
+		result := &tally{checkTaskContent: check, objectsSeen: map[entity.ObjectKey]entity.ManifestItem{}}
+		require.NoError(t, u.compareBatch(t.Context(), entity.ID{}, area, &entity.ConnectionScope{}, "tasks", items, result))
+		assert.Equal(t, 2, result.observed)
+		if check {
+			require.Len(t, result.dirty, 1)
+			assert.Equal(t, "legacy", result.dirty[0].Object.NativeID)
+		} else {
+			assert.Empty(t, result.dirty)
+		}
+	}
 }
 
 func TestCompareDetectsIncompleteManifest(t *testing.T) {

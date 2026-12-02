@@ -16,7 +16,7 @@ import (
 
 const (
 	_inventoryFields = "updated,created,project"
-	_taskFields      = "*all,-description,-attachment,-comment,-worklog"
+	_taskFields      = "*all,-attachment,-comment,-worklog"
 )
 
 type jiraTime struct{ time.Time }

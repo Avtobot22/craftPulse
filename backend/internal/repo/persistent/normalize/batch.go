@@ -691,8 +691,8 @@ func (b *InsertTaskEventBatchResults) Close() error {
 const insertTaskVersion = `-- name: InsertTaskVersion :batchexec
 INSERT INTO normalize.task_version (organization_id, task_id, area_id, known_seq, receipt_id, record_no, source_revision, content_hash,
     observed_at, source_updated_at, task_key, title, type_native_id, status_native_id, resolution_native_id, created_src_at, size_native,
-    team_native, assignee_account_id, parent_task_id, restriction_native, raw_fields)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+    team_native, assignee_account_id, parent_task_id, restriction_native, raw_fields, description, related_tasks)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
 `
 
 type InsertTaskVersionBatchResults struct {
@@ -724,6 +724,8 @@ type InsertTaskVersionParams struct {
 	ParentTaskID       uuid.NullUUID
 	RestrictionNative  pgtype.Text
 	RawFields          []byte
+	Description        pgtype.Text
+	RelatedTasks       []byte
 }
 
 func (q *Queries) InsertTaskVersion(ctx context.Context, arg []InsertTaskVersionParams) *InsertTaskVersionBatchResults {
@@ -752,6 +754,8 @@ func (q *Queries) InsertTaskVersion(ctx context.Context, arg []InsertTaskVersion
 			a.ParentTaskID,
 			a.RestrictionNative,
 			a.RawFields,
+			a.Description,
+			a.RelatedTasks,
 		}
 		batch.Queue(insertTaskVersion, vals...)
 	}

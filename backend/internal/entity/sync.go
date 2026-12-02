@@ -116,7 +116,8 @@ type WebhookMRTarget struct {
 }
 
 type SyncObjectVersion struct {
-	Revision     string
-	UpdatedAt    *time.Time
-	WikiACLState WikiACLState
+	Revision             string
+	UpdatedAt            *time.Time
+	WikiACLState         WikiACLState
+	TaskContentCollected bool
 }

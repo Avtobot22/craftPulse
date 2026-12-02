@@ -120,6 +120,55 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
 })
 
+it('shows source task text as plain text with named relationships and description history', async () => {
+  const relatedId = '0193a5b0-7777-7000-8000-000000000075'
+  const description =
+    'Шаг 1. Повторить callback.\nШаг 2. Сверить <b>одну</b> проводку.'
+  mount({
+    detail: {
+      ...taskDetail,
+      description,
+      related_tasks: [
+        {
+          kind: 'issue_link',
+          label: 'Блокируется проверкой сверки',
+          to: { ...taskReference, id: relatedId, display_key: 'PAY-75' },
+        },
+      ],
+    },
+    loadHistory: () =>
+      jsonResponse({
+        ...taskHistory,
+        data: [
+          {
+            ...readyEvent,
+            object: taskReference,
+            event_kind: 'field_change',
+            field: 'description',
+            before_value: null,
+            after_value: null,
+          },
+        ],
+      }),
+  })
+
+  const source = within(
+    await screen.findByRole('region', { name: 'Описание задачи' }),
+  )
+  const body = source.getByText(description, { normalizer: (value) => value })
+  expect(body).toHaveTextContent('<b>одну</b>')
+  expect(body.querySelector('b')).toBeNull()
+  const related = within(
+    screen.getByRole('region', { name: 'Связанные задачи' }),
+  )
+  expect(related.getByText('Блокируется проверкой сверки')).toBeVisible()
+  expect(related.getByRole('link', { name: /^PAY-75/u })).toHaveAttribute(
+    'href',
+    taskAnalysisLinks.taskDetail(relatedId),
+  )
+  expect(await screen.findByText('Описание обновлено')).toBeVisible()
+})
+
 it('shows the ready MR, the original ready event, and the GitLab reviewer action', async () => {
   mount()
   const observations = await screen.findByRole(

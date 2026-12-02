@@ -14,10 +14,14 @@ import {
 import { useRef, useState } from 'react'
 import { generatePath, Link } from 'react-router'
 import type { To } from 'react-router'
-import type { Team } from '@/shared/api'
+import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
+import { operationsLink } from '../model/operations'
+import { TaskFlow, TaskRisks, QualityChecks } from './operational-review'
+import { ProjectActivity } from './project-activity'
 import './workspace-overview.css'
+import './operations.css'
 
 const directories = [
   { key: 'teams', title: 'Команды', icon: Persons },
@@ -28,6 +32,7 @@ const directories = [
 type Directory = (typeof directories)[number]['key']
 
 interface OverviewProps {
+  api: ApiClient
   current: CurrentUser
   team: Team | undefined
   project: Team | undefined
@@ -43,6 +48,7 @@ interface OverviewProps {
 }
 
 export function WorkspaceOverview({
+  api,
   current,
   team,
   project,
@@ -63,7 +69,7 @@ export function WorkspaceOverview({
   }
   const preferred = service
     ? 'services'
-    : team || project
+    : team || project || activeAreas.projects.length
       ? 'projects'
       : (directories.find(({ key }) => activeAreas[key].length > 0)?.key ??
         'teams')
@@ -78,6 +84,7 @@ export function WorkspaceOverview({
           ? projects
           : activeAreas.projects
         : activeAreas.services
+  const link = operationsLink(project?.id, team?.id)
   const selected =
     directory === 'teams' ? team : directory === 'projects' ? project : service
   const category =
@@ -147,11 +154,54 @@ export function WorkspaceOverview({
         <p>
           {service
             ? 'Документация и инженерные проверки выбранного сервиса.'
-            : team
-              ? 'Проекты команды, задачи и отчёты в выбранной области.'
-              : 'Команды, проекты и сервисы, к которым у вас есть доступ.'}
+            : project
+              ? 'Движение задач, последние сборки и замечания по коду и документации.'
+              : team
+                ? 'Проекты команды, задачи и отчёты в выбранной области.'
+                : 'Выберите проект, чтобы увидеть его активность, состояние задач и результаты проверок.'}
         </p>
       </div>
+      {(project ?? team) && (
+        <div className="cp-ops">
+          {project && current.actions.includes('tasks.read') && (
+            <ProjectActivity
+              key={project.id}
+              api={api}
+              project={project.id}
+              link={link}
+              canReadCI={current.actions.includes('ci.read')}
+            />
+          )}
+          {team && report && (
+            <TaskFlow
+              api={api}
+              team={team.id}
+              project={project?.id}
+              link={link}
+            />
+          )}
+          {current.actions.includes('tasks.read') && (
+            <TaskRisks
+              api={api}
+              project={project?.id}
+              team={team?.id}
+              link={link}
+            />
+          )}
+          {project &&
+            current.actions.includes('findings.read') &&
+            (['code', 'docs'] as const).map((kind) => (
+              <QualityChecks
+                key={kind}
+                api={api}
+                kind={kind}
+                project={project.id}
+                link={link}
+                docs={current.actions.includes('docs.read')}
+              />
+            ))}
+        </div>
+      )}
       <div
         className="cp-overview__counts"
         role="group"

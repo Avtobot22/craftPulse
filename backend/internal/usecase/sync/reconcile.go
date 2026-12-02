@@ -47,6 +47,7 @@ type tally struct {
 	checks                               []entity.ActivityHistoryCheck
 	wiki                                 []entity.WikiReconcileScope
 	objectsSeen                          map[entity.ObjectKey]entity.ManifestItem
+	checkTaskContent                     bool
 }
 
 // RunReconcile compares the identities and versions of the manifest of the source with the current versions
@@ -82,11 +83,12 @@ func (u *UseCase) RunReconcile(ctx context.Context, job entity.SyncReconcileJob,
 	if !ok {
 		return u.closeRun(ctx, job, run, nil, &failure{code: "not_supported", stop: true}, holder, complete)
 	}
-	scopes, err := u.d.Connect.Scopes(ctx, org, conn)
+	state, err := u.d.Connect.State(ctx, org, conn)
 	if err != nil {
 		return err
 	}
-	t := &tally{}
+	scopes := state.Scopes
+	t := &tally{checkTaskContent: job.DataKind == _dataTasks && state.Connection.Provider == entity.ProviderJiraCloud && state.Connection.AdapterKind == entity.AdapterBuiltin}
 	matched := false
 	for i := range scopes {
 		scope := &scopes[i]
@@ -229,6 +231,9 @@ func (u *UseCase) compareBatch(ctx context.Context, org, area entity.ID, scope *
 		cur, ok := current[key]
 		matches := ok && (it.Version != "" && it.Version == cur.Revision ||
 			it.Version == "" && (it.UpdatedAt == nil || cur.UpdatedAt != nil && it.UpdatedAt.Equal(*cur.UpdatedAt)))
+		if t.checkTaskContent && key.ObjectKind == string(entity.ObjectTask) {
+			matches = matches && cur.TaskContentCollected
+		}
 		if wiki && it.WikiACLState != "" {
 			matches = matches && it.WikiACLState == cur.WikiACLState
 		}
@@ -293,7 +298,9 @@ func (u *UseCase) collectedVersions(ctx context.Context, org, area entity.ID, sc
 		for _, item := range items {
 			if v, ok := tasks[item.NativeID]; ok {
 				key := entity.ObjectKey{ObjectKind: item.RecordKind, NativeNS: item.NativeNS, NativeID: item.NativeID}
-				current[key] = entity.SyncObjectVersion{Revision: v.Revision.Source, UpdatedAt: v.SourceUpdatedAt}
+				// The built-in adapter emits related_tasks even when its task has no
+				// links or description. Earlier records omitted both fields.
+				current[key] = entity.SyncObjectVersion{Revision: v.Revision.Source, UpdatedAt: v.SourceUpdatedAt, TaskContentCollected: len(v.RelatedTasks) > 0}
 			}
 		}
 		return current, nil

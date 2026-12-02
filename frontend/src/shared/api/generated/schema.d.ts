@@ -4886,7 +4886,19 @@ export interface components {
             /** @description Событие получено позже, чем было учтено в ранее опубликованных ревизиях. */
             late: boolean;
         };
+        ActivityWeek: {
+            /** Format: date-time */
+            start: string;
+            tasks: number;
+            merge_requests: number;
+            /** @description События запусков CI и попыток заданий. */
+            ci: number;
+            documents: number;
+        };
         TimelinePage: {
+            /** @description Недели с понедельника UTC. Счётчики включают только доступные события за запрошенный интервал до пагинации. */
+            activity?: components["schemas"]["ActivityWeek"][];
+            latest_pipeline?: components["schemas"]["ObjectRef"];
             data: components["schemas"]["TimelineEvent"][];
             /**
              * Format: date-time
@@ -4983,6 +4995,8 @@ export interface components {
             id: string;
             key: string | null;
             title: string | null;
+            /** @description Обычный текст описания из доступной версии задачи. Отсутствует */
+            description?: string;
             /** Format: uuid */
             project_id: string | null;
             status: components["schemas"]["TaskStatus"];
@@ -5037,8 +5051,17 @@ export interface components {
                 question?: "reviewer_assigned" | "merge_request_exists" | "delay_reason";
             }[];
             links: components["schemas"]["Link"][];
+            /** @description Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас. */
+            related_tasks?: components["schemas"]["TaskRelated"][];
             /** @description Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов. */
             redactions: components["schemas"]["Redactions"];
+        };
+        TaskRelated: {
+            /** @enum {string} */
+            kind: "parent" | "issue_link";
+            /** @description Направление связи с точки зрения открытой задачи. */
+            label: string;
+            to: components["schemas"]["ObjectRef"];
         };
         ReviewWait: {
             /** @enum {string} */
@@ -5435,6 +5458,10 @@ export interface components {
             first_seen_at: string;
         };
         FindingPage: {
+            /** @description Количество видимых находок каждого состояния для текущей области, вида и серьёзности до применения фильтра состояния и пагинации. */
+            state_counts?: {
+                [key: string]: number;
+            };
             data: components["schemas"]["Finding"][];
             next_cursor: string | null;
             access_limited: boolean;
@@ -11373,6 +11400,8 @@ export interface operations {
     listProjectTimeline: {
         parameters: {
             query: {
+                /** @description Включить динамику событий по неделям UTC за весь выбранный период (до 13 недель) и последний видимый запуск CI. */
+                activity?: boolean;
                 /** @description Начало периода включительно, RFC 3339. */
                 from: components["parameters"]["From"];
                 /** @description Конец периода исключительно, RFC 3339 (BR-006). */

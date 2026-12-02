@@ -1,6 +1,7 @@
 package jiracloud
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -22,8 +23,12 @@ type reference struct {
 }
 
 type jiraLink struct {
-	ID      string     `json:"id"`
-	Type    reference  `json:"type"`
+	ID   string `json:"id"`
+	Type struct {
+		ID      string `json:"id"`
+		Inward  string `json:"inward"`
+		Outward string `json:"outward"`
+	} `json:"type"`
 	Inward  *reference `json:"inwardIssue,omitempty"`
 	Outward *reference `json:"outwardIssue,omitempty"`
 }
@@ -76,26 +81,35 @@ func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID st
 			raw[fieldID] = text
 		}
 	}
+	links := make([]envelope.TaskRelatedV1, 0)
 	if f.Links != nil {
+		links = make([]envelope.TaskRelatedV1, 0, len(*f.Links))
 		for _, link := range *f.Links {
 			if link.ID == "" || link.Type.ID == "" || (link.Inward == nil) == (link.Outward == nil) {
 				return invalidResponse("Jira issue link is missing its identity, type or destination")
 			}
-			direction, target := "outward", link.Outward
+			direction, target, label := "outward", link.Outward, link.Type.Outward
 			if link.Inward != nil {
-				direction, target = "inward", link.Inward
+				direction, target, label = "inward", link.Inward, link.Type.Inward
 			}
 			if _, ok := numericID(target.ID); !ok {
 				return invalidResponse("Jira issue link has no numeric destination ID")
 			}
 			raw["issuelink/"+link.ID] = new(direction + "/" + link.Type.ID + "/" + target.ID)
+			label = trimCharacters(strings.TrimSpace(label), 255)
+			links = append(links, envelope.TaskRelatedV1{TaskNativeId: target.ID, Label: cmp.Or(label, "Связана с задачей")})
 		}
 	}
+	slices.SortFunc(links, func(a, b envelope.TaskRelatedV1) int {
+		return cmp.Or(cmp.Compare(a.TaskNativeId, b.TaskNativeId), cmp.Compare(a.Label, b.Label))
+	})
+	links = slices.Compact(links)
+	related := links[:min(len(links), 128)]
 	return addRecord(page, "task", "object", "", i.ID, nil, nil, observed, envelope.TaskV1{
-		ProjectNativeId: projectID, TaskKey: optional(i.Key), Title: bounded(f.Summary),
+		ProjectNativeId: projectID, TaskKey: optional(i.Key), Title: bounded(f.Summary), Description: issueDescription(f.raw["description"]),
 		TypeNativeId: f.Type.ID, StatusNativeId: f.Status.ID, ResolutionNativeId: optional(f.Resolution.ID),
 		CreatedAt: f.Created.Time, UpdatedAt: &f.Updated.Time, AssigneeAccountNativeId: optional(f.Assignee.AccountID),
-		ParentNativeId: optional(f.Parent.ID), Restriction: optional(f.Security.ID), RawFields: &raw,
+		ParentNativeId: optional(f.Parent.ID), Restriction: optional(f.Security.ID), RawFields: &raw, RelatedTasks: &related,
 	})
 }
 

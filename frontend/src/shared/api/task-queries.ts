@@ -68,6 +68,21 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
     ...(raw.import_receipt_id === undefined
       ? {}
       : { import_receipt_id: readString(raw.import_receipt_id) }),
+    ...(raw.description === undefined
+      ? {}
+      : { description: readString(raw.description) }),
+    ...(raw.related_tasks === undefined
+      ? {}
+      : {
+          related_tasks: readArray(raw.related_tasks, (value) => {
+            const item = readRecord(value)
+            return {
+              kind: readString(item.kind),
+              label: readString(item.label),
+              to: readObjectRef(item.to),
+            }
+          }),
+        }),
     target: target && {
       duration_seconds: readNumber(target.duration_seconds),
       version_no: readNumber(target.version_no),

@@ -34,10 +34,18 @@ func (r *taskRead) trackerEvents(ctx context.Context, facts *entity.AreaFacts) (
 		if !ok {
 			continue
 		}
+		var before, after *string
+		field := strings.ToLower(event.FieldNativeID)
+		// A link changelog value can identify an inaccessible issue. An older
+		// description can contain text the author removed from the current task.
+		if event.Kind != entity.TaskLinkChange && field != "description" && field != "issuelinks" && field != "parent" {
+			before = taskEventValue(field, event.BeforeValue, event.BeforeAccountID)
+			after = taskEventValue(field, event.AfterValue, event.AfterAccountID)
+		}
 		out = append(out, entity.TaskHistoryEvent{
 			ID: event.ID, Object: ref, AreaID: facts.AreaID, Kind: string(event.Kind), Field: taskKey(event.FieldNativeID),
-			Before:    taskEventValue(event.FieldNativeID, event.BeforeValue, event.BeforeAccountID),
-			After:     taskEventValue(event.FieldNativeID, event.AfterValue, event.AfterAccountID),
+			Before:    before,
+			After:     after,
 			AccountID: event.ActorAccountID, ActorKind: historyActor(actors, event.ActorAccountID),
 			EventTime: event.EventTime, EventOffsetS: event.EventOffsetS, ObservedAt: event.ObservedAt, ObservedVia: event.ObservedVia,
 		})

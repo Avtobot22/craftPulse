@@ -14,7 +14,7 @@ func (u *UseCase) ListProjectTimeline(ctx context.Context, s entity.Subject, sco
 	if project.IsZero() || !slices.Contains(scope.Projects(), project) {
 		return entity.TaskEventPage{}, entity.ErrNotFound
 	}
-	if q.Limit < 1 || q.Limit > 200 || !q.From.Before(q.To) {
+	if q.Limit < 1 || q.Limit > 200 || !q.From.Before(q.To) || (q.Activity && q.To.Sub(q.From) > 13*7*24*time.Hour) {
 		return entity.TaskEventPage{}, entity.ErrInvalidCursor
 	}
 	var after *entity.TaskViewCursor
@@ -58,6 +58,9 @@ func (u *UseCase) ListProjectTimeline(ctx context.Context, s entity.Subject, sco
 	reader := taskRead{uc: u, org: org, cut: cut, instances: make(map[entity.ID]entity.SourceInstance)}
 	if err := reader.projectEvents(ctx, visible, areas, &q, &page); err != nil {
 		return entity.TaskEventPage{}, err
+	}
+	if q.Activity {
+		summarizeActivity(&page, q.From, q.To, cut.asOf)
 	}
 	selectTaskEvents(&page, cut, q.TaskEventQuery)
 	if err := reader.timelineSources(ctx, areas, &page); err != nil {

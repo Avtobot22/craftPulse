@@ -206,10 +206,10 @@ func TestCheck_FileReferences(t *testing.T) {
 
 func TestCheck_TasksCSVIsSnapshot(t *testing.T) {
 	t.Parallel()
-	csv := "native_id,project_native_id,task_key,type_native_id,status_native_id,created_at,size\n" +
-		"IMP-2,IMP,IMP-2,Story,In Progress,2026-02-03T09:00:00+03:00,S\n" +
-		",IMP,IMP-3,Story,Done,2026-02-04T09:00:00+03:00,\n" +
-		"IMP-4,IMP,IMP-4,Story,Done,yesterday,M\n"
+	csv := "native_id,project_native_id,task_key,type_native_id,status_native_id,created_at,size,description\n" +
+		"IMP-2,IMP,IMP-2,Story,In Progress,2026-02-03T09:00:00+03:00,S,\"Сверить проводку.\nПроверить повтор.\"\n" +
+		",IMP,IMP-3,Story,Done,2026-02-04T09:00:00+03:00,,\n" +
+		"IMP-4,IMP,IMP-4,Story,Done,yesterday,M,\n"
 	data := build(t, manifest(envelope.ManifestSchemaIdTasks, true), func(w *envelope.Writer) {
 		require.NoError(t, w.AddTasksCSV([]byte(csv)))
 	})
@@ -232,8 +232,9 @@ func TestCheck_TasksCSVIsSnapshot(t *testing.T) {
 	assert.Equal(t, envelope.ReasonNotSnapshot, result.Records[0].Rejection.Code)
 
 	unknown := build(t, manifest(envelope.ManifestSchemaIdTasks, true), func(w *envelope.Writer) {
-		require.NoError(t, w.AddTasksCSV([]byte("native_id,description\nA,text\n")))
+		require.NoError(t, w.AddTasksCSV([]byte("native_id,attachment\nA,text\n")))
 	})
+	require.NotNil(t, check(unknown).Envelope)
 	assert.Equal(t, envelope.ReasonInvalidCSV, check(unknown).Envelope.Code)
 }
 

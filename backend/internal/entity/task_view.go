@@ -61,8 +61,14 @@ type TaskDetail struct {
 	ImportReceiptID *ID
 	TaskSummary
 	Links        []TaskViewLink
+	RelatedTasks []TaskRelated
 	Observations []TaskObservation
 	Redactions   []string
+}
+
+type TaskRelated struct {
+	Kind, Label string
+	To          ObjectRef
 }
 
 type TaskViewLink struct {
@@ -82,12 +88,19 @@ type TaskEventCursor struct {
 	ID        ID
 }
 
+type ActivityWeek struct {
+	Start                               time.Time
+	Tasks, MergeRequests, CI, Documents int
+}
+
 type TaskEventPage struct {
-	Items       []TaskHistoryEvent
-	HistoryFrom *time.Time
-	Sources     []TimelineSource
-	Notes       []AccessNote
-	Next        *TaskEventCursor
+	Activity       []ActivityWeek
+	LatestPipeline *ObjectRef
+	Items          []TaskHistoryEvent
+	HistoryFrom    *time.Time
+	Sources        []TimelineSource
+	Notes          []AccessNote
+	Next           *TaskEventCursor
 }
 
 type TaskHistoryEvent struct {
@@ -105,6 +118,7 @@ type TaskHistoryEvent struct {
 }
 
 type ProjectTimelineQuery struct {
+	Activity bool
 	TaskEventQuery
 	From, To   time.Time
 	RevisionID *ID

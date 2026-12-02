@@ -67,8 +67,14 @@ WHERE organization_id = sqlc.arg(organization_id) AND id = ANY (sqlc.arg(ids)::u
 -- name: InsertTaskVersion :batchexec
 INSERT INTO normalize.task_version (organization_id, task_id, area_id, known_seq, receipt_id, record_no, source_revision, content_hash,
     observed_at, source_updated_at, task_key, title, type_native_id, status_native_id, resolution_native_id, created_src_at, size_native,
-    team_native, assignee_account_id, parent_task_id, restriction_native, raw_fields)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22);
+    team_native, assignee_account_id, parent_task_id, restriction_native, raw_fields, description, related_tasks)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24);
+
+-- name: TaskIDsBySource :many
+SELECT id, native_id FROM normalize.source_object
+WHERE organization_id = sqlc.arg(organization_id) AND instance_id = sqlc.arg(instance_id) AND object_kind = 'task'
+    AND native_ns = sqlc.arg(native_ns) AND native_id = ANY(sqlc.arg(native_ids)::text[])
+    AND first_known_seq <= sqlc.arg(known_seq) AND current_area_id IS NOT NULL AND deleted_at IS NULL;
 
 -- name: CurrentTaskEvents :many
 SELECT e.* FROM normalize.task_event e

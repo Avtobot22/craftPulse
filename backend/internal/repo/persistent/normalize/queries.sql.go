@@ -729,7 +729,7 @@ func (q *Queries) CurrentTaskEvents(ctx context.Context, arg CurrentTaskEventsPa
 }
 
 const currentTaskVersions = `-- name: CurrentTaskVersions :many
-SELECT organization_id, id, task_id, area_id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, source_updated_at, task_key, title, type_native_id, status_native_id, resolution_native_id, created_src_at, size_native, team_native, assignee_account_id, parent_task_id, restriction_native, raw_fields FROM normalize.task_version
+SELECT organization_id, id, task_id, area_id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, source_updated_at, task_key, title, type_native_id, status_native_id, resolution_native_id, created_src_at, size_native, team_native, assignee_account_id, parent_task_id, restriction_native, raw_fields, description, related_tasks FROM normalize.task_version
 WHERE organization_id = $1 AND task_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
 `
 
@@ -773,6 +773,8 @@ func (q *Queries) CurrentTaskVersions(ctx context.Context, arg CurrentTaskVersio
 			&i.ParentTaskID,
 			&i.RestrictionNative,
 			&i.RawFields,
+			&i.Description,
+			&i.RelatedTasks,
 		); err != nil {
 			return nil, err
 		}
@@ -785,7 +787,7 @@ func (q *Queries) CurrentTaskVersions(ctx context.Context, arg CurrentTaskVersio
 }
 
 const currentTasksByNative = `-- name: CurrentTasksByNative :many
-SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, o.native_id FROM normalize.task_version v
+SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, v.description, v.related_tasks, o.native_id FROM normalize.task_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.task_id
 WHERE v.organization_id = $1 AND v.area_id = $2 AND v.superseded_seq IS NULL
     AND o.native_id = ANY ($3::text[])
@@ -838,6 +840,8 @@ func (q *Queries) CurrentTasksByNative(ctx context.Context, arg CurrentTasksByNa
 			&i.NormalizeTaskVersion.ParentTaskID,
 			&i.NormalizeTaskVersion.RestrictionNative,
 			&i.NormalizeTaskVersion.RawFields,
+			&i.NormalizeTaskVersion.Description,
+			&i.NormalizeTaskVersion.RelatedTasks,
 			&i.NativeID,
 		); err != nil {
 			return nil, err
@@ -2469,7 +2473,7 @@ func (q *Queries) LinkMRVersions(ctx context.Context, arg LinkMRVersionsParams) 
 }
 
 const linkTaskVersions = `-- name: LinkTaskVersions :many
-SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields FROM normalize.task_version v
+SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, v.description, v.related_tasks FROM normalize.task_version v
 JOIN normalize.source_object o ON o.organization_id=v.organization_id AND o.id=v.task_id
 WHERE v.organization_id=$1 AND v.area_id=ANY($2::uuid[])
  AND v.task_key=ANY($3::text[]) AND v.superseded_seq IS NULL AND o.deleted_at IS NULL ORDER BY v.task_id
@@ -2516,6 +2520,8 @@ func (q *Queries) LinkTaskVersions(ctx context.Context, arg LinkTaskVersionsPara
 			&i.ParentTaskID,
 			&i.RestrictionNative,
 			&i.RawFields,
+			&i.Description,
+			&i.RelatedTasks,
 		); err != nil {
 			return nil, err
 		}
@@ -3598,7 +3604,7 @@ func (q *Queries) ReadTaskViewEvents(ctx context.Context, arg ReadTaskViewEvents
 }
 
 const readTaskViewVersion = `-- name: ReadTaskViewVersion :many
-SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields FROM normalize.task_version v
+SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, v.description, v.related_tasks FROM normalize.task_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.task_id
 WHERE v.organization_id = $1 AND v.area_id = $2 AND v.task_id = $3
     AND v.known_seq <= $4
@@ -3656,6 +3662,8 @@ func (q *Queries) ReadTaskViewVersion(ctx context.Context, arg ReadTaskViewVersi
 			&i.ParentTaskID,
 			&i.RestrictionNative,
 			&i.RawFields,
+			&i.Description,
+			&i.RelatedTasks,
 		); err != nil {
 			return nil, err
 		}
@@ -4604,6 +4612,52 @@ func (q *Queries) TaskEventsAt(ctx context.Context, arg TaskEventsAtParams) ([]N
 	return items, nil
 }
 
+const taskIDsBySource = `-- name: TaskIDsBySource :many
+SELECT id, native_id FROM normalize.source_object
+WHERE organization_id = $1 AND instance_id = $2 AND object_kind = 'task'
+    AND native_ns = $3 AND native_id = ANY($4::text[])
+    AND first_known_seq <= $5 AND current_area_id IS NOT NULL AND deleted_at IS NULL
+`
+
+type TaskIDsBySourceParams struct {
+	OrganizationID uuid.UUID
+	InstanceID     uuid.UUID
+	NativeNs       string
+	NativeIds      []string
+	KnownSeq       int64
+}
+
+type TaskIDsBySourceRow struct {
+	ID       uuid.UUID
+	NativeID string
+}
+
+func (q *Queries) TaskIDsBySource(ctx context.Context, arg TaskIDsBySourceParams) ([]TaskIDsBySourceRow, error) {
+	rows, err := q.db.Query(ctx, taskIDsBySource,
+		arg.OrganizationID,
+		arg.InstanceID,
+		arg.NativeNs,
+		arg.NativeIds,
+		arg.KnownSeq,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TaskIDsBySourceRow
+	for rows.Next() {
+		var i TaskIDsBySourceRow
+		if err := rows.Scan(&i.ID, &i.NativeID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const taskRevisions = `-- name: TaskRevisions :many
 SELECT task_id, source_revision, content_hash FROM normalize.task_version
 WHERE organization_id = $1 AND task_id = ANY ($2::uuid[])
@@ -4641,7 +4695,7 @@ func (q *Queries) TaskRevisions(ctx context.Context, arg TaskRevisionsParams) ([
 }
 
 const taskVersionsAt = `-- name: TaskVersionsAt :many
-SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields FROM normalize.task_version v
+SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, v.description, v.related_tasks FROM normalize.task_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.task_id
 WHERE v.organization_id = $1 AND v.area_id = $2 AND v.known_seq <= $3
     AND (v.superseded_seq IS NULL OR v.superseded_seq > $3)
@@ -4696,6 +4750,8 @@ func (q *Queries) TaskVersionsAt(ctx context.Context, arg TaskVersionsAtParams) 
 			&i.ParentTaskID,
 			&i.RestrictionNative,
 			&i.RawFields,
+			&i.Description,
+			&i.RelatedTasks,
 		); err != nil {
 			return nil, err
 		}
