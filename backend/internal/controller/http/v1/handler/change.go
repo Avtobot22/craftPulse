@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -12,7 +13,8 @@ import (
 )
 
 type checks struct {
-	uc usecase.CheckProfiles
+	uc     usecase.CheckProfiles
+	access usecase.Access
 }
 
 func (h *checks) GetCheckProfile(ctx context.Context, req openapi.GetCheckProfileRequestObject) (openapi.GetCheckProfileResponseObject, error) {
@@ -166,20 +168,47 @@ func checkProfileBody(v *entity.CheckProfileVersion) openapi.CheckProfileVersion
 }
 
 func (h *checks) ListBaselines(ctx context.Context, req openapi.ListBaselinesRequestObject) (openapi.ListBaselinesResponseObject, error) {
-	s, ok := middleware.SubjectFrom(ctx)
-	if !ok {
-		return nil, entity.ErrAuthRequired
+	s, scope, err := subjectScope(ctx)
+	if err != nil {
+		return nil, err
 	}
-	list, err := h.uc.Baselines(ctx, s, entity.ID(req.ProjectId))
+	page, err := h.uc.Baselines(ctx, s, entity.ID(req.ProjectId))
 	if err != nil {
 		return nil, err
 	}
 	var out openapi.BaselineList
+	areas := make([]entity.ID, 0, len(page.Components))
+	for _, component := range page.Components {
+		if !slices.Contains(areas, component.RepositoryAreaID) {
+			areas = append(areas, component.RepositoryAreaID)
+		}
+	}
+	var visible entity.Scope
+	if len(areas) > 0 && h.access != nil {
+		if narrowed, err := h.access.Decide(ctx, s, scope, entity.SourceQuery{Operation: "listBaselines", Areas: areas}); err == nil {
+			visible = narrowed
+		}
+	}
+	catalog := make([]openapi.ProjectComponent, 0, len(page.Components))
+	paths := make(map[entity.ID]string, len(page.Components))
+	for _, component := range page.Components {
+		if visible.Area(component.RepositoryAreaID) {
+			catalog = append(catalog, openapi.ProjectComponent{
+				Id: uuid.UUID(component.ID), ServiceId: uuid.UUID(component.ServiceID), PathPrefix: component.PathPrefix,
+			})
+			paths[component.ID] = component.PathPrefix
+		}
+	}
+	out.Components = &catalog
+	list := page.Rows
 	out.Data = emptyOf(out.Data, len(list))
 	for i := range list {
 		b := &list[i]
 		item := elemOf(out.Data)
 		item.ComponentId, item.Language, item.AnalysisKind = uuid.UUID(b.ComponentID), b.Language, openapi.AnalysisKind(b.AnalysisKind)
+		if path, ok := paths[b.ComponentID]; ok {
+			item.ComponentPathPrefix = &path
+		}
 		item.State, item.Branch, item.Sha, item.ReasonCode = openapi.BaselineListDataState(b.State), b.Branch, optional(b.SHA), optional(b.ReasonCode)
 		if b.ReportID != nil {
 			id := uuid.UUID(*b.ReportID)

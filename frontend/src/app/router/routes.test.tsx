@@ -393,15 +393,26 @@ describe('application routes', () => {
     expect(
       screen.getByText('Добавленные строки').nextElementSibling,
     ).toHaveTextContent('24')
+    const structurePanel = screen.getByRole('heading', {
+      name: 'Размер и структура изменения',
+    }).parentElement
+    if (!structurePanel) throw new Error('Missing change structure')
+    fireEvent.click(
+      within(structurePanel).getByText(
+        'Почему некоторые показатели недоступны',
+      ),
+    )
     expect(
-      screen.getByText('Новые группы клонов').nextElementSibling,
-    ).toHaveTextContent('Нет сопоставимой базы')
+      within(structurePanel).getByText(
+        /Новые группы дубликатов · Нет сопоставимого результата/u,
+      ),
+    ).toBeVisible()
     expect(
       screen.getByRole('heading', { name: 'Покрытие изменённых строк' })
         .nextElementSibling,
     ).toHaveTextContent(/75\s*%.*частично.*18 из 24/)
     expect(
-      screen.getByText('Отсутствующие отчёты').nextElementSibling,
+      screen.getByText('Отчёты, которые не получены').nextElementSibling,
     ).toHaveTextContent('1')
     expect(screen.getByText('Анализ завершился с ошибкой')).toBeInTheDocument()
 
@@ -1436,7 +1447,7 @@ describe('technical screen routes', () => {
     ).toBeVisible()
     expect(screen.getByText('Есть закрытые результаты.')).toBeVisible()
     expect(screen.getByText('Принята', { exact: false })).toBeVisible()
-    expect(screen.getByText(/не измерено/u)).toBeVisible()
+    expect(screen.getByText(/не измерено/iu)).toBeVisible()
   })
 
   it('rejects a different head when the requested revision is already cached', async () => {
@@ -1860,7 +1871,9 @@ describe('MR summary and technical comparison', () => {
       } else {
         expect(screen.getByText('Сопоставимой базы нет')).toBeVisible()
         expect(
-          screen.getByRole('heading', { name: 'Впервые наблюдено' }),
+          screen.getByRole('heading', {
+            name: 'Впервые замечено без сравнения',
+          }),
         ).toBeVisible()
         expect(
           screen.queryByRole('heading', { name: 'Новые находки' }),
@@ -1979,7 +1992,7 @@ describe('MR summary and technical comparison', () => {
     ])
     expect(screen.getByRole('link', { name: 'rule-6' })).toBeVisible()
     expect(
-      screen.getByRole('heading', { name: 'Впервые наблюдено' }),
+      screen.getByRole('heading', { name: 'Впервые замечено без сравнения' }),
     ).toBeVisible()
     expect(screen.getByRole('link', { name: 'first-seen' })).toBeVisible()
   })
@@ -2004,13 +2017,13 @@ describe('MR summary and technical comparison', () => {
     })
     mount(summaryPath + '?revision_no=3', fetcher)
     expect(await screen.findByText('Историческая сводка')).toBeVisible()
-    expect(screen.getByTitle(previousHead)).toBeVisible()
+    expect(screen.getByTitle(previousHead)).not.toBeVisible()
     expect(screen.getByText(lastGoodDate)).toHaveAttribute(
       'datetime',
       lastGoodDate,
     )
     expect(
-      await screen.findByRole('link', { name: 'Открыть MR в GitLab' }),
+      await screen.findByRole('link', { name: 'Открыть MR в источнике' }),
     ).toHaveAttribute('href', source)
     const fresh = screen.getByRole('link', {
       name: 'Открыть актуальную сводку',
@@ -2020,6 +2033,9 @@ describe('MR summary and technical comparison', () => {
     expect(
       await screen.findByRole('heading', { name: 'Сводка MR, ревизия 4' }),
     ).toBeVisible()
+    fireEvent.click(
+      screen.getByText('Технические сведения', { selector: 'summary' }),
+    )
     const revision = screen.getByRole('textbox', { name: 'Номер ревизии' })
     fireEvent.change(revision, { target: { value: '2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Открыть ревизию' }))
@@ -2043,7 +2059,7 @@ describe('MR summary and technical comparison', () => {
     expect(await screen.findByText('Отчёты не получены')).toBeVisible()
     expect(screen.getByText('Отчёт отсутствует')).toBeVisible()
     expect(screen.getByText('Данные о тестах недоступны.')).toBeVisible()
-    expect(screen.getByText(/не измерено/u)).toBeVisible()
+    expect(screen.getByText(/не измерено/iu)).toBeVisible()
     expect(
       screen.getByText('Нет права записи, сводка доступна только на сайте.'),
     ).toBeVisible()
@@ -2071,9 +2087,69 @@ describe('MR summary and technical comparison', () => {
       expect(heading.nextElementSibling).not.toHaveTextContent('%')
       expect(heading.nextElementSibling).toHaveTextContent(
         state === 'NOT_APPLICABLE'
-          ? 'неприменимо'
+          ? 'Неприменимо'
           : 'Знаменатель отсутствует или равен нулю',
       )
+    },
+  )
+
+  it.each([true, false])(
+    'показывает тесты точного CI при совпадении SHA %s',
+    async (sameSHA) => {
+      const id = '0193a5b0-c0c0-7000-8000-000000000001'
+      const run = '/api/v1/pipelines/' + id
+      const fetcher = technicalApi(
+        {
+          ...readySummary,
+          items: [{ ...row, severity: 'error' }],
+          ci: {
+            pipeline_id: id,
+            outcome: 'success',
+            attempts: 2,
+            retried_jobs: 0,
+          },
+        },
+        comparison,
+        ({ pathname }) =>
+          pathname === run
+            ? jsonResponse({
+                ...noReports,
+                id,
+                sha: sameSHA ? head : base,
+                reports: [{ analysis_kind: 'junit', state: 'received' }],
+                tests: {
+                  state: 'ASSESSED',
+                  passed: 3,
+                  failed: 0,
+                  error: 0,
+                  skipped: 0,
+                },
+              } satisfies Schema['Pipeline'])
+            : undefined,
+      )
+      mount(summaryPath, fetcher)
+      expect(
+        await screen.findByText(/Уровень анализатора · Ошибка/u),
+      ).toBeVisible()
+      if (sameSHA) {
+        expect(
+          await screen.findByRole('heading', { name: 'Тесты связанного CI' }),
+        ).toBeVisible()
+        expect(screen.getByText('Прошли').nextElementSibling).toHaveTextContent(
+          '3',
+        )
+        expect(screen.getByText(/Не измерено/iu)).toBeVisible()
+      } else {
+        await waitFor(() => {
+          expect(fetcher.mock.calls.some(([request]) => request === run)).toBe(
+            true,
+          )
+        })
+        expect(
+          screen.queryByRole('heading', { name: 'Тесты связанного CI' }),
+        ).not.toBeInTheDocument()
+        expect(screen.getByText('Данные о тестах недоступны.')).toBeVisible()
+      }
     },
   )
 
@@ -2298,7 +2374,7 @@ describe('MR summary and technical comparison', () => {
     expect(
       screen.queryByRole('link', { name: finding.rule_id }),
     ).not.toBeInTheDocument()
-    await screen.findByRole('link', { name: 'Открыть MR в GitLab' })
+    await screen.findByRole('link', { name: 'Открыть MR в источнике' })
     expect(
       screen.getByRole('link', { name: 'Открыть актуальную сводку' }),
     ).toHaveAttribute('href', summaryPath + '?head_sha=' + head)
@@ -2312,7 +2388,7 @@ describe('MR summary and technical comparison', () => {
     ).toBeVisible()
     await waitFor(() => {
       expect(
-        screen.queryByRole('link', { name: 'Открыть MR в GitLab' }),
+        screen.queryByRole('link', { name: 'Открыть MR в источнике' }),
       ).not.toBeInTheDocument()
     })
     expect(refresh).toHaveFocus()
@@ -2381,6 +2457,11 @@ describe('MR summary and technical comparison', () => {
       },
     )
     mount(summaryPath, fetcher)
+    fireEvent.click(
+      await screen.findByText('Чем закончились повторы', {
+        selector: 'summary',
+      }),
+    )
     const load = await screen.findByRole('button', {
       name: 'Загрузить ещё попытки',
     })

@@ -46,6 +46,69 @@
 }
 .cp-summary-header h1 {
   margin-block-start: 0;
+  font-size: 1rem;
+  color: var(--g-color-text-secondary);
+}
+
+.cp-summary-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+
+.cp-summary-task-list {
+  margin: 0;
+  padding-inline-start: var(--g-spacing-5);
+}
+
+.cp-summary-line {
+  display: flex;
+  gap: var(--g-spacing-2) var(--g-spacing-4);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.cp-summary-note {
+  color: var(--g-color-text-secondary);
+}
+
+.cp-summary-nav {
+  margin-block: var(--g-spacing-3);
+}
+
+.cp-summary-header > .cp-summary-technical {
+  margin: 0;
+}
+
+.cp-summary-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--g-spacing-4);
+}
+
+.cp-summary-facts dd {
+  margin-top: var(--g-spacing-1);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.cp-summary-facts small {
+  display: block;
+  color: var(--g-color-text-secondary);
+  font-weight: 400;
+}
+
+.cp-summary-technical {
+  margin-block: var(--g-spacing-4);
+}
+
+.cp-summary-technical > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cp-summary-overall-coverage {
+  padding: var(--g-spacing-3);
+  border-inline-start: 2px solid var(--cp-divider);
 }
 .cp-summary-header dl {
   padding-block: 12px;

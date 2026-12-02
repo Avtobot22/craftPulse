@@ -95,7 +95,7 @@ func New(d Deps) *Handler {
 		accounts:       accounts{uc: d.Accounts, connections: d.Connections},
 		intake:         intake{uc: d.Intake},
 		process:        process{uc: d.Process, previews: d.Previews, targets: d.Targets, connections: d.Connections},
-		checks:         checks{uc: d.Checks},
+		checks:         checks{uc: d.Checks, access: d.Access},
 		exceptions:     exceptions{uc: d.Exceptions, drafts: d.ExceptionDrafts},
 		comparisons:    comparisons{uc: d.Comparisons},
 		findings:       findings{uc: d.Findings, code: d.Code, access: d.Access},

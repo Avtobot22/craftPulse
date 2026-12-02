@@ -835,6 +835,42 @@ func (e ComponentStatus) Valid() bool {
 	}
 }
 
+// Defines values for ComponentCloneReportState.
+const (
+	LocationsUnavailable ComponentCloneReportState = "locations_unavailable"
+	NoAnalyzedLines      ComponentCloneReportState = "no_analyzed_lines"
+	NoDuplicates         ComponentCloneReportState = "no_duplicates"
+	Observed             ComponentCloneReportState = "observed"
+	ObservedPartial      ComponentCloneReportState = "observed_partial"
+	ReportIncomplete     ComponentCloneReportState = "report_incomplete"
+	ReportUnavailable    ComponentCloneReportState = "report_unavailable"
+	ScopeUnverified      ComponentCloneReportState = "scope_unverified"
+)
+
+// Valid indicates whether the value is a known member of the ComponentCloneReportState enum.
+func (e ComponentCloneReportState) Valid() bool {
+	switch e {
+	case LocationsUnavailable:
+		return true
+	case NoAnalyzedLines:
+		return true
+	case NoDuplicates:
+		return true
+	case Observed:
+		return true
+	case ObservedPartial:
+		return true
+	case ReportIncomplete:
+		return true
+	case ReportUnavailable:
+		return true
+	case ScopeUnverified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ComponentInputStatus.
 const (
 	ComponentInputStatusConfirmed ComponentInputStatus = "confirmed"
@@ -865,6 +901,24 @@ func (e ComponentOverviewFactsSource) Valid() bool {
 	case ComponentOverviewFactsSourceBuiltin:
 		return true
 	case ComponentOverviewFactsSourceImport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComponentOverviewFactsReason.
+const (
+	CodeProfileMissing ComponentOverviewFactsReason = "code_profile_missing"
+	CodeReportMissing  ComponentOverviewFactsReason = "code_report_missing"
+)
+
+// Valid indicates whether the value is a known member of the ComponentOverviewFactsReason enum.
+func (e ComponentOverviewFactsReason) Valid() bool {
+	switch e {
+	case CodeProfileMissing:
+		return true
+	case CodeReportMissing:
 		return true
 	default:
 		return false
@@ -5400,16 +5454,21 @@ type BackgroundOperationStatus string
 
 // BaselineList defines model for BaselineList.
 type BaselineList struct {
-	Data []struct {
-		AnalysisKind  AnalysisKind          `json:"analysis_kind"`
-		Branch        string                `json:"branch"`
-		ComponentId   openapi_types.UUID    `json:"component_id"`
-		EstablishedAt *time.Time            `json:"established_at"`
-		Language      string                `json:"language"`
-		ReasonCode    *string               `json:"reason_code"`
-		ReportId      *openapi_types.UUID   `json:"report_id"`
-		Sha           *string               `json:"sha"`
-		State         BaselineListDataState `json:"state"`
+	// Components Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы.
+	Components *[]ProjectComponent `json:"components,omitempty"`
+	Data       []struct {
+		AnalysisKind AnalysisKind       `json:"analysis_kind"`
+		Branch       string             `json:"branch"`
+		ComponentId  openapi_types.UUID `json:"component_id"`
+
+		// ComponentPathPrefix Путь компонента в доступном репозитории. Пустая строка обозначает весь репозиторий.
+		ComponentPathPrefix *string               `json:"component_path_prefix,omitempty"`
+		EstablishedAt       *time.Time            `json:"established_at"`
+		Language            string                `json:"language"`
+		ReasonCode          *string               `json:"reason_code"`
+		ReportId            *openapi_types.UUID   `json:"report_id"`
+		Sha                 *string               `json:"sha"`
+		State               BaselineListDataState `json:"state"`
 	} `json:"data"`
 }
 
@@ -5798,6 +5857,28 @@ type ComponentOrigin string
 // ComponentStatus defines model for Component.Status.
 type ComponentStatus string
 
+// ComponentCloneLocation defines model for ComponentCloneLocation.
+type ComponentCloneLocation struct {
+	LineEnd   int     `json:"line_end"`
+	LineStart int     `json:"line_start"`
+	Path      string  `json:"path"`
+	SourceUrl *string `json:"source_url,omitempty"`
+}
+
+// ComponentCloneReport defines model for ComponentCloneReport.
+type ComponentCloneReport struct {
+	CommitUrl *string `json:"commit_url,omitempty"`
+	Language  string  `json:"language"`
+
+	// Locations Две позиции одного наблюдения на SHA отчёта. Пусто, если позиции не получены.
+	Locations []ComponentCloneLocation  `json:"locations"`
+	Sha       GitSha                    `json:"sha"`
+	State     ComponentCloneReportState `json:"state"`
+}
+
+// ComponentCloneReportState defines model for ComponentCloneReport.State.
+type ComponentCloneReportState string
+
 // ComponentInput defines model for ComponentInput.
 type ComponentInput struct {
 	// Id `null` - новый компонент.
@@ -5815,11 +5896,22 @@ type ComponentInputStatus string
 type ComponentOverview struct {
 	AccessLimited bool         `json:"access_limited"`
 	AccessNotes   []AccessNote `json:"access_notes"`
-	Component     Component    `json:"component"`
+
+	// CloneReports Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов.
+	CloneReports *[]ComponentCloneReport `json:"clone_reports,omitempty"`
+	Component    Component               `json:"component"`
 
 	// Facts Факты кода (сложность, копии, размер изменений) с источником и окном истории.
 	Facts []struct {
-		MetricId string                       `json:"metric_id"`
+		// Estimator Вид измерения внутри метрики
+		Estimator *string `json:"estimator,omitempty"`
+
+		// Language Язык области отчёта.
+		Language *string `json:"language,omitempty"`
+		MetricId string  `json:"metric_id"`
+
+		// Producer Анализатор
+		Producer *string                      `json:"producer,omitempty"`
 		Source   ComponentOverviewFactsSource `json:"source"`
 
 		// Value Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
@@ -5828,6 +5920,9 @@ type ComponentOverview struct {
 		Value  MetricValue `json:"value"`
 		Window Period      `json:"window"`
 	} `json:"facts"`
+
+	// FactsReason Почему в обзоре нет измерений структуры кода.
+	FactsReason     *ComponentOverviewFactsReason `json:"facts_reason,omitempty"`
 	FindingsByState []struct {
 		// Count Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
 		// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
@@ -5848,12 +5943,21 @@ type ComponentOverview struct {
 		Path         string   `json:"path"`
 	} `json:"hotspots"`
 
+	// MeasuredFunctions Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора.
+	MeasuredFunctions *[]MeasuredFunction `json:"measured_functions,omitempty"`
+
 	// Redactions Имена отсутствующих необязательных полей, закрытых правами. Индексы и пути к скрытым элементам коллекции запрещены: элементы отфильтровываются, а ограничение отмечается access_limited/access_notes. Обязательные поля схемы не маскируются отдельно; отсутствие права на такой объект закрывает весь объект.
 	Redactions Redactions `json:"redactions"`
+
+	// RepositoryName Название доступного репозитория по нормализованному источнику.
+	RepositoryName *string `json:"repository_name,omitempty"`
 }
 
 // ComponentOverviewFactsSource defines model for ComponentOverview.Facts.Source.
 type ComponentOverviewFactsSource string
+
+// ComponentOverviewFactsReason Почему в обзоре нет измерений структуры кода.
+type ComponentOverviewFactsReason string
 
 // Connection defines model for Connection.
 type Connection struct {
@@ -6912,6 +7016,21 @@ type MappingVersionPage struct {
 	NextCursor *string          `json:"next_cursor"`
 }
 
+// MeasuredFunction defines model for MeasuredFunction.
+type MeasuredFunction struct {
+	Ccn           int     `json:"ccn"`
+	CcnThreshold  *int    `json:"ccn_threshold,omitempty"`
+	LineEnd       int     `json:"line_end"`
+	LineStart     int     `json:"line_start"`
+	Name          string  `json:"name"`
+	Nloc          int     `json:"nloc"`
+	NlocThreshold *int    `json:"nloc_threshold,omitempty"`
+	Path          string  `json:"path"`
+	Producer      string  `json:"producer"`
+	Sha           GitSha  `json:"sha"`
+	SourceUrl     *string `json:"source_url,omitempty"`
+}
+
 // MergeRequest defines model for MergeRequest.
 type MergeRequest struct {
 	// AccessLimited Часть связанных задач скрыта правами; число и имена не раскрываются.
@@ -7480,6 +7599,15 @@ type ProjectAreaLink struct {
 	ProjectId openapi_types.UUID `json:"project_id"`
 	ValidFrom time.Time          `json:"valid_from"`
 	ValidTo   *time.Time         `json:"valid_to"`
+}
+
+// ProjectComponent defines model for ProjectComponent.
+type ProjectComponent struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// PathPrefix Пустая строка обозначает весь репозиторий.
+	PathPrefix string             `json:"path_prefix"`
+	ServiceId  openapi_types.UUID `json:"service_id"`
 }
 
 // ProjectDocumentCatalog defines model for ProjectDocumentCatalog.

@@ -5426,10 +5426,22 @@ export interface components {
                 masked: boolean;
             }[];
         };
+        ProjectComponent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            service_id: string;
+            /** @description Пустая строка обозначает весь репозиторий. */
+            path_prefix: string;
+        };
         BaselineList: {
+            /** @description Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы. */
+            components?: components["schemas"]["ProjectComponent"][];
             data: {
                 /** Format: uuid */
                 component_id: string;
+                /** @description Путь компонента в доступном репозитории. Пустая строка обозначает весь репозиторий. */
+                component_path_prefix?: string;
                 language: string;
                 analysis_kind: components["schemas"]["AnalysisKind"];
                 /** @enum {string} */
@@ -5445,6 +5457,13 @@ export interface components {
         };
         ComponentOverview: {
             component: components["schemas"]["Component"];
+            /** @description Название доступного репозитория по нормализованному источнику. */
+            repository_name?: string;
+            /**
+             * @description Почему в обзоре нет измерений структуры кода.
+             * @enum {string}
+             */
+            facts_reason?: "code_profile_missing" | "code_report_missing";
             findings_by_state: {
                 finding_kind: components["schemas"]["FindingKind"];
                 state: components["schemas"]["FindingState"];
@@ -5453,11 +5472,21 @@ export interface components {
             /** @description Факты кода (сложность, копии, размер изменений) с источником и окном истории. */
             facts: {
                 metric_id: string;
+                /** @description Вид измерения внутри метрики */
+                estimator?: string;
+                /** @description Анализатор */
+                producer?: string;
+                /** @description Язык области отчёта. */
+                language?: string;
                 /** @enum {string} */
                 source: "builtin" | "import";
                 window: components["schemas"]["Period"];
                 value: components["schemas"]["MetricValue"];
             }[];
+            /** @description Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора. */
+            measured_functions?: components["schemas"]["MeasuredFunction"][];
+            /** @description Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов. */
+            clone_reports?: components["schemas"]["ComponentCloneReport"][];
             /** @description Горячие точки M1; на M0 пустой список. */
             hotspots: {
                 path: string;
@@ -5469,6 +5498,37 @@ export interface components {
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
             redactions: components["schemas"]["Redactions"];
+        };
+        MeasuredFunction: {
+            name: string;
+            path: string;
+            line_start: number;
+            line_end: number;
+            ccn: number;
+            nloc: number;
+            ccn_threshold?: number;
+            nloc_threshold?: number;
+            producer: string;
+            sha: components["schemas"]["GitSha"];
+            /** Format: uri */
+            source_url?: string;
+        };
+        ComponentCloneReport: {
+            language: string;
+            sha: components["schemas"]["GitSha"];
+            /** @enum {string} */
+            state: "observed" | "observed_partial" | "no_duplicates" | "report_unavailable" | "report_incomplete" | "scope_unverified" | "no_analyzed_lines" | "locations_unavailable";
+            /** Format: uri */
+            commit_url?: string;
+            /** @description Две позиции одного наблюдения на SHA отчёта. Пусто, если позиции не получены. */
+            locations: components["schemas"]["ComponentCloneLocation"][];
+        };
+        ComponentCloneLocation: {
+            path: string;
+            line_start: number;
+            line_end: number;
+            /** Format: uri */
+            source_url?: string;
         };
         /** @enum {string} */
         FindingKind: "code" | "security" | "secret" | "dependency" | "iac" | "docs" | "openapi";

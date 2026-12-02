@@ -116,6 +116,10 @@ func (h *findings) GetComponentOverview(ctx context.Context, req openapi.GetComp
 		Component: response.Component(&overview.Component), AccessLimited: len(overview.Notes) > 0, AccessNotes: accessNotes(overview.Notes),
 		Redactions: openapi.Redactions{},
 	}
+	out.RepositoryName = optional(overview.RepositoryName)
+	if overview.FactsReason != "" {
+		out.FactsReason = new(openapi.ComponentOverviewFactsReason(overview.FactsReason))
+	}
 	out.Facts = emptyOf(out.Facts, len(overview.Facts))
 	out.FindingsByState = emptyOf(out.FindingsByState, len(overview.Counts))
 	out.Hotspots = emptyOf(out.Hotspots, 0)
@@ -123,6 +127,7 @@ func (h *findings) GetComponentOverview(ctx context.Context, req openapi.GetComp
 		f := &overview.Facts[i]
 		item := elemOf(out.Facts)
 		item.MetricId, item.Source = f.MetricID, openapi.ComponentOverviewFactsSource(f.Source)
+		item.Estimator, item.Producer, item.Language = optional(f.Estimator), optional(f.Producer), optional(f.Language)
 		item.Window = openapi.Period{From: f.Window.From, To: f.Window.To}
 		item.Value = metricValue(f.Unit, &f.Point)
 		out.Facts = append(out.Facts, *item)
@@ -133,6 +138,39 @@ func (h *findings) GetComponentOverview(ctx context.Context, req openapi.GetComp
 		p := entity.Point{State: entity.StateAssessed, Value: new(float64(count.Count)), N: &count.Count, LowSample: count.Count < 20}
 		item.Count = metricValue("count", &p)
 		out.FindingsByState = append(out.FindingsByState, *item)
+	}
+	if len(overview.Functions) > 0 {
+		functions := make([]openapi.MeasuredFunction, 0, len(overview.Functions))
+		for i := range overview.Functions {
+			evidence := &overview.Functions[i]
+			f := &evidence.Function
+			item := openapi.MeasuredFunction{
+				Name: f.Name, Path: f.Path, LineStart: f.Start, LineEnd: f.End, Ccn: f.CCN, Nloc: f.NLOC,
+				Producer: evidence.Producer, Sha: evidence.SHA, SourceUrl: evidence.SourceURL,
+			}
+			if evidence.Thresholds != nil {
+				item.CcnThreshold, item.NlocThreshold = &evidence.Thresholds.CCN, &evidence.Thresholds.NLOC
+			}
+			functions = append(functions, item)
+		}
+		out.MeasuredFunctions = &functions
+	}
+	if len(overview.CloneReports) > 0 {
+		reports := make([]openapi.ComponentCloneReport, 0, len(overview.CloneReports))
+		for i := range overview.CloneReports {
+			report := &overview.CloneReports[i]
+			item := openapi.ComponentCloneReport{
+				Language: report.Language, Sha: report.SHA, State: openapi.ComponentCloneReportState(report.State),
+				CommitUrl: report.CommitURL, Locations: make([]openapi.ComponentCloneLocation, 0, len(report.Locations)),
+			}
+			for _, location := range report.Locations {
+				item.Locations = append(item.Locations, openapi.ComponentCloneLocation{
+					Path: location.Path, LineStart: location.Start, LineEnd: location.End, SourceUrl: location.SourceURL,
+				})
+			}
+			reports = append(reports, item)
+		}
+		out.CloneReports = &reports
 	}
 	return openapi.GetComponentOverview200JSONResponse(out), nil
 }

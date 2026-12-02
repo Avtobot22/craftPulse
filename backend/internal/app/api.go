@@ -15,6 +15,7 @@ import (
 	connectrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/connect"
 	docsrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/docs"
 	installrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/install"
+	normalizerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/normalize"
 	orgrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/org"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
 	viewrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/view"
@@ -92,6 +93,7 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 	})
 	findingViews := view.New(view.Deps{Clock: c, Tx: tx, Findings: view.FindingDeps{
 		Reader: checks, Rights: decisions, Structure: orgs, Repositories: m.findingReports, Calculator: m.componentCalculator, Sources: changeStore,
+		RepositoryInfo: normalizerepo.NewRepo(pool),
 	}})
 	docReports, _ := m.documentationAreas.(view.DocumentationReports)
 	operations := view.New(view.Deps{

@@ -23,6 +23,7 @@ type MRDetail struct {
 	Version    MRVersion
 	Repository RepositoryVersion
 	AuthorKind PersonKind
+	AuthorName string
 	Links      []LinkResult
 	Notes      []AccessNote
 	SourceURL  *string

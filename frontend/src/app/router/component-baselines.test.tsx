@@ -39,6 +39,7 @@ const established = '2026-10-10T13:00:00Z'
 const establishedContext = { from: '2026-10-01T00:00:00Z', to: established }
 const pending = {
   component_id: component.id,
+  component_path_prefix: component.path_prefix,
   language: '',
   analysis_kind: 'sca',
   state: 'pending',
@@ -50,6 +51,13 @@ const pending = {
 } satisfies Schema['BaselineList']['data'][number]
 
 const baselines = {
+  components: [
+    {
+      id: component.id,
+      service_id: service.id,
+      path_prefix: component.path_prefix,
+    },
+  ],
   data: [
     pending,
     {
@@ -88,6 +96,8 @@ const metric = {
 
 const empty = {
   component: { ...component, status: 'confirmed' },
+  repository_name: 'Payments Reliability',
+  facts_reason: 'code_report_missing',
   findings_by_state: [],
   facts: [],
   hotspots: [],
@@ -98,6 +108,24 @@ const empty = {
 
 const overview = {
   ...empty,
+  measured_functions: [
+    {
+      name: 'RefundReason',
+      path: 'payment/refund.go',
+      line_start: 7,
+      line_end: 13,
+      ccn: 12,
+      nloc: 21,
+      ccn_threshold: 10,
+      nloc_threshold: 50,
+      producer: 'lizard',
+      sha: head,
+      source_url:
+        'https://gitlab.example/team/payments/-/blob/' +
+        head +
+        '/payment/refund.go#L7-13',
+    },
+  ],
   findings_by_state: [
     { finding_kind: 'code', state: 'open', count: metric },
     {
@@ -114,6 +142,8 @@ const overview = {
   facts: [
     {
       metric_id: 'C05',
+      producer: 'lizard',
+      language: 'go',
       source: 'builtin',
       window: establishedContext,
       value: {
@@ -126,6 +156,7 @@ const overview = {
     },
     {
       metric_id: 'C05',
+      producer: 'lizard-client',
       source: 'import',
       window: { ...establishedContext, from: '2026-10-02T00:00:00Z' },
       value: {
@@ -159,6 +190,72 @@ const overview = {
   ],
   access_notes: [{ code: 'restricted_by_access' }],
 } satisfies Schema['ComponentOverview']
+
+it('показывает два исходника одного дубликата и различает отсутствие измерения', async () => {
+  const tree = 'https://gitlab.example/team/payments/-/tree/' + head
+  const blob = 'https://gitlab.example/team/payments/-/blob/' + head
+  mount(componentPath, {
+    componentOverview: {
+      ...empty,
+      clone_reports: [
+        {
+          language: 'go',
+          sha: head,
+          state: 'observed',
+          commit_url: tree,
+          locations: [
+            {
+              path: 'payment/refunds.go',
+              line_start: 4,
+              line_end: 9,
+              source_url: blob + '/payment/refunds.go#L4-9',
+            },
+            {
+              path: 'payment/retry.go',
+              line_start: 8,
+              line_end: 13,
+              source_url: blob + '/payment/retry.go#L8-13',
+            },
+          ],
+        },
+        {
+          language: 'python',
+          sha: head,
+          state: 'no_analyzed_lines',
+          locations: [],
+        },
+        {
+          language: 'javascript',
+          sha: head,
+          state: 'no_duplicates',
+          locations: [],
+        },
+      ],
+    },
+  })
+
+  const section = within(
+    await screen.findByRole('region', { name: 'Дублирование кода · jscpd' }),
+  )
+  const pair = within(
+    section.getByRole('list', { name: 'Фрагменты на одном коммите' }),
+  )
+  expect(
+    pair.getByRole('link', { name: 'payment/refunds.go:4-9' }),
+  ).toHaveAttribute('href', blob + '/payment/refunds.go#L4-9')
+  expect(
+    pair.getByRole('link', { name: 'payment/retry.go:8-13' }),
+  ).toHaveAttribute('href', blob + '/payment/retry.go#L8-13')
+  expect(
+    section.getByRole('link', { name: 'Открыть проверенный коммит' }),
+  ).toHaveAttribute('href', tree)
+  expect(
+    section.getByText('В отчёте нет проанализированных строк.'),
+  ).toBeVisible()
+  expect(
+    section.getByText('В проанализированных строках дубликаты не найдены.'),
+  ).toBeVisible()
+})
 
 const cleanups: (() => void)[] = []
 let nextHistoryKey = 0
@@ -246,29 +343,44 @@ afterEach(() => {
 it('показывает факты каждого источника со своим окном и состоянием доступа', async () => {
   mount(componentPath)
   const facts = await screen.findByRole('region', { name: 'Структура кода' })
-  const [builtin, imported, missing] = within(facts).getAllByRole('listitem')
-  if (!builtin || !imported || !missing) throw new Error('Missing code facts')
-
-  for (const [row, origin, value, from] of [
-    [builtin, 'builtin', '7', establishedContext.from],
-    [imported, 'import', '26', '2026-10-02T00:00:00Z'],
-  ] as const) {
-    expect(within(row).getByRole('heading', { name: /C05/u })).toBeVisible()
-    expect(
-      within(row).getByText(new RegExp(`\\(${origin}\\)`, 'u')),
-    ).toBeVisible()
-    expect(
-      within(row).getByText(new RegExp(`^${value}\\s*%$`, 'u')),
-    ).toBeVisible()
-    expect(row.querySelector('time')).toHaveAttribute('datetime', from)
-  }
-  expect(within(missing).getByText('не проверено')).toBeVisible()
+  const complexity = within(facts)
+    .getByRole('heading', { name: 'Доля функций выше порога сложности' })
+    .closest('li')
+  const missing = within(facts)
+    .getByRole('heading', { name: 'Группы дубликатов' })
+    .closest('li')
+  if (!complexity || !missing) throw new Error('Missing code facts')
+  expect(
+    within(complexity).getByRole('heading', {
+      name: 'Доля функций выше порога сложности',
+    }),
+  ).toBeVisible()
+  expect(within(complexity).getByText(/^7\s*%$/u)).toBeVisible()
+  expect(within(complexity).getByText(/^26\s*%$/u)).toBeVisible()
+  fireEvent.click(within(complexity).getByText('Источник и период'))
+  const provenance = complexity.querySelector('details')
+  if (!provenance) throw new Error('Missing provenance')
+  expect(
+    within(provenance).getByText(/Штатная проверка · lizard · go/u),
+  ).toBeVisible()
+  expect(
+    within(provenance).getByText(/Импортированный отчёт · lizard-client/u),
+  ).toBeVisible()
+  expect(complexity.querySelector('time')).toHaveAttribute(
+    'datetime',
+    establishedContext.from,
+  )
+  expect(within(missing).getByText('Не измерено')).toBeVisible()
   expect(within(missing).getByText('Отчёт проверки отсутствует')).toBeVisible()
   expect(screen.getByText('Есть закрытые результаты.')).toBeVisible()
-  expect(screen.getByText(component.id)).toBeVisible()
+  expect(screen.getByText(component.id)).not.toBeVisible()
   expect(screen.getByText(service.name)).toBeVisible()
-  expect(screen.getByText(component.repository_area_id)).toBeVisible()
+  expect(screen.getByText('Payments Reliability')).toBeVisible()
   expect(screen.getByText(component.path_prefix)).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: 'payment/refund.go:7-13' }),
+  ).toHaveAttribute('href', overview.measured_functions[0]?.source_url)
+  expect(screen.getByText('Порог превышен · lizard')).toBeVisible()
   expect(screen.queryByText(/future-feature|горячие точки/u)).toBeNull()
 })
 
@@ -280,8 +392,8 @@ it('показывает отсутствие отчётов без нулевы
     name: 'Находки по видам и состояниям',
   })
   const facts = screen.getByRole('region', { name: 'Структура кода' })
-  expect(within(findings).getByText('не проверено')).toBeVisible()
-  expect(within(facts).getByText('не проверено')).toBeVisible()
+  expect(within(findings).getByText(/нет доступных находок/u)).toBeVisible()
+  expect(within(facts).getByText(/нужен полный отчёт/u)).toBeVisible()
   expect(within(findings).queryByRole('link')).toBeNull()
   expect(within(facts).queryByText(/^0/u)).toBeNull()
   expect(screen.getByText('Есть закрытые результаты.')).toBeVisible()
@@ -317,9 +429,9 @@ it('сохраняет фильтры числа в UI-45 и восстанав�
       state,
     })
   }
-  expect(screen.getByRole('heading', { name: /C11/u })).toBeVisible()
-  expect(screen.getByRole('heading', { name: /C26/u })).toBeVisible()
-  expect(screen.getByRole('heading', { name: /S35/u })).toBeVisible()
+  expect(screen.getByText('C11')).not.toBeVisible()
+  expect(screen.getByText('C26')).not.toBeVisible()
+  expect(screen.getByText('S35')).not.toBeVisible()
 
   count.focus()
   expect(count).toHaveFocus()
@@ -369,11 +481,11 @@ it('отдельно показывает pending и failed с причинам�
     throw new Error('Missing baseline rows')
   expect(within(pendingRow).getByText('Ожидает отчёта')).toBeVisible()
   expect(
-    within(pendingRow).getByText('Нет полного прогона основной ветки'),
+    within(pendingRow).getByText(/Нет полного прогона основной ветки/u),
   ).toBeVisible()
   expect(within(failedRow).getByText('Не удалось подготовить')).toBeVisible()
   expect(
-    within(failedRow).getByText('Проверка завершилась ошибкой'),
+    within(failedRow).getByText(/Проверка завершилась ошибкой/u),
   ).toBeVisible()
   for (const row of [pendingRow, failedRow]) {
     expect(within(row).queryByText('Готова')).toBeNull()
@@ -384,7 +496,10 @@ it('отдельно показывает pending и failed с причинам�
   }
   expect(within(readyRow).getByText('Готова')).toBeVisible()
   expect(within(readyRow).getByText('main')).toBeVisible()
-  expect(within(readyRow).getByLabelText(sha)).toBeVisible()
+  expect(within(readyRow).queryByLabelText(sha)).toBeNull()
+  expect(
+    within(readyRow).getByRole('link', { name: component.path_prefix }),
+  ).toBeVisible()
   expect(readyRow.querySelector('time')).toHaveAttribute(
     'datetime',
     established,
@@ -401,7 +516,12 @@ it('отдельно показывает pending и failed с причинам�
   fireEvent.click(
     within(readyRow).getByRole('link', { name: /Открыть отчёт/u }),
   )
-  expect(await screen.findByText(reportId)).toBeVisible()
+  expect(await screen.findByText(reportId)).not.toBeVisible()
+  fireEvent.click(
+    screen.getByText('Технические сведения', { selector: 'summary' }),
+  )
+  expect(screen.getByText(reportId)).toBeVisible()
+  expect(screen.getByLabelText(sha)).toBeVisible()
   expect(
     screen.getByRole('heading', { name: 'Отчёт базовой линии' }),
   ).toBeVisible()
@@ -419,4 +539,17 @@ it('перечитывает состояние базовой линии по �
   expect(await screen.findByText('Готова')).toBeVisible()
   expect(refresh).toHaveFocus()
   expect(loads).toBe(2)
+})
+
+it('даёт выбрать подтверждённый компонент по пути до настройки матрицы', async () => {
+  const { router } = mount('/components/overview?project_id=' + projectId, {
+    loadBaselines: () => ({ ...baselines, data: [] }),
+  })
+  const choice = await screen.findByRole('link', {
+    name: component.path_prefix,
+  })
+  fireEvent.click(choice)
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe(componentPath)
+  })
 })

@@ -70,9 +70,9 @@ type CodeReport struct {
 }
 
 type ComponentCodeRevision struct {
-	ID, ReportID                ID
-	Format, Producer, ProfileID string
-	Window                      Window
+	ID, ReportID                     ID
+	Format, Producer, ProfileID, SHA string
+	Window                           Window
 }
 
 type CodeReportSource struct {

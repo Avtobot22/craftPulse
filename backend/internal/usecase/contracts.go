@@ -204,7 +204,7 @@ type CheckProfiles interface {
 		d entity.CheckProfileDraft) (v entity.CheckProfileVersion, created bool, err error)
 	CICheckProfile(ctx context.Context, s entity.Subject) (entity.CICheckProfile, error)
 	CIConfiguration(ctx context.Context, s entity.Subject, projectID entity.ID, system string) (entity.CIConfiguration, error)
-	Baselines(ctx context.Context, s entity.Subject, projectID entity.ID) ([]entity.BaselineState, error)
+	Baselines(ctx context.Context, s entity.Subject, projectID entity.ID) (entity.BaselinePage, error)
 }
 
 // Identifier runs the job of change that gives the findings of reports their canonical findings and decides the

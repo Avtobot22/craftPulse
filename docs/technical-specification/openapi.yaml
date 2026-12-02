@@ -8168,10 +8168,21 @@ components:
             properties:
               name: {type: string}
               masked: {type: boolean}
+    ProjectComponent:
+      type: object
+      required: [id, service_id, path_prefix]
+      properties:
+        id: {type: string, format: uuid}
+        service_id: {type: string, format: uuid}
+        path_prefix: {type: string, description: Пустая строка обозначает весь репозиторий.}
     BaselineList:
       type: object
       required: [data]
       properties:
+        components:
+          type: array
+          description: Подтверждённые компоненты проекта в доступных репозиториях, включая компоненты без строки матрицы.
+          items: {$ref: '#/components/schemas/ProjectComponent'}
         data:
           type: array
           items:
@@ -8179,6 +8190,7 @@ components:
             required: [component_id, language, analysis_kind, state, report_id, branch, sha, established_at, reason_code]
             properties:
               component_id: {type: string, format: uuid}
+              component_path_prefix: {type: string, description: Путь компонента в доступном репозитории. Пустая строка обозначает весь репозиторий.}
               language: {type: string}
               analysis_kind: {$ref: '#/components/schemas/AnalysisKind'}
               state: {type: string, enum: [ready, pending, failed]}
@@ -8192,6 +8204,11 @@ components:
       required: [component, findings_by_state, facts, hotspots, access_limited, access_notes, redactions]
       properties:
         component: {$ref: '#/components/schemas/Component'}
+        repository_name: {type: string, description: Название доступного репозитория по нормализованному источнику.}
+        facts_reason:
+          type: string
+          enum: [code_profile_missing, code_report_missing]
+          description: Почему в обзоре нет измерений структуры кода.
         findings_by_state:
           type: array
           items:
@@ -8209,9 +8226,20 @@ components:
             required: [metric_id, source, window, value]
             properties:
               metric_id: {type: string}
+              estimator: {type: string, description: Вид измерения внутри метрики, например медиана, максимум или код тестов.}
+              producer: {type: string, description: Анализатор, по отчёту которого вычислен факт.}
+              language: {type: string, description: Язык области отчёта.}
               source: {type: string, enum: [builtin, import]}
               window: {$ref: '#/components/schemas/Period'}
               value: {$ref: '#/components/schemas/MetricValue'}
+        measured_functions:
+          type: array
+          description: Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора.
+          items: {$ref: '#/components/schemas/MeasuredFunction'}
+        clone_reports:
+          type: array
+          description: Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов.
+          items: {$ref: '#/components/schemas/ComponentCloneReport'}
         hotspots:
           type: array
           description: Горячие точки M1; на M0 пустой список.
@@ -8226,6 +8254,42 @@ components:
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
         redactions: {$ref: '#/components/schemas/Redactions'}
+    MeasuredFunction:
+      type: object
+      required: [name, path, line_start, line_end, ccn, nloc, producer, sha]
+      properties:
+        name: {type: string}
+        path: {type: string}
+        line_start: {type: integer, minimum: 1}
+        line_end: {type: integer, minimum: 1}
+        ccn: {type: integer, minimum: 0}
+        nloc: {type: integer, minimum: 0}
+        ccn_threshold: {type: integer, minimum: 0}
+        nloc_threshold: {type: integer, minimum: 0}
+        producer: {type: string}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        source_url: {type: string, format: uri}
+    ComponentCloneReport:
+      type: object
+      required: [language, sha, state, locations]
+      properties:
+        language: {type: string}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        state: {type: string, enum: [observed, observed_partial, no_duplicates, report_unavailable, report_incomplete, scope_unverified, no_analyzed_lines, locations_unavailable]}
+        commit_url: {type: string, format: uri}
+        locations:
+          type: array
+          description: Две позиции одного наблюдения на SHA отчёта. Пусто, если позиции не получены.
+          maxItems: 2
+          items: {$ref: '#/components/schemas/ComponentCloneLocation'}
+    ComponentCloneLocation:
+      type: object
+      required: [path, line_start, line_end]
+      properties:
+        path: {type: string}
+        line_start: {type: integer, minimum: 1}
+        line_end: {type: integer, minimum: 1}
+        source_url: {type: string, format: uri}
     FindingKind:
       type: string
       enum: [code, security, secret, dependency, iac, docs, openapi]

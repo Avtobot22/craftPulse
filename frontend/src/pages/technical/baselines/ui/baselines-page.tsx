@@ -9,7 +9,11 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router'
-import { isUnavailableError, listBaselines } from '@/shared/api'
+import {
+  getCheckProfileOptions,
+  isUnavailableError,
+  listBaselines,
+} from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
@@ -43,6 +47,7 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
   const activeProjects = areas.projects.filter(
     (area) => area.status === 'active',
   )
+  const projectName = activeProjects.find(({ id }) => id === projectId)?.name
   const context = baselineContext(search)
   const matrixPath = generatePath(routePaths.baselines, {
     projectId: projectId ?? null,
@@ -56,6 +61,7 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
       <Text as="h1" id="baselines-heading" tabIndex={-1} variant="header-1">
         {route.reportId === undefined ? 'Базовые линии' : 'Отчёт базовой линии'}
       </Text>
+      {projectName && <p>{projectName}</p>}
       <div>
         <InspectionBack
           {...(route.reportId !== undefined
@@ -129,6 +135,14 @@ function BaselineContent({
     ...listBaselines(api, projectId),
     refetchOnMount: 'always',
   })
+  const options = useQuery({
+    ...getCheckProfileOptions(api, projectId),
+    enabled:
+      actions.includes('check_profiles.manage') &&
+      query.isSuccess &&
+      query.data.components === undefined,
+    retry: false,
+  })
   const waiting =
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
   const ready = query.isSuccess && !waiting
@@ -146,11 +160,18 @@ function BaselineContent({
       />
     )
   }
+  const components = new Map(
+    (query.data.components ?? options.data?.components ?? []).map(
+      ({ id, path_prefix }) => [id, path_prefix],
+    ),
+  )
+  const rowsWithPaths = query.data.data.map((row) => {
+    const path = row.component_path_prefix ?? components.get(row.component_id)
+    return path === undefined ? row : { ...row, component_path_prefix: path }
+  })
 
   if (reportId) {
-    const rows = query.data.data.filter(
-      ({ report_id }) => report_id === reportId,
-    )
+    const rows = rowsWithPaths.filter(({ report_id }) => report_id === reportId)
     return rows.length ? (
       <BaselineReport reportId={reportId} rows={rows} />
     ) : (
@@ -179,15 +200,28 @@ function BaselineContent({
           Обновить
         </Button>
         {actions.includes('check_profiles.manage') && (
-          <InspectionLink
-            id="baseline-profile"
-            to={{
-              pathname: generatePath(routePaths.checkProfile, { projectId }),
-              search: scope.toString(),
-            }}
-          >
-            Матрица проверок
-          </InspectionLink>
+          <>
+            <InspectionLink
+              id="baseline-profile"
+              to={{
+                pathname: generatePath(routePaths.checkProfile, { projectId }),
+                search: scope.toString(),
+              }}
+            >
+              Матрица проверок
+            </InspectionLink>
+            <InspectionLink
+              id="baseline-setup"
+              to={{
+                pathname: generatePath(routePaths.ciConfiguration, {
+                  projectId,
+                }),
+                search: scope.toString(),
+              }}
+            >
+              Настройка шага CI
+            </InspectionLink>
+          </>
         )}
         {actions.includes('mr.read') && (
           <InspectionLink
@@ -203,13 +237,17 @@ function BaselineContent({
           </InspectionLink>
         )}
       </div>
+      <p>
+        Базовая линия — последний полный отчёт основной ветки для каждой
+        проверки. С ним сравниваются результаты изменений.
+      </p>
       <div className="cp-baselines__sr-only" role="status">
         {query.isFetching
           ? 'Обновляются базовые линии'
           : 'Базовые линии загружены'}
       </div>
       <BaselineMatrix
-        rows={query.data.data}
+        rows={rowsWithPaths}
         projectId={projectId}
         context={context}
         canReadFindings={actions.includes('findings.read')}

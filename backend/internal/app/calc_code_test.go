@@ -149,8 +149,9 @@ func checkLegacyCodeRevision(t *testing.T, e *reviewEnv, scope entity.CodeScope)
 
 	component := entity.Component{ID: scope.ComponentID, RepositoryAreaID: scope.RepositoryID}
 	profiles := []entity.ProfileEntry{{ProfileID: scope.ProfileID, Mode: scope.Source.Mode, Language: scope.Source.Language}}
-	facts, err := e.calc.ComponentCodeFacts(t.Context(), e.orgID, component, profiles)
+	measurements, err := e.calc.ComponentCodeFacts(t.Context(), e.orgID, component, profiles)
 	require.NoError(t, err)
+	facts := measurements.Facts
 	for i := range facts {
 		fact := &facts[i]
 		if fact.MetricID == "C05" {

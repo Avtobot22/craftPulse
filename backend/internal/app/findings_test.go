@@ -108,6 +108,35 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 	overview := decode[openapi.ComponentOverview](t, get(dev, overviewPath, http.StatusOK))
 	assert.False(t, overview.AccessLimited)
 	assert.Empty(t, overview.Hotspots)
+	assert.Equal(t, new("Repository 42"), overview.RepositoryName)
+	require.NotNil(t, overview.MeasuredFunctions)
+	require.NotEmpty(t, *overview.MeasuredFunctions)
+	example := (*overview.MeasuredFunctions)[0]
+	assert.Equal(t, "lizard", example.Producer)
+	assert.NotEmpty(t, example.Name)
+	assert.Positive(t, example.LineStart)
+	assert.Equal(t, new(10), example.CcnThreshold)
+	assert.Greater(t, example.Ccn, 10)
+	require.NotNil(t, example.SourceUrl)
+	assert.Contains(t, *example.SourceUrl, _gitlabInstance+"/"+repositoryPath+"/-/blob/"+example.Sha+"/")
+	assert.Contains(t, *example.SourceUrl, "#L")
+	require.NotNil(t, overview.CloneReports)
+	require.Len(t, *overview.CloneReports, 1, "an imported or other-language report does not replace the scoped built-in report")
+	clones := (*overview.CloneReports)[0]
+	assert.Equal(t, "go", clones.Language)
+	assert.Equal(t, entity.CloneObserved, string(clones.State))
+	assert.Equal(t, _reportSHA, clones.Sha)
+	commit := _gitlabInstance + "/" + repositoryPath
+	require.Equal(t, new(commit+"/-/tree/"+_reportSHA), clones.CommitUrl)
+	require.Len(t, clones.Locations, 2)
+	for i, path := range []string{"invoices.go", "orders.go"} {
+		location := clones.Locations[i]
+		assert.Equal(t, path, location.Path)
+		assert.Equal(t, 4, location.LineStart)
+		assert.Equal(t, 31, location.LineEnd)
+		require.NotNil(t, location.SourceUrl)
+		assert.Equal(t, commit+"/-/blob/"+_reportSHA+"/"+path+"#L4-31", *location.SourceUrl)
+	}
 	metrics := make([]string, 0, len(overview.Facts))
 	for i := range overview.Facts {
 		fact := &overview.Facts[i]
@@ -116,9 +145,11 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 		assert.True(t, fact.Window.From.Before(fact.Window.To))
 		switch fact.MetricId {
 		case "C05":
+			assert.Equal(t, new("lizard"), fact.Producer)
 			require.NotNil(t, fact.Value.Value)
 			assert.InDelta(t, 1.0/3, *fact.Value.Value, 1e-6)
 		case "C08":
+			assert.Equal(t, new("jscpd"), fact.Producer)
 			require.NotNil(t, fact.Value.Value)
 			assert.InDelta(t, 56.0/62, *fact.Value.Value, 1e-6)
 		}
@@ -129,6 +160,7 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 	require.Len(t, masked.FindingsByState, 1)
 	assert.Equal(t, openapi.FindingKindCode, masked.FindingsByState[0].FindingKind)
 	assert.Equal(t, overview.Facts, masked.Facts)
+	assert.Equal(t, overview.CloneReports, masked.CloneReports)
 
 	projectList := _findingsPath + "?project_id=" + project.String() + "&service_id=" + overview.Component.ServiceId.String()
 	page := decode[openapi.FindingPage](t, get(dev, projectList+"&finding_kind=secret&severity=high", http.StatusOK))

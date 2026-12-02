@@ -46,7 +46,7 @@ func TestReviewQueue_V15AndFallback(t *testing.T) {
 	unassigned := queueMR(t, "9003", "42", _created, ptr(true), []string{}, false)
 	draft := queueMR(t, "9004", "42", _created, ptr(true), []string{}, true)
 	rc := e.imported(t, e.admin, pack(t, mrManifest("42"), mrRepository(t, "42", "team/queue", "r1"), assigned, unknown, unassigned, draft,
-		reviewEvent(t, "ready", "ready", "1", _t1), accountRecord(t, "2", "Bot"), accountRecord(t, "3", "Reviewer")))
+		reviewEvent(t, "ready", "ready", "1", _t1), accountRecord(t, "1", "Billing author"), accountRecord(t, "2", "Bot"), accountRecord(t, "3", "Reviewer")))
 	require.Equal(t, entity.ReceiptAccepted, rc.Status, e.records(t, rc.ID))
 	e.drain(t)
 	area := mrArea(t, e, rc, "42")
@@ -71,6 +71,8 @@ func TestReviewQueue_V15AndFallback(t *testing.T) {
 		assert.Equal(t, ids["9001"], page.Data[1].Id)
 		detail := decode[openapi.MergeRequest](t, codeRead(t, e.loginEnv, b, _reviewQueuePath+"/"+ids["9001"].String(), "MergeRequest"))
 		assert.Equal(t, page.Data[1].ReviewWait, detail.ReviewWait)
+		assert.Equal(t, new("Billing author"), page.Data[1].Author.DisplayName)
+		assert.Equal(t, page.Data[1].Author.DisplayName, detail.Author.DisplayName)
 	}
 	assertWaiting()
 	e.imported(t, e.admin, pack(t, mrManifest("42"), reviewEvent(t, "bot", "review", "2", _t1.Add(time.Hour)),

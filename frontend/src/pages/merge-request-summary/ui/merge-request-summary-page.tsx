@@ -34,7 +34,7 @@ import { getSummaryQuery } from '../model/summary'
 import { summaryComparisonLink } from '../model/comparison-link'
 import { SummaryAttempts } from './summary-attempts'
 import { SummaryHeader } from './summary-header'
-import { SummaryMetrics, SummaryCoverage } from './summary-metrics'
+import { SummaryMetrics } from './summary-metrics'
 import { SummarySignals } from './summary-signals'
 import './merge-request-summary-page.css'
 
@@ -152,23 +152,29 @@ function SummaryContent({
         refresh={() => void query.refetch({ cancelRefetch: false })}
         refreshing={query.isFetching}
       />
-      <InspectionBack />
-      {canReadCI && (
-        <InspectionLink
-          id="summary-baselines"
-          to={{
-            pathname: generatePath(routePaths.baselines, {
-              projectId: readTechnicalId(params.get('project_id')) ?? null,
-            }),
-            search: baselineContext(findingSearch).toString(),
-          }}
-        >
-          Базовые линии
-        </InspectionLink>
-      )}
+      <div className="cp-summary-line cp-summary-nav">
+        <InspectionBack />
+        {canReadCI && (
+          <InspectionLink
+            id="summary-baselines"
+            to={{
+              pathname: generatePath(routePaths.baselines, {
+                projectId: readTechnicalId(params.get('project_id')) ?? null,
+              }),
+              search: baselineContext(findingSearch).toString(),
+            }}
+          >
+            Базовые линии
+          </InspectionLink>
+        )}
+      </div>
       <div className="cp-summary-columns">
         <section>
-          <h2>Находки</h2>
+          <h2>
+            {s.base_sha
+              ? 'Находки относительно базового коммита'
+              : 'Наблюдения без сопоставимой базы'}
+          </h2>
           <RestrictedResults
             access_limited={s.access_limited}
             access_notes={s.access_notes}
@@ -227,13 +233,7 @@ function SummaryContent({
             showLiveAttempts={revision === undefined && s.status === 'ready'}
             scope={scope}
           />
-          <h3>Покрытие изменённых строк</h3>
-          <SummaryCoverage value={s.coverage_changed_lines} />
-          <SummaryMetrics
-            tests={s.tests}
-            change={s.change}
-            expected={s.expected}
-          />
+          <SummaryMetrics api={api} summary={s} canReadCI={canReadCI} />
         </section>
       </div>
     </article>

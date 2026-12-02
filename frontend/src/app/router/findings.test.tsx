@@ -68,6 +68,7 @@ function mount(path: string, respond?: (url: URL) => Response | undefined) {
         return Promise.resolve(
           jsonResponse({
             ...currentUser,
+            areas: { ...currentUser.areas, services: services.data },
             actions: [
               'session.read',
               'findings.read',
@@ -250,7 +251,24 @@ it('показывает очищенное основание и внешний
 })
 
 it('применяет фильтры и сортировку через URL, сбрасывая входной курсор', async () => {
-  const { router, fetcher } = mount('/findings?org_slug=example&cursor=old')
+  const { router, fetcher } = mount(
+    '/findings?org_slug=example&cursor=old',
+    (url) =>
+      url.pathname.endsWith('/baselines')
+        ? jsonResponse({
+            data: [],
+            components: [
+              {
+                id: componentId,
+                path_prefix: 'payments-api',
+                service_id: serviceId,
+              },
+            ],
+            access_limited: false,
+            access_notes: [],
+          })
+        : undefined,
+  )
   await screen.findByRole('link', { name: secretFinding.rule_id })
   const form = screen.getByRole('form', { name: 'Фильтры находок' })
   for (const [name, value] of [
@@ -263,15 +281,16 @@ it('применяет фильтры и сортировку через URL, с
       target: { value },
     })
   }
-  for (const [name, value] of [
-    ['Проект', projectId],
-    ['Компонент', componentId],
-    ['Сервис', serviceId],
-  ] as const) {
-    fireEvent.change(within(form).getByRole('textbox', { name }), {
-      target: { value },
-    })
-  }
+  fireEvent.change(within(form).getByRole('combobox', { name: 'Проект' }), {
+    target: { value: projectId },
+  })
+  await within(form).findByRole('option', { name: /payments-api/u })
+  fireEvent.change(within(form).getByRole('combobox', { name: 'Компонент' }), {
+    target: { value: componentId },
+  })
+  fireEvent.change(within(form).getByRole('combobox', { name: 'Сервис' }), {
+    target: { value: serviceId },
+  })
   fireEvent.click(within(form).getByRole('button', { name: 'Применить' }), {
     detail: 0,
   })

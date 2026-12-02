@@ -2,7 +2,7 @@ import { Card } from '@gravity-ui/uikit'
 import { MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { DataStateBadge, InspectionLink } from '@/shared/ui'
+import { InspectionLink } from '@/shared/ui'
 
 type Count = OpenCodes<
   components['schemas']['ComponentOverview']['findings_by_state'][number]
@@ -32,10 +32,10 @@ export function OverviewFindings({
     <section aria-labelledby="overview-findings-heading">
       <h2 id="overview-findings-heading">Находки по видам и состояниям</h2>
       {rows.length === 0 ? (
-        <DataStateBadge
-          state="NOT_EVALUATED"
-          reason="Нет данных о находках по отчётам"
-        />
+        <p>
+          У компонента нет доступных находок. Состав проведённых проверок можно
+          посмотреть в базовых линиях.
+        </p>
       ) : (
         <ul className="cp-component-overview__cards">
           {rows.map(({ finding_kind, state, count }) => {
@@ -56,10 +56,7 @@ export function OverviewFindings({
             return (
               <li key={id}>
                 <Card className="cp-surface cp-component-overview__card">
-                  <h3>
-                    {label}
-                    {metric && ` (${metric})`}
-                  </h3>
+                  <h3>{label}</h3>
                   <MetricValue
                     value={count}
                     {...(canDrillDown
@@ -82,6 +79,12 @@ export function OverviewFindings({
                         }
                       : {})}
                   />
+                  {metric && (
+                    <details>
+                      <summary>Технические сведения</summary>
+                      <code>{metric}</code>
+                    </details>
+                  )}
                 </Card>
               </li>
             )

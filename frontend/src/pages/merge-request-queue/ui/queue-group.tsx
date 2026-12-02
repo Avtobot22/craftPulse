@@ -88,6 +88,11 @@ export function QueueGroup({
       <h2 id={id} ref={heading} tabIndex={-1}>
         {title}
       </h2>
+      <p>
+        {kind === 'no_reviewer'
+          ? 'До назначения ревьюера.'
+          : 'До первого ответа участника в обсуждении.'}
+      </p>
       {pending ? (
         <LoadingState />
       ) : page && stale ? (

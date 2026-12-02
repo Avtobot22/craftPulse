@@ -35,16 +35,19 @@ type FindingRepositories interface {
 }
 
 type ComponentCalculator interface {
-	ComponentCodeFacts(context.Context, entity.ID, entity.Component, []entity.ProfileEntry) ([]entity.ComponentCodeFact, error)
+	ComponentCodeFacts(context.Context, entity.ID, entity.Component, []entity.ProfileEntry) (entity.ComponentMeasurements, error)
 }
 
 type FindingDeps struct {
-	Reader       FindingReader
-	Rights       FindingRights
-	Structure    FindingStructure
-	Repositories FindingRepositories
-	Calculator   ComponentCalculator
-	Sources      interface {
+	Reader         FindingReader
+	Rights         FindingRights
+	Structure      FindingStructure
+	Repositories   FindingRepositories
+	RepositoryInfo interface {
+		ReadRepositoryVersion(context.Context, entity.ID, entity.ID) (entity.RepositoryVersion, error)
+	}
+	Calculator ComponentCalculator
+	Sources    interface {
 		GitLabFindingSource(context.Context, entity.ID, entity.ID, entity.ID) (entity.GitLabFindingSource, error)
 		SonarFindingProject(context.Context, entity.ID, entity.ID, entity.ID) (string, string, error)
 	}

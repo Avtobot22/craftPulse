@@ -100,6 +100,13 @@ func (u *UseCase) MergeRequest(ctx context.Context, s entity.Subject, scope enti
 		return entity.MRDetail{}, err
 	}
 	out := entity.MRDetail{Version: v, Repository: repository, AuthorKind: entity.PersonUnknown, Links: []entity.LinkResult{}}
+	if v.AuthorAccountID != nil {
+		names, err := u.reviewAuthorNames(ctx, s.OrganizationID, []entity.ID{*v.AuthorAccountID})
+		if err != nil {
+			return entity.MRDetail{}, err
+		}
+		out.AuthorName = names[*v.AuthorAccountID]
+	}
 	if repository.WebURL != "" && v.IID != nil {
 		instance, err := u.d.Instances.Instance(ctx, s.OrganizationID, end.InstanceID)
 		if err != nil {

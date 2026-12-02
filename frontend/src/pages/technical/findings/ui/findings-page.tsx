@@ -46,7 +46,7 @@ export function FindingsPage({ api }: { api: ApiClient }) {
         </PageHeading>
         <InspectionBack />
       </header>
-      <FindingFilters key={formKey} params={params} apply={apply} />
+      <FindingFilters api={api} key={formKey} params={params} apply={apply} />
       <FindingResults api={api} params={params} />
     </section>
   )

@@ -134,10 +134,25 @@ export function createUploadToken(
 function readBaselines(value: unknown): OpenCodes<Schema['BaselineList']> {
   const raw = readRecord(value)
   return {
+    ...(raw.components === undefined
+      ? {}
+      : {
+          components: readArray(raw.components, (value) => {
+            const component = readRecord(value)
+            return {
+              id: readString(component.id),
+              path_prefix: readString(component.path_prefix),
+              service_id: readString(component.service_id),
+            }
+          }),
+        }),
     data: readArray(raw.data, (value) => {
       const row = readRecord(value)
       return {
         component_id: readString(row.component_id),
+        ...(row.component_path_prefix === undefined
+          ? {}
+          : { component_path_prefix: readString(row.component_path_prefix) }),
         language: readString(row.language),
         analysis_kind: readString(row.analysis_kind),
         state: readString(row.state),

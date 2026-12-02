@@ -184,3 +184,8 @@
     border-radius: 8px 8px 0 0;
   }
 }
+
+.cp-mr-queue__subline {
+  display: block;
+  color: var(--g-color-text-secondary);
+}
