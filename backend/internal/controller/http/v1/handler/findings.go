@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,10 +25,15 @@ func (h *findings) ListFindings(ctx context.Context, req openapi.ListFindingsReq
 		return nil, err
 	}
 
-	digest := sha256.Sum256([]byte(strings.Join([]string{
+	filterParts := []string{
 		s.OrganizationID.String(), s.UserID.String(), q.ComponentID.String(), q.ProjectID.String(),
 		q.ServiceID.String(), q.Kind, q.State, q.Severity, q.Sort,
-	}, ":")))
+	}
+	if q.Producer != "" || q.RuleID != "" || q.OpenOnly {
+		filterParts = append(filterParts, base64.RawURLEncoding.EncodeToString([]byte(q.Producer)),
+			base64.RawURLEncoding.EncodeToString([]byte(q.RuleID)), strconv.FormatBool(q.OpenOnly))
+	}
+	digest := sha256.Sum256([]byte(strings.Join(filterParts, ":")))
 	filter := base64.RawURLEncoding.EncodeToString(digest[:])
 	now := time.Now().UTC()
 	started := now
@@ -49,6 +55,9 @@ func (h *findings) ListFindings(ctx context.Context, req openapi.ListFindingsReq
 		return nil, err
 	}
 	out := openapi.FindingPage{StateCounts: &page.StateCounts, Data: make([]openapi.Finding, len(page.Items)), AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes)}
+	if page.RuleBreakdown != nil {
+		out.RuleBreakdown = new(findingRuleBreakdownBody(page.RuleBreakdown))
+	}
 	for i := range page.Items {
 		out.Data[i], _, err = findingSummary(&page.Items[i])
 		if err != nil {
@@ -64,6 +73,23 @@ func (h *findings) ListFindings(ctx context.Context, req openapi.ListFindingsReq
 	return openapi.ListFindings200JSONResponse(out), nil
 }
 
+func findingRuleBreakdownBody(b *entity.FindingRuleBreakdown) openapi.FindingRuleBreakdown {
+	out := openapi.FindingRuleBreakdown{
+		Groups:      make([]openapi.FindingRuleFrequency, 0, len(b.Groups)),
+		TotalGroups: b.TotalGroups, UnattributedFindings: b.UnattributedFindings,
+	}
+	for _, group := range b.Groups {
+		item := openapi.FindingRuleFrequency{
+			Producer: group.Producer, RuleId: group.RuleID, OpenCount: group.OpenCount, AffectedFiles: group.AffectedFiles,
+		}
+		if group.FindingKind != "" {
+			item.FindingKind = new(openapi.FindingKind(group.FindingKind))
+		}
+		out.Groups = append(out.Groups, item)
+	}
+	return out
+}
+
 func findingsQuery(p openapi.ListFindingsParams) (entity.FindingQuery, error) {
 	limit, err := pageLimit(p.Limit)
 	if err != nil {
@@ -71,6 +97,10 @@ func findingsQuery(p openapi.ListFindingsParams) (entity.FindingQuery, error) {
 	}
 	if (p.FindingKind != nil && !p.FindingKind.Valid()) || (p.State != nil && !p.State.Valid()) ||
 		(p.Severity != nil && !p.Severity.Valid()) || (p.Sort != nil && !p.Sort.Valid()) {
+		return entity.FindingQuery{}, errMalformedPage
+	}
+	if (p.Producer != nil && (len(*p.Producer) < 1 || len(*p.Producer) > 128)) ||
+		(p.RuleId != nil && (len(*p.RuleId) < 1 || len(*p.RuleId) > 255)) {
 		return entity.FindingQuery{}, errMalformedPage
 	}
 	for _, id := range []*uuid.UUID{p.ComponentId, p.ProjectId, p.ServiceId} {
@@ -99,6 +129,17 @@ func findingsQuery(p openapi.ListFindingsParams) (entity.FindingQuery, error) {
 	}
 	if p.Sort != nil {
 		q.Sort = string(*p.Sort)
+	}
+	if p.Producer != nil {
+		q.Producer = *p.Producer
+	}
+	if p.RuleId != nil {
+		q.RuleID = *p.RuleId
+	}
+	q.OpenOnly = p.OpenOnly != nil && *p.OpenOnly
+	q.IncludeRuleBreakdown = p.IncludeRuleBreakdown != nil && *p.IncludeRuleBreakdown
+	if q.IncludeRuleBreakdown && q.ProjectID.IsZero() {
+		return entity.FindingQuery{}, errMalformedPage
 	}
 	return q, nil
 }

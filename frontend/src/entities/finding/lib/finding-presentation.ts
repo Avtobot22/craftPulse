@@ -25,6 +25,26 @@ const nativeLevelLabels: Record<string, string> = {
   low: 'Низкий',
 }
 
+const producerNames: Record<string, string> = {
+  ruff: 'Ruff',
+  eslint: 'ESLint',
+  'craftpulse-docs': 'Проверка ссылок CraftPulse',
+  spectral: 'Spectral',
+  semgrep: 'Semgrep',
+  opengrep: 'Opengrep',
+  sonar: 'SonarQube',
+  sonarqube: 'SonarQube',
+  trivy: 'Trivy',
+}
+
+export function findingProducerTitle(producer: string): string {
+  return (
+    (Object.hasOwn(producerNames, producer)
+      ? producerNames[producer]
+      : undefined) ?? producer
+  )
+}
+
 export function findingRuleTitle(kind: string, ruleId: string): string {
   const key = `${kind}:${ruleId}`
   return (

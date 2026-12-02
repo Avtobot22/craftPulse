@@ -6,9 +6,10 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { createMemoryRouter } from 'react-router'
+import { createMemoryRouter, MemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, it, vi } from 'vitest'
+import { FindingRuleBreakdown } from '@/entities/finding'
 import { getFinding } from '@/shared/api'
 import type { components } from '@/shared/api'
 import {
@@ -114,6 +115,85 @@ function mount(path: string, respond?: (url: URL) => Response | undefined) {
 afterEach(() => {
   for (const clean of cleanups.splice(0)) clean()
   localStorage.clear()
+})
+
+it('переходит из распределения в точный отбор по двум параметрам правила', async () => {
+  const view = render(
+    <MemoryRouter>
+      <FindingRuleBreakdown
+        context={new URLSearchParams({ project_id: projectId })}
+        accessLimited
+        breakdown={{
+          groups: [
+            {
+              producer: 'ruff',
+              rule_id: 'F401',
+              finding_kind: 'code',
+              open_count: 2,
+              affected_files: 1,
+            },
+            {
+              producer: 'other-analyzer',
+              rule_id: 'F401',
+              finding_kind: 'code',
+              open_count: 1,
+            },
+          ],
+          total_groups: 2,
+          unattributed_findings: 0,
+        }}
+      />
+    </MemoryRouter>,
+  )
+  const table = within(
+    screen.getByRole('table', { name: 'Правила с открытыми замечаниями' }),
+  )
+  const rows = table.getAllByRole('row')
+  expect(rows).toHaveLength(3)
+  expect(rows[1]).toHaveTextContent('Ruff')
+  expect(rows[2]).toHaveTextContent('Пути неполные')
+  const target = table
+    .getAllByRole('link', { name: 'Неиспользуемый импорт Python' })[0]
+    ?.getAttribute('href')
+  if (!target) throw new Error('Expected the rule drilldown link')
+  expect(
+    new URL(target, 'https://craftpulse.test').searchParams.get('producer'),
+  ).toBe('ruff')
+  view.unmount()
+
+  const sample = {
+    ...secretFinding,
+    finding_kind: 'code',
+    rule_id: 'F401',
+  } satisfies Schema['Finding']
+  const { router } = mount(target, (url) => {
+    if (url.pathname === apiPath)
+      return page(
+        url.searchParams.get('producer') === 'ruff' &&
+          url.searchParams.get('rule_id') === 'F401' &&
+          url.searchParams.get('open_only') === 'true'
+          ? [sample]
+          : [],
+      )
+    if (url.pathname === `/api/v1/projects/${projectId}/baselines`)
+      return jsonResponse({ data: [] } satisfies Schema['BaselineList'])
+    return undefined
+  })
+  expect(
+    await screen.findByRole('link', { name: 'Неиспользуемый импорт Python' }),
+  ).toBeVisible()
+  expect(
+    screen.getByText('F401 · Ruff · Открытые и впервые замеченные'),
+  ).toBeVisible()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Снять отбор по правилу' }),
+  )
+  await waitFor(() => {
+    const search = new URLSearchParams(router.state.location.search)
+    expect(search.get('project_id')).toBe(projectId)
+    expect(search.has('producer')).toBe(false)
+    expect(search.has('open_only')).toBe(false)
+  })
 })
 
 it('показывает правило, строки и метаданные отчёта секрета, исключая всё основание', async () => {

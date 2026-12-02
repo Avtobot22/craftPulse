@@ -42,11 +42,18 @@ export function readFindingSearch(search: URLSearchParams): FindingListParams {
   const severity = readOption(search, 'severity', technicalLabels.severity)
   const sort = readOption(search, 'sort', findingSorts)
   const cursor = search.get('cursor')
+  const producer = search.get('producer')
+  const rule = search.get('rule_id')
   const rawLimit = search.get('limit')
   const limit =
     rawLimit && /^[0-9]{1,3}$/u.test(rawLimit) ? Number(rawLimit) : 0
   if (kind) params.finding_kind = kind
   if (state) params.state = state
+  if (producer && new TextEncoder().encode(producer).length <= 128)
+    params.producer = producer
+  if (rule && new TextEncoder().encode(rule).length <= 255)
+    params.rule_id = rule
+  if (search.get('open_only') === 'true') params.open_only = true
   if (severity) params.severity = severity
   if (sort) params.sort = sort
   if (cursor) params.cursor = cursor

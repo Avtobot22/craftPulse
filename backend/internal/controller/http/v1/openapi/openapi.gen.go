@@ -6825,13 +6825,34 @@ type FindingKind string
 
 // FindingPage defines model for FindingPage.
 type FindingPage struct {
-	AccessLimited bool         `json:"access_limited"`
-	AccessNotes   []AccessNote `json:"access_notes"`
-	Data          []Finding    `json:"data"`
-	NextCursor    *string      `json:"next_cursor"`
+	AccessLimited bool                  `json:"access_limited"`
+	AccessNotes   []AccessNote          `json:"access_notes"`
+	Data          []Finding             `json:"data"`
+	NextCursor    *string               `json:"next_cursor"`
+	RuleBreakdown *FindingRuleBreakdown `json:"rule_breakdown,omitempty"`
 
-	// StateCounts Количество видимых находок каждого состояния для текущей области, вида и серьёзности до применения фильтра состояния и пагинации.
+	// StateCounts Количество видимых находок каждого состояния для текущих фильтров до применения отдельного фильтра state и пагинации.
 	StateCounts *map[string]int `json:"state_counts,omitempty"`
+}
+
+// FindingRuleBreakdown defines model for FindingRuleBreakdown.
+type FindingRuleBreakdown struct {
+	// Groups Первые группы по количеству открытых и новых видимых находок. Одинаковые идентификаторы правил разных анализаторов считаются отдельно.
+	Groups      []FindingRuleFrequency `json:"groups"`
+	TotalGroups int                    `json:"total_groups"`
+
+	// UnattributedFindings У видимого открытого наблюдения отсутствует анализатор или идентификатор правила.
+	UnattributedFindings int `json:"unattributed_findings"`
+}
+
+// FindingRuleFrequency defines model for FindingRuleFrequency.
+type FindingRuleFrequency struct {
+	// AffectedFiles Различные пары репозитория и пути. Поле присутствует
+	AffectedFiles *int         `json:"affected_files,omitempty"`
+	FindingKind   *FindingKind `json:"finding_kind,omitempty"`
+	OpenCount     int          `json:"open_count"`
+	Producer      string       `json:"producer"`
+	RuleId        string       `json:"rule_id"`
 }
 
 // FindingState `accepted_risk` не равно исправлению: находка остаётся открытой в истории (BR-012).
@@ -9464,8 +9485,20 @@ type ListFindingsParams struct {
 	ServiceId   *openapi_types.UUID            `form:"service_id,omitempty" json:"service_id,omitempty"`
 	FindingKind *ListFindingsParamsFindingKind `form:"finding_kind,omitempty" json:"finding_kind,omitempty"`
 	State       *ListFindingsParamsState       `form:"state,omitempty" json:"state,omitempty"`
-	Severity    *ListFindingsParamsSeverity    `form:"severity,omitempty" json:"severity,omitempty"`
-	Sort        *ListFindingsParamsSort        `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Producer Точное имя анализатора выбранного наблюдения.
+	Producer *string `form:"producer,omitempty" json:"producer,omitempty"`
+
+	// RuleId Точный идентификатор правила выбранного наблюдения.
+	RuleId *string `form:"rule_id,omitempty" json:"rule_id,omitempty"`
+
+	// OpenOnly Оставить открытые и впервые замеченные (`open` и `newly_observed`).
+	OpenOnly *bool `form:"open_only,omitempty" json:"open_only,omitempty"`
+
+	// IncludeRuleBreakdown Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id.
+	IncludeRuleBreakdown *bool                       `form:"include_rule_breakdown,omitempty" json:"include_rule_breakdown,omitempty"`
+	Severity             *ListFindingsParamsSeverity `form:"severity,omitempty" json:"severity,omitempty"`
+	Sort                 *ListFindingsParamsSort     `form:"sort,omitempty" json:"sort,omitempty"`
 
 	// Limit Размер страницы.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -12489,6 +12522,38 @@ func (siw *ServerInterfaceWrapper) ListFindings(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", c.Request.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter state: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "producer" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "producer", c.Request.URL.Query(), &params.Producer, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter producer: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "rule_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rule_id", c.Request.URL.Query(), &params.RuleId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter rule_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "open_only" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "open_only", c.Request.URL.Query(), &params.OpenOnly, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter open_only: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "include_rule_breakdown" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_rule_breakdown", c.Request.URL.Query(), &params.IncludeRuleBreakdown, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter include_rule_breakdown: %w", err), http.StatusBadRequest)
 		return
 	}
 

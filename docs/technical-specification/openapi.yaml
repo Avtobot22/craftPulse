@@ -3719,6 +3719,10 @@ paths:
         - {name: service_id, in: query, schema: {type: string, format: uuid}}
         - {name: finding_kind, in: query, schema: {type: string, enum: [code, security, secret, dependency, iac, docs, openapi]}}
         - {name: state, in: query, schema: {type: string, enum: [open, resolved, accepted_risk, false_positive, not_applicable, newly_observed]}}
+        - {name: producer, in: query, schema: {type: string, minLength: 1, maxLength: 128}, description: Точное имя анализатора выбранного наблюдения.}
+        - {name: rule_id, in: query, schema: {type: string, minLength: 1, maxLength: 255}, description: Точный идентификатор правила выбранного наблюдения.}
+        - {name: open_only, in: query, schema: {type: boolean, default: false}, description: Оставить открытые и впервые замеченные (`open` и `newly_observed`).}
+        - {name: include_rule_breakdown, in: query, schema: {type: boolean, default: false}, description: Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id.}
         - {name: severity, in: query, schema: {type: string, enum: [critical, high, medium, low, info, unknown]}}
         - {name: sort, in: query, schema: {type: string, enum: [severity, -severity, first_seen_at, -first_seen_at], default: -severity}}
         - $ref: '#/components/parameters/Limit'
@@ -8394,12 +8398,33 @@ components:
       properties:
         state_counts:
           type: object
-          description: Количество видимых находок каждого состояния для текущей области, вида и серьёзности до применения фильтра состояния и пагинации.
+          description: Количество видимых находок каждого состояния для текущих фильтров до применения отдельного фильтра state и пагинации.
           additionalProperties: {type: integer, minimum: 0}
+        rule_breakdown: {$ref: '#/components/schemas/FindingRuleBreakdown'}
         data: {type: array, items: {$ref: '#/components/schemas/Finding'}}
         next_cursor: {type: [string, 'null']}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+    FindingRuleBreakdown:
+      type: object
+      required: [groups, total_groups, unattributed_findings]
+      properties:
+        groups:
+          type: array
+          maxItems: 8
+          description: Первые группы по количеству открытых и новых видимых находок. Одинаковые идентификаторы правил разных анализаторов считаются отдельно.
+          items: {$ref: '#/components/schemas/FindingRuleFrequency'}
+        total_groups: {type: integer, minimum: 0}
+        unattributed_findings: {type: integer, minimum: 0, description: У видимого открытого наблюдения отсутствует анализатор или идентификатор правила.}
+    FindingRuleFrequency:
+      type: object
+      required: [producer, rule_id, open_count]
+      properties:
+        producer: {type: string}
+        rule_id: {type: string}
+        finding_kind: {$ref: '#/components/schemas/FindingKind'}
+        open_count: {type: integer, minimum: 1}
+        affected_files: {type: integer, minimum: 1, description: Различные пары репозитория и пути. Поле присутствует, когда путь известен для каждой находки группы.}
     FindingDetail:
       type: object
       required: [id, finding_kind, rule_id, state, severity, confidence, location, package, component_id, first_seen_at, evidence, report, external_triage, exceptions, actions, redactions]

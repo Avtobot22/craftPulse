@@ -5611,14 +5611,30 @@ export interface components {
             first_seen_at: string;
         };
         FindingPage: {
-            /** @description Количество видимых находок каждого состояния для текущей области, вида и серьёзности до применения фильтра состояния и пагинации. */
+            /** @description Количество видимых находок каждого состояния для текущих фильтров до применения отдельного фильтра state и пагинации. */
             state_counts?: {
                 [key: string]: number;
             };
+            rule_breakdown?: components["schemas"]["FindingRuleBreakdown"];
             data: components["schemas"]["Finding"][];
             next_cursor: string | null;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
+        };
+        FindingRuleBreakdown: {
+            /** @description Первые группы по количеству открытых и новых видимых находок. Одинаковые идентификаторы правил разных анализаторов считаются отдельно. */
+            groups: components["schemas"]["FindingRuleFrequency"][];
+            total_groups: number;
+            /** @description У видимого открытого наблюдения отсутствует анализатор или идентификатор правила. */
+            unattributed_findings: number;
+        };
+        FindingRuleFrequency: {
+            producer: string;
+            rule_id: string;
+            finding_kind?: components["schemas"]["FindingKind"];
+            open_count: number;
+            /** @description Различные пары репозитория и пути. Поле присутствует */
+            affected_files?: number;
         };
         FindingDetail: {
             /** Format: uuid */
@@ -12803,6 +12819,14 @@ export interface operations {
                 service_id?: string;
                 finding_kind?: "code" | "security" | "secret" | "dependency" | "iac" | "docs" | "openapi";
                 state?: "open" | "resolved" | "accepted_risk" | "false_positive" | "not_applicable" | "newly_observed";
+                /** @description Точное имя анализатора выбранного наблюдения. */
+                producer?: string;
+                /** @description Точный идентификатор правила выбранного наблюдения. */
+                rule_id?: string;
+                /** @description Оставить открытые и впервые замеченные (`open` и `newly_observed`). */
+                open_only?: boolean;
+                /** @description Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id. */
+                include_rule_breakdown?: boolean;
                 severity?: "critical" | "high" | "medium" | "low" | "info" | "unknown";
                 sort?: "severity" | "-severity" | "first_seen_at" | "-first_seen_at";
                 /** @description Размер страницы. */

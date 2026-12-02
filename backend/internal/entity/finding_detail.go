@@ -25,6 +25,8 @@ type GitLabFindingSource struct {
 type FindingQuery struct {
 	ComponentID, ProjectID, ServiceID ID
 	Kind, State, Severity, Sort       string
+	Producer, RuleID                  string
+	OpenOnly, IncludeRuleBreakdown    bool
 	Limit                             int
 	After                             *FindingPosition
 }
@@ -36,10 +38,23 @@ type FindingPosition struct {
 }
 
 type FindingPage struct {
-	StateCounts map[string]int
-	Items       []FindingDetail
-	Next        *FindingPosition
-	Notes       []AccessNote
+	StateCounts   map[string]int
+	RuleBreakdown *FindingRuleBreakdown
+	Items         []FindingDetail
+	Next          *FindingPosition
+	Notes         []AccessNote
+}
+
+type FindingRuleBreakdown struct {
+	Groups               []FindingRuleFrequency
+	TotalGroups          int
+	UnattributedFindings int
+}
+
+type FindingRuleFrequency struct {
+	Producer, RuleID, FindingKind string
+	OpenCount                     int
+	AffectedFiles                 *int
 }
 
 type FindingSelection struct {

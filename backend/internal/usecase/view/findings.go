@@ -117,11 +117,20 @@ func (u *UseCase) ListFindings(ctx context.Context, s entity.Subject, scope enti
 		return entity.FindingPage{}, err
 	}
 	stateCounts := make(map[string]int)
+	var breakdown *ruleBreakdown
+	if q.IncludeRuleBreakdown {
+		breakdown = &ruleBreakdown{groups: make(map[ruleKey]*ruleCounter)}
+	}
 	rows = slices.DeleteFunc(rows, func(f entity.FindingDetail) bool {
-		if q.Severity != "" && q.Severity != cmp.Or(f.Observation.MappedSeverity, "unknown") {
+		if (q.Severity != "" && q.Severity != cmp.Or(f.Observation.MappedSeverity, "unknown")) ||
+			(q.Producer != "" && q.Producer != f.Report.Producer) ||
+			(q.RuleID != "" && q.RuleID != f.Observation.RuleID) || (q.OpenOnly && !openForTriage(f.State)) {
 			return true
 		}
 		stateCounts[f.State]++
+		if breakdown != nil && openForTriage(f.State) && (q.State == "" || f.State == q.State) {
+			breakdown.add(&f)
+		}
 		return (q.State != "" && f.State != q.State) ||
 			(q.After != nil && compareFindings(findingPosition(&f), *q.After, q.Sort) <= 0)
 	})
@@ -129,6 +138,9 @@ func (u *UseCase) ListFindings(ctx context.Context, s entity.Subject, scope enti
 		return compareFindings(findingPosition(&a), findingPosition(&b), q.Sort)
 	})
 	page := entity.FindingPage{Items: rows, Notes: notes, StateCounts: stateCounts}
+	if breakdown != nil {
+		page.RuleBreakdown = breakdown.result()
+	}
 	if len(rows) > q.Limit {
 		page.Items = rows[:q.Limit]
 		page.Next = new(findingPosition(&page.Items[q.Limit-1]))

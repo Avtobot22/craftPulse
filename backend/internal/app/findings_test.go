@@ -169,6 +169,50 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 	e.checkFindingExpiry(t, dev, secretPath, card.Id)
 }
 
+func TestFindingsAPI_OpenRuleBreakdownMatchesDrilldown(t *testing.T) {
+	t.Parallel()
+	e := newIdentityEnv(t)
+	ids := e.importOverviewFindings(t)
+	e.adminBrowser = newBrowser()
+	require.Equal(t, http.StatusFound, e.login(t, e.adminBrowser, _adminSub).Code)
+	project := uuid.UUID(e.project)
+	viewer := e.exceptionActor(t, "rule-breakdown-pm", []roleInput{{Role: "project_manager", ProjectID: &project}})
+	outsider := e.exceptionActor(t, "rule-breakdown-outsider", []roleInput{{Role: "developer", ProjectID: &e.other}})
+	path := _findingsPath + "?project_id=" + project.String()
+	get := func(b *browser, target string) openapi.FindingPage {
+		t.Helper()
+		rec := e.call(t, b, "", http.MethodGet, target, nil, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decode[openapi.FindingPage](t, rec)
+	}
+	listed := get(viewer, path+"&limit=1")
+	assert.Nil(t, listed.RuleBreakdown)
+	require.NotNil(t, listed.NextCursor)
+	aggregate := get(viewer, path+"&limit=1&include_rule_breakdown=true")
+	assert.True(t, aggregate.AccessLimited)
+	require.NotNil(t, aggregate.RuleBreakdown)
+	assert.Len(t, aggregate.Data, 1)
+	groups := aggregate.RuleBreakdown.Groups
+	require.Len(t, groups, 2, "private secret, security and dependency findings are not counted")
+	assert.Equal(t, 2, aggregate.RuleBreakdown.TotalGroups)
+	assert.Equal(t, 0, aggregate.RuleBreakdown.UnattributedFindings)
+	group := groups[0]
+	assert.Equal(t, "craftpulse-docs", group.Producer)
+	assert.Equal(t, "missing-anchor", group.RuleId)
+	assert.Equal(t, 1, group.OpenCount)
+	assert.Equal(t, new(1), group.AffectedFiles)
+	drilldown := path + "&producer=craftpulse-docs&rule_id=missing-anchor&open_only=true"
+	filtered := get(viewer, drilldown)
+	require.Len(t, filtered.Data, 1)
+	assert.Equal(t, ids["missing-anchor"], filtered.Data[0].Id)
+	require.NotNil(t, filtered.Data[0].Location)
+	assert.Equal(t, "docs/index.md", filtered.Data[0].Location.Path)
+	assert.Empty(t, get(viewer, path+"&producer=ruff&rule_id=missing-anchor&open_only=true").Data)
+	assert.Empty(t, get(outsider, path+"&include_rule_breakdown=true").RuleBreakdown.Groups)
+	staleCursor := drilldown + "&cursor=" + url.QueryEscape(*listed.NextCursor)
+	assert.Equal(t, http.StatusBadRequest, e.call(t, viewer, "", http.MethodGet, staleCursor, nil, nil).Code)
+}
+
 func (e *identityEnv) importOverviewFindings(t *testing.T) map[string]uuid.UUID {
 	t.Helper()
 	project := uuid.UUID(e.project)

@@ -55,6 +55,9 @@ function readFindingPage(value: unknown): OpenCodes<Schema['FindingPage']> {
   return {
     ...readScopedPage(raw),
     data: readArray(raw.data, readFinding),
+    ...(raw.rule_breakdown === undefined
+      ? {}
+      : { rule_breakdown: readRuleBreakdown(raw.rule_breakdown) }),
     ...(raw.state_counts === undefined
       ? {}
       : {
@@ -65,6 +68,30 @@ function readFindingPage(value: unknown): OpenCodes<Schema['FindingPage']> {
             ]),
           ),
         }),
+  }
+}
+
+function readRuleBreakdown(
+  value: unknown,
+): OpenCodes<Schema['FindingRuleBreakdown']> {
+  const raw = readRecord(value)
+  return {
+    total_groups: readNumber(raw.total_groups),
+    unattributed_findings: readNumber(raw.unattributed_findings),
+    groups: readArray(raw.groups, (value) => {
+      const row = readRecord(value)
+      return {
+        producer: readString(row.producer),
+        rule_id: readString(row.rule_id),
+        open_count: readNumber(row.open_count),
+        ...(row.finding_kind === undefined
+          ? {}
+          : { finding_kind: readString(row.finding_kind) }),
+        ...(row.affected_files === undefined
+          ? {}
+          : { affected_files: readNumber(row.affected_files) }),
+      }
+    }),
   }
 }
 

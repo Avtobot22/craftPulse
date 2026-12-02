@@ -118,3 +118,14 @@
     font-size: 12px;
   }
 }
+.cp-findings__rule-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.cp-findings__rule-scope p {
+  margin: 0;
+}

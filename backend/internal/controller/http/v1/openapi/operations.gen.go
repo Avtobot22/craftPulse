@@ -33,7 +33,7 @@ var Operations = map[string]Operation{
 	"GET /exceptions/:exception_id":                                {ID: "getException", Action: "findings.read", Query: []string{}, IfMatch: false},
 	"GET /exports/:export_id":                                      {ID: "getExport", Action: "export.create", Query: []string{}, IfMatch: false},
 	"GET /exports/:export_id/file":                                 {ID: "downloadExport", Action: "export.create", Query: []string{}, IfMatch: false},
-	"GET /findings":                                                {ID: "listFindings", Action: "findings.read", Query: []string{"component_id", "cursor", "finding_kind", "limit", "project_id", "service_id", "severity", "sort", "state"}, IfMatch: false},
+	"GET /findings":                                                {ID: "listFindings", Action: "findings.read", Query: []string{"component_id", "cursor", "finding_kind", "include_rule_breakdown", "limit", "open_only", "producer", "project_id", "rule_id", "service_id", "severity", "sort", "state"}, IfMatch: false},
 	"GET /findings/:finding_id":                                    {ID: "getFinding", Action: "findings.read", Query: []string{}, IfMatch: false},
 	"GET /forecasts/:forecast_id":                                  {ID: "getForecast", Action: "report.read", Query: []string{}, IfMatch: false},
 	"GET /ingest-conflicts":                                        {ID: "listIngestConflicts", Action: "sync.read", Query: []string{"cursor", "limit", "status"}, IfMatch: false},

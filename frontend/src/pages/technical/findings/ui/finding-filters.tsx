@@ -70,7 +70,13 @@ export function FindingFilters({
             name={name}
             defaultValue={params[name] ?? (name === 'sort' ? '-severity' : '')}
           >
-            {name !== 'sort' && <option value="">Все</option>}
+            {name !== 'sort' && (
+              <option value="">
+                {name === 'state' && params.open_only
+                  ? 'Открытые и впервые замеченные'
+                  : 'Все'}
+              </option>
+            )}
             {Object.entries(options).map(([code, title]) => (
               <option key={code} value={code}>
                 {title}
@@ -127,7 +133,10 @@ export function FindingFilters({
           )}
           {choices.map((c) => (
             <option value={c.id} key={c.id}>
-              {[c.path_prefix || 'Корень репозитория', services.get(c.service_id)]
+              {[
+                c.path_prefix || 'Корень репозитория',
+                services.get(c.service_id),
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </option>
