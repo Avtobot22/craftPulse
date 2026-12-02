@@ -44,6 +44,10 @@ func (Unimplemented) ListAuditEvents(context.Context, ListAuditEventsRequestObje
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) CompleteGitHubLogin(context.Context, CompleteGitHubLoginRequestObject) (CompleteGitHubLoginResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) GetCiCost(context.Context, GetCiCostRequestObject) (GetCiCostResponseObject, error) {
 	return nil, ErrNotImplemented
 }
@@ -505,6 +509,10 @@ func (Unimplemented) VerifyAccountCode(context.Context, VerifyAccountCodeRequest
 }
 
 func (Unimplemented) AcceptMemberInvitation(context.Context, AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) StartGitHubLogin(context.Context, StartGitHubLoginRequestObject) (StartGitHubLoginResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

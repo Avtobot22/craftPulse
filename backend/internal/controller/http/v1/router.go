@@ -30,7 +30,6 @@ type Deps struct {
 }
 
 func RegisterRoutes(root, api *gin.RouterGroup, d Deps) {
-	registerGitHub(root, d.GitHub, d.SiteOrigin)
 	strict := openapi.NewStrictHandlerWithOptions(d.Handler, []openapi.StrictMiddlewareFunc{middleware.Detach},
 		openapi.StrictGinServerOptions{
 			RequestErrorHandlerFunc:  handler.RequestError,
@@ -48,22 +47,26 @@ func RegisterRoutes(root, api *gin.RouterGroup, d Deps) {
 	}
 	api.Use(guard...)
 	api.Use(middleware.LimitBody(_maxBodyBytes), middleware.ValidateJSONBody)
-	openapi.RegisterHandlersWithOptions(api, webhookServer{ServerInterface: strict, handler: d.Handler}, openapi.GinServerOptions{ErrorHandler: handler.ParameterError})
+	server := transportServer{ServerInterface: strict, handler: d.Handler, github: d.GitHub, origin: d.SiteOrigin}
+	openapi.RegisterHandlersWithOptions(api, server, openapi.GinServerOptions{ErrorHandler: handler.ParameterError})
 
 	// The contract serves login from the site root; the generated routes also answer under api.
-	login := openapi.ServerInterfaceWrapper{Handler: strict, ErrorHandler: handler.ParameterError}
+	login := openapi.ServerInterfaceWrapper{Handler: server, ErrorHandler: handler.ParameterError}
 	site := root.Group("", guard...)
+	site.GET("/auth/github/callback", login.CompleteGitHubLogin)
 	site.GET("/source-links/callback", login.CompleteSourceLink)
 	site.GET("/o/:org_slug/login", login.StartLogin)
 	site.GET("/o/:org_slug/callback", login.CompleteLogin)
 }
 
-type webhookServer struct {
+type transportServer struct {
 	openapi.ServerInterface
 	handler *handler.Handler
+	github  *auth.GitHub
+	origin  string
 }
 
 // The source signature covers the exact bytes, before JSON binding changes their representation.
-func (s webhookServer) ReceiveWebhook(c *gin.Context, routeID uuid.UUID) {
+func (s transportServer) ReceiveWebhook(c *gin.Context, routeID uuid.UUID) {
 	s.handler.ReceiveWebhookHTTP(c, routeID)
 }

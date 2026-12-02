@@ -1550,6 +1550,8 @@ API craftPulse и API провайдеров разделены: браузер,
 |---|---|---|---|---|---|
 | `startLogin` | `GET /o/{org_slug}/login` | Начать вход через провайдера организации. FR-013, UC-03; UI-02, UI-03 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1o~1{org_slug}~1login/get) |
 | `completeLogin` | `GET /o/{org_slug}/callback` | Завершить вход по ответу провайдера. FR-013, FR-064, UC-03, UC-01; UI-02, UI-03, UI-06 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1o~1{org_slug}~1callback/get) |
+| `startGitHubLogin` | `POST /api/v1/session/github/start` | Начать вход через GitHub или привязку профиля. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1github~1start/post) |
+| `completeGitHubLogin` | `GET /auth/github/callback` | Завершить вход или привязку профиля GitHub. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1auth~1github~1callback/get) |
 | `getAccountOptions` | `GET /api/v1/session/account/options` | Способы входа и доставки кодов. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1account~1options/get) |
 | `requestAccountCode` | `POST /api/v1/session/email/code` | Запросить код подтверждения почты. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1email~1code/post) |
 | `verifyAccountCode` | `POST /api/v1/session/email/verify` | Подтвердить почту одноразовым кодом. FR-064, UC-01; UI-02 | `public`; без входа | M0 | [контракт](openapi.yaml#/paths/~1session~1email~1verify/post) |
@@ -1690,6 +1692,7 @@ API craftPulse и API провайдеров разделены: браузер,
 | `listMergeRequests` | `GET /api/v1/merge-requests` | MR в доступной области и очередь ревью. FR-031, UC-21; UI-27 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests/get) |
 | `getMergeRequest` | `GET /api/v1/merge-requests/{merge_request_id}` | MR. FR-031, FR-036, UC-21, UC-26; UI-53, UI-27 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests~1{merge_request_id}/get) |
 | `getMergeRequestSummary` | `GET /api/v1/merge-requests/{merge_request_id}/summary` | Сводка MR по точному head. FR-036, FR-059, FR-060, FR-062, UC-26; UI-53, UI-54 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests~1{merge_request_id}~1summary/get) |
+| `getProjectCITime` | `GET /api/v1/projects/{project_id}/ci-time` | Время заданий CI в проекте. FR-039, UC-29; UI-56 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1projects~1{project_id}~1ci-time/get) |
 | `getPipeline` | `GET /api/v1/pipelines/{pipeline_id}` | Pipeline с оговорками. FR-039, FR-062, UC-29, UC-26; UI-55 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1pipelines~1{pipeline_id}/get) |
 | `listPipelineAttempts` | `GET /api/v1/pipelines/{pipeline_id}/attempts` | Jobs и все известные попытки. FR-039, UC-29; UI-56 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1pipelines~1{pipeline_id}~1attempts/get) |
 | `listTestExecutions` | `GET /api/v1/pipelines/{pipeline_id}/test-executions` | Выполнения тестов pipeline. FR-062, UC-26; UI-55 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1pipelines~1{pipeline_id}~1test-executions/get) |
@@ -1719,6 +1722,7 @@ API craftPulse и API провайдеров разделены: браузер,
 |---|---|---|---|---|---|
 | `listDocumentationRoots` | `GET /api/v1/services/{service_id}/documentation-roots` | Корни документации сервиса. FR-046, UC-36; UI-64 | `docs.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1services~1{service_id}~1documentation-roots/get) |
 | `replaceDocumentationRoots` | `PUT /api/v1/services/{service_id}/documentation-roots` | Подтвердить корни документации сервиса. FR-046, FR-007, FR-008, UC-36; UI-64, UI-17 | `docs.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1services~1{service_id}~1documentation-roots/put) |
+| `listProjectDocuments` | `GET /api/v1/projects/{project_id}/documents` | Документы проекта. FR-046, FR-047, UC-36; UI-65 | `docs.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1projects~1{project_id}~1documents/get) |
 | `listServiceDocuments` | `GET /api/v1/services/{service_id}/documents` | Корпус документации сервиса. FR-046, FR-047, UC-36, UC-37; UI-65, UI-33 | `docs.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1services~1{service_id}~1documents/get) |
 | `requestDocumentationCheck` | `POST /api/v1/services/{service_id}/documentation-checks` | Запросить повторную проверку документации. FR-047, UC-37; UI-66, UI-64, UI-65 | `docs.manage`; сессия | M0 | [контракт](openapi.yaml#/paths/~1services~1{service_id}~1documentation-checks/post) |
 

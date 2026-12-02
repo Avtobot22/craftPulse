@@ -5071,6 +5071,24 @@ func (e ListServicesParamsSort) Valid() bool {
 	}
 }
 
+// Defines values for StartGitHubLoginJSONBodyIntent.
+const (
+	StartGitHubLoginJSONBodyIntentLink  StartGitHubLoginJSONBodyIntent = "link"
+	StartGitHubLoginJSONBodyIntentLogin StartGitHubLoginJSONBodyIntent = "login"
+)
+
+// Valid indicates whether the value is a known member of the StartGitHubLoginJSONBodyIntent enum.
+func (e StartGitHubLoginJSONBodyIntent) Valid() bool {
+	switch e {
+	case StartGitHubLoginJSONBodyIntentLink:
+		return true
+	case StartGitHubLoginJSONBodyIntentLogin:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSourceAccountsParamsAssignment.
 const (
 	Assigned   ListSourceAccountsParamsAssignment = "assigned"
@@ -9454,6 +9472,13 @@ type ListAuditEventsParams struct {
 // ListAuditEventsParamsOutcome defines parameters for ListAuditEvents.
 type ListAuditEventsParamsOutcome string
 
+// CompleteGitHubLoginParams defines parameters for CompleteGitHubLogin.
+type CompleteGitHubLoginParams struct {
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
 // GetCiCostParams defines parameters for GetCiCost.
 type GetCiCostParams struct {
 	ProjectId openapi_types.UUID `form:"project_id" json:"project_id"`
@@ -10157,6 +10182,15 @@ type ListServiceDocumentsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// StartGitHubLoginJSONBody defines parameters for StartGitHubLogin.
+type StartGitHubLoginJSONBody struct {
+	Intent StartGitHubLoginJSONBodyIntent `json:"intent"`
+	Slug   *string                        `json:"slug,omitempty"`
+}
+
+// StartGitHubLoginJSONBodyIntent defines parameters for StartGitHubLogin.
+type StartGitHubLoginJSONBodyIntent string
+
 // ListSourceAccountsParams defines parameters for ListSourceAccounts.
 type ListSourceAccountsParams struct {
 	// Limit Размер страницы.
@@ -10571,6 +10605,9 @@ type VerifyAccountCodeJSONRequestBody = AccountVerifyForm
 // Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type AcceptMemberInvitationJSONRequestBody = AcceptMemberInvitationForm
 
+// StartGitHubLoginJSONRequestBody defines body for StartGitHubLogin for application/json ContentType.
+type StartGitHubLoginJSONRequestBody StartGitHubLoginJSONBody
+
 // CreateLocalSessionJSONRequestBody defines body for CreateLocalSession for application/json ContentType.
 type CreateLocalSessionJSONRequestBody = CreateLocalSessionForm
 
@@ -10644,6 +10681,9 @@ type ServerInterface interface {
 	// ListAuditEvents Журнал аудита организации
 	// (GET /audit-events)
 	ListAuditEvents(c *gin.Context, params ListAuditEventsParams)
+	// CompleteGitHubLogin Завершить вход или привязку профиля GitHub
+	// (GET /auth/github/callback)
+	CompleteGitHubLogin(c *gin.Context, params CompleteGitHubLoginParams)
 	// GetCiCost Расход и расчётная стоимость CI
 	// (GET /ci-cost)
 	GetCiCost(c *gin.Context, params GetCiCostParams)
@@ -10994,6 +11034,9 @@ type ServerInterface interface {
 	//
 	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	AcceptMemberInvitation(c *gin.Context)
+	// StartGitHubLogin Начать вход через GitHub или привязку профиля
+	// (POST /session/github/start)
+	StartGitHubLogin(c *gin.Context)
 	// CreateLocalSession Войти в организацию с паролем craftPulse
 	// (POST /session/local)
 	CreateLocalSession(c *gin.Context)
@@ -11469,6 +11512,49 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(c *gin.Context) {
 	}
 
 	siw.Handler.ListAuditEvents(c, params)
+}
+
+// CompleteGitHubLogin operation middleware
+func (siw *ServerInterfaceWrapper) CompleteGitHubLogin(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteGitHubLoginParams
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", c.Request.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter state: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", c.Request.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter code: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", c.Request.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter error: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CompleteGitHubLogin(c, params)
 }
 
 // GetCiCost operation middleware
@@ -15808,6 +15894,19 @@ func (siw *ServerInterfaceWrapper) AcceptMemberInvitation(c *gin.Context) {
 	siw.Handler.AcceptMemberInvitation(c)
 }
 
+// StartGitHubLogin operation middleware
+func (siw *ServerInterfaceWrapper) StartGitHubLogin(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.StartGitHubLogin(c)
+}
+
 // CreateLocalSession operation middleware
 func (siw *ServerInterfaceWrapper) CreateLocalSession(c *gin.Context) {
 
@@ -17686,6 +17785,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.GET(options.BaseURL+"/o/:org_slug/login", wrapper.StartLogin)
 	router.GET(options.BaseURL+"/o/:org_slug/callback", wrapper.CompleteLogin)
+	router.POST(options.BaseURL+"/session/github/start", wrapper.StartGitHubLogin)
+	router.GET(options.BaseURL+"/auth/github/callback", wrapper.CompleteGitHubLogin)
 	router.GET(options.BaseURL+"/session/account/options", wrapper.GetAccountOptions)
 	router.POST(options.BaseURL+"/session/email/code", wrapper.RequestAccountCode)
 	router.POST(options.BaseURL+"/session/email/verify", wrapper.VerifyAccountCode)
@@ -18512,6 +18613,30 @@ func (response ListAuditEvents403ApplicationProblemPlusJSONResponse) VisitListAu
 	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type CompleteGitHubLoginRequestObject struct {
+	Params CompleteGitHubLoginParams
+}
+
+type CompleteGitHubLoginResponseObject interface {
+	VisitCompleteGitHubLoginResponse(w http.ResponseWriter) error
+}
+
+type CompleteGitHubLogin302ResponseHeaders struct {
+	Location *string
+}
+
+type CompleteGitHubLogin302Response struct {
+	Headers CompleteGitHubLogin302ResponseHeaders
+}
+
+func (response CompleteGitHubLogin302Response) VisitCompleteGitHubLoginResponse(w http.ResponseWriter) error {
+	if response.Headers.Location != nil {
+		w.Header().Set("Location", fmt.Sprint(*response.Headers.Location))
+	}
+	w.WriteHeader(302)
+	return nil
 }
 
 type GetCiCostRequestObject struct {
@@ -28592,6 +28717,129 @@ func (response AcceptMemberInvitation429ApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type StartGitHubLoginRequestObject struct {
+	Body *StartGitHubLoginJSONRequestBody
+}
+
+type StartGitHubLoginResponseObject interface {
+	VisitStartGitHubLoginResponse(w http.ResponseWriter) error
+}
+
+type StartGitHubLogin200JSONResponse struct {
+	Url string `json:"url"`
+}
+
+func (response StartGitHubLogin200JSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin400ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin401ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin403ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin415ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin422ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartGitHubLogin503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response StartGitHubLogin503ApplicationProblemPlusJSONResponse) VisitStartGitHubLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateLocalSessionRequestObject struct {
 	Body *CreateLocalSessionJSONRequestBody
 }
@@ -32623,6 +32871,9 @@ type StrictServerInterface interface {
 	// ListAuditEvents Журнал аудита организации
 	// (GET /audit-events)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
+	// CompleteGitHubLogin Завершить вход или привязку профиля GitHub
+	// (GET /auth/github/callback)
+	CompleteGitHubLogin(ctx context.Context, request CompleteGitHubLoginRequestObject) (CompleteGitHubLoginResponseObject, error)
 	// GetCiCost Расход и расчётная стоимость CI
 	// (GET /ci-cost)
 	GetCiCost(ctx context.Context, request GetCiCostRequestObject) (GetCiCostResponseObject, error)
@@ -32973,6 +33224,9 @@ type StrictServerInterface interface {
 	//
 	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	AcceptMemberInvitation(ctx context.Context, request AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error)
+	// StartGitHubLogin Начать вход через GitHub или привязку профиля
+	// (POST /session/github/start)
+	StartGitHubLogin(ctx context.Context, request StartGitHubLoginRequestObject) (StartGitHubLoginResponseObject, error)
 	// CreateLocalSession Войти в организацию с паролем craftPulse
 	// (POST /session/local)
 	CreateLocalSession(ctx context.Context, request CreateLocalSessionRequestObject) (CreateLocalSessionResponseObject, error)
@@ -33434,6 +33688,32 @@ func (sh *strictHandler) ListAuditEvents(ctx *gin.Context, params ListAuditEvent
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ListAuditEventsResponseObject); ok {
 		if err := validResponse.VisitListAuditEventsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CompleteGitHubLogin operation middleware
+func (sh *strictHandler) CompleteGitHubLogin(ctx *gin.Context, params CompleteGitHubLoginParams) {
+	var request CompleteGitHubLoginRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CompleteGitHubLogin(ctx, request.(CompleteGitHubLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CompleteGitHubLogin")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CompleteGitHubLoginResponseObject); ok {
+		if err := validResponse.VisitCompleteGitHubLoginResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -37152,6 +37432,48 @@ func (sh *strictHandler) AcceptMemberInvitation(ctx *gin.Context) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(AcceptMemberInvitationResponseObject); ok {
 		if err := validResponse.VisitAcceptMemberInvitationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartGitHubLogin operation middleware
+func (sh *strictHandler) StartGitHubLogin(ctx *gin.Context) {
+	var request StartGitHubLoginRequestObject
+
+	var body StartGitHubLoginJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.StartGitHubLogin(ctx, request.(StartGitHubLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartGitHubLogin")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(StartGitHubLoginResponseObject); ok {
+		if err := validResponse.VisitStartGitHubLoginResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

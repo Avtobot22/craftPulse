@@ -167,6 +167,64 @@ paths:
           headers:
             Location: {$ref: '#/components/headers/Location'}
         '429': {$ref: '#/components/responses/TooManyRequests'}
+  /session/github/start:
+    post:
+      operationId: startGitHubLogin
+      summary: Начать вход через GitHub или привязку профиля
+      description: Для входа требуется slug организации с активным GitHub. Для привязки требуется действующая сессия участника. Сервер проверяет Origin и выдаёт одноразовую cookie попытки.
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [intent]
+              properties:
+                intent: {type: string, enum: [login, link]}
+                slug: {type: string}
+      responses:
+        '200':
+          description: Адрес GitHub для продолжения операции.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: {type: string, format: uri}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /auth/github/callback:
+    servers:
+      - url: https://craftpulse.example
+    get:
+      operationId: completeGitHubLogin
+      summary: Завершить вход или привязку профиля GitHub
+      description: Проверяет попытку браузера и ответ GitHub. Возвращает пользователя в организацию или настройки аккаунта с результатом операции.
+      tags: [session]
+      security: []
+      x-craftpulse-action: public
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-064, UC-01, UI-02]
+      parameters:
+        - {name: state, in: query, schema: {type: string}}
+        - {name: code, in: query, schema: {type: string}}
+        - {name: error, in: query, schema: {type: string}}
+      responses:
+        '302':
+          description: Возврат на страницу craftPulse после ответа GitHub.
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
   /session/account/options:
     get:
       operationId: getAccountOptions
