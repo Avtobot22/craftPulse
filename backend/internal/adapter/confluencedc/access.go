@@ -89,9 +89,6 @@ func (s source) checkUserItems(ctx context.Context, account string, items []adap
 		})
 	}
 	workers.Wait()
-	if reason == "" && ctx.Err() != nil {
-		reason = _accessTimeoutReason
-	}
 	if reason != "" {
 		unknownAccess(decisions, reason)
 	}
