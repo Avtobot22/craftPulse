@@ -26,7 +26,7 @@ export function TimelineForm({
 
   return (
     <form
-      className="cp-timeline__controls"
+      className="cp-filter-panel cp-timeline__controls"
       aria-label="Период и фильтры"
       noValidate
       onSubmit={(event) => {
@@ -176,7 +176,7 @@ export function TimelineForm({
           </label>
         </div>
       </details>
-      <div className="cp-timeline__fields">
+      <div className="cp-timeline__actions">
         <Button size="xl" view="action" type="submit">
           Применить
         </Button>

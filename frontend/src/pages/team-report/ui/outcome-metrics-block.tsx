@@ -174,7 +174,7 @@ function CurrentTargetVersions({
   }
   return (
     <Card
-      className="cp-team-report__panel cp-team-report__detail"
+      className="cp-surface cp-team-report__panel cp-team-report__detail"
       view="outlined"
     >
       <h3>Действующие целевые сроки команды</h3>
@@ -244,7 +244,7 @@ export function TargetComplianceBlock({
       <h2 id="team-report-targets">Соблюдение целевых сроков</h2>
       <div className="cp-team-report__charts">
         <Card
-          className="cp-team-report__panel cp-team-report__detail"
+          className="cp-surface cp-team-report__panel cp-team-report__detail"
           view="outlined"
         >
           <p>
@@ -276,7 +276,7 @@ export function ReopeningsBlock({ block }: { block: ReportBlockProps }) {
     >
       <h2 id="team-report-reopenings">Переоткрытия workflow</h2>
       <Card
-        className="cp-team-report__panel cp-team-report__detail"
+        className="cp-surface cp-team-report__panel cp-team-report__detail"
         view="outlined"
       >
         <p>

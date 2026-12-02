@@ -146,7 +146,7 @@ export function ScopeSection({
       id={id}
       tabIndex={-1}
       aria-describedby={groupIssues.length ? id + '-error' : undefined}
-      className="cp-connection__section"
+      className="cp-surface cp-connection__section"
     >
       <legend>Область и история</legend>
       {groupIssues.length > 0 && (

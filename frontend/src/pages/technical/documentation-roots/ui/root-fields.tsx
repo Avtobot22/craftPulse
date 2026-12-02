@@ -27,7 +27,7 @@ export function RootFields({
     },
   })
   return (
-    <fieldset className="cp-doc-roots__fields">
+    <fieldset className="cp-surface cp-doc-roots__fields">
       <legend>Корень {index + 1}</legend>
       <label>
         Репозиторий (ID)

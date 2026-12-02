@@ -153,3 +153,45 @@
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
+
+.cp-timeline__controls details {
+  padding-block: 3px;
+  border-block: 1px solid var(--cp-divider);
+}
+.cp-timeline__controls summary {
+  cursor: pointer;
+  padding: 9px 0;
+  font-weight: 650;
+}
+.cp-timeline__fields label {
+  min-width: 0;
+}
+.cp-timeline__coverage li {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--cp-divider);
+}
+@media (max-width: 600px) {
+  .cp-timeline__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 9px;
+  }
+  .cp-timeline__fields label:has(input[type='date']),
+  .cp-timeline__fields label:has(input[type='datetime-local']),
+  .cp-timeline__fields label:has(input[name='revision_id']) {
+    grid-column: 1/-1;
+  }
+  .cp-timeline__fields label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cp-timeline__fields :is(input, select) {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .cp-timeline__controls details[open] {
+    padding-block-end: 10px;
+  }
+}

@@ -298,7 +298,7 @@ export function CycleTimeBlock({
     >
       <h2 id="team-report-cycle">Длительность цикла</h2>
       <Card
-        className="cp-team-report__panel cp-team-report__detail"
+        className="cp-surface cp-team-report__panel cp-team-report__detail"
         view="outlined"
       >
         <StepSelect

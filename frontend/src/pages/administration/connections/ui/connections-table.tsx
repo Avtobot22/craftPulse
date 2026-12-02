@@ -18,7 +18,7 @@ export function ConnectionsTable({
 }) {
   return (
     <div
-      className="cp-connections__scroll"
+      className="cp-surface cp-connections__scroll"
       role="region"
       aria-label="Таблица подключений"
       tabIndex={0}
@@ -58,9 +58,15 @@ export function ConnectionsTable({
                   >
                     {name}
                   </Link>
-                  <div>{providerLabel(provider)}</div>
+                  <div className="cp-connections__provider">
+                    {providerLabel(provider)}
+                  </div>
                 </th>
-                <td>{contractLabel(connectionStatusLabels, status)}</td>
+                <td>
+                  <span className="cp-connections__status" data-status={status}>
+                    {contractLabel(connectionStatusLabels, status)}
+                  </span>
+                </td>
                 <td>
                   <StatusTime value={last_success_at} />
                 </td>

@@ -5,6 +5,7 @@ import {
   InspectionReturn,
   isRevisionAccessDenied,
   MetricValue,
+  MetricTime,
   metricDetailsLink,
   metricTitle,
   reportHistoryDepth,
@@ -160,7 +161,10 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                 .
               </p>
             )}
-            <Card className="cp-metric-passport__value" view="outlined">
+            <Card
+              className="cp-surface cp-metric-passport__value"
+              view="outlined"
+            >
               <h2>{title}</h2>
               {definition && title !== definition.name && (
                 <p>Название в каталоге: {definition.name}</p>
@@ -213,7 +217,10 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
               {selection.point && (
                 <p>
                   Начало точки{' '}
-                  <time dateTime={selection.point}>{selection.point}</time>
+                  <MetricTime
+                    value={selection.point}
+                    timeZone={data.timezone}
+                  />
                 </p>
               )}
               {selection.validPoint &&

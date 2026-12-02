@@ -291,7 +291,7 @@ export function ConnectionEditor({
           </p>
         )}
         <fieldset
-          className="cp-connection__section"
+          className="cp-surface cp-connection__section"
           disabled={busy || readonly}
         >
           <legend>Источник</legend>

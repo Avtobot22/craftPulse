@@ -33,7 +33,7 @@ export function TimelineCoverage({
   if (!sources.length && page.history_from === null) return null
   return (
     <section
-      className="cp-timeline__coverage"
+      className="cp-surface cp-timeline__coverage"
       aria-labelledby="timeline-coverage"
     >
       <Text as="h2" variant="subheader-2" id="timeline-coverage">

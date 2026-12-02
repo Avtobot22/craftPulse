@@ -17,7 +17,7 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
           { label: 'База', report: base },
           { label: 'Head', report: head },
         ].map(({ label, report }) => (
-          <section key={label}>
+          <section key={label} className="cp-surface cp-detail-panel">
             <h2>{label}</h2>
             <CommitSha sha={report.sha} />
             <p>
@@ -53,7 +53,7 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
           <h2>Факторы изменения</h2>
           {factors.length === 0 && <p>Нет доступных факторов изменения.</p>}
           {factors.map((factor) => (
-            <section key={factor.factor}>
+            <section key={factor.factor} className="cp-surface cp-detail-panel">
               <h3>
                 {contractLabel(technicalLabels.comparisonFactor, factor.factor)}
               </h3>

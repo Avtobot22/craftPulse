@@ -1,4 +1,4 @@
-import { Text } from '@gravity-ui/uikit'
+import { ListCheck } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import {
@@ -12,6 +12,7 @@ import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
 import type { ApiClient } from '@/shared/api'
 import {
+  PageHeading,
   CursorPagination,
   ErrorState,
   LoadingState,
@@ -123,15 +124,15 @@ export function TaskListPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-task-list" aria-labelledby="task-list-heading">
-      <Text
-        as="h1"
+      <PageHeading
+        title="Задачи"
+        icon={ListCheck}
         id="task-list-heading"
-        ref={heading}
-        variant="header-1"
-        tabIndex={-1}
+        headingRef={heading}
       >
-        Задачи
-      </Text>
+        Отберите задачи по статусу и целевому сроку. Откройте задачу, чтобы
+        посмотреть её историю.
+      </PageHeading>
       <TaskFilters
         key={JSON.stringify([team_id, project_id, status, deadline])}
         status={status}

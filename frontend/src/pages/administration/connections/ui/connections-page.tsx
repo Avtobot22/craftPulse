@@ -1,4 +1,5 @@
-import { Button, Text } from '@gravity-ui/uikit'
+import { PlugConnection } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useRef } from 'react'
 import {
@@ -13,6 +14,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
 import {
+  PageHeading,
   CursorPagination,
   EmptyState,
   ErrorState,
@@ -82,15 +84,15 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
   return (
     <section className="cp-connections" aria-labelledby="connections-heading">
       <header className="cp-connections__header">
-        <Text
-          as="h1"
+        <PageHeading
+          title="Подключения"
+          icon={PlugConnection}
           id="connections-heading"
-          variant="header-1"
-          ref={heading}
-          tabIndex={-1}
+          headingRef={heading}
         >
-          Подключения
-        </Text>
+          Источники организации, области сбора и результаты последней
+          синхронизации.
+        </PageHeading>
         <div className="cp-connections__actions">
           <Button view="action" size="xl" onClick={addConnection}>
             Добавить подключение

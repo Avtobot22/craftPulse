@@ -33,7 +33,13 @@ export function AccountShell({
               {icon}
             </span>
           )}
-          <Text ref={heading} as="h1" tabIndex={-1} variant="header-2">
+          <Text
+            ref={heading}
+            as="h1"
+            data-route-focus="true"
+            tabIndex={-1}
+            variant="header-2"
+          >
             {title}
           </Text>
           {children}

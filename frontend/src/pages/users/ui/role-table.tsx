@@ -28,7 +28,7 @@ export function RoleTable({
   if (!draft.length) return <p>Нет назначений ролей</p>
   return (
     <div
-      className="cp-users__scroll"
+      className="cp-surface cp-users__scroll"
       role="region"
       aria-label="Назначения ролей"
       tabIndex={0}

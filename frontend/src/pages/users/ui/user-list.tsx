@@ -77,7 +77,10 @@ export function UserList({
   }
 
   return (
-    <section aria-labelledby="users-list-title" className="cp-users__panel">
+    <section
+      aria-labelledby="users-list-title"
+      className="cp-surface cp-users__panel"
+    >
       <h2 id="users-list-title" ref={heading} tabIndex={-1}>
         Список пользователей
       </h2>

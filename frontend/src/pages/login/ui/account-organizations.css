@@ -1,0 +1,22 @@
+.cp-account__organizations {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cp-account-choice.g-button {
+  height: auto;
+  min-height: var(--g-button-height);
+  padding-block: 8px;
+}
+
+.cp-account-choice .g-button__text {
+  min-width: 0;
+  white-space: normal;
+}
+
+.cp-account-choice__labels {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  line-height: 1.4;
+}

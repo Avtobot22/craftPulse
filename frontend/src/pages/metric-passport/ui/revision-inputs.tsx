@@ -1,3 +1,4 @@
+import { MetricTime } from '@/entities/metric'
 import type { MetricRevision } from '@/shared/api'
 
 const inputLabels: Readonly<Record<string, string>> = {
@@ -23,10 +24,6 @@ function label(labels: Readonly<Record<string, string>>, key: string) {
   return Object.hasOwn(labels, key) ? labels[key] : key
 }
 
-function RevisionTime({ value }: { value: string | null }) {
-  return value ? <time dateTime={value}>{value}</time> : 'Нет данных'
-}
-
 export function RevisionInputs({
   revision,
   step,
@@ -41,8 +38,15 @@ export function RevisionInputs({
         <dl className="cp-metric-passport__details">
           <dt>Период</dt>
           <dd>
-            <RevisionTime value={revision.window.from} /> —{' '}
-            <RevisionTime value={revision.window.to} />
+            <MetricTime
+              timeZone={revision.timezone}
+              value={revision.window.from}
+            />{' '}
+            —{' '}
+            <MetricTime
+              timeZone={revision.timezone}
+              value={revision.window.to}
+            />
           </dd>
           <dt>Шаг</dt>
           <dd>
@@ -56,7 +60,7 @@ export function RevisionInputs({
           </dd>
           <dt>Дата среза (as_of)</dt>
           <dd>
-            <RevisionTime value={revision.as_of} />
+            <MetricTime timeZone={revision.timezone} value={revision.as_of} />
           </dd>
           <dt>Часовой пояс</dt>
           <dd>{revision.timezone}</dd>
@@ -64,7 +68,10 @@ export function RevisionInputs({
           <dd>{revision.knowledge_seq}</dd>
           <dt>Опубликована</dt>
           <dd>
-            <RevisionTime value={revision.published_at} />
+            <MetricTime
+              timeZone={revision.timezone}
+              value={revision.published_at}
+            />
           </dd>
         </dl>
       </section>
@@ -93,7 +100,11 @@ export function RevisionInputs({
               <li key={source.connection_id}>
                 {source.connection_id} ·{' '}
                 {label(completenessLabels, source.completeness)} · история
-                получена до <RevisionTime value={source.watermark} />
+                получена до{' '}
+                <MetricTime
+                  timeZone={revision.timezone}
+                  value={source.watermark}
+                />
               </li>
             ))}
           </ul>

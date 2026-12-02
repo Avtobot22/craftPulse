@@ -28,13 +28,16 @@
 .cp-exceptions :is(form, section) label {
   display: grid;
   gap: var(--g-spacing-2);
+  min-width: 0;
   max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .cp-exceptions :is(select, input, textarea) {
   box-sizing: border-box;
   max-width: 100%;
-  min-height: 2rem;
+  min-width: 0;
+  min-height: 40px;
   padding: var(--g-spacing-2);
   border: 1px solid var(--g-color-line-generic-accent);
   border-radius: var(--g-border-radius-m);
@@ -62,4 +65,14 @@
 .cp-exceptions__version dd {
   margin-inline-start: 0;
   margin-block-end: var(--g-spacing-2);
+}
+
+@media (max-width: 600px) {
+  .cp-exceptions__filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cp-exceptions__filters :is(input, select) {
+    width: 100%;
+  }
 }

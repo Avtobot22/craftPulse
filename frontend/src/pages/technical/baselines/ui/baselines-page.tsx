@@ -1,3 +1,4 @@
+import { ChevronRight } from '@gravity-ui/icons'
 import { Button, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -82,7 +83,7 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
           {areas.projects.length === 0 ? (
             <p>Нет доступных проектов.</p>
           ) : (
-            <ul>
+            <ul className="cp-scope-options">
               {areas.projects.map(({ id, name }) => (
                 <li key={id}>
                   <Link
@@ -95,7 +96,8 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
                       search: context.toString(),
                     }}
                   >
-                    {name}
+                    <span>{name}</span>
+                    <ChevronRight aria-hidden="true" />
                   </Link>
                 </li>
               ))}

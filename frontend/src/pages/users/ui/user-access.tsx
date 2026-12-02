@@ -84,7 +84,10 @@ export function UserAccess({
   }
 
   return (
-    <section aria-label="Блокировка и сессии" className="cp-users__panel">
+    <section
+      aria-label="Блокировка и сессии"
+      className="cp-surface cp-users__panel"
+    >
       <div className="cp-users__controls">
         {statusAction && (
           <Button

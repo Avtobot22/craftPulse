@@ -1,8 +1,8 @@
-import { Text } from '@gravity-ui/uikit'
+import { ShieldCheck } from '@gravity-ui/icons'
 import { useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import type { ApiClient } from '@/shared/api'
-import { InspectionBack } from '@/shared/ui'
+import { PageHeading, InspectionBack } from '@/shared/ui'
 import { readFindingSearch } from '../model/finding-search'
 import { FindingFilters } from './finding-filters'
 import { FindingResults } from './finding-results'
@@ -36,15 +36,15 @@ export function FindingsPage({ api }: { api: ApiClient }) {
   return (
     <section className="cp-findings">
       <header>
-        <Text
-          as="h1"
+        <PageHeading
+          title="Находки кода и безопасности"
+          icon={ShieldCheck}
           id="findings-heading"
-          variant="header-1"
-          ref={heading}
-          tabIndex={-1}
+          headingRef={heading}
         >
-          Находки кода и безопасности
-        </Text>
+          Отберите находки по серьёзности и состоянию, чтобы выбрать следующую
+          для разбора.
+        </PageHeading>
         <InspectionBack />
       </header>
       <FindingFilters key={formKey} params={params} apply={apply} />

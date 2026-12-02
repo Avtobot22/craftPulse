@@ -55,7 +55,11 @@ export function EmptyState({
               ),
             }
           : {})}
-        image={<Icon data={icon} size={24} />}
+        image={
+          <span className="cp-empty-state__icon" aria-hidden="true">
+            <Icon data={icon} size={24} />
+          </span>
+        }
         actions={
           action
             ? [

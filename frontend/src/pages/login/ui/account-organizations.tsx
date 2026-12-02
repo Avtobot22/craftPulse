@@ -18,6 +18,7 @@ import {
   rememberAccountIntent,
 } from '@/shared/auth'
 import { AccountShell } from '@/shared/ui'
+import './account-organizations.css'
 
 export function AccountOrganizations() {
   const navigate = useNavigate()
@@ -216,6 +217,7 @@ export function AccountOrganizations() {
             {organizations.data.organizations.map((org) => (
               <li key={org.slug}>
                 <Button
+                  className="cp-account-choice"
                   size="xl"
                   disabled={pending}
                   onClick={() =>
@@ -225,7 +227,10 @@ export function AccountOrganizations() {
                     )
                   }
                 >
-                  <span>{org.name}</span> <small>{org.slug}</small>
+                  <span className="cp-account-choice__labels">
+                    <span>{org.name}</span>
+                    <small>{org.slug}</small>
+                  </span>
                 </Button>
               </li>
             ))}

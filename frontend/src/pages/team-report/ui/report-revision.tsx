@@ -43,7 +43,11 @@ export function ReportRevision({
   }
   const failed = refresh.isError || refresh.data?.data === 'failed'
   return (
-    <section aria-label="Ревизия отчёта" className="cp-team-report__panel">
+    <section
+      aria-label="Ревизия отчёта"
+      className="cp-surface cp-team-report__panel"
+    >
+      <h2 className="cp-team-report__panel-title">Период и ревизия</h2>
       <dl className="cp-team-report__revision">
         <div>
           <dt>Период</dt>
@@ -51,7 +55,7 @@ export function ReportRevision({
             <time dateTime={report.period.from}>
               {formatTime(report.period.from, timeZone)}
             </time>
-            {' - '}
+            {' — '}
             <time dateTime={report.period.to}>
               {formatTime(report.period.to, timeZone)}
             </time>

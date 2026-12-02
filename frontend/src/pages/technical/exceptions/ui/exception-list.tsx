@@ -150,7 +150,7 @@ function ExceptionFilters({
 
   return (
     <form
-      className="cp-exceptions__filters"
+      className="cp-filter-panel cp-exceptions__filters"
       onSubmit={(event) => {
         event.preventDefault()
         onFilter({

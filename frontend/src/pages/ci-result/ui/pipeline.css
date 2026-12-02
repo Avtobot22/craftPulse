@@ -106,3 +106,39 @@
     display: block;
   }
 }
+
+.cp-ci-job-heading {
+  padding: 14px 18px;
+}
+.cp-ci-job-heading p {
+  margin: 5px 0 0;
+  color: var(--g-color-text-secondary);
+  font-size: 0.85rem;
+}
+.cp-ci-fingerprint {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  background: var(--cp-table-head);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.cp-ci-facts dt {
+  font-size: 0.82rem;
+}
+.cp-ci-facts dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .cp-ci-panel .cp-ci-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cp-ci-table tbody tr:not(:last-child) {
+    margin-bottom: 8px;
+  }
+}

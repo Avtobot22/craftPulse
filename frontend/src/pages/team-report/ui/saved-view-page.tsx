@@ -137,7 +137,7 @@ function SavedViewReport({
 
   return (
     <>
-      <div className="cp-team-report__panel">
+      <div className="cp-surface cp-team-report__panel">
         <Text as="h2" variant="subheader-2">
           {view.name}
         </Text>

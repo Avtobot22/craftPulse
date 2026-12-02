@@ -51,7 +51,7 @@ export function CohortTable({
 }) {
   return (
     <div
-      className="cp-cohort__table-scroll"
+      className="cp-surface cp-cohort__table-scroll"
       tabIndex={0}
       role="region"
       aria-label="Таблица объектов точки"

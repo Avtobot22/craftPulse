@@ -38,7 +38,7 @@ export function MatrixTable({
       </p>
       {rows.length ? (
         <div
-          className="cp-check-matrix__scroll"
+          className="cp-surface cp-check-matrix__scroll"
           role="region"
           aria-label="Строки матрицы"
           tabIndex={0}

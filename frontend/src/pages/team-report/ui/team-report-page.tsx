@@ -1,4 +1,4 @@
-import { Text } from '@gravity-ui/uikit'
+import { ChartLine } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import {
@@ -14,6 +14,7 @@ import type { CurrentUser } from '@/shared/auth'
 import { readTaskReturnFocus, routePaths } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
 import {
+  PageHeading,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -128,9 +129,11 @@ export function TeamReportPage({ api }: { api: ApiClient }) {
     search.get('step') !== params.step
   return (
     <section className="cp-team-report">
-      <Text as="h1" variant="header-1">
-        Отчёт команды
-      </Text>
+      <PageHeading title="Отчёт команды" icon={ChartLine}>
+        {scope.team
+          ? [scope.team.name, scope.project?.name].filter(Boolean).join(' · ')
+          : 'Метрики потока задач, ревью кода и проверок по выбранной команде.'}
+      </PageHeading>
       {!scope.team ? (
         <>
           <p>Выберите команду в области отчёта.</p>
@@ -431,7 +434,7 @@ function TeamReportContent({
         <p role="status">Доступ к одному или нескольким источникам потерян.</p>
       )}
       {state === 'mapping' && (
-        <div role="status" className="cp-team-report__panel">
+        <div role="status" className="cp-surface cp-team-report__panel">
           <p>
             Не проверено (NOT_EVALUATED). Сопоставление статусов не
             подтверждено.

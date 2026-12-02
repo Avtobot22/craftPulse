@@ -86,7 +86,10 @@ export function ReportControls({
   ]
 
   return (
-    <section className="cp-team-report__panel" aria-label="Период и фильтры">
+    <section
+      className="cp-surface cp-team-report__panel"
+      aria-label="Период и фильтры"
+    >
       <fieldset className="cp-team-report__steps">
         <legend>Масштаб</legend>
         <SegmentedRadioGroup<ReportParams['step']>

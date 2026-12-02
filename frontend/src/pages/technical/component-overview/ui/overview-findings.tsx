@@ -55,7 +55,7 @@ export function OverviewFindings({
                     count.bound?.kind === 'upper')))
             return (
               <li key={id}>
-                <Card className="cp-component-overview__card">
+                <Card className="cp-surface cp-component-overview__card">
                   <h3>
                     {label}
                     {metric && ` (${metric})`}

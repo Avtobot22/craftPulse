@@ -33,7 +33,7 @@ export function PipelineJobs({
     attempts.length < pipeline.attempts_total
 
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Задания и повторы
       </Text>

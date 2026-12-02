@@ -87,7 +87,7 @@ function ReportValues({ report }: { report: TeamReport }) {
             {metrics.map(([id, label]) => {
               const value = values[id]
               return (
-                <div key={id} className="cp-mr-queue__metric">
+                <div key={id} className="cp-surface cp-mr-queue__metric">
                   <h4>{label}</h4>
                   {value ? (
                     <MetricValue

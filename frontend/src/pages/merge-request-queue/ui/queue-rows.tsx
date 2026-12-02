@@ -23,7 +23,7 @@ export function QueueRows({
   const [params] = useSearchParams()
   const scope = technicalScope(params)
   return (
-    <div className="cp-mr-queue__table-wrap">
+    <div className="cp-surface cp-mr-queue__table-wrap">
       <table
         className="cp-mr-queue__table"
         role="table"

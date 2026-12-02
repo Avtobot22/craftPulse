@@ -1,9 +1,46 @@
-import { CircleCheck } from '@gravity-ui/icons'
-import { Alert, Flex, Icon, Text } from '@gravity-ui/uikit'
+import {
+  ArrowRight,
+  ChartLine,
+  CircleCheck,
+  Folder,
+  Gear,
+  Layers,
+  NodesLeft,
+  Pulse,
+} from '@gravity-ui/icons'
 import { useLayoutEffect, useRef } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
+import './welcome-page.css'
+
+const steps = [
+  {
+    icon: Folder,
+    title: 'Описать структуру организации',
+    body: 'Добавьте команду и проект, с которых начнёте работу.',
+  },
+  {
+    icon: NodesLeft,
+    title: 'Подключить источник',
+    body: 'Свяжите проект с трекером, репозиторием или CI.',
+  },
+  {
+    icon: Pulse,
+    title: 'Загрузить историю',
+    body: 'Проверьте, какие данные поступили из источника.',
+  },
+  {
+    icon: Gear,
+    title: 'Настроить рабочий процесс',
+    body: 'Сопоставьте этапы, по которым проходят задачи.',
+  },
+  {
+    icon: ChartLine,
+    title: 'Открыть отчёт',
+    body: 'Посмотрите первые показатели команды.',
+  },
+]
 
 export function WelcomePage() {
   const { organization } = useOutletContext<CurrentUser>()
@@ -12,40 +49,50 @@ export function WelcomePage() {
     heading.current?.focus({ preventScroll: true })
   }, [])
   return (
-    <Flex
-      as="section"
-      direction="column"
-      alignItems="flex-start"
-      gap="spacing-4"
-    >
-      <Text ref={heading} as="h1" tabIndex={-1} variant="header-1">
-        Результат первого входа
-      </Text>
-      <Alert
-        theme="success"
-        icon={<Icon data={CircleCheck} size={20} />}
-        title="Вам назначена роль администратора"
-      />
-      <div style={{ overflowWrap: 'anywhere', minWidth: 0, maxWidth: '100%' }}>
-        <div>Организация: {organization.name}</div>
-        <div>Ваша роль: Администратор</div>
+    <section className="cp-welcome">
+      <header className="cp-workspace-intro">
+        <div className="cp-workspace-intro__context">
+          <Layers aria-hidden="true" />
+          Организация: {organization.name}
+        </div>
+        <h1 ref={heading} tabIndex={-1}>
+          Результат первого входа
+        </h1>
+        <p>
+          Пространство готово. Начните со структуры, чтобы связать будущие
+          отчёты с вашей командой.
+        </p>
+      </header>
+      <div className="cp-welcome__role">
+        <CircleCheck aria-hidden="true" />
+        <div>
+          <strong>Вам назначена роль администратора</strong>
+          <small>Ваша роль: Администратор</small>
+        </div>
       </div>
-      <div>
-        <Text as="h2" variant="subheader-2">
-          Настройка организации
-        </Text>
+      <section className="cp-welcome__plan">
+        <h2>Настройка организации</h2>
         <ol>
-          <li aria-current="step">
-            <Link to={routePaths.organization}>
-              Описать структуру организации
-            </Link>
-          </li>
-          <li>Подключить источник</li>
-          <li>Загрузить историю</li>
-          <li>Настроить рабочий процесс</li>
-          <li>Открыть отчёт</li>
+          {steps.map(({ icon: Icon, title, body }, i) => (
+            <li key={title} aria-current={i === 0 ? 'step' : undefined}>
+              <div className="cp-welcome__step-icon">
+                <Icon aria-hidden="true" />
+              </div>
+              <div>
+                {i === 0 ? (
+                  <Link to={routePaths.organization}>
+                    {title}
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <strong>{title}</strong>
+                )}
+                <p>{body}</p>
+              </div>
+            </li>
+          ))}
         </ol>
-      </div>
-    </Flex>
+      </section>
+    </section>
   )
 }

@@ -55,7 +55,7 @@ export function PipelineTests({
       ? percent.format(passed / denominator)
       : null
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Тесты
       </Text>
@@ -166,7 +166,7 @@ export function PipelineTestExecutions({
       ) ?? [])
 
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <h2 id="test-executions" tabIndex={-1}>
         Выполнения тестов
       </h2>

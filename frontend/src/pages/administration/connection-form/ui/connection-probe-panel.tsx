@@ -25,7 +25,7 @@ export function ConnectionProbePanel({
   open: () => void
 }) {
   return (
-    <fieldset className="cp-connection__section">
+    <fieldset className="cp-surface cp-connection__section">
       <legend>Проверка подключения</legend>
       {restoring && (
         <p>

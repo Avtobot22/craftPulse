@@ -110,3 +110,24 @@
 .cp-task-list__table a {
   color: var(--g-color-text-link);
 }
+
+.cp-task-list__applied {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cp-divider);
+  align-items: center;
+  gap: 6px;
+}
+.cp-task-list__applied-label {
+  font-size: 0.8rem;
+  color: var(--g-color-text-secondary);
+}
+@media (max-width: 600px) {
+  .cp-task-list__filters label {
+    width: 100%;
+  }
+  .cp-task-list__filters select {
+    width: 100%;
+    max-width: 100%;
+  }
+}

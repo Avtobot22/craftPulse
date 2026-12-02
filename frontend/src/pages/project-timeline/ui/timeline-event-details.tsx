@@ -37,7 +37,7 @@ export function TimelineEventDetails({
   return (
     <section
       id={id}
-      className="cp-timeline__details"
+      className="cp-surface cp-timeline__details"
       aria-labelledby={id + '-heading'}
     >
       <Text as="h4" variant="subheader-2" id={id + '-heading'}>

@@ -1,10 +1,11 @@
-import { Button, Text } from '@gravity-ui/uikit'
+import { Layers } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router'
 import { ApiError, getPersons } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { LoadingState, UnavailableRedirect } from '@/shared/ui'
+import { PageHeading, LoadingState, UnavailableRedirect } from '@/shared/ui'
 import { collectChoices, getAreas, getStructure } from '../api/structure'
 import { StructureEditor } from './structure-editor'
 import './organization.css'
@@ -68,9 +69,9 @@ function OrganizationContent({
     return <UnavailableRedirect />
   return (
     <section className="cp-org">
-      <Text as="h1" variant="header-1">
-        Структура организации
-      </Text>
+      <PageHeading title="Структура организации" icon={Layers}>
+        Команды, проекты и сервисы организации и связи между ними.
+      </PageHeading>
       {structure.data && structure.isFetchedAfterMount ? (
         <StructureEditor
           api={api}

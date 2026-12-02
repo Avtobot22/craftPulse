@@ -78,12 +78,14 @@ function JobContent({
   const query = usePipelineAttempts(api, pipeline.id)
   return (
     <>
-      <Text as="h2" variant="subheader-2">
-        {jobKey}
-      </Text>
-      <p>
-        История попыток: <AttemptHistory state={pipeline.attempt_history} />
-      </p>
+      <header className="cp-surface cp-ci-job-heading">
+        <Text as="h2" variant="subheader-2">
+          {jobKey}
+        </Text>
+        <p>
+          История попыток: <AttemptHistory state={pipeline.attempt_history} />
+        </p>
+      </header>
       <PipelineAttemptList query={query}>
         {({ attempts, hasNextPage }) => {
           const jobs = groupJobs(
@@ -137,11 +139,13 @@ function JobAttempts({
   const { attempts } = job
   const retries = attempts.filter(({ attempt_no }) => attempt_no > 1)
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h3" variant="subheader-2">
         Конфигурация
       </Text>
-      <code>{attempts[0].config_fingerprint}</code>
+      <code className="cp-ci-fingerprint">
+        {attempts[0].config_fingerprint}
+      </code>
       {isChildPipeline && (
         <p>
           Дочерний pipeline <code>{job.pipelineId}</code>

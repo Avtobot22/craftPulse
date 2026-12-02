@@ -25,7 +25,7 @@ export function IngestConflictsTable({
 }) {
   return (
     <div
-      className="cp-ingest-conflicts__scroll"
+      className="cp-surface cp-ingest-conflicts__scroll"
       role="region"
       aria-label="Таблица конфликтов приёма"
       tabIndex={0}

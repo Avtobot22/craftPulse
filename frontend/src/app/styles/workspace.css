@@ -1,0 +1,271 @@
+/* Shared editorial surfaces. UIKit supplies the theme-specific foregrounds and focus states. */
+.g-root {
+  --cp-canvas: color-mix(
+    in srgb,
+    var(--g-color-base-background) 96%,
+    var(--g-color-text-primary)
+  );
+  --cp-surface: var(--g-color-base-background);
+  --cp-divider: color-mix(
+    in srgb,
+    var(--g-color-text-primary) 16%,
+    var(--g-color-base-background)
+  );
+  --cp-table-head: color-mix(
+    in srgb,
+    var(--g-color-text-primary) 6%,
+    var(--cp-surface)
+  );
+  --cp-accent-wash: color-mix(in srgb, #f33d4b 10%, var(--cp-surface));
+  --cp-panel-radius: 16px;
+  --cp-elevation:
+    0 2px 6px -4px rgb(25 20 24 / 14%), 0 12px 30px -26px rgb(25 20 24 / 26%);
+}
+.cp-shell__main {
+  background: var(--cp-canvas);
+}
+.cp-shell__main h1 {
+  font-size: clamp(1.7rem, 2.5vw, 2.4rem);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+.cp-shell__main h2 {
+  letter-spacing: -0.026em;
+  line-height: 1.25;
+}
+.cp-shell__main a {
+  text-underline-offset: 0.17em;
+}
+.cp-shell__main
+  :where(input:not([type='checkbox'], [type='radio']), textarea, select) {
+  font-family: inherit;
+}
+.cp-page-heading {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: clamp(12px, 1.7vw, 20px);
+}
+.cp-page-heading__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--cp-accent-wash);
+  color: var(--g-color-text-primary);
+}
+.cp-page-heading > div {
+  min-width: 0;
+}
+.cp-shell__main .cp-page-heading h1 {
+  margin: 0;
+}
+.cp-shell__main .cp-page-heading p {
+  margin: 8px 0 0;
+  max-width: 64ch;
+  font-size: 0.94rem;
+  color: var(--g-color-text-secondary);
+  line-height: 1.5;
+}
+.cp-shell__main :is(.cp-surface, .cp-data-table) {
+  background-color: var(--cp-surface);
+  border: 1px solid var(--cp-divider);
+  border-radius: var(--cp-panel-radius);
+  box-shadow: var(--cp-elevation);
+}
+.cp-shell__main .cp-filter-panel {
+  background-color: var(--cp-surface);
+  border: 1px solid var(--cp-divider);
+  border-radius: var(--cp-panel-radius);
+  padding: clamp(14px, 2vw, 24px);
+}
+.cp-shell__main table thead th {
+  color: var(--g-color-text-secondary);
+  background-color: var(--cp-table-head);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+.cp-shell__main table tbody :is(td, th) {
+  border-bottom-color: var(--cp-divider);
+}
+.cp-shell__main table tbody tr:is(:hover, :focus-within) {
+  background-color: var(--g-color-base-simple-hover);
+}
+.cp-shell__main table th[scope='row'] {
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .cp-page-heading__icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+  .cp-page-heading__icon svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (prefers-contrast: more) {
+  .g-root {
+    --cp-divider: var(--g-color-line-generic-solid);
+  }
+}
+.cp-shell__main {
+  --g-card-border-radius: var(--cp-panel-radius);
+}
+.cp-shell__main .cp-connections__header {
+  align-items: flex-start;
+  gap: 20px;
+}
+.cp-shell__main .cp-connections__header .cp-page-heading {
+  flex: 1 1 320px;
+}
+.cp-shell__main .cp-connections__actions {
+  align-items: center;
+  gap: 12px;
+}
+.cp-shell__main .cp-connections__actions a {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.cp-shell__main .cp-cursor-pagination {
+  padding-block: 10px;
+  gap: 12px;
+}
+.cp-cursor-pagination [aria-current='page'] {
+  color: var(--g-color-text-secondary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.cp-shell__main .cp-empty-state {
+  padding: clamp(18px, 3vw, 36px);
+  border: 1px dashed var(--g-color-line-generic-solid);
+  border-radius: var(--cp-panel-radius);
+  background: var(--cp-surface);
+}
+.cp-shell__main .cp-empty-state__icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--cp-table-head);
+}
+.cp-shell__main .cp-team-report__metric {
+  gap: 8px;
+  border-block-start: 3px solid var(--g-color-line-brand);
+}
+.cp-team-report__metric time {
+  color: var(--g-color-text-secondary);
+  font-size: 0.875rem;
+}
+.cp-team-report__metric .cp-team-report__point-link {
+  font-size: clamp(1.35rem, 2.2vw, 1.95rem);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+.cp-team-report__revision dt {
+  font-size: 0.875rem;
+}
+.cp-team-report__revision dd {
+  font-weight: 600;
+}
+.cp-team-report__panel .cp-team-report__steps legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.cp-connection__section legend,
+.cp-connection__scope legend {
+  background: var(--cp-surface);
+}
+.cp-series-chart__plot {
+  padding: 8px;
+  box-sizing: border-box;
+}
+.cp-shell__main :is(.cp-detail-panel, .cp-record-header) {
+  padding: clamp(16px, 2.4vw, 28px);
+}
+.cp-shell__main .cp-record-header h1 {
+  font-size: clamp(1.55rem, 2.5vw, 2.1rem);
+}
+.cp-shell__main .cp-record-header h1 a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+.cp-record-header .cp-task-detail__meta {
+  padding-block-start: 18px;
+  margin-block-start: 18px;
+  border-block-start: 1px solid var(--cp-divider);
+  row-gap: 14px;
+}
+.cp-record-header .cp-task-detail__meta dt,
+.cp-detail-panel dt {
+  font-size: 0.875rem;
+  color: var(--g-color-text-secondary);
+}
+.cp-record-header .cp-task-detail__meta dd {
+  margin-top: 3px;
+  font-weight: 600;
+}
+.cp-task-detail .cp-task-detail__cards > li {
+  background: var(--cp-surface);
+  border-inline-start: 3px solid var(--cp-divider);
+}
+.cp-shell__main
+  :is(.cp-documentation, .cp-doc-finding, .cp-ci-result, .cp-metric-passport)
+  dd {
+  overflow-wrap: anywhere;
+}
+.cp-shell__main
+  :is(.cp-ci-panel, .cp-component-overview__card, .cp-metric-passport__value) {
+  padding: clamp(16px, 2vw, 24px);
+}
+.cp-shell__main .cp-metric-passport__details {
+  border-block-start: 1px solid var(--cp-divider);
+  padding-block-start: 16px;
+}
+.cp-metric-passport__details dt {
+  color: var(--g-color-text-secondary);
+}
+.cp-shell__main .cp-installation__summary dd {
+  font-weight: 600;
+}
+
+.cp-scope-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 8px;
+  max-width: 52rem;
+  padding: 0;
+  list-style: none;
+}
+.cp-shell__main .cp-scope-options a {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  min-height: 48px;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--cp-divider);
+  border-radius: 10px;
+  background: var(--cp-surface);
+  color: var(--g-color-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cp-shell__main .cp-scope-options a:is(:hover, :focus-visible) {
+  border-color: var(--g-color-line-focus);
+  color: var(--g-color-text-link);
+}
+.cp-scope-options svg {
+  flex: none;
+  color: var(--g-color-text-secondary);
+}

@@ -67,7 +67,7 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
       {rows.length > 0 && (
         <ul className="cp-team-report__saved-list">
           {rows.map((view) => (
-            <li className="cp-team-report__panel" key={view.id}>
+            <li className="cp-surface cp-team-report__panel" key={view.id}>
               <Text as="h2" variant="subheader-2">
                 <Link
                   to={savedViewPath(view.id)}
@@ -76,19 +76,24 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
                   {view.name}
                 </Link>
               </Text>
-              <p>
-                {view.pinned_revision_id
-                  ? 'Закреплённая ревизия'
-                  : 'Актуальная ревизия'}
-                {' · Создан '}
-                <time dateTime={view.created_at}>
-                  {formatTime(view.created_at, 'UTC')} UTC
-                </time>
-              </p>
+              <div className="cp-team-report__saved-meta">
+                <span>
+                  {view.pinned_revision_id
+                    ? 'Закреплённая ревизия'
+                    : 'Актуальная ревизия'}
+                </span>
+                <span>
+                  Создан{' '}
+                  <time dateTime={view.created_at}>
+                    {formatTime(view.created_at, 'UTC')} UTC
+                  </time>
+                </span>
+              </div>
               <div className="cp-team-report__actions">
                 <CopySavedView id={view.id} name={view.name} />
                 <Button
-                  size="xl"
+                  size="l"
+                  view="flat-secondary"
                   aria-label={`Удалить срез «${view.name}»`}
                   onClick={(event) => {
                     setAnnouncement('')

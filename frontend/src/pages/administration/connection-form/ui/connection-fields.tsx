@@ -215,7 +215,7 @@ export function CredentialFields({
     <fieldset
       id={fieldId('/credentials')}
       tabIndex={-1}
-      className="cp-connection__section"
+      className="cp-surface cp-connection__section"
       disabled={disabled}
     >
       <legend>Учётные данные</legend>

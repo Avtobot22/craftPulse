@@ -38,7 +38,7 @@ export function OverviewCodeFacts({ facts }: { facts: Fact[] }) {
             <li
               key={`${metric_id}-${source}-${window.from}-${window.to}-${String(index)}`}
             >
-              <Card className="cp-component-overview__card">
+              <Card className="cp-surface cp-component-overview__card">
                 <h3>
                   {metricLabels.get(metric_id)} ({metric_id})
                 </h3>

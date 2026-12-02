@@ -2,6 +2,7 @@ import { Flex, Text } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
 import type { components, OpenCodes } from '@/shared/api'
 import { DataStateBadge } from '@/shared/ui'
+import './metric-value.css'
 import type { DataState } from '@/shared/ui'
 
 type Value = OpenCodes<components['schemas']['MetricValue']>
@@ -152,8 +153,16 @@ export function MetricValue({
   const reason = metricReason(reason_code)
   const label = display ?? 'Не рассчитано'
   return (
-    <Flex direction="column" alignItems="flex-start" gap="spacing-2">
-      <Text variant="header-1">{renderValue ? renderValue(label) : label}</Text>
+    <Flex
+      className="cp-metric-value"
+      data-measured={display !== undefined}
+      direction="column"
+      alignItems="flex-start"
+      gap="spacing-2"
+    >
+      <Text className="cp-metric-value__reading" variant="header-1">
+        {renderValue ? renderValue(label) : label}
+      </Text>
       <DataStateBadge state={state} {...(reason ? { reason } : {})} />
       {missingDenominator && (
         <Text>Знаменатель отсутствует или равен нулю</Text>
@@ -174,7 +183,7 @@ export function MetricValue({
         </Text>
       )}
       {showBreakdown && (
-        <dl>
+        <dl className="cp-metric-value__basis">
           <dt>Числитель</dt>
           <dd>
             {numerator === null ? 'Нет данных' : number.format(numerator)}

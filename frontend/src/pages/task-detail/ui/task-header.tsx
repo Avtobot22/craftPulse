@@ -13,7 +13,7 @@ export function TaskHeader({
 }) {
   const heading = [task?.key, task?.title].filter(Boolean).join(' · ')
   return (
-    <header>
+    <header className="cp-surface cp-record-header">
       <Text as="h1" id="task-detail-heading" variant="header-2" tabIndex={-1}>
         <SourceLink url={task?.source_url ?? null}>
           {heading || 'Карточка задачи'}

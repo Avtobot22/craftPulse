@@ -256,7 +256,7 @@ export function WorkAgeBlock({
     >
       <h2 id="team-report-work-age">Возраст текущей работы и блокировки</h2>
       <Card
-        className="cp-team-report__panel cp-team-report__detail"
+        className="cp-surface cp-team-report__panel cp-team-report__detail"
         view="outlined"
       >
         <StepSelect

@@ -82,7 +82,7 @@ export function ReceiptDetails({
           <dd>{receipt.schema_version ?? 'Не указана'}</dd>
         </div>
       </dl>
-      <dl className="cp-receipt__fields cp-receipt__counts">
+      <dl className="cp-surface cp-detail-panel cp-receipt__fields cp-receipt__counts">
         {counts.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>

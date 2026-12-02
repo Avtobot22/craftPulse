@@ -59,7 +59,7 @@ export function InviteMember({ slug }: { slug: string }) {
     }
   }
   return (
-    <details>
+    <details className="cp-surface cp-invitation">
       <summary>Пригласить коллегу</summary>
       <form
         className="cp-account-fields"

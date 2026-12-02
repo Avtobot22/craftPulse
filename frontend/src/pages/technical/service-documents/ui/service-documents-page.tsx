@@ -1,3 +1,4 @@
+import { ChevronRight } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import {
@@ -65,12 +66,16 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
           search={search}
         />
       ) : (
-        <section aria-label="Выбор сервиса">
+        <section aria-labelledby="docs-service-choice">
+          <h2 id="docs-service-choice">Выбор сервиса</h2>
           {current.areas.services.length ? (
-            <ul>
+            <ul className="cp-scope-options">
               {current.areas.services.map(({ id, name }) => (
                 <li key={id}>
-                  <Link to={documentationCorpus(search, id)}>{name}</Link>
+                  <Link to={documentationCorpus(search, id)}>
+                    <span>{name}</span>
+                    <ChevronRight aria-hidden="true" />
+                  </Link>
                 </li>
               ))}
             </ul>

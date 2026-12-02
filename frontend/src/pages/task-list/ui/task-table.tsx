@@ -92,7 +92,7 @@ export function TaskTable({
 }) {
   return (
     <div
-      className="cp-task-list__scroll"
+      className="cp-surface cp-task-list__scroll"
       role="region"
       aria-label="Таблица задач"
       tabIndex={0}

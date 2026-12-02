@@ -271,7 +271,7 @@ function UnpublishedSummary({
   }
   const item = current.data
   return (
-    <section>
+    <section className="cp-surface cp-summary-unpublished">
       <h1>{item.title ?? 'Запрос на слияние'}</h1>
       <p>
         {item.area.display_name}
@@ -280,7 +280,7 @@ function UnpublishedSummary({
       <p>
         Текущий head SHA <code>{item.head_sha}</code>
       </p>
-      <p role="status">
+      <p className="cp-summary-unpublished__state" role="status">
         {revision
           ? `Сводка №${String(revision)} недоступна.`
           : requestedHead && requestedHead !== item.head_sha

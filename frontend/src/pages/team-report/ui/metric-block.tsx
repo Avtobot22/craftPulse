@@ -50,7 +50,7 @@ export function FlowChart({
   const pointId = ({ series_id, point_start }: ChartPointSelection) =>
     `chart-${chartId}-${encodeURIComponent(series_id)}-${point_start}`
   return (
-    <Card className="cp-team-report__panel" view="outlined">
+    <Card className="cp-surface cp-team-report__panel" view="outlined">
       <SeriesChart
         title={title}
         summary={summary}
@@ -105,11 +105,13 @@ export function MetricCard({
   series,
   point = latestPoint(series),
   children,
+  periodControl,
 }: {
   block: ReportBlockProps
   series: ReportSeries
   point?: ReportSeries['points'][number]
   children?: ReactNode
+  periodControl?: ReactNode
 }) {
   const titleId = useId()
   const title = seriesTitle(series, block.groupBy)
@@ -117,16 +119,21 @@ export function MetricCard({
   const timeZone = block.metadata?.timeZone ?? 'UTC'
   return (
     <Card
-      className="cp-team-report__panel cp-team-report__metric"
+      className="cp-surface cp-team-report__panel cp-team-report__metric"
       view="outlined"
       aria-labelledby={titleId}
     >
       <h3 id={titleId}>{title}</h3>
       {point ? (
         <>
-          <time dateTime={point.point_start}>
-            {formatTime(point.point_start, timeZone)}
-          </time>
+          {periodControl ?? (
+            <div className="cp-team-report__instant">
+              <span>Начало шага</span>
+              <time dateTime={point.point_start}>
+                {formatTime(point.point_start, timeZone)}
+              </time>
+            </div>
+          )}
           <MetricValue
             value={point.value}
             renderValue={(display) => (

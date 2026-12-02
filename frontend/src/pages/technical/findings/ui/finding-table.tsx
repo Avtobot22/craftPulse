@@ -48,7 +48,7 @@ export function FindingTable({
   }
 
   return (
-    <div className="cp-findings__scroll">
+    <div className="cp-surface cp-findings__scroll">
       <table role="table" aria-label="Находки">
         <thead role="rowgroup">
           <tr role="row">

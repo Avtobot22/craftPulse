@@ -34,7 +34,7 @@ export function FindingFilters({
 
   return (
     <form
-      className="cp-findings__filters"
+      className="cp-filter-panel cp-findings__filters"
       aria-label="Фильтры находок"
       onSubmit={submit}
     >

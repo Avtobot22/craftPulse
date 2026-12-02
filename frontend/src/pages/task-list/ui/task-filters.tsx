@@ -21,6 +21,7 @@ export function TaskFilters({ status, overTarget, onApply }: TaskFiltersProps) {
   )?.[1]
   return (
     <form
+      className="cp-filter-panel cp-task-list__filter-panel"
       aria-label="Фильтры задач"
       onSubmit={(event) => {
         event.preventDefault()
@@ -81,6 +82,7 @@ export function TaskFilters({ status, overTarget, onApply }: TaskFiltersProps) {
           role="group"
           aria-label="Применённые фильтры"
         >
+          <span className="cp-task-list__applied-label">Применено</span>
           {status && <Label size="m">{taskStatusLabel(status)}</Label>}
           {appliedDeadline && <Label size="m">{appliedDeadline}</Label>}
         </div>

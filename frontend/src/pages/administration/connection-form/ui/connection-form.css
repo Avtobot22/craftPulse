@@ -19,6 +19,19 @@
   border-radius: 8px;
 }
 
+.cp-connection__form,
+.cp-connection__section,
+.cp-connection__scope,
+.cp-connection__columns,
+.cp-connection__field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cp-connection__scope .g-control-label__text {
+  min-inline-size: 0;
+  white-space: normal;
+}
+
 .cp-connection__section legend,
 .cp-connection__scope legend {
   padding-inline: 4px;
@@ -70,6 +83,7 @@
 .cp-connection__calendar {
   box-sizing: border-box;
   width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding-inline: 12px;
   color: var(--g-color-text-primary);

@@ -28,7 +28,7 @@ export function PipelineOverview({ pipeline }: { pipeline: Pipeline }) {
   const mrParams = technicalScope(params)
   mrParams.set('head_sha', pipeline.sha)
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Запуск CI
       </Text>
@@ -171,7 +171,7 @@ export function AttemptTotals({
 
 export function PipelineReports({ pipeline }: { pipeline: Pipeline }) {
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Отчёты проверок
       </Text>
@@ -214,7 +214,7 @@ export function PipelineCoverage({
   coverage: Pipeline['coverage']
 }) {
   return (
-    <Card className="cp-ci-panel">
+    <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
         Покрытие
       </Text>

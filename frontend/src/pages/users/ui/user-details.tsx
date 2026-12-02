@@ -32,7 +32,10 @@ export function UserDetails({
 
   const user = profile.data
   return (
-    <section aria-labelledby="user-details-title" className="cp-users__panel">
+    <section
+      aria-labelledby="user-details-title"
+      className="cp-surface cp-users__panel"
+    >
       <Link to={routePaths.users}>Закрыть карточку</Link>
       <h2 id="user-details-title" ref={heading} tabIndex={-1}>
         {user ? userName(user) : 'Доступ пользователя'}

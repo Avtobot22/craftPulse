@@ -173,7 +173,7 @@ export function RoleEditor({
     <form
       ref={formRef}
       aria-labelledby="user-roles-title"
-      className="cp-users__panel"
+      className="cp-surface cp-users__panel"
       onSubmit={(event) => {
         event.preventDefault()
         add()
