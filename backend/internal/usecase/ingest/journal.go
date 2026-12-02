@@ -256,6 +256,11 @@ func (u *UseCase) record(ctx context.Context, p *entity.PreparedPackage) (entity
 				return entity.Receipt{}, err
 			}
 		}
+		if rc.Channel == entity.ChannelImport && rc.SchemaID == "tasks" {
+			if err := u.SetTaskResultPending(ctx, org, rc.ID, true); err != nil {
+				return entity.Receipt{}, err
+			}
+		}
 		queue := entity.QueueBulk
 		if rc.Channel == entity.ChannelCI {
 			queue = entity.QueueInteractive

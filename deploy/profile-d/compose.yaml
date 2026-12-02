@@ -193,8 +193,8 @@ services:
   victoriametrics:
     <<: *runtime
     image: victoriametrics/victoria-metrics:v1.156.0@sha256:da8a90ac0912f16589be2b96a6441a2fca4bca415c83783d972d92e3b5b66970
-    mem_limit: 128m
-    memswap_limit: 128m
+    mem_limit: 192m
+    memswap_limit: 192m
     environment:
       GOMEMLIMIT: 80MiB
       GOMAXPROCS: "2"
@@ -203,6 +203,7 @@ services:
       - -storageDataPath=/data
       - -retentionPeriod=13M
       - -promscrape.config=/etc/victoriametrics/scrape.yaml
+      - -promscrape.streamParse
       - -memory.allowedBytes=32MiB
       - -search.maxConcurrentRequests=2
     volumes:
@@ -322,6 +323,8 @@ networks:
     ipam:
       config:
         - subnet: 172.31.84.0/27
+          gateway: 172.31.84.1
+          ip_range: 172.31.84.16/28
 
 volumes:
   postgres:

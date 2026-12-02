@@ -81,8 +81,8 @@ def plan(root=ROOT):
         images.append({"name": f"craftpulse-ci-{name}", "context": "backend",
                        "dockerfile": "backend/ci.Dockerfile", "target": name})
     for directory in sorted((root / "backend/cmd").glob("adapter-*")):
-        # The recorded-answer server explicitly excludes itself from release images.
-        if directory.name == "adapter-test":
+        # The recorded-answer server and the retired Data Center binary are not published.
+        if directory.name in {"adapter-test", "adapter-confluencedc"}:
             continue
         if not directory.is_dir() or not (directory / "main.go").is_file():
             raise ReleaseError(f"invalid adapter command: {directory.name}")

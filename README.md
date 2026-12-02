@@ -119,15 +119,12 @@ python3 ../scripts/ci_shards.py run --count 2 --index 0 \
 
 Устаревшие прогоны отменяются только на PR. Каждый push в `main` проверяется отдельно.
 
-## Адаптер Confluence Data Center
+## Адаптер Confluence Cloud
 
-Бинарник `adapter-confluencedc` обслуживает `documents` для областей `wiki_space`.
-В `base_url` укажи HTTPS-адрес экземпляра с его контекстным путём, например
-`https://wiki.example/confluence`. В учётных данных `collect` передай JSON-поля
-`token` (служебный Bearer-токен), `edition` (`Data Center`), `version` (версия
-из протокола проверки экземпляра) и `oauth2_incoming` (`true`, если протокол
-подтверждает входящую ссылку OAuth 2.0). `Probe` сверяет версию и читает пространство
-по его ключу. Проверка прав использует сохранённый токен пользователя.
+Для подключения `confluence_cloud` укажи URL сайта Atlassian и числовой ID
+пространства. Для сбора нужны email и API-токен служебной учётной записи.
+Личный доступ использует OAuth 2.0 (3LO) приложения Atlassian. Настройки
+сети, callback и подготовка к обновлению описаны в [профиле D](deploy/profile-d/mvp09-adapters.md).
 
 ## Frontend
 
@@ -285,7 +282,7 @@ location /api/v1/ingest/packages {
 `ci_system=github_actions` или `ci_system=jenkins`. Задай адрес сайта в
 `CRAFTPULSE_URL`, а токен загрузки сохрани как секрет репозитория GitHub или
 Secret text в Jenkins с ID `CRAFTPULSE_UPLOAD_TOKEN`. Если ключ экземпляра
-адаптера отличается от host и порта CI, задай `CRAFTPULSE_INSTANCE_KEY`.
+адаптера отличается от нормализованного базового URL CI, задай `CRAFTPULSE_INSTANCE_KEY`.
 Workflow GitHub использует `github.token` с правом `actions: read` для
 поиска числового ID job в текущей попытке run. Для своего workflow с
 переименованным job передай его display name в `CRAFTPULSE_ACTIONS_JOB_NAME`

@@ -1,12 +1,43 @@
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link, useSearchParams } from 'react-router'
-import { getCiConfiguration } from '@/shared/api'
+import { ApiError, getCiConfiguration } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import { ErrorState, LoadingState } from '@/shared/ui'
 import { CopyButton } from './copy-button'
 import { UploadTokens } from './upload-tokens'
 import './ci-configuration.css'
+
+const platforms = {
+  gitlab_ci: {
+    name: 'GitLab CI',
+    file: '.gitlab-ci.yml',
+    settings:
+      'В проекте GitLab откройте Settings → CI/CD → Variables. Добавьте переменные из списка и включите маскирование токена.',
+    install:
+      'Добавьте фрагмент в .gitlab-ci.yml через merge request, сохранив действующие проверки.',
+  },
+  github_actions: {
+    name: 'GitHub Actions',
+    file: '.github/workflows/craftpulse.yml',
+    settings:
+      'В репозитории GitHub откройте Settings → Secrets and variables → Actions. Сохраните токен как secret, остальные значения как variables. Для частного runner укажите его метку в переменной CRAFTPULSE_RUNNER. По умолчанию используется ubuntu-latest.',
+    install:
+      'Создайте файл .github/workflows/craftpulse.yml с этим фрагментом и откройте pull request.',
+  },
+  jenkins: {
+    name: 'Jenkins',
+    file: 'Jenkinsfile',
+    settings:
+      'В Jenkins добавьте токен в Credentials как Secret text с указанным ID. Остальные переменные задайте в окружении задания.',
+    install:
+      'Добавьте стадию в блок stages вашего Jenkinsfile. Для запуска нужны настроенный SCM, плагин Docker Pipeline и агент с Docker.',
+  },
+}
+type System = keyof typeof platforms
+function knownSystem(value: string): value is System {
+  return Object.hasOwn(platforms, value)
+}
 
 export function CiConfigurationPage({
   api,
@@ -37,25 +68,31 @@ export function CiConfigurationPage({
       <label>
         Система CI
         <select
-          value={system === 'gitlab_ci' ? system : ''}
-          onChange={() => {
+          value={knownSystem(system) ? system : ''}
+          onChange={(event) => {
+            const selected = event.currentTarget.value
             setParams((previous) => {
               const next = new URLSearchParams(previous)
-              next.set('ci_system', 'gitlab_ci')
+              next.set('ci_system', selected)
               return next
             })
           }}
         >
-          {system !== 'gitlab_ci' && (
+          {!knownSystem(system) && (
             <option value="" disabled>
               Выберите систему CI
             </option>
           )}
-          <option value="gitlab_ci">GitLab CI</option>
+          {Object.entries(platforms).map(([id, platform]) => (
+            <option key={id} value={id}>
+              {platform.name}
+            </option>
+          ))}
         </select>
       </label>
-      {system === 'gitlab_ci' ? (
-        <GitLabConfiguration
+      {knownSystem(system) ? (
+        <Configuration
+          system={system}
           api={api}
           projectId={projectId}
           canReadBaselines={canReadBaselines}
@@ -79,7 +116,8 @@ export function CiConfigurationPage({
   )
 }
 
-function GitLabConfiguration({
+function Configuration({
+  system,
   api,
   projectId,
   canReadBaselines,
@@ -87,11 +125,20 @@ function GitLabConfiguration({
   api: ApiClient
   projectId: string
   canReadBaselines: boolean
+  system: System
 }) {
+  const platform = platforms[system]
   const query = useQuery(
-    getCiConfiguration(api, projectId, { ci_system: 'gitlab_ci' }),
+    getCiConfiguration(api, projectId, { ci_system: system }),
   )
   if (query.isPending) return <LoadingState />
+  if (query.error instanceof ApiError && query.error.status === 403)
+    return (
+      <p role="status">
+        Для настройки CI нужна роль технического руководителя проекта с правом
+        управления профилями проверок.
+      </p>
+    )
   if (query.isError)
     return (
       <ErrorState
@@ -102,18 +149,33 @@ function GitLabConfiguration({
     )
 
   const configuration = query.data
-  if (configuration.ci_system !== 'gitlab_ci')
+  if (configuration.ci_system !== system)
     return (
       <p role="status">Для выбранной системы CI инструкция пока недоступна.</p>
     )
 
+  if (!configuration.snippet.trim()) {
+    return (
+      <section aria-label={`Инструкция ${platform.name}`}>
+        <h2>Пока нет заданий для CI</h2>
+        <p>
+          В матрице версии {configuration.profile_version_no} нет активных
+          проверок для запуска. Выберите профиль или импорт готового отчёта,
+          затем подтвердите матрицу.
+        </p>
+        <Link to={generatePath(routePaths.checkProfile, { projectId })}>
+          Настроить матрицу проверок
+        </Link>
+      </section>
+    )
+  }
   return (
-    <section aria-label="Инструкция GitLab CI">
-      <h2>Фрагмент .gitlab-ci.yml</h2>
+    <section aria-label={`Инструкция ${platform.name}`}>
+      <h2>Фрагмент {platform.file}</h2>
       <p>
         Версия матрицы {configuration.profile_version_no} · Режим предупреждений
       </p>
-      <pre tabIndex={0} aria-label="Конфигурация GitLab CI">
+      <pre tabIndex={0} aria-label={`Конфигурация ${platform.name}`}>
         <code>{configuration.snippet}</code>
       </pre>
       <CopyButton
@@ -131,15 +193,8 @@ function GitLabConfiguration({
         ))}
       </ul>
       <ol>
-        <li>
-          В настройках проекта GitLab откройте Settings → CI/CD → Variables.
-          Добавьте переменные из списка. Для CRAFTPULSE_UPLOAD_TOKEN включите
-          маскирование и проверьте доступность переменной в нужных MR-pipelines.
-        </li>
-        <li>
-          Вставьте фрагмент в .gitlab-ci.yml обычным MR, сохранив действующие
-          проверки.
-        </li>
+        <li>{platform.settings}</li>
+        <li>{platform.install}</li>
         <li>
           После слияния дождитесь полного pipeline основной ветки и{' '}
           {canReadBaselines ? (

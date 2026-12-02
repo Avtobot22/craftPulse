@@ -21,7 +21,10 @@ type actionsEvent struct {
 	Before      string `json:"before"`
 	PullRequest struct {
 		Number int `json:"number"`
-		Base   struct {
+		Head   struct {
+			SHA string `json:"sha"`
+		} `json:"head"`
+		Base struct {
 			SHA string `json:"sha"`
 		} `json:"base"`
 	} `json:"pull_request"`

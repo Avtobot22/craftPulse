@@ -51,6 +51,7 @@ type IngestReceipt struct {
 	Manifest           []byte
 	RedactionCount     int64
 	RedactionRulesHash string
+	TaskResultPending  bool
 }
 
 type IngestRecord struct {

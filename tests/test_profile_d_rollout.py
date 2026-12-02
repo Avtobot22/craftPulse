@@ -24,7 +24,7 @@ finally:
 
 FIRST, SECOND, BROKEN = "a" * 40, "b" * 40, "c" * 40
 OPENSSL = os.environ.get("CRAFTPULSE_TEST_OPENSSL") or shutil.which("openssl")
-NEW_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencedc", "git")
+NEW_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencecloud", "git")
 
 
 def stand_settings():
@@ -94,6 +94,21 @@ class SimulatedStand(rollout_host.Stand):
 
 
 class RolloutTest(unittest.TestCase):
+    def test_edge_dns_is_scoped_to_the_configured_process(self):
+        settings = stand_settings()
+        settings["edge_dns"] = {"api": {"gitlab.example.test": "172.20.20.50"}}
+        services = rollout_host.overrides(settings, [], manifest(FIRST, 1, adapter=False), "/run/test")["services"]
+        self.assertEqual(services["api"]["extra_hosts"], {"gitlab.example.test": "172.20.20.50"})
+        self.assertNotIn("extra_hosts", services["worker"])
+
+    def test_install_failure_surfaces_only_check_and_reason(self):
+        event = {"message": "installation check", "outcome": "failed", "check": "identity_provider",
+                 "reason": "certificate", "detail": "private context must stay in the application log"}
+        process = subprocess.CompletedProcess(args=[], returncode=1, stdout=json.dumps(event).encode(), stderr=b"")
+        with patch.object(subprocess, "run", return_value=process), self.assertRaises(rollout.RolloutError) as error:
+            rollout.run("installation check", ["api", "install"])
+        self.assertEqual(str(error.exception), "installation check failed (exit 1): identity_provider=certificate")
+
     def test_ac01_install_example_matches_two_oidc_secret_files(self):
         settings = json.loads((PROFILE / "rollout.example.json").read_text(encoding="utf-8"))
         for org, subject in (("A", "17"), ("B", "24")):
@@ -357,13 +372,8 @@ class RolloutTest(unittest.TestCase):
                 self.assertEqual(adapter["image"], release["images"][f"craftpulse-{service}"])
                 self.assertEqual(adapter["image"], migration["image"])
                 env = adapter["environment"]
-                if name == "confluencedc":
-                    self.assertNotIn("SOURCE_ALLOWED_HOSTS", env)
-                    self.assertEqual(env["INSTALLATION_NETWORKS"], "0.0.0.0/0,::/0")
-                    self.assertEqual(env["SOURCE_PRIVATE_NETWORKS"], "")
-                else:
-                    self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], ",".join(settings["adapter_source_hosts"][name]))
-                    self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
+                self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], ",".join(settings["adapter_source_hosts"][name]))
+                self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
                 self.assertEqual(adapter["environment"]["ADAPTER_METRICS_ADDR"], ":9090")
                 self.assertEqual(adapter["environment"]["GOMEMLIMIT"], "96MiB" if name == "git" else "36MiB")
                 self.assertEqual(adapter["mem_limit"], "256m" if name == "git" else "48m")
@@ -377,7 +387,7 @@ class RolloutTest(unittest.TestCase):
                 for mode, password in ((adapter, "app-password"), (migration, "owner-password")):
                     self.assertIn(f"/run/test/secrets/adapters/{name}/{password}:/run/secrets/db-password:ro",
                                   mode["volumes"])
-                provider = "confluence_dc" if name == "confluencedc" else name
+                provider = "confluence_cloud" if name == "confluencecloud" else name
                 for core in ("api", "worker"):
                     self.assertIn(f"{provider}=https://{service}:8443",
                                   services[core]["environment"]["BUILTIN_ADAPTERS"].split(","))
@@ -394,25 +404,25 @@ class RolloutTest(unittest.TestCase):
         }, git["volumes"])
         self.assertNotIn("entrypoint", services["adapter-git-migrate"])
 
-    def test_confluence_dc_with_a_configured_host_uses_the_stand_network_policy(self):
+    def test_confluence_cloud_with_a_configured_host_uses_the_stand_network_policy(self):
         settings = stand_settings()
-        settings["adapter_source_hosts"]["confluencedc"] = ["wiki.example.test"]
-        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencedc")
-        services = rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")["services"]
-        env = services["adapter-confluencedc"]["environment"]
+        settings["adapter_source_hosts"]["confluencecloud"] = ["wiki.example.test"]
+        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencecloud")
+        services = rollout_host.overrides(settings, ["confluencecloud"], release, "/run/test")["services"]
+        env = services["adapter-confluencecloud"]["environment"]
         self.assertEqual(env["SOURCE_ALLOWED_HOSTS"], "wiki.example.test")
         self.assertEqual(env["INSTALLATION_NETWORKS"], settings["installation_networks"])
 
     def test_rollout_requires_exact_source_hosts(self):
         settings = stand_settings()
-        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencedc")
+        release = manifest(FIRST, 1, adapter=True, adapter_name="confluencecloud")
         for hosts in (None, ["*.example.test"], ["https://wiki.example.test"], ["127.0.0.1"]):
-            with self.subTest(hosts=hosts), self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencedc"):
-                settings["adapter_source_hosts"]["confluencedc"] = hosts
-                rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")
-        del settings["adapter_source_hosts"]["confluencedc"]
-        with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencedc"):
-            rollout_host.overrides(settings, ["confluencedc"], release, "/run/test")
+            with self.subTest(hosts=hosts), self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencecloud"):
+                settings["adapter_source_hosts"]["confluencecloud"] = hosts
+                rollout_host.overrides(settings, ["confluencecloud"], release, "/run/test")
+        del settings["adapter_source_hosts"]["confluencecloud"]
+        with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.confluencecloud"):
+            rollout_host.overrides(settings, ["confluencecloud"], release, "/run/test")
         settings["adapter_source_hosts"]["jenkins"] = []
         release = manifest(FIRST, 1, adapter=True, adapter_name="jenkins")
         with self.assertRaisesRegex(rollout.RolloutError, "adapter_source_hosts.jenkins"):

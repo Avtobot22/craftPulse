@@ -33,7 +33,7 @@ OBSERVABILITY_CONFIG = {
     },
 }
 PROVIDERS = {"jiracloud": "jira_cloud", "confluencecloud": "confluence_cloud", "confluencedc": "confluence_dc"}
-MVP09_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencedc", "git")
+MVP09_ADAPTERS = ("github", "jenkins", "sonarqube", "confluencecloud", "git")
 SOURCE_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}")
 GIT_CACHE_BYTES = 2 << 30
 GIT_CACHE_TARGET = "/var/cache/craftpulse-git"
@@ -120,7 +120,7 @@ def source_hosts(settings, name):
     sources = settings.get("adapter_source_hosts", {})
     require(isinstance(sources, dict), "adapter_source_hosts must map adapters to DNS names")
     hosts = sources.get(name)
-    require(isinstance(hosts, list) and (hosts or name == "confluencedc") and all(
+    require(isinstance(hosts, list) and hosts and all(
         isinstance(host, str) and len(host) <= 253 and SOURCE_HOST.fullmatch(host) for host in hosts
     ), f"provide adapter_source_hosts.{name} with the exact DNS names of the stand sources")
     return ",".join(hosts)
@@ -205,11 +205,7 @@ def overrides(settings, adapters, manifest, secret_dir):
         if name in MVP09_ADAPTERS:
             hosts = source_hosts(settings, name)
             environment = services[service]["environment"]
-            if hosts:
-                environment["SOURCE_ALLOWED_HOSTS"] = hosts
-            else:
-                # An empty host allowlist alone would permit public source addresses.
-                environment.update(INSTALLATION_NETWORKS="0.0.0.0/0,::/0", SOURCE_PRIVATE_NETWORKS="")
+            environment["SOURCE_ALLOWED_HOSTS"] = hosts
         if name == "git":
             cache = Path(settings["git_cache_path"])
             require(cache.is_absolute(), "git_cache_path must be absolute")
@@ -252,6 +248,20 @@ def overrides(settings, adapters, manifest, secret_dir):
         override["volumes"] = {
             role: {"name": name, "external": True} for role, name in data_volumes.items()
         }
+    routes = settings.get("edge_dns", {})
+    require(isinstance(routes, dict), "edge_dns must map services to DNS records")
+    for service, records in routes.items():
+        require(service in services and service in {"api", "worker", "adapter-gitlab", "adapter-jenkins", "adapter-sonarqube"},
+                "unsupported edge_dns service")
+        require(isinstance(records, dict) and all(isinstance(host, str) and SOURCE_HOST.fullmatch(host)
+                                                  for host in records), "invalid edge_dns name")
+        try:
+            services[service] = {**services[service], "extra_hosts": {
+                host: str(ipaddress.IPv4Address(address)) for host, address in records.items()
+            }}
+        except (ValueError, TypeError):
+            raise RolloutError("edge_dns requires IPv4 addresses") from None
+
     return override
 
 

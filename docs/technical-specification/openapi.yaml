@@ -482,6 +482,40 @@ paths:
           headers:
             Location: {$ref: '#/components/headers/Location'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+  /organization/structure/component-proposals:
+    post:
+      operationId: discoverComponentProposals
+      summary: Найти предложения по манифестам выбранного Git-репозитория
+      tags: [organization]
+      x-craftpulse-action: org.manage
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-012, UC-02, UI-07]
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [service_id, repository_area_id]
+              properties:
+                service_id: {type: string, format: uuid}
+                repository_area_id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Структура с предложениями, которые ожидают отдельного подтверждения.
+          headers:
+            ETag: {$ref: '#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrganizationStructure'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '412': {$ref: '#/components/responses/PreconditionFailed'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '428': {$ref: '#/components/responses/PreconditionRequired'}
   /organization/structure:
     get:
       operationId: getOrganizationStructure
@@ -5912,6 +5946,7 @@ components:
         id: {type: string, format: uuid}
         kind: {type: string, enum: [tracker_project, repository, wiki_space, ci_project, analysis_project]}
         display_name: {type: string}
+        component_manifest_discovery: {type: boolean, description: Активный адаптер подтвердил поиск Go-модулей.}
         connection_id: {type: [string, 'null'], format: uuid}
     ActorRef:
       type: object
@@ -6097,6 +6132,14 @@ components:
         path_prefix: {type: string, maxLength: 1024, description: Пусто - весь репозиторий.}
         status: {type: string, enum: [proposed, confirmed, rejected]}
         origin: {type: string, enum: [manifest, manual]}
+        manifest: {$ref: '#/components/schemas/BuildManifestEvidence'}
+    BuildManifestEvidence:
+      type: object
+      required: [path, revision, blob]
+      properties:
+        path: {type: string}
+        revision: {type: string}
+        blob: {type: string}
     ComponentInput:
       type: object
       additionalProperties: false
@@ -6437,7 +6480,7 @@ components:
           description: >-
             Для SonarQube read_branch_analysis и read_mr_analysis показывают доступность анализа веток и MR.
             При отсутствии поддержки редакции адаптер передаёт partial с причиной.
-          enum: [read_current, read_status_history, read_field_history, read_resolution_history, read_sprint_history, read_links, read_permissions, read_deletions, write_mr_comment, write_tracker_issue, webhook, read_branch_analysis, read_mr_analysis]
+          enum: [read_current, read_status_history, read_field_history, read_resolution_history, read_sprint_history, read_links, read_permissions, read_deletions, write_mr_comment, write_tracker_issue, webhook, read_branch_analysis, read_mr_analysis, read_component_manifests]
         state: {type: string, enum: [verified, partial, missing]}
         reason_code: {type: [string, 'null'], description: 'Причина для `partial` и `missing`, например `permission_missing`.'}
         checked_at: {type: string, format: date-time}
@@ -6704,7 +6747,7 @@ components:
         reason_code: {type: [string, 'null'], description: 'Причина отказа пакета целиком. Возможные значения: `schema_unsupported`, `envelope_invalid`, `path_unsafe`, `limit_exceeded`, `outside_scope`.'}
         duplicate_of: {type: [string, 'null'], format: uuid}
         affected_metrics: {type: array, items: {type: string}}
-        retry_after_seconds: {type: [integer, 'null'], minimum: 1}
+        retry_after_seconds: {type: [integer, 'null'], minimum: 1, description: 'Интервал повторного чтения квитанции. После приёма задач обновления продолжаются до завершения нормализации и публикации списка проекта.'}
         result_url: {type: [string, 'null'], format: uri-reference, description: 'Экран с результатом, если он доступен субъекту.'}
     ReceiptSummary:
       type: object

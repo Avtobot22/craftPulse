@@ -25,57 +25,72 @@ export async function gitlabFlow(
     type = (control, value) => control.fill(value),
   } = {},
 ) {
-  const button = page.getByRole('button', { name: 'Войти через GitLab' })
-  await expect(button).toBeVisible()
+  const button = page.getByRole('button', {
+    name: 'Войти через GitLab',
+    exact: true,
+  })
+  // The organization first loads its public sign-in methods.
+  await expect(button).toBeEnabled()
   const entry = page.url()
-  await activate(button)
-  const signIn = (url) =>
+  const isSignIn = (url) =>
     url.origin === run.gitlab && url.pathname === '/users/sign_in'
-  const consent = (url) =>
+  const isConsent = (url) =>
     url.origin === run.gitlab && url.pathname === '/oauth/authorize'
   const returned = (url) =>
     url.origin === run.site &&
-    url.href !== entry &&
-    !/\/(login|callback)$/.test(url.pathname)
-  await page.waitForURL((url) => signIn(url) || consent(url) || returned(url))
+    !url.pathname.startsWith('/api/') &&
+    !/\/o\/[^/]+\/(login|callback)$/u.test(url.pathname)
 
-  if (signIn(new URL(page.url()))) {
-    const form = page
-      .locator('form')
-      .filter({ has: page.locator('input[name="user[password]"]') })
-    // Check the recipient before typing into the provider form.
+  const form = page
+    .locator('form')
+    .filter({ has: page.locator('input[name="user[password]"]') })
+  const authorize = page.getByRole('button', {
+    name: /^Authorize(?: craftpulse-org-[ab])?$/u,
+  })
+
+  await activate(button)
+  // GitLab can redirect through its consent URL before rendering the sign-in form.
+  // An absent consent form may time out before the return navigation finishes.
+  // Wait for the first successful transition. The caller verifies the resulting screen.
+  const next = await Promise.any([
+    form.waitFor().then(() => 'sign-in'),
+    authorize.waitFor().then(() => 'consent'),
+    page
+      .waitForURL((url) => url.href !== entry && returned(url), {
+        waitUntil: 'commit',
+      })
+      .then(() => 'returned'),
+  ])
+  if (next === 'returned') return
+  if (next === 'sign-in') {
     const action = new URL(
       (await form.getAttribute('action')) ?? '',
       page.url(),
     )
-    const method = await form.getAttribute('method')
     expect(
-      signIn(action) && method?.toLowerCase() === 'post',
+      isSignIn(new URL(page.url())) &&
+        isSignIn(action) &&
+        (await form.getAttribute('method'))?.toLowerCase() === 'post',
       'GitLab sign-in form action',
     ).toBe(true)
     await type(form.locator('input[name="user[login]"]'), accounts[account])
     await type(form.locator('input[name="user[password]"]'), password(account))
     await activate(form.locator('button[type="submit"], input[type="submit"]'))
-    await page.waitForURL((url) => consent(url) || returned(url))
-  }
-
-  if (consent(new URL(page.url()))) {
-    // A redirect can pass through /oauth/authorize without rendering a consent form.
-    const authorize = page.getByRole('button', {
-      name: 'Authorize',
-      exact: true,
-    })
-    const action = await Promise.race([
+    // A denied first administrator can legitimately land back on the same
+    // organization page. The caller verifies the exact refusal or signed-in UI.
+    const afterSignIn = await Promise.any([
       authorize.waitFor().then(() => 'consent'),
-      page.waitForURL(returned).then(() => 'returned'),
+      page.waitForURL(returned, { waitUntil: 'commit' }).then(() => 'returned'),
     ])
-    if (action === 'consent') await activate(authorize)
+    if (afterSignIn === 'returned') return
   }
-  await page.waitForURL(returned)
+  expect(isConsent(new URL(page.url())), 'GitLab consent page').toBe(true)
+  await activate(authorize)
+  await page.waitForURL(returned, { waitUntil: 'commit' })
 }
 
 export async function login(page, run, account, org, controls) {
-  await page.goto('/o/' + org)
+  await page.goto('/o/' + org, { waitUntil: 'domcontentloaded' })
   await gitlabFlow(page, run, account, controls)
 }
 
@@ -119,9 +134,19 @@ export async function replaceStructure(page, run, state, changes) {
   const body = Object.fromEntries(
     collections.map((key) => [key, state.data[key]]),
   )
+  const input = { ...body, ...changes }
+  // Existing links are read with their effective dates. The M0 edit contract
+  // assigns those dates on the server when applying the submitted relation.
+  for (const key of ['team_projects', 'project_areas', 'team_members']) {
+    input[key] = input[key].map((link) => ({
+      ...link,
+      valid_from: null,
+      valid_to: null,
+    }))
+  }
   await api(page, run, structurePath, {
     method: 'PUT',
-    body: { ...body, ...changes },
+    body: input,
     tag: state.tag,
   })
   return readStructure(page, run)

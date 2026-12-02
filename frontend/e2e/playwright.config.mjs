@@ -1,11 +1,9 @@
-import { readdirSync } from 'node:fs'
+import { evidencePaths } from './evidence-paths.mjs'
 import { defineConfig } from '@playwright/test'
 import { settings, profiles } from './settings.mjs'
 
 const run = settings()
 const use = profiles[run.profile]
-if (readdirSync(run.output).length)
-  throw new Error('Use a fresh AC01_EVIDENCE_DIR')
 
 export default defineConfig({
   testDir: '.',
@@ -18,7 +16,7 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 15_000 },
   reporter: [['./reporter.mjs']],
-  outputDir: run.output + '/playwright',
+  ...evidencePaths(run.output),
   projects: [{ name: run.profile, use }],
   use: {
     baseURL: run.site,

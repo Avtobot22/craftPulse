@@ -666,6 +666,41 @@ it('asks before leaving a changed matrix and keeps the draft if the user stays',
   ).toBeInTheDocument()
 })
 
+it.each(['github_actions', 'jenkins'] as const)(
+  'loads the selected %s platform and explains an empty matrix',
+  async (system) => {
+    const { router } = mount({
+      at: setupPath,
+      handle: (url) => {
+        if (
+          url.pathname === ciEndpoint &&
+          url.searchParams.get('ci_system') === system
+        )
+          return jsonResponse({
+            ...configuration,
+            ci_system: system,
+            snippet: '',
+          })
+        return undefined
+      },
+    })
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'Система CI' }),
+      { target: { value: system } },
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Пока нет заданий для CI' }),
+    ).toBeVisible()
+    expect(router.state.location.search).toBe(`?ci_system=${system}`)
+    expect(
+      screen.queryByRole('button', { name: 'Скопировать конфигурацию' }),
+    ).toBeNull()
+    expect(
+      screen.getByRole('link', { name: 'Настроить матрицу проверок' }),
+    ).toHaveAttribute('href', matrixPath)
+  },
+)
+
 it('copies the complete GitLab snippet from the configuration response', async () => {
   const writeText = mockClipboard()
   const { fetcher } = mount({ at: setupPath })

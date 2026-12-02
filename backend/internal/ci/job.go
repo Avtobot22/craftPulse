@@ -78,10 +78,28 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		problems = append(problems, errors.New("CI_COMMIT_SHA must be a full lowercase commit SHA"))
 	}
 	if j.InstanceKey == "" {
-		j.InstanceKey = gitlabInstanceKey(getenv("CI_SERVER_HOST"), getenv("CI_SERVER_PORT"), getenv("CI_SERVER_PROTOCOL"))
-	}
-	if j.InstanceKey == "" {
-		problems = append(problems, errors.New("CI_SERVER_HOST is not set"))
+		address := getenv("CI_SERVER_URL")
+		if address == "" {
+			host := getenv("CI_SERVER_HOST")
+			if host == "" {
+				problems = append(problems, errors.New("CI_SERVER_HOST is not set"))
+			} else {
+				scheme, port := getenv("CI_SERVER_PROTOCOL"), getenv("CI_SERVER_PORT")
+				if scheme == "" {
+					scheme = "https"
+				}
+				if port != "" {
+					host = net.JoinHostPort(strings.Trim(host, "[]"), port)
+				}
+				address = scheme + "://" + host
+			}
+		}
+		if address != "" {
+			j.InstanceKey, err = sourceInstanceKey(address, false)
+			if err != nil {
+				problems = append(problems, errors.New("GitLab requires a valid CI_SERVER_URL or CI_SERVER_HOST"))
+			}
+		}
 	}
 	if j.WorkDir == "" {
 		j.WorkDir = filepath.Join(os.TempDir(), "craftpulse-ci-"+j.JobID)
@@ -110,6 +128,7 @@ func (j Job) otherCI(getenv func(string) string) (Job, error) {
 		}
 		if n := event.PullRequest.Number; n > 0 {
 			j.MergeRequestID = strconv.Itoa(n)
+			j.SHA = event.PullRequest.Head.SHA
 		}
 	} else {
 		j.Provider = envelope.SourceProviderJenkins
@@ -135,11 +154,11 @@ func (j Job) otherCI(getenv func(string) string) (Job, error) {
 		return Job{}, errors.New("GITHUB_SHA or GIT_COMMIT must be a full lowercase commit SHA")
 	}
 	if j.InstanceKey == "" {
-		u, err := siteURL(address)
+		var err error
+		j.InstanceKey, err = sourceInstanceKey(address, j.Provider == envelope.SourceProviderJenkins && getenv("JENKINS_URL") == "")
 		if err != nil {
-			return Job{}, errors.New("GITHUB_SERVER_URL or BUILD_URL must be an absolute CI URL")
+			return Job{}, errors.New("GITHUB_SERVER_URL or Jenkins base URL must identify the CI server")
 		}
-		j.InstanceKey = gitlabInstanceKey(u.Hostname(), u.Port(), u.Scheme)
 	}
 	if j.WorkDir == "" {
 		sum := sha256.Sum256([]byte(fmt.Sprintf("%s/%s/%s/%d/%s", j.Provider, j.ProjectID, j.PipelineID, j.AttemptNo, j.JobID)))
@@ -164,6 +183,10 @@ func CheckoutRoot(getenv func(string) string) string {
 func HeadSHA(getenv func(string) string) string {
 	switch {
 	case getenv("GITHUB_ACTIONS") == "true":
+		event, _ := readActionsEvent(getenv("GITHUB_EVENT_PATH"))
+		if event.PullRequest.Number > 0 {
+			return event.PullRequest.Head.SHA
+		}
 		return getenv("GITHUB_SHA")
 	case getenv("JOB_NAME") != "":
 		return getenv("GIT_COMMIT")
@@ -206,14 +229,30 @@ func siteURL(raw string) (*url.URL, error) {
 	return u, nil
 }
 
-// gitlabInstanceKey is the host, with the port when it is not the default one: the key the GitLab
-// connection gets from the normalized base address (TZ 12.4).
-func gitlabInstanceKey(host, port, scheme string) string {
-	host = strings.ToLower(host)
-	if host == "" || port == "" || port == _defaultPorts[scheme] {
-		return host
+// sourceInstanceKey uses the normalized installation URL returned by the source adapters.
+func sourceInstanceKey(address string, fromBuildURL bool) (string, error) {
+	u, err := siteURL(address)
+	if err != nil {
+		return "", err
 	}
-	return net.JoinHostPort(host, port)
+	u.Host = strings.ToLower(u.Host)
+	if port := u.Port(); port != "" && port == _defaultPorts[u.Scheme] {
+		u.Host = strings.TrimSuffix(u.Host, ":"+port)
+	}
+	if fromBuildURL {
+		base, _, found := strings.Cut(u.EscapedPath(), "/job/")
+		if !found {
+			return "", errors.New("BUILD_URL does not identify a Jenkins job")
+		}
+		u.Path, err = url.PathUnescape(base)
+		if err != nil {
+			return "", err
+		}
+		u.RawPath = base
+	}
+	u.Path = strings.TrimRight(u.Path, "/")
+	u.RawPath = strings.TrimRight(u.RawPath, "/")
+	return u.String(), nil
 }
 
 // ci gives the coordinates of a tool run in the current pipeline. GitLab gives a new job ID at every retry,

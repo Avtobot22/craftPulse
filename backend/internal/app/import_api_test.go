@@ -155,7 +155,8 @@ func TestImports_UniversalImportOfTasks(t *testing.T) {
 	assert.Equal(t, 1, rc.AcceptedCount)
 	assert.Equal(t, 1, rc.RejectedCount)
 	assert.Contains(t, rc.AffectedMetrics, "T04")
-	assert.Nil(t, rc.RetryAfter)
+	assert.NotNil(t, rc.RetryAfter, "the admitted task is still waiting for normalization")
+	assert.Nil(t, rc.ResultURL)
 
 	rejected := e.do(t, e.admin, http.MethodGet, "/api/v1/receipts/"+first.ReceiptID.String()+"/records?outcome=rejected", nil)
 	require.Equal(t, http.StatusOK, rejected.Code, rejected.Body.String())

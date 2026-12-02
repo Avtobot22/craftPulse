@@ -156,12 +156,23 @@ func (c *Client) Await(ctx context.Context, accepted *ciapi.ReceiptAccepted, wai
 		id = *accepted.DuplicateOf
 	}
 	delay := seconds(accepted.RetryAfterSeconds, 0)
+	var terminal *ciapi.Receipt
 	for {
 		if err := c.sleep(ctx, delay); err != nil || ctx.Err() != nil {
+			if terminal != nil && !errors.Is(ctx.Err(), context.Canceled) {
+				return terminal, nil
+			}
 			return nil, fmt.Errorf("%w: no result in %s", ErrOutcomeUnknown, wait)
 		}
 		delay = _pollDelay
 		r, retryAfter, err := c.receipt(ctx, id)
+		if terminal != nil {
+			// The intake outcome is already final. The optional lookup only refreshes its result link.
+			if r != nil && r.Status == terminal.Status {
+				return r, nil
+			}
+			return terminal, nil
+		}
 		switch {
 		case err != nil:
 			return nil, err
@@ -171,9 +182,15 @@ func (c *Client) Await(ctx context.Context, accepted *ciapi.ReceiptAccepted, wai
 			if r.DuplicateOf != nil && *r.DuplicateOf != uuid.Nil && *r.DuplicateOf != id {
 				id, delay = *r.DuplicateOf, 0
 			}
-		case r.Status == ciapi.ReceiptStatusQuarantined ||
-			(r.Channel == ciapi.ReceiptChannelCi && r.RetryAfterSeconds != nil && r.ResultUrl == nil):
+		case r.Status == ciapi.ReceiptStatusQuarantined:
 			delay = seconds(r.RetryAfterSeconds, _pollDelay)
+		case (r.Status == ciapi.ReceiptStatusAccepted || r.Status == ciapi.ReceiptStatusPartial) &&
+			r.Channel == ciapi.ReceiptChannelCi && r.RetryAfterSeconds != nil && r.ResultUrl == nil:
+			delay = seconds(r.RetryAfterSeconds, _pollDelay)
+			if delay > _pollDelay {
+				return r, nil
+			}
+			terminal = r
 		default:
 			return r, nil
 		}

@@ -202,6 +202,7 @@ type ConnectRepo interface {
 	PageSourceAreas(ctx context.Context, orgID entity.ID, f entity.SourceAreaFilter) ([]entity.SourceArea, error)
 	Capabilities(ctx context.Context, orgID, connectionID entity.ID) ([]entity.Capability, error)
 	CapabilitiesOf(ctx context.Context, orgID entity.ID, connectionIDs []entity.ID) (map[entity.ID][]entity.Capability, error)
+	SetManifestScopes(ctx context.Context, orgID, connectionID entity.ID, nativeIDs []string) error
 	ReplaceCapabilities(ctx context.Context, orgID, connectionID entity.ID, caps []entity.Capability) error
 	RunningProbe(ctx context.Context, orgID, connectionID entity.ID) (entity.Probe, bool, error)
 	CreateProbe(ctx context.Context, orgID, connectionID entity.ID, configurationVersion int, at time.Time) (entity.Probe, error)
@@ -237,6 +238,8 @@ type AdapterClient interface {
 type IngestRepo interface {
 	FactImportInScope(ctx context.Context, orgID, projectID entity.ID, provider entity.Provider, instanceKey string, keys []entity.ObjectKey, at time.Time) (bool, error)
 	SaveCIResult(context.Context, entity.ID, entity.ID, *entity.CIResultCoordinates, bool) error
+	SetTaskResultPending(context.Context, entity.ID, entity.ID, bool) error
+	TaskResultState(context.Context, entity.ID, entity.ID) (pending, ready bool, err error)
 	ReadCIResult(context.Context, entity.ID, entity.ID) (bool, *entity.CIResultCoordinates, error)
 	ActivityReceiptConnections(ctx context.Context, orgID entity.ID, receipts []entity.ID) (map[entity.ID]entity.ID, error)
 	CurrentGitDocuments(ctx context.Context, orgID entity.ID, scope *entity.ConnectionScope, ids []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)

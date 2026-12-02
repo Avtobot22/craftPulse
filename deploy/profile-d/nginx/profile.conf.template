@@ -1,6 +1,7 @@
 map $uri $limit_by_ip {
     default "";
     ~^/(api/v1/)?o/[^/]+/(login|callback)$ $binary_remote_addr;
+    ~^/api/v1/session/(organizations|local|recovery|enrollments)(/|$) $binary_remote_addr;
     ~^/api/v1/webhooks(/|$) $binary_remote_addr;
     /source-links/callback $binary_remote_addr;
 }
@@ -47,6 +48,15 @@ server {
         proxy_read_timeout 60s;
         proxy_next_upstream error timeout http_503;
         proxy_next_upstream_tries 2;
+    }
+
+    location ^~ /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    location = /index.html {
+        add_header Cache-Control "no-cache, must-revalidate" always;
     }
 
     location / {

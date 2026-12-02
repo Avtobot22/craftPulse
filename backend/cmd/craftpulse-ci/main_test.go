@@ -439,6 +439,23 @@ func TestUpload_IgnoresReceiptForDifferentID(t *testing.T) {
 	assert.Contains(t, out, "receipt "+_receiptID+": partial")
 }
 
+func TestUpload_ReportsTerminalReceiptWhileResultLinkIsPending(t *testing.T) {
+	api := newFakeAPI(t)
+	api.uploads = []reply{api.accepted("quarantined", 1)}
+	pendingLink := api.receipt("accepted", func(b map[string]any) {
+		b["result_url"], b["retry_after_seconds"] = nil, 1
+		b["record_count"], b["accepted_count"], b["rejected_count"] = 2, 2, 0
+	})
+	api.receipts = []reply{api.receipt("quarantined", nil), pendingLink, pendingLink}
+	c := newCLI(t, api)
+	c.mustRun(c.goTool(c.copyReport("0")...)...)
+	out := c.mustRun("upload")
+	assert.Equal(t, 3, api.polls)
+	assert.Contains(t, out, "receipt "+_receiptID+": accepted")
+	assert.Contains(t, out, "/api/v1/receipts/"+_receiptID)
+	assert.Contains(t, out, "records: 2 total, 2 accepted, 0 rejected, 0 replays, 0 conflicts")
+}
+
 func TestUpload_ExitCodes(t *testing.T) {
 	tests := []struct {
 		name     string

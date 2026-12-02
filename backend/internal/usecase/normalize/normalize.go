@@ -21,6 +21,7 @@ const _partSize = 200
 
 // Ingest is the ingest module: a receipt with its accepted records, and the records normalize could not read.
 type Ingest interface {
+	SetTaskResultPending(context.Context, entity.ID, entity.ID, bool) error
 	RecordCIResult(context.Context, entity.ID, entity.ID, *entity.CIResultCoordinates, bool) error
 	Accepted(ctx context.Context, orgID, receiptID entity.ID) (entity.Receipt, []entity.IngestRecord, error)
 	RejectRecords(ctx context.Context, orgID, receiptID entity.ID, reasons map[int]string) error
@@ -142,6 +143,11 @@ func (u *UseCase) RunBatch(ctx context.Context, job entity.NormalizeBatchJob, co
 				return err
 			}
 			return complete(ctx)
+		}
+		if rc.Channel == entity.ChannelImport && rc.SchemaID == "tasks" && job.ResolvedNo == 0 {
+			if err := u.d.Ingest.SetTaskResultPending(ctx, org, rc.ID, false); err != nil {
+				return err
+			}
 		}
 		if rc.Channel == entity.ChannelCI {
 			if err := u.d.Ingest.RecordCIResult(ctx, org, rc.ID, nil, false); err != nil {

@@ -163,10 +163,7 @@ func (u *UseCase) CIConfiguration(ctx context.Context, s entity.Subject, project
 		args := make([]string, 0, 2*len(imports)+2)
 		args = append(args, "craftpulse-ci", "import")
 		for _, r := range imports {
-			if system != entity.CIGitLab {
-				r = "\"" + r + "\""
-			}
-			args = append(args, "--report", r)
+			args = append(args, "--report", "\""+r+"\"")
 		}
 		jobs[_importJob] = gitlabJob{
 			Stage: "test", Image: u.d.Catalog.StepImage + "@" + u.d.Catalog.StepDigest, AllowFailure: true,
@@ -174,12 +171,23 @@ func (u *UseCase) CIConfiguration(ctx context.Context, s entity.Subject, project
 		}
 	}
 	var raw []byte
-	switch system {
-	case entity.CIGitHubActions:
+	switch {
+	case len(jobs) == 0:
+		// No instructions can execute until the matrix has an active profile.
+	case system == entity.CIGitHubActions:
 		raw, err = actionsSnippet(jobs, vars)
-	case entity.CIJenkins:
+	case system == entity.CIJenkins:
 		raw = []byte(jenkinsSnippet(jobs))
 	default:
+		for name, job := range jobs {
+			scan := strings.Join(job.Script[:len(job.Script)-1], "\n")
+			job.Script = []string{
+				"scan_status=0; sh -ec " + shellString(scan) + " || scan_status=$?",
+				"upload_status=0; craftpulse-ci upload || upload_status=$?",
+				`test "$scan_status" -eq 0 && test "$upload_status" -eq 0`,
+			}
+			jobs[name] = job
+		}
 		raw, err = yaml.Marshal(jobs)
 	}
 	if err != nil {

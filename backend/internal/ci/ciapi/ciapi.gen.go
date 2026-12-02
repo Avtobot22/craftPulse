@@ -302,7 +302,9 @@ type Receipt struct {
 	ReplayCount   int       `json:"replay_count"`
 
 	// ResultUrl Экран с результатом, если он доступен субъекту.
-	ResultUrl         *string       `json:"result_url"`
+	ResultUrl *string `json:"result_url"`
+
+	// RetryAfterSeconds Интервал повторного чтения квитанции. После приёма задач обновления продолжаются до завершения нормализации и публикации списка проекта.
 	RetryAfterSeconds *int          `json:"retry_after_seconds"`
 	SchemaId          *string       `json:"schema_id"`
 	SchemaVersion     *string       `json:"schema_version"`

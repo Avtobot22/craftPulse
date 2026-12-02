@@ -259,7 +259,7 @@ func (h *intake) GetReceipt(ctx context.Context, req openapi.GetReceiptRequestOb
 		DuplicateOf: uuidPtr(rc.DuplicateOf), AffectedMetrics: ingest.AffectedMetrics(rc.SchemaID),
 		ResultUrl: optional(rc.ResultURL),
 	}
-	if rc.Status == entity.ReceiptQuarantined || rc.CIResultPending {
+	if rc.Status == entity.ReceiptQuarantined || rc.ResultPending {
 		n := _receiptPoll
 		out.RetryAfterSeconds = &n
 	}

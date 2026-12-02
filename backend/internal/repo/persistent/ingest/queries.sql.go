@@ -262,7 +262,7 @@ func (q *Queries) FirstReceiptOfHash(ctx context.Context, arg FirstReceiptOfHash
 }
 
 const getReceipt = `-- name: GetReceipt :one
-SELECT organization_id, id, channel, connection_id, scope_id, project_id, upload_token_id, requested_by, source_instance_id, received_at, status, duplicate_of, schema_id, schema_version, package_hash, object_key, quarantine_key, record_count, accepted_count, rejected_count, reason_code, repacked_at, manifest, redaction_count, redaction_rules_hash FROM ingest.receipt WHERE organization_id = $1 AND id = $2
+SELECT organization_id, id, channel, connection_id, scope_id, project_id, upload_token_id, requested_by, source_instance_id, received_at, status, duplicate_of, schema_id, schema_version, package_hash, object_key, quarantine_key, record_count, accepted_count, rejected_count, reason_code, repacked_at, manifest, redaction_count, redaction_rules_hash, task_result_pending FROM ingest.receipt WHERE organization_id = $1 AND id = $2
 `
 
 type GetReceiptParams struct {
@@ -299,6 +299,7 @@ func (q *Queries) GetReceipt(ctx context.Context, arg GetReceiptParams) (IngestR
 		&i.Manifest,
 		&i.RedactionCount,
 		&i.RedactionRulesHash,
+		&i.TaskResultPending,
 	)
 	return i, err
 }
@@ -426,7 +427,7 @@ func (q *Queries) LockPackageHash(ctx context.Context, arg LockPackageHashParams
 }
 
 const lockReceipt = `-- name: LockReceipt :one
-SELECT organization_id, id, channel, connection_id, scope_id, project_id, upload_token_id, requested_by, source_instance_id, received_at, status, duplicate_of, schema_id, schema_version, package_hash, object_key, quarantine_key, record_count, accepted_count, rejected_count, reason_code, repacked_at, manifest, redaction_count, redaction_rules_hash FROM ingest.receipt WHERE organization_id = $1 AND id = $2 FOR UPDATE
+SELECT organization_id, id, channel, connection_id, scope_id, project_id, upload_token_id, requested_by, source_instance_id, received_at, status, duplicate_of, schema_id, schema_version, package_hash, object_key, quarantine_key, record_count, accepted_count, rejected_count, reason_code, repacked_at, manifest, redaction_count, redaction_rules_hash, task_result_pending FROM ingest.receipt WHERE organization_id = $1 AND id = $2 FOR UPDATE
 `
 
 type LockReceiptParams struct {
@@ -463,6 +464,7 @@ func (q *Queries) LockReceipt(ctx context.Context, arg LockReceiptParams) (Inges
 		&i.Manifest,
 		&i.RedactionCount,
 		&i.RedactionRulesHash,
+		&i.TaskResultPending,
 	)
 	return i, err
 }
@@ -524,7 +526,7 @@ func (q *Queries) PageConflicts(ctx context.Context, arg PageConflictsParams) ([
 }
 
 const pageReceipts = `-- name: PageReceipts :many
-SELECT organization_id, id, channel, connection_id, scope_id, project_id, upload_token_id, requested_by, source_instance_id, received_at, status, duplicate_of, schema_id, schema_version, package_hash, object_key, quarantine_key, record_count, accepted_count, rejected_count, reason_code, repacked_at, manifest, redaction_count, redaction_rules_hash FROM ingest.receipt
+SELECT organization_id, id, channel, connection_id, scope_id, project_id, upload_token_id, requested_by, source_instance_id, received_at, status, duplicate_of, schema_id, schema_version, package_hash, object_key, quarantine_key, record_count, accepted_count, rejected_count, reason_code, repacked_at, manifest, redaction_count, redaction_rules_hash, task_result_pending FROM ingest.receipt
 WHERE organization_id = $1
     AND ($2::text = '' OR channel = $2::text)
     AND ($3::text = '' OR status = $3::text)
@@ -592,6 +594,7 @@ func (q *Queries) PageReceipts(ctx context.Context, arg PageReceiptsParams) ([]I
 			&i.Manifest,
 			&i.RedactionCount,
 			&i.RedactionRulesHash,
+			&i.TaskResultPending,
 		); err != nil {
 			return nil, err
 		}

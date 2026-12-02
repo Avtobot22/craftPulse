@@ -278,6 +278,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organization/structure/component-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Найти предложения по манифестам выбранного Git-репозитория */
+        post: operations["discoverComponentProposals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organization/structure": {
         parameters: {
             query?: never;
@@ -3256,6 +3273,8 @@ export interface components {
             /** @enum {string} */
             kind: "tracker_project" | "repository" | "wiki_space" | "ci_project" | "analysis_project";
             display_name: string;
+            /** @description Активный адаптер подтвердил поиск Go-модулей. */
+            component_manifest_discovery?: boolean;
             /** Format: uuid */
             connection_id: string | null;
         };
@@ -3428,6 +3447,12 @@ export interface components {
             status: "proposed" | "confirmed" | "rejected";
             /** @enum {string} */
             origin: "manifest" | "manual";
+            manifest?: components["schemas"]["BuildManifestEvidence"];
+        };
+        BuildManifestEvidence: {
+            path: string;
+            revision: string;
+            blob: string;
         };
         ComponentInput: {
             /**
@@ -3751,7 +3776,7 @@ export interface components {
              * @description Для SonarQube read_branch_analysis и read_mr_analysis показывают доступность анализа веток и MR. При отсутствии поддержки редакции адаптер передаёт partial с причиной.
              * @enum {string}
              */
-            capability: "read_current" | "read_status_history" | "read_field_history" | "read_resolution_history" | "read_sprint_history" | "read_links" | "read_permissions" | "read_deletions" | "write_mr_comment" | "write_tracker_issue" | "webhook" | "read_branch_analysis" | "read_mr_analysis";
+            capability: "read_current" | "read_status_history" | "read_field_history" | "read_resolution_history" | "read_sprint_history" | "read_links" | "read_permissions" | "read_deletions" | "write_mr_comment" | "write_tracker_issue" | "webhook" | "read_branch_analysis" | "read_mr_analysis" | "read_component_manifests";
             /** @enum {string} */
             state: "verified" | "partial" | "missing";
             /** @description Причина для `partial` и `missing`, например `permission_missing`. */
@@ -4060,6 +4085,7 @@ export interface components {
             /** Format: uuid */
             duplicate_of: string | null;
             affected_metrics: string[];
+            /** @description Интервал повторного чтения квитанции. После приёма задач обновления продолжаются до завершения нормализации и публикации списка проекта. */
             retry_after_seconds: number | null;
             /**
              * Format: uri-reference
@@ -6987,6 +7013,44 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    discoverComponentProposals: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    service_id: string;
+                    /** Format: uuid */
+                    repository_area_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Структура с предложениями, которые ожидают отдельного подтверждения. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationStructure"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            412: components["responses"]["PreconditionFailed"];
+            422: components["responses"]["ValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
         };
     };
     getOrganizationStructure: {

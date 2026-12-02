@@ -480,25 +480,28 @@ func (e CandidateDecisionDecision) Valid() bool {
 
 // Defines values for CapabilityCapability.
 const (
-	CapabilityCapabilityReadBranchAnalysis    CapabilityCapability = "read_branch_analysis"
-	CapabilityCapabilityReadCurrent           CapabilityCapability = "read_current"
-	CapabilityCapabilityReadDeletions         CapabilityCapability = "read_deletions"
-	CapabilityCapabilityReadFieldHistory      CapabilityCapability = "read_field_history"
-	CapabilityCapabilityReadLinks             CapabilityCapability = "read_links"
-	CapabilityCapabilityReadMrAnalysis        CapabilityCapability = "read_mr_analysis"
-	CapabilityCapabilityReadPermissions       CapabilityCapability = "read_permissions"
-	CapabilityCapabilityReadResolutionHistory CapabilityCapability = "read_resolution_history"
-	CapabilityCapabilityReadSprintHistory     CapabilityCapability = "read_sprint_history"
-	CapabilityCapabilityReadStatusHistory     CapabilityCapability = "read_status_history"
-	CapabilityCapabilityWebhook               CapabilityCapability = "webhook"
-	CapabilityCapabilityWriteMrComment        CapabilityCapability = "write_mr_comment"
-	CapabilityCapabilityWriteTrackerIssue     CapabilityCapability = "write_tracker_issue"
+	CapabilityCapabilityReadBranchAnalysis     CapabilityCapability = "read_branch_analysis"
+	CapabilityCapabilityReadComponentManifests CapabilityCapability = "read_component_manifests"
+	CapabilityCapabilityReadCurrent            CapabilityCapability = "read_current"
+	CapabilityCapabilityReadDeletions          CapabilityCapability = "read_deletions"
+	CapabilityCapabilityReadFieldHistory       CapabilityCapability = "read_field_history"
+	CapabilityCapabilityReadLinks              CapabilityCapability = "read_links"
+	CapabilityCapabilityReadMrAnalysis         CapabilityCapability = "read_mr_analysis"
+	CapabilityCapabilityReadPermissions        CapabilityCapability = "read_permissions"
+	CapabilityCapabilityReadResolutionHistory  CapabilityCapability = "read_resolution_history"
+	CapabilityCapabilityReadSprintHistory      CapabilityCapability = "read_sprint_history"
+	CapabilityCapabilityReadStatusHistory      CapabilityCapability = "read_status_history"
+	CapabilityCapabilityWebhook                CapabilityCapability = "webhook"
+	CapabilityCapabilityWriteMrComment         CapabilityCapability = "write_mr_comment"
+	CapabilityCapabilityWriteTrackerIssue      CapabilityCapability = "write_tracker_issue"
 )
 
 // Valid indicates whether the value is a known member of the CapabilityCapability enum.
 func (e CapabilityCapability) Valid() bool {
 	switch e {
 	case CapabilityCapabilityReadBranchAnalysis:
+		return true
+	case CapabilityCapabilityReadComponentManifests:
 		return true
 	case CapabilityCapabilityReadCurrent:
 		return true
@@ -5106,10 +5109,12 @@ type AreaPage struct {
 
 // AreaRef Область источника - проект трекера, репозиторий, пространство wiki.
 type AreaRef struct {
-	ConnectionId *openapi_types.UUID `json:"connection_id"`
-	DisplayName  string              `json:"display_name"`
-	Id           openapi_types.UUID  `json:"id"`
-	Kind         AreaRefKind         `json:"kind"`
+	// ComponentManifestDiscovery Активный адаптер подтвердил поиск Go-модулей.
+	ComponentManifestDiscovery *bool               `json:"component_manifest_discovery,omitempty"`
+	ConnectionId               *openapi_types.UUID `json:"connection_id"`
+	DisplayName                string              `json:"display_name"`
+	Id                         openapi_types.UUID  `json:"id"`
+	Kind                       AreaRefKind         `json:"kind"`
 }
 
 // AreaRefKind defines model for AreaRef.Kind.
@@ -5292,6 +5297,13 @@ type BaselineList struct {
 
 // BaselineListDataState defines model for BaselineList.Data.State.
 type BaselineListDataState string
+
+// BuildManifestEvidence defines model for BuildManifestEvidence.
+type BuildManifestEvidence struct {
+	Blob     string `json:"blob"`
+	Path     string `json:"path"`
+	Revision string `json:"revision"`
+}
 
 // CalendarDraft defines model for CalendarDraft.
 type CalendarDraft struct {
@@ -5651,8 +5663,9 @@ type CohortPage struct {
 
 // Component defines model for Component.
 type Component struct {
-	Id     openapi_types.UUID `json:"id"`
-	Origin ComponentOrigin    `json:"origin"`
+	Id       openapi_types.UUID     `json:"id"`
+	Manifest *BuildManifestEvidence `json:"manifest,omitempty"`
+	Origin   ComponentOrigin        `json:"origin"`
 
 	// PathPrefix Пусто - весь репозиторий.
 	PathPrefix       string             `json:"path_prefix"`
@@ -7409,7 +7422,9 @@ type Receipt struct {
 	ReplayCount   int       `json:"replay_count"`
 
 	// ResultUrl Экран с результатом, если он доступен субъекту.
-	ResultUrl         *string       `json:"result_url"`
+	ResultUrl *string `json:"result_url"`
+
+	// RetryAfterSeconds Интервал повторного чтения квитанции. После приёма задач обновления продолжаются до завершения нормализации и публикации списка проекта.
 	RetryAfterSeconds *int          `json:"retry_after_seconds"`
 	SchemaId          *string       `json:"schema_id"`
 	SchemaVersion     *string       `json:"schema_version"`
@@ -9081,6 +9096,18 @@ type ReplaceOrganizationStructureParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// DiscoverComponentProposalsJSONBody defines parameters for DiscoverComponentProposals.
+type DiscoverComponentProposalsJSONBody struct {
+	RepositoryAreaId openapi_types.UUID `json:"repository_area_id"`
+	ServiceId        openapi_types.UUID `json:"service_id"`
+}
+
+// DiscoverComponentProposalsParams defines parameters for DiscoverComponentProposals.
+type DiscoverComponentProposalsParams struct {
+	// IfMatch Одна сильная метка из `ETag` прочитанной версии ресурса, включая кавычки.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ListPersonsParams defines parameters for ListPersons.
 type ListPersonsParams struct {
 	// Limit Размер страницы.
@@ -9737,6 +9764,9 @@ type CreateMirrorGroupJSONRequestBody = MirrorGroupCreate
 // ReplaceOrganizationStructureJSONRequestBody defines body for ReplaceOrganizationStructure for application/json ContentType.
 type ReplaceOrganizationStructureJSONRequestBody = OrganizationStructureInput
 
+// DiscoverComponentProposalsJSONRequestBody defines body for DiscoverComponentProposals for application/json ContentType.
+type DiscoverComponentProposalsJSONRequestBody DiscoverComponentProposalsJSONBody
+
 // CreatePolicyBypassJSONRequestBody defines body for CreatePolicyBypass for application/json ContentType.
 type CreatePolicyBypassJSONRequestBody = PolicyBypassCreate
 
@@ -10030,6 +10060,9 @@ type ServerInterface interface {
 	// ReplaceOrganizationStructure Подтвердить новую структуру организации
 	// (PUT /organization/structure)
 	ReplaceOrganizationStructure(c *gin.Context, params ReplaceOrganizationStructureParams)
+	// DiscoverComponentProposals Найти предложения по манифестам выбранного Git-репозитория
+	// (POST /organization/structure/component-proposals)
+	DiscoverComponentProposals(c *gin.Context, params DiscoverComponentProposalsParams)
 	// ListPersons Список людей и ботов
 	// (GET /persons)
 	ListPersons(c *gin.Context, params ListPersonsParams)
@@ -12898,6 +12931,49 @@ func (siw *ServerInterfaceWrapper) ReplaceOrganizationStructure(c *gin.Context) 
 	}
 
 	siw.Handler.ReplaceOrganizationStructure(c, params)
+}
+
+// DiscoverComponentProposals operation middleware
+func (siw *ServerInterfaceWrapper) DiscoverComponentProposals(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DiscoverComponentProposalsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for If-Match, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter If-Match: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter If-Match is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DiscoverComponentProposals(c, params)
 }
 
 // ListPersons operation middleware
@@ -16480,6 +16556,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/me/source-links/:connection_id/authorization", wrapper.StartSourceLink)
 	router.PUT(options.BaseURL+"/me/source-links/:connection_id/authorization", wrapper.PutJenkinsSourceLink)
 	router.GET(options.BaseURL+"/source-links/callback", wrapper.CompleteSourceLink)
+	router.POST(options.BaseURL+"/organization/structure/component-proposals", wrapper.DiscoverComponentProposals)
 	router.GET(options.BaseURL+"/organization/structure", wrapper.GetOrganizationStructure)
 	router.PUT(options.BaseURL+"/organization/structure", wrapper.ReplaceOrganizationStructure)
 	router.GET(options.BaseURL+"/teams", wrapper.ListTeams)
@@ -22858,6 +22935,119 @@ type ReplaceOrganizationStructure428ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ReplaceOrganizationStructure428ApplicationProblemPlusJSONResponse) VisitReplaceOrganizationStructureResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposalsRequestObject struct {
+	Params DiscoverComponentProposalsParams
+	Body   *DiscoverComponentProposalsJSONRequestBody
+}
+
+type DiscoverComponentProposalsResponseObject interface {
+	VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error
+}
+
+type DiscoverComponentProposals200ResponseHeaders struct {
+	ETag *string
+}
+
+type DiscoverComponentProposals200JSONResponse struct {
+	Body    OrganizationStructure
+	Headers DiscoverComponentProposals200ResponseHeaders
+}
+
+func (response DiscoverComponentProposals200JSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.ETag != nil {
+		w.Header().Set("ETag", fmt.Sprint(*response.Headers.ETag))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals401ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals403ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals412ApplicationProblemPlusJSONResponse struct {
+	PreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals412ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals422ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DiscoverComponentProposals428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response DiscoverComponentProposals428ApplicationProblemPlusJSONResponse) VisitDiscoverComponentProposalsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -30367,6 +30557,9 @@ type StrictServerInterface interface {
 	// ReplaceOrganizationStructure Подтвердить новую структуру организации
 	// (PUT /organization/structure)
 	ReplaceOrganizationStructure(ctx context.Context, request ReplaceOrganizationStructureRequestObject) (ReplaceOrganizationStructureResponseObject, error)
+	// DiscoverComponentProposals Найти предложения по манифестам выбранного Git-репозитория
+	// (POST /organization/structure/component-proposals)
+	DiscoverComponentProposals(ctx context.Context, request DiscoverComponentProposalsRequestObject) (DiscoverComponentProposalsResponseObject, error)
 	// ListPersons Список людей и ботов
 	// (GET /persons)
 	ListPersons(ctx context.Context, request ListPersonsRequestObject) (ListPersonsResponseObject, error)
@@ -33049,6 +33242,50 @@ func (sh *strictHandler) ReplaceOrganizationStructure(ctx *gin.Context, params R
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ReplaceOrganizationStructureResponseObject); ok {
 		if err := validResponse.VisitReplaceOrganizationStructureResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DiscoverComponentProposals operation middleware
+func (sh *strictHandler) DiscoverComponentProposals(ctx *gin.Context, params DiscoverComponentProposalsParams) {
+	var request DiscoverComponentProposalsRequestObject
+
+	request.Params = params
+
+	var body DiscoverComponentProposalsJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DiscoverComponentProposals(ctx, request.(DiscoverComponentProposalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DiscoverComponentProposals")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DiscoverComponentProposalsResponseObject); ok {
+		if err := validResponse.VisitDiscoverComponentProposalsResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
