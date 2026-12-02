@@ -9,7 +9,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
-func (h *codeDetails) GetProjectCITime(ctx context.Context, req openapi.GetProjectCITimeRequestObject) (openapi.GetProjectCITimeResponseObject, error) {
+func (h *codeDetails) GetProjectCiTime(ctx context.Context, req openapi.GetProjectCiTimeRequestObject) (openapi.GetProjectCiTimeResponseObject, error) {
 	s, scope, err := subjectScope(ctx)
 	if err != nil {
 		return nil, err
@@ -39,5 +39,5 @@ func (h *codeDetails) GetProjectCITime(ctx context.Context, req openapi.GetProje
 		}
 		out.Data[i] = item
 	}
-	return openapi.GetProjectCITime200JSONResponse(out), nil
+	return openapi.GetProjectCiTime200JSONResponse(out), nil
 }

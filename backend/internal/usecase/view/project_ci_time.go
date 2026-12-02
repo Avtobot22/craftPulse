@@ -8,7 +8,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
-const _projectCITimeOperation = "getProjectCITime"
+const _projectCITimeOperation = "getProjectCiTime"
 
 func (u *UseCase) ProjectCITime(ctx context.Context, s entity.Subject, scope entity.Scope, project entity.ID, q entity.ProjectCITimeQuery) (entity.ProjectCITime, error) {
 	if project.IsZero() || !slices.Contains(scope.Projects(), project) {

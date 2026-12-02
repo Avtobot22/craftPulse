@@ -2202,7 +2202,7 @@ type TaskFieldV1 struct {
 	ValueType string `json:"value_type"`
 }
 
-// TaskRelatedV1 defines model for TaskRelatedV1.
+// TaskRelatedV1 defines model for TaskRelated.
 type TaskRelatedV1 struct {
 	Label        string `json:"label"`
 	TaskNativeId string `json:"task_native_id"`

@@ -2018,7 +2018,7 @@ export interface paths {
          *     Повтор означает попытку с номером больше 1. Длительности в секундах суммируются,
          *     включая параллельные выполнения. Права источника применяются до подсчёта.
          */
-        get: operations["getProjectCITime"];
+        get: operations["getProjectCiTime"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5053,7 +5053,7 @@ export interface components {
             /** Format: date-time */
             as_of: string;
             total: number;
-            /** @description Задачи в статусах active */
+            /** @description Задачи в статусах active, wait или blocked. */
             in_progress: number;
             /** @description Задачи с рассчитанным признаком превышения целевого срока. */
             assessed_targets: number;
@@ -5165,7 +5165,7 @@ export interface components {
             id: string;
             key: string | null;
             title: string | null;
-            /** @description Обычный текст описания из доступной версии задачи. Отсутствует */
+            /** @description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных. */
             description?: string;
             /** Format: uuid */
             project_id: string | null;
@@ -5647,9 +5647,9 @@ export interface components {
             /** @description Факты кода (сложность, копии, размер изменений) с источником и окном истории. */
             facts: {
                 metric_id: string;
-                /** @description Вид измерения внутри метрики */
+                /** @description Вид измерения внутри метрики, например медиана, максимум или код тестов. */
                 estimator?: string;
-                /** @description Анализатор */
+                /** @description Анализатор, по отчёту которого вычислен факт. */
                 producer?: string;
                 /** @description Язык области отчёта. */
                 language?: string;
@@ -5761,7 +5761,7 @@ export interface components {
             rule_id: string;
             finding_kind?: components["schemas"]["FindingKind"];
             open_count: number;
-            /** @description Различные пары репозитория и пути. Поле присутствует */
+            /** @description Различные пары репозитория и пути. Поле присутствует, когда путь известен для каждой находки группы. */
             affected_files?: number;
         };
         FindingDetail: {
@@ -12390,7 +12390,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    getProjectCITime: {
+    getProjectCiTime: {
         parameters: {
             query: {
                 from: string;

@@ -6,7 +6,7 @@ import { readAccessNotes, readNullableNumber, readNumber } from './read-fields'
 import { readArray, readBoolean, readRecord, readString } from './response'
 
 export type ProjectCITime = OpenCodes<components['schemas']['ProjectCITime']>
-type Period = operations['getProjectCITime']['parameters']['query']
+type Period = operations['getProjectCiTime']['parameters']['query']
 
 function readProjectCITime(value: unknown): ProjectCITime {
   const raw = readRecord(value)

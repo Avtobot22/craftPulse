@@ -3447,7 +3447,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
   /projects/{project_id}/ci-time:
     get:
-      operationId: getProjectCITime
+      operationId: getProjectCiTime
       summary: Время заданий CI в проекте
       description: |
         До 15 заданий по сумме измеренного времени за период завершения попыток [from, to),
@@ -7838,7 +7838,7 @@ components:
       properties:
         as_of: {type: string, format: date-time}
         total: {type: integer, minimum: 0}
-        in_progress: {type: integer, minimum: 0, description: Задачи в статусах active, wait или blocked.}
+        in_progress: {type: integer, minimum: 0, description: 'Задачи в статусах active, wait или blocked.'}
         assessed_targets: {type: integer, minimum: 0, description: Задачи с рассчитанным признаком превышения целевого срока.}
         over_target: {type: integer, minimum: 0}
         types:
@@ -7954,7 +7954,7 @@ components:
         id: {type: string, format: uuid}
         key: {type: [string, 'null']}
         title: {type: [string, 'null']}
-        description: {type: string, minLength: 1, maxLength: 16000, description: Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.}
+        description: {type: string, minLength: 1, maxLength: 16000, description: 'Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.'}
         project_id: {type: [string, 'null'], format: uuid}
         status: {$ref: '#/components/schemas/TaskStatus'}
         task_type: {type: [string, 'null']}
@@ -8447,8 +8447,8 @@ components:
             required: [metric_id, source, window, value]
             properties:
               metric_id: {type: string}
-              estimator: {type: string, description: Вид измерения внутри метрики, например медиана, максимум или код тестов.}
-              producer: {type: string, description: Анализатор, по отчёту которого вычислен факт.}
+              estimator: {type: string, description: 'Вид измерения внутри метрики, например медиана, максимум или код тестов.'}
+              producer: {type: string, description: 'Анализатор, по отчёту которого вычислен факт.'}
               language: {type: string, description: Язык области отчёта.}
               source: {type: string, enum: [builtin, import]}
               window: {$ref: '#/components/schemas/Period'}
@@ -8576,7 +8576,7 @@ components:
         rule_id: {type: string}
         finding_kind: {$ref: '#/components/schemas/FindingKind'}
         open_count: {type: integer, minimum: 1}
-        affected_files: {type: integer, minimum: 1, description: Различные пары репозитория и пути. Поле присутствует, когда путь известен для каждой находки группы.}
+        affected_files: {type: integer, minimum: 1, description: 'Различные пары репозитория и пути. Поле присутствует, когда путь известен для каждой находки группы.'}
     FindingDetail:
       type: object
       required: [id, finding_kind, rule_id, state, severity, confidence, location, package, component_id, first_seen_at, evidence, report, external_triage, exceptions, actions, redactions]

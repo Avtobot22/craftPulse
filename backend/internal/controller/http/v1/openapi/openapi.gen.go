@@ -6152,14 +6152,14 @@ type ComponentOverview struct {
 
 	// Facts Факты кода (сложность, копии, размер изменений) с источником и окном истории.
 	Facts []struct {
-		// Estimator Вид измерения внутри метрики
+		// Estimator Вид измерения внутри метрики, например медиана, максимум или код тестов.
 		Estimator *string `json:"estimator,omitempty"`
 
 		// Language Язык области отчёта.
 		Language *string `json:"language,omitempty"`
 		MetricId string  `json:"metric_id"`
 
-		// Producer Анализатор
+		// Producer Анализатор, по отчёту которого вычислен факт.
 		Producer *string                      `json:"producer,omitempty"`
 		Source   ComponentOverviewFactsSource `json:"source"`
 
@@ -6919,7 +6919,7 @@ type FindingRuleBreakdown struct {
 
 // FindingRuleFrequency defines model for FindingRuleFrequency.
 type FindingRuleFrequency struct {
-	// AffectedFiles Различные пары репозитория и пути. Поле присутствует
+	// AffectedFiles Различные пары репозитория и пути. Поле присутствует, когда путь известен для каждой находки группы.
 	AffectedFiles *int         `json:"affected_files,omitempty"`
 	FindingKind   *FindingKind `json:"finding_kind,omitempty"`
 	OpenCount     int          `json:"open_count"`
@@ -8774,7 +8774,7 @@ type TaskDetail struct {
 		To *time.Time `json:"to"`
 	} `json:"blocked_intervals"`
 
-	// Description Обычный текст описания из доступной версии задачи. Отсутствует
+	// Description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.
 	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 
@@ -9239,7 +9239,7 @@ type WorkMix struct {
 	// AssessedTargets Задачи с рассчитанным признаком превышения целевого срока.
 	AssessedTargets int `json:"assessed_targets"`
 
-	// InProgress Задачи в статусах active
+	// InProgress Задачи в статусах active, wait или blocked.
 	InProgress int `json:"in_progress"`
 	OverTarget int `json:"over_target"`
 	Total      int `json:"total"`
@@ -9946,8 +9946,8 @@ type GetCiConfigurationParams struct {
 // GetCiConfigurationParamsCiSystem defines parameters for GetCiConfiguration.
 type GetCiConfigurationParamsCiSystem string
 
-// GetProjectCITimeParams defines parameters for GetProjectCITime.
-type GetProjectCITimeParams struct {
+// GetProjectCiTimeParams defines parameters for GetProjectCiTime.
+type GetProjectCiTimeParams struct {
 	From time.Time `form:"from" json:"from"`
 	To   time.Time `form:"to" json:"to"`
 }
@@ -10924,9 +10924,9 @@ type ServerInterface interface {
 	// GetCiConfiguration Фрагмент конфигурации CI
 	// (GET /projects/{project_id}/ci-configuration)
 	GetCiConfiguration(c *gin.Context, projectId ProjectId, params GetCiConfigurationParams)
-	// GetProjectCITime Время заданий CI в проекте
+	// GetProjectCiTime Время заданий CI в проекте
 	// (GET /projects/{project_id}/ci-time)
-	GetProjectCITime(c *gin.Context, projectId ProjectId, params GetProjectCITimeParams)
+	GetProjectCiTime(c *gin.Context, projectId ProjectId, params GetProjectCiTimeParams)
 	// ListProjectDocuments Документы проекта
 	// (GET /projects/{project_id}/documents)
 	ListProjectDocuments(c *gin.Context, projectId ProjectId, params ListProjectDocumentsParams)
@@ -14538,8 +14538,8 @@ func (siw *ServerInterfaceWrapper) GetCiConfiguration(c *gin.Context) {
 	siw.Handler.GetCiConfiguration(c, projectId, params)
 }
 
-// GetProjectCITime operation middleware
-func (siw *ServerInterfaceWrapper) GetProjectCITime(c *gin.Context) {
+// GetProjectCiTime operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectCiTime(c *gin.Context) {
 
 	var err error
 	_ = err
@@ -14554,7 +14554,7 @@ func (siw *ServerInterfaceWrapper) GetProjectCITime(c *gin.Context) {
 	}
 
 	// Parameter object where we will unmarshal all parameters from the context
-	var params GetProjectCITimeParams
+	var params GetProjectCiTimeParams
 
 	// ------------- Required query parameter "from" -------------
 
@@ -14579,7 +14579,7 @@ func (siw *ServerInterfaceWrapper) GetProjectCITime(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.GetProjectCITime(c, projectId, params)
+	siw.Handler.GetProjectCiTime(c, projectId, params)
 }
 
 // ListProjectDocuments operation middleware
@@ -17885,7 +17885,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/merge-requests", wrapper.ListMergeRequests)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id", wrapper.GetMergeRequest)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id/summary", wrapper.GetMergeRequestSummary)
-	router.GET(options.BaseURL+"/projects/:project_id/ci-time", wrapper.GetProjectCITime)
+	router.GET(options.BaseURL+"/projects/:project_id/ci-time", wrapper.GetProjectCiTime)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id", wrapper.GetPipeline)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/attempts", wrapper.ListPipelineAttempts)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/test-executions", wrapper.ListTestExecutions)
@@ -25544,18 +25544,18 @@ func (response GetCiConfiguration404ApplicationProblemPlusJSONResponse) VisitGet
 	return err
 }
 
-type GetProjectCITimeRequestObject struct {
+type GetProjectCiTimeRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
-	Params    GetProjectCITimeParams
+	Params    GetProjectCiTimeParams
 }
 
-type GetProjectCITimeResponseObject interface {
-	VisitGetProjectCITimeResponse(w http.ResponseWriter) error
+type GetProjectCiTimeResponseObject interface {
+	VisitGetProjectCiTimeResponse(w http.ResponseWriter) error
 }
 
-type GetProjectCITime200JSONResponse ProjectCITime
+type GetProjectCiTime200JSONResponse ProjectCITime
 
-func (response GetProjectCITime200JSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+func (response GetProjectCiTime200JSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -25567,11 +25567,11 @@ func (response GetProjectCITime200JSONResponse) VisitGetProjectCITimeResponse(w 
 	return err
 }
 
-type GetProjectCITime400ApplicationProblemPlusJSONResponse struct {
+type GetProjectCiTime400ApplicationProblemPlusJSONResponse struct {
 	BadRequestApplicationProblemPlusJSONResponse
 }
 
-func (response GetProjectCITime400ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+func (response GetProjectCiTime400ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -25583,11 +25583,11 @@ func (response GetProjectCITime400ApplicationProblemPlusJSONResponse) VisitGetPr
 	return err
 }
 
-type GetProjectCITime401ApplicationProblemPlusJSONResponse struct {
+type GetProjectCiTime401ApplicationProblemPlusJSONResponse struct {
 	UnauthorizedApplicationProblemPlusJSONResponse
 }
 
-func (response GetProjectCITime401ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+func (response GetProjectCiTime401ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -25599,11 +25599,11 @@ func (response GetProjectCITime401ApplicationProblemPlusJSONResponse) VisitGetPr
 	return err
 }
 
-type GetProjectCITime403ApplicationProblemPlusJSONResponse struct {
+type GetProjectCiTime403ApplicationProblemPlusJSONResponse struct {
 	ForbiddenApplicationProblemPlusJSONResponse
 }
 
-func (response GetProjectCITime403ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+func (response GetProjectCiTime403ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -25615,11 +25615,11 @@ func (response GetProjectCITime403ApplicationProblemPlusJSONResponse) VisitGetPr
 	return err
 }
 
-type GetProjectCITime404ApplicationProblemPlusJSONResponse struct {
+type GetProjectCiTime404ApplicationProblemPlusJSONResponse struct {
 	NotFoundApplicationProblemPlusJSONResponse
 }
 
-func (response GetProjectCITime404ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+func (response GetProjectCiTime404ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -25631,11 +25631,11 @@ func (response GetProjectCITime404ApplicationProblemPlusJSONResponse) VisitGetPr
 	return err
 }
 
-type GetProjectCITime422ApplicationProblemPlusJSONResponse struct {
+type GetProjectCiTime422ApplicationProblemPlusJSONResponse struct {
 	ValidationFailedApplicationProblemPlusJSONResponse
 }
 
-func (response GetProjectCITime422ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+func (response GetProjectCiTime422ApplicationProblemPlusJSONResponse) VisitGetProjectCiTimeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -33114,9 +33114,9 @@ type StrictServerInterface interface {
 	// GetCiConfiguration Фрагмент конфигурации CI
 	// (GET /projects/{project_id}/ci-configuration)
 	GetCiConfiguration(ctx context.Context, request GetCiConfigurationRequestObject) (GetCiConfigurationResponseObject, error)
-	// GetProjectCITime Время заданий CI в проекте
+	// GetProjectCiTime Время заданий CI в проекте
 	// (GET /projects/{project_id}/ci-time)
-	GetProjectCITime(ctx context.Context, request GetProjectCITimeRequestObject) (GetProjectCITimeResponseObject, error)
+	GetProjectCiTime(ctx context.Context, request GetProjectCiTimeRequestObject) (GetProjectCiTimeResponseObject, error)
 	// ListProjectDocuments Документы проекта
 	// (GET /projects/{project_id}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
@@ -36293,26 +36293,26 @@ func (sh *strictHandler) GetCiConfiguration(ctx *gin.Context, projectId ProjectI
 	}
 }
 
-// GetProjectCITime operation middleware
-func (sh *strictHandler) GetProjectCITime(ctx *gin.Context, projectId ProjectId, params GetProjectCITimeParams) {
-	var request GetProjectCITimeRequestObject
+// GetProjectCiTime operation middleware
+func (sh *strictHandler) GetProjectCiTime(ctx *gin.Context, projectId ProjectId, params GetProjectCiTimeParams) {
+	var request GetProjectCiTimeRequestObject
 
 	request.ProjectId = projectId
 	request.Params = params
 
 	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
-		return sh.ssi.GetProjectCITime(ctx, request.(GetProjectCITimeRequestObject))
+		return sh.ssi.GetProjectCiTime(ctx, request.(GetProjectCiTimeRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetProjectCITime")
+		handler = middleware(handler, "GetProjectCiTime")
 	}
 
 	response, err := handler(ctx, request)
 
 	if err != nil {
 		sh.options.HandlerErrorFunc(ctx, err)
-	} else if validResponse, ok := response.(GetProjectCITimeResponseObject); ok {
-		if err := validResponse.VisitGetProjectCITimeResponse(ctx.Writer); err != nil {
+	} else if validResponse, ok := response.(GetProjectCiTimeResponseObject); ok {
+		if err := validResponse.VisitGetProjectCiTimeResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
