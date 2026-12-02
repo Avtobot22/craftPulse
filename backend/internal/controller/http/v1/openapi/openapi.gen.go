@@ -1273,6 +1273,27 @@ func (e DeliveryChainItemsLastConfirmedLink) Valid() bool {
 	}
 }
 
+// Defines values for DeliveryLinkState.
+const (
+	DeliveryLinkStateConfirmed    DeliveryLinkState = "confirmed"
+	DeliveryLinkStateNotConfirmed DeliveryLinkState = "not_confirmed"
+	DeliveryLinkStateUnavailable  DeliveryLinkState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the DeliveryLinkState enum.
+func (e DeliveryLinkState) Valid() bool {
+	switch e {
+	case DeliveryLinkStateConfirmed:
+		return true
+	case DeliveryLinkStateNotConfirmed:
+		return true
+	case DeliveryLinkStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeploymentIncidentLinkRelation.
 const (
 	CausedFailure      DeploymentIncidentLinkRelation = "caused_failure"
@@ -3673,6 +3694,36 @@ func (e TaskAgeBand) Valid() bool {
 	case TaskAgeBandUnder7d:
 		return true
 	case TaskAgeBandUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskDeliveryPipelineOutcome.
+const (
+	TaskDeliveryPipelineOutcomeCanceled TaskDeliveryPipelineOutcome = "canceled"
+	TaskDeliveryPipelineOutcomeFailed   TaskDeliveryPipelineOutcome = "failed"
+	TaskDeliveryPipelineOutcomeRunning  TaskDeliveryPipelineOutcome = "running"
+	TaskDeliveryPipelineOutcomeSkipped  TaskDeliveryPipelineOutcome = "skipped"
+	TaskDeliveryPipelineOutcomeSuccess  TaskDeliveryPipelineOutcome = "success"
+	TaskDeliveryPipelineOutcomeUnknown  TaskDeliveryPipelineOutcome = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TaskDeliveryPipelineOutcome enum.
+func (e TaskDeliveryPipelineOutcome) Valid() bool {
+	switch e {
+	case TaskDeliveryPipelineOutcomeCanceled:
+		return true
+	case TaskDeliveryPipelineOutcomeFailed:
+		return true
+	case TaskDeliveryPipelineOutcomeRunning:
+		return true
+	case TaskDeliveryPipelineOutcomeSkipped:
+		return true
+	case TaskDeliveryPipelineOutcomeSuccess:
+		return true
+	case TaskDeliveryPipelineOutcomeUnknown:
 		return true
 	default:
 		return false
@@ -6360,6 +6411,9 @@ type DeliveryChain struct {
 // DeliveryChainItemsLastConfirmedLink defines model for DeliveryChain.Items.LastConfirmedLink.
 type DeliveryChainItemsLastConfirmedLink string
 
+// DeliveryLinkState defines model for DeliveryLinkState.
+type DeliveryLinkState string
+
 // DeliveryStability defines model for DeliveryStability.
 type DeliveryStability struct {
 	AccessLimited bool         `json:"access_limited"`
@@ -7811,6 +7865,32 @@ type ProjectAreaLink struct {
 	ValidTo   *time.Time         `json:"valid_to"`
 }
 
+// ProjectCIJobTime defines model for ProjectCIJobTime.
+type ProjectCIJobTime struct {
+	AreaId                   openapi_types.UUID `json:"area_id"`
+	Attempts                 int64              `json:"attempts"`
+	ExampleConfigFingerprint string             `json:"example_config_fingerprint"`
+	ExamplePipelineId        openapi_types.UUID `json:"example_pipeline_id"`
+	JobKey                   string             `json:"job_key"`
+	MeasuredAttempts         int64              `json:"measured_attempts"`
+	MeasuredRetries          int64              `json:"measured_retries"`
+	Retries                  int64              `json:"retries"`
+	RetrySeconds             *int64             `json:"retry_seconds"`
+	SourceName               string             `json:"source_name"`
+	TotalSeconds             *int64             `json:"total_seconds"`
+}
+
+// ProjectCITime defines model for ProjectCITime.
+type ProjectCITime struct {
+	AccessLimited     bool               `json:"access_limited"`
+	AccessNotes       []AccessNote       `json:"access_notes"`
+	Attempts          int64              `json:"attempts"`
+	Data              []ProjectCIJobTime `json:"data"`
+	IncompleteHistory bool               `json:"incomplete_history"`
+	JobCount          int64              `json:"job_count"`
+	MeasuredAttempts  int64              `json:"measured_attempts"`
+}
+
 // ProjectComponent defines model for ProjectComponent.
 type ProjectComponent struct {
 	Id openapi_types.UUID `json:"id"`
@@ -8622,6 +8702,50 @@ type TaskAgingStatusCount struct {
 	Name  string `json:"name"`
 }
 
+// TaskDeliveryMR defines model for TaskDeliveryMR.
+type TaskDeliveryMR struct {
+	HeadSha *string `json:"head_sha"`
+
+	// Object Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Object ObjectRef `json:"object"`
+}
+
+// TaskDeliveryPaths defines model for TaskDeliveryPaths.
+type TaskDeliveryPaths struct {
+	AccessLimited bool              `json:"access_limited"`
+	AsOf          time.Time         `json:"as_of"`
+	From          time.Time         `json:"from"`
+	Rows          []TaskDeliveryRow `json:"rows"`
+	SampleLimit   int               `json:"sample_limit"`
+
+	// ScanLimited Проверка связей ограничена самой недавней частью выбранного периода.
+	ScanLimited bool `json:"scan_limited"`
+}
+
+// TaskDeliveryPipeline defines model for TaskDeliveryPipeline.
+type TaskDeliveryPipeline struct {
+	// Object Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Object  ObjectRef                   `json:"object"`
+	Outcome TaskDeliveryPipelineOutcome `json:"outcome"`
+}
+
+// TaskDeliveryPipelineOutcome defines model for TaskDeliveryPipeline.Outcome.
+type TaskDeliveryPipelineOutcome string
+
+// TaskDeliveryRow defines model for TaskDeliveryRow.
+type TaskDeliveryRow struct {
+	CiState  DeliveryLinkState     `json:"ci_state"`
+	Mr       *TaskDeliveryMR       `json:"mr,omitempty"`
+	MrState  DeliveryLinkState     `json:"mr_state"`
+	Pipeline *TaskDeliveryPipeline `json:"pipeline,omitempty"`
+
+	// Provider Вид источника. Клиент показывает неизвестное значение как «другой источник».
+	Provider Provider `json:"provider"`
+
+	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Task ObjectRef `json:"task"`
+}
+
 // TaskDetail defines model for TaskDetail.
 type TaskDetail struct {
 	AgeSeconds       *int `json:"age_seconds"`
@@ -8711,9 +8835,10 @@ type TaskDodObligationsState string
 
 // TaskPage defines model for TaskPage.
 type TaskPage struct {
-	AccessLimited bool          `json:"access_limited"`
-	AccessNotes   []AccessNote  `json:"access_notes"`
-	Data          []TaskSummary `json:"data"`
+	AccessLimited bool               `json:"access_limited"`
+	AccessNotes   []AccessNote       `json:"access_notes"`
+	Data          []TaskSummary      `json:"data"`
+	DeliveryPaths *TaskDeliveryPaths `json:"delivery_paths,omitempty"`
 
 	// EmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
 	EmptyReason *TaskPageEmptyReason `json:"empty_reason,omitempty"`
@@ -9796,6 +9921,12 @@ type GetCiConfigurationParams struct {
 // GetCiConfigurationParamsCiSystem defines parameters for GetCiConfiguration.
 type GetCiConfigurationParamsCiSystem string
 
+// GetProjectCITimeParams defines parameters for GetProjectCITime.
+type GetProjectCITimeParams struct {
+	From time.Time `form:"from" json:"from"`
+	To   time.Time `form:"to" json:"to"`
+}
+
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParams struct {
 	DocFormat  *ListProjectDocumentsParamsDocFormat  `form:"doc_format,omitempty" json:"doc_format,omitempty"`
@@ -10065,6 +10196,9 @@ type ListTasksParams struct {
 
 	// WorkAging На первой странице включить возраст незавершённых задач до пагинации.
 	WorkAging *bool `form:"work_aging,omitempty" json:"work_aging,omitempty"`
+
+	// DeliveryPaths С project_id включить на первой странице выборку подтверждённых связей задачи, MR и проверки текущего коммита MR.
+	DeliveryPaths *bool `form:"delivery_paths,omitempty" json:"delivery_paths,omitempty"`
 
 	// AgingStage Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления.
 	AgingStage *AgingStage  `form:"aging_stage,omitempty" json:"aging_stage,omitempty"`
@@ -10750,6 +10884,9 @@ type ServerInterface interface {
 	// GetCiConfiguration Фрагмент конфигурации CI
 	// (GET /projects/{project_id}/ci-configuration)
 	GetCiConfiguration(c *gin.Context, projectId ProjectId, params GetCiConfigurationParams)
+	// GetProjectCITime Время заданий CI в проекте
+	// (GET /projects/{project_id}/ci-time)
+	GetProjectCITime(c *gin.Context, projectId ProjectId, params GetProjectCITimeParams)
 	// ListProjectDocuments Документы проекта
 	// (GET /projects/{project_id}/documents)
 	ListProjectDocuments(c *gin.Context, projectId ProjectId, params ListProjectDocumentsParams)
@@ -14315,6 +14452,50 @@ func (siw *ServerInterfaceWrapper) GetCiConfiguration(c *gin.Context) {
 	siw.Handler.GetCiConfiguration(c, projectId, params)
 }
 
+// GetProjectCITime operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectCITime(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectCITimeParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProjectCITime(c, projectId, params)
+}
+
 // ListProjectDocuments operation middleware
 func (siw *ServerInterfaceWrapper) ListProjectDocuments(c *gin.Context) {
 
@@ -15958,6 +16139,14 @@ func (siw *ServerInterfaceWrapper) ListTasks(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "delivery_paths" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "delivery_paths", c.Request.URL.Query(), &params.DeliveryPaths, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter delivery_paths: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "aging_stage" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "aging_stage", c.Request.URL.Query(), &params.AgingStage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -17595,6 +17784,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/merge-requests", wrapper.ListMergeRequests)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id", wrapper.GetMergeRequest)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id/summary", wrapper.GetMergeRequestSummary)
+	router.GET(options.BaseURL+"/projects/:project_id/ci-time", wrapper.GetProjectCITime)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id", wrapper.GetPipeline)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/attempts", wrapper.ListPipelineAttempts)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/test-executions", wrapper.ListTestExecutions)
@@ -25229,6 +25419,109 @@ func (response GetCiConfiguration404ApplicationProblemPlusJSONResponse) VisitGet
 	return err
 }
 
+type GetProjectCITimeRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Params    GetProjectCITimeParams
+}
+
+type GetProjectCITimeResponseObject interface {
+	VisitGetProjectCITimeResponse(w http.ResponseWriter) error
+}
+
+type GetProjectCITime200JSONResponse ProjectCITime
+
+func (response GetProjectCITime200JSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCITime400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCITime400ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCITime401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCITime401ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCITime403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCITime403ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCITime404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCITime404ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectCITime422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectCITime422ApplicationProblemPlusJSONResponse) VisitGetProjectCITimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListProjectDocumentsRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
 	Params    ListProjectDocumentsParams
@@ -32570,6 +32863,9 @@ type StrictServerInterface interface {
 	// GetCiConfiguration Фрагмент конфигурации CI
 	// (GET /projects/{project_id}/ci-configuration)
 	GetCiConfiguration(ctx context.Context, request GetCiConfigurationRequestObject) (GetCiConfigurationResponseObject, error)
+	// GetProjectCITime Время заданий CI в проекте
+	// (GET /projects/{project_id}/ci-time)
+	GetProjectCITime(ctx context.Context, request GetProjectCITimeRequestObject) (GetProjectCITimeResponseObject, error)
 	// ListProjectDocuments Документы проекта
 	// (GET /projects/{project_id}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
@@ -35710,6 +36006,33 @@ func (sh *strictHandler) GetCiConfiguration(ctx *gin.Context, projectId ProjectI
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetCiConfigurationResponseObject); ok {
 		if err := validResponse.VisitGetCiConfigurationResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectCITime operation middleware
+func (sh *strictHandler) GetProjectCITime(ctx *gin.Context, projectId ProjectId, params GetProjectCITimeParams) {
+	var request GetProjectCITimeRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectCITime(ctx, request.(GetProjectCITimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectCITime")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProjectCITimeResponseObject); ok {
+		if err := validResponse.VisitGetProjectCITimeResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

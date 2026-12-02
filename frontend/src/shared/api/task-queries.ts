@@ -22,6 +22,7 @@ export type TaskListParams = NonNullable<
   operations['listTasks']['parameters']['query']
 >
 export type TaskWorkAging = OpenCodes<Schema['TaskWorkAging']>
+export type TaskDeliveryPaths = OpenCodes<Schema['TaskDeliveryPaths']>
 
 function readTaskSummary(
   raw: Record<string, unknown>,
@@ -95,6 +96,41 @@ function readTaskWorkAging(value: unknown): TaskWorkAging {
   }
 }
 
+function readTaskDeliveryPaths(value: unknown): TaskDeliveryPaths {
+  const raw = readRecord(value)
+  return {
+    from: readString(raw.from),
+    as_of: readString(raw.as_of),
+    sample_limit: readNumber(raw.sample_limit),
+    scan_limited: readBoolean(raw.scan_limited),
+    access_limited: readBoolean(raw.access_limited),
+    rows: readArray(raw.rows, (value) => {
+      const row = readRecord(value)
+      const mr = row.mr === undefined ? undefined : readRecord(row.mr)
+      const pipeline =
+        row.pipeline === undefined ? undefined : readRecord(row.pipeline)
+      return {
+        task: readObjectRef(row.task),
+        provider: readString(row.provider),
+        mr_state: readString(row.mr_state),
+        ci_state: readString(row.ci_state),
+        ...(mr && {
+          mr: {
+            object: readObjectRef(mr.object),
+            head_sha: readNullableString(mr.head_sha),
+          },
+        }),
+        ...(pipeline && {
+          pipeline: {
+            object: readObjectRef(pipeline.object),
+            outcome: readString(pipeline.outcome),
+          },
+        }),
+      }
+    }),
+  }
+}
+
 function readTaskPage(value: unknown): OpenCodes<Schema['TaskPage']> {
   const raw = readRecord(value)
   return {
@@ -105,6 +141,9 @@ function readTaskPage(value: unknown): OpenCodes<Schema['TaskPage']> {
     ...(raw.work_aging === undefined
       ? {}
       : { work_aging: readTaskWorkAging(raw.work_aging) }),
+    ...(raw.delivery_paths === undefined
+      ? {}
+      : { delivery_paths: readTaskDeliveryPaths(raw.delivery_paths) }),
     ...(raw.empty_reason === undefined
       ? {}
       : { empty_reason: readString(raw.empty_reason) }),

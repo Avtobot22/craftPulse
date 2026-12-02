@@ -16,6 +16,8 @@ import (
 
 type CodeFacts interface {
 	MRAt(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.MRVersion, error)
+	MRVersionsAt(context.Context, entity.Scope, entity.ID, []entity.ID, int64) ([]entity.MRVersion, error)
+	CIRunVersionsAt(context.Context, entity.Scope, entity.ID, []entity.ID, int64) ([]entity.CIRunVersion, error)
 	AllRepositoryAreas(context.Context, entity.ID) ([]entity.ID, error)
 	RepositoryAreas(context.Context, entity.ID, []entity.ID) ([]entity.ID, error)
 	RestrictedObjects(context.Context, entity.Scope, entity.ID, []entity.ID) ([]entity.RestrictedObject, error)
@@ -24,6 +26,9 @@ type CodeFacts interface {
 	CurrentObjects(context.Context, entity.ID, []entity.ID) ([]entity.LinkEnd, error)
 	Repository(context.Context, entity.Scope, entity.ID, entity.ID) (entity.RepositoryVersion, error)
 	RunAt(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.CIRun, error)
+	CIAreas(context.Context, entity.ID, []entity.ID) ([]entity.ID, error)
+	RestrictedProjectCIAttempts(context.Context, entity.Scope, entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.RestrictedObject, error)
+	ProjectCIJobTime(context.Context, entity.Scope, entity.ID, []entity.ID, entity.ProjectCITimeQuery) (entity.ProjectCITime, error)
 	GitLabCISources(context.Context, entity.Scope, entity.ID, []entity.ID) ([]entity.GitLabCISource, error)
 }
 

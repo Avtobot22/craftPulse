@@ -73,6 +73,13 @@ func (u *UseCase) ListTasks(ctx context.Context, s entity.Subject, scope entity.
 	if q.WorkAging && q.After == nil {
 		page.WorkAging = summarizeTaskAging(cut, read.collection, page.Items)
 	}
+	if q.DeliveryPaths && q.After == nil && q.Project != nil {
+		paths, err := read.deliveryPaths(ctx, s, *q.Project, visible.Limited(), page.Items)
+		if err != nil {
+			return entity.TaskViewPage{}, err
+		}
+		page.DeliveryPaths = paths
+	}
 	slices.SortFunc(page.Items, func(a, b entity.TaskSummary) int {
 		return compareTaskPosition(taskPosition(&a, cut), taskPosition(&b, cut), q.Sort)
 	})

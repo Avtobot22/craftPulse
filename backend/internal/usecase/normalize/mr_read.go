@@ -24,13 +24,18 @@ func (u *UseCase) CurrentMR(ctx context.Context, scope entity.Scope, orgID, mrID
 	return u.MRAt(ctx, scope, orgID, mrID, math.MaxInt64)
 }
 
-func (u *UseCase) MRAt(ctx context.Context, scope entity.Scope, orgID, mrID entity.ID, seq int64) (entity.MRVersion, error) {
+func (u *UseCase) MRVersionsAt(ctx context.Context, scope entity.Scope, orgID entity.ID, ids []entity.ID, seq int64) ([]entity.MRVersion, error) {
 	var out []entity.MRVersion
 	err := u.d.Tx.InOrgTx(ctx, orgID, func(ctx context.Context) error {
 		var err error
-		out, err = u.d.Repo.ReadMRVersions(ctx, orgID, scope.Areas(), scope.Objects(), []entity.ID{mrID}, seq)
+		out, err = u.d.Repo.ReadMRVersions(ctx, orgID, scope.Areas(), scope.Objects(), ids, seq)
 		return err
 	})
+	return out, err
+}
+
+func (u *UseCase) MRAt(ctx context.Context, scope entity.Scope, orgID, mrID entity.ID, seq int64) (entity.MRVersion, error) {
+	out, err := u.MRVersionsAt(ctx, scope, orgID, []entity.ID{mrID}, seq)
 	if err != nil {
 		return entity.MRVersion{}, err
 	}

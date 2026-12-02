@@ -30,6 +30,10 @@ func (h *tasks) ListTasks(ctx context.Context, req openapi.ListTasksRequestObjec
 		return nil, err
 	}
 	out := openapi.TaskPage{Data: make([]openapi.TaskSummary, len(page.Items)), AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes)}
+	if paths := page.DeliveryPaths; paths != nil {
+		delivery := taskDeliveryBody(paths)
+		out.DeliveryPaths = &delivery
+	}
 	if aging := page.WorkAging; aging != nil {
 		summary := taskAgingBody(aging, taskAgingBinding(s, q))
 		out.WorkAging = &summary
@@ -80,6 +84,10 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 	q.Type = p.TaskType
 	q.Untyped = p.Untyped != nil && *p.Untyped
 	q.WorkMix = p.WorkMix != nil && *p.WorkMix
+	q.DeliveryPaths = p.DeliveryPaths != nil && *p.DeliveryPaths
+	if q.DeliveryPaths && q.Project == nil {
+		return q, "", errMalformedPage
+	}
 	if q.Type != nil && (q.Untyped || strings.TrimSpace(*q.Type) == "" || utf8.RuneCountInString(*q.Type) > 255) {
 		return q, "", errMalformedPage
 	}

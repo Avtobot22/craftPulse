@@ -3081,6 +3081,7 @@ paths:
         - {name: team_id, in: query, schema: {type: string, format: uuid}}
         - {name: work_mix, in: query, description: 'На первой странице включить сводку по всем видимым задачам текущей выборки.', schema: {type: boolean}}
         - {name: work_aging, in: query, description: 'На первой странице включить возраст незавершённых задач до пагинации.', schema: {type: boolean}}
+        - {name: delivery_paths, in: query, description: 'С project_id включить на первой странице выборку подтверждённых связей задачи, MR и проверки текущего коммита MR.', schema: {type: boolean}}
         - {name: aging_stage, in: query, description: 'Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления.', schema: {$ref: '#/components/schemas/AgingStage'}}
         - {name: age_band, in: query, schema: {$ref: '#/components/schemas/TaskAgeBand'}}
         - {name: aging_snapshot, in: query, description: 'Метка снимка из сводки возраста для перехода к списку с тем же срезом данных. Текущие права проверяются повторно.', schema: {type: string}}
@@ -3386,6 +3387,35 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /projects/{project_id}/ci-time:
+    get:
+      operationId: getProjectCITime
+      summary: Время заданий CI в проекте
+      description: |
+        До 15 заданий по сумме измеренного времени за период завершения попыток [from, to),
+        максимум 93 дня. Сводное покрытие длительностями учитывает все доступные задания
+        проекта. Группировка по области источника и ключу задания, включая варианты матрицы.
+        Повтор означает попытку с номером больше 1. Длительности в секундах суммируются,
+        включая параллельные выполнения. Права источника применяются до подсчёта.
+      tags: [changes]
+      x-craftpulse-action: ci.read
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-039, UC-29, UI-56]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: Время выполнения доступных заданий.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectCITime'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /pipelines/{pipeline_id}:
     get:
       operationId: getPipeline
@@ -7791,12 +7821,48 @@ components:
         incomplete_collection: {type: boolean, description: 'Не подтверждена полнота сбора хотя бы для одной доступной подключённой области трекера.'}
         cells: {type: array, items: {$ref: '#/components/schemas/TaskAgeCell'}}
         unmapped_statuses: {type: array, items: {$ref: '#/components/schemas/TaskAgingStatusCount'}}
+    DeliveryLinkState:
+      type: string
+      enum: [confirmed, not_confirmed, unavailable]
+    TaskDeliveryMR:
+      type: object
+      required: [object, head_sha]
+      properties:
+        object: {$ref: '#/components/schemas/ObjectRef'}
+        head_sha: {type: [string, 'null']}
+    TaskDeliveryPipeline:
+      type: object
+      required: [object, outcome]
+      properties:
+        object: {$ref: '#/components/schemas/ObjectRef'}
+        outcome: {type: string, enum: [running, success, failed, canceled, skipped, unknown]}
+    TaskDeliveryRow:
+      type: object
+      required: [task, provider, mr_state, ci_state]
+      properties:
+        task: {$ref: '#/components/schemas/ObjectRef'}
+        provider: {$ref: '#/components/schemas/Provider'}
+        mr_state: {$ref: '#/components/schemas/DeliveryLinkState'}
+        ci_state: {$ref: '#/components/schemas/DeliveryLinkState'}
+        mr: {$ref: '#/components/schemas/TaskDeliveryMR'}
+        pipeline: {$ref: '#/components/schemas/TaskDeliveryPipeline'}
+    TaskDeliveryPaths:
+      type: object
+      required: [from, as_of, sample_limit, scan_limited, access_limited, rows]
+      properties:
+        from: {type: string, format: date-time}
+        as_of: {type: string, format: date-time}
+        sample_limit: {type: integer, minimum: 1}
+        scan_limited: {type: boolean, description: Проверка связей ограничена самой недавней частью выбранного периода.}
+        access_limited: {type: boolean}
+        rows: {type: array, items: {$ref: '#/components/schemas/TaskDeliveryRow'}}
     TaskPage:
       type: object
       required: [data, next_cursor, access_limited, access_notes]
       properties:
         work_mix: {$ref: '#/components/schemas/WorkMix'}
         work_aging: {$ref: '#/components/schemas/TaskWorkAging'}
+        delivery_paths: {$ref: '#/components/schemas/TaskDeliveryPaths'}
         data: {type: array, items: {$ref: '#/components/schemas/TaskSummary'}}
         empty_reason:
           type: string
@@ -8103,6 +8169,34 @@ components:
         finished_at: {type: [string, 'null'], format: date-time}
         duration_seconds: {type: [integer, 'null'], minimum: 0}
         source_url: {type: [string, 'null'], format: uri}
+    ProjectCITime:
+      type: object
+      additionalProperties: false
+      required: [data, job_count, attempts, measured_attempts, incomplete_history, access_limited, access_notes]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/ProjectCIJobTime'}}
+        job_count: {type: integer, format: int64, minimum: 0}
+        attempts: {type: integer, format: int64, minimum: 0}
+        measured_attempts: {type: integer, format: int64, minimum: 0}
+        incomplete_history: {type: boolean}
+        access_limited: {type: boolean}
+        access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+    ProjectCIJobTime:
+      type: object
+      additionalProperties: false
+      required: [area_id, source_name, job_key, attempts, measured_attempts, total_seconds, retries, measured_retries, retry_seconds, example_pipeline_id, example_config_fingerprint]
+      properties:
+        area_id: {type: string, format: uuid}
+        source_name: {type: string}
+        job_key: {type: string}
+        attempts: {type: integer, format: int64, minimum: 1}
+        measured_attempts: {type: integer, format: int64, minimum: 0}
+        total_seconds: {type: [integer, 'null'], format: int64, minimum: 0}
+        retries: {type: integer, format: int64, minimum: 0}
+        measured_retries: {type: integer, format: int64, minimum: 0}
+        retry_seconds: {type: [integer, 'null'], format: int64, minimum: 0}
+        example_pipeline_id: {type: string, format: uuid}
+        example_config_fingerprint: {type: string}
     AttemptPage:
       type: object
       required: [data, next_cursor, usage_seconds]

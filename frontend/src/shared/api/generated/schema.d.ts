@@ -1963,6 +1963,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/ci-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Время заданий CI в проекте
+         * @description До 15 заданий по сумме измеренного времени за период завершения попыток [from, to),
+         *     максимум 93 дня. Сводное покрытие длительностями учитывает все доступные задания
+         *     проекта. Группировка по области источника и ключу задания, включая варианты матрицы.
+         *     Повтор означает попытку с номером больше 1. Длительности в секундах суммируются,
+         *     включая параллельные выполнения. Права источника применяются до подсчёта.
+         */
+        get: operations["getProjectCITime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pipelines/{pipeline_id}": {
         parameters: {
             query?: never;
@@ -5025,9 +5049,40 @@ export interface components {
             cells: components["schemas"]["TaskAgeCell"][];
             unmapped_statuses: components["schemas"]["TaskAgingStatusCount"][];
         };
+        /** @enum {string} */
+        DeliveryLinkState: "confirmed" | "not_confirmed" | "unavailable";
+        TaskDeliveryMR: {
+            object: components["schemas"]["ObjectRef"];
+            head_sha: string | null;
+        };
+        TaskDeliveryPipeline: {
+            object: components["schemas"]["ObjectRef"];
+            /** @enum {string} */
+            outcome: "running" | "success" | "failed" | "canceled" | "skipped" | "unknown";
+        };
+        TaskDeliveryRow: {
+            task: components["schemas"]["ObjectRef"];
+            provider: components["schemas"]["Provider"];
+            mr_state: components["schemas"]["DeliveryLinkState"];
+            ci_state: components["schemas"]["DeliveryLinkState"];
+            mr?: components["schemas"]["TaskDeliveryMR"];
+            pipeline?: components["schemas"]["TaskDeliveryPipeline"];
+        };
+        TaskDeliveryPaths: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            as_of: string;
+            sample_limit: number;
+            /** @description Проверка связей ограничена самой недавней частью выбранного периода. */
+            scan_limited: boolean;
+            access_limited: boolean;
+            rows: components["schemas"]["TaskDeliveryRow"][];
+        };
         TaskPage: {
             work_mix?: components["schemas"]["WorkMix"];
             work_aging?: components["schemas"]["TaskWorkAging"];
+            delivery_paths?: components["schemas"]["TaskDeliveryPaths"];
             data: components["schemas"]["TaskSummary"][];
             /**
              * @description Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
@@ -5365,6 +5420,39 @@ export interface components {
             duration_seconds: number | null;
             /** Format: uri */
             source_url: string | null;
+        };
+        ProjectCITime: {
+            data: components["schemas"]["ProjectCIJobTime"][];
+            /** Format: int64 */
+            job_count: number;
+            /** Format: int64 */
+            attempts: number;
+            /** Format: int64 */
+            measured_attempts: number;
+            incomplete_history: boolean;
+            access_limited: boolean;
+            access_notes: components["schemas"]["AccessNote"][];
+        };
+        ProjectCIJobTime: {
+            /** Format: uuid */
+            area_id: string;
+            source_name: string;
+            job_key: string;
+            /** Format: int64 */
+            attempts: number;
+            /** Format: int64 */
+            measured_attempts: number;
+            /** Format: int64 */
+            total_seconds: number | null;
+            /** Format: int64 */
+            retries: number;
+            /** Format: int64 */
+            measured_retries: number;
+            /** Format: int64 */
+            retry_seconds: number | null;
+            /** Format: uuid */
+            example_pipeline_id: string;
+            example_config_fingerprint: string;
         };
         AttemptPage: {
             data: components["schemas"]["Attempt"][];
@@ -11672,6 +11760,8 @@ export interface operations {
                 work_mix?: boolean;
                 /** @description На первой странице включить возраст незавершённых задач до пагинации. */
                 work_aging?: boolean;
+                /** @description С project_id включить на первой странице выборку подтверждённых связей задачи, MR и проверки текущего коммита MR. */
+                delivery_paths?: boolean;
                 /** @description Стадия незавершённой работы с учётом действующей блокировки. unknown — статусы без сопоставления. */
                 aging_stage?: components["schemas"]["AgingStage"];
                 age_band?: components["schemas"]["TaskAgeBand"];
@@ -12198,6 +12288,36 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getProjectCITime: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Время выполнения доступных заданий. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectCITime"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     getPipeline: {
