@@ -1,7 +1,12 @@
 import { Card } from '@gravity-ui/uikit'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
-import { MetricValue, formatValue, metricReason } from '@/entities/metric'
+import {
+  MetricContext,
+  MetricValue,
+  formatValue,
+  metricReason,
+} from '@/entities/metric'
 import { SeriesChart } from '@/shared/ui/series-chart'
 import type { ChartPointSelection } from '@/shared/ui/series-chart'
 import type { ReportSeries } from '@/shared/api'
@@ -136,6 +141,7 @@ export function MetricCard({
           )}
           <MetricValue
             value={point.value}
+            sampleLabel="Объектов в выборке"
             renderValue={(display) => (
               <button
                 type="button"
@@ -154,6 +160,7 @@ export function MetricCard({
       ) : (
         <p>Нет точек за этот период.</p>
       )}
+      {point && <MetricContext metric={series.metric_id} value={point.value} />}
       {children}
     </Card>
   )

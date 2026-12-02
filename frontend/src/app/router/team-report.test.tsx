@@ -1287,6 +1287,9 @@ describe('UI-20: длительности, возраст, целевые сро
       ).toHaveTextContent(/^4$/u)
       if (metricId === 'T23') {
         expect(
+          details.getByText(/Переоткрыты 1 из 4 завершённых задач/u),
+        ).toBeVisible()
+        expect(
           details.getByText('45 дн. после первого завершения'),
         ).toBeVisible()
         expect(
@@ -1470,6 +1473,7 @@ describe('Раскрытие точки отчёта', () => {
         source_watermarks: [
           {
             connection_id: teamId,
+            connection_name: 'Трекер платёжной команды',
             watermark: pointStart,
             completeness: 'complete',
           },
@@ -1501,11 +1505,16 @@ describe('Раскрытие точки отчёта', () => {
     expect(
       (await screen.findByText('Числитель')).nextElementSibling,
     ).toHaveTextContent(/^1$/u)
-    expect(screen.getByText('n = 1')).toBeInTheDocument()
+    expect(screen.getByText('Объектов в выборке: 1')).toBeInTheDocument()
     expect(screen.getByText(/Рабочий календарь.*Версия 3/u)).toBeInTheDocument()
     expect(screen.getByText(/Целевой срок.*Версия 4/u)).toBeInTheDocument()
     expect(screen.getByText(/Структура.*Версия 5/u)).toBeInTheDocument()
     expect(screen.getByText(/Полные данные/u)).toBeInTheDocument()
+    expect(screen.getByText('Трекер платёжной команды')).toBeVisible()
+    const sources = within(
+      screen.getByRole('region', { name: 'Полнота по подключениям' }),
+    )
+    expect(sources.queryByText(new RegExp(teamId, 'u'))).not.toBeInTheDocument()
     expect(screen.getByText('Europe/Moscow')).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Каталог показателей' }),
@@ -1929,9 +1938,9 @@ describe('Раскрытие точки отчёта', () => {
     fireEvent.click(
       await screen.findByRole('link', { name: 'Открыть когорту точки' }),
     )
-    expect(
-      await screen.findByRole('cell', { name: /^259\s200 с$/u }),
-    ).toBeVisible()
+    const duration = await screen.findByRole('cell', { name: '3 д' })
+    expect(duration).toBeVisible()
+    expect(within(duration).getByTitle(/^259\s200 с$/u)).toBeInTheDocument()
     fireEvent.click(
       await screen.findByRole('button', {
         name: /Раскрыть основания.*Задача A/u,

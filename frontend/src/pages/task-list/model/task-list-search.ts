@@ -35,9 +35,15 @@ export function readTaskListSearch(search: URLSearchParams): TaskListParams & {
   const cursor = search.get('cursor')
   const team = search.get('team_id')
   const project = search.get('project_id')
+  const taskType = search.get('task_type')
   return {
     ...(team ? { team_id: team } : {}),
     ...(project ? { project_id: project } : {}),
+    ...(search.get('untyped') === 'true'
+      ? { untyped: true }
+      : taskType
+        ? { task_type: taskType }
+        : {}),
     ...(meaning ? { status_meaning: meaning } : {}),
     ...(overTarget === 'true' || overTarget === 'false'
       ? { over_target: overTarget === 'true' }

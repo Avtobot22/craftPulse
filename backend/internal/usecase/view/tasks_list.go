@@ -63,6 +63,9 @@ func (u *UseCase) ListTasks(ctx context.Context, s entity.Subject, scope entity.
 	if q.After == nil && !visible.Limited() && !hasTasks && waitingForTaskHistory(areas, read.collection) {
 		page.EmptyReason = entity.TaskHistoryNotReceived
 	}
+	if q.WorkMix && q.After == nil {
+		page.WorkMix = summarizeWorkMix(cut.asOf, page.Items)
+	}
 	slices.SortFunc(page.Items, func(a, b entity.TaskSummary) int {
 		return compareTaskPosition(taskPosition(&a, cut), taskPosition(&b, cut), q.Sort)
 	})
@@ -179,6 +182,9 @@ func (r *taskRead) listRows(ctx context.Context, facts *entity.AreaFacts, q enti
 		}
 		if q.Project != nil {
 			row.ProjectID = q.Project
+		}
+		if (q.Untyped && row.Type != nil) || (q.Type != nil && (row.Type == nil || *row.Type != *q.Type)) {
+			continue
 		}
 		if q.Team != nil && (row.TeamID == nil || *row.TeamID != *q.Team) ||
 			q.Meaning != "" && row.Meaning != q.Meaning ||

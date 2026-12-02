@@ -41,6 +41,7 @@ type Reports interface {
 // Instances is the connect module: the source instance an object came from, for the link to the source.
 type Instances interface {
 	Instance(ctx context.Context, orgID, id entity.ID) (entity.SourceInstance, error)
+	SourceConnections(ctx context.Context, orgID entity.ID) ([]entity.SourceConnection, error)
 }
 
 // TeamReport reads the series of the team by the current revision of the series of the step or by the given
@@ -152,7 +153,7 @@ func checkReport(q *entity.ReportQuery) error {
 // Revision reads the passport of a revision of a team the reader may read: the definitions and the versions of
 // the inputs it was computed with (DR-011). Any other revision is entity.ErrNotFound.
 func (u *UseCase) Revision(ctx context.Context, s entity.Subject, revisionID entity.ID) (entity.RevisionPassport, error) {
-	rev, _, _, err := u.readableRevision(ctx, s, revisionID, _operationRevision)
+	rev, team, scope, err := u.readableRevision(ctx, s, revisionID, _operationRevision)
 	if err != nil {
 		return entity.RevisionPassport{}, err
 	}
@@ -174,7 +175,8 @@ func (u *UseCase) Revision(ctx context.Context, s entity.Subject, revisionID ent
 		}
 		out.Definitions = append(out.Definitions, def)
 	}
-	return out, nil
+	out.SourceConnectionNames, err = u.revisionSourceNames(ctx, s, scope, team, rev, out.Inputs)
+	return out, err
 }
 
 // Cohort pages the objects of a point of a revision of a team the reader may see, with links to their sources.

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import {
   isRevisionAccessDenied,
+  MetricContext,
   MetricValue,
   metricReason,
   useMetricPoint,
@@ -146,10 +147,24 @@ export function CohortResults({
       ) : (
         <>
           <RestrictedResults access_limited={limited} />
+          {!limited &&
+            value &&
+            (value.numerator !== null || value.denominator !== null) &&
+            selection.metricId !== 'T23' && (
+              <p>
+                {value.numerator !== null &&
+                  `Числитель: ${String(value.numerator)}.`}{' '}
+                {value.denominator !== null &&
+                  `Знаменатель: ${String(value.denominator)}.`}
+              </p>
+            )}
           {!limited && value && (
+            <MetricContext metric={selection.metricId} value={value} />
+          )}
+          {limited && selection.metricId === 'T23' && items.length > 0 && (
             <p>
-              Числитель: {value.numerator ?? 'нет данных'}. Знаменатель:{' '}
-              {value.denominator ?? 'нет данных'}.
+              В числителе — переоткрытые задачи. В знаменателе — завершённые
+              задачи, по которым истёк срок наблюдения.
             </p>
           )}
           {!limited && items.length === 0 && value && (

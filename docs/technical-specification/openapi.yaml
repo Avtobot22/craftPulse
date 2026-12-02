@@ -3078,6 +3078,9 @@ paths:
       parameters:
         - {name: project_id, in: query, schema: {type: string, format: uuid}}
         - {name: team_id, in: query, schema: {type: string, format: uuid}}
+        - {name: work_mix, in: query, description: 'На первой странице включить сводку по всем видимым задачам текущей выборки.', schema: {type: boolean}}
+        - {name: task_type, in: query, description: Тип задачи из текущей проекции., schema: {type: string, minLength: 1, maxLength: 255}}
+        - {name: untyped, in: query, description: Выбрать задачи без известного типа., schema: {type: boolean}}
         - {name: status_meaning, in: query, schema: {type: string, enum: [intake, active, wait, blocked, done, cancelled, duplicate, unknown]}}
         - {name: over_target, in: query, schema: {type: boolean}}
         - {name: sort, in: query, schema: {type: string, enum: [age, -age, updated_at, -updated_at, key, -key], default: -age}}
@@ -7465,6 +7468,7 @@ components:
             required: [ connection_id, watermark, completeness ]
             properties:
               connection_id: { type: string, format: uuid }
+              connection_name: { type: string, description: Текущее имя при доступе читателя к области этого подключения. }
               watermark: { type: [ string, 'null' ], format: date-time }
               completeness: { type: string, enum: [ complete, partial, unknown ] }
     CohortItem:
@@ -7640,6 +7644,10 @@ components:
         merge_requests: {type: integer, minimum: 0}
         ci: {type: integer, minimum: 0, description: События запусков CI и попыток заданий.}
         documents: {type: integer, minimum: 0}
+        finished_runs:
+          type: object
+          description: Завершённые запуски по нормализованному исходу в текущем срезе. Одна запись завершения на запуск; попытки заданий здесь не учитываются.
+          additionalProperties: {type: integer, minimum: 0}
     TimelinePage:
       type: object
       required: [data, history_from, next_cursor, access_limited, access_notes]
@@ -7648,6 +7656,8 @@ components:
           type: array
           description: Недели с понедельника UTC. Счётчики включают только доступные события за запрошенный интервал до пагинации.
           items: {$ref: '#/components/schemas/ActivityWeek'}
+        latest_failed_pipeline:
+          $ref: '#/components/schemas/ObjectRef'
         latest_pipeline:
           $ref: '#/components/schemas/ObjectRef'
         data: {type: array, items: {$ref: '#/components/schemas/TimelineEvent'}}
@@ -7690,10 +7700,29 @@ components:
         target_configured: {type: boolean, description: Есть ли целевой срок для группы задачи. Позволяет отличить отсутствие срока от неизвестного превышения при неизвестном начале эпизода.}
         updated_at: {type: [string, 'null'], format: date-time}
         source_url: {type: [string, 'null'], format: uri}
+        source_provider: {$ref: '#/components/schemas/Provider'}
+    WorkMix:
+      type: object
+      required: [as_of, total, in_progress, assessed_targets, over_target, types]
+      properties:
+        as_of: {type: string, format: date-time}
+        total: {type: integer, minimum: 0}
+        in_progress: {type: integer, minimum: 0, description: Задачи в статусах active, wait или blocked.}
+        assessed_targets: {type: integer, minimum: 0, description: Задачи с рассчитанным признаком превышения целевого срока.}
+        over_target: {type: integer, minimum: 0}
+        types:
+          type: array
+          items:
+            type: object
+            required: [task_type, count]
+            properties:
+              task_type: {type: [string, 'null']}
+              count: {type: integer, minimum: 1}
     TaskPage:
       type: object
       required: [data, next_cursor, access_limited, access_notes]
       properties:
+        work_mix: {$ref: '#/components/schemas/WorkMix'}
         data: {type: array, items: {$ref: '#/components/schemas/TaskSummary'}}
         empty_reason:
           type: string

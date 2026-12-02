@@ -156,14 +156,17 @@ export function TimelineForm({
               ))}
             </select>
           </label>
-          <label>
-            Ревизия (UUID)
-            <input
-              type="text"
-              name="revision_id"
-              defaultValue={draft.revision}
-            />
-          </label>
+          <details open={Boolean(draft.revision)}>
+            <summary>Зафиксировать срез отчёта</summary>
+            <label>
+              Ревизия (UUID)
+              <input
+                type="text"
+                name="revision_id"
+                defaultValue={draft.revision}
+              />
+            </label>
+          </details>
           <label>
             Событий за запрос
             <select name="limit" defaultValue={draft.limit}>

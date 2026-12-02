@@ -227,13 +227,11 @@ func (r *taskRead) summary(ctx context.Context, task *entity.TaskVersion, instan
 			out.Type = &name
 		}
 	}
-	if task.TaskKey != "" {
-		src, err := r.instance(ctx, instance)
-		if err != nil {
-			return entity.TaskSummary{}, nil, err
-		}
-		out.SourceURL = trackerTaskURL(src, task.TaskKey)
+	src, err := r.instance(ctx, instance)
+	if err != nil {
+		return entity.TaskSummary{}, nil, err
 	}
+	out.Provider, out.SourceURL = src.Provider, trackerTaskURL(src, task.TaskKey)
 	return out, f, nil
 }
 

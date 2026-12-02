@@ -4708,6 +4708,8 @@ export interface components {
             source_watermarks: {
                 /** Format: uuid */
                 connection_id: string;
+                /** @description Текущее имя при доступе читателя к области этого подключения. */
+                connection_name?: string;
                 /** Format: date-time */
                 watermark: string | null;
                 /** @enum {string} */
@@ -4894,10 +4896,15 @@ export interface components {
             /** @description События запусков CI и попыток заданий. */
             ci: number;
             documents: number;
+            /** @description Завершённые запуски по нормализованному исходу в текущем срезе. Одна запись завершения на запуск; попытки заданий здесь не учитываются. */
+            finished_runs?: {
+                [key: string]: number;
+            };
         };
         TimelinePage: {
             /** @description Недели с понедельника UTC. Счётчики включают только доступные события за запрошенный интервал до пагинации. */
             activity?: components["schemas"]["ActivityWeek"][];
+            latest_failed_pipeline?: components["schemas"]["ObjectRef"];
             latest_pipeline?: components["schemas"]["ObjectRef"];
             data: components["schemas"]["TimelineEvent"][];
             /**
@@ -4951,8 +4958,24 @@ export interface components {
             updated_at: string | null;
             /** Format: uri */
             source_url: string | null;
+            source_provider?: components["schemas"]["Provider"];
+        };
+        WorkMix: {
+            /** Format: date-time */
+            as_of: string;
+            total: number;
+            /** @description Задачи в статусах active */
+            in_progress: number;
+            /** @description Задачи с рассчитанным признаком превышения целевого срока. */
+            assessed_targets: number;
+            over_target: number;
+            types: {
+                task_type: string | null;
+                count: number;
+            }[];
         };
         TaskPage: {
+            work_mix?: components["schemas"]["WorkMix"];
             data: components["schemas"]["TaskSummary"][];
             /**
              * @description Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
@@ -11477,6 +11500,12 @@ export interface operations {
             query?: {
                 project_id?: string;
                 team_id?: string;
+                /** @description На первой странице включить сводку по всем видимым задачам текущей выборки. */
+                work_mix?: boolean;
+                /** @description Тип задачи из текущей проекции. */
+                task_type?: string;
+                /** @description Выбрать задачи без известного типа. */
+                untyped?: boolean;
                 status_meaning?: "intake" | "active" | "wait" | "blocked" | "done" | "cancelled" | "duplicate" | "unknown";
                 over_target?: boolean;
                 sort?: "age" | "-age" | "updated_at" | "-updated_at" | "key" | "-key";

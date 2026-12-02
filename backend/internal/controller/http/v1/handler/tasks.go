@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -29,6 +30,18 @@ func (h *tasks) ListTasks(ctx context.Context, req openapi.ListTasksRequestObjec
 		return nil, err
 	}
 	out := openapi.TaskPage{Data: make([]openapi.TaskSummary, len(page.Items)), AccessLimited: len(page.Notes) > 0, AccessNotes: accessNotes(page.Notes)}
+	if mix := page.WorkMix; mix != nil {
+		summary := openapi.WorkMix{AsOf: mix.AsOf, Total: mix.Total, InProgress: mix.InProgress, AssessedTargets: mix.AssessedTargets, OverTarget: mix.OverTarget}
+		summary.Types = make([]struct {
+			Count    int     `json:"count"`
+			TaskType *string `json:"task_type"`
+		}, len(mix.Types))
+		for i, t := range mix.Types {
+			summary.Types[i].Count = t.Count
+			summary.Types[i].TaskType = t.Type
+		}
+		out.WorkMix = &summary
+	}
 	if page.EmptyReason != "" {
 		reason := openapi.TaskPageEmptyReason(page.EmptyReason)
 		out.EmptyReason = &reason
@@ -60,6 +73,12 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 		return entity.TaskViewQuery{}, "", err
 	}
 	q := entity.TaskViewQuery{Limit: limit, Project: (*entity.ID)(p.ProjectId), Team: (*entity.ID)(p.TeamId), OverTarget: p.OverTarget, Sort: "-age"}
+	q.Type = p.TaskType
+	q.Untyped = p.Untyped != nil && *p.Untyped
+	q.WorkMix = p.WorkMix != nil && *p.WorkMix
+	if q.Type != nil && (q.Untyped || strings.TrimSpace(*q.Type) == "" || utf8.RuneCountInString(*q.Type) > 255) {
+		return q, "", errMalformedPage
+	}
 	if p.StatusMeaning != nil {
 		if !p.StatusMeaning.Valid() {
 			return q, "", errMalformedPage
@@ -77,6 +96,12 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 		over = strconv.FormatBool(*p.OverTarget)
 	}
 	filter := strings.Join([]string{s.OrganizationID.String(), s.UserID.String(), s.APIKeyID.String(), queueID(q.Project), queueID(q.Team), q.Meaning, over, q.Sort}, ":")
+	if q.Untyped {
+		filter += ":untyped"
+	}
+	if q.Type != nil {
+		filter += ":type=" + *q.Type
+	}
 	if p.Cursor == nil {
 		return q, filter, nil
 	}
@@ -192,9 +217,13 @@ func timelineBody(page *entity.TaskEventPage, kind, binding string) openapi.Time
 	if page.Activity != nil {
 		weeks := make([]openapi.ActivityWeek, len(page.Activity))
 		for i, week := range page.Activity {
-			weeks[i] = openapi.ActivityWeek{Start: week.Start, Tasks: week.Tasks, MergeRequests: week.MergeRequests, Ci: week.CI, Documents: week.Documents}
+			weeks[i] = openapi.ActivityWeek{Start: week.Start, Tasks: week.Tasks, MergeRequests: week.MergeRequests, Ci: week.CI, Documents: week.Documents, FinishedRuns: &week.FinishedRuns}
 		}
 		out.Activity = &weeks
+		if page.LatestFailedPipeline != nil {
+			object := taskObjectRef(*page.LatestFailedPipeline)
+			out.LatestFailedPipeline = &object
+		}
 		if page.LatestPipeline != nil {
 			object := taskObjectRef(*page.LatestPipeline)
 			out.LatestPipeline = &object
@@ -237,12 +266,16 @@ func timelineBody(page *entity.TaskEventPage, kind, binding string) openapi.Time
 
 func taskSummaryBody(task *entity.TaskSummary) openapi.TaskSummary {
 	targetConfigured := task.Target != nil
-	return openapi.TaskSummary{
+	out := openapi.TaskSummary{
 		Id: uuid.UUID(task.Version.TaskID), Key: optional(task.Version.TaskKey), Title: optional(task.Version.Title),
 		ProjectId: uuidPtr(task.ProjectID), TeamId: uuidPtr(task.TeamID), TaskType: task.Type, SizeLabel: task.Size,
 		AgeSeconds: task.AgeSeconds, OverTarget: task.OverTarget, TargetConfigured: &targetConfigured, UpdatedAt: task.Version.SourceUpdatedAt, SourceUrl: task.SourceURL,
 		Status: openapi.TaskStatus{NativeId: task.Version.StatusNativeID, Name: task.StatusName, Meaning: openapi.TaskStatusMeaning(task.Meaning)},
 	}
+	if task.Provider != "" {
+		out.SourceProvider = new(openapi.Provider(task.Provider))
+	}
+	return out
 }
 
 func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {

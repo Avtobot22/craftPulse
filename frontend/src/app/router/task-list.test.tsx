@@ -257,6 +257,35 @@ it('moves between cursor pages, keeps the selection on direct load and announces
   ).toBeEnabled()
 })
 
+it('distinguishes an imported closed task from an active task with a missing start', async () => {
+  mount('/tasks', () =>
+    jsonResponse({
+      ...taskPage,
+      data: [
+        unknownTask,
+        {
+          ...unknownTask,
+          id: '0193a5b0-f000-7000-8000-000000000075',
+          key: 'PAYS-75',
+          source_provider: 'universal',
+          source_url: null,
+          status: { native_id: 'Готово', name: 'Готово', meaning: 'done' },
+        },
+      ],
+    } satisfies TaskPage),
+  )
+  const imported = within(await screen.findByRole('row', { name: /PAYS-75/u }))
+  expect(imported.getByText('Эпизод завершён')).toBeVisible()
+  expect(imported.getByText('Без текущего срока')).toBeVisible()
+  expect(imported.getByText('Универсальный импорт')).toBeVisible()
+  expect(imported.queryByText('Начало неизвестно')).not.toBeInTheDocument()
+  expect(
+    within(screen.getByRole('row', { name: /CORE-9/u })).getByText(
+      'Начало неизвестно',
+    ),
+  ).toBeVisible()
+})
+
 it.each([
   [undefined, 'Нет задач по фильтрам'],
   ['source_not_configured', 'Источник не настроен'],

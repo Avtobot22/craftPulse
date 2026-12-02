@@ -60,6 +60,7 @@ function readRevision(value: unknown) {
       const source = readRecord(value)
       return {
         connection_id: readString(source.connection_id),
+        connection_name: readNullableString(source.connection_name ?? null),
         watermark: nullableDate(source.watermark),
         completeness: readString(source.completeness),
       }

@@ -59,9 +59,21 @@ function readTimeline(value: unknown): ProjectTimelinePageData {
               merge_requests: readNumber(week.merge_requests),
               ci: readNumber(week.ci),
               documents: readNumber(week.documents),
+              ...(week.finished_runs === undefined
+                ? {}
+                : {
+                    finished_runs: Object.fromEntries(
+                      Object.entries(readRecord(week.finished_runs)).map(
+                        ([key, v]) => [key, readNumber(v)],
+                      ),
+                    ),
+                  }),
             }
           }),
         }),
+    ...(raw.latest_failed_pipeline === undefined
+      ? {}
+      : { latest_failed_pipeline: readObjectRef(raw.latest_failed_pipeline) }),
     ...(raw.latest_pipeline === undefined
       ? {}
       : { latest_pipeline: readObjectRef(raw.latest_pipeline) }),

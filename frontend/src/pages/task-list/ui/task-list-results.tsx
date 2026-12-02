@@ -24,11 +24,28 @@ export function TaskListResults({
   const sourceLost = page.access_notes.some(
     ({ code }) => code === 'source_access_lost',
   )
+  const waiting = page.data.filter(
+    ({ status }) => status.meaning === 'wait',
+  ).length
+  const blocked = page.data.filter(
+    ({ status }) => status.meaning === 'blocked',
+  ).length
+  const overdue = page.data.filter(
+    ({ over_target }) => over_target === true,
+  ).length
+  const workSignals = [
+    waiting ? `в ожидании — ${String(waiting)}` : '',
+    blocked ? `заблокированы — ${String(blocked)}` : '',
+    overdue ? `срок превышен — ${String(overdue)}` : '',
+  ].filter(Boolean)
   return (
     <>
       <RestrictedResults access_limited={limited} />
       {sourceLost && (
         <p role="status">Подключение к источнику потеряло доступ.</p>
+      )}
+      {!limited && workSignals.length > 0 && (
+        <p>На этой странице {workSignals.join(', ')}.</p>
       )}
       {page.data.length ? (
         <TaskTable
@@ -57,7 +74,10 @@ export function TaskListResults({
             : {})}
         />
       ) : page.empty_reason === 'history_not_received' ? (
-        <EmptyState reason="history" />
+        <EmptyState
+          reason="history"
+          description="Проверьте, завершился ли первый сбор задач и их истории. Для импорта проверьте квитанцию приёма."
+        />
       ) : (
         <EmptyState
           reason="filters"

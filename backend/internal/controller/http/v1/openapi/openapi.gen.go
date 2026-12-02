@@ -5117,11 +5117,14 @@ type AccountVerifyForm struct {
 // ActivityWeek defines model for ActivityWeek.
 type ActivityWeek struct {
 	// Ci События запусков CI и попыток заданий.
-	Ci            int       `json:"ci"`
-	Documents     int       `json:"documents"`
-	MergeRequests int       `json:"merge_requests"`
-	Start         time.Time `json:"start"`
-	Tasks         int       `json:"tasks"`
+	Ci        int `json:"ci"`
+	Documents int `json:"documents"`
+
+	// FinishedRuns Завершённые запуски по нормализованному исходу в текущем срезе. Одна запись завершения на запуск; попытки заданий здесь не учитываются.
+	FinishedRuns  *map[string]int `json:"finished_runs,omitempty"`
+	MergeRequests int             `json:"merge_requests"`
+	Start         time.Time       `json:"start"`
+	Tasks         int             `json:"tasks"`
 }
 
 // ActorKind defines model for ActorKind.
@@ -7701,7 +7704,10 @@ type Revision struct {
 	SourceWatermarks []struct {
 		Completeness RevisionSourceWatermarksCompleteness `json:"completeness"`
 		ConnectionId openapi_types.UUID                   `json:"connection_id"`
-		Watermark    *time.Time                           `json:"watermark"`
+
+		// ConnectionName Текущее имя при доступе читателя к области этого подключения.
+		ConnectionName *string    `json:"connection_name,omitempty"`
+		Watermark      *time.Time `json:"watermark"`
 	} `json:"source_watermarks"`
 	Status       RevisionStatus `json:"status"`
 	SupersededAt *time.Time     `json:"superseded_at"`
@@ -8341,6 +8347,7 @@ type TaskPage struct {
 	// EmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
 	EmptyReason *TaskPageEmptyReason `json:"empty_reason,omitempty"`
 	NextCursor  *string              `json:"next_cursor"`
+	WorkMix     *WorkMix             `json:"work_mix,omitempty"`
 }
 
 // TaskPageEmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
@@ -8382,9 +8389,12 @@ type TaskSummary struct {
 	ProjectId  *openapi_types.UUID `json:"project_id"`
 
 	// SizeLabel `null` - размер неизвестен; задача в группе «без размера».
-	SizeLabel *string    `json:"size_label"`
-	SourceUrl *string    `json:"source_url"`
-	Status    TaskStatus `json:"status"`
+	SizeLabel *string `json:"size_label"`
+
+	// SourceProvider Вид источника. Клиент показывает неизвестное значение как «другой источник».
+	SourceProvider *Provider  `json:"source_provider,omitempty"`
+	SourceUrl      *string    `json:"source_url"`
+	Status         TaskStatus `json:"status"`
 
 	// TargetConfigured Есть ли целевой срок для группы задачи. Позволяет отличить отсутствие срока от неизвестного превышения при неизвестном начале эпизода.
 	TargetConfigured *bool   `json:"target_configured,omitempty"`
@@ -8597,6 +8607,9 @@ type TimelinePage struct {
 	// HistoryFrom Самая поздняя из границ истории подключений проекта: раньше неё часть событий отсутствует в данных, а не в источнике.
 	HistoryFrom *time.Time `json:"history_from"`
 
+	// LatestFailedPipeline Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	LatestFailedPipeline *ObjectRef `json:"latest_failed_pipeline,omitempty"`
+
 	// LatestPipeline Ссылка на объект craftPulse с данными для показа и адресом в источнике.
 	LatestPipeline *ObjectRef `json:"latest_pipeline,omitempty"`
 	NextCursor     *string    `json:"next_cursor"`
@@ -8691,6 +8704,23 @@ type UserPage struct {
 
 // Weekday defines model for Weekday.
 type Weekday string
+
+// WorkMix defines model for WorkMix.
+type WorkMix struct {
+	AsOf time.Time `json:"as_of"`
+
+	// AssessedTargets Задачи с рассчитанным признаком превышения целевого срока.
+	AssessedTargets int `json:"assessed_targets"`
+
+	// InProgress Задачи в статусах active
+	InProgress int `json:"in_progress"`
+	OverTarget int `json:"over_target"`
+	Total      int `json:"total"`
+	Types      []struct {
+		Count    int     `json:"count"`
+		TaskType *string `json:"task_type"`
+	} `json:"types"`
+}
 
 // WorkflowCatalog defines model for WorkflowCatalog.
 type WorkflowCatalog struct {
@@ -9601,8 +9631,17 @@ type CreateSurveyParams struct {
 
 // ListTasksParams defines parameters for ListTasks.
 type ListTasksParams struct {
-	ProjectId     *openapi_types.UUID           `form:"project_id,omitempty" json:"project_id,omitempty"`
-	TeamId        *openapi_types.UUID           `form:"team_id,omitempty" json:"team_id,omitempty"`
+	ProjectId *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
+	TeamId    *openapi_types.UUID `form:"team_id,omitempty" json:"team_id,omitempty"`
+
+	// WorkMix На первой странице включить сводку по всем видимым задачам текущей выборки.
+	WorkMix *bool `form:"work_mix,omitempty" json:"work_mix,omitempty"`
+
+	// TaskType Тип задачи из текущей проекции.
+	TaskType *string `form:"task_type,omitempty" json:"task_type,omitempty"`
+
+	// Untyped Выбрать задачи без известного типа.
+	Untyped       *bool                         `form:"untyped,omitempty" json:"untyped,omitempty"`
 	StatusMeaning *ListTasksParamsStatusMeaning `form:"status_meaning,omitempty" json:"status_meaning,omitempty"`
 	OverTarget    *bool                         `form:"over_target,omitempty" json:"over_target,omitempty"`
 	Sort          *ListTasksParamsSort          `form:"sort,omitempty" json:"sort,omitempty"`
@@ -15350,6 +15389,30 @@ func (siw *ServerInterfaceWrapper) ListTasks(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "team_id", c.Request.URL.Query(), &params.TeamId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter team_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "work_mix" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "work_mix", c.Request.URL.Query(), &params.WorkMix, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter work_mix: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "task_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task_type", c.Request.URL.Query(), &params.TaskType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter task_type: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "untyped" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "untyped", c.Request.URL.Query(), &params.Untyped, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter untyped: %w", err), http.StatusBadRequest)
 		return
 	}
 

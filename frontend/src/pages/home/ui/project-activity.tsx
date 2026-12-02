@@ -93,6 +93,71 @@ function ActivityChart({
   )
 }
 
+function RunOutcomes({
+  data,
+  link,
+}: {
+  data: ProjectTimelinePageData
+  link: ScopeLink
+}) {
+  const weeks = data.activity
+  if (!weeks?.every((w) => w.finished_runs !== undefined)) return null
+  const counts = new Map<string, number>()
+  for (const week of weeks)
+    for (const [kind, n] of Object.entries(week.finished_runs ?? {}))
+      counts.set(kind, (counts.get(kind) ?? 0) + n)
+  const success = counts.get('success') ?? 0
+  const failed = counts.get('failed') ?? 0
+  const finished = [...counts.values()].reduce((acc, n) => acc + n, 0)
+  return (
+    <section className="cp-ops__panel">
+      <h2>Исходы сборок за период</h2>
+      {finished > 0 ? (
+        <>
+          <p>
+            Окончательный исход каждого завершённого запуска CI. Повторные
+            попытки заданий остаются в карточке сборки.
+          </p>
+          <dl className="cp-ops__facts">
+            <div>
+              <dt>Успешно</dt>
+              <dd>{success}</dd>
+            </div>
+            <div>
+              <dt>С ошибкой</dt>
+              <dd>{failed}</dd>
+            </div>
+            {finished > success + failed && (
+              <div>
+                <dt>Другой исход</dt>
+                <dd>{finished - success - failed}</dd>
+              </div>
+            )}
+          </dl>
+          {data.latest_failed_pipeline && (
+            <Link
+              className="cp-ops__more"
+              to={link(
+                generatePath(routePaths.pipeline, {
+                  pipelineId: data.latest_failed_pipeline.id,
+                }),
+              )}
+            >
+              Разобрать последнюю неудачную сборку{' '}
+              {data.latest_failed_pipeline.display_key} →
+            </Link>
+          )}
+        </>
+      ) : (
+        <p>
+          За выбранный период не получено событий завершения доступных запусков
+          CI.
+        </p>
+      )}
+    </section>
+  )
+}
+
 function PipelineCard({
   api,
   id,
@@ -233,6 +298,7 @@ export function ProjectActivity({
             </p>
           )}
       </section>
+      {data && canReadCI && <RunOutcomes data={data} link={link} />}
       {last && canReadCI && (
         <PipelineCard
           api={api}

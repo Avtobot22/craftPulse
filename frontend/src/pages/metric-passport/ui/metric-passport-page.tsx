@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import {
   InspectionReturn,
   isRevisionAccessDenied,
+  MetricContext,
   MetricValue,
   MetricTime,
   metricDetailsLink,
@@ -239,15 +240,30 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                       access_limited={point.data?.accessLimited ?? false}
                     />
                     {point.data?.value ? (
-                      <MetricValue
-                        value={point.data.value}
-                        showBreakdown
-                        {...(selection.metricId === 'T23'
-                          ? { excludedLabel: 'Незрелые задачи' }
-                          : {})}
-                      />
+                      <>
+                        <MetricValue
+                          value={point.data.value}
+                          showBreakdown={
+                            point.data.value.unit === 'ratio' ||
+                            point.data.value.numerator !== null ||
+                            point.data.value.denominator !== null
+                          }
+                          sampleLabel="Объектов в выборке"
+                          {...(selection.metricId === 'T23'
+                            ? { excludedLabel: 'Незрелые задачи' }
+                            : {})}
+                        />
+                        <MetricContext
+                          metric={selection.metricId}
+                          value={point.data.value}
+                          showActions={!point.data.accessLimited}
+                        />
+                      </>
                     ) : (
-                      <p>Значение точки недоступно.</p>
+                      <p>
+                        В выбранном срезе нет значения этой точки. Проверьте
+                        период и фильтры отчёта.
+                      </p>
                     )}
                   </>
                 ))}

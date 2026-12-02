@@ -222,8 +222,8 @@ export function TaskFlow({
       {start && data ? (
         <>
           <p>
-            Неделя с {shortDate(start)}. Расчёт на{' '}
-            {shortDate(data.revision.as_of)}.
+            Неделя с {shortDate(start)} · Расчёт на{' '}
+            {shortDate(data.revision.as_of)}
           </p>
           <dl className="cp-ops__facts">
             {metrics.map(([id, label]) => {

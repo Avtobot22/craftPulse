@@ -95,7 +95,8 @@ export function MappingPreview({
                   size_label,
                   unmapped,
                 }) => {
-                  const name = task.display_key ?? task.title ?? task.id
+                  const name =
+                    task.display_key ?? task.title ?? 'Открыть задачу'
                   return (
                     <tr key={task.id}>
                       <th scope="row">

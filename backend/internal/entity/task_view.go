@@ -3,11 +3,13 @@ package entity
 import "time"
 
 type TaskViewQuery struct {
-	Project, Team *ID
-	Meaning, Sort string
-	OverTarget    *bool
-	Limit         int
-	After         *TaskViewCursor
+	WorkMix, Untyped bool
+	Type             *string
+	Project, Team    *ID
+	Meaning, Sort    string
+	OverTarget       *bool
+	Limit            int
+	After            *TaskViewCursor
 }
 
 type TaskViewCursor struct {
@@ -26,7 +28,17 @@ const (
 	TaskHistoryNotReceived  TaskListEmptyReason = "history_not_received"
 )
 
+type WorkTypeCount struct {
+	Type  *string
+	Count int
+}
+type WorkMix struct {
+	AsOf                                           time.Time
+	Total, InProgress, AssessedTargets, OverTarget int
+	Types                                          []WorkTypeCount
+}
 type TaskViewPage struct {
+	WorkMix     *WorkMix
 	Items       []TaskSummary
 	Next        *TaskViewCursor
 	Notes       []AccessNote
@@ -39,6 +51,7 @@ type TaskSummary struct {
 	TeamID     *ID
 	StatusName string
 	SourceURL  *string
+	Provider   Provider
 	TaskWorkflow
 }
 
@@ -89,18 +102,20 @@ type TaskEventCursor struct {
 }
 
 type ActivityWeek struct {
+	FinishedRuns                        map[string]int
 	Start                               time.Time
 	Tasks, MergeRequests, CI, Documents int
 }
 
 type TaskEventPage struct {
-	Activity       []ActivityWeek
-	LatestPipeline *ObjectRef
-	Items          []TaskHistoryEvent
-	HistoryFrom    *time.Time
-	Sources        []TimelineSource
-	Notes          []AccessNote
-	Next           *TaskEventCursor
+	LatestFailedPipeline *ObjectRef
+	Activity             []ActivityWeek
+	LatestPipeline       *ObjectRef
+	Items                []TaskHistoryEvent
+	HistoryFrom          *time.Time
+	Sources              []TimelineSource
+	Notes                []AccessNote
+	Next                 *TaskEventCursor
 }
 
 type TaskHistoryEvent struct {

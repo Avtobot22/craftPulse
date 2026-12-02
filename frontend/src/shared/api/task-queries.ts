@@ -46,6 +46,29 @@ function readTaskSummary(
       : { target_configured: readBoolean(raw.target_configured) }),
     updated_at: readNullableString(raw.updated_at),
     source_url: readNullableString(raw.source_url),
+    ...(raw.source_provider === undefined
+      ? {}
+      : { source_provider: readString(raw.source_provider) }),
+  }
+}
+
+function readWorkMix(
+  value: unknown,
+): NonNullable<Schema['TaskPage']['work_mix']> {
+  const raw = readRecord(value)
+  return {
+    as_of: readString(raw.as_of),
+    total: readNumber(raw.total),
+    in_progress: readNumber(raw.in_progress),
+    assessed_targets: readNumber(raw.assessed_targets),
+    over_target: readNumber(raw.over_target),
+    types: readArray(raw.types, (value) => {
+      const type = readRecord(value)
+      return {
+        task_type: readNullableString(type.task_type),
+        count: readNumber(type.count),
+      }
+    }),
   }
 }
 
@@ -53,6 +76,9 @@ function readTaskPage(value: unknown): OpenCodes<Schema['TaskPage']> {
   const raw = readRecord(value)
   return {
     ...readScopedPage(raw),
+    ...(raw.work_mix === undefined
+      ? {}
+      : { work_mix: readWorkMix(raw.work_mix) }),
     ...(raw.empty_reason === undefined
       ? {}
       : { empty_reason: readString(raw.empty_reason) }),

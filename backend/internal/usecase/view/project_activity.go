@@ -14,9 +14,9 @@ func summarizeActivity(page *entity.TaskEventPage, from, to, asOf time.Time) {
 	day := from.UTC().Truncate(24 * time.Hour)
 	monday := day.AddDate(0, 0, -(int(day.Weekday())+6)%7)
 	for start := monday; start.Before(to); start = start.Add(week) {
-		page.Activity = append(page.Activity, entity.ActivityWeek{Start: start})
+		page.Activity = append(page.Activity, entity.ActivityWeek{Start: start, FinishedRuns: make(map[string]int)})
 	}
-	var latest time.Time
+	var latest, lastFailure time.Time
 	for i := range page.Items {
 		event := &page.Items[i]
 		if event.EventTime.After(asOf) {
@@ -32,11 +32,25 @@ func summarizeActivity(page *entity.TaskEventPage, from, to, asOf time.Time) {
 			bucket.Documents++
 		case entity.ObjectCIRun, entity.ObjectCIAttempt:
 			bucket.CI++
-			if event.Object.Kind == entity.ObjectCIRun && (page.LatestPipeline == nil || event.EventTime.After(latest) ||
-				(event.EventTime.Equal(latest) && bytes.Compare(event.Object.ID[:], page.LatestPipeline.ID[:]) > 0)) {
+			if event.Object.Kind == entity.ObjectCIRun && event.Kind == "pipeline_finished" {
+				outcome := string(entity.CIUnknown)
+				if event.After != nil {
+					outcome = *event.After
+				}
+				bucket.FinishedRuns[outcome]++
+				if outcome == string(entity.CIFailed) && newerRun(event, page.LatestFailedPipeline, lastFailure) {
+					ref := event.Object
+					page.LatestFailedPipeline, lastFailure = &ref, event.EventTime
+				}
+			}
+			if event.Object.Kind == entity.ObjectCIRun && newerRun(event, page.LatestPipeline, latest) {
 				ref := event.Object
 				page.LatestPipeline, latest = &ref, event.EventTime
 			}
 		}
 	}
+}
+
+func newerRun(event *entity.TaskHistoryEvent, prior *entity.ObjectRef, at time.Time) bool {
+	return prior == nil || event.EventTime.After(at) || (event.EventTime.Equal(at) && bytes.Compare(event.Object.ID[:], prior.ID[:]) > 0)
 }

@@ -1,15 +1,17 @@
 import { Button, Label } from '@gravity-ui/uikit'
 import type { MouseEvent } from 'react'
 import { SourceLink } from '@/entities/activity'
-import { formatValue } from '@/entities/metric'
+import { workDuration } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
+import { providerLabel } from '@/shared/config'
 import { StatusTime, TaskDetailLink } from '@/shared/ui'
 import { taskStatusLabel } from '../model/task-list-search'
 import type { Sort } from '../model/task-list-search'
 
 type Task = OpenCodes<components['schemas']['TaskSummary']>
 type SortField = Exclude<Sort, `-${string}`>
+const closedStatuses = new Set(['done', 'cancelled', 'duplicate'])
 
 function SortHeader({
   label,
@@ -61,7 +63,27 @@ function Deadline({ task }: { task: Task }) {
       </Label>
     )
   if (task.over_target === false) return 'В сроке'
+  if (closedStatuses.has(task.status.meaning)) return 'Без текущего срока'
   return task.target_configured ? 'Превышение неизвестно' : 'Срок не задан'
+}
+
+function TaskSource({ task }: { task: Task }) {
+  const provider = task.source_provider
+  if (task.source_url) {
+    return (
+      <SourceLink
+        url={task.source_url}
+        sourceName={
+          !provider || provider === 'jira_cloud'
+            ? 'Jira'
+            : providerLabel(provider)
+        }
+      />
+    )
+  }
+  return (
+    <span>{provider ? providerLabel(provider) : 'Источник не определён'}</span>
+  )
 }
 
 function openTaskFromRow(event: MouseEvent<HTMLTableRowElement>) {
@@ -146,11 +168,13 @@ export function TaskTable({
                 </th>
                 <td>
                   {taskStatusLabel(task.status.meaning)}
-                  {task.status.name && (
-                    <span className="cp-task-list__native-status">
-                      {task.status.name}
-                    </span>
-                  )}
+                  {task.status.name &&
+                    task.status.name !==
+                      taskStatusLabel(task.status.meaning) && (
+                      <span className="cp-task-list__native-status">
+                        {task.status.name}
+                      </span>
+                    )}
                 </td>
                 <td>{task.task_type ?? 'Тип неизвестен'}</td>
                 <td>
@@ -158,8 +182,10 @@ export function TaskTable({
                 </td>
                 <td>
                   {task.age_seconds === null
-                    ? 'Начало неизвестно'
-                    : formatValue(task.age_seconds, 'seconds')}
+                    ? closedStatuses.has(task.status.meaning)
+                      ? 'Эпизод завершён'
+                      : 'Начало неизвестно'
+                    : workDuration(task.age_seconds)}
                 </td>
                 <td>
                   <Deadline task={task} />
@@ -168,11 +194,7 @@ export function TaskTable({
                   <StatusTime value={task.updated_at} />
                 </td>
                 <td>
-                  {task.source_url ? (
-                    <SourceLink url={task.source_url} sourceName="Jira" />
-                  ) : (
-                    'Нет ссылки'
-                  )}
+                  <TaskSource task={task} />
                 </td>
               </tr>
             )

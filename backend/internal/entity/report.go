@@ -107,7 +107,8 @@ type TeamReport struct {
 
 // RevisionPassport is a revision with the definitions and the versions of the inputs it was computed with.
 type RevisionPassport struct {
-	Revision    CalcRevision
-	Definitions []MetricDefinition
-	Inputs      []RevisionInput
+	Revision              CalcRevision
+	Definitions           []MetricDefinition
+	Inputs                []RevisionInput
+	SourceConnectionNames map[string]string
 }

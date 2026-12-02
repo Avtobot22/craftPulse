@@ -21,6 +21,7 @@ import { operationsLink } from '../model/operations'
 import { TaskFlow, TaskRisks, QualityChecks } from './operational-review'
 import { ProjectActivity } from './project-activity'
 import './workspace-overview.css'
+import { ProjectPortfolio, WorkDistribution } from './work-distribution'
 import './operations.css'
 
 const directories = [
@@ -161,6 +162,13 @@ export function WorkspaceOverview({
                 : 'Выберите проект, чтобы увидеть его активность, состояние задач и результаты проверок.'}
         </p>
       </div>
+      {!project &&
+        !team &&
+        !service &&
+        activeAreas.projects.length > 0 &&
+        current.actions.includes('tasks.read') && (
+          <ProjectPortfolio api={api} projects={activeAreas.projects} />
+        )}
       {(project ?? team) && (
         <div className="cp-ops">
           {project && current.actions.includes('tasks.read') && (
@@ -182,6 +190,14 @@ export function WorkspaceOverview({
           )}
           {current.actions.includes('tasks.read') && (
             <TaskRisks
+              api={api}
+              project={project?.id}
+              team={team?.id}
+              link={link}
+            />
+          )}
+          {current.actions.includes('tasks.read') && (
+            <WorkDistribution
               api={api}
               project={project?.id}
               team={team?.id}
