@@ -3,6 +3,7 @@ package jiracloud
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/url"
 	"strings"
 
@@ -19,6 +20,9 @@ type oauthClient struct {
 func jiraOAuthClient(ctx context.Context, call adaptersdk.Call) (oauthClient, error) {
 	var c oauthClient
 	secret, err := call.Credential(ctx, adaptersdk.CredentialsInputPurposeOauthClient)
+	if errors.Is(err, adaptersdk.ErrNoCredential) {
+		return c, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "Jira OAuth client is not configured")
+	}
 	if err != nil {
 		return c, err
 	}

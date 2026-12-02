@@ -47,10 +47,10 @@ func (r *Repo) SaveSummary(ctx context.Context, org entity.ID, v *entity.Summary
 		(organization_id, mr_id, revision_no, head_sha, base_sha, profile_version_id, status,
 		 pipeline_state, input_hash, knowledge_seq, built_at, reports_ready_at, publication_status, ci_source_area_id)
 		SELECT $1, $2, COALESCE(max(revision_no), 0) + 1, $3, NULLIF($4, ''), $5, 'ready',
-			$6, $7, $8, $9, $10, CASE WHEN $6::text = 'running' OR $11::uuid IS NOT NULL THEN 'not_requested' ELSE 'pending' END, $11
+			$6, $7, $8, $9, $10, CASE WHEN $6::text = 'running' OR $11::uuid IS NOT NULL OR $12::boolean THEN 'not_requested' ELSE 'pending' END, $11
 		FROM change.summary_revision WHERE organization_id = $1 AND mr_id = $2
 		RETURNING id`, uuid.UUID(org), uuid.UUID(v.MRID), v.HeadSHA, v.BaseSHA, uuid.UUID(v.ProfileVersionID), v.PipelineState, v.InputHash,
-		v.KnowledgeSeq, v.BuiltAt, reportReadyAt(v), (*uuid.UUID)(v.CISourceAreaID)).Scan(&revisionID)
+		v.KnowledgeSeq, v.BuiltAt, reportReadyAt(v), (*uuid.UUID)(v.CISourceAreaID), v.Publication.Status == entity.PublicationNotRequested).Scan(&revisionID)
 	if err != nil {
 		return false, err
 	}

@@ -22,23 +22,12 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 	ctx, cancel := context.WithTimeout(ctx, _accessTimeout)
 	defer cancel()
 
-	s, reason := a.verifiedUser(ctx, call, in)
+	s, account, reason := a.userSource(ctx, call, in)
 	decisions := make([]adaptersdk.AccessDecision, len(in.Items))
 	if reason != "" {
-		for i := range decisions {
-			decisions[i] = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, reason)
-		}
+		unknownAccess(decisions, reason)
 	} else {
-		var workers sync.WaitGroup
-		count := min(_accessWorkers, len(in.Items))
-		for worker := range count {
-			workers.Go(func() {
-				for i := worker; i < len(in.Items); i += count {
-					decisions[i] = s.checkItem(ctx, in.Items[i])
-				}
-			})
-		}
-		workers.Wait()
+		s.checkUserItems(ctx, account, in.Items, decisions)
 	}
 	return adaptersdk.CheckAccessResult{
 		Mode: adaptersdk.CheckAccessResultModeUserToken, CheckedAt: time.Now().UTC(),
@@ -46,43 +35,83 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 	}, nil
 }
 
-func (a *Adapter) verifiedUser(ctx context.Context, call adaptersdk.Call, in adaptersdk.CheckAccessInput) (src source, reason string) {
+func (a *Adapter) userSource(ctx context.Context, call adaptersdk.Call, in adaptersdk.CheckAccessInput) (src source, account, reason string) {
 	tok, err := call.UserToken(ctx, in.UserId)
 	if err != nil {
-		return source{}, accessFailure(ctx, err, "confluence_user_token_unavailable")
+		return source{}, "", accessFailure(ctx, err, "confluence_user_token_unavailable")
 	}
 	if !validAccount(tok.AccountNativeID) || (in.AccountNativeId != "" && tok.AccountNativeID != in.AccountNativeId) {
-		return source{}, "confluence_user_unverified"
+		return source{}, "", "confluence_user_unverified"
 	}
 	binding, _, err := call.BoundSource(ctx)
 	if err != nil {
-		return source{}, accessFailure(ctx, err, "confluence_source_unverified")
+		return source{}, "", accessFailure(ctx, err, "confluence_source_unverified")
 	}
 	if tok.ExpiresAt == nil {
-		return source{}, "confluence_user_unverified"
+		return source{}, "", "confluence_user_unverified"
 	}
 	if !time.Now().Before(*tok.ExpiresAt) {
 		tok, err = a.refresh(ctx, call, in, binding)
 		if err != nil {
-			return source{}, accessFailure(ctx, err, "confluence_user_token_unavailable")
+			return source{}, "", accessFailure(ctx, err, "confluence_user_token_unavailable")
 		}
 	}
 	if !validToken(tok.Access) || !validAccount(tok.AccountNativeID) || !validToken(tok.Refresh) ||
 		(in.AccountNativeId != "" && tok.AccountNativeID != in.AccountNativeId) {
-		return source{}, "confluence_user_unverified"
+		return source{}, "", "confluence_user_unverified"
 	}
 	s := source{client: a.client, binding: binding, token: tok.Access, slots: a.accessSlots}
-	actor, err := s.userIdentity(ctx)
-	if err != nil {
-		return source{}, accessFailure(ctx, err, "confluence_user_unverified")
-	}
-	if actor != tok.AccountNativeID {
-		return source{}, "confluence_user_unverified"
-	}
 	if s.cloud() {
 		s.binding.BaseURL = s.oauthBase()
 	}
-	return s, ""
+	return s, tok.AccountNativeID, ""
+}
+
+func (s source) checkUserItems(ctx context.Context, account string, items []adaptersdk.AccessItem, decisions []adaptersdk.AccessDecision) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var workers sync.WaitGroup
+	var reason string
+	// Both calls use the same personal token and share the read deadline.
+	// Item decisions are published only after the provider confirms the identity.
+	workers.Go(func() {
+		reason = s.confirmUser(ctx, account)
+		if reason != "" {
+			cancel()
+		}
+	})
+	count := min(_accessWorkers, len(items))
+	for worker := range count {
+		workers.Go(func() {
+			for i := worker; i < len(items); i += count {
+				decisions[i] = s.checkItem(ctx, items[i])
+			}
+		})
+	}
+	workers.Wait()
+	if reason == "" && ctx.Err() != nil {
+		reason = _accessTimeoutReason
+	}
+	if reason != "" {
+		unknownAccess(decisions, reason)
+	}
+}
+
+func (s source) confirmUser(ctx context.Context, account string) string {
+	actor, err := s.userIdentity(ctx)
+	if err != nil {
+		return accessFailure(ctx, err, "confluence_user_unverified")
+	}
+	if actor != account {
+		return "confluence_user_unverified"
+	}
+	return ""
+}
+
+func unknownAccess(decisions []adaptersdk.AccessDecision, reason string) {
+	for i := range decisions {
+		decisions[i] = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, reason)
+	}
 }
 
 func (a *Adapter) refresh(ctx context.Context, call adaptersdk.Call, in adaptersdk.CheckAccessInput, binding adaptersdk.SourceBinding) (adaptersdk.UserToken, error) {

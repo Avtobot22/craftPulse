@@ -40,6 +40,9 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
   const [search] = useSearchParams()
   const { actions, areas } = useOutletContext<CurrentUser>()
   const projectId = readTechnicalId(route.projectId ?? search.get('project_id'))
+  const activeProjects = areas.projects.filter(
+    (area) => area.status === 'active',
+  )
   const context = baselineContext(search)
   const matrixPath = generatePath(routePaths.baselines, {
     projectId: projectId ?? null,
@@ -80,11 +83,11 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
         <section aria-labelledby="baseline-project-heading">
           {route.projectId && <p role="alert">Некорректный ID проекта.</p>}
           <h2 id="baseline-project-heading">Проект</h2>
-          {areas.projects.length === 0 ? (
+          {activeProjects.length === 0 ? (
             <p>Нет доступных проектов.</p>
           ) : (
             <ul className="cp-scope-options">
-              {areas.projects.map(({ id, name }) => (
+              {activeProjects.map(({ id, name }) => (
                 <li key={id}>
                   <Link
                     replace={fromInspection}

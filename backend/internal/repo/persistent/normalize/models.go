@@ -68,6 +68,7 @@ type NormalizeCiRunVersion struct {
 	ObservedVia           pgtype.Text
 	StartOffsetS          int32
 	FinishOffsetS         int32
+	SourceMrNativeID      pgtype.Text
 }
 
 type NormalizeDictionaryEntry struct {

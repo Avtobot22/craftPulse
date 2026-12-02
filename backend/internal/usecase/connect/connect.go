@@ -355,5 +355,8 @@ func (u *UseCase) AuthorizeURL(ctx context.Context, orgID, connectionID entity.I
 		out, err = u.d.Adapters.AuthorizeURL(ctx, t, in)
 		return err
 	})
+	if ae, ok := errors.AsType[*entity.AdapterError](err); ok && ae.Class == entity.CallSource && ae.Code == "not_supported" {
+		return "", entity.ErrStateConflict
+	}
 	return out, err
 }

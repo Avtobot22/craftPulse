@@ -112,8 +112,8 @@ func (b *InsertCIAttemptVersionsBatchResults) Close() error {
 }
 
 const insertCIRunVersions = `-- name: InsertCIRunVersions :batchexec
-INSERT INTO normalize.ci_run_version (organization_id, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+INSERT INTO normalize.ci_run_version (organization_id, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
 `
 
 type InsertCIRunVersionsBatchResults struct {
@@ -147,6 +147,7 @@ type InsertCIRunVersionsParams struct {
 	ObservedVia           pgtype.Text
 	StartOffsetS          int32
 	FinishOffsetS         int32
+	SourceMrNativeID      pgtype.Text
 }
 
 func (q *Queries) InsertCIRunVersions(ctx context.Context, arg []InsertCIRunVersionsParams) *InsertCIRunVersionsBatchResults {
@@ -177,6 +178,7 @@ func (q *Queries) InsertCIRunVersions(ctx context.Context, arg []InsertCIRunVers
 			a.ObservedVia,
 			a.StartOffsetS,
 			a.FinishOffsetS,
+			a.SourceMrNativeID,
 		}
 		batch.Queue(insertCIRunVersions, vals...)
 	}

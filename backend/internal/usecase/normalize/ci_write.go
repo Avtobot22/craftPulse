@@ -16,6 +16,9 @@ func (w *writer) writeCIFacts(ctx context.Context, in *input) error {
 	if err := w.ciRuns(ctx, in); err != nil {
 		return err
 	}
+	if err := w.resolvePendingCIRuns(ctx, in); err != nil {
+		return err
+	}
 	return w.ciAttempts(ctx, in.ciAttempts)
 }
 
@@ -51,14 +54,28 @@ func (w *writer) ciRuns(ctx context.Context, in *input) error {
 	)
 	for i, c := range candidates {
 		obj := w.objects[c.key]
-		if obj.DeletedAt != nil || !w.admits(revisions[obj.ID], c.version.Revision, c.version.Record.RecordNo) {
+		if obj.DeletedAt != nil {
 			continue
 		}
 		cur, has := byKey[obj.ID]
-		if has && (olderTimes(c.version.SourceUpdatedAt, c.version.ObservedAt, cur.SourceUpdatedAt, cur.ObservedAt, false) || bytes.Equal(c.version.Revision.Hash, cur.Revision.Hash)) {
+		if has && missingSourceMR(cur, c) {
+			if err := w.u.d.Repo.RememberCIRunSourceMR(ctx, w.org, cur.ID, c.mr); err != nil {
+				return err
+			}
+			if mr, ok := mrs[i]; ok {
+				if err := w.attachCIRun(ctx, cur, mr); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+		outdated := has && (olderTimes(c.version.SourceUpdatedAt, c.version.ObservedAt, cur.SourceUpdatedAt, cur.ObservedAt, false) ||
+			bytes.Equal(c.version.Revision.Hash, cur.Revision.Hash))
+		if outdated || !w.admits(revisions[obj.ID], c.version.Revision, c.version.Record.RecordNo) {
 			continue
 		}
 		v := c.version
+		v.SourceMRNativeID = c.mr
 		v.RunID, v.AreaID, v.KnownSeq = obj.ID, w.objects[c.area].ID, w.seq
 		if mr, ok := mrs[i]; ok {
 			v.MRID = &mr
@@ -80,6 +97,55 @@ func (w *writer) ciRuns(ctx context.Context, in *input) error {
 		}
 		insert = append(insert, v)
 	}
+	return w.saveCIRunVersions(ctx, supersede, insert, placements)
+}
+
+// Reprocessing the original receipt can recover an unresolved run stored before the source MR ID was kept.
+func missingSourceMR(current entity.CIRunVersion, candidate *ciRunCandidate) bool {
+	return current.MRID == nil && current.SourceMRNativeID == "" && candidate.mr != "" &&
+		current.Record == candidate.version.Record && current.Revision.Source == candidate.version.Revision.Source &&
+		bytes.Equal(current.Revision.Hash, candidate.version.Revision.Hash)
+}
+
+func (w *writer) resolvePendingCIRuns(ctx context.Context, in *input) error {
+	if len(in.mrs)+len(in.mrRevisions) == 0 {
+		return nil
+	}
+	mrIDs := make([]entity.ID, 0, len(in.mrs)+len(in.mrRevisions))
+	for _, mr := range in.mrs {
+		mrIDs = append(mrIDs, w.objects[mr.key].ID)
+	}
+	for _, revision := range in.mrRevisions {
+		mrIDs = append(mrIDs, w.objects[revision.mr].ID)
+	}
+	versions, err := w.u.d.Repo.PendingCIRunsForMRs(ctx, w.org, mrIDs)
+	if err != nil || len(versions) == 0 {
+		return err
+	}
+	matches := make([]entity.RunMRMatch, 0, len(versions))
+	for _, v := range versions {
+		matches = append(matches, entity.RunMRMatch{MRNativeID: v.SourceMRNativeID, AreaID: v.AreaID, SHA: v.SHA})
+	}
+	mrs, err := w.u.d.Repo.MatchRunMRs(ctx, w.org, in.instance, matches)
+	if err != nil || len(mrs) == 0 {
+		return err
+	}
+	for i, v := range versions {
+		if mr, ok := mrs[i]; ok {
+			if err := w.attachCIRun(ctx, v, mr); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (w *writer) attachCIRun(ctx context.Context, v entity.CIRunVersion, mr entity.ID) error {
+	w.changes.add(v.AreaID, _factCIRun, changedAt(v.StartedAt, v.FinishedAt))
+	return w.u.d.Links.ReconcileMRRun(ctx, w.org, v.RunID, &mr, &v.Record, w.seq)
+}
+
+func (w *writer) saveCIRunVersions(ctx context.Context, supersede []entity.ID, insert []entity.CIRunVersion, placements []entity.ObjectPlacement) error {
 	if err := w.u.d.Repo.SupersedeCIRunVersions(ctx, w.org, supersede, w.seq, w.now); err != nil {
 		return err
 	}
@@ -91,7 +157,7 @@ func (w *writer) ciRuns(ctx context.Context, in *input) error {
 	}
 	for i := range insert {
 		v := &insert[i]
-		if err := w.u.d.Links.ReconcileMRRun(ctx, w.org, v.RunID, v.MRID, &v.Record); err != nil {
+		if err := w.u.d.Links.ReconcileMRRun(ctx, w.org, v.RunID, v.MRID, &v.Record, w.seq); err != nil {
 			return err
 		}
 	}

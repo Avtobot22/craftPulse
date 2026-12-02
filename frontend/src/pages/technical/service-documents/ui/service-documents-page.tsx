@@ -48,6 +48,9 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
   const { serviceId } = useParams()
   const id = readTechnicalId(serviceId)
   const current = useOutletContext<CurrentUser>()
+  const activeServices = current.areas.services.filter(
+    (area) => area.status === 'active',
+  )
   const [search] = useSearchParams()
 
   if (serviceId && !id) return <Navigate to={routePaths.unavailable} replace />
@@ -68,9 +71,9 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
       ) : (
         <section aria-labelledby="docs-service-choice">
           <h2 id="docs-service-choice">Выбор сервиса</h2>
-          {current.areas.services.length ? (
+          {activeServices.length ? (
             <ul className="cp-scope-options">
-              {current.areas.services.map(({ id, name }) => (
+              {activeServices.map(({ id, name }) => (
                 <li key={id}>
                   <Link to={documentationCorpus(search, id)}>
                     <span>{name}</span>

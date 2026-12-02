@@ -56,11 +56,16 @@ export function WorkspaceOverview({
   onProject,
   onService,
 }: OverviewProps) {
+  const activeAreas = {
+    teams: current.areas.teams.filter((area) => area.status === 'active'),
+    projects: current.areas.projects.filter((area) => area.status === 'active'),
+    services: current.areas.services.filter((area) => area.status === 'active'),
+  }
   const preferred = service
     ? 'services'
     : team || project
       ? 'projects'
-      : (directories.find(({ key }) => current.areas[key].length > 0)?.key ??
+      : (directories.find(({ key }) => activeAreas[key].length > 0)?.key ??
         'teams')
   const [picked, setPicked] = useState<Directory>()
   const directoryHeading = useRef<HTMLHeadingElement>(null)
@@ -71,8 +76,8 @@ export function WorkspaceOverview({
       : directory === 'projects'
         ? team
           ? projects
-          : current.areas.projects
-        : current.areas.services
+          : activeAreas.projects
+        : activeAreas.services
   const selected =
     directory === 'teams' ? team : directory === 'projects' ? project : service
   const category =
@@ -164,7 +169,7 @@ export function WorkspaceOverview({
           >
             <Icon aria-hidden="true" />
             <span>{title}</span>
-            <strong>{current.areas[key].length.toLocaleString('ru-RU')}</strong>
+            <strong>{activeAreas[key].length.toLocaleString('ru-RU')}</strong>
           </button>
         ))}
       </div>

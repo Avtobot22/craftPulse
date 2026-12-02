@@ -362,6 +362,8 @@ type NormalizeRepo interface {
 	ReadSecurityFindings(ctx context.Context, orgID entity.ID, reportIDs []entity.ID) ([]entity.SecurityFinding, error)
 	ReceiptSecurityScopes(ctx context.Context, orgID, receiptID entity.ID) ([]entity.SecurityScope, error)
 	CurrentCIRunVersions(ctx context.Context, orgID entity.ID, ids []entity.ID) ([]entity.CIRunVersion, error)
+	PendingCIRunsForMRs(ctx context.Context, orgID entity.ID, mrIDs []entity.ID) ([]entity.CIRunVersion, error)
+	RememberCIRunSourceMR(ctx context.Context, orgID, versionID entity.ID, nativeID string) error
 	KnownCIRunVersions(ctx context.Context, orgID entity.ID, ids []entity.ID) (map[entity.ID][]entity.Revision, error)
 	SupersedeCIRunVersions(ctx context.Context, orgID entity.ID, ids []entity.ID, seq int64, at time.Time) error
 	InsertCIRunVersions(ctx context.Context, orgID entity.ID, versions []entity.CIRunVersion) error

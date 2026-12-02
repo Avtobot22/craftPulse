@@ -56,6 +56,7 @@ type CIRunVersion struct {
 	ObservedVia                 ObservedVia
 	StartOffsetS, FinishOffsetS int32
 	SourceUpdatedAt             *time.Time
+	SourceMRNativeID            string
 	RefName                     string
 	SHA                         string
 	ParentRunID                 *ID

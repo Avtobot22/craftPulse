@@ -25,6 +25,7 @@ export const linkColumns = {
 export function LinkTables({
   draft,
   selected,
+  hiddenAreas,
   catalog,
   nameOf,
   onAdd,
@@ -33,6 +34,7 @@ export function LinkTables({
 }: {
   draft: Draft
   selected: { section: string; index: number }
+  hiddenAreas?: ReadonlySet<string | null>
   catalog: Catalog
   nameOf: (id: string) => string
   onAdd: (section: LinkSection) => void
@@ -92,6 +94,7 @@ export function LinkTables({
             : 'area_id' in row
               ? [row.project_id, row.area_id]
               : [row.team_id, row.project_id]
+        if (fields.some((id) => hiddenAreas?.has(id))) return []
         const cells = fields.map(nameOf)
         return [
           {

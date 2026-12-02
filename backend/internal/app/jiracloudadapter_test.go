@@ -454,11 +454,18 @@ func TestJiraCloudOAuthStart(t *testing.T) {
 	e := newJiraTestEnv(t)
 	e.credentials(t)
 	e.probe(t)
-	client := `{"client_id":"test-app","client_secret":"fixture-only-client-secret"}`
-	status, _, _ := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{Purpose: adaptersdk.CredentialsInputPurposeOauthClient, Secret: &client})
-	require.Equal(t, 204, status)
 	in := adaptersdk.AuthorizeUrlInput{UserId: uuid.New(), RedirectUri: "https://craftpulse.example/source-links/callback", State: "fixture-only-state-0001"}
 	status, _, reply := e.call(t, http.MethodPost, "authorize-url", in)
+	require.Equal(t, http.StatusConflict, status, string(reply))
+	var problem adaptersdk.AdapterError
+	require.NoError(t, json.Unmarshal(reply, &problem))
+	assert.Equal(t, adaptersdk.AdapterErrorCodeNotSupported, problem.Code)
+	e.fetch(t, e.target.Fetch)
+
+	client := `{"client_id":"test-app","client_secret":"fixture-only-client-secret"}`
+	status, _, _ = e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{Purpose: adaptersdk.CredentialsInputPurposeOauthClient, Secret: &client})
+	require.Equal(t, 204, status)
+	status, _, reply = e.call(t, http.MethodPost, "authorize-url", in)
 	require.Equal(t, 200, status)
 	var out adaptersdk.AuthorizeUrlResult
 	require.NoError(t, json.Unmarshal(reply, &out))
@@ -469,4 +476,11 @@ func TestJiraCloudOAuthStart(t *testing.T) {
 	require.Equal(t, in.State, u.Query().Get("state"))
 	require.Equal(t, "read:jira-work read:jira-user offline_access", u.Query().Get("scope"))
 	require.NotContains(t, e.logs.String(), "fixture-only-client-secret")
+
+	status, _, reply = e.call(t, http.MethodDelete, "credentials?purpose=collect", nil)
+	require.Equal(t, http.StatusNoContent, status, string(reply))
+	status, _, reply = e.call(t, http.MethodPost, "authorize-url", in)
+	require.Equal(t, http.StatusForbidden, status, string(reply))
+	require.NoError(t, json.Unmarshal(reply, &problem))
+	assert.Equal(t, adaptersdk.AdapterErrorCodeAuth, problem.Code)
 }

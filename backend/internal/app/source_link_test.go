@@ -87,6 +87,19 @@ func (e *accessEnv) completeSource(t *testing.T, b *browser, state, sourceError 
 	return rec
 }
 
+func TestSourceLinks_UnavailableOAuthKeepsCollectionActive(t *testing.T) {
+	t.Parallel()
+	e := newSourceLinkEnv(t)
+	e.rights(t, testadapter.Access{Mode: "service_account"})
+
+	rec := e.do(t, e.member, http.MethodPost, "/api/v1/me/source-links/"+e.conn.String()+"/authorization", http.Header{"Origin": {_site}})
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	assert.Contains(t, rec.Body.String(), `"code":"state_conflict"`)
+	links := e.sourceLinks(t, e.member)
+	require.Len(t, links.Data, 1)
+	assert.Equal(t, "not_linked", links.Data[0].State)
+}
+
 func TestSourceLinks_LinkReadRevokeAndRelink(t *testing.T) {
 	t.Parallel()
 	e := newSourceLinkEnv(t)

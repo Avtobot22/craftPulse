@@ -17,6 +17,7 @@ const (
 	_oauthExchangePath = "/rest/oauth2/latest/token"
 	_currentUser       = "/rest/api/user/current"
 	_readScope         = "READ"
+	_cloudReadScopes   = "offline_access read:space:confluence read:page:confluence read:content-details:confluence"
 )
 
 type oauthClient struct {
@@ -46,16 +47,19 @@ func (a *Adapter) AuthorizeURL(ctx context.Context, call adaptersdk.Call, in ada
 	if err != nil {
 		return adaptersdk.AuthorizeUrlResult{}, err
 	}
+	return adaptersdk.AuthorizeUrlResult{Url: a.authorizationURL(binding.BaseURL, client.ID, in)}, nil
+}
+
+func (a *Adapter) authorizationURL(baseURL, clientID string, in adaptersdk.AuthorizeUrlInput) string {
+	if a.cloud {
+		return adaptersdk.AtlassianAuthorizeURL(clientID, in.RedirectUri, in.State, _cloudReadScopes)
+	}
 	query := url.Values{
-		"client_id": {client.ID}, "redirect_uri": {in.RedirectUri},
+		"client_id": {clientID}, "redirect_uri": {in.RedirectUri},
 		"response_type": {"code"}, "state": {in.State}, "scope": {_readScope},
 	}
-	if a.cloud {
-		const scope = "offline_access read:space:confluence read:page:confluence read:confluence-user"
-		return adaptersdk.AuthorizeUrlResult{Url: adaptersdk.AtlassianAuthorizeURL(client.ID, in.RedirectUri, in.State, scope)}, nil
-	}
 
-	return adaptersdk.AuthorizeUrlResult{Url: binding.BaseURL + _oauthAuthorize + "?" + query.Encode()}, nil
+	return baseURL + _oauthAuthorize + "?" + query.Encode()
 }
 
 func (a *Adapter) ExchangeCode(ctx context.Context, call adaptersdk.Call, code, redirectURI string) (adaptersdk.UserToken, error) {

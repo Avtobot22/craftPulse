@@ -24,6 +24,10 @@
 4. Укажи `SITE_URL=https://craftpulse.defects.team` в `.env` стенда. При подключении
    Confluence Cloud зарегистрируй `https://craftpulse.defects.team/source-links/callback`
    как callback приложения Atlassian (OAuth 2.0, 3LO). Ядро передаёт этот адрес при завершении `completeSourceLink`.
+   В разделе разрешений Confluence API добавь `read:space:confluence`,
+   `read:page:confluence` и `read:content-details:confluence`. Последнее
+   разрешение нужно для проверки учётной записи пользователя. При входе
+   адаптер также запрашивает `offline_access` для обновления токена.
 5. Запусти штатный выкат. Он создаёт базу `adapter_<имя>` и запускает `migrate`
    под ролью-владельцем. Работающий адаптер подключается под отдельной ролью
    с правами чтения и записи данных. Образы берутся по digest выпуска.

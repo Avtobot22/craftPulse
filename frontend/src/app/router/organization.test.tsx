@@ -734,3 +734,14 @@ it('сохраняет строки, скрытые пагинацией и по
     ),
   )
 })
+
+it('показывает архивную команду при включении архива', async () => {
+  setup({ initial: { ...baseline, teams: [{ ...team, status: 'archived' }] } })
+  await screen.findByText('Сохранённая версия структуры: 7')
+  const archived = { name: 'Изменить ' + team.name }
+  expect(screen.queryByRole('button', archived)).not.toBeInTheDocument()
+  fireEvent.click(
+    screen.getByRole('checkbox', { name: 'Показать архивные записи' }),
+  )
+  expect(screen.getByRole('button', archived)).toBeVisible()
+})

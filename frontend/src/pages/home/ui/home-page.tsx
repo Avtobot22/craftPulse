@@ -152,6 +152,9 @@ export function HomePage({
   const projectId = routeParams?.projectId
   const serviceId = routeParams?.serviceId ?? params.get(serviceParam)
   const service = current.areas.services.find(({ id }) => id === serviceId)
+  const serviceChoices = current.areas.services.filter(
+    (area) => area.status === 'active' || area.id === serviceId,
+  )
   const docsIndex = generatePath(routePaths.serviceDocuments)
 
   const areaDenied =
@@ -823,7 +826,7 @@ export function HomePage({
                   ))}
               </select>
             </label>
-            {current.areas.services.length > 0 && (
+            {serviceChoices.length > 0 && (
               <div className="cp-shell__service">
                 <span id="shell-service-label">Сервис</span>
                 <Select
@@ -834,7 +837,7 @@ export function HomePage({
                   placeholder="Выберите сервис"
                   filterPlaceholder="Найти сервис"
                   value={service ? [service.id] : []}
-                  options={current.areas.services.map(({ id, name }) => ({
+                  options={serviceChoices.map(({ id, name }) => ({
                     value: id,
                     content: name,
                   }))}

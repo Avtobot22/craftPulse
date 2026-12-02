@@ -286,10 +286,10 @@ it('shows a draft without history and opens the draft and active links', async (
   ).toBeVisible()
 })
 
-it('offers the first connection when the list is empty', async () => {
+it('offers a new connection when no connections are active', async () => {
   mount({ list: () => connectionPage([]) })
   const empty = await screen.findByRole('status', {
-    name: 'Источник не настроен',
+    name: 'Нет активных подключений',
   })
   fireEvent.click(
     within(empty).getByRole('button', { name: 'Добавить подключение' }),
@@ -343,6 +343,7 @@ it('paginates at 25, restores the cursor after details and resets it on status c
   const pagination = () =>
     screen.getByRole('navigation', { name: 'Страницы подключений' })
   const next = await screen.findByRole('button', { name: 'Следующая страница' })
+  expect(list.mock.lastCall?.[0].get('status')).toBe('active')
   next.focus()
   fireEvent.click(next)
   expect(
@@ -386,6 +387,8 @@ it('paginates at 25, restores the cursor after details and resets it on status c
   expect(router.state.location.search).toBe('?status=draft')
   expect(list.mock.lastCall?.[0].get('status')).toBe('draft')
   expect(list.mock.lastCall?.[0].has('cursor')).toBe(false)
+  fireEvent.change(filter, { target: { value: 'all' } })
+  await waitFor(() => expect(list.mock.lastCall?.[0].has('status')).toBe(false))
   expect(
     list.mock.calls.every(([search]) => search.get('limit') === '25'),
   ).toBe(true)
