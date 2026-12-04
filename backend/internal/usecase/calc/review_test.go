@@ -233,3 +233,20 @@ func TestEventPoints_ByKindOfParticipant(t *testing.T) {
 	items := []int{pts[0].Contributions[0].ItemNo, pts[0].Contributions[1].ItemNo}
 	assert.Equal(t, []int{1, 2}, items, "two events of one MR are two items")
 }
+
+func TestReviewToMergeCohort(t *testing.T) {
+	c := newReviewCase()
+	ready, merged := day(1), day(5)
+	m := reviewMR{version: c.mr(&ready, true), reviews: true, complete: true, kinds: map[entity.ID]entity.PersonKind{c.human: entity.PersonHuman, c.author: entity.PersonHuman}}
+	m.version.MergedAt = &merged
+	m.events = []entity.MREvent{event(_eventReview, day(1), &c.author), event(_eventComment, day(2), &c.human), event(_eventReview, day(3), &c.human)}
+	unreviewed := m
+	unreviewed.events = nil
+	unclassified := m
+	unclassified.events = []entity.MREvent{event(_eventReview, day(2), nil), event(_eventReview, day(3), &c.human)}
+	pts := reviewToMergePoints(&reviewInput{mrs: []reviewMR{m, unreviewed, unclassified}}, period{day(4), day(6)})
+	require.Len(t, pts, 2)
+	assert.Equal(t, 2*_day, *pts[0].Value)
+	assert.Equal(t, 1, pts[0].ExcludedCount)
+	assert.Equal(t, 1, pts[0].MissingCount)
+}

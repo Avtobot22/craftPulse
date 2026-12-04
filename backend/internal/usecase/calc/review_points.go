@@ -93,7 +93,7 @@ func actorOf(kinds map[entity.ID]entity.PersonKind, account *entity.ID) string {
 
 type reviewCalc func(in *reviewInput, p period) []entity.Point
 
-var _reviewMetrics = map[string]reviewCalc{"A05": waitingPoint, "A06": waitAgePoints, "A07": firstReviewPoints, "A10": noReviewerPoint, "A22": eventPoints}
+var _reviewMetrics = map[string]reviewCalc{"A05": waitingPoint, "A06": waitAgePoints, "A07": firstReviewPoints, "A09": reviewToMergePoints, "A10": noReviewerPoint, "A22": eventPoints}
 
 // series are the points of the definitions of the set over the periods.
 func (in *reviewInput) series(periods []period) []entity.Series {
@@ -244,4 +244,59 @@ func fallbackReason(w entity.ReviewWait) string {
 		return entity.ReasonFallbackOpen
 	}
 	return string(w.Kind)
+}
+
+// A09 uses explicit reviews of a merged change. A comment-only source cannot establish when it was reviewed.
+func reviewToMergePoints(in *reviewInput, p period) []entity.Point {
+	t := mrTally(p)
+	var sample []float64
+	for i := range in.mrs {
+		m := &in.mrs[i]
+		merged := m.version.MergedAt
+		if merged == nil || !p.has(*merged) {
+			continue
+		}
+		if !m.reviews || !m.complete || m.version.AuthorAccountID == nil {
+			t.add(m.version.MRID, 1, entity.RoleMissing, nil, entity.ReasonHistoryIncomplete)
+			continue
+		}
+		review := firstResponse(&m.version, m.events, m.kinds, true, m.version.OpenedAt, *merged)
+		cutoff := *merged
+		if review != nil {
+			cutoff = review.EventTime
+		}
+		if m.unclassifiedReview(cutoff) {
+			t.add(m.version.MRID, 1, entity.RoleMissing, nil, "review_actor_unknown")
+			continue
+		}
+		if review == nil {
+			t.add(m.version.MRID, 1, entity.RoleExcluded, nil, "no_confirmed_review")
+			continue
+		}
+		d := merged.Sub(review.EventTime).Seconds()
+		sample = append(sample, d)
+		t.add(m.version.MRID, 1, entity.RoleNumerator, num(d), "")
+		t.attachInterval(review.EventTime, *merged)
+	}
+	return t.distribution(sample, definition("A09").Estimators)
+}
+
+// A previous approval from an unidentified account could be the first human review.
+func (m *reviewMR) unclassifiedReview(until time.Time) bool {
+	for _, e := range m.events {
+		if !responds(e.Kind, true) || e.EventTime.Before(m.version.OpenedAt) || e.EventTime.After(until) {
+			continue
+		}
+		if e.ActorAccountID == nil {
+			return true
+		}
+		if *e.ActorAccountID == *m.version.AuthorAccountID {
+			continue
+		}
+		kind := m.kinds[*e.ActorAccountID]
+		if kind == "" || kind == entity.PersonUnknown {
+			return true
+		}
+	}
+	return false
 }

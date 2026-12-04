@@ -43,6 +43,8 @@ const reasons: Readonly<Record<string, string>> = {
   mr_unknown: 'Неизвестно, слит ли связанный запрос на слияние',
   first_external_response:
     'Первый ответ определён по комментарию другого участника',
+  review_actor_unknown: 'Не подтверждён участник ревью',
+  no_confirmed_review: 'Нет подтверждённого ревью',
   reviewer_field_unavailable: 'Нет данных о назначении ревьюера',
   pipeline_unknown: 'Нет данных о запуске CI',
   expected_report_profile_unavailable: 'Нет настроек ожидаемых отчётов CI',

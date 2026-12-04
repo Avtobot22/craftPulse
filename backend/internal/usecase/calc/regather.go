@@ -62,7 +62,7 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 			return observedAge(pt)
 		}
 		return pt
-	case "T08", "T09", "A06":
+	case "T08", "T09", "A06", "A09":
 		return pick(t.distribution(sample, definition(sp.MetricID).Estimators), sp)
 	case "A07":
 		pt := pick(t.distribution(sample, definition(sp.MetricID).Estimators), sp)

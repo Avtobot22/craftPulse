@@ -21,6 +21,11 @@ var _reviewInputs = []string{InputDefinition, InputStructure, InputAccounts}
 
 var _reviewDefinitions = []Definition{
 	{
+		ID: "A09", Version: 1, Name: "First review to merge", Unit: UnitSeconds, CatalogRef: _activityCatalog + "a09",
+		Formula: "merge time minus first external human review or approval for merged requests in the period, excluding unreviewed requests", Inputs: _reviewInputs, Roles: []string{"numerator", "missing", "excluded"},
+		Estimators: []string{EstimatorP50, EstimatorP85},
+	},
+	{
 		ID: "A05", Version: 1, Name: "Ready MRs waiting", Unit: UnitCount, CatalogRef: _activityCatalog + "a05",
 		Formula: "MRs open and out of draft at t = end of the point; the kind of the review wait of each is its reason",
 		Roles:   []string{"numerator"}, Inputs: _reviewInputs,
