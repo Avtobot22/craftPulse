@@ -15,10 +15,20 @@ type documentationMeasure struct {
 }
 
 var _documentationMeasures = []documentationMeasure{
-	{"D02", "", UnitRatio}, {"D04", "", UnitRatio}, {"D08", "count", UnitCount}, {"D08", "share", UnitRatio},
-	{"D09", EstimatorP50, UnitSeconds}, {"D09", EstimatorP85, UnitSeconds}, {"D12", "", UnitCount},
-	{"D13", "rules", UnitCount}, {"D13", "affected_documents", UnitCount}, {"D13", "share", UnitRatio},
-	{"D14", "operations", UnitRatio}, {"D14", "parameters", UnitRatio}, {"D17", "", UnitRatio}, {"D18", "", UnitRatio},
+	{"D02", "", UnitRatio},
+	{"D04", "", UnitRatio},
+	{"D08", "count", UnitCount},
+	{"D08", "share", UnitRatio},
+	{"D09", EstimatorP50, UnitSeconds},
+	{"D09", EstimatorP85, UnitSeconds},
+	{"D12", "", UnitCount},
+	{"D13", "rules", UnitCount},
+	{"D13", "affected_documents", UnitCount},
+	{"D13", "share", UnitRatio},
+	{"D14", "operations", UnitRatio},
+	{"D14", "parameters", UnitRatio},
+	{"D17", "", UnitRatio},
+	{"D18", "", UnitRatio},
 }
 
 const (
@@ -29,11 +39,11 @@ const (
 
 // DocumentationQuality measures one Git root at one known SHA. Callers must supply the inventory
 // authorized for the current subject before exposing results or their contributions.
-func DocumentationQuality(inventory *entity.DocumentationInventory, reports []entity.DocsReport, asOf time.Time) []entity.SeriesPoint {
-	return documentationQuality(inventory, reports, asOf, period{})
+func (*UseCase) DocumentationQuality(inventory *entity.DocumentationInventory, reports []entity.DocsReport, asOf time.Time) []entity.SeriesPoint {
+	return measureDocumentationQuality(inventory, reports, asOf, period{})
 }
 
-func documentationQuality(inventory *entity.DocumentationInventory, reports []entity.DocsReport, asOf time.Time, p period) []entity.SeriesPoint {
+func measureDocumentationQuality(inventory *entity.DocumentationInventory, reports []entity.DocsReport, asOf time.Time, p period) []entity.SeriesPoint {
 	points := make([]entity.SeriesPoint, len(_documentationMeasures))
 	findPoint := func(id, estimator string) *entity.Point {
 		for i := range points {
@@ -44,8 +54,10 @@ func documentationQuality(inventory *entity.DocumentationInventory, reports []en
 		panic("unregistered documentation metric " + id + "/" + estimator)
 	}
 	for i, m := range _documentationMeasures {
-		points[i] = entity.SeriesPoint{MetricID: m.MetricID, Estimator: m.Estimator, Unit: m.Unit,
-			Point: entity.Point{Start: p.start, End: p.end, State: entity.StateUnknown, ReasonCode: _docsQualityMissing}}
+		points[i] = entity.SeriesPoint{
+			MetricID: m.MetricID, Estimator: m.Estimator, Unit: m.Unit,
+			Point: entity.Point{Start: p.start, End: p.end, State: entity.StateUnknown, ReasonCode: _docsQualityMissing},
+		}
 	}
 	if inventory == nil {
 		for i := range points {
@@ -63,9 +75,10 @@ func documentationQuality(inventory *entity.DocumentationInventory, reports []en
 	var markdown, api *entity.DocsReport
 	for i := range reports {
 		r := &reports[i]
-		if r.Kind == entity.AnalysisDocs {
+		switch r.Kind {
+		case entity.AnalysisDocs:
 			markdown = r
-		} else if r.Kind == entity.AnalysisOpenAPI {
+		case entity.AnalysisOpenAPI:
 			api = r
 		}
 	}

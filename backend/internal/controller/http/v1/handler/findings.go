@@ -58,6 +58,12 @@ func (h *findings) ListFindings(ctx context.Context, req openapi.ListFindingsReq
 	if page.RuleBreakdown != nil {
 		out.RuleBreakdown = new(findingRuleBreakdownBody(page.RuleBreakdown))
 	}
+	if page.Lifecycle != nil {
+		out.Lifecycle = &openapi.FindingLifecycle{
+			Period:  openapi.Period{From: page.Lifecycle.Window.From, To: page.Lifecycle.Window.To},
+			Metrics: scopedMetricsBody(page.Lifecycle.Metrics),
+		}
+	}
 	for i := range page.Items {
 		out.Data[i], _, err = findingSummary(&page.Items[i])
 		if err != nil {
@@ -135,6 +141,12 @@ func findingsQuery(p openapi.ListFindingsParams) (entity.FindingQuery, error) {
 	}
 	if p.RuleId != nil {
 		q.RuleID = *p.RuleId
+	}
+	if p.HistoryDays != nil {
+		q.HistoryDays = *p.HistoryDays
+		if q.HistoryDays < 1 || q.HistoryDays > 365 || (q.ProjectID.IsZero() && q.ServiceID.IsZero() && q.ComponentID.IsZero()) {
+			return entity.FindingQuery{}, errMalformedPage
+		}
 	}
 	q.OpenOnly = p.OpenOnly != nil && *p.OpenOnly
 	q.IncludeRuleBreakdown = p.IncludeRuleBreakdown != nil && *p.IncludeRuleBreakdown

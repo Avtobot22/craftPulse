@@ -1758,6 +1758,7 @@ func (e FieldErrorCode) Valid() bool {
 
 // Defines values for FindingDetailActions.
 const (
+	ConfirmFinding     FindingDetailActions = "confirm_finding"
 	CreateException    FindingDetailActions = "create_exception"
 	CreateTechDebtTask FindingDetailActions = "create_tech_debt_task"
 	ReviewException    FindingDetailActions = "review_exception"
@@ -1766,6 +1767,8 @@ const (
 // Valid indicates whether the value is a known member of the FindingDetailActions enum.
 func (e FindingDetailActions) Valid() bool {
 	switch e {
+	case ConfirmFinding:
+		return true
 	case CreateException:
 		return true
 	case CreateTechDebtTask:
@@ -7117,15 +7120,23 @@ type Finding struct {
 	State FindingState `json:"state"`
 }
 
+// FindingConfirmation defines model for FindingConfirmation.
+type FindingConfirmation struct {
+	Id         openapi_types.UUID `json:"id"`
+	OccurredAt time.Time          `json:"occurred_at"`
+	ReportId   openapi_types.UUID `json:"report_id"`
+}
+
 // FindingDetail defines model for FindingDetail.
 type FindingDetail struct {
 	// Actions Действия, доступные субъекту.
 	Actions []FindingDetailActions `json:"actions"`
 
 	// AreaId Область находки для оформления исключения.
-	AreaId      *openapi_types.UUID `json:"area_id,omitempty"`
-	ComponentId *openapi_types.UUID `json:"component_id"`
-	Confidence  *string             `json:"confidence"`
+	AreaId       *openapi_types.UUID  `json:"area_id,omitempty"`
+	ComponentId  *openapi_types.UUID  `json:"component_id"`
+	Confidence   *string              `json:"confidence"`
+	Confirmation *FindingConfirmation `json:"confirmation,omitempty"`
 
 	// Evidence Очищенное основание. Значение секрета и его фрагменты отсутствуют на всех путях (BR-017).
 	Evidence   map[string]string `json:"evidence"`
@@ -7191,11 +7202,18 @@ type FindingDetailReportMode string
 // FindingKind defines model for FindingKind.
 type FindingKind string
 
+// FindingLifecycle defines model for FindingLifecycle.
+type FindingLifecycle struct {
+	Metrics []ScopedMetric `json:"metrics"`
+	Period  Period         `json:"period"`
+}
+
 // FindingPage defines model for FindingPage.
 type FindingPage struct {
 	AccessLimited bool                  `json:"access_limited"`
 	AccessNotes   []AccessNote          `json:"access_notes"`
 	Data          []Finding             `json:"data"`
+	Lifecycle     *FindingLifecycle     `json:"lifecycle,omitempty"`
 	NextCursor    *string               `json:"next_cursor"`
 	RuleBreakdown *FindingRuleBreakdown `json:"rule_breakdown,omitempty"`
 
@@ -10385,9 +10403,12 @@ type ListFindingsParams struct {
 	OpenOnly *bool `form:"open_only,omitempty" json:"open_only,omitempty"`
 
 	// IncludeRuleBreakdown Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id.
-	IncludeRuleBreakdown *bool                       `form:"include_rule_breakdown,omitempty" json:"include_rule_breakdown,omitempty"`
-	Severity             *ListFindingsParamsSeverity `form:"severity,omitempty" json:"severity,omitempty"`
-	Sort                 *ListFindingsParamsSort     `form:"sort,omitempty" json:"sort,omitempty"`
+	IncludeRuleBreakdown *bool `form:"include_rule_breakdown,omitempty" json:"include_rule_breakdown,omitempty"`
+
+	// HistoryDays Длина окна показателей истории. Требуется компонент, сервис или проект. Показатели возвращаются на первой странице.
+	HistoryDays *int                        `form:"history_days,omitempty" json:"history_days,omitempty"`
+	Severity    *ListFindingsParamsSeverity `form:"severity,omitempty" json:"severity,omitempty"`
+	Sort        *ListFindingsParamsSort     `form:"sort,omitempty" json:"sort,omitempty"`
 
 	// Limit Размер страницы.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -10407,6 +10428,17 @@ type ListFindingsParamsSeverity string
 
 // ListFindingsParamsSort defines parameters for ListFindings.
 type ListFindingsParamsSort string
+
+// ConfirmFindingJSONBody defines parameters for ConfirmFinding.
+type ConfirmFindingJSONBody struct {
+	ReportId openapi_types.UUID `json:"report_id"`
+}
+
+// ConfirmFindingParams defines parameters for ConfirmFinding.
+type ConfirmFindingParams struct {
+	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
 
 // ListIngestConflictsParams defines parameters for ListIngestConflicts.
 type ListIngestConflictsParams struct {
@@ -11287,6 +11319,9 @@ type CreateExceptionVersionJSONRequestBody = ExceptionDraft
 // CreateExportJSONRequestBody defines body for CreateExport for application/json ContentType.
 type CreateExportJSONRequestBody = ExportCreate
 
+// ConfirmFindingJSONRequestBody defines body for ConfirmFinding for application/json ContentType.
+type ConfirmFindingJSONRequestBody ConfirmFindingJSONBody
+
 // CreateForecastJSONRequestBody defines body for CreateForecast for application/json ContentType.
 type CreateForecastJSONRequestBody = ForecastRequest
 
@@ -11548,6 +11583,9 @@ type ServerInterface interface {
 	// GetFinding Карточка находки
 	// (GET /findings/{finding_id})
 	GetFinding(c *gin.Context, findingId FindingId)
+	// ConfirmFinding Подтвердить находку безопасности
+	// (POST /findings/{finding_id}/confirmation)
+	ConfirmFinding(c *gin.Context, findingId FindingId, params ConfirmFindingParams)
 	// CreateForecast Запросить прогноз срока или объёма
 	// (POST /forecasts)
 	CreateForecast(c *gin.Context)
@@ -13557,6 +13595,14 @@ func (siw *ServerInterfaceWrapper) ListFindings(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "history_days" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "history_days", c.Request.URL.Query(), &params.HistoryDays, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter history_days: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "severity" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", c.Request.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -13622,6 +13668,58 @@ func (siw *ServerInterfaceWrapper) GetFinding(c *gin.Context) {
 	}
 
 	siw.Handler.GetFinding(c, findingId)
+}
+
+// ConfirmFinding operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmFinding(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "finding_id" -------------
+	var findingId FindingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "finding_id", c.Param("finding_id"), &findingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter finding_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmFindingParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ConfirmFinding(c, findingId, params)
 }
 
 // CreateForecast operation middleware
@@ -18822,6 +18920,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/findings", wrapper.ListFindings)
 	router.GET(options.BaseURL+"/findings/:finding_id", wrapper.GetFinding)
 	router.GET(options.BaseURL+"/technical-comparisons", wrapper.CompareTechnicalResults)
+	router.POST(options.BaseURL+"/findings/:finding_id/confirmation", wrapper.ConfirmFinding)
 	router.GET(options.BaseURL+"/exceptions", wrapper.ListExceptions)
 	router.POST(options.BaseURL+"/exceptions", wrapper.CreateException)
 	router.GET(options.BaseURL+"/exceptions/:exception_id", wrapper.GetException)
@@ -22483,6 +22582,126 @@ func (response GetFinding404ApplicationProblemPlusJSONResponse) VisitGetFindingR
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFindingRequestObject struct {
+	FindingId FindingId `json:"finding_id"`
+	Params    ConfirmFindingParams
+	Body      *ConfirmFindingJSONRequestBody
+}
+
+type ConfirmFindingResponseObject interface {
+	VisitConfirmFindingResponse(w http.ResponseWriter) error
+}
+
+type ConfirmFinding200JSONResponse FindingConfirmation
+
+func (response ConfirmFinding200JSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding400ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding401ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding403ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding404ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding409ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding422ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34212,6 +34431,9 @@ type StrictServerInterface interface {
 	// GetFinding Карточка находки
 	// (GET /findings/{finding_id})
 	GetFinding(ctx context.Context, request GetFindingRequestObject) (GetFindingResponseObject, error)
+	// ConfirmFinding Подтвердить находку безопасности
+	// (POST /findings/{finding_id}/confirmation)
+	ConfirmFinding(ctx context.Context, request ConfirmFindingRequestObject) (ConfirmFindingResponseObject, error)
 	// CreateForecast Запросить прогноз срока или объёма
 	// (POST /forecasts)
 	CreateForecast(ctx context.Context, request CreateForecastRequestObject) (CreateForecastResponseObject, error)
@@ -36033,6 +36255,51 @@ func (sh *strictHandler) GetFinding(ctx *gin.Context, findingId FindingId) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetFindingResponseObject); ok {
 		if err := validResponse.VisitGetFindingResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmFinding operation middleware
+func (sh *strictHandler) ConfirmFinding(ctx *gin.Context, findingId FindingId, params ConfirmFindingParams) {
+	var request ConfirmFindingRequestObject
+
+	request.FindingId = findingId
+	request.Params = params
+
+	var body ConfirmFindingJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmFinding(ctx, request.(ConfirmFindingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmFinding")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ConfirmFindingResponseObject); ok {
+		if err := validResponse.VisitConfirmFindingResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

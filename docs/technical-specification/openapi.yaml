@@ -3888,6 +3888,7 @@ paths:
         - {name: rule_id, in: query, schema: {type: string, minLength: 1, maxLength: 255}, description: Точный идентификатор правила выбранного наблюдения.}
         - {name: open_only, in: query, schema: {type: boolean, default: false}, description: Оставить открытые и впервые замеченные (`open` и `newly_observed`).}
         - {name: include_rule_breakdown, in: query, schema: {type: boolean, default: false}, description: Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id.}
+        - {name: history_days, in: query, schema: {type: integer, minimum: 1, maximum: 365}, description: 'Длина окна показателей истории. Требуется компонент, сервис или проект. Показатели возвращаются на первой странице.'}
         - {name: severity, in: query, schema: {type: string, enum: [critical, high, medium, low, info, unknown]}}
         - {name: sort, in: query, schema: {type: string, enum: [severity, -severity, first_seen_at, -first_seen_at], default: -severity}}
         - $ref: '#/components/parameters/Limit'
@@ -3984,6 +3985,40 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /findings/{finding_id}/confirmation:
+    post:
+      operationId: confirmFinding
+      summary: Подтвердить находку безопасности
+      description: Записать решение человека об указанном наблюдении. Находка остаётся в очереди до подтверждённого устранения.
+      tags: [findings]
+      x-craftpulse-action: exceptions.manage
+      x-craftpulse-delivery: M1
+      x-craftpulse-trace: [FR-037, FR-038, FR-007, UC-27, UI-46, UI-17]
+      parameters:
+        - $ref: '#/components/parameters/FindingId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [report_id]
+              properties:
+                report_id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Зафиксированное подтверждение находки.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FindingConfirmation'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /exceptions:
     get:
       operationId: listExceptions
@@ -9069,10 +9104,17 @@ components:
           description: Количество видимых находок каждого состояния для текущих фильтров до применения отдельного фильтра state и пагинации.
           additionalProperties: {type: integer, minimum: 0}
         rule_breakdown: {$ref: '#/components/schemas/FindingRuleBreakdown'}
+        lifecycle: {$ref: '#/components/schemas/FindingLifecycle'}
         data: {type: array, items: {$ref: '#/components/schemas/Finding'}}
         next_cursor: {type: [string, 'null']}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+    FindingLifecycle:
+      type: object
+      required: [period, metrics]
+      properties:
+        period: {$ref: '#/components/schemas/Period'}
+        metrics: {type: array, items: {$ref: '#/components/schemas/ScopedMetric'}}
     FindingRuleBreakdown:
       type: object
       required: [groups, total_groups, unattributed_findings]
@@ -9153,11 +9195,19 @@ components:
               exception_id: {type: string, format: uuid}
               state: {type: string, enum: [pending, active, rejected, withdrawn, expired]}
               expires_at: {type: string, format: date-time}
+        confirmation: {$ref: '#/components/schemas/FindingConfirmation'}
         actions:
           type: array
           description: Действия, доступные субъекту.
-          items: {type: string, enum: [create_exception, review_exception, create_tech_debt_task]}
+          items: {type: string, enum: [create_exception, review_exception, create_tech_debt_task, confirm_finding]}
         redactions: {$ref: '#/components/schemas/Redactions'}
+    FindingConfirmation:
+      type: object
+      required: [id, report_id, occurred_at]
+      properties:
+        id: {type: string, format: uuid}
+        report_id: {type: string, format: uuid}
+        occurred_at: {type: string, format: date-time}
     TechnicalComparison:
       type: object
       required: [comparable, incomparable_reasons, base, head, factors, access_limited, access_notes]

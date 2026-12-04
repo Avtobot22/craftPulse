@@ -20,6 +20,10 @@ export interface MetricValueProps {
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
 
 const reasons: Readonly<Record<string, string>> = {
+  finding_history_unavailable: 'Нет сопоставимых полных отчётов в этом окне',
+  finding_history_partial:
+    'Для части находок нет непрерывной сопоставимой истории',
+  no_eligible_findings: 'В этом окне нет находок для расчёта',
   documentation_quality_evidence_missing: 'Нет отчёта с этими измерениями',
   documentation_policy_not_configured: 'Проверка не настроена',
   documentation_report_partial: 'Отчёт охватывает часть документов',

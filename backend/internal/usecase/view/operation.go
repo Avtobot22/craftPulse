@@ -45,7 +45,14 @@ type Authorizer interface {
 	Authorize(ctx context.Context, s entity.Subject, r entity.AccessRequest) (entity.Scope, error)
 }
 
+// QualityCalculator evaluates reference evidence of user-visible document and finding cohorts.
+type QualityCalculator interface {
+	DocumentationQuality(*entity.DocumentationInventory, []entity.DocsReport, time.Time) []entity.SeriesPoint
+	FindingLifecycle([]entity.FindingDetail, map[entity.ID]entity.FindingHistory, entity.Window) entity.FindingLifecycle
+}
+
 type Deps struct {
+	Quality          QualityCalculator
 	Documentation    DocumentationDeps
 	Findings         FindingDeps
 	Summaries        Summaries

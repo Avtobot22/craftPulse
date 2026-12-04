@@ -57,8 +57,10 @@ var (
 )
 
 func docQualityDefinition(id, name, unit, formula string, estimators ...string) Definition {
-	d := Definition{ID: id, Version: 1, Name: name, Unit: unit, Formula: formula, CatalogRef: _docsCatalog + strings.ToLower(id),
-		Inputs: _docsInputs, Roles: _completeRoles, Estimators: estimators}
+	d := Definition{
+		ID: id, Version: 1, Name: name, Unit: unit, Formula: formula, CatalogRef: _docsCatalog + strings.ToLower(id),
+		Inputs: _docsInputs, Roles: _completeRoles, Estimators: estimators,
+	}
 	if len(estimators) != 0 {
 		d.Parameters = map[string]any{"estimators": estimators}
 	}

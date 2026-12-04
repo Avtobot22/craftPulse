@@ -18,6 +18,13 @@ var (
 )
 
 var _findingDefinitions = []Definition{
+	lifecycleDefinition("C24", "Age of open code findings", UnitSeconds, "as of minus first canonical observation, nearest-rank p50, p90 and oldest open code finding", EstimatorP50, "p90", "oldest"),
+	lifecycleDefinition("C25", "Net code findings backlog movement", UnitCount, "new and reopened code findings minus verified resolutions on comparable reports of the default branch during the window; triage, moves and changed settings shown separately", "net", "new", "resolved", "newly_observed", "settings_changed", "moved", "accepted_risk", "false_positive", "not_applicable"),
+	lifecycleDefinition("S31", "Age of open security findings", UnitSeconds, "as of minus first canonical observation; nearest-rank p50 and p90 by finding kind and native severity", EstimatorP50, "p90"),
+	lifecycleDefinition("S32", "Time to verified security fix", UnitSeconds, "verified resolution in a complete comparable default-branch report in the window minus first canonical observation; p50 and p85", EstimatorP50, EstimatorP85),
+	lifecycleDefinition("S33", "Time to first human decision", UnitSeconds, "first audited human approval or rejection on an explicit finding decision minus first canonical observation; decisions in the window, p50 and p85", EstimatorP50, EstimatorP85),
+	lifecycleDefinition("S36", "Reopened security findings", UnitCount, "distinct canonical findings detected again in a comparable complete default-branch report after a verified resolution"),
+	lifecycleDefinition("S37", "Audited security triage dispositions", UnitRatio, "findings by latest explicit disposition approved in the window / findings with an explicitly approved disposition", "false_positive", "accepted_risk", "not_applicable", "confirmed"),
 	{
 		ID: "C11", Version: 1, Name: "Applicable code findings", Unit: UnitCount, CatalogRef: _codeCatalog + "c11",
 		Formula: "distinct applicable code identities on the current head; evidence preserves class, rule, native severity and location",

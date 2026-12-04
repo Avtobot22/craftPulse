@@ -293,6 +293,23 @@ export class ApiClient {
     )
   }
 
+  confirmFinding<T>(
+    findingId: operations['confirmFinding']['parameters']['path']['finding_id'],
+    body: operations['confirmFinding']['requestBody']['content']['application/json'],
+    idempotencyKey: operations['confirmFinding']['parameters']['header']['Idempotency-Key'],
+    decode: Decoder<T>,
+    signal: AbortSignal,
+  ): Promise<ApiResponse<T>> {
+    return this.request(
+      'POST',
+      '/findings/{finding_id}/confirmation',
+      body,
+      decode,
+      { pathParams: { finding_id: findingId }, idempotencyKey, signal },
+      false,
+    )
+  }
+
   createException<T>(
     body: MutationBody<'/exceptions', 'POST'>,
     decode: Decoder<T>,

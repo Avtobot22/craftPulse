@@ -104,6 +104,17 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 	require.Len(t, page2.Data, 1)
 	assert.NotEqual(t, first.Data[0].Id, page2.Data[0].Id)
 	get(dev, componentList+"&sort=first_seen_at"+next, http.StatusBadRequest)
+	const days = "&history_days=30"
+	withLifecycle := decode[openapi.FindingPage](t, get(dev, componentList+days, http.StatusOK))
+	require.NotNil(t, withLifecycle.Lifecycle)
+	assert.Contains(t, lifecycleMetricIDs(withLifecycle.Lifecycle), "S31")
+	assert.Contains(t, lifecycleMetricIDs(withLifecycle.Lifecycle), "C24")
+	codeLifecycle := decode[openapi.FindingPage](t, get(pm, componentList+days, http.StatusOK))
+	require.NotNil(t, codeLifecycle.Lifecycle)
+	assert.NotContains(t, lifecycleMetricIDs(codeLifecycle.Lifecycle), "S31")
+	assert.Contains(t, lifecycleMetricIDs(codeLifecycle.Lifecycle), "C24")
+	assert.NotContains(t, get(pm, componentList+days, http.StatusOK).Body.String(), card.Id.String())
+	e.confirmFindingInLifecycle(t, dev, outsider, secretPath, componentList, card)
 
 	overview := decode[openapi.ComponentOverview](t, get(dev, overviewPath, http.StatusOK))
 	assert.False(t, overview.AccessLimited)
@@ -335,4 +346,46 @@ func (e *identityEnv) checkFindingExpiry(t *testing.T, dev *browser, path string
 	check(openapi.FindingStateAcceptedRisk, openapi.FindingDetailExceptionsStateActive)
 	e.clock.Advance(expires.Sub(e.clock.Now()))
 	check(openapi.FindingStateOpen, openapi.FindingDetailExceptionsStateExpired)
+}
+
+func lifecycleMetricIDs(l *openapi.FindingLifecycle) []string {
+	out := make([]string, len(l.Metrics))
+	for i := range l.Metrics {
+		out[i] = l.Metrics[i].MetricId
+	}
+	return out
+}
+
+func (e *identityEnv) confirmFindingInLifecycle(t *testing.T, dev, outsider *browser, secretPath, componentList string, card openapi.FindingDetail) {
+	t.Helper()
+	assert.Contains(t, card.Actions, openapi.ConfirmFinding)
+	header := _changing.Clone()
+	header.Set("Idempotency-Key", uuid.NewString())
+	body := mustMarshal(t, map[string]uuid.UUID{"report_id": card.Report.Id})
+	confirmationPath := secretPath + "/confirmation"
+	denied := e.call(t, outsider, "", http.MethodPost, confirmationPath, header, body)
+	assert.Contains(t, []int{http.StatusForbidden, http.StatusNotFound}, denied.Code)
+	created := e.call(t, dev, "", http.MethodPost, confirmationPath, header, body)
+	require.Equal(t, http.StatusOK, created.Code, created.Body.String())
+	stored := decode[openapi.FindingConfirmation](t, created)
+	require.Equal(t, card.Report.Id, stored.ReportId)
+	replay := e.call(t, dev, "", http.MethodPost, confirmationPath, header, body)
+	require.Equal(t, http.StatusOK, replay.Code, replay.Body.String())
+	assert.Equal(t, stored.Id, decode[openapi.FindingConfirmation](t, replay).Id)
+	e.clock.Advance(time.Minute)
+	after := decode[openapi.FindingDetail](t, e.call(t, dev, "", http.MethodGet, secretPath, nil, nil))
+	assert.Equal(t, card.State, after.State)
+	require.NotNil(t, after.Confirmation)
+	assert.NotContains(t, after.Actions, openapi.ConfirmFinding)
+	page := decode[openapi.FindingPage](t, e.call(t, dev, "", http.MethodGet, componentList+"&finding_kind=secret&history_days=30", nil, nil))
+	require.NotNil(t, page.Lifecycle)
+	for i := range page.Lifecycle.Metrics {
+		metric := &page.Lifecycle.Metrics[i]
+		if metric.MetricId == "S37" && metric.Estimator != nil && *metric.Estimator == "confirmed" {
+			require.Equal(t, new(1.0), metric.Value.Value)
+			require.Equal(t, new(1.0), metric.Value.Denominator)
+			return
+		}
+	}
+	t.Fatal("missing confirmed disposition")
 }

@@ -189,7 +189,8 @@ func validateDocsQuality(q *envelope.DocsQuality, documents map[string]entity.Do
 		return invalidReport("docs inventory: invalid impact state")
 	}
 	seen := map[[3]string]bool{}
-	for _, row := range q.Impact {
+	for i := range q.Impact {
+		row := &q.Impact[i]
 		key := [3]string{row.SourcePath, row.DocumentPath, row.Operation}
 		doc, known := documents[row.DocumentPath]
 		if !known || seen[key] || row.SourcePath == row.DocumentPath || !documentPath(row.SourcePath, _maxPath) ||

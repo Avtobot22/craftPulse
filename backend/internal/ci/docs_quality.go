@@ -271,7 +271,7 @@ func docsSHA256(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func documentationImpact(ctx context.Context, root, base, head string, docs map[string]envelope.DocsQualityDocument, rules []docsImpactRule) (string, string, []envelope.DocsImpact) {
+func documentationImpact(ctx context.Context, root, base, head string, docs map[string]envelope.DocsQualityDocument, rules []docsImpactRule) (state, comparedBase string, rows []envelope.DocsImpact) {
 	if len(rules) == 0 {
 		return "not_configured", "", nil
 	}
@@ -281,7 +281,7 @@ func documentationImpact(ctx context.Context, root, base, head string, docs map[
 	if docsGit(ctx, root, "cat-file", "-e", base+"^{commit}").Run() != nil {
 		return "base_unavailable", "", nil
 	}
-	rows := make([]envelope.DocsImpact, 0, len(rules))
+	rows = make([]envelope.DocsImpact, 0, len(rules))
 	seen := map[[3]string]bool{}
 	for _, rule := range rules {
 		key := [3]string{rule.SourcePath, rule.DocumentPath, rule.Operation}
@@ -292,8 +292,10 @@ func documentationImpact(ctx context.Context, root, base, head string, docs map[
 			return "invalid_policy", "", nil
 		}
 		seen[key] = true
-		row := envelope.DocsImpact{SourcePath: rule.SourcePath, DocumentPath: rule.DocumentPath, Operation: rule.Operation,
-			Owner: rule.Owner, Check: rule.Check, Anchor: rule.Anchor, State: "needs_review"}
+		row := envelope.DocsImpact{
+			SourcePath: rule.SourcePath, DocumentPath: rule.DocumentPath, Operation: rule.Operation,
+			Owner: rule.Owner, Check: rule.Check, Anchor: rule.Anchor, State: "needs_review",
+		}
 		old, oldExists, oldKnown := impactBlob(ctx, root, base, rule.SourcePath)
 		current, currentExists, currentKnown := impactBlob(ctx, root, head, rule.SourcePath)
 		row.SourceBefore, row.SourceAfter = oldKnown && oldExists, currentKnown && currentExists
@@ -304,7 +306,7 @@ func documentationImpact(ctx context.Context, root, base, head string, docs map[
 		} else {
 			oldDigest, currentDigest := docsSHA256(old), docsSHA256(current)
 			if rule.Operation != "" {
-				var oldKnown, currentKnown = true, true
+				oldKnown, currentKnown := true, true
 				if oldExists {
 					oldDigest, oldKnown = operationDigest(old, rule.Operation)
 				}

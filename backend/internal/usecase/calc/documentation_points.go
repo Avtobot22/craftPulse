@@ -59,7 +59,7 @@ func (s *documentationSource) points(p period) []entity.SeriesPoint {
 		{MetricID: "D24", Unit: UnitRatio, Point: values.validity},
 		{MetricID: "D24", Estimator: _estSpectral, Unit: UnitCount, Point: values.spectral},
 		{MetricID: "D30", Unit: UnitCount, Point: values.findings},
-	}, documentationQuality(s.inventory, s.reports, s.asOf, p)...)
+	}, measureDocumentationQuality(s.inventory, s.reports, s.asOf, p)...)
 }
 
 func (s *documentationSource) reportOf(kind string) *entity.DocsReport {

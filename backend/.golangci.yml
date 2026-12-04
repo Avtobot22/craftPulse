@@ -153,6 +153,7 @@ linters:
             - "github.com/stretchr/testify/"
             - "github.com/Avtobot22/craftPulse/backend/pkg/secrets$"
             - "github.com/yuin/goldmark"
+            - "go.yaml.in/yaml/v3$" # read OpenAPI YAML without invoking project plugins
         usecase-unknown-module:
           files: ["**/internal/usecase/**", "!**/internal/usecase/{org,install,auth,access,audit,connect,sync,ingest,normalize,link,process,calc,change,decision,docs,outbound,view,survey}/**"]
           deny:

@@ -88,6 +88,8 @@ export type { OpenCodes } from './read-fields'
 export { getMergeRequestSummary } from './merge-request-summary-queries'
 export {
   getFinding,
+  readFindingById,
+  confirmFinding,
   listFindings,
   findingPages,
   compareTechnicalResults,

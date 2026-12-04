@@ -2316,6 +2316,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/findings/{finding_id}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердить находку безопасности
+         * @description Записать решение человека об указанном наблюдении. Находка остаётся в очереди до подтверждённого устранения.
+         */
+        post: operations["confirmFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/exceptions": {
         parameters: {
             query?: never;
@@ -6226,10 +6246,15 @@ export interface components {
                 [key: string]: number;
             };
             rule_breakdown?: components["schemas"]["FindingRuleBreakdown"];
+            lifecycle?: components["schemas"]["FindingLifecycle"];
             data: components["schemas"]["Finding"][];
             next_cursor: string | null;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
+        };
+        FindingLifecycle: {
+            period: components["schemas"]["Period"];
+            metrics: components["schemas"]["ScopedMetric"][];
         };
         FindingRuleBreakdown: {
             /** @description Первые группы по количеству открытых и новых видимых находок. Одинаковые идентификаторы правил разных анализаторов считаются отдельно. */
@@ -6311,9 +6336,18 @@ export interface components {
                 /** Format: date-time */
                 expires_at: string;
             }[];
+            confirmation?: components["schemas"]["FindingConfirmation"];
             /** @description Действия, доступные субъекту. */
-            actions: ("create_exception" | "review_exception" | "create_tech_debt_task")[];
+            actions: ("create_exception" | "review_exception" | "create_tech_debt_task" | "confirm_finding")[];
             redactions: components["schemas"]["Redactions"];
+        };
+        FindingConfirmation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            report_id: string;
+            /** Format: date-time */
+            occurred_at: string;
         };
         TechnicalComparison: {
             comparable: boolean;
@@ -13663,6 +13697,8 @@ export interface operations {
                 open_only?: boolean;
                 /** @description Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id. */
                 include_rule_breakdown?: boolean;
+                /** @description Длина окна показателей истории. Требуется компонент, сервис или проект. Показатели возвращаются на первой странице. */
+                history_days?: number;
                 severity?: "critical" | "high" | "medium" | "low" | "info" | "unknown";
                 sort?: "severity" | "-severity" | "first_seen_at" | "-first_seen_at";
                 /** @description Размер страницы. */
@@ -13852,6 +13888,44 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    confirmFinding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                finding_id: components["parameters"]["FindingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    report_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Зафиксированное подтверждение находки. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     listExceptions: {

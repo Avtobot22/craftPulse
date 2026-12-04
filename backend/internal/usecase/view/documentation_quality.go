@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
-	"github.com/Avtobot22/craftPulse/backend/internal/usecase/calc"
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
@@ -21,7 +20,7 @@ func (u *UseCase) documentationQuality(ctx context.Context, org entity.ID, check
 	seq int64,
 ) (*entity.DocumentationQuality, error) {
 	reader, ok := u.d.Documentation.Reports.(docsQualityReader)
-	if !ok {
+	if !ok || u.d.Quality == nil {
 		return nil, nil
 	}
 	reports, _, err := reader.DocumentationReportsAt(ctx, org, &inventory.Root, check.SHA, seq)
@@ -40,10 +39,12 @@ func (u *UseCase) documentationQuality(ctx context.Context, org entity.ID, check
 			visible[doc.ID], paths[doc.Path] = doc, doc
 		}
 	}
-	for _, point := range calc.DocumentationQuality(inventory, reports, u.d.Clock.Now().UTC()) {
-		out.Metrics = append(out.Metrics, documentationMeasurement(point, check, visible))
+	points := u.d.Quality.DocumentationQuality(inventory, reports, u.d.Clock.Now().UTC())
+	for i := range points {
+		point := &points[i]
+		out.Metrics = append(out.Metrics, documentationMeasurement(*point, check, visible))
 		if point.MetricID == "D02" {
-			out.Metrics = append(out.Metrics, documentFormatMeasurements(point, check, visible)...)
+			out.Metrics = append(out.Metrics, documentFormatMeasurements(*point, check, visible)...)
 		}
 	}
 	for i := range reports {
@@ -52,9 +53,10 @@ func (u *UseCase) documentationQuality(ctx context.Context, org entity.ID, check
 			continue
 		}
 		out.BaseSHA, out.ImpactState = r.Quality.BaseSHA, r.Quality.ImpactState
-		for _, impact := range r.Quality.Impact {
+		for j := range r.Quality.Impact {
+			impact := &r.Quality.Impact[j]
 			if doc := paths[impact.DocumentPath]; doc != nil {
-				out.Impact = append(out.Impact, documentationObligation(impact, doc, check, r.Quality.BaseSHA))
+				out.Impact = append(out.Impact, documentationObligation(*impact, doc, check, r.Quality.BaseSHA))
 			} else {
 				out.ImpactLimited = true
 			}

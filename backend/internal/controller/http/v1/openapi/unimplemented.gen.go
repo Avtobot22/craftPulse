@@ -176,6 +176,10 @@ func (Unimplemented) GetFinding(context.Context, GetFindingRequestObject) (GetFi
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) ConfirmFinding(context.Context, ConfirmFindingRequestObject) (ConfirmFindingResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) CreateForecast(context.Context, CreateForecastRequestObject) (CreateForecastResponseObject, error) {
 	return nil, ErrNotImplemented
 }

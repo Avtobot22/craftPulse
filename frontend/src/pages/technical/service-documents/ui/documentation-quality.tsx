@@ -94,7 +94,7 @@ function SourceFile({ impact }: { impact: Impact }) {
           · <code>{impact.operation}</code>
         </>
       )}
-      {(impact.before_url || impact.after_url) && (
+      {(impact.before_url ?? impact.after_url) && (
         <ul className="cp-documentation-quality__versions">
           {impact.before_url && (
             <li>
