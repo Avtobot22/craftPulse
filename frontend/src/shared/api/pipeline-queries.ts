@@ -90,6 +90,9 @@ function readAttempt(value: unknown): OpenCodes<Schema['Attempt']> {
     started_at: readNullableString(raw.started_at),
     finished_at: readNullableString(raw.finished_at),
     duration_seconds: readNullableNumber(raw.duration_seconds),
+    ...(raw.queued_duration_seconds === undefined
+      ? {}
+      : { queued_duration_seconds: readNumber(raw.queued_duration_seconds) }),
     source_url: readNullableString(raw.source_url),
   }
 }

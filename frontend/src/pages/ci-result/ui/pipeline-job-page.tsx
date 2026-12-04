@@ -187,7 +187,8 @@ function JobAttempts({
           'Класс раннера',
           'Начало',
           'Завершение',
-          'Длительность',
+          'Исполнение',
+          'Очередь',
         ]}
         rows={attempts.map((attempt) => ({
           key: attempt.id,
@@ -208,6 +209,9 @@ function JobAttempts({
             attempt.duration_seconds === null
               ? 'Неизвестно'
               : secondsText(attempt.duration_seconds),
+            attempt.queued_duration_seconds == null
+              ? 'Очередь неизвестна'
+              : secondsText(attempt.queued_duration_seconds),
           ],
         }))}
       />

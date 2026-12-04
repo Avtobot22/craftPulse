@@ -93,6 +93,14 @@ func TestCodeAPI_V28PaginationAndTruncatedHistory(t *testing.T) {
 		if a.Outcome == openapi.AttemptOutcome("success") {
 			assert.Nil(t, a.FailureKind)
 		}
+		switch {
+		case a.ConfigFingerprint == _windows:
+			assert.Nil(t, a.QueuedDurationSeconds)
+		case a.AttemptNo == 2:
+			assert.Equal(t, new(0.0), a.QueuedDurationSeconds)
+		default:
+			assert.Equal(t, new(93.25), a.QueuedDurationSeconds)
+		}
 		if page.NextCursor == nil {
 			break
 		}

@@ -185,6 +185,29 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   ).not.toBeInTheDocument()
 })
 
+it('показывает измеренную очередь отдельно от исполнения и неизвестного значения', async () => {
+  const data = v28Attempts.data.map((attempt) =>
+    attempt.config_fingerprint === linux
+      ? {
+          ...attempt,
+          queued_duration_seconds: attempt.attempt_no === 1 ? 93.25 : 0,
+        }
+      : attempt,
+  )
+  mount({ attempts: () => jsonResponse({ ...v28Attempts, data }) })
+  const measured = await jobFor(linux)
+  const unavailable = await jobFor(windows)
+  expect(within(measured.row).getByText('30 с')).toBeVisible()
+  expect(within(measured.row).getByText('0 с')).toBeVisible()
+  expect(within(unavailable.row).getByText('Очередь неизвестна')).toBeVisible()
+  fireEvent.click(measured.link)
+  const table = await screen.findByRole('table', { name: 'Попытки задания' })
+  expect(
+    within(table).getByRole('columnheader', { name: 'Очередь' }),
+  ).toBeVisible()
+  expect(within(table).getByText('93.25 с')).toBeVisible()
+})
+
 it('показывает ссылку на квитанцию архивного запуска', async () => {
   const receiptId = '0193a5b0-5858-7000-8000-000000000001'
   mount({

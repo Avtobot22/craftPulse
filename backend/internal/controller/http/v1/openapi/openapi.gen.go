@@ -6000,10 +6000,13 @@ type Attempt struct {
 	Outcome      AttemptOutcome     `json:"outcome"`
 
 	// PipelineId ID запуска задания. Для попытки дочернего запуска отличается от ID в пути запроса.
-	PipelineId  *openapi_types.UUID `json:"pipeline_id,omitempty"`
-	RunnerClass *string             `json:"runner_class"`
-	SourceUrl   *string             `json:"source_url"`
-	StartedAt   *time.Time          `json:"started_at"`
+	PipelineId *openapi_types.UUID `json:"pipeline_id,omitempty"`
+
+	// QueuedDurationSeconds Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.
+	QueuedDurationSeconds *float64   `json:"queued_duration_seconds,omitempty"`
+	RunnerClass           *string    `json:"runner_class"`
+	SourceUrl             *string    `json:"source_url"`
+	StartedAt             *time.Time `json:"started_at"`
 }
 
 // AttemptOutcome defines model for Attempt.Outcome.

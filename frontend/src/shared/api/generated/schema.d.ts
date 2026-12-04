@@ -5709,6 +5709,11 @@ export interface components {
             /** Format: date-time */
             finished_at: string | null;
             duration_seconds: number | null;
+            /**
+             * Format: double
+             * @description Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.
+             */
+            queued_duration_seconds?: number;
             /** Format: uri */
             source_url: string | null;
         };
