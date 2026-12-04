@@ -29,18 +29,19 @@ type DocumentationScope struct {
 }
 
 type DocumentVersion struct {
-	ID           ID      `json:"id"`
-	DocumentID   ID      `json:"document_id"`
-	Path         string  `json:"path"`
-	VersionRef   string  `json:"version_ref"`
-	Format       string  `json:"format"`
-	Title        string  `json:"title,omitempty"`
-	ContentHash  []byte  `json:"content_hash"`
-	Owner        string  `json:"owner,omitempty"`
-	ACLState     string  `json:"acl_state"`
-	PageNativeID string  `json:"page_native_id,omitempty"`
-	SourceURL    *string `json:"source_url,omitempty"`
-	Restricted   bool    `json:"-"`
+	SourceUpdatedAt *time.Time `json:"-"`
+	ID              ID         `json:"id"`
+	DocumentID      ID         `json:"document_id"`
+	Path            string     `json:"path"`
+	VersionRef      string     `json:"version_ref"`
+	Format          string     `json:"format"`
+	Title           string     `json:"title,omitempty"`
+	ContentHash     []byte     `json:"content_hash"`
+	Owner           string     `json:"owner,omitempty"`
+	ACLState        string     `json:"acl_state"`
+	PageNativeID    string     `json:"page_native_id,omitempty"`
+	SourceURL       *string    `json:"source_url,omitempty"`
+	Restricted      bool       `json:"-"`
 }
 
 type DocumentationInventory struct {
@@ -140,16 +141,18 @@ type DocumentCheckCounts struct {
 }
 
 type ProjectDocumentQuery struct {
+	ModifiedBefore     *time.Time
 	Format, CheckState string
 	After              ID
 	Limit              int // Zero selects the project preview.
 }
 
 type ProjectDocuments struct {
-	Counts []DocumentCheckCounts
-	Next   *ID
-	Items  []ProjectDocument
-	Notes  []AccessNote
+	MatchedCount int
+	Counts       []DocumentCheckCounts
+	Next         *ID
+	Items        []ProjectDocument
+	Notes        []AccessNote
 }
 
 // ServiceDocuments is a page of a service's documentation corpus.

@@ -61,6 +61,14 @@ export function DocumentList({
                       <code>{document.version_ref}</code>
                     )}
                   </dd>
+                  {document.source_updated_at && (
+                    <>
+                      <dt>Изменено в Confluence</dt>
+                      <dd>
+                        <ActivityTime instant={document.source_updated_at} />
+                      </dd>
+                    </>
+                  )}
                   <dt>Проверка</dt>
                   <dd>
                     {document.last_checked_at ? (

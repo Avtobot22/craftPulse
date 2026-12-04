@@ -41,6 +41,9 @@ function readDocument(value: unknown): ServiceDocument {
     doc_format: readString(doc.doc_format),
     path: readNullableString(doc.path),
     version_ref: readString(doc.version_ref),
+    ...(doc.source_updated_at == null
+      ? {}
+      : { source_updated_at: readString(doc.source_updated_at) }),
     last_checked_at: readNullableString(doc.last_checked_at),
     open_violations: readNullableNumber(doc.open_violations),
     source_url: readNullableString(doc.source_url),
@@ -55,6 +58,9 @@ function readProjectDocuments(
     ...(raw.next_cursor == null
       ? {}
       : { next_cursor: readString(raw.next_cursor) }),
+    ...(raw.matched_count == null
+      ? {}
+      : { matched_count: readNumber(raw.matched_count) }),
     ...(raw.check_counts === undefined
       ? {}
       : {
@@ -112,10 +118,13 @@ export type DocumentCheckFilter = Required<
   Pick<ProjectDocumentParams, 'doc_format' | 'check_state'>
 >
 
-export function projectDocumentsByCheck(
+export type DocumentFilter =
+  DocumentCheckFilter | { doc_format: 'confluence'; modified_before: string }
+
+export function filteredProjectDocuments(
   api: ApiClient,
   project: string,
-  filter: DocumentCheckFilter,
+  filter: DocumentFilter,
 ) {
   return infiniteQueryOptions({
     queryKey: ['documentation', 'project-checks', project, filter],

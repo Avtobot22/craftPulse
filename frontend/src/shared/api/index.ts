@@ -136,7 +136,7 @@ export {
   listDocumentationRoots,
   listServiceDocuments,
   projectDocuments,
-  projectDocumentsByCheck,
+  filteredProjectDocuments,
   serviceDocumentPages,
   readDocumentationRoots,
   replaceDocumentationRoots,
@@ -216,6 +216,9 @@ export type { CohortItem, CohortQuery, CohortRole } from './revision-cohort'
 
 export { isUnavailableError } from './problem'
 
-export type { DocumentCheckFilter } from './documentation-queries'
+export type {
+  DocumentCheckFilter,
+  DocumentFilter,
+} from './documentation-queries'
 export { projectCITime } from './project-ci-time-queries'
 export type { ProjectCITime } from './project-ci-time-queries'

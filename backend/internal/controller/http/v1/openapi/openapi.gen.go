@@ -6577,9 +6577,12 @@ type Document struct {
 	LastCheckedAt  *time.Time         `json:"last_checked_at"`
 	OpenViolations *int               `json:"open_violations"`
 	Path           *string            `json:"path"`
-	SourceUrl      *string            `json:"source_url"`
-	Title          *string            `json:"title"`
-	VersionRef     string             `json:"version_ref"`
+
+	// SourceUpdatedAt Дата текущей версии страницы в Confluence при наличии.
+	SourceUpdatedAt *time.Time `json:"source_updated_at,omitempty"`
+	SourceUrl       *string    `json:"source_url"`
+	Title           *string    `json:"title"`
+	VersionRef      string     `json:"version_ref"`
 }
 
 // DocumentDocFormat defines model for Document.DocFormat.
@@ -8008,7 +8011,10 @@ type ProjectDocumentCatalog struct {
 	AccessNotes   []AccessNote           `json:"access_notes"`
 	CheckCounts   *[]DocumentCheckCounts `json:"check_counts,omitempty"`
 	Data          []ProjectDocumentEntry `json:"data"`
-	NextCursor    *string                `json:"next_cursor,omitempty"`
+
+	// MatchedCount Число доступных документов со всеми указанными фильтрами до пагинации.
+	MatchedCount *int    `json:"matched_count,omitempty"`
+	NextCursor   *string `json:"next_cursor,omitempty"`
 }
 
 // ProjectDocumentEntry defines model for ProjectDocumentEntry.
@@ -10159,6 +10165,9 @@ type GetProjectCiTimeParams struct {
 type ListProjectDocumentsParams struct {
 	DocFormat  *ListProjectDocumentsParamsDocFormat  `form:"doc_format,omitempty" json:"doc_format,omitempty"`
 	CheckState *ListProjectDocumentsParamsCheckState `form:"check_state,omitempty" json:"check_state,omitempty"`
+
+	// ModifiedBefore Только документы с известной датой версии источника строго раньше этой границы.
+	ModifiedBefore *time.Time `form:"modified_before,omitempty" json:"modified_before,omitempty"`
 
 	// Limit Размер страницы.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -14819,6 +14828,14 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "check_state", c.Request.URL.Query(), &params.CheckState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter check_state: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "modified_before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "modified_before", c.Request.URL.Query(), &params.ModifiedBefore, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter modified_before: %w", err), http.StatusBadRequest)
 		return
 	}
 

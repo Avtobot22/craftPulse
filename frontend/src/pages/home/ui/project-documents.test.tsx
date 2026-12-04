@@ -147,3 +147,75 @@ it('открывает список документов из выбранной
     screen.queryByRole('region', { name: 'Выбранные документы' }),
   ).toBeNull()
 })
+
+it('отбирает страницы по дате версии Confluence и показывает исходник', async () => {
+  const basis = documentPage.data[0]
+  if (!basis) throw new Error('Missing document fixture')
+  const document = {
+    ...basis,
+    doc_format: 'confluence' as const,
+    title: 'Договор API',
+    version_ref: '7',
+    source_updated_at: '2026-02-01T10:00:00Z',
+    source_url: wikiURL,
+  }
+  const fetcher = mount({
+    data: [{ document, service_id: service.id, service_name: 'Payments' }],
+    matched_count: 1,
+    check_counts: [
+      {
+        doc_format: 'confluence',
+        clear: 0,
+        incomplete: 0,
+        findings: 0,
+        unchecked: 1,
+      },
+    ],
+    access_limited: false,
+    access_notes: [],
+  })
+  const review = await screen.findByRole('region', {
+    name: 'Ревью страниц Confluence',
+  })
+  fireEvent.change(within(review).getByLabelText('Последнее изменение до'), {
+    target: { value: '2026-03-01' },
+  })
+  fireEvent.click(
+    within(review).getByRole('button', { name: 'Показать страницы' }),
+  )
+  expect(
+    await within(review).findByRole('link', { name: 'Договор API' }),
+  ).toHaveAttribute('href', wikiURL)
+  expect(within(review).getByText(/Версия 7 от/)).toBeVisible()
+  expect(within(review).getByText('Подходящих документов: 1')).toBeVisible()
+  expect(
+    fetcher.mock.calls.some(([input]) => {
+      const params = new URL(
+        input instanceof Request ? input.url : input,
+        'https://craftpulse.test',
+      ).searchParams
+      return (
+        params.get('modified_before') === '2026-03-01T00:00:00Z' &&
+        params.get('doc_format') === 'confluence'
+      )
+    }),
+  ).toBe(true)
+})
+
+it('показывает путь к доступу, когда выборка Confluence ограничена', async () => {
+  mount({
+    data: [],
+    matched_count: 0,
+    check_counts: [],
+    access_limited: true,
+    access_notes: [{ code: 'restricted_by_access' }],
+  })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Показать страницы' }),
+  )
+  expect(
+    await screen.findByRole('link', {
+      name: 'Проверить подключение учётной записи Confluence',
+    }),
+  ).toHaveAttribute('href', '/source-links')
+})

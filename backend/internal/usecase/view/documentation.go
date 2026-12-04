@@ -87,8 +87,12 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 			counts[doc.Format] = group
 		}
 		state := countDocumentCheck(group, doc)
-		if q.Limit > 0 && (q.Format == "" || q.Format == doc.Format) && (q.CheckState == "" || q.CheckState == state) &&
-			bytes.Compare(doc.DocumentID[:], q.After[:]) > 0 && len(matched) <= q.Limit {
+		if (q.Format != "" && q.Format != doc.Format) || (q.CheckState != "" && q.CheckState != state) ||
+			(q.ModifiedBefore != nil && (doc.SourceUpdatedAt == nil || !doc.SourceUpdatedAt.Before(*q.ModifiedBefore))) {
+			continue
+		}
+		out.MatchedCount++
+		if q.Limit > 0 && bytes.Compare(doc.DocumentID[:], q.After[:]) > 0 && len(matched) <= q.Limit {
 			matched = append(matched, *doc)
 		}
 	}

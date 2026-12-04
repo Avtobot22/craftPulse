@@ -4194,6 +4194,10 @@ paths:
         - $ref: '#/components/parameters/ProjectId'
         - {name: doc_format, in: query, schema: {type: string, enum: [markdown, openapi, confluence]}}
         - {name: check_state, in: query, schema: {type: string, enum: [findings, clear, unchecked, incomplete]}}
+        - name: modified_before
+          in: query
+          description: Только документы с известной датой версии источника строго раньше этой границы.
+          schema: {type: string, format: date-time}
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -8890,6 +8894,7 @@ components:
         doc_format: {type: string, enum: [markdown, openapi, confluence]}
         path: {type: [string, 'null']}
         version_ref: {type: string}
+        source_updated_at: {type: string, format: date-time, description: Дата текущей версии страницы в Confluence при наличии.}
         last_checked_at: {type: [string, 'null'], format: date-time}
         open_violations: {type: [integer, 'null'], minimum: 0}
         source_url: {type: [string, 'null'], format: uri}
@@ -8917,6 +8922,7 @@ components:
           type: array
           maxItems: 200
           items: {$ref: '#/components/schemas/ProjectDocumentEntry'}
+        matched_count: {type: integer, minimum: 0, description: Число доступных документов со всеми указанными фильтрами до пагинации.}
         check_counts: {type: array, items: {$ref: '#/components/schemas/DocumentCheckCounts'}}
         next_cursor: {type: string}
         access_limited: {type: boolean}

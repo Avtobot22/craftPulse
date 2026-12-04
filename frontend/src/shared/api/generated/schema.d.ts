@@ -6091,6 +6091,11 @@ export interface components {
             doc_format: "markdown" | "openapi" | "confluence";
             path: string | null;
             version_ref: string;
+            /**
+             * Format: date-time
+             * @description Дата текущей версии страницы в Confluence при наличии.
+             */
+            source_updated_at?: string;
             /** Format: date-time */
             last_checked_at: string | null;
             open_violations: number | null;
@@ -6112,6 +6117,8 @@ export interface components {
         };
         ProjectDocumentCatalog: {
             data: components["schemas"]["ProjectDocumentEntry"][];
+            /** @description Число доступных документов со всеми указанными фильтрами до пагинации. */
+            matched_count?: number;
             check_counts?: components["schemas"]["DocumentCheckCounts"][];
             next_cursor?: string;
             access_limited: boolean;
@@ -13874,6 +13881,8 @@ export interface operations {
             query?: {
                 doc_format?: "markdown" | "openapi" | "confluence";
                 check_state?: "findings" | "clear" | "unchecked" | "incomplete";
+                /** @description Только документы с известной датой версии источника строго раньше этой границы. */
+                modified_before?: string;
                 /** @description Размер страницы. */
                 limit?: components["parameters"]["Limit"];
                 /** @description Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч. */

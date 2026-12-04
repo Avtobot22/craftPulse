@@ -195,7 +195,7 @@ func TestDocumentationAPI_AddWikiRootKeepsGitEvidence(t *testing.T) {
 	require.NotNil(t, git.LastCheckedAt)
 
 	wikiReceipt := e.imported(t, e.admin, pack(t, wikiManifest(),
-		wikiRecord(t, "100", "1", "known", nil, []string{}, nil, now),
+		wikiRecord(t, "100", "1", "known", nil, []string{}, nil, now.Add(-time.Hour)),
 		wikiRecord(t, "101", "1", "known", nil, []string{"100"}, nil, now),
 		wikiRecord(t, "102", "1", "known", nil, []string{}, nil, now),
 	))
@@ -306,6 +306,18 @@ func TestDocumentationAPI_AddWikiRootKeepsGitEvidence(t *testing.T) {
 	assert.NotEqual(t, docPage.Data[0].Document.Id, nextPage.Data[0].Document.Id)
 	assert.Nil(t, nextPage.NextCursor)
 	assert.Equal(t, http.StatusBadRequest, api.call(t, owner, "", http.MethodGet, projectPath+"?check_state=clear&cursor="+url.QueryEscape(*docPage.NextCursor), nil, nil).Code)
+
+	// Page 101 is exactly on the boundary. Git has a check time but no wiki source timestamp.
+	cutoff := url.QueryEscape(now.UTC().Format(time.RFC3339Nano))
+	beforeDate := api.call(t, owner, "", http.MethodGet, projectPath+"?modified_before="+cutoff, nil, nil)
+	require.Equal(t, http.StatusOK, beforeDate.Code, beforeDate.Body.String())
+	filtered := decode[openapi.ProjectDocumentCatalog](t, beforeDate)
+	require.Equal(t, new(1), filtered.MatchedCount)
+	require.Len(t, filtered.Data, 1)
+	assert.Equal(t, "Page 100", *filtered.Data[0].Document.Title)
+	require.NotNil(t, filtered.Data[0].Document.SourceUpdatedAt)
+	assert.WithinDuration(t, now.Add(-time.Hour), *filtered.Data[0].Document.SourceUpdatedAt, time.Microsecond)
+	assert.Equal(t, http.StatusBadRequest, api.call(t, owner, "", http.MethodGet, checkPath+"&modified_before="+cutoff+"&cursor="+url.QueryEscape(*docPage.NextCursor), nil, nil).Code)
 
 	member := newBrowser()
 	require.Equal(t, http.StatusFound, e.login(t, member, _otherSub).Code)

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -114,7 +115,7 @@ func (h *documentation) ListProjectDocuments(ctx context.Context, req openapi.Li
 	if err != nil {
 		return nil, err
 	}
-	q := entity.ProjectDocumentQuery{}
+	q := entity.ProjectDocumentQuery{ModifiedBefore: req.Params.ModifiedBefore}
 	params := req.Params
 	if params.CheckState != nil {
 		q.CheckState = string(*params.CheckState)
@@ -124,7 +125,10 @@ func (h *documentation) ListProjectDocuments(ctx context.Context, req openapi.Li
 	}
 	const kind = "project_documents"
 	key := s.OrganizationID.String() + ":" + s.UserID.String() + ":" + req.ProjectId.String() + ":" + q.Format + ":" + q.CheckState
-	if params.CheckState != nil || params.DocFormat != nil || params.Cursor != nil || params.Limit != nil {
+	if q.ModifiedBefore != nil {
+		key += ":" + q.ModifiedBefore.UTC().Format(time.RFC3339Nano)
+	}
+	if params.ModifiedBefore != nil || params.CheckState != nil || params.DocFormat != nil || params.Cursor != nil || params.Limit != nil {
 		q.Limit, err = pageLimit(params.Limit)
 		if err != nil {
 			return nil, err
@@ -152,6 +156,7 @@ func (h *documentation) ListProjectDocuments(ctx context.Context, req openapi.Li
 		counts = append(counts, openapi.DocumentCheckCounts{DocFormat: c.Format, Findings: c.Findings, Clear: c.Clear, Unchecked: c.Unchecked, Incomplete: c.Incomplete})
 	}
 	out.CheckCounts = &counts
+	out.MatchedCount = &page.MatchedCount
 	if page.Next != nil {
 		out.NextCursor = new(encodeCursor(cursorData{Kind: kind, Name: key, ID: uuid.UUID(*page.Next)}))
 	}
@@ -168,7 +173,7 @@ func documentBody(d *entity.ServiceDocument) openapi.Document {
 	return openapi.Document{
 		Id: uuid.UUID(d.DocumentID), Title: optional(d.Title), Path: new(d.Path), VersionRef: d.VersionRef,
 		DocFormat: openapi.DocumentDocFormat(d.Format), LastCheckedAt: d.LastCheckedAt,
-		OpenViolations: d.OpenViolations, SourceUrl: d.SourceURL,
+		OpenViolations: d.OpenViolations, SourceUrl: d.SourceURL, SourceUpdatedAt: d.SourceUpdatedAt,
 	}
 }
 
