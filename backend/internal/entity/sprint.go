@@ -18,6 +18,8 @@ type Sprint struct {
 	Closed, HistoryThrough, SnapshotAt *time.Time
 	RecordNo                           int
 	PlanComplete                       bool
+	SnapshotMembers                    *int
+	SnapshotIncomplete                 bool
 	EstimateUnit                       string
 }
 

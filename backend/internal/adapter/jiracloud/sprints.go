@@ -19,6 +19,7 @@ type sprintPosition struct {
 	BoardID      int    `json:"bid,omitempty"`
 	SprintID     int    `json:"sid,omitempty"`
 	Token        string `json:"t,omitempty"`
+	Members      int    `json:"n,omitempty"`
 }
 
 type agilePage[T any] struct {
@@ -78,7 +79,7 @@ func (s source) fetchSprints(ctx context.Context, project string, in adaptersdk.
 	var pos sprintPosition
 	snapshot := m.CreatedAt
 	if in.Cursor != nil && in.Cursor.NativeId != "" {
-		if err := json.Unmarshal([]byte(in.Cursor.NativeId), &pos); err != nil || pos.BoardOffset < 0 || pos.SprintOffset < 0 || in.Cursor.ModifiedAt.IsZero() {
+		if err := json.Unmarshal([]byte(in.Cursor.NativeId), &pos); err != nil || pos.BoardOffset < 0 || pos.SprintOffset < 0 || pos.Members < 0 || in.Cursor.ModifiedAt.IsZero() {
 			return invalidRequest("invalid sprint cursor")
 		}
 		snapshot = in.Cursor.ModifiedAt
@@ -101,18 +102,19 @@ func (s source) fetchSprints(ctx context.Context, project string, in adaptersdk.
 		}
 		// When the source reorders a list between pages, begin a fresh observation.
 		if pos.Token != "" && (board.ID != pos.BoardID || spr.ID != pos.SprintID) {
-			pos.Token = ""
+			pos.Token, pos.Members = "", 0
 			snapshot = m.CreatedAt
 		}
-		token, err := s.sprintMembers(ctx, project, board.ID, spr.ID, pos.Token, snapshot, in.Limit, page)
+		token, members, err := s.sprintMembers(ctx, project, board.ID, spr.ID, pos.Token, snapshot, in.Limit, page)
 		if err != nil {
 			return err
 		}
+		pos.Members += members
 		if token != "" {
 			pos.BoardID, pos.SprintID, pos.Token = board.ID, spr.ID, token
 			return continueSprint(m, pos, snapshot)
 		}
-		data := envelope.SprintV1{Name: spr.Name, Goal: optional(spr.Goal), State: spr.State, StartAt: sprintTime(spr.Start), PlannedEndAt: sprintTime(spr.End), ClosedAt: sprintTime(spr.Closed), SnapshotAt: &snapshot, PlanComplete: false}
+		data := envelope.SprintV1{Name: spr.Name, Goal: optional(spr.Goal), State: spr.State, StartAt: sprintTime(spr.Start), PlannedEndAt: sprintTime(spr.End), ClosedAt: sprintTime(spr.Closed), SnapshotAt: &snapshot, SnapshotMembers: &pos.Members, PlanComplete: false}
 		rev := snapshot.Format(time.RFC3339Nano)
 		if err := addRecord(page, "sprint", "object", strconv.Itoa(board.ID), strconv.Itoa(spr.ID), &rev, nil, snapshot, data); err != nil {
 			return err
@@ -140,7 +142,7 @@ func continueSprint(m *envelope.Manifest, p sprintPosition, at time.Time) error 
 	return nil
 }
 
-func (s source) sprintMembers(ctx context.Context, project string, boardID, sprintID int, token string, snapshot time.Time, limit int, page *adaptersdk.Page) (string, error) {
+func (s source) sprintMembers(ctx context.Context, project string, boardID, sprintID int, token string, snapshot time.Time, limit int, page *adaptersdk.Page) (next string, members int, err error) {
 	size := min(limit, _pageSize)
 	q := url.Values{"fields": {"project"}, "maxResults": {strconv.Itoa(size)}, "jql": {"project = " + project}}
 	if token != "" {
@@ -150,22 +152,22 @@ func (s source) sprintMembers(ctx context.Context, project string, boardID, spri
 	data.Issues.limit = size
 	id := strconv.Itoa(sprintID)
 	if err := s.agile(ctx, "/rest/software/1.0/sprint/"+id+"/issue", q, &data); err != nil {
-		return "", err
+		return "", 0, err
 	}
 	if data.Issues.items == nil || data.IsLast == nil || *data.IsLast != (data.NextPageToken == "") || (data.NextPageToken != "" && data.NextPageToken == token) {
-		return "", invalidResponse("invalid Jira sprint issue page")
+		return "", 0, invalidResponse("invalid Jira sprint issue page")
 	}
 	rev := snapshot.Format(time.RFC3339Nano)
 	for i := range data.Issues.items {
 		issue := &data.Issues.items[i]
 		if _, ok := numericID(issue.ID); !ok || issue.Fields.Project.ID != project {
-			return "", invalidResponse("Jira returned a sprint issue outside the project")
+			return "", 0, invalidResponse("Jira returned a sprint issue outside the project")
 		}
 		fact := envelope.SprintEventV1{SprintId: id, TaskNativeId: issue.ID, Kind: envelope.SprintEventV1KindObserved}
 		eventID := id + "/" + issue.ID + "/" + rev
 		if err := addRecord(page, "sprint_event", "event", strconv.Itoa(boardID), eventID, &rev, &snapshot, snapshot, fact); err != nil {
-			return "", err
+			return "", 0, err
 		}
 	}
-	return data.NextPageToken, nil
+	return data.NextPageToken, len(data.Issues.items), nil
 }

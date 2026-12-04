@@ -185,6 +185,8 @@ func (c *sprintCalculation) finish(hidden bool) {
 		reason = "access_limited"
 	case c.missing:
 		reason = "task_evidence_unavailable"
+	case c.SnapshotIncomplete:
+		reason = "snapshot_incomplete"
 	case !knownPlan:
 		reason = "plan_unconfirmed"
 	case !history:

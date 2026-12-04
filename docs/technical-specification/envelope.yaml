@@ -370,6 +370,7 @@ components:
         closed_at: {type: string, format: date-time}
         team_id: {type: string, format: uuid}
         snapshot_at: {type: string, format: date-time, description: Время полностью собранного текущего состава.}
+        snapshot_members: {type: integer, minimum: 0, maximum: 2147483647, description: Число прочитанных источником участников во всех страницах снимка.}
         plan_complete: {type: boolean, description: Источник подтверждает полный состав на точном старте.}
         history_through: {type: string, format: date-time, description: Включительная граница подтверждённой истории состава и состояний.}
         estimate_unit: {type: string, maxLength: 80, description: Локальная шкала спринта.}

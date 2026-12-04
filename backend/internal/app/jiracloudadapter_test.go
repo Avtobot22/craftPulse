@@ -522,6 +522,12 @@ func TestJiraCloudSprintMembershipPages(t *testing.T) {
 	assert.Equal(t, "sprint", raw.Records[1].Kind)
 	assert.Equal(t, "51", raw.Records[1].NativeID)
 	assert.Equal(t, "7", raw.Records[1].NativeNS)
+	record, found, err := second.Record(2)
+	require.NoError(t, err)
+	require.True(t, found)
+	var metadata envelope.SprintV1
+	require.NoError(t, json.Unmarshal(record.Payload, &metadata))
+	assert.Equal(t, new(2), metadata.SnapshotMembers)
 	_, replay := e.fetch(t, input)
 	assert.Equal(t, raw.Records, replay.Records)
 }

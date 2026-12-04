@@ -142,6 +142,9 @@ func semantic(kind string, payload map[string]any) string {
 		start := sprintTime(payload, "start_at")
 		planned, closed := sprintTime(payload, "planned_end_at"), sprintTime(payload, "closed_at")
 		through := sprintTime(payload, "history_through")
+		if payload["snapshot_members"] != nil && sprintTime(payload, "snapshot_at").IsZero() {
+			return "payload.snapshot_at: required for a member count"
+		}
 		if !start.IsZero() && ((!planned.IsZero() && !planned.After(start)) || (!closed.IsZero() && closed.Before(start))) {
 			return "payload: sprint end and close must follow its start"
 		}

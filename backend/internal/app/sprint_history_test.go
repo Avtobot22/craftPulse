@@ -159,21 +159,28 @@ func TestSprintConnectorMasksDeniedBoardsAndTasks(t *testing.T) {
 	const board, closedBoard, native, denied = "54321", "54322", "20004", "20002"
 	when := e.clock.Now().Truncate(time.Second)
 	from, due := when.Add(-time.Hour), when.Add(24*time.Hour)
-	meta := func(board string) *envelope.Record {
+	meta := func(board string, count int) *envelope.Record {
 		return mrRecord(t, "sprint", "one", board, "1", envelope.SprintV1{
-			Name: "Board " + board, State: "active", StartAt: &from, PlannedEndAt: &due, SnapshotAt: &when,
+			Name: "Board " + board, State: "active", StartAt: &from, PlannedEndAt: &due, SnapshotAt: &when, SnapshotMembers: &count,
 		})
 	}
 	m := manifestOf(envelope.ManifestSchemaIdSprints, envelope.SourceProviderJiraCloud, _jiraInstance, "10000")
 	m.Completeness = envelope.ManifestCompletenessPartial
-	e.collect(t, m, meta(board), meta(closedBoard),
-		sprintHistoryEvent(t, board, "one", native, "seen", "observed", "", when),
-		sprintHistoryEvent(t, board, "one", denied, "seen", "observed", "", when))
+	e.collect(t, m, meta(board, 2), meta(closedBoard, 0),
+		sprintHistoryEvent(t, board, "one", native, "seen", "observed", "", when))
 	e.rights(t, testadapter.Access{Default: "allowed", Rules: []testadapter.AccessRule{
 		{UserID: e.memberID.String(), ItemKind: "object", NativeID: denied, Decision: "denied", ReasonCode: "issue_security"},
 		{UserID: e.memberID.String(), ItemKind: "object", NativeID: closedBoard, Decision: "denied", ReasonCode: "board_security"},
 	}})
 	path := "/api/v1/projects/" + e.project.String() + "/sprints"
+	before := decode[openapi.SprintPage](t, codeRead(t, e.loginEnv, e.member, path, "SprintPage"))
+	require.Len(t, before.Data, 1)
+	require.Empty(t, before.Data[0].Tasks)
+	require.Empty(t, before.Data[0].Events)
+	require.Equal(t, new("snapshot_incomplete"), before.Data[0].CoverageReason)
+
+	// A member page committed before the final metadata page can normalize after it.
+	e.collect(t, m, sprintHistoryEvent(t, board, "one", denied, "seen", "observed", "", when))
 	rec := e.do(t, e.member, http.MethodGet, path, nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	page := decode[openapi.SprintPage](t, rec)

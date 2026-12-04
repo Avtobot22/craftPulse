@@ -44,7 +44,7 @@ func (in *input) prepareSprint(rc entity.Receipt, rec *envelope.Record, no int) 
 	} else {
 		// Native Agile pages prove their observation time. They never certify a historical plan.
 		row.TeamID = nil
-		row.SnapshotAt = sprint.SnapshotAt
+		row.SnapshotAt, row.SnapshotMembers = sprint.SnapshotAt, sprint.SnapshotMembers
 	}
 	if sprint.Goal != nil {
 		row.Goal = *sprint.Goal

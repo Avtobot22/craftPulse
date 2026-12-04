@@ -96,6 +96,7 @@ func (u *UseCase) sprintDetails(ctx context.Context, s entity.Subject, scope ent
 	}); err != nil {
 		return entity.SprintPage{}, err
 	}
+	events = keepReadySprintSnapshots(events, bySprint)
 	areas := make(map[entity.ID]entity.ID)
 	for i := range events {
 		e := &events[i]
@@ -131,6 +132,23 @@ func (u *UseCase) sprintDetails(ctx context.Context, s entity.Subject, scope ent
 	}
 	out.Project = u.d.Tasks.Calculator.SummarizeProjectSprints(out.Items, out.AccessLimited)
 	return out, nil
+}
+
+// Sprint metadata is recorded on the last page. Normalization of older pages can
+// complete later, so publish the snapshot only once every member is available.
+func keepReadySprintSnapshots(events []entity.SprintEvent, sprints map[entity.ID]*entity.Sprint) []entity.SprintEvent {
+	members := make(map[entity.ID]int)
+	for i := range events {
+		if e := &events[i]; e.Kind == "observed" {
+			members[e.SprintID]++
+		}
+	}
+	for id, sprint := range sprints {
+		sprint.SnapshotIncomplete = sprint.SnapshotMembers != nil && members[id] != *sprint.SnapshotMembers
+	}
+	return slices.DeleteFunc(events, func(e entity.SprintEvent) bool {
+		return e.Kind == "observed" && sprints[e.SprintID].SnapshotIncomplete
+	})
 }
 
 func (u *UseCase) sprintTaskRefs(ctx context.Context, s entity.Subject, scope entity.Scope, cut taskCut, areas map[entity.ID]entity.ID) (map[entity.ID]entity.SprintTask, error) {

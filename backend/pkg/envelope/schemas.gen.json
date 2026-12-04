@@ -3725,6 +3725,16 @@
             }
           },
           {
+            "name": "snapshot_members",
+            "schema": {
+              "types": [
+                "integer"
+              ],
+              "minimum": 0,
+              "maximum": 2147483647
+            }
+          },
+          {
             "name": "plan_complete",
             "schema": {
               "types": [

@@ -2283,11 +2283,14 @@ type SprintV1 struct {
 	PlannedEndAt *time.Time `json:"planned_end_at,omitempty"`
 
 	// SnapshotAt Время полностью собранного текущего состава.
-	SnapshotAt *time.Time          `json:"snapshot_at,omitempty"`
-	StartAt    *time.Time          `json:"start_at,omitempty"`
-	State      SprintV1State       `json:"state"`
-	TeamId     *openapi_types.UUID `json:"team_id,omitempty"`
-	Timezone   *string             `json:"timezone,omitempty"`
+	SnapshotAt *time.Time `json:"snapshot_at,omitempty"`
+
+	// SnapshotMembers Число прочитанных источником участников во всех страницах снимка.
+	SnapshotMembers *int                `json:"snapshot_members,omitempty"`
+	StartAt         *time.Time          `json:"start_at,omitempty"`
+	State           SprintV1State       `json:"state"`
+	TeamId          *openapi_types.UUID `json:"team_id,omitempty"`
+	Timezone        *string             `json:"timezone,omitempty"`
 }
 
 // SprintV1State defines model for SprintV1.State.

@@ -15,8 +15,8 @@ const _insertSprintVersion = `
 INSERT INTO normalize.sprint_version
     (organization_id, area_id, sprint_id, board_native_id, sprint_native_id, known_seq, receipt_id, record_no,
      provenance, name, goal, state, timezone, team_id, start_at, planned_end_at, closed_at, plan_complete,
-     history_through, snapshot_at, estimate_unit)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+     history_through, snapshot_at, snapshot_members, estimate_unit)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
 ON CONFLICT (organization_id, receipt_id, record_no) DO NOTHING`
 
 const _insertSprintEvent = `
@@ -36,7 +36,7 @@ func (r *Repo) SaveSprintFacts(ctx context.Context, org, area entity.ID, seq int
 		s := &sprints[i]
 		batch.Queue(_insertSprintVersion, uuid.UUID(org), uuid.UUID(area), sprintID(area, s.BoardID, s.NativeID), s.BoardID, s.NativeID,
 			seq, uuid.UUID(s.ReceiptID), s.RecordNo, s.Provenance, s.Name, s.Goal, s.State, s.TimeZone, (*uuid.UUID)(s.TeamID),
-			s.Start, s.PlannedEnd, s.Closed, s.PlanComplete, s.HistoryThrough, s.SnapshotAt, s.EstimateUnit)
+			s.Start, s.PlannedEnd, s.Closed, s.PlanComplete, s.HistoryThrough, s.SnapshotAt, s.SnapshotMembers, s.EstimateUnit)
 	}
 	for i := range events {
 		e := &events[i]
@@ -59,7 +59,7 @@ WITH versions AS (
 )
 SELECT s.sprint_id, s.area_id, s.receipt_id, s.board_native_id, s.sprint_native_id, s.name, s.goal,
        s.state, s.timezone, s.provenance, s.team_id, COALESCE(t.name, ''), s.start_at, s.planned_end_at,
-       s.closed_at, s.history_through, s.snapshot_at, s.plan_complete, s.estimate_unit, i.id, i.provider
+       s.closed_at, s.history_through, s.snapshot_at, s.snapshot_members, s.plan_complete, s.estimate_unit, i.id, i.provider
   FROM versions s
   JOIN normalize.source_object a ON a.organization_id = s.organization_id AND a.id = s.area_id
   JOIN connect.source_instance i ON i.organization_id = a.organization_id AND i.id = a.instance_id
@@ -78,7 +78,7 @@ func (r *Repo) ReadSprints(ctx context.Context, org entity.ID, areas []entity.ID
 		var team *uuid.UUID
 		err := row.Scan((*uuid.UUID)(&s.ID), (*uuid.UUID)(&s.AreaID), (*uuid.UUID)(&s.ReceiptID), &s.BoardID, &s.NativeID,
 			&s.Name, &s.Goal, &s.State, &s.TimeZone, &s.Provenance, &team, &s.TeamName,
-			&s.Start, &s.PlannedEnd, &s.Closed, &s.HistoryThrough, &s.SnapshotAt, &s.PlanComplete, &s.EstimateUnit, (*uuid.UUID)(&s.InstanceID), &s.Provider)
+			&s.Start, &s.PlannedEnd, &s.Closed, &s.HistoryThrough, &s.SnapshotAt, &s.SnapshotMembers, &s.PlanComplete, &s.EstimateUnit, (*uuid.UUID)(&s.InstanceID), &s.Provider)
 		s.TeamID = (*entity.ID)(team)
 		return s, err
 	})
