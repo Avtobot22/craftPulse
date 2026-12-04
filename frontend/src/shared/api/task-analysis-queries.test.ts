@@ -14,6 +14,43 @@ const from = '2026-10-02T00:00:00Z'
 const to = '2026-10-03T00:00:00Z'
 const receiptId = '0193a5b0-5858-7000-8000-000000000001'
 
+it('preserves the MR re-review event, ownership zones and the exact required check attempt', async () => {
+  const event_id = '0193a5b0-5858-7000-8000-000000000011'
+  const diagnostics = {
+    ownership_zones: ['Payments'],
+    resolvable_discussions: 3,
+    unresolved_discussions: 1,
+  }
+  const check = {
+    pipeline_id: receiptId,
+    attempt_id: '0193a5b0-5858-7000-8000-000000000012',
+    config_fingerprint: '00ab',
+    job: 'test / payments',
+    finished_at: from,
+  }
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+    jsonResponse({
+      ...mergeRequest,
+      review_wait: {
+        ...mergeRequest.review_wait,
+        kind: 'awaiting_re_review',
+        event_id,
+        event_kind: 'reviewer_assigned',
+      },
+      review_diagnostics: diagnostics,
+      failed_required_check: check,
+    }),
+  )
+  const api = new ApiClient(fetcher)
+  await expect(
+    new QueryClient().query(getMergeRequest(api, mergeRequest.id)),
+  ).resolves.toMatchObject({
+    review_wait: { event_id, event_kind: 'reviewer_assigned' },
+    review_diagnostics: diagnostics,
+    failed_required_check: check,
+  })
+})
+
 it.each([
   [
     'MR',

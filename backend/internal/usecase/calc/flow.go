@@ -41,9 +41,16 @@ type pointContext struct {
 	collection []entity.AreaCollection
 	// incomplete are the areas a connection of which has not reconciled without differences.
 	incomplete map[entity.ID]bool
+	gatePolicy bool
+	teamPolicy bool
 }
 
 var _metrics = map[string]pointCalc{
+	"T16": stateTimes, "T17": activeShare, "T24": acceptanceReturns, "T36": reworkPoints,
+	"T34": func(tls []*timeline, p period, x *pointContext) []entity.Point {
+		return handoffPoints(tls, p, x, false)
+	},
+	"A25": func(tls []*timeline, p period, x *pointContext) []entity.Point { return handoffPoints(tls, p, x, true) },
 	"T01": flowOnly(createdTasks), "T02": backlogCount, "T03": backlogAge, "T09": flowOnly(leadTimes),
 	"T04": flowOnly(startedPoint), "T05": flowOnly(completedPoint), "T07": flowOnly(cancelledPoint), "T08": flowOnly(cycleTimePoints),
 	"T12": flowOnly(wipPoint), "T13": flowOnly(blockedWIPPoint),
@@ -143,6 +150,12 @@ func contextOf(in *input) pointContext {
 	}
 	x.last = x.last.UTC()
 	x.incomplete = incompleteAreas(in.collection)
+	if in.mapping != nil {
+		for _, rs := range rulesOf(in.mapping) {
+			x.gatePolicy = x.gatePolicy || len(rs.gates) > 0
+			x.teamPolicy = x.teamPolicy || rs.teamField != "" && len(rs.teams) > 0
+		}
+	}
 	return x
 }
 
@@ -226,7 +239,7 @@ func flowUnit(def *Definition, estimator string) string {
 	switch estimator {
 	case ageBeforeWindow:
 		return UnitCount
-	case blockedCompleted, blockedOpen:
+	case blockedCompleted, blockedOpen, _elapsedSeconds:
 		return UnitSeconds
 	default:
 		return def.Unit

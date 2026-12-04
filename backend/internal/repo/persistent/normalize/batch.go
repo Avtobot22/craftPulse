@@ -439,8 +439,8 @@ func (b *InsertMRRevisionsBatchResults) Close() error {
 }
 
 const insertMRVersions = `-- name: InsertMRVersions :batchexec
-INSERT INTO normalize.mr_version (organization_id, mr_id, area_id, source_updated_at, iid, title, state, draft, author_account_id, source_branch, target_branch, head_sha, base_sha, merge_base_sha, reviewer_field, reviewer_account_ids, opened_at, ready_at, merged_at, closed_at, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+INSERT INTO normalize.mr_version (organization_id, mr_id, area_id, source_updated_at, iid, title, state, draft, author_account_id, source_branch, target_branch, head_sha, base_sha, merge_base_sha, reviewer_field, reviewer_account_ids, opened_at, ready_at, merged_at, closed_at, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, review_diagnostics)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)
 `
 
 type InsertMRVersionsBatchResults struct {
@@ -476,6 +476,7 @@ type InsertMRVersionsParams struct {
 	SourceRevision     string
 	ContentHash        []byte
 	ObservedAt         time.Time
+	ReviewDiagnostics  []byte
 }
 
 func (q *Queries) InsertMRVersions(ctx context.Context, arg []InsertMRVersionsParams) *InsertMRVersionsBatchResults {
@@ -508,6 +509,7 @@ func (q *Queries) InsertMRVersions(ctx context.Context, arg []InsertMRVersionsPa
 			a.SourceRevision,
 			a.ContentHash,
 			a.ObservedAt,
+			a.ReviewDiagnostics,
 		}
 		batch.Queue(insertMRVersions, vals...)
 	}

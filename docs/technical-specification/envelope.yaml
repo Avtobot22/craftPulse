@@ -423,12 +423,26 @@ components:
         reviewer_account_native_ids:
           type: array
           items: {type: string, maxLength: 255}
+        review_diagnostics:
+          $ref: '#/components/schemas/MrReviewDiagnostics'
         opened_at: {type: string, format: date-time}
         ready_at: {type: [string, 'null'], format: date-time}
         merged_at: {type: [string, 'null'], format: date-time}
         closed_at: {type: [string, 'null'], format: date-time}
         updated_at: {type: [string, 'null'], format: date-time}
       example: {project_native_id: '42', iid: 7, title: Shipping fee, state: open, draft: false, author_account_native_id: demo-person-05, source_branch: feature/PA-21-shipping, target_branch: main, head_sha: d2126fca9ecbc14c5b15c22bdd35268aabb5cdac, base_sha: 34d8c5dc3ad96ae59b2a1128ef69fcfe2d36f971, merge_base_sha: 34d8c5dc3ad96ae59b2a1128ef69fcfe2d36f971, reviewer_field: true, reviewer_account_native_ids: [demo-person-03], opened_at: '2026-10-01T09:00:00+03:00', ready_at: '2026-10-01T09:00:00+03:00', merged_at: null, closed_at: null, updated_at: '2026-10-02T11:00:00+03:00'}
+    MrReviewDiagnostics:
+      type: object
+      description: Наблюдаемые сведения об обсуждениях и зонах затронутых файлов. Отсутствие поля означает недоступные сведения.
+      additionalProperties: false
+      properties:
+        resolvable_discussions: {type: integer, minimum: 0}
+        unresolved_discussions: {type: integer, minimum: 0}
+        ownership_zones:
+          type: array
+          maxItems: 64
+          uniqueItems: true
+          items: {type: string, minLength: 1, maxLength: 160}
     MrRevisionV1:
       type: object
       description: Ревизия MR - пара head и base после push. `native_ns` - ID MR, `native_id` - ID ревизии у источника или head SHA.

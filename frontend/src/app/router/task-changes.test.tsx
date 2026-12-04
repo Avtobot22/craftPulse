@@ -599,3 +599,32 @@ it('restores focus to the CI link after its pipeline data is loaded again', asyn
     expect(opener).toHaveFocus()
   })
 })
+
+it.each([
+  ['open', true, 'связанный MR ещё открыт'],
+  ['merged', true, 'нет подтверждённого события доставки'],
+  ['open', false, null],
+] as const)(
+  'reports delivery context for Done with MR %s and a confirmed link %s',
+  async (state, linked, note) => {
+    mount({
+      loadTask: () =>
+        jsonResponse({
+          ...taskDetail,
+          links: linked ? taskDetail.links : [],
+          status: { native_id: '6', name: 'Done', meaning: 'done' },
+        }),
+      loadMR: () => jsonResponse({ ...mergeRequest, state }),
+    })
+    if (note) {
+      expect(await screen.findByText(new RegExp(note, 'u'))).toBeVisible()
+    } else {
+      expect(await screen.findByText('Связь с MR не найдена')).toBeVisible()
+      expect(
+        screen.queryByText(
+          /MR ещё открыт|нет подтверждённого события доставки/u,
+        ),
+      ).not.toBeInTheDocument()
+    }
+  },
+)

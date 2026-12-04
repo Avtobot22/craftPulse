@@ -52,6 +52,22 @@ func mergeRequestBody(detail *entity.MRDetail) openapi.MergeRequest {
 	}
 	if w := detail.ReviewWait; w != nil {
 		out.ReviewWait = &openapi.ReviewWait{Kind: openapi.ReviewWaitKind(w.Kind), Since: w.Since, WaitSeconds: int(w.WaitSeconds), FallbackOpen: w.FallbackOpen}
+		if w.EventID != nil {
+			kind := openapi.ReviewWaitEventKind(w.EventKind)
+			out.ReviewWait.EventId, out.ReviewWait.EventKind = uuidPtr(w.EventID), &kind
+		}
+	}
+	if d := v.ReviewDiagnostics; d != nil {
+		out.ReviewDiagnostics = &openapi.MergeRequestReviewDiagnostics{ResolvableDiscussions: d.Resolvable, UnresolvedDiscussions: d.Unresolved}
+		if d.Zones != nil {
+			out.ReviewDiagnostics.OwnershipZones = &d.Zones
+		}
+	}
+	if check := detail.RequiredCheck; check != nil {
+		out.FailedRequiredCheck = &openapi.MergeRequestRequiredCheck{
+			PipelineId: uuid.UUID(check.RunID), AttemptId: uuid.UUID(check.AttemptID), Job: check.Job,
+			ConfigFingerprint: hex.EncodeToString(check.ConfigFingerprint), FinishedAt: check.FinishedAt,
+		}
 	}
 	return out
 }

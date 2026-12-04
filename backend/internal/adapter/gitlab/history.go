@@ -12,16 +12,19 @@ import (
 )
 
 type discussion struct {
+	ID    string `json:"id"`
 	Notes []note `json:"notes"`
 }
 
 type note struct {
-	ID        int64      `json:"id"`
-	Type      string     `json:"type"`
-	Body      string     `json:"body"`
-	System    bool       `json:"system"`
-	Author    account    `json:"author"`
-	CreatedAt *time.Time `json:"created_at"`
+	ID         int64      `json:"id"`
+	Type       string     `json:"type"`
+	Body       string     `json:"body"`
+	System     bool       `json:"system"`
+	Author     account    `json:"author"`
+	CreatedAt  *time.Time `json:"created_at"`
+	Resolvable *bool      `json:"resolvable"`
+	Resolved   *bool      `json:"resolved"`
 }
 
 type stateEvent struct {
@@ -86,6 +89,16 @@ func (s source) fetchMR(ctx context.Context, item listedMR, m *envelope.Manifest
 			return err
 		}
 	}
+	if payload.ReadyAt == nil && !payload.Draft && !h.hasDraft && !h.truncated {
+		payload.ReadyAt = &payload.OpenedAt
+	}
+	if h.discussionsKnown || h.ownershipZones != nil {
+		diagnostics := &envelope.MrReviewDiagnostics{OwnershipZones: h.ownershipZones}
+		if h.discussionsKnown {
+			diagnostics.ResolvableDiscussions, diagnostics.UnresolvedDiscussions = &h.resolvable, &h.unresolved
+		}
+		payload.ReviewDiagnostics = diagnostics
+	}
 	if h.truncated || (!payload.Draft && h.hasDraft && h.readyAt == nil) {
 		m.Completeness = envelope.ManifestCompletenessPartial
 		m.Selection.Truncated = append(m.Selection.Truncated, envelope.TruncatedHistory{
@@ -98,12 +111,15 @@ func (s source) fetchMR(ctx context.Context, item listedMR, m *envelope.Manifest
 type historyReader struct {
 	source
 	mrHistory
-	page           *adaptersdk.Page
-	observed       time.Time
-	mr             string
-	pushes         map[int64]pushNote
-	currentDiff    *diffVersion
-	latestDiffSeen bool
+	page                   *adaptersdk.Page
+	observed               time.Time
+	mr                     string
+	pushes                 map[int64]pushNote
+	currentDiff            *diffVersion
+	latestDiffSeen         bool
+	discussionsKnown       bool
+	resolvable, unresolved int
+	ownershipZones         *[]string
 }
 
 type pushNote struct {
@@ -112,16 +128,29 @@ type pushNote struct {
 }
 
 func (h *historyReader) read(ctx context.Context, root string, mr mergeRequest) error {
+	discussionsKnown := true
+	threads := map[string]bool{}
 	if err := historyPages(ctx, h, root, "discussions", func(d discussion) error {
 		for i := range d.Notes {
 			if err := h.note(ctx, &d.Notes[i], i == 0); err != nil {
 				return err
 			}
 		}
+		resolvable, open, known := d.resolution()
+		if !known || resolvable && (d.ID == "" || threads[d.ID]) {
+			discussionsKnown = false
+		} else if resolvable {
+			threads[d.ID] = true
+			h.resolvable++
+			if open {
+				h.unresolved++
+			}
+		}
 		return nil
 	}); err != nil {
 		return err
 	}
+	h.discussionsKnown = discussionsKnown && !h.truncated
 	if err := historyPages(ctx, h, root, "resource_state_events", h.stateEvent); err != nil {
 		return err
 	}
@@ -162,6 +191,27 @@ func (h *historyReader) read(ctx context.Context, root string, mr mergeRequest) 
 		return h.event("close/"+h.mr, "closed", mr.ClosedBy, nil, nil, nil, true, mr.ClosedAt)
 	}
 	return nil
+}
+
+func (d discussion) resolution() (resolvable, open, known bool) {
+	known = true
+	for i := range d.Notes {
+		n := &d.Notes[i]
+		if n.System {
+			continue
+		}
+		if n.Resolvable == nil {
+			known = known && n.Type != "DiffNote" && n.Type != "DiscussionNote"
+			continue
+		}
+		if !*n.Resolvable {
+			continue
+		}
+		resolvable = true
+		known = known && n.Resolved != nil
+		open = open || n.Resolved != nil && !*n.Resolved
+	}
+	return resolvable, open, known
 }
 
 func historyPages[T any](ctx context.Context, h *historyReader, root, collection string, visit func(T) error) error {

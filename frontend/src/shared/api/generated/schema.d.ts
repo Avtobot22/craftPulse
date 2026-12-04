@@ -4529,9 +4529,9 @@ export interface components {
          *     blocked_flag задаёт ID поля-флага в native_ref и его значение в native_value, при котором
          *     начатая задача заблокирована (T13, T15); meaning - blocked. Интервалы флага объединяются
          *     с интервалами статусов со смыслом blocked, перекрытия не суммируются (BR-005).
-         *     Правила acceptance_gate, epic_field и business_epic_value доступны с M1; на M0
-         *     их передача даёт 422 с not_allowed_value у rule_kind. acceptance_gate отмечает
-         *     ID статуса приёмки отдельно от основного смысла этого статуса; native_value пуст.
+         *     acceptance_gate отмечает ID статуса приёмки отдельно от основного смысла
+         *     этого статуса для T24. Ранг обычного статуса задаёт направление перехода.
+         *     Правила epic_field и business_epic_value отложены и дают 422 с not_allowed_value.
          *     epic_field задаёт ID поля связи с эпиком; native_value пуст. business_epic_value
          *     задаёт ID поля и его исходное значение, подтверждающее признак бизнес-эпика.
          * @example {
@@ -4567,9 +4567,9 @@ export interface components {
             native_ref: string;
             /** @description Пустая строка для правил без значения. */
             native_value: string;
-            /** @description Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`. С M1: acceptance_gate - acceptance, epic_field - parent_epic, business_epic_value - business_epic. Эти правила не заменяют обычное правило status. */
+            /** @description Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`; для `acceptance_gate` - `acceptance`. */
             meaning: string;
-            /** @description Порядок размера; обязателен для `size_value`. */
+            /** @description Порядок размера или статуса внутри процесса. Обязателен для `size_value`. */
             rank: number | null;
         };
         MappingDraft: {
@@ -5381,6 +5381,13 @@ export interface components {
             wait_seconds: number;
             /** @description Готовность MR неизвестна; ожидание считается от открытия. */
             fallback_open: boolean;
+            /**
+             * Format: uuid
+             * @description Событие готовности или запроса повторного ревью.
+             */
+            event_id?: string;
+            /** @enum {string} */
+            event_kind?: "ready" | "reviewer_assigned";
         } | null;
         MergeRequest: {
             /** Format: uuid */
@@ -5408,10 +5415,29 @@ export interface components {
             /** Format: date-time */
             ready_at: string | null;
             review_wait: components["schemas"]["ReviewWait"];
+            review_diagnostics?: components["schemas"]["MergeRequestReviewDiagnostics"];
+            failed_required_check?: components["schemas"]["MergeRequestRequiredCheck"];
             /** Format: uri */
             source_url: string | null;
             /** @description Связи MR с задачами, подтверждённые и кандидаты. Для MR без номера источника `getMergeRequest` также возвращает подтверждённые связи с запусками текущего head SHA. from_object_id содержит MR, to - связанную задачу или запуск. Каждый объект проверяется по правам пользователя. ID, тип, метод и статус связи сохраняются независимо от направления показа. */
             links?: components["schemas"]["Link"][];
+        };
+        /** @description Проверенные наблюдения текущей версии MR. Поля отсутствуют при отсутствии соответствующих сведений. */
+        MergeRequestReviewDiagnostics: {
+            resolvable_discussions?: number;
+            unresolved_discussions?: number;
+            ownership_zones?: string[];
+        };
+        /** @description Последний неудачный запуск обязательной задачи CI на текущем SHA. Сведения доступны только с правом читать этот запуск. */
+        MergeRequestRequiredCheck: {
+            /** Format: uuid */
+            pipeline_id: string;
+            /** Format: uuid */
+            attempt_id: string;
+            job: string;
+            config_fingerprint: string;
+            /** Format: date-time */
+            finished_at: string;
         };
         GitSha: string;
         MergeRequestPage: {

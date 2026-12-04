@@ -49,7 +49,10 @@ func (u *UseCase) reportSignals(ctx context.Context, org entity.ID, scope series
 		facts: f, taskMRs: map[entity.ID][]entity.ID{}, mrTasks: map[entity.ID][]entity.ID{},
 		linked: map[entity.ID]bool{}, runs: map[entity.ID]entity.ID{}, events: map[string][]activity{},
 	}
-	x.review = reviewInput{set: entity.MetricSetReview, mrs: reviewInputOf(facts, incompleteAreas(in.collection))}
+	x.review = reviewInput{
+		set: entity.MetricSetReview, mrs: reviewInputOf(facts, incompleteAreas(in.collection)),
+		asOf: in.asOf, targetSeconds: in.targets[entity.ReviewTargetGroup()],
+	}
 	for _, a := range activitiesOf(facts) {
 		if !a.at.Before(in.window.From) && a.at.Before(in.window.To) && a.at.Before(in.asOf) {
 			key := a.actor + ":" + a.reason
@@ -132,6 +135,7 @@ func (u *UseCase) reportLinks(ctx context.Context, org entity.ID, seq int64, mrI
 func (x *reportSignals) hash(base []byte, from, to time.Time) []byte {
 	d := newDigest()
 	d.bytes(base)
+	d.flag(!x.review.asOf.After(to))
 	for _, ds := range [][]Definition{_reviewDefinitions, _eventDefinitions, _crossDefinitions, _technicalCrossDefinitions} {
 		for i := range ds {
 			d.text(ds[i].ID)
@@ -146,12 +150,13 @@ func (x *reportSignals) hash(base []byte, from, to time.Time) []byte {
 		d.id(m.version.ID)
 		d.flag(m.reviews)
 		d.flag(m.complete)
+		x.review.digestTargetCohort(d, m, from, to)
 		for _, task := range x.mrTasks[m.version.MRID] {
 			d.id(task)
 		}
 		for j := range m.events {
 			e := &m.events[j]
-			if !e.EventTime.After(to) {
+			if !e.EventTime.After(to.Add(time.Duration(x.review.targetSeconds) * time.Second)) {
 				d.id(e.ID)
 				d.text(actorOf(m.kinds, e.ActorAccountID))
 			}
@@ -234,8 +239,10 @@ func (x *reportSignals) points(part *entity.StoredPart, pr *prepared, periods []
 func signalPoint(metric, est, unit string, pt entity.Point, mrTasks map[entity.ID][]byte) entity.SeriesPoint {
 	for i := range pt.Contributions {
 		c := &pt.Contributions[i]
-		if c.ObjectKind == entity.ObjectMergeRequest {
-			c.Evidence = mrTasks[c.ObjectID]
+		if c.ObjectKind == entity.ObjectMergeRequest && len(mrTasks[c.ObjectID]) > 0 {
+			basis := decodeMetricEvidence(c.Evidence)
+			basis.Tasks = decodeMetricEvidence(mrTasks[c.ObjectID]).Tasks
+			c.Evidence = encodeMetricEvidence(basis)
 		}
 	}
 	return entity.SeriesPoint{MetricID: metric, Estimator: est, Unit: unit, Point: pt}

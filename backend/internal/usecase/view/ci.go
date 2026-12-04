@@ -174,37 +174,40 @@ func (u *UseCase) MergeRequest(ctx context.Context, s entity.Subject, scope enti
 			out.Links = append(out.Links, entity.LinkResult{Edge: *edge, To: end})
 		}
 	}
-	if v.IID == nil {
-		pipelines, err := u.archiveRunLinks(ctx, s, &v, seq)
+	if v.IID == nil || v.State == "open" && !v.Draft {
+		pipelines, check, err := u.mrRunEvidence(ctx, s, &v, seq)
 		if err != nil {
 			return entity.MRDetail{}, err
 		}
-		out.Links = append(out.Links, pipelines...)
+		if v.IID == nil {
+			out.Links = append(out.Links, pipelines...)
+		}
+		out.RequiredCheck = check
 	}
 	return out, nil
 }
 
-func (u *UseCase) archiveRunLinks(ctx context.Context, s entity.Subject, mr *entity.MRVersion, seq int64) ([]entity.LinkResult, error) {
+func (u *UseCase) mrRunEvidence(ctx context.Context, s entity.Subject, mr *entity.MRVersion, seq int64) ([]entity.LinkResult, *entity.MRRequiredCheck, error) {
 	const op = "getPipeline"
 	scope, err := u.d.Access.Authorize(ctx, s, entity.AccessRequest{Operation: op, Action: "ci.read", Optional: true})
 	if errors.Is(err, entity.ErrForbidden) || errors.Is(err, entity.ErrNotFound) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	mrs := []entity.ID{mr.MRID}
 	edges, err := u.d.CodeLinks.MREdgesAt(ctx, s.OrganizationID, mrs, seq)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	edges = pipelineEdges(edges, mrs)
 	if len(edges) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	scope, ends, err := u.taskRunEnds(ctx, s, scope, op, edges)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var ids []entity.ID
 	for id, end := range ends {
@@ -213,17 +216,21 @@ func (u *UseCase) archiveRunLinks(ctx context.Context, s entity.Subject, mr *ent
 		}
 	}
 	if len(ids) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	runs, err := u.d.Code.CIRunVersionsAt(ctx, scope, s.OrganizationID, ids, seq)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	exact := make(map[entity.ID]bool, len(runs))
+	var latest *entity.CIRunVersion
 	for i := range runs {
 		run := &runs[i]
-		if run.SHA == mr.HeadSHA {
+		if run.SHA == mr.HeadSHA && run.AreaID == mr.AreaID {
 			exact[run.RunID] = true
+			if latest == nil || runForReviewAfter(run, latest) {
+				latest = run
+			}
 		}
 	}
 	var links []entity.LinkResult
@@ -235,7 +242,60 @@ func (u *UseCase) archiveRunLinks(ctx context.Context, s entity.Subject, mr *ent
 			links = append(links, entity.LinkResult{Edge: *edge, To: end})
 		}
 	}
-	return links, nil
+	if latest == nil || mr.State != "open" || mr.Draft || !latest.AllowFailureSemantics || latest.Outcome != entity.CIFailed {
+		return links, nil, nil
+	}
+	run, err := u.d.Code.RunAt(ctx, scope, s.OrganizationID, latest.RunID, seq)
+	if errors.Is(err, entity.ErrNotFound) || errors.Is(err, entity.ErrForbidden) {
+		return links, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return links, failedRequiredCheck(&run), nil
+}
+
+func runForReviewAfter(a, b *entity.CIRunVersion) bool {
+	at := func(v *entity.CIRunVersion) time.Time {
+		if v.StartedAt != nil {
+			return *v.StartedAt
+		}
+		return v.ObservedAt
+	}
+	diff := at(a).Compare(at(b))
+	return diff > 0 || diff == 0 && bytes.Compare(a.RunID[:], b.RunID[:]) > 0
+}
+
+func failedRequiredCheck(run *entity.CIRun) *entity.MRRequiredCheck {
+	if run.History != entity.AttemptHistoryComplete {
+		return nil
+	}
+	type key struct{ job, fingerprint string }
+	last := map[key]*entity.CIAttemptVersion{}
+	for i := range run.Attempts {
+		a := &run.Attempts[i]
+		if a.RunID != run.Run.RunID {
+			continue
+		}
+		k := key{a.JobKey, string(a.ConfigFingerprint)}
+		if current, ok := last[k]; !ok || a.AttemptNo > current.AttemptNo {
+			last[k] = a
+		}
+	}
+	var result *entity.MRRequiredCheck
+	for _, a := range last {
+		if a.AllowFailure || a.FinishedAt == nil || a.Outcome != entity.CIFailed {
+			continue
+		}
+		if result == nil || a.FinishedAt.After(result.FinishedAt) ||
+			a.FinishedAt.Equal(result.FinishedAt) && bytes.Compare(a.AttemptID[:], result.AttemptID[:]) > 0 {
+			result = &entity.MRRequiredCheck{
+				RunID: a.RunID, AttemptID: a.AttemptID, Job: a.JobKey,
+				ConfigFingerprint: a.ConfigFingerprint, FinishedAt: *a.FinishedAt,
+			}
+		}
+	}
+	return result
 }
 
 func mergeRequestURL(base string, provider entity.Provider, iid int) *string {

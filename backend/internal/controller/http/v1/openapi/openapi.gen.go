@@ -3040,6 +3040,24 @@ func (e ReviewRoutePlacesReasons) Valid() bool {
 	}
 }
 
+// Defines values for ReviewWaitEventKind.
+const (
+	ReviewWaitEventKindReady            ReviewWaitEventKind = "ready"
+	ReviewWaitEventKindReviewerAssigned ReviewWaitEventKind = "reviewer_assigned"
+)
+
+// Valid indicates whether the value is a known member of the ReviewWaitEventKind enum.
+func (e ReviewWaitEventKind) Valid() bool {
+	switch e {
+	case ReviewWaitEventKindReady:
+		return true
+	case ReviewWaitEventKindReviewerAssigned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReviewWaitKind.
 const (
 	ReviewWaitKindAwaitingFirstResponse ReviewWaitKind = "awaiting_first_response"
@@ -3864,19 +3882,19 @@ func (e TaskDetailObservationsKind) Valid() bool {
 
 // Defines values for TaskDetailObservationsQuestion.
 const (
-	DelayReason        TaskDetailObservationsQuestion = "delay_reason"
-	MergeRequestExists TaskDetailObservationsQuestion = "merge_request_exists"
-	ReviewerAssigned   TaskDetailObservationsQuestion = "reviewer_assigned"
+	TaskDetailObservationsQuestionDelayReason        TaskDetailObservationsQuestion = "delay_reason"
+	TaskDetailObservationsQuestionMergeRequestExists TaskDetailObservationsQuestion = "merge_request_exists"
+	TaskDetailObservationsQuestionReviewerAssigned   TaskDetailObservationsQuestion = "reviewer_assigned"
 )
 
 // Valid indicates whether the value is a known member of the TaskDetailObservationsQuestion enum.
 func (e TaskDetailObservationsQuestion) Valid() bool {
 	switch e {
-	case DelayReason:
+	case TaskDetailObservationsQuestionDelayReason:
 		return true
-	case MergeRequestExists:
+	case TaskDetailObservationsQuestionMergeRequestExists:
 		return true
-	case ReviewerAssigned:
+	case TaskDetailObservationsQuestionReviewerAssigned:
 		return true
 	default:
 		return false
@@ -7506,9 +7524,9 @@ type MappingPreviewTasksOutcome string
 // blocked_flag задаёт ID поля-флага в native_ref и его значение в native_value, при котором
 // начатая задача заблокирована (T13, T15); meaning - blocked. Интервалы флага объединяются
 // с интервалами статусов со смыслом blocked, перекрытия не суммируются (BR-005).
-// Правила acceptance_gate, epic_field и business_epic_value доступны с M1; на M0
-// их передача даёт 422 с not_allowed_value у rule_kind. acceptance_gate отмечает
-// ID статуса приёмки отдельно от основного смысла этого статуса; native_value пуст.
+// acceptance_gate отмечает ID статуса приёмки отдельно от основного смысла
+// этого статуса для T24. Ранг обычного статуса задаёт направление перехода.
+// Правила epic_field и business_epic_value отложены и дают 422 с not_allowed_value.
 // epic_field задаёт ID поля связи с эпиком; native_value пуст. business_epic_value
 // задаёт ID поля и его исходное значение, подтверждающее признак бизнес-эпика.
 //
@@ -7516,14 +7534,14 @@ type MappingPreviewTasksOutcome string
 type MappingRule struct {
 	InstanceId openapi_types.UUID `json:"instance_id"`
 
-	// Meaning Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`. С M1: acceptance_gate - acceptance, epic_field - parent_epic, business_epic_value - business_epic. Эти правила не заменяют обычное правило status.
+	// Meaning Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`; для `acceptance_gate` - `acceptance`.
 	Meaning   string `json:"meaning"`
 	NativeRef string `json:"native_ref"`
 
 	// NativeValue Пустая строка для правил без значения.
 	NativeValue string `json:"native_value"`
 
-	// Rank Порядок размера; обязателен для `size_value`.
+	// Rank Порядок размера или статуса внутри процесса. Обязателен для `size_value`.
 	Rank     *int                `json:"rank"`
 	RuleKind MappingRuleRuleKind `json:"rule_kind"`
 }
@@ -7574,23 +7592,29 @@ type MergeRequest struct {
 	Author ActorRef `json:"author"`
 
 	// BaseSha Базовая ревизия MR; null, если источник её не передал.
-	BaseSha *string            `json:"base_sha,omitempty"`
-	Draft   bool               `json:"draft"`
-	HeadSha GitSha             `json:"head_sha"`
-	Id      openapi_types.UUID `json:"id"`
-	Iid     *int               `json:"iid"`
+	BaseSha *string `json:"base_sha,omitempty"`
+	Draft   bool    `json:"draft"`
+
+	// FailedRequiredCheck Последний неудачный запуск обязательной задачи CI на текущем SHA. Сведения доступны только с правом читать этот запуск.
+	FailedRequiredCheck *MergeRequestRequiredCheck `json:"failed_required_check,omitempty"`
+	HeadSha             GitSha                     `json:"head_sha"`
+	Id                  openapi_types.UUID         `json:"id"`
+	Iid                 *int                       `json:"iid"`
 
 	// ImportReceiptId Квитанция архивного MR при наличии права на её чтение.
 	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
 
 	// Links Связи MR с задачами, подтверждённые и кандидаты. Для MR без номера источника `getMergeRequest` также возвращает подтверждённые связи с запусками текущего head SHA. from_object_id содержит MR, to - связанную задачу или запуск. Каждый объект проверяется по правам пользователя. ID, тип, метод и статус связи сохраняются независимо от направления показа.
-	Links      *[]Link           `json:"links,omitempty"`
-	OpenedAt   time.Time         `json:"opened_at"`
-	ReadyAt    *time.Time        `json:"ready_at"`
-	ReviewWait *ReviewWait       `json:"review_wait"`
-	SourceUrl  *string           `json:"source_url"`
-	State      MergeRequestState `json:"state"`
-	Title      *string           `json:"title"`
+	Links    *[]Link    `json:"links,omitempty"`
+	OpenedAt time.Time  `json:"opened_at"`
+	ReadyAt  *time.Time `json:"ready_at"`
+
+	// ReviewDiagnostics Проверенные наблюдения текущей версии MR. Поля отсутствуют при отсутствии соответствующих сведений.
+	ReviewDiagnostics *MergeRequestReviewDiagnostics `json:"review_diagnostics,omitempty"`
+	ReviewWait        *ReviewWait                    `json:"review_wait"`
+	SourceUrl         *string                        `json:"source_url"`
+	State             MergeRequestState              `json:"state"`
+	Title             *string                        `json:"title"`
 }
 
 // MergeRequestState defines model for MergeRequest.State.
@@ -7602,6 +7626,22 @@ type MergeRequestPage struct {
 	AccessNotes   []AccessNote   `json:"access_notes"`
 	Data          []MergeRequest `json:"data"`
 	NextCursor    *string        `json:"next_cursor"`
+}
+
+// MergeRequestRequiredCheck Последний неудачный запуск обязательной задачи CI на текущем SHA. Сведения доступны только с правом читать этот запуск.
+type MergeRequestRequiredCheck struct {
+	AttemptId         openapi_types.UUID `json:"attempt_id"`
+	ConfigFingerprint string             `json:"config_fingerprint"`
+	FinishedAt        time.Time          `json:"finished_at"`
+	Job               string             `json:"job"`
+	PipelineId        openapi_types.UUID `json:"pipeline_id"`
+}
+
+// MergeRequestReviewDiagnostics Проверенные наблюдения текущей версии MR. Поля отсутствуют при отсутствии соответствующих сведений.
+type MergeRequestReviewDiagnostics struct {
+	OwnershipZones        *[]string `json:"ownership_zones,omitempty"`
+	ResolvableDiscussions *int      `json:"resolvable_discussions,omitempty"`
+	UnresolvedDiscussions *int      `json:"unresolved_discussions,omitempty"`
 }
 
 // MergeRequestSummary defines model for MergeRequestSummary.
@@ -8448,12 +8488,19 @@ type ReviewRoutePlacesReasons string
 
 // ReviewWait defines model for ReviewWait.
 type ReviewWait struct {
+	// EventId Событие готовности или запроса повторного ревью.
+	EventId   *openapi_types.UUID  `json:"event_id,omitempty"`
+	EventKind *ReviewWaitEventKind `json:"event_kind,omitempty"`
+
 	// FallbackOpen Готовность MR неизвестна; ожидание считается от открытия.
 	FallbackOpen bool           `json:"fallback_open"`
 	Kind         ReviewWaitKind `json:"kind"`
 	Since        time.Time      `json:"since"`
 	WaitSeconds  int            `json:"wait_seconds"`
 }
+
+// ReviewWaitEventKind defines model for ReviewWait.EventKind.
+type ReviewWaitEventKind string
 
 // ReviewWaitKind defines model for ReviewWait.Kind.
 type ReviewWaitKind string

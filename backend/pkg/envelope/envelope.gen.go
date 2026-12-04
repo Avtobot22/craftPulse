@@ -1711,18 +1711,21 @@ type ManifestSchemaId string
 
 // MergeRequestV1 Состояние MR или PR (`normalize.mr_version`). `native_id` - глобальный ID, номер внутри проекта - атрибут.
 type MergeRequestV1 struct {
-	AuthorAccountNativeId    *string    `json:"author_account_native_id,omitempty"`
-	BaseSha                  *string    `json:"base_sha,omitempty"`
-	ClosedAt                 *time.Time `json:"closed_at,omitempty"`
-	Draft                    bool       `json:"draft"`
-	HeadSha                  string     `json:"head_sha"`
-	Iid                      *int       `json:"iid,omitempty"`
-	MergeBaseSha             *string    `json:"merge_base_sha,omitempty"`
-	MergedAt                 *time.Time `json:"merged_at,omitempty"`
-	OpenedAt                 time.Time  `json:"opened_at"`
-	ProjectNativeId          string     `json:"project_native_id"`
-	ReadyAt                  *time.Time `json:"ready_at,omitempty"`
-	ReviewerAccountNativeIds *[]string  `json:"reviewer_account_native_ids,omitempty"`
+	AuthorAccountNativeId *string    `json:"author_account_native_id,omitempty"`
+	BaseSha               *string    `json:"base_sha,omitempty"`
+	ClosedAt              *time.Time `json:"closed_at,omitempty"`
+	Draft                 bool       `json:"draft"`
+	HeadSha               string     `json:"head_sha"`
+	Iid                   *int       `json:"iid,omitempty"`
+	MergeBaseSha          *string    `json:"merge_base_sha,omitempty"`
+	MergedAt              *time.Time `json:"merged_at,omitempty"`
+	OpenedAt              time.Time  `json:"opened_at"`
+	ProjectNativeId       string     `json:"project_native_id"`
+	ReadyAt               *time.Time `json:"ready_at,omitempty"`
+
+	// ReviewDiagnostics Наблюдаемые сведения об обсуждениях и зонах затронутых файлов. Отсутствие поля означает недоступные сведения.
+	ReviewDiagnostics        *MrReviewDiagnostics `json:"review_diagnostics,omitempty"`
+	ReviewerAccountNativeIds *[]string            `json:"reviewer_account_native_ids,omitempty"`
 
 	// ReviewerField Доступно ли поле ревьюера (FR-031).
 	ReviewerField *bool               `json:"reviewer_field,omitempty"`
@@ -1811,6 +1814,13 @@ type MrEventV2EventKind string
 
 // MrEventV2ReviewState defines model for MrEventV2.ReviewState.
 type MrEventV2ReviewState string
+
+// MrReviewDiagnostics Наблюдаемые сведения об обсуждениях и зонах затронутых файлов. Отсутствие поля означает недоступные сведения.
+type MrReviewDiagnostics struct {
+	OwnershipZones        *[]string `json:"ownership_zones,omitempty"`
+	ResolvableDiscussions *int      `json:"resolvable_discussions,omitempty"`
+	UnresolvedDiscussions *int      `json:"unresolved_discussions,omitempty"`
+}
 
 // MrRevisionV1 Ревизия MR - пара head и base после push. `native_ns` - ID MR, `native_id` - ID ревизии у источника или head SHA.
 type MrRevisionV1 struct {

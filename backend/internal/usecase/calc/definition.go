@@ -92,7 +92,9 @@ var (
 	_collectedRoles = []string{"numerator"}
 )
 
-var _definitions = []Definition{
+var _definitions = slices.Concat(_baseDefinitions, _flowExpansionDefinitions)
+
+var _baseDefinitions = []Definition{
 	{
 		ID: "T01", Version: 1, Name: "Created tasks", Unit: UnitCount, CatalogRef: _tasksCatalog + "t01",
 		Formula: "source creation timestamp in [from,to), grouped by the report scope", Inputs: _flowInputs, Roles: []string{"numerator", "missing", "excluded"},

@@ -18,6 +18,7 @@ type ReviewWaitKind string
 const (
 	ReviewNoReviewer      ReviewWaitKind = "no_reviewer"
 	ReviewAwaitingFirst   ReviewWaitKind = "awaiting_first_response"
+	ReviewAwaitingAgain   ReviewWaitKind = "awaiting_re_review"
 	ReviewResponded       ReviewWaitKind = "responded"
 	ReviewUnknown         ReviewWaitKind = "unknown"
 	ReasonReviewerUnknown                = "reviewer_field_unavailable"
@@ -37,6 +38,8 @@ type ReviewWait struct {
 	FallbackOpen bool
 	// ResponseKind is the event kind of the first qualifying response: review, approval or comment.
 	ResponseKind string
+	EventID      *ID
+	EventKind    string
 }
 
 // ReviewFacts are the MRs of an area with their events, the events of its tasks and the kinds of the accounts

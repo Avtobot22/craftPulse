@@ -48,6 +48,7 @@ var _ruleSpecs = map[entity.RuleKind]ruleSpec{
 	entity.RuleTeamField:        {},
 	entity.RuleTeamValue:        {team: true, valued: true},
 	entity.RuleBlockedFlag:      {meanings: []string{entity.MeaningBlocked}, valued: true},
+	entity.RuleAcceptanceGate:   {meanings: []string{entity.MeaningAcceptance}},
 }
 
 // draftCheck is a draft that passed the checks, with its rules in the order of their key.

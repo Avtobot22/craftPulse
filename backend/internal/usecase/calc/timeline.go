@@ -38,6 +38,8 @@ const (
 // rules are the rules of one instance of a mapping version.
 type rules struct {
 	status     map[string]string
+	statusRank map[string]int
+	gates      map[string]bool
 	resolution map[string]string
 	types      map[string]string
 	sizeField  string
@@ -55,7 +57,8 @@ func rulesOf(m *entity.MappingVersion) map[entity.ID]*rules {
 		rs, ok := out[r.InstanceID]
 		if !ok {
 			rs = &rules{
-				status: map[string]string{}, resolution: map[string]string{}, types: map[string]string{}, sizes: map[string]string{},
+				status: map[string]string{}, statusRank: map[string]int{}, gates: map[string]bool{},
+				resolution: map[string]string{}, types: map[string]string{}, sizes: map[string]string{},
 				flags: map[string]map[string]bool{}, teams: map[string]string{}, codeRequired: map[string]bool{},
 			}
 			out[r.InstanceID] = rs
@@ -63,6 +66,9 @@ func rulesOf(m *entity.MappingVersion) map[entity.ID]*rules {
 		switch r.Kind {
 		case entity.RuleStatus:
 			rs.status[r.NativeRef] = r.Meaning
+			if r.Rank != nil {
+				rs.statusRank[r.NativeRef] = *r.Rank
+			}
 		case entity.RuleResolution:
 			rs.resolution[r.NativeRef] = r.Meaning
 		case entity.RuleIssueType:
@@ -82,7 +88,9 @@ func rulesOf(m *entity.MappingVersion) map[entity.ID]*rules {
 			rs.teams[r.NativeValue] = r.Meaning
 		case entity.RuleCodeRequiredType:
 			rs.codeRequired[r.NativeRef] = r.Meaning == entity.MeaningCodeRequired
-		case entity.RuleAcceptanceGate, entity.RuleEpicField, entity.RuleBusinessEpicValue:
+		case entity.RuleAcceptanceGate:
+			rs.gates[r.NativeRef] = r.Meaning == entity.MeaningAcceptance
+		case entity.RuleEpicField, entity.RuleBusinessEpicValue:
 		}
 	}
 	return out
@@ -138,7 +146,8 @@ func (rs *rules) flagged(values map[string]string) bool {
 }
 
 func (rs *rules) tracked(field string) bool {
-	if field == _fieldStatus || field == _fieldResolution || (rs.sizeField != "" && field == rs.sizeField) {
+	if field == _fieldStatus || field == _fieldResolution || (rs.sizeField != "" && field == rs.sizeField) ||
+		(rs.teamField != "" && field == rs.teamField) {
 		return true
 	}
 	_, ok := rs.flags[field]
@@ -169,6 +178,12 @@ type termination struct {
 type statusEntry struct {
 	at     time.Time
 	mapped bool
+	native string
+}
+
+type teamTransfer struct {
+	at    time.Time
+	known bool
 }
 
 // timeline is the reconstructed workflow of one task up to as_of (DR-007).
@@ -192,7 +207,8 @@ type timeline struct {
 	events       []entity.TaskEvent
 	sourceEvents []entity.TaskEvent
 	// entries are the statuses entered in the known history, the one at its beginning first.
-	entries []statusEntry
+	entries   []statusEntry
+	transfers []teamTransfer
 }
 
 type taskInput struct {
@@ -245,6 +261,8 @@ func buildTimeline(in *taskInput, rs *rules, asOf time.Time) *timeline {
 	for i := start; i < len(events); {
 		at := events[i].EventTime
 		status := tl.values[_fieldStatus]
+		team := tl.values[rs.teamField]
+		wasWorking := tl.phase == phaseEpisode
 		var ids []entity.ID
 		for ; i < len(events) && events[i].EventTime.Equal(at); i++ {
 			e := &events[i]
@@ -259,6 +277,12 @@ func buildTimeline(in *taskInput, rs *rules, asOf time.Time) *timeline {
 		}
 		tl.note(unmapped)
 		tl.step(at, ids)
+		if rs.teamField != "" && wasWorking && tl.phase == phaseEpisode && team != tl.values[rs.teamField] {
+			previous, next := rs.teams[team], rs.teams[tl.values[rs.teamField]]
+			if previous != next || previous == "" {
+				tl.transfers = append(tl.transfers, teamTransfer{at: at, known: previous != "" && next != ""})
+			}
+		}
 	}
 	tl.slice.Unmapped = slices.Sorted(func(yield func(string) bool) {
 		for s := range unmapped {
@@ -300,6 +324,9 @@ func initialValues(v *entity.TaskVersion, events []entity.TaskEvent, rs *rules, 
 	if rs.sizeField != "" {
 		values[rs.sizeField] = cmp.Or(deref(raw[rs.sizeField]), v.SizeNative)
 	}
+	if rs.teamField != "" {
+		values[rs.teamField] = cmp.Or(deref(raw[rs.teamField]), v.TeamNative)
+	}
 	for field := range rs.flags {
 		values[field] = deref(raw[field])
 	}
@@ -330,7 +357,7 @@ func (tl *timeline) enter(at time.Time) {
 		return
 	}
 	_, mapped := tl.rules.status[status]
-	tl.entries = append(tl.entries, statusEntry{at: at, mapped: mapped})
+	tl.entries = append(tl.entries, statusEntry{at: at, mapped: mapped, native: status})
 }
 
 func (tl *timeline) note(unmapped map[string]bool) {

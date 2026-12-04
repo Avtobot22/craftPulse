@@ -11,6 +11,7 @@ import { CrossMetricsBlock } from './cross-metrics-block'
 import { TeamMRQueue } from './team-mr-queue'
 import { TechnicalChecksBlock } from './technical-checks-block'
 import { WorkAgeBlock } from './work-age-block'
+import { WorkflowEvidenceBlock } from './workflow-evidence-block'
 
 export function ReportBlocks({
   block,
@@ -52,6 +53,8 @@ export function ReportBlocks({
           <ThroughputBlock block={block} api={api} />
           <CycleTimeBlock block={block} api={api} />
           <FlowBalanceBlock block={block} />
+          {canReadTasks && <WorkflowEvidenceBlock block={block} />}
+          {canReadMRs && <WorkflowEvidenceBlock block={block} review />}
           {canReadMRs &&
             block.report.metrics.some(
               (series) => series.metric_id === 'A09',

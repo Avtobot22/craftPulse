@@ -191,11 +191,14 @@ func (r *reviewSource) hash(from, to time.Time) []byte {
 	d.text(string(r.series.Step))
 	d.time(from)
 	d.time(to)
+	d.int(r.in.targetSeconds)
+	d.flag(!r.in.asOf.After(to))
 	for i := range r.in.mrs {
 		m := &r.in.mrs[i]
 		d.id(m.version.ID)
 		d.flag(m.reviews)
 		d.flag(m.complete)
+		r.in.digestTargetCohort(d, m, from, to)
 		for j := range m.events {
 			e := &m.events[j]
 			d.id(e.ID)
@@ -299,6 +302,13 @@ func (u *UseCase) source(ctx context.Context, job entity.CalcSliceJob, rev *enti
 		in.events = activitiesOf(facts)
 	} else {
 		in.mrs = reviewInputOf(facts, incomplete)
+		if !scope.TeamID.IsZero() && u.d.Settings != nil {
+			targets, err := u.d.Settings.TargetVersionsAt(ctx, job.OrganizationID, scope.TeamID, rev.KnowledgeSeq)
+			if err != nil {
+				return nil, scope, err
+			}
+			in.targetSeconds = targetsOf(targets)[entity.ReviewTargetGroup()]
+		}
 	}
 	return &reviewSource{in: in, series: series}, scope, nil
 }

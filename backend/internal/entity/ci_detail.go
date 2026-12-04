@@ -28,6 +28,15 @@ type MRDetail struct {
 	Links           []LinkResult
 	Notes           []AccessNote
 	SourceURL       *string
+	RequiredCheck   *MRRequiredCheck
+}
+
+// MRRequiredCheck identifies a failed attempt of a required job at the current MR head.
+type MRRequiredCheck struct {
+	RunID, AttemptID  ID
+	Job               string
+	ConfigFingerprint []byte
+	FinishedAt        time.Time
 }
 
 type RunSummary struct {

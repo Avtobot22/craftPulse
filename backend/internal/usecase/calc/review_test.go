@@ -47,6 +47,7 @@ func TestReviewWaitOf(t *testing.T) {
 	t.Parallel()
 	c := newReviewCase()
 	d1 := day(1)
+	ready := event(_eventReady, day(2), &c.author)
 	v15 := []entity.MREvent{event(_eventComment, day(2), &c.bot), event(_eventComment, day(3), &c.author), event(_eventReview, day(4), &c.human)}
 	cases := []struct {
 		name     string
@@ -83,9 +84,9 @@ func TestReviewWaitOf(t *testing.T) {
 			want: entity.ReviewWait{Kind: entity.ReviewAwaitingFirst, Since: day(1).Add(-time.Hour), WaitSeconds: 86400 + 3600, FallbackOpen: true},
 		},
 		{
-			name: "a ready event stands for the ready time", mr: c.mr(nil, true), events: []entity.MREvent{event(_eventReady, day(2), &c.author)},
+			name: "a ready event stands for the ready time", mr: c.mr(nil, true), events: []entity.MREvent{ready},
 			reviews: true, complete: true, at: day(3),
-			want: entity.ReviewWait{Kind: entity.ReviewAwaitingFirst, Since: day(2), WaitSeconds: 86400},
+			want: entity.ReviewWait{Kind: entity.ReviewAwaitingFirst, Since: day(2), WaitSeconds: 86400, EventID: &ready.ID, EventKind: _eventReady},
 		},
 		{
 			name: "with comments only a human comment is the first external response", mr: c.mr(&d1, true),

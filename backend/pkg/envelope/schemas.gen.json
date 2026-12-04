@@ -2406,6 +2406,51 @@
             }
           },
           {
+            "name": "review_diagnostics",
+            "schema": {
+              "types": [
+                "object"
+              ],
+              "properties": [
+                {
+                  "name": "resolvable_discussions",
+                  "schema": {
+                    "types": [
+                      "integer"
+                    ],
+                    "minimum": 0
+                  }
+                },
+                {
+                  "name": "unresolved_discussions",
+                  "schema": {
+                    "types": [
+                      "integer"
+                    ],
+                    "minimum": 0
+                  }
+                },
+                {
+                  "name": "ownership_zones",
+                  "schema": {
+                    "types": [
+                      "array"
+                    ],
+                    "max_items": 64,
+                    "items": {
+                      "types": [
+                        "string"
+                      ],
+                      "min_length": 1,
+                      "max_length": 160
+                    }
+                  }
+                }
+              ],
+              "closed": true
+            }
+          },
+          {
             "name": "opened_at",
             "schema": {
               "types": [

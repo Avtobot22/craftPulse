@@ -142,6 +142,14 @@ export function MappingSource({
                       <small>предложено</small>
                     )}
                   <RuleField issues={issues} path={path} />
+                  {kind === 'status' && current && (
+                    <StatusOrder
+                      {...props}
+                      index={index}
+                      statusId={entry.native_id}
+                      label={label}
+                    />
+                  )}
                 </div>
               </div>
             )
@@ -152,5 +160,80 @@ export function MappingSource({
       <ValueRules {...props} mode="team" teams={teams} />
       <BlockedFlag {...props} />
     </section>
+  )
+}
+
+function StatusOrder({
+  instance,
+  rules,
+  issues,
+  onChange,
+  index,
+  statusId,
+  label,
+}: SourceRules & {
+  instance: CatalogInstance
+  index: number
+  statusId: string
+  label: string
+}) {
+  const current = rules[index]
+  if (!current) return null
+  const gateIndex = rules.findIndex(
+    ({ instance_id, rule_kind, native_ref }) =>
+      instance_id === instance.instance_id &&
+      rule_kind === 'acceptance_gate' &&
+      native_ref === statusId,
+  )
+  const rankPath = `/rules/${String(index)}/rank`
+  return (
+    <div className="cp-workflow__rules">
+      <label className="cp-workflow__field">
+        Порядок в процессе
+        <input
+          {...fieldProps(mappingScope, issues, rankPath)}
+          aria-label={`Порядок статуса ${label}`}
+          type="number"
+          min={0}
+          max={32767}
+          step={1}
+          value={current.rank ?? ''}
+          onChange={(event) => {
+            const value = event.currentTarget.valueAsNumber
+            onChange(
+              replaceRule(rules, index, {
+                ...current,
+                rank: Number.isFinite(value) ? value : null,
+              }),
+            )
+          }}
+        />
+        <RuleField issues={issues} path={rankPath} />
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          aria-label={`Этап приёмки ${label}`}
+          checked={gateIndex >= 0}
+          onChange={(event) => {
+            onChange(
+              replaceRule(
+                rules,
+                gateIndex,
+                event.currentTarget.checked
+                  ? newRule(
+                      'acceptance_gate',
+                      instance.instance_id,
+                      statusId,
+                      'acceptance',
+                    )
+                  : undefined,
+              ),
+            )
+          }}
+        />
+        Этап приёмки
+      </label>
+    </div>
   )
 }

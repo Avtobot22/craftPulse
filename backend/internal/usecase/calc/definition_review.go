@@ -19,7 +19,9 @@ const (
 // _reviewInputs are the inputs of the review metrics: the confirmed kinds of accounts decide who responded.
 var _reviewInputs = []string{InputDefinition, InputStructure, InputAccounts}
 
-var _reviewDefinitions = []Definition{
+var _reviewDefinitions = slices.Concat(_baseReviewDefinitions, _reviewExpansionDefinitions, _reviewDiagnosticDefinitions)
+
+var _baseReviewDefinitions = []Definition{
 	{
 		ID: "A09", Version: 1, Name: "First review to merge", Unit: UnitSeconds, CatalogRef: _activityCatalog + "a09",
 		Formula: "merge time minus first external human review or approval for merged requests in the period, excluding unreviewed requests", Inputs: _reviewInputs, Roles: []string{"numerator", "missing", "excluded"},

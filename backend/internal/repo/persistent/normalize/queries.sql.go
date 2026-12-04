@@ -547,7 +547,7 @@ func (q *Queries) CurrentMRRevisions(ctx context.Context, arg CurrentMRRevisions
 }
 
 const currentMRVersions = `-- name: CurrentMRVersions :many
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, mr_id, area_id, source_updated_at, iid, title, state, draft, author_account_id, source_branch, target_branch, head_sha, base_sha, merge_base_sha, reviewer_field, reviewer_account_ids, opened_at, ready_at, merged_at, closed_at FROM normalize.mr_version WHERE organization_id = $1 AND mr_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, mr_id, area_id, source_updated_at, iid, title, state, draft, author_account_id, source_branch, target_branch, head_sha, base_sha, merge_base_sha, reviewer_field, reviewer_account_ids, opened_at, ready_at, merged_at, closed_at, review_diagnostics FROM normalize.mr_version WHERE organization_id = $1 AND mr_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
 `
 
 type CurrentMRVersionsParams struct {
@@ -594,6 +594,7 @@ func (q *Queries) CurrentMRVersions(ctx context.Context, arg CurrentMRVersionsPa
 			&i.ReadyAt,
 			&i.MergedAt,
 			&i.ClosedAt,
+			&i.ReviewDiagnostics,
 		); err != nil {
 			return nil, err
 		}
@@ -2444,7 +2445,7 @@ func (q *Queries) LinkEnds(ctx context.Context, arg LinkEndsParams) ([]LinkEndsR
 }
 
 const linkMRVersions = `-- name: LinkMRVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.mr_id, v.area_id, v.source_updated_at, v.iid, v.title, v.state, v.draft, v.author_account_id, v.source_branch, v.target_branch, v.head_sha, v.base_sha, v.merge_base_sha, v.reviewer_field, v.reviewer_account_ids, v.opened_at, v.ready_at, v.merged_at, v.closed_at FROM normalize.mr_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.mr_id, v.area_id, v.source_updated_at, v.iid, v.title, v.state, v.draft, v.author_account_id, v.source_branch, v.target_branch, v.head_sha, v.base_sha, v.merge_base_sha, v.reviewer_field, v.reviewer_account_ids, v.opened_at, v.ready_at, v.merged_at, v.closed_at, v.review_diagnostics FROM normalize.mr_version v
 JOIN normalize.source_object o ON o.organization_id=v.organization_id AND o.id=v.mr_id
 WHERE v.organization_id=$1 AND v.area_id=ANY($2::uuid[])
  AND v.superseded_seq IS NULL AND o.deleted_at IS NULL
@@ -2505,6 +2506,7 @@ func (q *Queries) LinkMRVersions(ctx context.Context, arg LinkMRVersionsParams) 
 			&i.ReadyAt,
 			&i.MergedAt,
 			&i.ClosedAt,
+			&i.ReviewDiagnostics,
 		); err != nil {
 			return nil, err
 		}
@@ -3541,7 +3543,7 @@ func (q *Queries) ReadMRRevisions(ctx context.Context, arg ReadMRRevisionsParams
 }
 
 const readMRVersions = `-- name: ReadMRVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.mr_id, v.area_id, v.source_updated_at, v.iid, v.title, v.state, v.draft, v.author_account_id, v.source_branch, v.target_branch, v.head_sha, v.base_sha, v.merge_base_sha, v.reviewer_field, v.reviewer_account_ids, v.opened_at, v.ready_at, v.merged_at, v.closed_at FROM normalize.mr_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.mr_id, v.area_id, v.source_updated_at, v.iid, v.title, v.state, v.draft, v.author_account_id, v.source_branch, v.target_branch, v.head_sha, v.base_sha, v.merge_base_sha, v.reviewer_field, v.reviewer_account_ids, v.opened_at, v.ready_at, v.merged_at, v.closed_at, v.review_diagnostics FROM normalize.mr_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.mr_id
 WHERE v.organization_id = $1 AND o.deleted_at IS NULL AND o.current_area_id = ANY($2::uuid[])
     AND (NOT o.restricted OR o.id = ANY($3::uuid[]))
@@ -3603,6 +3605,7 @@ func (q *Queries) ReadMRVersions(ctx context.Context, arg ReadMRVersionsParams) 
 			&i.ReadyAt,
 			&i.MergedAt,
 			&i.ClosedAt,
+			&i.ReviewDiagnostics,
 		); err != nil {
 			return nil, err
 		}

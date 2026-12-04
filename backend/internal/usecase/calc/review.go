@@ -53,6 +53,13 @@ func ReviewWaitOf(mr *entity.MRVersion, events []entity.MREvent, kinds map[entit
 		return out
 	}
 	out.WaitSeconds = seconds(since, at)
+	for i := range events {
+		e := &events[i]
+		if e.Kind == _eventReady && e.EventTime.Equal(since) {
+			out.EventID, out.EventKind = &e.ID, e.Kind
+			break
+		}
+	}
 	switch {
 	case !historyComplete:
 		out.Kind = entity.ReviewUnknown

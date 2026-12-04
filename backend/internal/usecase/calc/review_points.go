@@ -11,12 +11,13 @@ import (
 // reviewInput is what a part of the review metrics or of the events reads: the MRs and events of the areas of the
 // scope at the knowledge cutoff of the revision.
 type reviewInput struct {
-	set      string
-	window   entity.Window
-	asOf     time.Time
-	location *time.Location
-	mrs      []reviewMR
-	events   []activity
+	set           string
+	window        entity.Window
+	asOf          time.Time
+	location      *time.Location
+	mrs           []reviewMR
+	events        []activity
+	targetSeconds int64
 }
 
 type reviewMR struct {
@@ -28,7 +29,29 @@ type reviewMR struct {
 }
 
 func (m *reviewMR) wait(at time.Time) entity.ReviewWait {
-	return ReviewWaitOf(&m.version, m.events, m.kinds, m.reviews, m.complete, at)
+	out := ReviewWaitOf(&m.version, m.events, m.kinds, m.reviews, m.complete, at)
+	if !m.complete || !m.reviews || m.version.Draft || !readyOpen(&m.version, m.events, at) {
+		return out
+	}
+	_, current, unknown := m.cycles(at)
+	if !unknown && current != nil && current.ask != nil && current.again == nil {
+		latest := current.ask
+		for i := range m.events {
+			e := &m.events[i]
+			if e.EventTime.After(at) || !e.EventTime.After(latest.EventTime) {
+				continue
+			}
+			if e.Kind == _eventDraft || e.Kind == _eventRemoved && e.TargetAccountID != nil &&
+				latest.TargetAccountID != nil && *e.TargetAccountID == *latest.TargetAccountID {
+				return out
+			}
+		}
+		out = entity.ReviewWait{
+			Kind: entity.ReviewAwaitingAgain, Since: latest.EventTime, WaitSeconds: seconds(latest.EventTime, at),
+			EventID: &latest.ID, EventKind: latest.Kind,
+		}
+	}
+	return out
 }
 
 // activity is an event of a task or an MR as A22 counts it.
@@ -52,7 +75,7 @@ func reviewInputOf(facts []entity.ReviewFacts, incomplete map[entity.ID]bool) []
 		}
 		for j := range f.MRs {
 			v := f.MRs[j]
-			out = append(out, reviewMR{version: v, events: byMR[v.MRID], kinds: f.ActorKinds, reviews: f.ReviewsGiven, complete: !incomplete[f.AreaID]})
+			out = append(out, reviewMR{version: v, events: reviewOrder(byMR[v.MRID]), kinds: f.ActorKinds, reviews: f.ReviewsGiven, complete: !incomplete[f.AreaID]})
 		}
 	}
 	slices.SortFunc(out, func(a, b reviewMR) int { return bytes.Compare(a.version.MRID[:], b.version.MRID[:]) })
@@ -93,7 +116,14 @@ func actorOf(kinds map[entity.ID]entity.PersonKind, account *entity.ID) string {
 
 type reviewCalc func(in *reviewInput, p period) []entity.Point
 
-var _reviewMetrics = map[string]reviewCalc{"A05": waitingPoint, "A06": waitAgePoints, "A07": firstReviewPoints, "A09": reviewToMergePoints, "A10": noReviewerPoint, "A22": eventPoints}
+var _reviewMetrics = map[string]reviewCalc{
+	"A05": waitingPoint, "A06": waitAgePoints, "A07": firstReviewPoints, "A08": timelyReviewPoint, "A09": reviewToMergePoints, "A10": noReviewerPoint,
+	"A11": func(in *reviewInput, p period) []entity.Point { return reviewCyclePoint(in, p, "A11") },
+	"A13": func(in *reviewInput, p period) []entity.Point { return reviewCyclePoint(in, p, "A13") },
+	"A14": func(in *reviewInput, p period) []entity.Point { return reviewCyclePoint(in, p, "A14") },
+	"A15": reviewConcentration, "A22": eventPoints,
+	"A12": unresolvedDiscussionPoint,
+}
 
 // series are the points of the definitions of the set over the periods.
 func (in *reviewInput) series(periods []period) []entity.Series {
@@ -101,6 +131,10 @@ func (in *reviewInput) series(periods []period) []entity.Series {
 	defs := definitionsOf(in.set)
 	for d := range defs {
 		def := &defs[d]
+		if def.ID == "A16" {
+			out = append(out, in.ownershipSeries(periods)...)
+			continue
+		}
 		estimators := def.Estimators
 		if len(estimators) == 0 {
 			estimators = []string{""}
@@ -158,7 +192,7 @@ func waitAgePoints(in *reviewInput, p period) []entity.Point {
 			age := float64(w.WaitSeconds)
 			sample = append(sample, age)
 			t.add(m.version.MRID, 1, entity.RoleNumerator, &age, fallbackReason(w))
-		case entity.ReviewResponded:
+		case entity.ReviewResponded, entity.ReviewAwaitingAgain:
 		}
 	}
 	return t.distribution(sample, definition("A06").Estimators)
@@ -171,7 +205,7 @@ func firstReviewPoints(in *reviewInput, p period) []entity.Point {
 	comments := false
 	for i := range in.mrs {
 		m := &in.mrs[i]
-		w := m.wait(p.end)
+		w := ReviewWaitOf(&m.version, m.events, m.kinds, m.reviews, m.complete, p.end)
 		if w.Kind != entity.ReviewResponded || !p.has(w.Since) {
 			continue
 		}

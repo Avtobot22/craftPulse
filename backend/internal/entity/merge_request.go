@@ -42,6 +42,26 @@ type MRVersion struct {
 	ReadyAt            *time.Time
 	MergedAt           *time.Time
 	ClosedAt           *time.Time
+	ReviewDiagnostics  *MRReviewDiagnostics
+}
+
+// MRReviewDiagnostics contains the discussion and ownership facts observed with an MR version.
+type MRReviewDiagnostics struct {
+	Resolvable *int     `json:"resolvable_discussions,omitempty"`
+	Unresolved *int     `json:"unresolved_discussions,omitempty"`
+	Zones      []string `json:"ownership_zones"`
+}
+
+// OwnershipZones distinguishes unavailable ownership facts from a diff with no matching rule.
+func (v *MRVersion) OwnershipZones() (zones []string, reason string) {
+	switch {
+	case v.ReviewDiagnostics == nil || v.ReviewDiagnostics.Zones == nil:
+		return []string{"ownership_zone_unavailable"}, "ownership_zone_unavailable"
+	case len(v.ReviewDiagnostics.Zones) == 0:
+		return []string{"ownership_zone_unmatched"}, "ownership_zone_unmatched"
+	default:
+		return v.ReviewDiagnostics.Zones, ""
+	}
 }
 
 type MRRevision struct {

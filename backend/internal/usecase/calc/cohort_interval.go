@@ -12,6 +12,28 @@ type intervalEvidence struct {
 	To   time.Time `json:"to"`
 }
 
+type mrMetricEvidence struct {
+	intervalEvidence
+	Tasks    []entity.ID `json:"tasks,omitempty"`
+	Reviewer *entity.ID  `json:"reviewer,omitempty"`
+	Zone     string      `json:"zone,omitempty"`
+}
+
+func encodeMetricEvidence(e mrMetricEvidence) []byte {
+	raw, _ := json.Marshal(e)
+	return raw
+}
+
+func decodeMetricEvidence(raw []byte) mrMetricEvidence {
+	var e mrMetricEvidence
+	if len(raw) > 0 && raw[0] == '[' {
+		_ = json.Unmarshal(raw, &e.Tasks)
+		return e
+	}
+	_ = json.Unmarshal(raw, &e)
+	return e
+}
+
 // attachInterval persists the clocks with the contribution. Workflow segments
 // are cut to the revision window and cannot recover an earlier cycle start.
 func (t *tally) attachInterval(from, to time.Time) {
@@ -24,11 +46,12 @@ func (t *tally) attachInterval(from, to time.Time) {
 
 func measuredInterval(row *entity.CohortRow) *entity.WorkflowInterval {
 	switch row.MetricID {
-	case "T03", "T09", "T08", "T10", "T11", "T12", "T13", "T14", "T15", "T23", "T39":
+	case "T03", "T09", "T08", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T23", "T24", "T34", "T36", "T39",
+		"A08", "A09", "A11", "A13", "A14", "A16", "A25":
 	default:
 		return nil
 	}
-	if row.ObjectKind != entity.ObjectTask || len(row.Evidence) == 0 {
+	if len(row.Evidence) == 0 {
 		return nil
 	}
 	var interval intervalEvidence

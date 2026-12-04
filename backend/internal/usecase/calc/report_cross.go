@@ -1,7 +1,6 @@
 package calc
 
 import (
-	"encoding/json"
 	"slices"
 	"strings"
 
@@ -184,12 +183,8 @@ func (c *cohort) mrSelected(v *visibility, r *entity.CohortRow, f *entity.Report
 	if f.TaskType == nil && f.SizeLabel == nil && !f.UnknownSize && g == nil {
 		return true
 	}
-	var tasks []entity.ID
 	// MR contributions store the confirmed links from the calculation's knowledge cut.
-	if json.Unmarshal(r.Evidence, &tasks) != nil {
-		return false
-	}
-	for _, id := range tasks {
+	for _, id := range decodeMetricEvidence(r.Evidence).Tasks {
 		if task, ok := c.tasks[id]; ok && c.visible(v, &task) && selected(&task, f, g) {
 			return true
 		}

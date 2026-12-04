@@ -70,6 +70,18 @@ func (in *input) mergeRequest(rec *envelope.Record, b baseFact) (*mrCandidate, e
 	if c.version.State == "merged" && p.MergedAt == nil {
 		return nil, errorf("merged MR %s has no merge time", rec.NativeId)
 	}
+	if d := p.ReviewDiagnostics; d != nil {
+		if (d.ResolvableDiscussions == nil) != (d.UnresolvedDiscussions == nil) ||
+			d.ResolvableDiscussions != nil && *d.UnresolvedDiscussions > *d.ResolvableDiscussions {
+			return nil, errorf("MR %s contains inconsistent discussion totals", rec.NativeId)
+		}
+		c.version.ReviewDiagnostics = &entity.MRReviewDiagnostics{
+			Resolvable: d.ResolvableDiscussions, Unresolved: d.UnresolvedDiscussions,
+		}
+		if d.OwnershipZones != nil {
+			c.version.ReviewDiagnostics.Zones = *d.OwnershipZones
+		}
+	}
 	if c.version.ReviewerField && p.ReviewerAccountNativeIds != nil {
 		for _, id := range *p.ReviewerAccountNativeIds {
 			c.reviewers = append(c.reviewers, in.refer(&id))

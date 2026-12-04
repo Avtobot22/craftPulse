@@ -193,21 +193,35 @@ func (tl *timeline) digestPart(d *digest, x *pointContext, from, to time.Time) {
 	}
 	d.flag(x.incomplete[tl.area])
 	entered, mapped := 0, 0
+	lastStatus := ""
 	for _, e := range tl.entries {
 		if !e.at.Before(from) {
 			break
 		}
 		entered++
+		lastStatus = e.native
 		if e.mapped {
 			mapped++
 		}
 	}
 	d.int(int64(entered))
 	d.int(int64(mapped))
+	d.text(lastStatus)
+	d.flag(tl.unmappedDuring(period{start: from, end: to}))
 	if first := s.FirstCompletion; first != nil && !first.Before(from) && first.Before(to) {
 		end := first.Add(x.followUp)
 		d.flag(end.After(x.asOf))
 		d.flag(tl.reopenedIn(*first, end))
+		if s.FirstStart != nil {
+			for _, iv := range s.Intervals {
+				if iv.From.Before(*first) {
+					d.text(string(iv.Class))
+					d.time(iv.From)
+					d.time(earlier(iv.To, *first))
+				}
+			}
+			d.flag(tl.unmappedDuring(period{start: *s.FirstStart, end: *first}))
+		}
 		if x.validation && s.FirstStart != nil {
 			tl.digestBlocks(d, *s.FirstStart, *first)
 		}

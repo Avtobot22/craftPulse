@@ -27,9 +27,11 @@ export function PipelineJobPage({ api }: { api: ApiClient }) {
   const [params] = useSearchParams()
   const config = params.get(configParam)
   const jobPipelineId = params.get(jobPipelineParam)
+  const attemptId = params.get('attempt_id')
   const returnParams = new URLSearchParams(params)
   returnParams.delete(configParam)
   returnParams.delete(jobPipelineParam)
+  returnParams.delete('attempt_id')
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus()
@@ -58,6 +60,7 @@ export function PipelineJobPage({ api }: { api: ApiClient }) {
           jobKey={jobKey}
           config={config}
           jobPipelineId={jobPipelineId}
+          attemptId={attemptId}
         />
       )}
     </PipelineResult>
@@ -70,12 +73,14 @@ function JobContent({
   jobKey,
   config,
   jobPipelineId,
+  attemptId,
 }: {
   api: ApiClient
   pipeline: Pipeline
   jobKey: string
   config: string | null
   jobPipelineId: string | null
+  attemptId: string | null
 }) {
   const query = usePipelineAttempts(api, pipeline.id)
   return (
@@ -113,6 +118,7 @@ function JobContent({
             hasNextPage || pipeline.attempt_history !== 'complete'
           return jobs.map((job) => (
             <JobAttempts
+              attemptId={attemptId}
               key={job.key}
               job={job}
               isChildPipeline={job.pipelineId !== pipeline.id}
@@ -133,10 +139,12 @@ function JobAttempts({
   job,
   isChildPipeline,
   incomplete,
+  attemptId,
 }: {
   job: Job
   isChildPipeline: boolean
   incomplete: boolean
+  attemptId: string | null
 }) {
   const { attempts } = job
   const retries = attempts.filter(({ attempt_no }) => attempt_no > 1)
@@ -186,6 +194,7 @@ function JobAttempts({
           cells: [
             <SourceLink key="source" url={attempt.source_url}>
               № {attempt.attempt_no}
+              {attempt.id === attemptId && ' · попытка из карточки MR'}
             </SourceLink>,
             <>
               {contractLabel(contractLabels.ciOutcome, attempt.outcome)}

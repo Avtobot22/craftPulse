@@ -184,6 +184,7 @@ type NormalizeMrVersion struct {
 	ReadyAt            pgtype.Timestamptz
 	MergedAt           pgtype.Timestamptz
 	ClosedAt           pgtype.Timestamptz
+	ReviewDiagnostics  []byte
 }
 
 type NormalizeRepositoryVersion struct {

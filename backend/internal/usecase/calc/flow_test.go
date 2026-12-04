@@ -416,7 +416,7 @@ func TestFlow_MissingMappingGivesNotEvaluated(t *testing.T) {
 		in.tasks = append(in.tasks, s.input())
 	}
 	r := compute(in)
-	assert.Len(t, r.Series, 31, "all flow estimators are present without mapping")
+	assert.Len(t, r.Series, 42, "all flow estimators are present without mapping")
 	for _, s := range r.Series {
 		require.Len(t, s.Points, 2, s.MetricID)
 		for _, p := range s.Points {
