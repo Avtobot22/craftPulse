@@ -3683,7 +3683,7 @@ WHERE e.organization_id = $1 AND e.task_id = ANY($2::uuid[])
     AND (e.superseded_seq IS NULL OR e.superseded_seq > $4)
     AND o.current_area_id = e.area_id AND o.deleted_at IS NULL
     AND e.event_time <= $5
-    AND (e.event_kind = 'created' OR (e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation','status')))
+    AND (e.event_kind = 'created' OR (e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation','status','resolution')))
 ORDER BY e.event_time, e.id
 `
 

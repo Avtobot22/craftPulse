@@ -26,14 +26,17 @@ export function ProjectCITime({
   api,
   project,
   link,
+  selectedPeriod,
 }: {
   api: ApiClient
   project: string
   link: ScopeLink
+  selectedPeriod?: { from: string; to: string }
 }) {
   const [weeks, setWeeks] = useState(8)
   const today = new Date().toISOString().slice(0, 10)
-  const period = activityPeriod(weeks, today)
+  const period = selectedPeriod ?? activityPeriod(weeks, today)
+  const sectionId = selectedPeriod ? 'history-ci-time' : 'project-ci-time'
   const query = useQuery({
     ...projectCITime(api, project, period),
     refetchOnMount: 'always',
@@ -43,27 +46,30 @@ export function ProjectCITime({
   return (
     <section
       className="cp-ops__panel cp-project-ci-time"
-      id="project-ci-time"
-      aria-labelledby="project-ci-time-title"
+      id={sectionId}
+      aria-labelledby={sectionId + '-title'}
     >
-      <h2 id="project-ci-time-title">На что уходит время CI</h2>
-      <label>
-        Период{' '}
-        <select
-          aria-label="Период выполнения заданий CI"
-          value={weeks}
-          onChange={(event) => {
-            setWeeks(Number(event.currentTarget.value))
-          }}
-        >
-          <option value={4}>4 недели</option>
-          <option value={8}>8 недель</option>
-          <option value={12}>12 недель</option>
-        </select>
-      </label>
+      <h2 id={sectionId + '-title'}>На что уходит время CI</h2>
+      {!selectedPeriod && (
+        <label>
+          Период{' '}
+          <select
+            aria-label="Период выполнения заданий CI"
+            value={weeks}
+            onChange={(event) => {
+              setWeeks(Number(event.currentTarget.value))
+            }}
+          >
+            <option value={4}>4 недели</option>
+            <option value={8}>8 недель</option>
+            <option value={12}>12 недель</option>
+          </select>
+        </label>
+      )}
       <p>
-        {shortDate(period.from)} – {shortDate(today + 'T00:00:00Z')} UTC. Сумма
-        длительностей завершённых попыток, включая параллельные. Повтором
+        {shortDate(period.from)} –{' '}
+        {shortDate(new Date(Date.parse(period.to) - 1).toISOString())} UTC.
+        Сумма длительностей завершённых попыток, включая параллельные. Повтором
         считается вторая и последующие попытки задания в одной сборке.
       </p>
       {query.isError ? (

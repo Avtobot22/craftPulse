@@ -264,27 +264,21 @@ const aprilFirstWeek = aprilMembers.slice(0, 3).map((task, index) => ({
   kind: 'closed' as const,
 }))
 const aprilSecondWeek: Period['events'] = [
-  ...aprilMembers
-    .slice(5)
-    .map((task) => ({
-      task,
-      at: '2026-04-14T10:00:00Z',
-      kind: 'added' as const,
-    })),
-  ...aprilMembers
-    .slice(0, 1)
-    .map((task) => ({
-      task,
-      at: '2026-04-16T10:00:00Z',
-      kind: 'reopened' as const,
-    })),
-  ...aprilMembers
-    .slice(3, 4)
-    .map((task) => ({
-      task,
-      at: '2026-04-17T10:00:00Z',
-      kind: 'closed' as const,
-    })),
+  ...aprilMembers.slice(5).map((task) => ({
+    task,
+    at: '2026-04-14T10:00:00Z',
+    kind: 'added' as const,
+  })),
+  ...aprilMembers.slice(0, 1).map((task) => ({
+    task,
+    at: '2026-04-16T10:00:00Z',
+    kind: 'reopened' as const,
+  })),
+  ...aprilMembers.slice(3, 4).map((task) => ({
+    task,
+    at: '2026-04-17T10:00:00Z',
+    kind: 'closed' as const,
+  })),
 ]
 
 export const aprilEpic = {
@@ -323,6 +317,46 @@ export const aprilEpic = {
           aprilSecondWeek,
         ),
         ...epicTask.epic.flow.weeks,
+      ],
+    },
+  },
+} satisfies Schema['TaskDetail']
+
+const firstCheckpoint = aprilPeriod(
+  '2026-04-06T00:00:00Z',
+  '2026-04-13T00:00:00Z',
+  5,
+  3,
+  aprilFirstWeek,
+  1,
+)
+const { snapshot_members: firstSnapshot, ...firstNumbers } = firstCheckpoint
+
+export const terminalEpic = {
+  ...aprilEpic,
+  epic: {
+    ...aprilEpic.epic,
+    flow: {
+      ...aprilEpic.epic.flow,
+      weeks: [
+        {
+          ...firstNumbers,
+          snapshot_members:
+            firstSnapshot?.map((row) =>
+              row.task.display_key === 'PAY-94'
+                ? { ...row, terminal_without_delivery: true as const }
+                : row,
+            ) ?? [],
+        },
+        {
+          ...firstNumbers,
+          from: '2026-04-13T00:00:00Z',
+          to: '2026-04-20T00:00:00Z',
+          closed: 0,
+          events: [],
+          reopen_rate: noReopenRate,
+          partial: true,
+        },
       ],
     },
   },

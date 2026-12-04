@@ -1,3 +1,5 @@
+import { ProjectCITime } from './project-ci-time'
+import { HistoryReview } from './history-review'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
@@ -23,10 +25,12 @@ export function ProjectHistory({
   api,
   project,
   link,
+  canReadCI = false,
 }: {
   api: ApiClient
   project: string
   link: ScopeLink
+  canReadCI?: boolean
 }) {
   const client = useQueryClient()
   const [search] = useSearchParams()
@@ -46,6 +50,7 @@ export function ProjectHistory({
   const [open, setOpen] = useState(search.has('history_end'))
   const [editing, setEditing] = useState(month)
   const [duration, setDuration] = useState(count)
+  const reviewMonth = search.get('history_focus')
   const history = useQuery({
     queryKey: ['projects', 'calendar', project, month, count],
     enabled: open,
@@ -94,6 +99,7 @@ export function ProjectHistory({
             const next = new URLSearchParams(search)
             next.set('history_end', editing)
             next.set('history_months', String(duration))
+            next.delete('history_focus')
             void navigate({
               pathname: location.pathname,
               search: next.toString(),
@@ -147,6 +153,7 @@ export function ProjectHistory({
                     {series.map(([key, label]) => (
                       <th key={key}>{label}</th>
                     ))}
+                    <th>Разбор месяца</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -177,6 +184,27 @@ export function ProjectHistory({
                           )}
                         </td>
                       ))}
+                      <td>
+                        <button
+                          type="button"
+                          disabled={
+                            !row.totals[1] && !(canReadCI && row.totals[2])
+                          }
+                          onClick={() => {
+                            const next = new URLSearchParams(search)
+                            next.set('history_focus', row.month)
+                            next.set('history_end', month)
+                            next.set('history_months', String(count))
+                            void navigate({
+                              pathname: location.pathname,
+                              search: next.toString(),
+                              hash: location.hash,
+                            })
+                          }}
+                        >
+                          Разобрать {row.month}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -193,9 +221,34 @@ export function ProjectHistory({
                           : 'Нет измерения'}
                       </td>
                     ))}
+                    <td />
                   </tr>
                 </tfoot>
               </table>
+              {reviewMonth &&
+                history.data.some((r) => r.month === reviewMonth) && (
+                  <>
+                    <HistoryReview
+                      key={reviewMonth}
+                      api={api}
+                      project={project}
+                      link={link}
+                      from={monthOffset(reviewMonth, 0)}
+                      to={monthOffset(reviewMonth, 1)}
+                    />
+                    {canReadCI && (
+                      <ProjectCITime
+                        api={api}
+                        project={project}
+                        link={link}
+                        selectedPeriod={{
+                          from: monthOffset(reviewMonth, 0),
+                          to: monthOffset(reviewMonth, 1),
+                        }}
+                      />
+                    )}
+                  </>
+                )}
             </div>
           )
         )}

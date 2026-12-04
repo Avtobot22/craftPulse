@@ -15,9 +15,10 @@ const (
 type EpicFlowCompletion string
 
 const (
-	EpicCompletionUnknown EpicFlowCompletion = ""
-	EpicCompletionOpen    EpicFlowCompletion = "open"
-	EpicCompletionDone    EpicFlowCompletion = "done"
+	EpicCompletionUnknown  EpicFlowCompletion = ""
+	EpicCompletionOpen     EpicFlowCompletion = "open"
+	EpicCompletionDone     EpicFlowCompletion = "done"
+	EpicCompletionTerminal EpicFlowCompletion = "terminal"
 )
 
 type (
@@ -96,8 +97,9 @@ type EpicFlowReopenRate struct {
 
 // EpicFlowSnapshotMember is one visible task in a verified period-end denominator.
 type EpicFlowSnapshotMember struct {
-	Task ObjectRef
-	Done bool
+	Task                    ObjectRef
+	Done                    bool
+	TerminalWithoutDelivery bool
 }
 
 type EpicFlowEventKind string

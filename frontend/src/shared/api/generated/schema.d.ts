@@ -5298,7 +5298,13 @@ export interface components {
         };
         TaskEpicSnapshotMember: {
             task: components["schemas"]["ObjectRef"];
+            /** @description Есть принятое завершение на дату среза. */
             done: boolean;
+            /**
+             * @description Отмена или дубликат на дату среза по настроенному процессу. Возвращается только при подтверждённом исходе и done=false.
+             * @enum {boolean}
+             */
+            terminal_without_delivery?: true;
         };
         /** @description Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения. */
         TaskEpicReopenRate: {

@@ -3,7 +3,6 @@ package view
 import (
 	"context"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
@@ -112,20 +111,10 @@ func verifiedEpicHistory(rows []entity.AreaCollection) map[entity.ID]*time.Time 
 func (r *taskRead) epicFlowTask(root entity.LinkEnd, version *entity.TaskVersion, ref entity.ObjectRef, mapping *entity.MappingVersion,
 	events []entity.TaskEvent, history *time.Time, archive *entity.Period,
 ) entity.EpicFlowTaskFacts {
-	status := func(value string) entity.EpicFlowCompletion {
-		if mapping != nil {
-			for i := range mapping.Rules {
-				rule := &mapping.Rules[i]
-				if rule.Kind == entity.RuleStatus && rule.InstanceID == root.InstanceID && rule.NativeRef == value {
-					return epicCompletion(rule.Meaning)
-				}
-			}
-		}
-		return epicCompletion(r.statusCategories[version.AreaID][value])
-	}
+	workflow := epicWorkflowFor(mapping, root.InstanceID, r.statusCategories[version.AreaID])
 	out := entity.EpicFlowTaskFacts{
 		Task: ref, CreatedAt: version.CreatedSrcAt, HistoryFrom: history, EvidencePeriod: archive,
-		CurrentMembership: entity.EpicMembershipOutside, CurrentCompletion: status(version.StatusNativeID),
+		CurrentMembership: entity.EpicMembershipOutside, CurrentCompletion: workflow.completion(&version.StatusNativeID, &version.ResolutionNative),
 	}
 	if version.ParentTaskID != nil && *version.ParentTaskID == root.ID {
 		out.CurrentMembership = entity.EpicMembershipInside
@@ -142,18 +131,24 @@ func (r *taskRead) epicFlowTask(root entity.LinkEnd, version *entity.TaskVersion
 			}
 			continue
 		}
-		change := entity.EpicFlowChange{At: event.EventTime, EventID: event.ID, EventKey: event.EventKey}
-		switch {
-		case entity.IsTaskParentField(event.FieldNativeID):
-			change.Parent = &entity.EpicFlowParentChange{
-				Before: epicMembership(event.BeforeValue, root), After: epicMembership(event.AfterValue, root),
-			}
-		case strings.EqualFold(event.FieldNativeID, "status"):
-			change.Status = &entity.EpicFlowStatusChange{Before: status(taskRefKey(event.BeforeValue)), After: status(taskRefKey(event.AfterValue))}
-		default:
-			continue
+		if entity.IsTaskParentField(event.FieldNativeID) {
+			out.Changes = append(out.Changes, entity.EpicFlowChange{
+				At: event.EventTime, EventID: event.ID, EventKey: event.EventKey,
+				Parent: &entity.EpicFlowParentChange{Before: epicMembership(event.BeforeValue, root), After: epicMembership(event.AfterValue, root)},
+			})
 		}
-		out.Changes = append(out.Changes, change)
+	}
+	if archive != nil && archive.To != nil && archive.To.Before(r.cut.asOf) {
+		after := slices.IndexFunc(events, func(event entity.TaskEvent) bool { return !event.EventTime.Before(*archive.To) })
+		if after < 0 {
+			after = len(events)
+		}
+		archiveSnapshot := version.SourceUpdatedAt != nil && version.SourceUpdatedAt.Before(*archive.To) &&
+			(after == 0 || !version.SourceUpdatedAt.Before(events[after-1].EventTime))
+		out.Changes = append(out.Changes, workflow.changes(version, events[:after], archiveSnapshot)...)
+		out.Changes = append(out.Changes, workflow.changes(version, events[after:], false)...)
+	} else {
+		out.Changes = append(out.Changes, workflow.changes(version, events, history != nil)...)
 	}
 	return out
 }
@@ -170,15 +165,4 @@ func epicMembership(value *string, root entity.LinkEnd) entity.EpicFlowMembershi
 		return entity.EpicMembershipUnknown
 	}
 	return entity.EpicMembershipOutside
-}
-
-func epicCompletion(meaning string) entity.EpicFlowCompletion {
-	switch meaning {
-	case entity.MeaningDone:
-		return entity.EpicCompletionDone
-	case entity.MeaningIntake, entity.MeaningActive, entity.MeaningWait, entity.MeaningBlocked, "new", "indeterminate":
-		return entity.EpicCompletionOpen
-	default:
-		return entity.EpicCompletionUnknown
-	}
 }

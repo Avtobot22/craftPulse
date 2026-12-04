@@ -70,6 +70,9 @@ func taskEpicPeriodsBody(periods []entity.EpicFlowPeriod) []openapi.TaskEpicFlow
 			for j := range *period.SnapshotMembers {
 				member := &(*period.SnapshotMembers)[j]
 				snapshot[j] = openapi.TaskEpicSnapshotMember{Task: taskObjectRef(member.Task), Done: member.Done}
+				if member.TerminalWithoutDelivery {
+					snapshot[j].TerminalWithoutDelivery = new(openapi.True)
+				}
 			}
 			item.SnapshotMembers = &snapshot
 		}

@@ -208,10 +208,12 @@ func (t *epicFlowTask) summarizePeriod(period *entity.EpicFlowPeriod, final bool
 		if period.Done != nil {
 			*period.Done++
 		}
-	case entity.EpicCompletionOpen:
+	case entity.EpicCompletionOpen, entity.EpicCompletionTerminal:
 	}
 	if period.Scope != nil && period.Done != nil {
-		*period.SnapshotMembers = append(*period.SnapshotMembers, entity.EpicFlowSnapshotMember{Task: t.facts.Task, Done: status == entity.EpicCompletionDone})
+		*period.SnapshotMembers = append(*period.SnapshotMembers, entity.EpicFlowSnapshotMember{
+			Task: t.facts.Task, Done: status == entity.EpicCompletionDone, TerminalWithoutDelivery: status == entity.EpicCompletionTerminal,
+		})
 	}
 }
 
@@ -279,7 +281,7 @@ func (t *epicFlowTask) recordCompletion(p *entity.EpicFlowPeriod, change *epicFl
 	switch {
 	case before == entity.EpicCompletionUnknown || after == entity.EpicCompletionUnknown:
 		p.Partial = true
-	case before == entity.EpicCompletionOpen && after == entity.EpicCompletionDone:
+	case before != entity.EpicCompletionDone && after == entity.EpicCompletionDone:
 		if t.first.uncertainFrom != nil && !change.at.Before(*t.first.uncertainFrom) {
 			p.Partial = true
 		}

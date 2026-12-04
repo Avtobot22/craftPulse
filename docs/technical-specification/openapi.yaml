@@ -8086,7 +8086,11 @@ components:
       required: [task, done]
       properties:
         task: {$ref: '#/components/schemas/ObjectRef'}
-        done: {type: boolean}
+        done: {type: boolean, description: Есть принятое завершение на дату среза.}
+        terminal_without_delivery:
+          type: boolean
+          enum: [true]
+          description: Отмена или дубликат на дату среза по настроенному процессу. Возвращается только при подтверждённом исходе и done=false.
     TaskEpicReopenRate:
       type: object
       description: Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения.

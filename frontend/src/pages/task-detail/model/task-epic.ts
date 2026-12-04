@@ -41,6 +41,25 @@ export function epicEventName(kind: string) {
   return known ? epicEventLabels[known] : 'Другое изменение'
 }
 
+export function epicOpenMembers({
+  snapshot_members: members,
+  scope,
+  done,
+}: EpicPeriod) {
+  if (
+    scope === null ||
+    done === null ||
+    !members ||
+    members.length !== scope ||
+    members.filter((member) => member.done).length !== done ||
+    members.some((member) => member.done && member.terminal_without_delivery)
+  )
+    return undefined
+  return members.filter(
+    (member) => !member.done && !member.terminal_without_delivery,
+  )
+}
+
 const day = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
   month: 'short',

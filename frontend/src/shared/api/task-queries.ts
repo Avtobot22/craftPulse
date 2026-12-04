@@ -231,6 +231,9 @@ function readEpicPeriod(
             return {
               task: readObjectRef(member.task),
               done: readBoolean(member.done),
+              ...(member.terminal_without_delivery === true
+                ? { terminal_without_delivery: true as const }
+                : {}),
             }
           }),
         }),

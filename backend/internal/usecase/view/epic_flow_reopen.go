@@ -28,10 +28,10 @@ func (t *epicFlowTask) firstEpicCompletion() epicFirstCompletion {
 	if initial.value == entity.EpicCompletionDone {
 		return epicFirstCompletion{at: created, source: cmp.Or(t.facts.CreatedEventID, initial.source)}
 	}
-	if initial.value != entity.EpicCompletionOpen || t.history.From == nil || !epicEvidenceAt(t.history, created, false) {
+	if initial.value == entity.EpicCompletionUnknown || t.history.From == nil || !epicEvidenceAt(t.history, created, false) {
 		return epicFirstCompletion{uncertainFrom: &t.facts.CreatedAt}
 	}
-	lastOpen := created
+	lastUncompleted := created
 	for i := range t.completion {
 		change := &t.completion[i]
 		if !change.at.After(created) {
@@ -42,13 +42,13 @@ func (t *epicFlowTask) firstEpicCompletion() epicFirstCompletion {
 		}
 		before := t.completionAt(change.at, false).value
 		after := t.completionAt(change.at, true).value
-		if before != entity.EpicCompletionOpen || after == entity.EpicCompletionUnknown {
-			return epicFirstCompletion{uncertainFrom: &lastOpen}
+		if before == entity.EpicCompletionUnknown || before == entity.EpicCompletionDone || after == entity.EpicCompletionUnknown {
+			return epicFirstCompletion{uncertainFrom: &lastUncompleted}
 		}
 		if after == entity.EpicCompletionDone {
 			return epicFirstCompletion{at: change.at, source: change.source}
 		}
-		lastOpen = change.at
+		lastUncompleted = change.at
 	}
 	return epicFirstCompletion{uncertainFrom: t.history.To}
 }

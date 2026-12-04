@@ -583,7 +583,12 @@ export function ProjectActivity({
             </p>
           )}
       </section>
-      <ProjectHistory api={api} project={project} link={link} />
+      <ProjectHistory
+        api={api}
+        project={project}
+        link={link}
+        canReadCI={canReadCI}
+      />
       {data && canReadCI && (
         <RunOutcomes data={data} link={link} period={period} />
       )}

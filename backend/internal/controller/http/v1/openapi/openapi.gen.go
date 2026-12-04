@@ -3940,6 +3940,21 @@ func (e TaskEpicMemberRelation) Valid() bool {
 	}
 }
 
+// Defines values for TaskEpicSnapshotMemberTerminalWithoutDelivery.
+const (
+	True TaskEpicSnapshotMemberTerminalWithoutDelivery = true
+)
+
+// Valid indicates whether the value is a known member of the TaskEpicSnapshotMemberTerminalWithoutDelivery enum.
+func (e TaskEpicSnapshotMemberTerminalWithoutDelivery) Valid() bool {
+	switch e {
+	case True:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskPageEmptyReason.
 const (
 	HistoryNotReceived  TaskPageEmptyReason = "history_not_received"
@@ -9026,11 +9041,18 @@ type TaskEpicReopenRate struct {
 
 // TaskEpicSnapshotMember defines model for TaskEpicSnapshotMember.
 type TaskEpicSnapshotMember struct {
+	// Done Есть принятое завершение на дату среза.
 	Done bool `json:"done"`
 
 	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
 	Task ObjectRef `json:"task"`
+
+	// TerminalWithoutDelivery Отмена или дубликат на дату среза по настроенному процессу. Возвращается только при подтверждённом исходе и done=false.
+	TerminalWithoutDelivery *TaskEpicSnapshotMemberTerminalWithoutDelivery `json:"terminal_without_delivery,omitempty"`
 }
+
+// TaskEpicSnapshotMemberTerminalWithoutDelivery Отмена или дубликат на дату среза по настроенному процессу. Возвращается только при подтверждённом исходе и done=false.
+type TaskEpicSnapshotMemberTerminalWithoutDelivery bool
 
 // TaskPage defines model for TaskPage.
 type TaskPage struct {

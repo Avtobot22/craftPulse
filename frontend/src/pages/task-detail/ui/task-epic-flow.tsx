@@ -10,6 +10,7 @@ import {
   epicEventKinds,
   epicEventLabels,
   epicEventName,
+  epicOpenMembers,
   epicPeriodLabel,
   isCurrentEpicPeriod,
 } from '../model/task-epic'
@@ -24,7 +25,7 @@ import { EpicProgressChart } from './epic-progress-chart'
 import { TaskEpicMRs } from './task-epic-mrs'
 
 type Step = 'week' | 'month'
-type Slice = EpicEventKind | 'readiness'
+type Slice = EpicEventKind | 'readiness' | 'open'
 
 const readinessPercent = new Intl.NumberFormat('ru-RU', {
   style: 'percent',
@@ -52,8 +53,8 @@ export function TaskEpicFlow({
   const period = periods.find(({ from }) => from === params.get('epic_period'))
   const rawSelection = params.get('epic_event')
   const kind =
-    rawSelection === 'readiness'
-      ? 'readiness'
+    rawSelection === 'readiness' || rawSelection === 'open'
+      ? rawSelection
       : epicEventKinds.find((value) => value === rawSelection)
   const evidenceHeading = useRef<HTMLHeadingElement>(null)
   const moveFocus = useRef(false)
@@ -150,6 +151,7 @@ export function TaskEpicFlow({
                     </th>
                   ))}
                   <th scope="col">Готовность к концу периода</th>
+                  <th scope="col">Открыто на конец периода</th>
                   <th scope="col">Переоткрыты за 30 дней</th>
                 </tr>
               </thead>
@@ -219,6 +221,18 @@ export function TaskEpicFlow({
                         />
                       </td>
                       <td>
+                        <PeriodOpen
+                          period={row}
+                          label={label}
+                          selected={
+                            row.from === period?.from && kind === 'open'
+                          }
+                          onOpen={() => {
+                            choosePeriod(row.from, 'open')
+                          }}
+                        />
+                      </td>
+                      <td>
                         <PeriodReopenRate rate={row.reopen_rate} />
                       </td>
                     </tr>
@@ -239,6 +253,34 @@ export function TaskEpicFlow({
         </>
       )}
     </section>
+  )
+}
+
+function PeriodOpen({
+  period,
+  label,
+  selected,
+  onOpen,
+}: {
+  period: EpicPeriod
+  label: string
+  selected: boolean
+  onOpen: () => void
+}) {
+  const members = epicOpenMembers(period)
+  if (!members) return '—'
+  const count = members.length
+  return count > 0 ? (
+    <button
+      type="button"
+      aria-label={`${label} · Открыто на конец периода ${String(count)}`}
+      aria-pressed={selected}
+      onClick={onOpen}
+    >
+      {count}
+    </button>
+  ) : (
+    count
   )
 }
 
@@ -320,32 +362,63 @@ function EpicPeriodEvidence({
   const requests = new Map(
     members.map((member) => [member.task.id, member.merge_requests]),
   )
-  const snapshot = kind === 'readiness' ? period.snapshot_members : undefined
+  const isSnapshot = kind === 'readiness' || kind === 'open'
+  const snapshot =
+    kind === 'open'
+      ? epicOpenMembers(period)
+      : kind === 'readiness'
+        ? period.snapshot_members
+        : undefined
   const events = period.events.filter((event) => !kind || event.kind === kind)
   const title =
-    kind === 'readiness' ? 'Готовность' : kind ? epicEventLabels[kind] : ''
+    kind === 'open'
+      ? 'Открытые задачи'
+      : kind === 'readiness'
+        ? 'Готовность'
+        : kind
+          ? epicEventLabels[kind]
+          : ''
   return (
     <section aria-labelledby="task-epic-evidence">
       <h4 id="task-epic-evidence" tabIndex={-1} ref={headingRef}>
         {title ? title + ' · ' : ''}
         {epicPeriodLabel(period.from, period.to)}
       </h4>
-      {snapshot ? (
-        <ul className="cp-epic-members" aria-label="Состав к концу периода">
-          {snapshot.map(({ task, done }) => (
-            <EpicEvidenceRow
-              key={task.id}
-              id={`epic-readiness-${task.id}`}
-              task={task}
-              detail={
-                done ? 'Завершена к концу периода' : 'В составе к концу периода'
-              }
-              scope={scope}
-              requests={requests.get(task.id)}
-            />
-          ))}
+      {snapshot?.length ? (
+        <ul
+          className="cp-epic-members"
+          aria-label={
+            kind === 'open'
+              ? 'Открытые к концу периода'
+              : 'Состав к концу периода'
+          }
+        >
+          {snapshot.map(
+            ({ task, done, terminal_without_delivery: terminal }) => (
+              <EpicEvidenceRow
+                key={task.id}
+                id={`epic-readiness-${task.id}`}
+                task={task}
+                detail={
+                  done
+                    ? 'Завершена к концу периода'
+                    : terminal
+                      ? 'Закрыта без результата'
+                      : 'В составе к концу периода'
+                }
+                scope={scope}
+                requests={requests.get(task.id)}
+              />
+            ),
+          )}
         </ul>
-      ) : kind === 'readiness' ? (
+      ) : snapshot ? (
+        <p>
+          {kind === 'open'
+            ? 'На конец периода открытых задач нет.'
+            : 'Состав к концу периода пуст.'}
+        </p>
+      ) : isSnapshot ? (
         <p>Состав к концу периода недоступен.</p>
       ) : events.length ? (
         <>

@@ -55,7 +55,11 @@ it('открывает эпик в выбранном проекте и догр
   ).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Ещё эпики' })).toBeNull()
   const urls = fetcher.mock.calls.map(
-    ([url]) => new URL(String(url), 'https://craftpulse.test'),
+    ([url]) =>
+      new URL(
+        url instanceof Request ? url.url : url,
+        'https://craftpulse.test',
+      ),
   )
   expect(
     urls.map((url) => [

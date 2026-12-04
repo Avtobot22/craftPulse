@@ -50,7 +50,9 @@ export function EpicProgressChart({
             type="button"
             key={value}
             aria-pressed={value === measure}
-            onClick={() => setMeasure(value)}
+            onClick={() => {
+              setMeasure(value)
+            }}
           >
             {measures[value]}
           </button>
@@ -106,12 +108,16 @@ export function EpicProgressChart({
                             ? 'cp-epic-chart__base'
                             : 'cp-epic-chart__value'
                         }
-                        style={{ height: `${((count ?? 0) / maximum) * 100}%` }}
+                        style={{
+                          height: `${String((count / maximum) * 100)}%`,
+                        }}
                       />
                       {measure === 'readiness' && row.done !== null && (
                         <span
                           className="cp-epic-chart__value"
-                          style={{ height: `${(row.done / maximum) * 100}%` }}
+                          style={{
+                            height: `${String((row.done / maximum) * 100)}%`,
+                          }}
                         />
                       )}
                     </>
