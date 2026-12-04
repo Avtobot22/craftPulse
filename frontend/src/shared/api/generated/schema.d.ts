@@ -2047,6 +2047,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/production": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Деплои и воздействие на production
+         * @description Подтверждённые наблюдения доставки и кандидаты перед инцидентами. Период UTC [from, to), максимум 93 дня. До расчёта проверяется доступ ко всем связанным репозиториям сервиса.
+         */
+        get: operations["getProjectProduction"];
+        put?: never;
+        /**
+         * Импорт подтверждённых наблюдений production
+         * @description Атомарный импорт до 100 наблюдений доверенным пользователем с правом импорта проекта.
+         *     Release identity передаётся по одному разу на сервис и окружение после сведения региональных волн.
+         *     Связь со сбоем задаётся источником явно. Более свежая версия исходного события обновляет факты, идентичный повтор допустим.
+         */
+        post: operations["importProjectProduction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pipelines/{pipeline_id}": {
         parameters: {
             query?: never;
@@ -5811,6 +5837,94 @@ export interface components {
             /** Format: uuid */
             example_pipeline_id: string;
             example_config_fingerprint: string;
+        };
+        ProjectProductionImport: {
+            observations: components["schemas"]["ProductionObservation"][];
+        };
+        ProductionObservation: {
+            source: string;
+            external_id: string;
+            environment: string;
+            /** @enum {string} */
+            exposure: "production";
+            /** Format: uri */
+            source_url: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            observed_at: string;
+            deployment?: components["schemas"]["ProductionDeployment"];
+            incident?: components["schemas"]["ProductionIncident"];
+        };
+        ProductionDeployment: {
+            /** Format: uuid */
+            service_id: string;
+            /** @enum {string} */
+            status: "succeeded" | "failed" | "canceled" | "unknown";
+            artifact_digest?: string;
+            source_sha?: string;
+            /** Format: uri */
+            checks_evidence_url?: string;
+            checks_artifact_digest?: string;
+            checks_source_sha?: string;
+            /** Format: date-time */
+            checks_finished_at?: string;
+            changes_complete: boolean;
+            changes: components["schemas"]["ProductionChange"][];
+            incident_map_complete: boolean;
+            rolled_back?: boolean;
+            unplanned_rework?: boolean;
+            rework_incident?: components["schemas"]["ProductionReference"];
+        };
+        ProductionChange: {
+            /** Format: uuid */
+            area_id: string;
+            sha: string;
+            /** Format: date-time */
+            committed_at?: string;
+            /** Format: uri */
+            url?: string;
+        };
+        ProductionIncident: {
+            title: string;
+            service_ids: string[];
+            /** @enum {string} */
+            signal: "incident" | "error_spike";
+            /** Format: date-time */
+            recovered_at?: string;
+            /** @description Источник подтвердил необходимость вмешательства. */
+            requires_intervention?: boolean;
+            confirmed_deployment?: components["schemas"]["ProductionReference"];
+        };
+        ProductionReference: {
+            source: string;
+            external_id: string;
+        };
+        ProjectProductionReport: {
+            cohorts: components["schemas"]["ProductionCohort"][];
+            incidents: components["schemas"]["ProductionIncidentEvidence"][];
+            access_limited: boolean;
+        };
+        ProductionCohort: {
+            service: components["schemas"]["ProductionService"];
+            environment: string;
+            metrics: components["schemas"]["ProjectCITiming"][];
+            releases: components["schemas"]["ProductionObservation"][];
+        };
+        ProductionService: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ProductionCandidate: {
+            observation: components["schemas"]["ProductionObservation"];
+            service: components["schemas"]["ProductionService"];
+        };
+        ProductionIncidentEvidence: {
+            observation: components["schemas"]["ProductionObservation"];
+            services: components["schemas"]["ProductionService"][];
+            candidates: components["schemas"]["ProductionCandidate"][];
+            candidate_count: number;
         };
         AttemptPage: {
             data: components["schemas"]["Attempt"][];
@@ -12852,6 +12966,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectCITime"];
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getProjectProduction: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Наблюдаемые показатели по сервисам и evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectProductionReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    importProjectProduction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectProductionImport"];
+            };
+        };
+        responses: {
+            /** @description Наблюдения приняты. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

@@ -47,6 +47,7 @@ type CodeLinks interface {
 }
 
 type RunCalculator interface {
+	CalculateProductionReport([]entity.ProductionObservation, map[entity.ID]entity.ProductionService, entity.ProjectCITimeQuery) entity.ProductionReport
 	SummarizeRun(entity.CIRun) entity.RunSummary
 	CalculateProjectCIDiagnostics([]entity.ProjectCIRunFacts, entity.ProjectCITimeQuery) entity.ProjectCIDiagnostics
 	TestCoverageAt(context.Context, entity.ID, entity.ReportScope) (entity.TestCoverageRevision, error)

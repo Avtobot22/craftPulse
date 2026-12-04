@@ -197,16 +197,16 @@ craftpulse:
 
 | ID | Метрика / формула | Источник / единица | Этап и ограничение |
 |---|---|---|---|
-| I37 | Deployment frequency: count successful production deployment events / длительность окна | CD events; deploy/day и total | M1. Release tags и CI builds не заменяют deploy |
-| I38 | Change lead time: first successful prod deployment containing change−commit time, по unique changes | Git+build+CD; часы p50/p85 | M1. Commit mapping/clock/squash правила видны; undeployed changes показываются отдельно |
-| I39 | Change fail rate: prod deployments, вызвавшие failure с необходимым вмешательством / eligible prod deployments | CD+incident/failure relation; % и n | M2. Failed pre-prod pipeline не production change failure; relation подтверждается человеком/источником |
-| I40 | Failed deployment recovery time: recovery time−failure onset для deployment-caused failures | CD+incident/recovery; часы p50/p85 | M2. Не общий MTTR всех инцидентов; timestamps и связь обязательны |
-| I41 | Deployment rework rate: unplanned prod deployments вследствие production incident / all eligible prod deployments | CD+incident+reason; % и n | M2. Новое актуальное пятое измерение DORA; hotfix label сам по себе кандидат, не доказательство |
-| I42 | Rollback rate: releases с подтверждённым rollback / releases с известным rollout outcome | CD; % и n | M1. Не синоним I39: failure может устраняться без rollback |
-| I43 | Verified delivery evidence: prod releases с digest/source/checks linkage / known releases | С code+security+CI+CD; % и n | M1. Сводка evidence, не новый health score |
+| <a id="i37"></a>I37 | Deployment frequency: count successful production deployment events / длительность окна | CD events; deploy/day и total | M1. Release tags и CI builds не заменяют deploy |
+| <a id="i38"></a>I38 | Change lead time: first successful prod deployment containing change−commit time, по unique changes | Git+build+CD; часы p50/p85 | M1. Commit mapping/clock/squash правила видны; undeployed changes показываются отдельно |
+| <a id="i39"></a>I39 | Change fail rate: prod deployments, вызвавшие failure с необходимым вмешательством / eligible prod deployments | CD+incident/failure relation; % и n | M2. Failed pre-prod pipeline не production change failure; relation подтверждается человеком/источником |
+| <a id="i40"></a>I40 | Failed deployment recovery time: recovery time−failure onset для deployment-caused failures | CD+incident/recovery; часы p50/p85 | M2. Не общий MTTR всех инцидентов; timestamps и связь обязательны |
+| <a id="i41"></a>I41 | Deployment rework rate: unplanned prod deployments вследствие production incident / all eligible prod deployments | CD+incident+reason; % и n | M2. Новое актуальное пятое измерение DORA; hotfix label сам по себе кандидат, не доказательство |
+| <a id="i42"></a>I42 | Rollback rate: releases с подтверждённым rollback / releases с известным rollout outcome | CD; % и n | M1. Не синоним I39: failure может устраняться без rollback |
+| <a id="i43"></a>I43 | Verified delivery evidence: prod releases с digest/source/checks linkage / known releases | С code+security+CI+CD; % и n | M1. Сводка evidence, не новый health score |
 | I44 | Проверки до production: released digests с required scan на этом digest/SHA до deploy / applicable releases | С scans+CD+policy; % и n | M1. Новый scan после релиза не делает прошлый release gate пройденным |
 | I45 | Waivers/bypasses при релизе: решения с исключением и без авторизованного исключения раздельно | Policy+audit+CD; count | M1. Это те же факты, что S40; не суммировать как второй риск |
-| I46 | CD observation completeness: known deployments с outcome, change mapping, incident mapping - три независимых доли | Import ledger; % и n | M1. Отсутствие incident connector не означает CFR=0 |
+| <a id="i46"></a>I46 | CD observation completeness: known deployments с outcome, change mapping, incident mapping - три независимых доли | Import ledger; % и n | M1. Отсутствие incident connector не означает CFR=0 |
 
 Текущий DORA guide описывает пять метрик: [DORA delivery performance](../../research/sources.md#ref-061). Здесь определения операционализированы для CraftPulse; выбранный cohort/окно и единицы фиксируются в metric version. **Task cycle time из трекера не равен change lead time до production**. DORA-панель подключается по capability и необходимости клиента, не вытесняет первичный запрос на честный CI.
 
@@ -283,3 +283,73 @@ craftpulse:
 Сборки по расписанию группируются по источнику, рабочему процессу, ветке и наблюдаемому набору конфигураций заданий. Сборка с неизвестным составом учитывается отдельно. Если источник передал только создание и старт задания, панель оставляет время очереди неизвестным. В выборках меньше 20 измерений показывается объём выборки и отметка о её размере.
 
 [Контрольные измерения CI CraftPulse за 27 ноября – 3 декабря 2026](ci-week-observation.md)
+
+### Production: деплои и воздействие
+
+В «Рабочей сводке проекта» откройте «На что уходит время CI», затем «Деплои и воздействие на production». Выбранный период применяется к деплоям и сигналам. Для всплеска видны затронутые сервисы, время сигнала и успешные деплои за предыдущие 48 часов в том же окружении. Карточка каждого кандидата ведёт в источник и раскрывает состав изменений, если он передан. Метрики сбоев и восстановления учитывают только явную связь `confirmed_deployment`, которую сообщил источник для инцидента соответствующего сервиса и окружения с явно заданным `requires_intervention`. При неполном доступе к источникам показатели I39 и I40 остаются неизвестными.
+
+Доверенный импорт вызывается через `POST /api/v1/projects/{project_id}/production` с правом `imports.create`. Каждый элемент массива `observations` имеет идентичность `source` + `external_id`, стабильную HTTPS-ссылку на исходное событие, `occurred_at`, `observed_at`, имя `environment` и `exposure=production`. Источник объявляет либо `deployment`, либо `incident`. Для мульти-региональной доставки передавайте итог одного rollout с идентификатором выпуска сервиса и окружения. Сервисы связываются с репозиториями через подтверждённые компоненты проекта. Импорт и просмотр требуют прав на связанные репозитории. Пакет атомарный, идентичный повтор допустим, а изменение существующего события требует более позднего `observed_at`.
+
+У деплоя `changes_complete` означает, что источник перечислил выпущенные изменения, а `incident_map_complete` — что источник классифицировал связи. Отсутствие такой классификации оставляет состояние неизвестным. Проверка артефакта засчитывается при совпадении `artifact_digest` и `checks_artifact_digest`, `source_sha` и `checks_source_sha` и при `checks_finished_at` не позднее выпуска. Для показателей частоты и времени от коммита доступен горизонт импортированных фактов. Откат и внеплановый rework считаются там, где источник их явно классифицировал.
+
+За контрольную неделю API GitHub Deployments CraftPulse вернул пустой список. Доставку, два вида сигналов, связь с инцидентом, область доступа и идемпотентность пакетов проверяет изолированный HTTP-тест с контролируемыми наблюдениями.
+
+#### Пример импорта деплоя и инцидента
+
+В `GET /api/v1/services` найдите нужный сервис и возьмите его `data[].id` для `service_id` и `service_ids`. В структуре организации `GET /api/v1/organization/structure` найдите его подтверждённый компонент проекта и возьмите `components[].repository_area_id` для `changes[].area_id`. Используйте `id` нужного проекта из `GET /api/v1/projects` в пути запроса. Для чтения структуры требуется `org.manage`; эти UUID может передать администратор проекта.
+
+Замените UUID сервиса `11111111-1111-4111-8111-111111111111` и UUID репозитория `22222222-2222-4222-8222-222222222222` своими, подставьте реальные даты, SHA и ссылки источников. Передайте этот JSON как тело `POST /api/v1/projects/{project_id}/production` с `Content-Type: application/json`. Успешный импорт возвращает `204`.
+
+<!-- production-import-example -->
+```json
+{
+  "observations": [
+    {
+      "source": "release-gateway",
+      "external_id": "rollout-18",
+      "environment": "primary",
+      "exposure": "production",
+      "source_url": "https://releases.example.com/rollout-18",
+      "occurred_at": "2026-11-10T09:00:00Z",
+      "observed_at": "2026-11-10T09:05:00Z",
+      "deployment": {
+        "service_id": "11111111-1111-4111-8111-111111111111",
+        "status": "succeeded",
+        "changes_complete": true,
+        "changes": [
+          {
+            "area_id": "22222222-2222-4222-8222-222222222222",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "committed_at": "2026-11-10T08:30:00Z"
+          }
+        ],
+        "incident_map_complete": true
+      }
+    },
+    {
+      "source": "incident-tracker",
+      "external_id": "inc-52",
+      "environment": "primary",
+      "exposure": "production",
+      "source_url": "https://incidents.example.com/inc-52",
+      "occurred_at": "2026-11-10T09:20:00Z",
+      "observed_at": "2026-11-10T10:00:00Z",
+      "incident": {
+        "title": "Ошибки при возврате платежа",
+        "service_ids": ["11111111-1111-4111-8111-111111111111"],
+        "signal": "incident",
+        "requires_intervention": true,
+        "recovered_at": "2026-11-10T09:50:00Z",
+        "confirmed_deployment": {
+          "source": "release-gateway",
+          "external_id": "rollout-18"
+        }
+      }
+    }
+  ]
+}
+```
+
+Заполняйте `confirmed_deployment` после подтверждения связи в системе инцидентов или владельцем инцидента. Пара `source` и `external_id` указывает на конкретный деплой. Сервис в его записи должен быть среди затронутых, production-окружение — совпадать, а деплой — произойти к началу инцидента. `requires_intervention: true` подтверждает, что инцидент требовал вмешательства. Для необследованного всплеска используйте `signal: error_spike` и передайте только известные факты. Совпадение по времени и сервису оставляет выпуск в списке кандидатов.
+
+Паспорта I37–I43 и I46 в этом отчёте используют доверенные наблюдения production и связи сервисов с репозиториями через подтверждённые компоненты проекта. Вклады опираются на записи деплоя, изменений и подтверждённых инцидентов. Для частоты знаменатель — длительность выбранного окна UTC. Для проверки артефакта используются сведения о проверках, относящиеся к выпущенным digest и SHA. Текущие права к связанным репозиториям ограничивают входные факты перед расчётом.

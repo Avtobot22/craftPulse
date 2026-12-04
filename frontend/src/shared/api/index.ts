@@ -223,3 +223,6 @@ export type {
 export { projectCITime } from './project-ci-time-queries'
 export type { ProjectCITime } from './project-ci-time-queries'
 export { testHistory } from './test-history'
+
+export { projectProduction } from './project-production'
+export type { ProjectProductionReport } from './project-production'

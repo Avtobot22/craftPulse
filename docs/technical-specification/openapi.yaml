@@ -3500,6 +3500,55 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationFailed'}
+  /projects/{project_id}/production:
+    get:
+      operationId: getProjectProduction
+      summary: Деплои и воздействие на production
+      description: Подтверждённые наблюдения доставки и кандидаты перед инцидентами. Период UTC [from, to), максимум 93 дня. До расчёта проверяется доступ ко всем связанным репозиториям сервиса.
+      tags: [changes]
+      x-craftpulse-action: ci.read
+      x-craftpulse-delivery: M1
+      x-craftpulse-trace: [FR-039, UC-29, UI-56]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: Наблюдаемые показатели по сервисам и evidence.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectProductionReport'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    post:
+      operationId: importProjectProduction
+      summary: Импорт подтверждённых наблюдений production
+      description: |
+        Атомарный импорт до 100 наблюдений доверенным пользователем с правом импорта проекта.
+        Release identity передаётся по одному разу на сервис и окружение после сведения региональных волн.
+        Связь со сбоем задаётся источником явно. Более свежая версия исходного события обновляет факты, идентичный повтор допустим.
+      tags: [changes]
+      x-craftpulse-action: imports.create
+      x-craftpulse-delivery: M1
+      x-craftpulse-trace: [FR-016, FR-039, UC-06, UI-56]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectProductionImport'}
+      responses:
+        '204': {description: Наблюдения приняты.}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /pipelines/{pipeline_id}:
     get:
       operationId: getPipeline
@@ -8556,6 +8605,112 @@ components:
         retry_seconds: {type: [integer, 'null'], format: int64, minimum: 0}
         example_pipeline_id: {type: string, format: uuid}
         example_config_fingerprint: {type: string}
+    ProjectProductionImport:
+      type: object
+      additionalProperties: false
+      required: [observations]
+      properties:
+        observations: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/ProductionObservation'}}
+    ProductionObservation:
+      type: object
+      additionalProperties: false
+      required: [source, external_id, environment, exposure, source_url, occurred_at, observed_at]
+      properties:
+        source: {type: string, maxLength: 120}
+        external_id: {type: string, maxLength: 120}
+        environment: {type: string, maxLength: 120}
+        exposure: {type: string, enum: [production]}
+        source_url: {type: string, format: uri}
+        occurred_at: {type: string, format: date-time}
+        observed_at: {type: string, format: date-time}
+        deployment: {$ref: '#/components/schemas/ProductionDeployment'}
+        incident: {$ref: '#/components/schemas/ProductionIncident'}
+    ProductionDeployment:
+      type: object
+      additionalProperties: false
+      required: [service_id, status, changes_complete, changes, incident_map_complete]
+      properties:
+        service_id: {type: string, format: uuid}
+        status: {type: string, enum: [succeeded, failed, canceled, unknown]}
+        artifact_digest: {type: string, pattern: '^sha256:[a-f0-9]{64}$'}
+        source_sha: {type: string, pattern: '^([a-f0-9]{40}|[a-f0-9]{64})$'}
+        checks_evidence_url: {type: string, format: uri}
+        checks_artifact_digest: {type: string, pattern: '^sha256:[a-f0-9]{64}$'}
+        checks_source_sha: {type: string, pattern: '^([a-f0-9]{40}|[a-f0-9]{64})$'}
+        checks_finished_at: {type: string, format: date-time}
+        changes_complete: {type: boolean}
+        changes: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/ProductionChange'}}
+        incident_map_complete: {type: boolean}
+        rolled_back: {type: boolean}
+        unplanned_rework: {type: boolean}
+        rework_incident: {$ref: '#/components/schemas/ProductionReference'}
+    ProductionChange:
+      type: object
+      additionalProperties: false
+      required: [area_id, sha]
+      properties:
+        area_id: {type: string, format: uuid}
+        sha: {type: string, pattern: '^([a-f0-9]{40}|[a-f0-9]{64})$'}
+        committed_at: {type: string, format: date-time}
+        url: {type: string, format: uri}
+    ProductionIncident:
+      type: object
+      additionalProperties: false
+      required: [title, service_ids, signal]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 400}
+        service_ids: {type: array, minItems: 1, maxItems: 25, items: {type: string, format: uuid}}
+        signal: {type: string, enum: [incident, error_spike]}
+        recovered_at: {type: string, format: date-time}
+        requires_intervention: {type: boolean, description: Источник подтвердил необходимость вмешательства.}
+        confirmed_deployment: {$ref: '#/components/schemas/ProductionReference'}
+    ProductionReference:
+      type: object
+      additionalProperties: false
+      required: [source, external_id]
+      properties:
+        source: {type: string, maxLength: 120}
+        external_id: {type: string, maxLength: 120}
+    ProjectProductionReport:
+      type: object
+      additionalProperties: false
+      required: [cohorts, incidents, access_limited]
+      properties:
+        cohorts: {type: array, items: {$ref: '#/components/schemas/ProductionCohort'}}
+        incidents: {type: array, items: {$ref: '#/components/schemas/ProductionIncidentEvidence'}}
+        access_limited: {type: boolean}
+    ProductionCohort:
+      type: object
+      additionalProperties: false
+      required: [service, environment, metrics, releases]
+      properties:
+        service: {$ref: '#/components/schemas/ProductionService'}
+        environment: {type: string}
+        metrics: {type: array, items: {$ref: '#/components/schemas/ProjectCITiming'}}
+        releases: {type: array, items: {$ref: '#/components/schemas/ProductionObservation'}}
+    ProductionService:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    ProductionCandidate:
+      type: object
+      additionalProperties: false
+      required: [observation, service]
+      properties:
+        observation: {$ref: '#/components/schemas/ProductionObservation'}
+        service: {$ref: '#/components/schemas/ProductionService'}
+    ProductionIncidentEvidence:
+      type: object
+      additionalProperties: false
+      required: [observation, services, candidates, candidate_count]
+      properties:
+        observation: {$ref: '#/components/schemas/ProductionObservation'}
+        services: {type: array, items: {$ref: '#/components/schemas/ProductionService'}}
+        candidates: {type: array, items: {$ref: '#/components/schemas/ProductionCandidate'}}
+        candidate_count: {type: integer, minimum: 0}
     AttemptPage:
       type: object
       required: [data, next_cursor, usage_seconds]

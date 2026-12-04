@@ -2773,6 +2773,63 @@ func (e PolicyEvaluationPageDataOutcome) Valid() bool {
 	}
 }
 
+// Defines values for ProductionDeploymentStatus.
+const (
+	ProductionDeploymentStatusCanceled  ProductionDeploymentStatus = "canceled"
+	ProductionDeploymentStatusFailed    ProductionDeploymentStatus = "failed"
+	ProductionDeploymentStatusSucceeded ProductionDeploymentStatus = "succeeded"
+	ProductionDeploymentStatusUnknown   ProductionDeploymentStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ProductionDeploymentStatus enum.
+func (e ProductionDeploymentStatus) Valid() bool {
+	switch e {
+	case ProductionDeploymentStatusCanceled:
+		return true
+	case ProductionDeploymentStatusFailed:
+		return true
+	case ProductionDeploymentStatusSucceeded:
+		return true
+	case ProductionDeploymentStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProductionIncidentSignal.
+const (
+	ProductionIncidentSignalErrorSpike ProductionIncidentSignal = "error_spike"
+	ProductionIncidentSignalIncident   ProductionIncidentSignal = "incident"
+)
+
+// Valid indicates whether the value is a known member of the ProductionIncidentSignal enum.
+func (e ProductionIncidentSignal) Valid() bool {
+	switch e {
+	case ProductionIncidentSignalErrorSpike:
+		return true
+	case ProductionIncidentSignalIncident:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProductionObservationExposure.
+const (
+	Production ProductionObservationExposure = "production"
+)
+
+// Valid indicates whether the value is a known member of the ProductionObservationExposure enum.
+func (e ProductionObservationExposure) Valid() bool {
+	switch e {
+	case Production:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProfileEntryInputMode.
 const (
 	ProfileEntryInputModeBuiltin ProfileEntryInputMode = "builtin"
@@ -8154,6 +8211,100 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// ProductionCandidate defines model for ProductionCandidate.
+type ProductionCandidate struct {
+	Observation ProductionObservation `json:"observation"`
+	Service     ProductionService     `json:"service"`
+}
+
+// ProductionChange defines model for ProductionChange.
+type ProductionChange struct {
+	AreaId      openapi_types.UUID `json:"area_id"`
+	CommittedAt *time.Time         `json:"committed_at,omitempty"`
+	Sha         string             `json:"sha"`
+	Url         *string            `json:"url,omitempty"`
+}
+
+// ProductionCohort defines model for ProductionCohort.
+type ProductionCohort struct {
+	Environment string                  `json:"environment"`
+	Metrics     []ProjectCITiming       `json:"metrics"`
+	Releases    []ProductionObservation `json:"releases"`
+	Service     ProductionService       `json:"service"`
+}
+
+// ProductionDeployment defines model for ProductionDeployment.
+type ProductionDeployment struct {
+	ArtifactDigest       *string                    `json:"artifact_digest,omitempty"`
+	Changes              []ProductionChange         `json:"changes"`
+	ChangesComplete      bool                       `json:"changes_complete"`
+	ChecksArtifactDigest *string                    `json:"checks_artifact_digest,omitempty"`
+	ChecksEvidenceUrl    *string                    `json:"checks_evidence_url,omitempty"`
+	ChecksFinishedAt     *time.Time                 `json:"checks_finished_at,omitempty"`
+	ChecksSourceSha      *string                    `json:"checks_source_sha,omitempty"`
+	IncidentMapComplete  bool                       `json:"incident_map_complete"`
+	ReworkIncident       *ProductionReference       `json:"rework_incident,omitempty"`
+	RolledBack           *bool                      `json:"rolled_back,omitempty"`
+	ServiceId            openapi_types.UUID         `json:"service_id"`
+	SourceSha            *string                    `json:"source_sha,omitempty"`
+	Status               ProductionDeploymentStatus `json:"status"`
+	UnplannedRework      *bool                      `json:"unplanned_rework,omitempty"`
+}
+
+// ProductionDeploymentStatus defines model for ProductionDeployment.Status.
+type ProductionDeploymentStatus string
+
+// ProductionIncident defines model for ProductionIncident.
+type ProductionIncident struct {
+	ConfirmedDeployment *ProductionReference `json:"confirmed_deployment,omitempty"`
+	RecoveredAt         *time.Time           `json:"recovered_at,omitempty"`
+
+	// RequiresIntervention Источник подтвердил необходимость вмешательства.
+	RequiresIntervention *bool                    `json:"requires_intervention,omitempty"`
+	ServiceIds           []openapi_types.UUID     `json:"service_ids"`
+	Signal               ProductionIncidentSignal `json:"signal"`
+	Title                string                   `json:"title"`
+}
+
+// ProductionIncidentSignal defines model for ProductionIncident.Signal.
+type ProductionIncidentSignal string
+
+// ProductionIncidentEvidence defines model for ProductionIncidentEvidence.
+type ProductionIncidentEvidence struct {
+	CandidateCount int                   `json:"candidate_count"`
+	Candidates     []ProductionCandidate `json:"candidates"`
+	Observation    ProductionObservation `json:"observation"`
+	Services       []ProductionService   `json:"services"`
+}
+
+// ProductionObservation defines model for ProductionObservation.
+type ProductionObservation struct {
+	Deployment  *ProductionDeployment         `json:"deployment,omitempty"`
+	Environment string                        `json:"environment"`
+	Exposure    ProductionObservationExposure `json:"exposure"`
+	ExternalId  string                        `json:"external_id"`
+	Incident    *ProductionIncident           `json:"incident,omitempty"`
+	ObservedAt  time.Time                     `json:"observed_at"`
+	OccurredAt  time.Time                     `json:"occurred_at"`
+	Source      string                        `json:"source"`
+	SourceUrl   string                        `json:"source_url"`
+}
+
+// ProductionObservationExposure defines model for ProductionObservation.Exposure.
+type ProductionObservationExposure string
+
+// ProductionReference defines model for ProductionReference.
+type ProductionReference struct {
+	ExternalId string `json:"external_id"`
+	Source     string `json:"source"`
+}
+
+// ProductionService defines model for ProductionService.
+type ProductionService struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
 // ProfileEntryInput defines model for ProfileEntryInput.
 type ProfileEntryInput struct {
 	AnalysisKind AnalysisKind       `json:"analysis_kind"`
@@ -8329,6 +8480,18 @@ type ProjectPage struct {
 	AccessNotes   []AccessNote `json:"access_notes"`
 	Data          []Project    `json:"data"`
 	NextCursor    *string      `json:"next_cursor"`
+}
+
+// ProjectProductionImport defines model for ProjectProductionImport.
+type ProjectProductionImport struct {
+	Observations []ProductionObservation `json:"observations"`
+}
+
+// ProjectProductionReport defines model for ProjectProductionReport.
+type ProjectProductionReport struct {
+	AccessLimited bool                         `json:"access_limited"`
+	Cohorts       []ProductionCohort           `json:"cohorts"`
+	Incidents     []ProductionIncidentEvidence `json:"incidents"`
 }
 
 // Provider Вид источника. Клиент показывает неизвестное значение как «другой источник».
@@ -10574,6 +10737,12 @@ type GetProjectOverviewParams struct {
 	AsOf *AsOf `form:"as_of,omitempty" json:"as_of,omitempty"`
 }
 
+// GetProjectProductionParams defines parameters for GetProjectProduction.
+type GetProjectProductionParams struct {
+	From time.Time `form:"from" json:"from"`
+	To   time.Time `form:"to" json:"to"`
+}
+
 // ListSprintsParams defines parameters for ListSprints.
 type ListSprintsParams struct {
 	// Limit Размер страницы.
@@ -11166,6 +11335,9 @@ type CreateCheckProfileVersionJSONRequestBody = CheckProfileDraft
 // DecideHandoverJSONRequestBody defines body for DecideHandover for application/json ContentType.
 type DecideHandoverJSONRequestBody = HandoverDecisionInput
 
+// ImportProjectProductionJSONRequestBody defines body for ImportProjectProduction for application/json ContentType.
+type ImportProjectProductionJSONRequestBody = ProjectProductionImport
+
 // CreateTestSelectionExperimentJSONRequestBody defines body for CreateTestSelectionExperiment for application/json ContentType.
 type CreateTestSelectionExperimentJSONRequestBody = TestSelectionExperimentCreate
 
@@ -11538,6 +11710,12 @@ type ServerInterface interface {
 	// GetProjectOverview Обзор проекта
 	// (GET /projects/{project_id}/overview)
 	GetProjectOverview(c *gin.Context, projectId ProjectId, params GetProjectOverviewParams)
+	// GetProjectProduction Деплои и воздействие на production
+	// (GET /projects/{project_id}/production)
+	GetProjectProduction(c *gin.Context, projectId ProjectId, params GetProjectProductionParams)
+	// ImportProjectProduction Импорт подтверждённых наблюдений production
+	// (POST /projects/{project_id}/production)
+	ImportProjectProduction(c *gin.Context, projectId ProjectId)
 	// ListSprints Спринты проекта
 	// (GET /projects/{project_id}/sprints)
 	ListSprints(c *gin.Context, projectId ProjectId, params ListSprintsParams)
@@ -15422,6 +15600,75 @@ func (siw *ServerInterfaceWrapper) GetProjectOverview(c *gin.Context) {
 	siw.Handler.GetProjectOverview(c, projectId, params)
 }
 
+// GetProjectProduction operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectProduction(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectProductionParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProjectProduction(c, projectId, params)
+}
+
+// ImportProjectProduction operation middleware
+func (siw *ServerInterfaceWrapper) ImportProjectProduction(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ImportProjectProduction(c, projectId)
+}
+
 // ListSprints operation middleware
 func (siw *ServerInterfaceWrapper) ListSprints(c *gin.Context) {
 
@@ -18561,6 +18808,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id/summary", wrapper.GetMergeRequestSummary)
 	router.GET(options.BaseURL+"/test-history", wrapper.GetTestHistory)
 	router.GET(options.BaseURL+"/projects/:project_id/ci-time", wrapper.GetProjectCiTime)
+	router.GET(options.BaseURL+"/projects/:project_id/production", wrapper.GetProjectProduction)
+	router.POST(options.BaseURL+"/projects/:project_id/production", wrapper.ImportProjectProduction)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id", wrapper.GetPipeline)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/attempts", wrapper.ListPipelineAttempts)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/test-executions", wrapper.ListTestExecutions)
@@ -26725,6 +26974,206 @@ func (response GetProjectOverview404ApplicationProblemPlusJSONResponse) VisitGet
 	return err
 }
 
+type GetProjectProductionRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Params    GetProjectProductionParams
+}
+
+type GetProjectProductionResponseObject interface {
+	VisitGetProjectProductionResponse(w http.ResponseWriter) error
+}
+
+type GetProjectProduction200JSONResponse ProjectProductionReport
+
+func (response GetProjectProduction200JSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction400ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction401ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction403ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction404ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction422ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProductionRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Body      *ImportProjectProductionJSONRequestBody
+}
+
+type ImportProjectProductionResponseObject interface {
+	VisitImportProjectProductionResponse(w http.ResponseWriter) error
+}
+
+type ImportProjectProduction204Response struct {
+}
+
+func (response ImportProjectProduction204Response) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ImportProjectProduction400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction400ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProduction401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction401ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProduction403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction403ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProduction404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction404ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProduction422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction422ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSprintsRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
 	Params    ListSprintsParams
@@ -33925,6 +34374,12 @@ type StrictServerInterface interface {
 	// GetProjectOverview Обзор проекта
 	// (GET /projects/{project_id}/overview)
 	GetProjectOverview(ctx context.Context, request GetProjectOverviewRequestObject) (GetProjectOverviewResponseObject, error)
+	// GetProjectProduction Деплои и воздействие на production
+	// (GET /projects/{project_id}/production)
+	GetProjectProduction(ctx context.Context, request GetProjectProductionRequestObject) (GetProjectProductionResponseObject, error)
+	// ImportProjectProduction Импорт подтверждённых наблюдений production
+	// (POST /projects/{project_id}/production)
+	ImportProjectProduction(ctx context.Context, request ImportProjectProductionRequestObject) (ImportProjectProductionResponseObject, error)
 	// ListSprints Спринты проекта
 	// (GET /projects/{project_id}/sprints)
 	ListSprints(ctx context.Context, request ListSprintsRequestObject) (ListSprintsResponseObject, error)
@@ -37261,6 +37716,77 @@ func (sh *strictHandler) GetProjectOverview(ctx *gin.Context, projectId ProjectI
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetProjectOverviewResponseObject); ok {
 		if err := validResponse.VisitGetProjectOverviewResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectProduction operation middleware
+func (sh *strictHandler) GetProjectProduction(ctx *gin.Context, projectId ProjectId, params GetProjectProductionParams) {
+	var request GetProjectProductionRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectProduction(ctx, request.(GetProjectProductionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectProduction")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProjectProductionResponseObject); ok {
+		if err := validResponse.VisitGetProjectProductionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportProjectProduction operation middleware
+func (sh *strictHandler) ImportProjectProduction(ctx *gin.Context, projectId ProjectId) {
+	var request ImportProjectProductionRequestObject
+
+	request.ProjectId = projectId
+
+	var body ImportProjectProductionJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ImportProjectProduction(ctx, request.(ImportProjectProductionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportProjectProduction")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ImportProjectProductionResponseObject); ok {
+		if err := validResponse.VisitImportProjectProductionResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

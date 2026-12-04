@@ -7,6 +7,7 @@ import { routePaths } from '@/shared/config'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import { CIDiagnostics } from './project-ci-diagnostics'
+import { ProjectProduction } from './project-production'
 import './project-ci-time.css'
 
 const count = new Intl.NumberFormat('ru-RU')
@@ -87,6 +88,7 @@ export function ProjectCITime({
       ) : (
         <CITimeResults result={query.data} link={link} />
       )}
+      <ProjectProduction api={api} project={project} period={period} />
     </section>
   )
 }

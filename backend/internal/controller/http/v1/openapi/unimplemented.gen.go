@@ -392,6 +392,14 @@ func (Unimplemented) GetProjectOverview(context.Context, GetProjectOverviewReque
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) GetProjectProduction(context.Context, GetProjectProductionRequestObject) (GetProjectProductionResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) ImportProjectProduction(context.Context, ImportProjectProductionRequestObject) (ImportProjectProductionResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) ListSprints(context.Context, ListSprintsRequestObject) (ListSprintsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
