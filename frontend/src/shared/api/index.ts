@@ -228,3 +228,5 @@ export { testHistory } from './test-history'
 
 export { projectProduction } from './project-production'
 export type { ProjectProductionReport } from './project-production'
+export { projectSprints } from './project-sprints'
+export type { SprintMetrics, SprintRow } from './project-sprints'

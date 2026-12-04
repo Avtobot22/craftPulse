@@ -44,6 +44,7 @@ export const routePaths = Object.freeze({
     '/reports/revisions/:revisionId/metrics/:metricId/points/:pointStart',
   taskList: '/tasks',
   taskDetail: '/tasks/:taskId',
+  projectSprints: '/sprints',
   projectTimeline: '/timeline',
   mergeRequestQueue: '/merge-requests',
   savedViews: '/reports/saved-views',

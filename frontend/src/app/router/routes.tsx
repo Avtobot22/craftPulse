@@ -153,6 +153,15 @@ export function createAppRoutes(runtime: AppRuntime): RouteObject[] {
                   element: <TaskDetailPage api={runtime.api} />,
                 },
                 {
+                  path: routePaths.projectSprints,
+                  HydrateFallback: LoadingState,
+                  lazy: async () => {
+                    const { ProjectSprintsPage } =
+                      await import('@/pages/project-sprints')
+                    return { element: <ProjectSprintsPage api={runtime.api} /> }
+                  },
+                },
+                {
                   path: routePaths.projectTimeline,
                   element: <ProjectTimelinePage api={runtime.api} />,
                 },

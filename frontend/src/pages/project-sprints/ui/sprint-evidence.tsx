@@ -1,0 +1,336 @@
+import { Link } from 'react-router'
+import type { SprintMetrics, SprintRow } from '@/shared/api'
+import { adminLinks } from '@/shared/config'
+import { TaskDetailLink } from '@/shared/ui'
+
+const outcomes: Record<string, string> = {
+  completed: 'Готова',
+  unfinished: 'В работе',
+  removed: 'Снята',
+  cancelled: 'Отменена',
+  reopened: 'Переоткрыта',
+  unknown: 'Нет истории статуса',
+}
+const kinds: Record<string, string> = {
+  added: 'Добавлена',
+  removed: 'Снята',
+  status: 'Смена статуса',
+  estimate: 'Изменение оценки',
+  observed: 'Наблюдение источника',
+}
+const relations: Record<string, string> = {
+  task: 'Задача',
+  subtask: 'Подзадача',
+  epic: 'Эпик',
+}
+const stateNames: Record<string, string> = {
+  active: 'Активен',
+  closed: 'Закрыт',
+  future: 'Запланирован',
+}
+const int = new Intl.NumberFormat('ru-RU')
+export const percent = (n: number | null) =>
+  n === null
+    ? '—'
+    : new Intl.NumberFormat('ru-RU', {
+        style: 'percent',
+        maximumFractionDigits: 1,
+      }).format(n)
+export function when(value: string | null, timezone = 'UTC', short = false) {
+  if (!value) return '—'
+  return new Date(value).toLocaleString('ru-RU', {
+    timeZone: timezone,
+    day: '2-digit',
+    month: '2-digit',
+    ...(!short && { year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+  })
+}
+
+const coverageReasons: Record<string, string> = {
+  no_sprints: 'В интервале нет доступных спринтов.',
+  access_limited: 'Доступна только часть источников.',
+  history_incomplete: 'История изменений не покрывает весь интервал.',
+  plan_unconfirmed: 'Состав на момент старта не подтверждён.',
+  state_unconfirmed: 'Для части задач неизвестен исход на границе.',
+  task_evidence_unavailable:
+    'Для части исходных событий нет доступной карточки задачи.',
+  empty_plan: 'В исходном плане нет задач для расчёта доли.',
+}
+export function coverageReason(code: string | null) {
+  return code ? (coverageReasons[code] ?? code) : ''
+}
+
+export const cohorts = {
+  all: 'Все задачи',
+  planned: 'Исходный план',
+  completed: 'Готово из плана',
+  remaining: 'Остаток плана',
+  added: 'Добавлено',
+  removed: 'Снято',
+  extra: 'Готово сверх плана',
+}
+export type Cohort = keyof typeof cohorts
+type SprintTask = SprintRow['tasks'][number]
+export function inCohort(task: SprintTask, key: Cohort) {
+  if (key === 'all') return true
+  if (key === 'planned' || key === 'added' || key === 'removed')
+    return task[key]
+  if (key === 'completed') return task.planned && task.outcome === 'completed'
+  if (key === 'remaining') return task.planned && task.outcome !== 'completed'
+  return !task.planned && task.added && task.outcome === 'completed'
+}
+
+export function Scorecard({
+  summary,
+  select,
+  selected,
+}: {
+  summary: SprintMetrics
+  select: (cohort: Cohort) => void
+  selected: Cohort
+}) {
+  const count = (n: number | null) => (n === null ? '—' : int.format(n))
+  const fraction = (n: number | null, ratio: number | null) =>
+    count(n) + ' / ' + count(summary.planned) + ' · ' + percent(ratio)
+  const values = {
+    planned: count(summary.planned),
+    completed: fraction(summary.completed, summary.ratio),
+    remaining: fraction(summary.remaining, summary.remainingRatio),
+    added: count(summary.added),
+    removed: count(summary.removed),
+    extra: count(summary.extra),
+  }
+  return (
+    <div className="cp-sprints__metrics">
+      {(Object.keys(values) as (keyof typeof values)[]).map((key) => (
+        <button
+          type="button"
+          key={key}
+          aria-pressed={selected === key}
+          onClick={() => {
+            select(key)
+          }}
+        >
+          {cohorts[key]}
+          <strong>{values[key]}</strong>
+          {key === 'added' && (
+            <small>Операций добавления · {count(summary.adds)}</small>
+          )}
+          {key === 'removed' && (
+            <small>Операций снятия · {count(summary.removals)}</small>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function ScopeChart({ sprint }: { sprint: SprintRow }) {
+  const points = sprint.points
+  if (!points.length) return null
+  const times = points.map((p) => Date.parse(p.at))
+  const start = Math.min(...times),
+    span = Math.max(...times) - start || 1
+  const max = points.reduce((value, p) => Math.max(value, p.scope, p.done), 1)
+  const x = (i: number) => 12 + (((times[i] ?? start) - start) / span) * 576
+  const y = (n: number) => 103 - (n / max) * 92
+  function line(field: 'scope' | 'done') {
+    return points
+      .map((point, i) =>
+        i === 0
+          ? `M ${String(x(i))} ${String(y(point[field]))}`
+          : `H ${String(x(i))} V ${String(y(point[field]))}`,
+      )
+      .join(' ')
+  }
+  return (
+    <figure className="cp-sprints__chart">
+      <figcaption>Состав и готовые задачи в спринте</figcaption>
+      <svg
+        viewBox="0 0 600 112"
+        role="img"
+        aria-label="Изменение числа задач во времени. Значения доступны в таблице под графиком."
+      >
+        <path d="M 12 103 H 588" className="cp-sprints__axis" />
+        <path d={line('scope')} className="cp-sprints__scope" />
+        <path d={line('done')} className="cp-sprints__done" />
+      </svg>
+      <div className="cp-sprints__axis-labels">
+        <span>
+          {when(points[0]?.at ?? null, sprint.timezone ?? 'UTC', true)}
+        </span>
+        <span>
+          {when(points.at(-1)?.at ?? null, sprint.timezone ?? 'UTC', true)}
+        </span>
+      </div>
+      <small>Сплошная линия — состав, пунктир — готовые задачи.</small>
+      <details>
+        <summary>Числа по времени</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Время доски</th>
+              <th>В составе</th>
+              <th>Готово</th>
+              <th>Готово из плана</th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((p, i) => (
+              <tr key={i}>
+                <td>{when(p.at, sprint.timezone ?? 'UTC')}</td>
+                <td>{p.scope}</td>
+                <td>{p.done}</td>
+                <td>{p.plannedDone}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+  )
+}
+
+export function SprintEvidence({
+  sprint: s,
+  project,
+  cohort,
+  receipts,
+}: {
+  sprint: SprintRow
+  project: string
+  cohort: Cohort
+  receipts: boolean
+}) {
+  const timezone = s.timezone ?? 'UTC'
+  function taskLink(t: Pick<SprintTask, 'id' | 'key' | 'title'>, id: string) {
+    return (
+      <TaskDetailLink
+        taskId={t.id}
+        params={{ project_id: project }}
+        focusId={id}
+        preserveHistoryFocus
+      >
+        {t.key} · {t.title}
+      </TaskDetailLink>
+    )
+  }
+  const tasks = s.tasks.filter((t) => inCohort(t, cohort))
+  const visible = new Map(s.tasks.map((t) => [t.id, t]))
+  return (
+    <article className="cp-sprints__board">
+      <h3>
+        {s.name} · {s.teamName ?? 'Без команды'}
+      </h3>
+      {s.goal && <p>{s.goal}</p>}
+      <dl className="cp-sprints__dates">
+        <div>
+          <dt>Старт</dt>
+          <dd>{when(s.start, timezone)}</dd>
+        </div>
+        <div>
+          <dt>Плановый конец</dt>
+          <dd>{when(s.end, timezone)}</dd>
+        </div>
+        <div>
+          <dt>{s.resultKind === 'closed' ? 'Закрытие' : 'Прогноз на'}</dt>
+          <dd>{when(s.closed ?? s.result, timezone)}</dd>
+        </div>
+      </dl>
+      <p>
+        {stateNames[s.state] ?? s.state} · {timezone} · Доска {s.board}, спринт{' '}
+        {s.native} ·{' '}
+        {s.source === 'import' ? 'Исторический импорт' : 'Коннектор'}{' '}
+        {receipts && s.receipt && (
+          <Link to={adminLinks.receipt(s.receipt)}>Квитанция</Link>
+        )}
+      </p>
+      {s.coverage !== 'complete' && (
+        <p role="status">Неполная история. {coverageReason(s.reason)}</p>
+      )}
+      {s.metrics.planned !== null && (
+        <p>
+          Исходный план — {s.metrics.planned}, готово из плана —{' '}
+          {s.metrics.completed ?? '—'}, остаток — {s.metrics.remaining ?? '—'}.
+        </p>
+      )}
+      {s.due && (
+        <p>
+          К плановому сроку готово {s.due.completed ?? '—'} из{' '}
+          {s.due.planned ?? '—'} ({percent(s.due.ratio)}).
+        </p>
+      )}
+      {s.metrics.estimate !== null && (
+        <p>
+          Оценка на старте — {s.metrics.estimate} {s.metrics.unit ?? ''}. С
+          оценкой {s.metrics.estimatedTasks ?? '—'} из{' '}
+          {s.metrics.planned ?? '—'} задач.
+        </p>
+      )}
+      <ScopeChart sprint={s} />
+      <h4>
+        {cohorts[cohort]} · {tasks.length}
+      </h4>
+      {tasks.length > 0 && (
+        <div className="cp-sprints__scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Задача</th>
+                <th>Тип и эпик</th>
+                <th>Состав</th>
+                <th>Оценка на старте</th>
+                <th>Исход</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasks.map((t) => (
+                <tr key={t.id}>
+                  <th>{taskLink(t, 'sprint-' + s.id + '-' + t.id)}</th>
+                  <td>
+                    {relations[t.relation] ?? t.relation}
+                    {t.epic && (
+                      <>
+                        <br />
+                        {taskLink(t.epic, 'epic-' + s.id + '-' + t.id)}
+                      </>
+                    )}
+                  </td>
+                  <td>
+                    {[
+                      t.planned ? 'Исходный план' : null,
+                      t.added ? 'Добавляли' : null,
+                      t.removed ? 'Снимали' : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || '—'}
+                  </td>
+                  <td>{t.estimate ?? '—'}</td>
+                  <td>{outcomes[t.outcome] ?? t.outcome}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <details>
+        <summary>История изменений · {s.events.length}</summary>
+        <ol>
+          {s.events.map((e) => {
+            const task = visible.get(e.task)
+            return (
+              <li key={e.id}>
+                {when(e.at, timezone)} ·{' '}
+                {task && taskLink(task, 'event-' + s.id + '-' + e.id)} ·{' '}
+                {kinds[e.kind] ?? e.kind} {e.status ?? ''} {e.estimate ?? ''}{' '}
+                {receipts && e.receipt && (
+                  <Link to={adminLinks.receipt(e.receipt)}>Квитанция</Link>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </details>
+    </article>
+  )
+}

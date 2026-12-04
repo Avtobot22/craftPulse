@@ -240,6 +240,9 @@ export function WorkspaceOverview({
           >
             Все графики
           </Link>
+          {canTasks && (
+            <Link to={goTo(routePaths.projectSprints)}>Спринты</Link>
+          )}
           {sections.map(({ id, label }) => (
             <Link
               key={id}

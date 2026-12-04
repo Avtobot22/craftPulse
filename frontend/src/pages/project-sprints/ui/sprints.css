@@ -1,0 +1,94 @@
+.cp-sprints {
+  max-width: 84rem;
+  color: var(--ws-text);
+  padding: 16px;
+}
+.cp-sprints__filters,
+.cp-sprints__dates,
+.cp-sprints__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 20px;
+}
+.cp-sprints__filters label,
+.cp-sprints__metrics button {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  text-align: left;
+}
+.cp-sprints__filters select {
+  max-width: 100%;
+  padding: 6px;
+}
+.cp-sprints__metrics button {
+  flex: 1 1 9rem;
+  padding: 12px;
+  border: 1px solid var(--ws-line);
+  background: var(--ws-panel);
+  color: inherit;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cp-sprints__metrics strong {
+  font-size: 1.35rem;
+}
+.cp-sprints__metrics button[aria-pressed='true'] {
+  outline: 2px solid var(--g-color-line-brand);
+}
+.cp-sprints__board {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--ws-line);
+  border-radius: 8px;
+}
+.cp-sprints__dates dd {
+  margin: 2px 0;
+}
+.cp-sprints dt,
+.cp-sprints small {
+  color: var(--ws-muted);
+}
+.cp-sprints__scroll {
+  overflow-x: auto;
+}
+.cp-sprints table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.cp-sprints :is(th, td) {
+  text-align: left;
+  padding: 7px;
+  border-top: 1px solid var(--ws-line);
+}
+.cp-sprints details {
+  margin: 12px 0;
+}
+.cp-sprints__chart {
+  max-width: 48rem;
+  margin: 18px 0;
+}
+.cp-sprints__chart svg {
+  width: 100%;
+  height: auto;
+}
+.cp-sprints__chart path {
+  fill: none;
+  stroke-width: 2;
+}
+.cp-sprints__scope {
+  stroke: var(--g-color-text-link);
+}
+.cp-sprints__done {
+  stroke: var(--g-color-text-positive);
+  stroke-dasharray: 6 3;
+}
+.cp-sprints__axis {
+  stroke: var(--ws-line);
+}
+.cp-sprints__axis-labels {
+  display: flex;
+  justify-content: space-between;
+}
