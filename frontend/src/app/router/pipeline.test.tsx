@@ -90,15 +90,6 @@ function mount({
     }
   })
   vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
-  // jsdom does not implement scrolling to a URL fragment.
-  const scrollIntoView = Object.getOwnPropertyDescriptor(
-    Element.prototype,
-    'scrollIntoView',
-  )
-  Object.defineProperty(Element.prototype, 'scrollIntoView', {
-    configurable: true,
-    value: vi.fn(),
-  })
   window.history.replaceState(null, '', initial)
   const runtime = createAppRuntime(fetcher)
   const router = createBrowserRouter(createAppRoutes(runtime))
@@ -112,9 +103,6 @@ function mount({
     router.dispose()
     runtime.session.dispose()
     runtime.queryClient.clear()
-    if (scrollIntoView)
-      Object.defineProperty(Element.prototype, 'scrollIntoView', scrollIntoView)
-    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   })
   return { router, fetcher }
 }
