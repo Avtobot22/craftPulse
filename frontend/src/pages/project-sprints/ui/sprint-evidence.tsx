@@ -47,6 +47,8 @@ export function when(value: string | null, timezone = 'UTC', short = false) {
 }
 
 const coverageReasons: Record<string, string> = {
+  snapshot_incomplete:
+    'Обработка страниц текущего состава доски ещё продолжается.',
   no_sprints: 'В интервале нет доступных спринтов.',
   access_limited: 'Доступна только часть источников.',
   history_incomplete: 'История изменений не покрывает весь интервал.',
@@ -240,7 +242,9 @@ export function SprintEvidence({
       <p>
         {stateNames[s.state] ?? s.state} · {timezone} · Доска {s.board}, спринт{' '}
         {s.native} ·{' '}
-        {s.source === 'import' ? 'Исторический импорт' : 'Коннектор'}{' '}
+        {s.source === 'import' ? 'Исторический импорт' : 'Коннектор'}
+        {s.provider && ' · ' + s.provider}
+        {s.snapshot && ' · Состав прочитан ' + when(s.snapshot, timezone)}{' '}
         {receipts && s.receipt && (
           <Link to={adminLinks.receipt(s.receipt)}>Квитанция</Link>
         )}

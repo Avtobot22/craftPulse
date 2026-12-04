@@ -57,6 +57,8 @@ function sprint(value: unknown) {
     closed: optionalText(row.closed_at),
     result: optionalText(row.result_at),
     resultKind: readString(row.result_kind),
+    provider: optionalText(row.source_provider),
+    snapshot: optionalText(row.snapshot_at),
     source: readString(row.provenance),
     receipt: optionalText(row.receipt_id),
     coverage: readString(row.coverage),
