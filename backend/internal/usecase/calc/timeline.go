@@ -173,13 +173,14 @@ type statusEntry struct {
 
 // timeline is the reconstructed workflow of one task up to as_of (DR-007).
 type timeline struct {
-	slice  entity.TaskSlice
-	area   entity.ID
-	rules  *rules
-	asOf   time.Time
-	values map[string]string
-	phase  phase
-	term   outcome
+	backlogStates []backlogState
+	slice         entity.TaskSlice
+	area          entity.ID
+	rules         *rules
+	asOf          time.Time
+	values        map[string]string
+	phase         phase
+	term          outcome
 
 	// preStart and preCompletion prove a start or a completion before the known history.
 	preStart      bool
@@ -344,6 +345,7 @@ func (tl *timeline) note(unmapped map[string]bool) {
 // work has an episode with an unknown start, and a finished one an earlier outcome of an unknown time.
 func (tl *timeline) begin(at time.Time) {
 	o, class := tl.rules.derive(tl.values)
+	tl.noteBacklog(at, o)
 	if tl.slice.HistoryFrom == nil {
 		tl.transition(at, o, class, nil)
 		return
@@ -363,6 +365,7 @@ func (tl *timeline) begin(at time.Time) {
 
 func (tl *timeline) step(at time.Time, events []entity.ID) {
 	o, class := tl.rules.derive(tl.values)
+	tl.noteBacklog(at, o)
 	tl.transition(at, o, class, events)
 }
 

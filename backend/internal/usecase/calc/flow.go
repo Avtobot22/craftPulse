@@ -44,6 +44,7 @@ type pointContext struct {
 }
 
 var _metrics = map[string]pointCalc{
+	"T01": flowOnly(createdTasks), "T02": backlogCount, "T03": backlogAge, "T09": flowOnly(leadTimes),
 	"T04": flowOnly(startedPoint), "T05": flowOnly(completedPoint), "T07": flowOnly(cancelledPoint), "T08": flowOnly(cycleTimePoints),
 	"T12": flowOnly(wipPoint), "T13": flowOnly(blockedWIPPoint),
 	"T14": func(tls []*timeline, p period, x *pointContext) []entity.Point {

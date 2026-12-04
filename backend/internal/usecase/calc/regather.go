@@ -51,7 +51,18 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 		default:
 			return pick(t.distribution(sample, []string{EstimatorP50, EstimatorP85}), sp)
 		}
-	case "T08", "A06":
+	case "T02":
+		if sp.ReasonCode == entity.ReasonCollectionPartial {
+			return observedBacklog(t)
+		}
+		return t.count()
+	case "T03":
+		pt := pick(t.distribution(sample, definition("T03").Estimators), sp)
+		if sp.ReasonCode == entity.ReasonCollectionPartial {
+			return observedAge(pt)
+		}
+		return pt
+	case "T08", "T09", "A06":
 		return pick(t.distribution(sample, definition(sp.MetricID).Estimators), sp)
 	case "A07":
 		pt := pick(t.distribution(sample, definition(sp.MetricID).Estimators), sp)

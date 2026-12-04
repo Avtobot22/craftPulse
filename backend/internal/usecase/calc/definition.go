@@ -94,6 +94,24 @@ var (
 
 var _definitions = []Definition{
 	{
+		ID: "T01", Version: 1, Name: "Created tasks", Unit: UnitCount, CatalogRef: _tasksCatalog + "t01",
+		Formula: "source creation timestamp in [from,to), grouped by the report scope", Inputs: _flowInputs, Roles: []string{"numerator", "missing", "excluded"},
+	},
+	{
+		ID: "T02", Version: 1, Name: "Waiting for first start", Unit: UnitCount, CatalogRef: _tasksCatalog + "t02",
+		Formula: "created and still in mapped intake at the snapshot with no previous work episode", Inputs: _flowInputs, Roles: []string{"numerator", "missing", "excluded"},
+	},
+	{
+		ID: "T03", Version: 1, Name: "Age before first start", Unit: UnitSeconds, CatalogRef: _tasksCatalog + "t03",
+		Formula: "snapshot time minus creation for the known backlog; nearest-rank p50 and p85", Inputs: _flowInputs, Roles: []string{"numerator", "missing", "excluded"},
+		Estimators: []string{EstimatorP50, EstimatorP85},
+	},
+	{
+		ID: "T09", Version: 1, Name: "Creation to first completion", Unit: UnitSeconds, CatalogRef: _tasksCatalog + "t09",
+		Formula: "first accepted completion minus source creation for the first-completed cohort; nearest-rank p50 and p85", Inputs: _flowInputs, Roles: []string{"numerator", "missing", "excluded"},
+		Estimators: []string{EstimatorP50, EstimatorP85},
+	},
+	{
 		ID: "T04", Version: 1, Name: "Started", Unit: UnitCount, CatalogRef: _tasksCatalog + "t04",
 		Formula: "unique tasks whose first valid start falls in [from,to)",
 		Roles:   []string{"numerator", "missing"}, Inputs: _flowInputs,
