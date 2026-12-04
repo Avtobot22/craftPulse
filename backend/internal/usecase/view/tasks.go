@@ -22,6 +22,7 @@ type TaskFacts interface {
 	TimelineMRFacts(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.ReviewFacts, error)
 	VisibleAreaFacts(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.AreaFacts, error)
 	VisibleTaskFacts(context.Context, entity.Scope, entity.ID, entity.LinkEnd, int64) (entity.AreaFacts, error)
+	TaskImportHistory(context.Context, entity.Scope, entity.ID, entity.ID, int64, time.Time) (*entity.Period, error)
 	TaskIDsBySource(context.Context, entity.ID, entity.ID, string, []string, int64) (map[string]entity.ID, error)
 	TaskActorKinds(context.Context, entity.ID, int64, []entity.TaskEvent) (map[entity.ID]entity.PersonKind, error)
 	Dictionaries(context.Context, entity.ID, []entity.ID) ([]entity.AreaDictionary, error)

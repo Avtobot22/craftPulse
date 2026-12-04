@@ -7012,7 +7012,7 @@ type ImportUpload struct {
 	// CommitSha Ревизия, к которой относится отчёт; обязательна для `findings`, `junit` и `coverage`. Без неё отчёт отклоняется: результат не привязывается к head по догадке.
 	CommitSha *string `json:"commit_sha,omitempty"`
 
-	// File Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.
+	// File Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.
 	File      openapi_types.File `json:"file"`
 	ProjectId openapi_types.UUID `json:"project_id"`
 

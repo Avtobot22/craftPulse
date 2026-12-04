@@ -3,8 +3,9 @@ package view
 import (
 	"testing"
 
-	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
 func TestEpicUsesAuthoritativeLevelBeforeTypeName(t *testing.T) {

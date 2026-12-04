@@ -4327,7 +4327,7 @@ export interface components {
         /** @enum {string} */
         AnalysisKind: "code" | "sast" | "sca" | "secrets" | "iac" | "image" | "junit" | "coverage" | "docs" | "openapi" | "sonar";
         ImportUpload: {
-            /** @description Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`. */
+            /** @description Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`. */
             file: string;
             /**
              * @description `merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.

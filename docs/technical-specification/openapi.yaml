@@ -7106,7 +7106,7 @@ components:
           report_format: {type: string}
         required: [commit_sha, report_format]
       properties:
-        file: {type: string, contentMediaType: application/octet-stream, description: 'Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.'}
+        file: {type: string, contentMediaType: application/octet-stream, description: 'Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.'}
         schema_id: {type: string, enum: [tasks, task_events, relations, merge_requests, ci_runs, findings, junit, coverage, documents], description: '`merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.'}
         report_format:
           type: string

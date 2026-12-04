@@ -2,6 +2,7 @@ package normalize
 
 import (
 	"context"
+	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
@@ -79,4 +80,18 @@ func (u *UseCase) TimelineMRFacts(ctx context.Context, scope entity.Scope, org, 
 		return err
 	})
 	return out, err
+}
+
+// TaskImportHistory returns the source area’s most recent continuous, verified archive interval.
+func (u *UseCase) TaskImportHistory(ctx context.Context, scope entity.Scope, org, area entity.ID, seq int64, asOf time.Time) (*entity.Period, error) {
+	if !scope.Area(area) {
+		return nil, entity.ErrNotFound
+	}
+	var period *entity.Period
+	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		var err error
+		period, err = u.d.Repo.TaskImportHistory(ctx, org, area, seq, asOf)
+		return err
+	})
+	return period, err
 }
