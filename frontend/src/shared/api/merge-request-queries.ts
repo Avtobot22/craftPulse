@@ -40,6 +40,9 @@ function readMergeRequest(value: unknown): OpenCodes<Schema['MergeRequest']> {
   const area = readRecord(raw.area)
   return {
     id: readString(raw.id),
+    ...(raw.import_receipt_id === undefined
+      ? {}
+      : { import_receipt_id: readString(raw.import_receipt_id) }),
     iid: readNullableNumber(raw.iid),
     title: readNullableString(raw.title),
     state: readString(raw.state),

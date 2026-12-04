@@ -5323,6 +5323,11 @@ export interface components {
         MergeRequest: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description Квитанция архивного MR при наличии права на её чтение.
+             */
+            import_receipt_id?: string;
             iid: number | null;
             title: string | null;
             /** @enum {string} */
@@ -5343,7 +5348,7 @@ export interface components {
             review_wait: components["schemas"]["ReviewWait"];
             /** Format: uri */
             source_url: string | null;
-            /** @description Связи MR с задачами, подтверждённые и кандидаты. В `getMergeRequest` from_object_id содержит MR, to - связанную задачу; задача без доступа у пользователя не включается. ID, тип, метод и статус связи сохраняются независимо от направления показа. */
+            /** @description Связи MR с задачами, подтверждённые и кандидаты. Для MR без номера источника `getMergeRequest` также возвращает подтверждённые связи с запусками текущего head SHA. from_object_id содержит MR, to - связанную задачу или запуск. Каждый объект проверяется по правам пользователя. ID, тип, метод и статус связи сохраняются независимо от направления показа. */
             links?: components["schemas"]["Link"][];
         };
         GitSha: string;
@@ -5467,6 +5472,11 @@ export interface components {
         Pipeline: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description Квитанция импортированного запуска при наличии права на её чтение.
+             */
+            import_receipt_id?: string;
             ref_name: string;
             sha: components["schemas"]["GitSha"];
             /** Format: uuid */

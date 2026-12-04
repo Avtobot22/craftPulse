@@ -112,6 +112,15 @@ export function SummaryHeader({
           {mr.source_url && (
             <SourceLink url={mr.source_url}>Открыть MR в источнике</SourceLink>
           )}
+          {mr.import_receipt_id && (
+            <Link
+              to={generatePath(routePaths.receipt, {
+                receiptId: mr.import_receipt_id,
+              })}
+            >
+              Квитанция импорта MR
+            </Link>
+          )}
         </div>
       )}
       {mr?.review_wait && (

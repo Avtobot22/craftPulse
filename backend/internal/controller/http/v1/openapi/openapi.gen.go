@@ -7393,7 +7393,10 @@ type MergeRequest struct {
 	Id      openapi_types.UUID `json:"id"`
 	Iid     *int               `json:"iid"`
 
-	// Links Связи MR с задачами, подтверждённые и кандидаты. В `getMergeRequest` from_object_id содержит MR, to - связанную задачу; задача без доступа у пользователя не включается. ID, тип, метод и статус связи сохраняются независимо от направления показа.
+	// ImportReceiptId Квитанция архивного MR при наличии права на её чтение.
+	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
+
+	// Links Связи MR с задачами, подтверждённые и кандидаты. Для MR без номера источника `getMergeRequest` также возвращает подтверждённые связи с запусками текущего head SHA. from_object_id содержит MR, to - связанную задачу или запуск. Каждый объект проверяется по правам пользователя. ID, тип, метод и статус связи сохраняются независимо от направления показа.
 	Links      *[]Link           `json:"links,omitempty"`
 	OpenedAt   time.Time         `json:"opened_at"`
 	ReadyAt    *time.Time        `json:"ready_at"`
@@ -7808,13 +7811,16 @@ type Pipeline struct {
 	FinishedAt     *time.Time             `json:"finished_at"`
 
 	// FirstOutcome Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.
-	FirstOutcome   *PipelineFirstOutcome `json:"first_outcome,omitempty"`
-	Id             openapi_types.UUID    `json:"id"`
-	MergeRequestId *openapi_types.UUID   `json:"merge_request_id"`
-	NativeStatus   string                `json:"native_status"`
-	Outcome        PipelineOutcome       `json:"outcome"`
-	RefName        string                `json:"ref_name"`
-	Reports        []struct {
+	FirstOutcome *PipelineFirstOutcome `json:"first_outcome,omitempty"`
+	Id           openapi_types.UUID    `json:"id"`
+
+	// ImportReceiptId Квитанция импортированного запуска при наличии права на её чтение.
+	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
+	MergeRequestId  *openapi_types.UUID `json:"merge_request_id"`
+	NativeStatus    string              `json:"native_status"`
+	Outcome         PipelineOutcome     `json:"outcome"`
+	RefName         string              `json:"ref_name"`
+	Reports         []struct {
 		AnalysisKind AnalysisKind         `json:"analysis_kind"`
 		State        PipelineReportsState `json:"state"`
 	} `json:"reports"`

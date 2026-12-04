@@ -46,13 +46,10 @@ func (u *UseCase) GetTask(ctx context.Context, s entity.Subject, scope entity.Sc
 		ID: id, Kind: entity.ObjectTask, DisplayKey: taskKey(summary.Version.TaskKey), Title: taskKey(summary.Version.Title), SourceURL: summary.SourceURL,
 	}}
 	out := entity.TaskDetail{TaskSummary: summary}
-	if u.d.Tasks.Receipts != nil && summary.SourceURL == nil {
-		rc, err := u.d.Tasks.Receipts.Receipt(ctx, s, summary.Version.Record.ReceiptID)
-		if err != nil && !errors.Is(err, entity.ErrForbidden) && !errors.Is(err, entity.ErrNotFound) {
+	if summary.SourceURL == nil {
+		out.ImportReceiptID, err = u.importReceipt(ctx, s, summary.Version.Record)
+		if err != nil {
 			return entity.TaskDetail{}, err
-		}
-		if err == nil && rc.Channel == entity.ChannelImport {
-			out.ImportReceiptID = &rc.ID
 		}
 	}
 	if err := read.linkedFacts(ctx, s, scope, facts, &out); err != nil {
@@ -69,6 +66,20 @@ func (u *UseCase) GetTask(ctx context.Context, s entity.Subject, scope entity.Sc
 		return entity.TaskDetail{}, err
 	}
 	return out, nil
+}
+
+func (u *UseCase) importReceipt(ctx context.Context, s entity.Subject, ref entity.RecordRef) (*entity.ID, error) {
+	if u.d.Tasks.Receipts == nil || ref.ReceiptID.IsZero() {
+		return nil, nil
+	}
+	rc, err := u.d.Tasks.Receipts.Receipt(ctx, s, ref.ReceiptID)
+	if errors.Is(err, entity.ErrForbidden) || errors.Is(err, entity.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil || rc.Channel != entity.ChannelImport {
+		return nil, err
+	}
+	return &rc.ID, nil
 }
 
 func (u *UseCase) taskObservations(ctx context.Context, s entity.Subject, scope entity.Scope, facts *entity.TaskObservationFacts, out *entity.TaskDetail) error {

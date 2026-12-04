@@ -119,6 +119,12 @@ func (u *UseCase) MergeRequest(ctx context.Context, s entity.Subject, scope enti
 		}
 		out.SourceURL = mergeRequestURL(repository.WebURL, instance.Provider, *v.IID)
 	}
+	if out.SourceURL == nil {
+		out.ImportReceiptID, err = u.importReceipt(ctx, s, v.Record)
+		if err != nil {
+			return entity.MRDetail{}, err
+		}
+	}
 	reviewScope, _, err := u.reviewScope(ctx, s, scope, "getMergeRequest", []entity.ID{v.AreaID})
 	if err != nil {
 		return entity.MRDetail{}, err
@@ -162,7 +168,68 @@ func (u *UseCase) MergeRequest(ctx context.Context, s entity.Subject, scope enti
 			out.Links = append(out.Links, entity.LinkResult{Edge: *edge, To: end})
 		}
 	}
+	if v.IID == nil {
+		pipelines, err := u.archiveRunLinks(ctx, s, &v, seq)
+		if err != nil {
+			return entity.MRDetail{}, err
+		}
+		out.Links = append(out.Links, pipelines...)
+	}
 	return out, nil
+}
+
+func (u *UseCase) archiveRunLinks(ctx context.Context, s entity.Subject, mr *entity.MRVersion, seq int64) ([]entity.LinkResult, error) {
+	const op = "getPipeline"
+	scope, err := u.d.Access.Authorize(ctx, s, entity.AccessRequest{Operation: op, Action: "ci.read", Optional: true})
+	if errors.Is(err, entity.ErrForbidden) || errors.Is(err, entity.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	mrs := []entity.ID{mr.MRID}
+	edges, err := u.d.CodeLinks.MREdgesAt(ctx, s.OrganizationID, mrs, seq)
+	if err != nil {
+		return nil, err
+	}
+	edges = pipelineEdges(edges, mrs)
+	if len(edges) == 0 {
+		return nil, nil
+	}
+	scope, ends, err := u.taskRunEnds(ctx, s, scope, op, edges)
+	if err != nil {
+		return nil, err
+	}
+	var ids []entity.ID
+	for id, end := range ends {
+		if end.Kind == entity.ObjectCIRun {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	runs, err := u.d.Code.CIRunVersionsAt(ctx, scope, s.OrganizationID, ids, seq)
+	if err != nil {
+		return nil, err
+	}
+	exact := make(map[entity.ID]bool, len(runs))
+	for i := range runs {
+		run := &runs[i]
+		if run.SHA == mr.HeadSHA {
+			exact[run.RunID] = true
+		}
+	}
+	var links []entity.LinkResult
+	for i := range edges {
+		edge := &edges[i]
+		if exact[edge.To] {
+			end := ends[edge.To]
+			end.DisplayKey = taskKey("#" + end.NativeID)
+			links = append(links, entity.LinkResult{Edge: *edge, To: end})
+		}
+	}
+	return links, nil
 }
 
 func mergeRequestURL(base string, provider entity.Provider, iid int) *string {
@@ -198,6 +265,12 @@ func (u *UseCase) Pipeline(ctx context.Context, s entity.Subject, scope entity.S
 		return entity.PipelineDetail{}, err
 	}
 	r := &out.Run.Run
+	if r.ObservedVia == entity.ViaImport {
+		out.ImportReceiptID, err = u.importReceipt(ctx, s, r.Record)
+		if err != nil {
+			return entity.PipelineDetail{}, err
+		}
+	}
 	at := r.ObservedAt
 	if r.StartedAt != nil {
 		at = *r.StartedAt

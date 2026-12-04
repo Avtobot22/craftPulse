@@ -23,6 +23,9 @@ function readPipeline(value: unknown): OpenCodes<Schema['Pipeline']> {
     raw.coverage === undefined ? undefined : readRecord(raw.coverage)
   return {
     id: readString(raw.id),
+    ...(raw.import_receipt_id === undefined
+      ? {}
+      : { import_receipt_id: readString(raw.import_receipt_id) }),
     ref_name: readString(raw.ref_name),
     sha: readString(raw.sha),
     merge_request_id: readNullableString(raw.merge_request_id),

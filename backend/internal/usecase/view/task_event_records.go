@@ -140,14 +140,18 @@ func (r *taskRead) projectedEvent(ctx context.Context, scope entity.Scope, f *en
 	case string(entity.ObjectCIRun):
 		switch string(src.Provider) {
 		case string(entity.ProviderGitLab):
-			ref.SourceURL = gitLabCIURL(src, repo, f.ProjectPath, "/-/pipelines/"+url.PathEscape(f.NativeID))
+			if id, err := strconv.ParseUint(f.NativeID, 10, 64); err == nil && id > 0 {
+				ref.SourceURL = gitLabCIURL(src, repo, f.ProjectPath, "/-/pipelines/"+strconv.FormatUint(id, 10))
+			}
 		case string(entity.ProviderGitHub):
 			ref.SourceURL = sourceURL(repo.WebURL, "/actions/runs/"+url.PathEscape(f.NativeID))
 		}
 	case string(entity.ObjectCIAttempt):
 		switch string(src.Provider) {
 		case string(entity.ProviderGitLab):
-			ref.SourceURL = gitLabCIURL(src, repo, f.ProjectPath, "/-/jobs/"+url.PathEscape(f.NativeID))
+			if id, err := strconv.ParseUint(f.NativeID, 10, 64); err == nil && id > 0 {
+				ref.SourceURL = gitLabCIURL(src, repo, f.ProjectPath, "/-/jobs/"+strconv.FormatUint(id, 10))
+			}
 		case string(entity.ProviderGitHub):
 			ref.SourceURL = sourceURL(repo.WebURL, "/actions/runs/"+url.PathEscape(f.ParentNativeID)+"/job/"+url.PathEscape(f.NativeID))
 		}

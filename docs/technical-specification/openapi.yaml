@@ -8107,6 +8107,7 @@ components:
       required: [id, iid, title, state, draft, area, author, head_sha, opened_at, ready_at, review_wait, source_url]
       properties:
         id: {type: string, format: uuid}
+        import_receipt_id: {type: string, format: uuid, description: Квитанция архивного MR при наличии права на её чтение.}
         iid: {type: [integer, 'null']}
         title: {type: [string, 'null']}
         state: {type: string, enum: [open, merged, closed]}
@@ -8123,7 +8124,7 @@ components:
         source_url: {type: [string, 'null'], format: uri}
         links:
           type: array
-          description: Связи MR с задачами, подтверждённые и кандидаты. В `getMergeRequest` from_object_id содержит MR, to - связанную задачу; задача без доступа у пользователя не включается. ID, тип, метод и статус связи сохраняются независимо от направления показа.
+          description: Связи MR с задачами, подтверждённые и кандидаты. Для MR без номера источника `getMergeRequest` также возвращает подтверждённые связи с запусками текущего head SHA. from_object_id содержит MR, to - связанную задачу или запуск. Каждый объект проверяется по правам пользователя. ID, тип, метод и статус связи сохраняются независимо от направления показа.
           items: {$ref: '#/components/schemas/Link'}
     GitSha:
       type: string
@@ -8244,6 +8245,7 @@ components:
       required: [id, ref_name, sha, merge_request_id, outcome, native_status, started_at, finished_at, attempts_total, retried_jobs, allowed_failures, attempt_history, reports, tests, source_url]
       properties:
         id: {type: string, format: uuid}
+        import_receipt_id: {type: string, format: uuid, description: Квитанция импортированного запуска при наличии права на её чтение.}
         ref_name: {type: string}
         sha: {$ref: '#/components/schemas/GitSha'}
         merge_request_id: {type: [string, 'null'], format: uuid}

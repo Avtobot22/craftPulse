@@ -1,6 +1,11 @@
 import { Card, Label, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { generatePath, useOutletContext, useSearchParams } from 'react-router'
+import {
+  generatePath,
+  Link,
+  useOutletContext,
+  useSearchParams,
+} from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { CheckReportState } from '@/entities/check-report'
 import { MetricValue } from '@/entities/metric'
@@ -167,6 +172,15 @@ export function PipelineOverview({
       <SourceLink url={pipeline.source_url}>
         {pipeline.source_url ? 'Открыть запуск в источнике' : null}
       </SourceLink>
+      {pipeline.import_receipt_id && (
+        <Link
+          to={generatePath(routePaths.receipt, {
+            receiptId: pipeline.import_receipt_id,
+          })}
+        >
+          Квитанция импорта запуска
+        </Link>
+      )}
     </Card>
   )
 }

@@ -170,12 +170,15 @@ func (r *Repo) SummaryMR(ctx context.Context, org, mr entity.ID, lock bool) (ent
 				FROM pipeline c LEFT JOIN normalize.ci_attempt_version a
 					ON a.organization_id = $1 AND a.run_id = c.run_id AND a.superseded_seq IS NULL
 			) f
-		))
+		)), m.iid IS NULL AND EXISTS (
+			SELECT 1 FROM ingest.receipt rc
+			WHERE rc.organization_id = m.organization_id AND rc.id = m.receipt_id AND rc.channel = 'import'
+		)
 		FROM normalize.mr_version m JOIN normalize.source_object o
 			ON (o.organization_id, o.id) = (m.organization_id, m.mr_id)
 		WHERE m.organization_id = $1 AND m.mr_id = $2 AND m.superseded_seq IS NULL AND o.deleted_at IS NULL`, uuid.UUID(org), uuid.UUID(mr)).
 		Scan(&versionID, &mrID, &areaID, &out.HeadSHA, &out.BaseSHA, &out.MergeBaseSHA, &out.ObservedAt, &out.SourceUpdatedAt,
-			&out.State, &instanceID, &out.Source.NativeNS, &out.Source.NativeID, &out.FactsSeq)
+			&out.State, &instanceID, &out.Source.NativeNS, &out.Source.NativeID, &out.FactsSeq, &out.ArchiveOnly)
 	out.ID, out.MRID, out.AreaID, out.InstanceID = entity.ID(versionID), entity.ID(mrID), entity.ID(areaID), entity.ID(instanceID)
 	out.Source.ObjectKind = "merge_request"
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -257,6 +257,8 @@ function UnpublishedSummary({
     ...getMergeRequest(api, mr),
     refetchOnMount: 'always',
   })
+  const [params] = useSearchParams()
+  const search = technicalScope(params).toString()
   if (current.isPending || (!current.isFetchedAfterMount && current.isFetching))
     return <LoadingState />
   if (current.isError) {
@@ -270,6 +272,15 @@ function UnpublishedSummary({
     )
   }
   const item = current.data
+  const runs =
+    requestedHead === undefined || requestedHead === item.head_sha
+      ? (item.links ?? []).filter(
+          ({ link_type, status, to }) =>
+            link_type === 'mr_run' &&
+            status === 'confirmed' &&
+            to.kind === 'pipeline',
+        )
+      : []
   return (
     <section className="cp-surface cp-summary-unpublished">
       <h1>{item.title ?? 'Запрос на слияние'}</h1>
@@ -287,9 +298,41 @@ function UnpublishedSummary({
             ? `Сводка для коммита ${requestedHead} недоступна.`
             : 'Для текущего коммита пока нет доступной сводки проверок.'}
       </p>
-      <SourceLink url={item.source_url}>
-        Открыть запрос на слияние в источнике
-      </SourceLink>
+      {item.source_url && (
+        <SourceLink url={item.source_url}>
+          Открыть запрос на слияние в источнике
+        </SourceLink>
+      )}
+      {item.import_receipt_id && (
+        <Link
+          to={generatePath(routePaths.receipt, {
+            receiptId: item.import_receipt_id,
+          })}
+        >
+          Квитанция импорта MR
+        </Link>
+      )}
+      {runs.length > 0 && (
+        <ul aria-label="Сборки текущего коммита">
+          {runs.map(({ id, to }) => (
+            <li key={id}>
+              <InspectionLink
+                id={`summary-pipeline-${to.id}`}
+                to={{
+                  pathname: generatePath(routePaths.pipeline, {
+                    pipelineId: to.id,
+                  }),
+                  search,
+                }}
+              >
+                {to.display_key
+                  ? `Результаты сборки ${to.display_key}`
+                  : 'Результаты сборки'}
+              </InspectionLink>
+            </li>
+          ))}
+        </ul>
+      )}
       <p>
         <Button size="l" onClick={onRead}>
           Обновить сводку
