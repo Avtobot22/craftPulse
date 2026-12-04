@@ -3447,6 +3447,30 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /test-history:
+    get:
+      operationId: getTestHistory
+      summary: Тесты и изменение покрытия за месяц
+      description: Уникальные кейсы в доступной истории CI и сопоставимые полные измерения покрытия строк. Период определяется календарным месяцем UTC, текущий состав области применяется ко всей истории.
+      tags: [changes]
+      x-craftpulse-action: ci.read
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-039, UC-29, UI-55]
+      parameters:
+        - {name: scope_kind, in: query, required: true, schema: {type: string, enum: [team, project, service]}}
+        - {name: scope_id, in: query, required: true, schema: {type: string, format: uuid}}
+        - {name: month, in: query, required: true, schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}}
+      responses:
+        '200':
+          description: Отчёт за указанный месяц.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TestHistory'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /projects/{project_id}/ci-time:
     get:
       operationId: getProjectCiTime
@@ -8337,6 +8361,37 @@ components:
         finished_at: {type: [string, 'null'], format: date-time}
         duration_seconds: {type: [integer, 'null'], minimum: 0}
         source_url: {type: [string, 'null'], format: uri}
+    TestHistory:
+      type: object
+      additionalProperties: false
+      required: [junit_runs, cases_seen, new_cases, failing_cases, access_limited, coverage]
+      properties:
+        junit_runs: {type: integer, format: int64, minimum: 0}
+        cases_seen: {type: integer, format: int64, minimum: 0}
+        new_cases: {type: integer, format: int64, minimum: 0}
+        failing_cases: {type: integer, format: int64, minimum: 0}
+        access_limited: {type: boolean}
+        coverage: {type: array, items: {$ref: '#/components/schemas/CoverageChange'}}
+    CoverageChange:
+      type: object
+      additionalProperties: false
+      required: [repository, ref, path, producer, current]
+      properties:
+        repository: {type: string}
+        ref: {type: string}
+        path: {type: string}
+        producer: {type: string}
+        current: {$ref: '#/components/schemas/CoverageSample'}
+        previous: {$ref: '#/components/schemas/CoverageSample'}
+    CoverageSample:
+      type: object
+      additionalProperties: false
+      required: [run, at, covered, total]
+      properties:
+        run: {type: string, format: uuid}
+        at: {type: string, format: date-time}
+        covered: {type: integer, format: int64, minimum: 0}
+        total: {type: integer, format: int64, minimum: 1}
     ProjectCITime:
       type: object
       additionalProperties: false
@@ -8376,6 +8431,10 @@ components:
       type: object
       required: [test_case, attempt_id, config_fingerprint, outcome, duration_ms]
       properties:
+        line_files:
+          type: array
+          description: Первые 20 файлов и 32 выполненные строки каждого из именованного LCOV того же пакета и попытки.
+          items: {$ref: '#/components/schemas/TestLineFile'}
         requirement_keys:
           type: array
           description: Ключи требований, указанные автором теста в данном отчёте JUnit.
@@ -8390,6 +8449,13 @@ components:
         config_fingerprint: {type: string, pattern: '^[0-9a-f]{64}$'}
         outcome: {type: string, enum: [passed, failed, error, skipped]}
         duration_ms: {type: [integer, 'null'], minimum: 0}
+    TestLineFile:
+      type: object
+      required: [path, lines, total]
+      properties:
+        path: {type: string}
+        lines: {type: array, items: {type: integer, minimum: 1}}
+        total: {type: integer, minimum: 1}
     TestExecutionPage:
       type: object
       required: [data, next_cursor]

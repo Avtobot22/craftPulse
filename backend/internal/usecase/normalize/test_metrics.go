@@ -73,7 +73,7 @@ func (u *UseCase) PipelineTestExecutions(ctx context.Context, org entity.ID, sco
 			next := out.Items[limit-1].ID
 			out.Items, out.Next = out.Items[:limit], &next
 		}
-		return nil
+		return u.d.Repo.TestLineFiles(ctx, org, idsByReportKind(reports, entity.AnalysisCoverage), out.Items)
 	})
 	return out, err
 }

@@ -2003,6 +2003,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/test-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Тесты и изменение покрытия за месяц
+         * @description Уникальные кейсы в доступной истории CI и сопоставимые полные измерения покрытия строк. Период определяется календарным месяцем UTC, текущий состав области применяется ко всей истории.
+         */
+        get: operations["getTestHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/ci-time": {
         parameters: {
             query?: never;
@@ -5577,6 +5597,36 @@ export interface components {
             /** Format: uri */
             source_url: string | null;
         };
+        TestHistory: {
+            /** Format: int64 */
+            junit_runs: number;
+            /** Format: int64 */
+            cases_seen: number;
+            /** Format: int64 */
+            new_cases: number;
+            /** Format: int64 */
+            failing_cases: number;
+            access_limited: boolean;
+            coverage: components["schemas"]["CoverageChange"][];
+        };
+        CoverageChange: {
+            repository: string;
+            ref: string;
+            path: string;
+            producer: string;
+            current: components["schemas"]["CoverageSample"];
+            previous?: components["schemas"]["CoverageSample"];
+        };
+        CoverageSample: {
+            /** Format: uuid */
+            run: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            covered: number;
+            /** Format: int64 */
+            total: number;
+        };
         ProjectCITime: {
             data: components["schemas"]["ProjectCIJobTime"][];
             /** Format: int64 */
@@ -5616,6 +5666,8 @@ export interface components {
             usage_seconds: components["schemas"]["MetricValue"];
         };
         TestExecution: {
+            /** @description Первые 20 файлов и 32 выполненные строки каждого из именованного LCOV того же пакета и попытки. */
+            line_files?: components["schemas"]["TestLineFile"][];
             /** @description Ключи требований, указанные автором теста в данном отчёте JUnit. */
             requirement_keys?: string[];
             test_case: {
@@ -5629,6 +5681,11 @@ export interface components {
             /** @enum {string} */
             outcome: "passed" | "failed" | "error" | "skipped";
             duration_ms: number | null;
+        };
+        TestLineFile: {
+            path: string;
+            lines: number[];
+            total: number;
         };
         TestExecutionPage: {
             data: components["schemas"]["TestExecution"][];
@@ -12516,6 +12573,35 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getTestHistory: {
+        parameters: {
+            query: {
+                scope_kind: "team" | "project" | "service";
+                scope_id: string;
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отчёт за указанный месяц. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestHistory"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     getProjectCiTime: {

@@ -48,7 +48,14 @@ func (r *ReportEvidence) Partial() bool {
 	return r.Completeness == "partial" || r.ExitClass == "partial" || r.ExitClass == "failed" || r.ExitClass == "timeout"
 }
 
+type TestLineFile struct {
+	Path  string
+	Lines []int
+	Total int
+}
+
 type ReportExecution struct {
+	Files      []TestLineFile
 	ID         ID
 	ReportID   ID
 	CaseID     ID

@@ -15,6 +15,9 @@ import (
 )
 
 type CodeFacts interface {
+	TestHistoryAreas(context.Context, entity.ID, []entity.ID, entity.TestHistoryQuery, time.Time) ([]entity.ID, error)
+	TestHistoryRestrictions(context.Context, entity.ID, []entity.ID) ([]entity.RestrictedObject, error)
+	MonthlyTestHistory(context.Context, entity.ID, []entity.ID, []entity.ID, entity.TestHistoryQuery, time.Time) (entity.TestHistory, error)
 	RequirementRunIDsForTask(context.Context, entity.ID, entity.ID, entity.TaskVersion, time.Time, int64) ([]entity.ID, error)
 	MRAt(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.MRVersion, error)
 	MRVersionsAt(context.Context, entity.Scope, entity.ID, []entity.ID, int64) ([]entity.MRVersion, error)

@@ -141,6 +141,13 @@ func (h *codeDetails) ListTestExecutions(ctx context.Context, req openapi.ListTe
 	out := openapi.TestExecutionPage{Data: make([]openapi.TestExecution, len(page.Items))}
 	for i := range page.Items {
 		x, dst := &page.Items[i], &out.Data[i]
+		if len(x.Files) > 0 {
+			files := make([]openapi.TestLineFile, 0, len(x.Files))
+			for _, f := range x.Files {
+				files = append(files, openapi.TestLineFile{Path: f.Path, Lines: f.Lines, Total: f.Total})
+			}
+			dst.LineFiles = &files
+		}
 		if len(x.RequirementKeys) > 0 {
 			dst.RequirementKeys = &x.RequirementKeys
 		}

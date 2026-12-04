@@ -1,0 +1,191 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { generatePath, Link, useSearchParams } from 'react-router'
+import { testHistory } from '@/shared/api'
+import type { ApiClient, components } from '@/shared/api'
+import { routePaths } from '@/shared/config'
+
+type Sample = components['schemas']['CoverageSample']
+const percent = new Intl.NumberFormat('ru-RU', {
+  style: 'percent',
+  maximumFractionDigits: 1,
+})
+const points = new Intl.NumberFormat('ru-RU', {
+  maximumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+})
+const date = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+function Measurement({ sample }: { sample: Sample }) {
+  const value = sample.covered / sample.total
+  return (
+    <div>
+      <meter aria-label="Доля покрытых строк" value={value} min={0} max={1} />
+      <div>
+        <Link
+          to={generatePath(routePaths.pipeline, { pipelineId: sample.run })}
+        >
+          {percent.format(value)} · {sample.covered}/{sample.total} строк ·{' '}
+          {date.format(new Date(sample.at))}
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+export function TestHistoryPanel({
+  api,
+  id,
+  kind,
+}: {
+  api: ApiClient
+  id: string
+  kind: 'service' | 'team' | 'project'
+}) {
+  const current = new Date().toISOString().slice(0, 7)
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('test_month') ?? ''
+  const month =
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) && requested <= current
+      ? requested
+      : current
+  const [limit, setLimit] = useState(8)
+  function setMonth(value: string) {
+    const next = new URLSearchParams(params)
+    next.set('test_month', value)
+    setParams(next, { replace: true, preventScrollReset: true })
+    setLimit(8)
+  }
+  const query = useQuery(
+    testHistory(api, { scope_kind: kind, scope_id: id, month }),
+  )
+  const result = query.data
+  return (
+    <section
+      id="test-history"
+      className="cp-ops__panel"
+      aria-labelledby="test-history-title"
+    >
+      <h2 id="test-history-title">Тесты и покрытие за месяц</h2>
+      <label>
+        Месяц (UTC){' '}
+        <input
+          type="month"
+          max={current}
+          value={month}
+          onChange={(event) => {
+            if (event.target.value && event.target.value <= current)
+              setMonth(event.target.value)
+          }}
+        />
+      </label>
+      {query.isError ? (
+        <p role="status">
+          Не удалось загрузить историю.{' '}
+          <button onClick={() => void query.refetch()}>Повторить</button>
+        </p>
+      ) : !result ? (
+        <p role="status">Загружаем отчёты CI…</p>
+      ) : (
+        <>
+          {result.access_limited && (
+            <p>Показаны только доступные вам источники и сборки.</p>
+          )}
+          {result.junit_runs > 0 ? (
+            <>
+              <dl className="cp-ci-facts">
+                <div>
+                  <dt>Сборки с JUnit</dt>
+                  <dd>{result.junit_runs}</dd>
+                </div>
+                <div>
+                  <dt>Уникальные тест-кейсы</dt>
+                  <dd>{result.cases_seen}</dd>
+                </div>
+                <div>
+                  <dt>Впервые видны в CI</dt>
+                  <dd>{result.new_cases}</dd>
+                </div>
+                <div>
+                  <dt>Хотя бы раз упали</dt>
+                  <dd>{result.failing_cases}</dd>
+                </div>
+              </dl>
+              <p>
+                Первое появление считается по доступной истории. Повторные
+                попытки одного кейса учитываются один раз.
+              </p>
+            </>
+          ) : (
+            <p>За месяц нет доступных сборок с JUnit.</p>
+          )}
+          <h3>Как изменилось покрытие строк</h3>
+          {result.coverage.length === 0 ? (
+            <p>
+              Нет полного измерения покрытия за месяц. Для расчёта нужен отчёт
+              CI с покрытием исполняемых строк.
+            </p>
+          ) : (
+            <>
+              <p>
+                Последний полный замер каждого набора файлов и конфигурации.
+                Числа ведут к сборкам.
+              </p>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="cp-ci-table">
+                  <thead>
+                    <tr>
+                      <th>Источник</th>
+                      <th>Предыдущий месяц</th>
+                      <th>Выбранный месяц</th>
+                      <th>Изменение</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.coverage.slice(0, limit).map((row, index) => (
+                      <tr key={row.current.run + '-' + String(index)}>
+                        <th scope="row">
+                          {row.repository} · {row.ref}
+                          {row.path && ' · ' + row.path}
+                          {row.producer && ' · ' + row.producer}
+                        </th>
+                        <td>
+                          {row.previous ? (
+                            <Measurement sample={row.previous} />
+                          ) : (
+                            'Нет сопоставимого замера'
+                          )}
+                        </td>
+                        <td>
+                          <Measurement sample={row.current} />
+                        </td>
+                        <td>
+                          {row.previous
+                            ? points.format(
+                                100 *
+                                  (row.current.covered / row.current.total -
+                                    row.previous.covered / row.previous.total),
+                              ) + ' п. п.'
+                            : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {result.coverage.length > limit && (
+                <button type="button" onClick={() => setLimit((n) => n + 20)}>
+                  Ещё измерения ({result.coverage.length - limit})
+                </button>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </section>
+  )
+}

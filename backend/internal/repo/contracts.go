@@ -359,7 +359,11 @@ type NormalizeRepo interface {
 	InsertRejectedReport(ctx context.Context, orgID entity.ID, report entity.ScanReport, reason string) error
 	ReadReportEvidence(ctx context.Context, orgID entity.ID, scope entity.ReportScope) ([]entity.ReportEvidence, error)
 	RequirementRunIDsForTask(context.Context, entity.ID, entity.ID, entity.TaskVersion, time.Time, int64) ([]entity.ID, error)
+	TestHistoryAreas(context.Context, entity.ID, []entity.ID, entity.TestHistoryQuery, time.Time) ([]entity.ID, error)
+	TestHistoryRestrictions(context.Context, entity.ID, []entity.ID) ([]entity.RestrictedObject, error)
+	MonthlyTestHistory(context.Context, entity.ID, []entity.ID, []entity.ID, entity.TestHistoryQuery, time.Time) (entity.TestHistory, error)
 	ReadTestExecutions(ctx context.Context, orgID entity.ID, reportIDs []entity.ID, q entity.TestExecutionQuery) ([]entity.ReportExecution, error)
+	TestLineFiles(context.Context, entity.ID, []entity.ID, []entity.ReportExecution) error
 	ReadReportCoverage(ctx context.Context, orgID entity.ID, reportIDs []entity.ID) ([]entity.ReportCoverage, error)
 	ReadSecurityFindings(ctx context.Context, orgID entity.ID, reportIDs []entity.ID) ([]entity.SecurityFinding, error)
 	ReceiptSecurityScopes(ctx context.Context, orgID, receiptID entity.ID) ([]entity.SecurityScope, error)

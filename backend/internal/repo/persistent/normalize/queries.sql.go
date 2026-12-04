@@ -1629,10 +1629,10 @@ func (q *Queries) InsertCodeFacts(ctx context.Context, arg InsertCodeFactsParams
 }
 
 const insertCoverageFacts = `-- name: InsertCoverageFacts :exec
-INSERT INTO normalize.coverage_fact (organization_id, report_id, path, path_hash, kind, covered, executable, line_map_key, known_seq)
+INSERT INTO normalize.coverage_fact (organization_id, report_id, path, path_hash, kind, covered, executable, line_map_key, known_seq, test_lines)
 SELECT $1, $2, unnest($3::text[]), unnest($4::bytea[]),
     unnest($5::text[]), unnest($6::integer[]), unnest($7::integer[]),
-    NULLIF(unnest($8::text[]), ''), $9
+    NULLIF(unnest($8::text[]), ''), $9, NULLIF(unnest($10::text[]),'')::jsonb
 `
 
 type InsertCoverageFactsParams struct {
@@ -1645,6 +1645,7 @@ type InsertCoverageFactsParams struct {
 	Executable     []int32
 	LineMapKeys    []string
 	KnownSeq       int64
+	Contexts       []string
 }
 
 func (q *Queries) InsertCoverageFacts(ctx context.Context, arg InsertCoverageFactsParams) error {
@@ -1658,6 +1659,7 @@ func (q *Queries) InsertCoverageFacts(ctx context.Context, arg InsertCoverageFac
 		arg.Executable,
 		arg.LineMapKeys,
 		arg.KnownSeq,
+		arg.Contexts,
 	)
 	return err
 }
@@ -2615,6 +2617,111 @@ func (q *Queries) MatchRunMRs(ctx context.Context, arg MatchRunMRsParams) ([]Mat
 		return nil, err
 	}
 	return items, nil
+}
+
+const monthlyTestHistory = `-- name: MonthlyTestHistory :one
+WITH components AS (
+    SELECT c.organization_id, c.id, c.known_seq, c.superseded_seq, c.superseded_at, c.service_id, c.repository_area_id, c.path_prefix, c.status, c.origin, c.confirmed_by, c.confirmed_at, c.manifest_path, c.manifest_revision, c.manifest_blob FROM org.component c WHERE c.organization_id=$2 AND c.superseded_seq IS NULL
+      AND c.status='confirmed' AND c.repository_area_id=ANY($3::uuid[])
+), visible AS (
+    SELECT r.organization_id, r.id, r.receipt_id, r.record_no, r.known_seq, r.area_id, r.component_id, r.report_kind, r.mode, r.producer, r.producer_version, r.report_format, r.schema_version, r.parser_version, r.profile_id, r.rules_hash, r.config_hash, r.db_version, r.db_published_at, r.scope_hash, r.sha, r.artifact_digest, r.run_id, r.attempt_id, r.started_at, r.finished_at, r.exit_class, r.completeness, r.scanned_count, r.skipped_count, r.skipped_targets, r.history_from_sha, r.history_to_sha, r.history_truncated, r.ref_name, r.language, r.docs_run_id, r.docs_file_hash, r.dependency_delta, r.dependency_base_sha, r.dependency_inventory, r.repository_id, r.sonar_analysis_id, r.sonar_measures, v.ref_name AS branch, COALESCE(rv.path,rv.name,NULLIF(a.native_id,''),'Репозиторий') AS repository,
+        COALESCE(rc.path_prefix,'') AS component_path, COALESCE(r.finished_at,v.finished_at) AS measured_at
+    FROM normalize.report r
+    JOIN normalize.ci_run_version v ON (v.organization_id,v.run_id,v.area_id,v.sha)=(r.organization_id,r.run_id,r.area_id,r.sha) AND v.superseded_seq IS NULL
+    JOIN normalize.source_object p ON (p.organization_id,p.id,p.current_area_id)=(v.organization_id,v.run_id,v.area_id) AND p.deleted_at IS NULL
+    JOIN normalize.source_object a ON (a.organization_id,a.id)=(r.organization_id,r.area_id) AND a.deleted_at IS NULL
+    LEFT JOIN normalize.repository_version rv ON (rv.organization_id,rv.repository_id)=(r.organization_id,r.area_id) AND rv.superseded_seq IS NULL
+    LEFT JOIN components rc ON rc.id=r.component_id AND rc.repository_area_id=r.area_id
+    LEFT JOIN normalize.ci_attempt_version av ON (av.organization_id,av.run_id,av.attempt_id)=(r.organization_id,r.run_id,r.attempt_id) AND av.superseded_seq IS NULL
+    LEFT JOIN normalize.source_object j ON (j.organization_id,j.id)=(av.organization_id,av.attempt_id)
+    WHERE r.organization_id=$2 AND r.area_id=ANY($3::uuid[])
+      AND r.report_kind IN ('junit','coverage') AND COALESCE(r.finished_at,v.finished_at)<$4::timestamptz
+      AND (NOT p.restricted OR p.id=ANY($5::uuid[]))
+      AND (r.attempt_id IS NULL OR (j.id IS NOT NULL AND j.deleted_at IS NULL AND (j.current_area_id IS NULL OR j.current_area_id=r.area_id)
+            AND (NOT j.restricted OR j.id=ANY($5::uuid[]))))
+      AND ($6::uuid IS NULL OR rc.service_id=$6
+        OR (r.component_id IS NULL AND (r.report_kind='coverage' OR
+          (EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id AND c.service_id=$6 AND c.path_prefix='')
+            AND NOT EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id AND c.service_id<>$6)))))
+), observations AS (
+    SELECT DISTINCT ON (r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal)
+        x.test_case_id,x.outcome,r.measured_at
+    FROM visible r JOIN normalize.test_execution x ON (x.organization_id,x.report_id)=(r.organization_id,r.id)
+    WHERE r.report_kind='junit'
+    ORDER BY r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal,r.known_seq DESC,r.id DESC
+), cases AS (
+    SELECT test_case_id,min(measured_at) AS first_at,max(measured_at) AS last_at,
+        bool_or(measured_at>=$1::timestamptz AND outcome IN ('failed','error')) AS failed
+    FROM observations GROUP BY test_case_id
+), samples AS (
+    SELECT r.id,r.run_id,r.repository,r.component_path,r.branch,r.producer,r.measured_at,r.known_seq,
+        -- Distinct profiles, instrumentation, configurations, refs and components produce independent comparisons.
+        jsonb_build_array(r.area_id,r.component_id,r.branch,r.producer,r.producer_version,r.report_format,r.profile_id,
+            r.scope_hash,r.config_hash,av.job_key,av.config_fingerprint) AS series,
+        r.scope_hash IS NOT NULL AND r.branch<>'' AND r.config_hash IS NOT NULL AS comparable,
+        sum(f.covered)::bigint AS covered,sum(f.executable)::bigint AS total
+    FROM visible r JOIN normalize.coverage_fact f ON (f.organization_id,f.report_id)=(r.organization_id,r.id)
+    LEFT JOIN normalize.ci_attempt_version av ON (av.organization_id,av.attempt_id)=(r.organization_id,r.attempt_id) AND av.superseded_seq IS NULL
+    WHERE r.report_kind='coverage' AND f.kind='line' AND r.completeness='complete' AND r.exit_class IN ('success','findings')
+      AND r.measured_at>=$7::timestamptz
+      AND ($6::uuid IS NULL OR EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id
+        AND c.service_id=$6 AND (c.path_prefix='' OR f.path=c.path_prefix OR starts_with(f.path,rtrim(c.path_prefix,'/')||'/'))))
+    GROUP BY r.id,r.run_id,r.repository,r.component_path,r.area_id,r.component_id,r.branch,r.producer,r.producer_version,
+        r.report_format,r.profile_id,r.scope_hash,r.config_hash,av.job_key,av.config_fingerprint,r.measured_at,r.known_seq
+    HAVING sum(f.executable)>0
+), latest AS (
+    SELECT DISTINCT ON (series,(measured_at>=$1::timestamptz)) samples.id, samples.run_id, samples.repository, samples.component_path, samples.branch, samples.producer, samples.measured_at, samples.known_seq, samples.series, samples.comparable, samples.covered, samples.total,
+        measured_at>=$1::timestamptz AS in_month,
+        jsonb_build_object('run',run_id,'at',measured_at,'covered',covered,'total',total) AS point
+    FROM samples ORDER BY series,(measured_at>=$1::timestamptz),measured_at DESC,known_seq DESC,id DESC
+)
+SELECT (SELECT count(DISTINCT run_id) FROM visible WHERE report_kind='junit' AND measured_at>=$1::timestamptz)::bigint AS runs,
+    count(*) FILTER (WHERE last_at>=$1::timestamptz)::bigint AS cases_seen,
+    count(*) FILTER (WHERE first_at>=$1::timestamptz)::bigint AS new_cases,
+    count(*) FILTER (WHERE failed)::bigint AS failed_cases,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('repository',n.repository,'ref',n.branch,'path',n.component_path,
+        'producer',COALESCE(n.producer,''),'current',n.point,'previous',b.point) ORDER BY n.repository,n.branch,n.series)
+        FROM latest n LEFT JOIN latest b ON n.series=b.series AND NOT b.in_month AND n.comparable WHERE n.in_month),'[]'::jsonb)::jsonb AS coverage
+FROM cases
+`
+
+type MonthlyTestHistoryParams struct {
+	Since          time.Time
+	OrganizationID uuid.UUID
+	Areas          []uuid.UUID
+	Until          time.Time
+	Allowed        []uuid.UUID
+	ServiceID      uuid.NullUUID
+	PriorMonth     time.Time
+}
+
+type MonthlyTestHistoryRow struct {
+	Runs        int64
+	CasesSeen   int64
+	NewCases    int64
+	FailedCases int64
+	Coverage    []byte
+}
+
+func (q *Queries) MonthlyTestHistory(ctx context.Context, arg MonthlyTestHistoryParams) (MonthlyTestHistoryRow, error) {
+	row := q.db.QueryRow(ctx, monthlyTestHistory,
+		arg.Since,
+		arg.OrganizationID,
+		arg.Areas,
+		arg.Until,
+		arg.Allowed,
+		arg.ServiceID,
+		arg.PriorMonth,
+	)
+	var i MonthlyTestHistoryRow
+	err := row.Scan(
+		&i.Runs,
+		&i.CasesSeen,
+		&i.NewCases,
+		&i.FailedCases,
+		&i.Coverage,
+	)
+	return i, err
 }
 
 const pendingCIRunsForMRs = `-- name: PendingCIRunsForMRs :many
@@ -5437,6 +5544,162 @@ func (q *Queries) TestCaseIDs(ctx context.Context, arg TestCaseIDsParams) ([]Tes
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const testExecutionLineFiles = `-- name: TestExecutionLineFiles :many
+SELECT x.id, files.path,files.lines,files.total FROM normalize.test_execution x
+JOIN normalize.test_case c ON (c.organization_id,c.id)=(x.organization_id,x.test_case_id)
+JOIN normalize.report jr ON (jr.organization_id,jr.id)=(x.organization_id,x.report_id)
+JOIN LATERAL (
+    SELECT f.path,(array_agg(DISTINCT n.line ORDER BY n.line))[1:32]::integer[] AS lines,count(DISTINCT n.line)::integer AS total
+    FROM normalize.report cr JOIN normalize.coverage_fact f ON (f.organization_id,f.report_id)=(cr.organization_id,cr.id)
+    CROSS JOIN LATERAL (SELECT value::integer AS line FROM jsonb_array_elements_text(f.test_lines->c.case_key)) n
+    WHERE (cr.organization_id,cr.area_id,cr.receipt_id,cr.run_id,cr.attempt_id,cr.sha)=(jr.organization_id,jr.area_id,jr.receipt_id,jr.run_id,jr.attempt_id,jr.sha)
+      AND cr.id=ANY($1::uuid[]) AND f.kind='line' AND f.test_lines ? c.case_key
+    GROUP BY f.path ORDER BY f.path LIMIT 20
+) files ON TRUE
+WHERE x.organization_id=$2 AND x.id=ANY($3::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM normalize.test_execution y JOIN normalize.test_case d ON (d.organization_id,d.id)=(y.organization_id,y.test_case_id)
+    WHERE y.organization_id=x.organization_id AND y.report_id=x.report_id AND y.id<>x.id AND d.case_key=c.case_key)
+ORDER BY x.id,files.path
+`
+
+type TestExecutionLineFilesParams struct {
+	CoverageIds    []uuid.UUID
+	OrganizationID uuid.UUID
+	Executions     []uuid.UUID
+}
+
+type TestExecutionLineFilesRow struct {
+	ID    uuid.UUID
+	Path  string
+	Lines []int32
+	Total int32
+}
+
+// Both artifacts have to describe the same attempt, revision and upload. An ambiguous display key cannot identify a case.
+func (q *Queries) TestExecutionLineFiles(ctx context.Context, arg TestExecutionLineFilesParams) ([]TestExecutionLineFilesRow, error) {
+	rows, err := q.db.Query(ctx, testExecutionLineFiles, arg.CoverageIds, arg.OrganizationID, arg.Executions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TestExecutionLineFilesRow
+	for rows.Next() {
+		var i TestExecutionLineFilesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Path,
+			&i.Lines,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const testHistoryRestrictions = `-- name: TestHistoryRestrictions :many
+SELECT DISTINCT o.id,r.area_id,o.object_kind,o.native_ns,o.native_id
+FROM normalize.report r JOIN normalize.source_object o
+  ON o.organization_id=r.organization_id AND o.id IN (r.run_id,r.attempt_id)
+WHERE r.organization_id=$1 AND r.area_id=ANY($2::uuid[])
+  AND r.report_kind IN ('junit','coverage') AND o.restricted AND o.deleted_at IS NULL
+  AND (o.current_area_id=r.area_id OR (o.current_area_id IS NULL AND o.object_kind='ci_attempt'))
+ORDER BY r.area_id,o.id
+`
+
+type TestHistoryRestrictionsParams struct {
+	OrganizationID uuid.UUID
+	Areas          []uuid.UUID
+}
+
+type TestHistoryRestrictionsRow struct {
+	ID         uuid.UUID
+	AreaID     uuid.UUID
+	ObjectKind string
+	NativeNs   string
+	NativeID   string
+}
+
+func (q *Queries) TestHistoryRestrictions(ctx context.Context, arg TestHistoryRestrictionsParams) ([]TestHistoryRestrictionsRow, error) {
+	rows, err := q.db.Query(ctx, testHistoryRestrictions, arg.OrganizationID, arg.Areas)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TestHistoryRestrictionsRow
+	for rows.Next() {
+		var i TestHistoryRestrictionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AreaID,
+			&i.ObjectKind,
+			&i.NativeNs,
+			&i.NativeID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const testHistoryScopeAreas = `-- name: TestHistoryScopeAreas :many
+WITH candidates AS (
+    SELECT p.area_id FROM org.project_area p
+    WHERE p.organization_id = $1 AND p.project_id = ANY($2::uuid[])
+      AND p.superseded_seq IS NULL AND p.valid @> $3::timestamptz AND (
+        ($4::text = 'project' AND p.project_id = $5::uuid)
+        OR ($4 = 'team' AND EXISTS (SELECT 1 FROM org.team_project tp WHERE tp.organization_id=p.organization_id
+              AND tp.team_id=$5 AND tp.project_id=p.project_id AND tp.superseded_seq IS NULL AND tp.valid @> $3::timestamptz)))
+    UNION
+    SELECT c.repository_area_id FROM org.component c WHERE c.organization_id = $1
+      AND $4 = 'service' AND c.service_id = $5 AND c.superseded_seq IS NULL AND c.status = 'confirmed'
+)
+SELECT a.area_id FROM normalize.area a JOIN candidates b ON a.area_id=b.area_id
+WHERE a.organization_id=$1 AND a.area_kind IN ('repository','ci_project')
+`
+
+type TestHistoryScopeAreasParams struct {
+	OrganizationID uuid.UUID
+	Projects       []uuid.UUID
+	At             time.Time
+	Kind           string
+	ScopeID        uuid.UUID
+}
+
+func (q *Queries) TestHistoryScopeAreas(ctx context.Context, arg TestHistoryScopeAreasParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, testHistoryScopeAreas,
+		arg.OrganizationID,
+		arg.Projects,
+		arg.At,
+		arg.Kind,
+		arg.ScopeID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var area_id uuid.UUID
+		if err := rows.Scan(&area_id); err != nil {
+			return nil, err
+		}
+		items = append(items, area_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

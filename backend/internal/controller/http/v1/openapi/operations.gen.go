@@ -109,6 +109,7 @@ var Operations = map[string]Operation{
 	"GET /teams/:team_id/workflow-catalog":                         {ID: "getWorkflowCatalog", Action: "process.manage", Query: []string{}, IfMatch: false},
 	"GET /tech-debt-drafts/:draft_id":                              {ID: "getTechDebtDraft", Action: "findings.read", Query: []string{}, IfMatch: false},
 	"GET /technical-comparisons":                                   {ID: "compareTechnicalResults", Action: "findings.read", Query: []string{"analysis_kind", "base_sha", "component_id", "head_sha"}, IfMatch: false},
+	"GET /test-history":                                            {ID: "getTestHistory", Action: "ci.read", Query: []string{"month", "scope_id", "scope_kind"}, IfMatch: false},
 	"GET /test-selection-experiments/:experiment_id":               {ID: "getTestSelectionExperiment", Action: "ci.read", Query: []string{}, IfMatch: false},
 	"GET /upload-tokens":                                           {ID: "listUploadTokens", Action: "upload_tokens.manage", Query: []string{"cursor", "limit", "project_id"}, IfMatch: false},
 	"GET /users":                                                   {ID: "listUsers", Action: "users.manage", Query: []string{"cursor", "limit", "sort", "status"}, IfMatch: false},

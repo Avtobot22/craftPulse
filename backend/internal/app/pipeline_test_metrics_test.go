@@ -34,7 +34,7 @@ func TestCodeAPI_V40TestExecutionsAndCoverage(t *testing.T) {
 	}
 	line := reportSpec{
 		name: "math.info", kind: "coverage", format: "lcov", producer: "lcov", version: "2.0",
-		content: []byte("SF:src/math.go\nDA:1,1\nDA:2,1\nDA:3,0\nDA:4,0\nend_of_record\n"),
+		content: []byte("TN:craftpulse:math::add\nSF:src/math.go\nDA:1,1\nDA:2,1\nDA:3,0\nDA:4,0\nend_of_record\n"),
 		exit:    "success", completeness: "complete", ci: gitlabCI("5001", "7001"),
 	}
 	rc := e.imported(t, e.admin, reportPackage(t, _headA, junit("linux.xml", "7001", `<properties><property name="requirement" value="PA-42"/></properties><failure/>`), junit("windows.xml", "7003", ""), line))
@@ -96,6 +96,10 @@ func TestCodeAPI_V40TestExecutionsAndCoverage(t *testing.T) {
 	assert.Equal(t, ptr(125), failed.Data[0].DurationMs)
 
 	require.Equal(t, &[]string{"PA-42"}, failed.Data[0].RequirementKeys)
+	require.Equal(t, &[]openapi.TestLineFile{{Path: "src/math.go", Lines: []int{1, 2}, Total: 2}}, failed.Data[0].LineFiles)
+	passed := decode[openapi.TestExecutionPage](t, codeRead(t, e.loginEnv, b, path+"?outcome=passed", "TestExecutionPage"))
+	require.Len(t, passed.Data, 1)
+	assert.Nil(t, passed.Data[0].LineFiles, "same case and SHA in another attempt have no named coverage")
 	tagged := func() []openapi.TestExecution {
 		return decode[openapi.TestExecutionPage](t, codeRead(t, e.loginEnv, b, path+"?requirement=PA-42", "TestExecutionPage")).Data
 	}

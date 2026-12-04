@@ -1692,6 +1692,7 @@ API craftPulse и API провайдеров разделены: браузер,
 | `listMergeRequests` | `GET /api/v1/merge-requests` | MR в доступной области и очередь ревью. FR-031, UC-21; UI-27 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests/get) |
 | `getMergeRequest` | `GET /api/v1/merge-requests/{merge_request_id}` | MR. FR-031, FR-036, UC-21, UC-26; UI-53, UI-27 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests~1{merge_request_id}/get) |
 | `getMergeRequestSummary` | `GET /api/v1/merge-requests/{merge_request_id}/summary` | Сводка MR по точному head. FR-036, FR-059, FR-060, FR-062, UC-26; UI-53, UI-54 | `mr.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1merge-requests~1{merge_request_id}~1summary/get) |
+| `getTestHistory` | `GET /api/v1/test-history` | Тесты и изменение покрытия за месяц. FR-039, UC-29; UI-55 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1test-history/get) |
 | `getProjectCiTime` | `GET /api/v1/projects/{project_id}/ci-time` | Время заданий CI в проекте. FR-039, UC-29; UI-56 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1projects~1{project_id}~1ci-time/get) |
 | `getPipeline` | `GET /api/v1/pipelines/{pipeline_id}` | Pipeline с оговорками. FR-039, FR-062, UC-29, UC-26; UI-55 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1pipelines~1{pipeline_id}/get) |
 | `listPipelineAttempts` | `GET /api/v1/pipelines/{pipeline_id}/attempts` | Jobs и все известные попытки. FR-039, UC-29; UI-56 | `ci.read`; сессия | M0 | [контракт](openapi.yaml#/paths/~1pipelines~1{pipeline_id}~1attempts/get) |
@@ -3134,7 +3135,7 @@ S-01-S-10 и состояния данных 4.3 применяются к ка�
 | Изменения и навигация | Возврат из attempt сохраняет фильтр pipeline и origin среза. Новый job-результат не подменяет исторический отчёт незаметно. Отзыв доступа очищает тесты/ссылки. |
 | Доступность | Исходы и виды покрытия текстовые, таблица выполнений различает config/attempt; фильтры и ссылки доступны Tab/Enter, результаты не только цветом. |
 | Адаптация | 1280/1920 px: сводка над таблицами; 768 px: секции; 320 px: jobs/test executions карточками, единицы и конфигурация видны. |
-| Связи | UC-29: 1-6/A1-A3; UC-26: 3-4/A5; FR-039/062; `getPipeline`, `listTestExecutions`; DS-12/15/18/24. |
+| Связи | UC-29: 1-6/A1-A3; UC-26: 3-4/A5; FR-039/062; `getPipeline`, `listTestExecutions`, `getTestHistory`; DS-12/15/18/24. |
 | Приёмка | Зелёный pipeline без coverage-report показывает «Не измерено». Linux/windows с одним именем теста не превращаются в flaky-повтор одного выполнения. |
 | Figma | [Макеты G3](https://www.figma.com/design/qIxePpWCulBcSVkhYscvyF?node-id=2-5); фрейм `UI-55`. G3 / #29; карточка SRS 1.0. Маршрут и возврат - поле «Действия», варианты - поле «Состояния». Запись QA - по 6.4.8. |
 
@@ -4225,10 +4226,10 @@ Q-06 решён в разделах 7 и 13 и остаётся в таблиц�
 | UC-28 ОВ-1. Отзыв доступа | FR-001 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: общее правило применяется к операциям сценария | BR-023, DR-001, DR-011, DR-012, NFR-010, NFR-011 | AC-FR-001 | M0 |
 | UC-28 ОВ-5. Повтор действия | FR-004, FR-007 | общие состояния и подтверждения 6.1.6 в экранах сценария | `createException`; право `exceptions.manage` | BR-001, BR-002, BR-024, DR-002, DR-003, DR-004, DR-006, DR-010, DR-018, NFR-007 | AC-FR-004, AC-FR-007 | M0 |
 | UC-28 ОВ-6. Отмена | FR-007 | общие состояния и подтверждения 6.1.6 в экранах сценария | `createException`; право `exceptions.manage` | BR-002, BR-024, DR-004, DR-010, DR-018 | AC-FR-007 | M0 |
-| **UC-29**, основной ход | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039; MVP AC-08, AC-16 | M0 |
-| UC-29 A1. Одинаковые имена jobs | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
-| UC-29 A2. Причина падения неизвестна | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
-| UC-29 A3. История попыток неполная | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
+| **UC-29**, основной ход | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `getTestHistory`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039; MVP AC-08, AC-16 | M0 |
+| UC-29 A1. Одинаковые имена jobs | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `getTestHistory`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
+| UC-29 A2. Причина падения неизвестна | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `getTestHistory`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
+| UC-29 A3. История попыток неполная | FR-039 | UI-55, UI-56 | `getPipeline`, `getProjectCiTime`, `getTestHistory`, `listPipelineAttempts`; право `ci.read` | BR-001, BR-006, BR-014, DR-003, DR-006, DR-009 | AC-FR-039 | M0 |
 | UC-29 ОВ-4. Неполная история | FR-003, FR-015 | общие состояния и подтверждения 6.1.6 в экранах сценария | N/A: ветка меняет поведение операций основного хода, отдельного вызова нет | BR-002, BR-006, BR-022, BR-023, DR-002, DR-003, DR-005, DR-009, DR-011, NFR-008 | AC-FR-003, AC-FR-015 | M0 |
 | **UC-30**, основной ход | FR-040 | UI-57 | `compareTechnicalResults`; право `findings.read` | BR-009, BR-011, BR-025, DR-005, DR-009, DR-011, DR-013 | AC-FR-040; MVP AC-10 | M0 |
 | UC-30 A1. Несколько причин сразу | FR-040 | UI-57 | `compareTechnicalResults`; право `findings.read` | BR-009, BR-011, BR-025, DR-005, DR-009, DR-011, DR-013 | AC-FR-040 | M0 |

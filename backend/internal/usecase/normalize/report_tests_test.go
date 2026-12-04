@@ -279,3 +279,13 @@ func TestParseJUnit_RequirementAnnotations(t *testing.T) {
 	assert.Equal(t, []string{"PAY-1", "CORE_2-42"}, got.tests[0].requirements)
 	assert.Empty(t, got.tests[1].requirements)
 }
+
+func TestLCOV_ExplicitTestContextEndsWithFile(t *testing.T) {
+	t.Parallel()
+	got, err := parseLCOV(strings.NewReader("TN:craftpulse:s::case\nSF:a.py\nDA:3,2\nDA:4,0\nend_of_record\nSF:b.py\nDA:9,1\nend_of_record\nTN:unit-suite\nSF:c.py\nDA:1,1\nend_of_record\n"), parseInput{})
+	require.NoError(t, err)
+	require.Len(t, got.coverage, 3)
+	assert.Equal(t, map[string][]int{"s::case": {3}}, got.coverage[0].testLines)
+	assert.Empty(t, got.coverage[1].testLines)
+	assert.Empty(t, got.coverage[2].testLines)
+}

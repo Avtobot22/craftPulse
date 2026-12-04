@@ -656,6 +656,10 @@ func (Unimplemented) CompareTechnicalResults(context.Context, CompareTechnicalRe
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) GetTestHistory(context.Context, GetTestHistoryRequestObject) (GetTestHistoryResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) GetTestSelectionExperiment(context.Context, GetTestSelectionExperimentRequestObject) (GetTestSelectionExperimentResponseObject, error) {
 	return nil, ErrNotImplemented
 }

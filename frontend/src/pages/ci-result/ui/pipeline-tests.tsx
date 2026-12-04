@@ -227,6 +227,23 @@ export function PipelineTestExecutions({
                     {key}
                   </button>
                 ))}
+                {execution.line_files?.length ? (
+                  <details>
+                    <summary>Строки, выполненные этим тестом</summary>
+                    <p>
+                      По именованному отчёту LCOV этой попытки. Показаны до 20
+                      файлов и 32 строк каждого.
+                    </p>
+                    <ul>
+                      {execution.line_files.map((file) => (
+                        <li key={file.path}>
+                          <code>{file.path}</code> · {file.total} строк ·{' '}
+                          {file.lines.join(', ')}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
               </div>,
               <PipelineTechnicalValue
                 key="config"

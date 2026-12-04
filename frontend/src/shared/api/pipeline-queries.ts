@@ -181,6 +181,18 @@ function readTestExecutionPage(
       const row = readRecord(value)
       const testCase = readRecord(row.test_case)
       return {
+        ...(row.line_files == null
+          ? {}
+          : {
+              line_files: readArray(row.line_files, (value) => {
+                const file = readRecord(value)
+                return {
+                  path: readString(file.path),
+                  lines: readArray(file.lines, readNumber),
+                  total: readNumber(file.total),
+                }
+              }),
+            }),
         ...(row.requirement_keys == null
           ? {}
           : { requirement_keys: readArray(row.requirement_keys, readString) }),

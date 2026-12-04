@@ -5308,6 +5308,27 @@ func (e GetTeamReportParamsGroupBy) Valid() bool {
 	}
 }
 
+// Defines values for GetTestHistoryParamsScopeKind.
+const (
+	GetTestHistoryParamsScopeKindProject GetTestHistoryParamsScopeKind = "project"
+	GetTestHistoryParamsScopeKindService GetTestHistoryParamsScopeKind = "service"
+	GetTestHistoryParamsScopeKindTeam    GetTestHistoryParamsScopeKind = "team"
+)
+
+// Valid indicates whether the value is a known member of the GetTestHistoryParamsScopeKind enum.
+func (e GetTestHistoryParamsScopeKind) Valid() bool {
+	switch e {
+	case GetTestHistoryParamsScopeKindProject:
+		return true
+	case GetTestHistoryParamsScopeKindService:
+		return true
+	case GetTestHistoryParamsScopeKindTeam:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListUsersParamsStatus.
 const (
 	ListUsersParamsStatusActive  ListUsersParamsStatus = "active"
@@ -6428,6 +6449,24 @@ type ConnectionScopeInput struct {
 
 // ConnectionScopeInputKind defines model for ConnectionScopeInput.Kind.
 type ConnectionScopeInputKind string
+
+// CoverageChange defines model for CoverageChange.
+type CoverageChange struct {
+	Current    CoverageSample  `json:"current"`
+	Path       string          `json:"path"`
+	Previous   *CoverageSample `json:"previous,omitempty"`
+	Producer   string          `json:"producer"`
+	Ref        string          `json:"ref"`
+	Repository string          `json:"repository"`
+}
+
+// CoverageSample defines model for CoverageSample.
+type CoverageSample struct {
+	At      time.Time          `json:"at"`
+	Covered int64              `json:"covered"`
+	Run     openapi_types.UUID `json:"run"`
+	Total   int64              `json:"total"`
+}
 
 // CreateLocalSessionForm defines model for CreateLocalSessionForm.
 type CreateLocalSessionForm struct {
@@ -9269,10 +9308,13 @@ type TechnicalComparisonIncomparableReasons string
 
 // TestExecution defines model for TestExecution.
 type TestExecution struct {
-	AttemptId         *openapi_types.UUID  `json:"attempt_id"`
-	ConfigFingerprint string               `json:"config_fingerprint"`
-	DurationMs        *int                 `json:"duration_ms"`
-	Outcome           TestExecutionOutcome `json:"outcome"`
+	AttemptId         *openapi_types.UUID `json:"attempt_id"`
+	ConfigFingerprint string              `json:"config_fingerprint"`
+	DurationMs        *int                `json:"duration_ms"`
+
+	// LineFiles Первые 20 файлов и 32 выполненные строки каждого из именованного LCOV того же пакета и попытки.
+	LineFiles *[]TestLineFile      `json:"line_files,omitempty"`
+	Outcome   TestExecutionOutcome `json:"outcome"`
 
 	// RequirementKeys Ключи требований, указанные автором теста в данном отчёте JUnit.
 	RequirementKeys *[]string `json:"requirement_keys,omitempty"`
@@ -9289,6 +9331,23 @@ type TestExecutionOutcome string
 type TestExecutionPage struct {
 	Data       []TestExecution `json:"data"`
 	NextCursor *string         `json:"next_cursor"`
+}
+
+// TestHistory defines model for TestHistory.
+type TestHistory struct {
+	AccessLimited bool             `json:"access_limited"`
+	CasesSeen     int64            `json:"cases_seen"`
+	Coverage      []CoverageChange `json:"coverage"`
+	FailingCases  int64            `json:"failing_cases"`
+	JunitRuns     int64            `json:"junit_runs"`
+	NewCases      int64            `json:"new_cases"`
+}
+
+// TestLineFile defines model for TestLineFile.
+type TestLineFile struct {
+	Lines []int  `json:"lines"`
+	Path  string `json:"path"`
+	Total int    `json:"total"`
 }
 
 // TestSelectionExperiment defines model for TestSelectionExperiment.
@@ -10673,6 +10732,16 @@ type CompareTechnicalResultsParams struct {
 	AnalysisKind AnalysisKind       `form:"analysis_kind" json:"analysis_kind"`
 }
 
+// GetTestHistoryParams defines parameters for GetTestHistory.
+type GetTestHistoryParams struct {
+	ScopeKind GetTestHistoryParamsScopeKind `form:"scope_kind" json:"scope_kind"`
+	ScopeId   openapi_types.UUID            `form:"scope_id" json:"scope_id"`
+	Month     string                        `form:"month" json:"month"`
+}
+
+// GetTestHistoryParamsScopeKind defines parameters for GetTestHistory.
+type GetTestHistoryParamsScopeKind string
+
 // ListUploadTokensParams defines parameters for ListUploadTokens.
 type ListUploadTokensParams struct {
 	// Limit Размер страницы.
@@ -11376,6 +11445,9 @@ type ServerInterface interface {
 	// CompareTechnicalResults Причины изменения технического результата
 	// (GET /technical-comparisons)
 	CompareTechnicalResults(c *gin.Context, params CompareTechnicalResultsParams)
+	// GetTestHistory Тесты и изменение покрытия за месяц
+	// (GET /test-history)
+	GetTestHistory(c *gin.Context, params GetTestHistoryParams)
 	// GetTestSelectionExperiment Оценка теневого отбора тестов
 	// (GET /test-selection-experiments/{experiment_id})
 	GetTestSelectionExperiment(c *gin.Context, experimentId openapi_types.UUID)
@@ -17653,6 +17725,49 @@ func (siw *ServerInterfaceWrapper) CompareTechnicalResults(c *gin.Context) {
 	siw.Handler.CompareTechnicalResults(c, params)
 }
 
+// GetTestHistory operation middleware
+func (siw *ServerInterfaceWrapper) GetTestHistory(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTestHistoryParams
+
+	// ------------- Required query parameter "scope_kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_kind", c.Request.URL.Query(), &params.ScopeKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter scope_kind: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "scope_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_id", c.Request.URL.Query(), &params.ScopeId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter scope_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "month", c.Request.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter month: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetTestHistory(c, params)
+}
+
 // GetTestSelectionExperiment operation middleware
 func (siw *ServerInterfaceWrapper) GetTestSelectionExperiment(c *gin.Context) {
 
@@ -18141,6 +18256,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/merge-requests", wrapper.ListMergeRequests)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id", wrapper.GetMergeRequest)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id/summary", wrapper.GetMergeRequestSummary)
+	router.GET(options.BaseURL+"/test-history", wrapper.GetTestHistory)
 	router.GET(options.BaseURL+"/projects/:project_id/ci-time", wrapper.GetProjectCiTime)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id", wrapper.GetPipeline)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/attempts", wrapper.ListPipelineAttempts)
@@ -32140,6 +32256,108 @@ func (response CompareTechnicalResults404ApplicationProblemPlusJSONResponse) Vis
 	return err
 }
 
+type GetTestHistoryRequestObject struct {
+	Params GetTestHistoryParams
+}
+
+type GetTestHistoryResponseObject interface {
+	VisitGetTestHistoryResponse(w http.ResponseWriter) error
+}
+
+type GetTestHistory200JSONResponse TestHistory
+
+func (response GetTestHistory200JSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory400ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory401ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory403ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory404ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory422ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTestSelectionExperimentRequestObject struct {
 	ExperimentId openapi_types.UUID `json:"experiment_id"`
 }
@@ -33606,6 +33824,9 @@ type StrictServerInterface interface {
 	// CompareTechnicalResults Причины изменения технического результата
 	// (GET /technical-comparisons)
 	CompareTechnicalResults(ctx context.Context, request CompareTechnicalResultsRequestObject) (CompareTechnicalResultsResponseObject, error)
+	// GetTestHistory Тесты и изменение покрытия за месяц
+	// (GET /test-history)
+	GetTestHistory(ctx context.Context, request GetTestHistoryRequestObject) (GetTestHistoryResponseObject, error)
 	// GetTestSelectionExperiment Оценка теневого отбора тестов
 	// (GET /test-selection-experiments/{experiment_id})
 	GetTestSelectionExperiment(ctx context.Context, request GetTestSelectionExperimentRequestObject) (GetTestSelectionExperimentResponseObject, error)
@@ -38853,6 +39074,32 @@ func (sh *strictHandler) CompareTechnicalResults(ctx *gin.Context, params Compar
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(CompareTechnicalResultsResponseObject); ok {
 		if err := validResponse.VisitCompareTechnicalResultsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTestHistory operation middleware
+func (sh *strictHandler) GetTestHistory(ctx *gin.Context, params GetTestHistoryParams) {
+	var request GetTestHistoryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTestHistory(ctx, request.(GetTestHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTestHistory")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetTestHistoryResponseObject); ok {
+		if err := validResponse.VisitGetTestHistoryResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

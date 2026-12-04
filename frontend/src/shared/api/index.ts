@@ -222,3 +222,4 @@ export type {
 } from './documentation-queries'
 export { projectCITime } from './project-ci-time-queries'
 export type { ProjectCITime } from './project-ci-time-queries'
+export { testHistory } from './test-history'

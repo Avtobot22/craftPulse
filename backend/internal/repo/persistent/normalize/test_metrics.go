@@ -121,3 +121,28 @@ func (r *Repo) RequirementRunIDsForTask(ctx context.Context, org, project entity
 	}
 	return out, nil
 }
+
+func (r *Repo) TestLineFiles(ctx context.Context, org entity.ID, reports []entity.ID, executions []entity.ReportExecution) error {
+	if len(reports) == 0 || len(executions) == 0 {
+		return nil
+	}
+	keys := make([]uuid.UUID, len(executions))
+	byID := make(map[uuid.UUID]*entity.ReportExecution, len(executions))
+	for i := range executions {
+		keys[i] = uuid.UUID(executions[i].ID)
+		byID[keys[i]] = &executions[i]
+	}
+	rows, err := r.q(ctx).TestExecutionLineFiles(ctx, TestExecutionLineFilesParams{OrganizationID: uuid.UUID(org), CoverageIds: ids(reports), Executions: keys})
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		file := entity.TestLineFile{Path: row.Path, Total: int(row.Total), Lines: make([]int, len(row.Lines))}
+		for i, n := range row.Lines {
+			file.Lines[i] = int(n)
+		}
+		ex := byID[row.ID]
+		ex.Files = append(ex.Files, file)
+	}
+	return nil
+}

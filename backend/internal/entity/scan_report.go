@@ -156,6 +156,7 @@ type TestExecution struct {
 // CoverageFact is the coverage of a file by one kind (DR-008); its map of lines lies in the object store by
 // LineMapKey.
 type CoverageFact struct {
+	TestLines  map[string][]int
 	Path       string
 	Kind       string
 	Covered    int

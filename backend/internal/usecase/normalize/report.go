@@ -289,7 +289,7 @@ func (u *UseCase) lineMaps(ctx context.Context, rc entity.Receipt, file string, 
 		if err := enc.Encode(line); err != nil {
 			return nil, errorf("encode line map of %s: %w", c.path, err)
 		}
-		facts[i] = entity.CoverageFact{Path: c.path, Kind: c.kind, Covered: c.covered, Executable: c.executable, LineMapKey: key}
+		facts[i] = entity.CoverageFact{TestLines: c.testLines, Path: c.path, Kind: c.kind, Covered: c.covered, Executable: c.executable, LineMapKey: key}
 	}
 	if err := u.d.Objects.Put(ctx, key, &buf); err != nil {
 		return nil, errorf("put line map: %w", err)
