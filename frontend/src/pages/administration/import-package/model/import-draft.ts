@@ -6,6 +6,7 @@ export type ReportFormat = NonNullable<Upload['report_format']>
 export const schemaLabels = {
   tasks: 'Задачи',
   task_events: 'События задач',
+  sprints: 'Спринты и история плана',
   relations: 'Связи',
   merge_requests: 'Запросы на слияние',
   ci_runs: 'Запуски CI',
@@ -94,6 +95,15 @@ interface FileType {
 }
 
 function fileTypes(draft: ImportDraft): FileType[] {
+  if (draft.schema_id === 'sprints')
+    return [
+      json,
+      {
+        extensions: ['.tar.gz', '.tgz'],
+        type: 'application/gzip',
+        aliases: ['application/x-gzip'],
+      },
+    ]
   const reports = reportFormats(draft.schema_id)
   if (!reports.length)
     return draft.schema_id === 'tasks' || !draft.schema_id

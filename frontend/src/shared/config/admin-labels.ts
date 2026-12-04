@@ -17,6 +17,7 @@ export const adminLabels = {
   } satisfies Record<Schema['Provider'], string>,
   dataKind: {
     tasks: 'Задачи',
+    sprints: 'Спринты',
     merge_requests: 'Запросы на слияние',
     ci: 'Запуски CI',
     reports: 'Отчёты проверок',

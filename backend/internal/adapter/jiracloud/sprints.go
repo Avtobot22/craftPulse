@@ -48,7 +48,7 @@ func (s source) agile(ctx context.Context, path string, q url.Values, result any
 	return adaptersdk.DecodeJSON(response, result)
 }
 
-func agileEntry[T any](ctx context.Context, s source, path string, q url.Values, offset int) (*T, bool, error) {
+func agileEntry[T any](ctx context.Context, s source, path string, q url.Values, offset int) (row *T, last bool, err error) {
 	q.Set("startAt", strconv.Itoa(offset))
 	q.Set("maxResults", "1")
 	var page agilePage[T]
@@ -63,6 +63,7 @@ func agileEntry[T any](ctx context.Context, s source, path string, q url.Values,
 	}
 	return &page.Values[0], *page.Last, nil
 }
+
 func sprintTime(t *jiraTime) *time.Time {
 	if t == nil || t.IsZero() {
 		return nil
@@ -125,6 +126,7 @@ func (s source) fetchSprints(ctx context.Context, project string, in adaptersdk.
 	}
 	return nil
 }
+
 func continueSprint(m *envelope.Manifest, p sprintPosition, at time.Time) error {
 	raw, err := json.Marshal(p)
 	if err != nil {
@@ -137,6 +139,7 @@ func continueSprint(m *envelope.Manifest, p sprintPosition, at time.Time) error 
 	m.Selection.NextCursor = &envelope.Cursor{ModifiedAt: at, NativeId: string(raw)}
 	return nil
 }
+
 func (s source) sprintMembers(ctx context.Context, project string, boardID, sprintID int, token string, snapshot time.Time, limit int, page *adaptersdk.Page) (string, error) {
 	size := min(limit, _pageSize)
 	q := url.Values{"fields": {"project"}, "maxResults": {strconv.Itoa(size)}, "jql": {"project = " + project}}
@@ -153,7 +156,8 @@ func (s source) sprintMembers(ctx context.Context, project string, boardID, spri
 		return "", invalidResponse("invalid Jira sprint issue page")
 	}
 	rev := snapshot.Format(time.RFC3339Nano)
-	for _, issue := range data.Issues.items {
+	for i := range data.Issues.items {
+		issue := &data.Issues.items[i]
 		if _, ok := numericID(issue.ID); !ok || issue.Fields.Project.ID != project {
 			return "", invalidResponse("Jira returned a sprint issue outside the project")
 		}
