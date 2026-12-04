@@ -358,6 +358,7 @@ type NormalizeRepo interface {
 	SonarMeasures(ctx context.Context, org, report entity.ID) (map[string]string, error)
 	InsertRejectedReport(ctx context.Context, orgID entity.ID, report entity.ScanReport, reason string) error
 	ReadReportEvidence(ctx context.Context, orgID entity.ID, scope entity.ReportScope) ([]entity.ReportEvidence, error)
+	RequirementRunIDsForTask(context.Context, entity.ID, entity.ID, entity.TaskVersion, time.Time, int64) ([]entity.ID, error)
 	ReadTestExecutions(ctx context.Context, orgID entity.ID, reportIDs []entity.ID, q entity.TestExecutionQuery) ([]entity.ReportExecution, error)
 	ReadReportCoverage(ctx context.Context, orgID entity.ID, reportIDs []entity.ID) ([]entity.ReportCoverage, error)
 	ReadSecurityFindings(ctx context.Context, orgID entity.ID, reportIDs []entity.ID) ([]entity.SecurityFinding, error)

@@ -256,6 +256,19 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
   const target = raw.target === null ? null : readRecord(raw.target)
   return {
     ...readTaskSummary(raw),
+    ...(raw.requirement_runs == null
+      ? {}
+      : {
+          requirement_runs: readArray(raw.requirement_runs, (value) => {
+            const row = readRecord(value)
+            return {
+              id: readString(row.id),
+              sha: readString(row.sha),
+              ref: readString(row.ref),
+              started_at: readNullableString(row.started_at),
+            }
+          }),
+        }),
     ...(raw.import_receipt_id === undefined
       ? {}
       : { import_receipt_id: readString(raw.import_receipt_id) }),

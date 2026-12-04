@@ -57,7 +57,7 @@ var Operations = map[string]Operation{
 	"GET /persons":                                                 {ID: "listPersons", Action: "accounts.manage", Query: []string{"cursor", "kind", "limit"}, IfMatch: false},
 	"GET /pipelines/:pipeline_id":                                  {ID: "getPipeline", Action: "ci.read", Query: []string{}, IfMatch: false},
 	"GET /pipelines/:pipeline_id/attempts":                         {ID: "listPipelineAttempts", Action: "ci.read", Query: []string{"cursor", "limit", "outcome"}, IfMatch: false},
-	"GET /pipelines/:pipeline_id/test-executions":                  {ID: "listTestExecutions", Action: "ci.read", Query: []string{"cursor", "limit", "outcome"}, IfMatch: false},
+	"GET /pipelines/:pipeline_id/test-executions":                  {ID: "listTestExecutions", Action: "ci.read", Query: []string{"cursor", "limit", "outcome", "requirement"}, IfMatch: false},
 	"GET /policy-evaluations":                                      {ID: "listPolicyEvaluations", Action: "findings.read", Query: []string{"cursor", "limit", "outcome", "project_id"}, IfMatch: false},
 	"GET /projects":                                                {ID: "listProjects", Action: "org.read", Query: []string{"cursor", "limit", "sort", "team_id"}, IfMatch: false},
 	"GET /projects/:project_id/baselines":                          {ID: "listBaselines", Action: "ci.read", Query: []string{"include_component_complexity"}, IfMatch: false},

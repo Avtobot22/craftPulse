@@ -2035,10 +2035,11 @@ func (q *Queries) InsertReport(ctx context.Context, arg InsertReportParams) (uui
 
 const insertTestExecutions = `-- name: InsertTestExecutions :exec
 INSERT INTO normalize.test_execution (organization_id, report_id, test_case_id, attempt_id, config_fingerprint, ordinal, outcome,
-    duration_ms, run_started_at, known_seq, suite)
+    duration_ms, run_started_at, known_seq, suite, requirement_keys)
 SELECT $1, $2, unnest($3::uuid[]), $4,
     unnest($5::bytea[]), unnest($6::smallint[]), unnest($7::text[]),
-    NULLIF(unnest($8::bigint[]), 0) - 1, $9, $10, unnest($11::text[])
+    NULLIF(unnest($8::bigint[]), 0) - 1, $9, $10, unnest($11::text[]),
+    string_to_array(unnest($12::text[]), ',')
 `
 
 type InsertTestExecutionsParams struct {
@@ -2053,6 +2054,7 @@ type InsertTestExecutionsParams struct {
 	RunStartedAt       time.Time
 	KnownSeq           int64
 	Suites             []string
+	RequirementLists   []string
 }
 
 // A zero duration stands for NULL plus one: arrays of the statement carry no NULL elements, so a known duration is
@@ -2070,6 +2072,7 @@ func (q *Queries) InsertTestExecutions(ctx context.Context, arg InsertTestExecut
 		arg.RunStartedAt,
 		arg.KnownSeq,
 		arg.Suites,
+		arg.RequirementLists,
 	)
 	return err
 }
@@ -3961,26 +3964,28 @@ func (q *Queries) ReadTaskViewVersion(ctx context.Context, arg ReadTaskViewVersi
 const readTestExecutions = `-- name: ReadTestExecutions :many
 WITH ranked AS (
     SELECT x.id, x.report_id, x.test_case_id, x.attempt_id, x.suite, x.config_fingerprint,
-        x.ordinal, x.outcome, x.duration_ms, x.run_started_at, c.case_key,
+        x.requirement_keys, x.ordinal, x.outcome, x.duration_ms, x.run_started_at, c.case_key,
         row_number() OVER (PARTITION BY COALESCE(r.run_id, x.attempt_id, r.id), x.attempt_id,
             x.test_case_id, x.config_fingerprint, x.ordinal ORDER BY r.known_seq DESC, r.id DESC) AS position
     FROM normalize.test_execution x
     JOIN normalize.test_case c ON c.organization_id = x.organization_id AND c.id = x.test_case_id
     JOIN normalize.report r ON r.organization_id = x.organization_id AND r.id = x.report_id
-    WHERE x.organization_id = $5 AND x.report_id = ANY($6::uuid[])
+    WHERE x.organization_id = $6 AND x.report_id = ANY($7::uuid[])
 )
 SELECT id, report_id, test_case_id, attempt_id, suite, config_fingerprint, ordinal, outcome, duration_ms, run_started_at,
-    case_key, (position > 1)::boolean AS superseded
+    case_key, requirement_keys, (position > 1)::boolean AS superseded
 FROM ranked
 WHERE (NOT $1::boolean OR position = 1)
-    AND ($2::text = '' OR outcome = $2)
-    AND ($3::uuid IS NULL OR id > $3::uuid)
+    AND ($2::text = '' OR $2 = ANY(requirement_keys))
+    AND ($3::text = '' OR outcome = $3)
+    AND ($4::uuid IS NULL OR id > $4::uuid)
 ORDER BY id
-LIMIT NULLIF($4::integer, 0)
+LIMIT NULLIF($5::integer, 0)
 `
 
 type ReadTestExecutionsParams struct {
 	CurrentOnly    bool
+	Requirement    string
 	Outcome        string
 	AfterID        uuid.NullUUID
 	PageSize       int32
@@ -4000,6 +4005,7 @@ type ReadTestExecutionsRow struct {
 	DurationMs        pgtype.Int8
 	RunStartedAt      time.Time
 	CaseKey           string
+	RequirementKeys   []string
 	Superseded        bool
 }
 
@@ -4008,6 +4014,7 @@ type ReadTestExecutionsRow struct {
 func (q *Queries) ReadTestExecutions(ctx context.Context, arg ReadTestExecutionsParams) ([]ReadTestExecutionsRow, error) {
 	rows, err := q.db.Query(ctx, readTestExecutions,
 		arg.CurrentOnly,
+		arg.Requirement,
 		arg.Outcome,
 		arg.AfterID,
 		arg.PageSize,
@@ -4033,6 +4040,7 @@ func (q *Queries) ReadTestExecutions(ctx context.Context, arg ReadTestExecutions
 			&i.DurationMs,
 			&i.RunStartedAt,
 			&i.CaseKey,
+			&i.RequirementKeys,
 			&i.Superseded,
 		); err != nil {
 			return nil, err
@@ -4484,6 +4492,66 @@ func (q *Queries) RepositoryAreas(ctx context.Context, arg RepositoryAreasParams
 			return nil, err
 		}
 		items = append(items, area_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const requirementRunIDs = `-- name: RequirementRunIDs :many
+WITH bindings AS (
+    SELECT project_id, area_id FROM org.project_area
+    WHERE organization_id = $1 AND superseded_seq IS NULL AND valid @> $6::timestamptz
+)
+SELECT r.run_id::uuid AS run_id
+FROM normalize.test_execution x
+JOIN normalize.report r ON (r.organization_id, r.id) = (x.organization_id, x.report_id)
+JOIN normalize.ci_run_version v ON (v.organization_id, v.run_id, v.area_id, v.sha) = (r.organization_id, r.run_id, r.area_id, r.sha)
+WHERE x.organization_id = $1 AND x.known_seq <= $2
+    AND cardinality(x.requirement_keys) > 0 AND x.requirement_keys @> ARRAY[$3::text]
+    AND v.known_seq <= $2 AND (v.superseded_seq IS NULL OR v.superseded_seq > $2)
+    AND EXISTS (SELECT 1 FROM bindings b WHERE b.area_id = r.area_id AND b.project_id = $4::uuid)
+    AND NOT EXISTS (
+        SELECT 1 FROM bindings repo JOIN bindings tracker USING (project_id)
+        JOIN normalize.task_version other ON other.organization_id = x.organization_id AND other.area_id = tracker.area_id
+        JOIN normalize.source_object obj ON (obj.organization_id, obj.id) = (other.organization_id, other.task_id)
+        WHERE repo.area_id = r.area_id AND other.task_key = $3 AND other.task_id <> $5::uuid
+            AND other.superseded_seq IS NULL AND obj.deleted_at IS NULL
+    )
+GROUP BY r.run_id ORDER BY max(x.run_started_at) DESC, r.run_id
+`
+
+type RequirementRunIDsParams struct {
+	OrganizationID uuid.UUID
+	KnownSeq       int64
+	TaskKey        string
+	ProjectID      uuid.UUID
+	TaskID         uuid.UUID
+	At             time.Time
+}
+
+// A bare requirement key must resolve to one task across the projects sharing this repository.
+func (q *Queries) RequirementRunIDs(ctx context.Context, arg RequirementRunIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, requirementRunIDs,
+		arg.OrganizationID,
+		arg.KnownSeq,
+		arg.TaskKey,
+		arg.ProjectID,
+		arg.TaskID,
+		arg.At,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var run_id uuid.UUID
+		if err := rows.Scan(&run_id); err != nil {
+			return nil, err
+		}
+		items = append(items, run_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

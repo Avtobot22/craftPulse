@@ -65,7 +65,8 @@ func (u *UseCase) GetTask(ctx context.Context, s entity.Subject, scope entity.Sc
 	if err := u.taskObservations(ctx, s, scope, facts, &out); err != nil {
 		return entity.TaskDetail{}, err
 	}
-	return out, nil
+	out.RequirementRuns, err = u.requirementRuns(ctx, s, summary, cut)
+	return out, err
 }
 
 func (u *UseCase) importReceipt(ctx context.Context, s entity.Subject, ref entity.RecordRef) (*entity.ID, error) {
@@ -316,4 +317,44 @@ func (r *taskRead) linkedRuns(ctx context.Context, s entity.Subject, scope entit
 		out.Links = append(out.Links, entity.TaskViewLink{Edge: *edge, To: ref})
 	}
 	return hidden, nil
+}
+
+// requirementRuns verifies current visibility of the pipeline and its attempts before exposing a match.
+func (u *UseCase) requirementRuns(ctx context.Context, s entity.Subject, task entity.TaskSummary, cut taskCut) ([]entity.RequirementRun, error) {
+	if task.ProjectID == nil || !entity.ValidRequirementKey(task.Version.TaskKey) {
+		return nil, nil
+	}
+	ids, err := u.d.Code.RequirementRunIDsForTask(ctx, s.OrganizationID, *task.ProjectID, task.Version, cut.asOf, cut.seq)
+	if err != nil || len(ids) == 0 {
+		return nil, err
+	}
+	scope, err := u.d.Access.Authorize(ctx, s, entity.AccessRequest{Operation: _getTask, Action: "ci.read", Optional: true})
+	if errors.Is(err, entity.ErrForbidden) || errors.Is(err, entity.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var matches []entity.RequirementRun
+	for _, id := range ids {
+		detail, _, err := u.readPipeline(ctx, s, scope, id, _getTask, cut.seq)
+		if errors.Is(err, entity.ErrForbidden) || errors.Is(err, entity.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		page, err := u.d.Code.PipelineTestExecutions(ctx, s.OrganizationID, pipelineReportScope(&detail.Run, cut.seq), entity.TestExecutionQuery{Requirement: task.Version.TaskKey, Limit: 1})
+		if err != nil {
+			return nil, err
+		}
+		if len(page.Items) > 0 {
+			run := detail.Run.Run
+			matches = append(matches, entity.RequirementRun{ID: id, SHA: run.SHA, Ref: run.RefName, StartedAt: run.StartedAt})
+			if len(matches) == 20 {
+				break
+			}
+		}
+	}
+	return matches, nil
 }

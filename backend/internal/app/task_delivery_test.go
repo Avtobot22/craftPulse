@@ -99,3 +99,32 @@ func seedTaskDelivery(t *testing.T, e *reportEnv) (task, mr, run, previousRun, a
 	return uuid.UUID(e.objectID(t, "task", "39001")), uuid.UUID(e.objectID(t, "merge_request", "9001")),
 		uuid.UUID(e.objectID(t, "ci_run", "5001")), uuid.UUID(e.objectID(t, "ci_run", "5002")), area
 }
+
+func TestTaskViews_ExplicitRequirementInJUnit(t *testing.T) {
+	t.Parallel()
+	e := newReportEnv(t, true)
+	task, _, pipeline, _, area := seedTaskDelivery(t, e)
+	admin := entity.Subject{OrganizationID: e.orgID, UserID: entity.ID(e.adminID)}
+	e.codeImporter(t, admin)(ciManifest("42"), ciAttempt(t, attemptSpec{id: "7001", run: "5001", job: "test", fingerprint: _linux, status: "success", no: 1, seconds: 10}))
+	ci := gitlabCI("5001", "7001")
+	spec := reportSpec{name: "refund.xml", kind: "junit", format: "junit_xml", producer: "pytest", version: "8",
+		exit: "success", completeness: "complete", ci: ci,
+		content: []byte(`<testsuite><testcase name="refund" requirement="PA-39001"/></testsuite>`)}
+	submit := e.codePackageImporter(t, admin)
+	submit(reportPackage(t, _headA, spec))
+	read := func() *[]openapi.RequirementRun {
+		t.Helper()
+		return decode[openapi.TaskDetail](t, codeRead(t, e.loginEnv, e.admin, _tasksPath+"/"+task.String(), "TaskDetail")).RequirementRuns
+	}
+	assert.Empty(t, read(), "unrelated SHA of the same run")
+	spec.name = "refund-head.xml"
+	submit(reportPackage(t, _headB, spec))
+	rows := read()
+	require.NotNil(t, rows)
+	require.Len(t, *rows, 1)
+	assert.Equal(t, pipeline, (*rows)[0].Id)
+	assert.Equal(t, _headB, (*rows)[0].Sha)
+	_, err := e.owner.Exec(t.Context(), "DELETE FROM org.project_area WHERE area_id = $1", area)
+	require.NoError(t, err)
+	assert.Empty(t, read(), "repository no longer belongs to this project")
+}

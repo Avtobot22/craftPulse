@@ -141,6 +141,7 @@ type ReportRows struct {
 // configurations of a matrix is two executions, not two attempts of one test. Ordinal counts the same case within
 // one report.
 type TestExecution struct {
+	RequirementKeys   []string
 	Suite             *string
 	CaseKey           string
 	CaseKeyHash       []byte

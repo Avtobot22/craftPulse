@@ -15,6 +15,7 @@ import (
 )
 
 type CodeFacts interface {
+	RequirementRunIDsForTask(context.Context, entity.ID, entity.ID, entity.TaskVersion, time.Time, int64) ([]entity.ID, error)
 	MRAt(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.MRVersion, error)
 	MRVersionsAt(context.Context, entity.Scope, entity.ID, []entity.ID, int64) ([]entity.MRVersion, error)
 	CIRunVersionsAt(context.Context, entity.Scope, entity.ID, []entity.ID, int64) ([]entity.CIRunVersion, error)

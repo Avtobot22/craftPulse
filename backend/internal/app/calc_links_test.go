@@ -32,6 +32,14 @@ func (e *seriesEnv) mrImporter(t *testing.T, admin entity.Subject) func(...*enve
 
 func (e *seriesEnv) codeImporter(t *testing.T, admin entity.Subject) func(*envelope.Manifest, ...*envelope.Record) entity.Receipt {
 	t.Helper()
+	submit := e.codePackageImporter(t, admin)
+	return func(manifest *envelope.Manifest, recs ...*envelope.Record) entity.Receipt {
+		return submit(pack(t, manifest, recs...))
+	}
+}
+
+func (e *seriesEnv) codePackageImporter(t *testing.T, admin entity.Subject) func([]byte) entity.Receipt {
+	t.Helper()
 	caller, err := adapterapi.NewCaller(adapterapi.Config{Resolver: mapResolver{}})
 	require.NoError(t, err)
 	conn, err := newConnect(e.app, e.keyring, caller, e.clock)
@@ -40,8 +48,8 @@ func (e *seriesEnv) codeImporter(t *testing.T, admin entity.Subject) func(*envel
 	require.NoError(t, err)
 	intake, err := newIngest(e.app, sharedStore(t), conn, e.connectionsEnv.rights, orgs, e.clock, prometheus.NewRegistry())
 	require.NoError(t, err)
-	return func(manifest *envelope.Manifest, recs ...*envelope.Record) entity.Receipt {
-		rc, err := intake.SubmitImport(t.Context(), admin, entity.ID(e.project), bytes.NewReader(pack(t, manifest, recs...)))
+	return func(data []byte) entity.Receipt {
+		rc, err := intake.SubmitImport(t.Context(), admin, entity.ID(e.project), bytes.NewReader(data))
 		require.NoError(t, err)
 		if rc.Status == entity.ReceiptQuarantined {
 			require.NoError(t, intake.ProcessPackage(t.Context(), e.orgID, rc.ID))

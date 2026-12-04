@@ -119,6 +119,13 @@ func (h *codeDetails) ListTestExecutions(ctx context.Context, req openapi.ListTe
 		q.Outcome = string(*req.Params.Outcome)
 	}
 	filter := s.OrganizationID.String() + ":" + s.UserID.String() + ":" + req.PipelineId.String() + ":" + q.Outcome
+	if req.Params.Requirement != nil {
+		q.Requirement = *req.Params.Requirement
+		if !entity.ValidRequirementKey(q.Requirement) {
+			return nil, errMalformedPage
+		}
+		filter += ":" + q.Requirement
+	}
 	if req.Params.Cursor != nil {
 		c, ok := decodeCursor(*req.Params.Cursor)
 		if !ok || c.Kind != "test_execution" || c.Name != filter || c.ID == uuid.Nil || c.Seq == nil || c.At.IsZero() {
@@ -134,6 +141,9 @@ func (h *codeDetails) ListTestExecutions(ctx context.Context, req openapi.ListTe
 	out := openapi.TestExecutionPage{Data: make([]openapi.TestExecution, len(page.Items))}
 	for i := range page.Items {
 		x, dst := &page.Items[i], &out.Data[i]
+		if len(x.RequirementKeys) > 0 {
+			dst.RequirementKeys = &x.RequirementKeys
+		}
 		dst.TestCase.Id, dst.TestCase.Key = uuid.UUID(x.CaseID), x.CaseKey
 		dst.AttemptId, dst.ConfigFingerprint = uuidPtr(x.AttemptID), hex.EncodeToString(x.ConfigFingerprint)
 		dst.Outcome = openapi.TestExecutionOutcome(x.Outcome)

@@ -37,7 +37,7 @@ func TestCodeAPI_V40TestExecutionsAndCoverage(t *testing.T) {
 		content: []byte("SF:src/math.go\nDA:1,1\nDA:2,1\nDA:3,0\nDA:4,0\nend_of_record\n"),
 		exit:    "success", completeness: "complete", ci: gitlabCI("5001", "7001"),
 	}
-	rc := e.imported(t, e.admin, reportPackage(t, _headA, junit("linux.xml", "7001", `<failure/>`), junit("windows.xml", "7003", ""), line))
+	rc := e.imported(t, e.admin, reportPackage(t, _headA, junit("linux.xml", "7001", `<properties><property name="requirement" value="PA-42"/></properties><failure/>`), junit("windows.xml", "7003", ""), line))
 	require.Equal(t, entity.ReceiptAccepted, rc.Status)
 	wrongSHA := line
 	wrongSHA.name = "other-sha.info"
@@ -95,6 +95,13 @@ func TestCodeAPI_V40TestExecutionsAndCoverage(t *testing.T) {
 	assert.Equal(t, ptr(objectID(t, e, "ci_attempt", "7001")), failed.Data[0].AttemptId)
 	assert.Equal(t, ptr(125), failed.Data[0].DurationMs)
 
+	require.Equal(t, &[]string{"PA-42"}, failed.Data[0].RequirementKeys)
+	tagged := func() []openapi.TestExecution {
+		return decode[openapi.TestExecutionPage](t, codeRead(t, e.loginEnv, b, path+"?requirement=PA-42", "TestExecutionPage")).Data
+	}
+	require.Equal(t, failed.Data, tagged())
+	assert.Empty(t, decode[openapi.TestExecutionPage](t, codeRead(t, e.loginEnv, b, path+"?outcome=passed&requirement=PA-42", "TestExecutionPage")).Data)
+
 	first := decode[openapi.TestExecutionPage](t, codeRead(t, e.loginEnv, b, path+"?limit=1", "TestExecutionPage"))
 	require.Len(t, first.Data, 1)
 	require.NotNil(t, first.NextCursor)
@@ -103,6 +110,8 @@ func TestCodeAPI_V40TestExecutionsAndCoverage(t *testing.T) {
 	corrected := e.imported(t, e.admin, reportPackage(t, _headA, junit("rerun.xml", "7001", "")))
 	e.drain(t)
 	require.Equal(t, entity.ReceiptAccepted, e.receipt(t, corrected.ID).Status)
+	assert.Empty(t, tagged(), "an updated observation without the annotation clears the match")
+	assert.Equal(t, http.StatusBadRequest, e.do(t, b, http.MethodGet, path+"?requirement=PA-42&cursor="+*first.NextCursor, nil).Code)
 	second := decode[openapi.TestExecutionPage](t, codeRead(t, e.loginEnv, b, path+"?limit=1&cursor="+*first.NextCursor, "TestExecutionPage"))
 	require.Len(t, second.Data, 1)
 	assert.Nil(t, second.NextCursor)

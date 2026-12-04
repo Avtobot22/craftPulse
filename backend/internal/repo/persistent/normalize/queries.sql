@@ -651,10 +651,11 @@ WHERE organization_id = sqlc.arg(organization_id) AND area_id = sqlc.arg(area_id
 -- shifted by one.
 -- name: InsertTestExecutions :exec
 INSERT INTO normalize.test_execution (organization_id, report_id, test_case_id, attempt_id, config_fingerprint, ordinal, outcome,
-    duration_ms, run_started_at, known_seq, suite)
+    duration_ms, run_started_at, known_seq, suite, requirement_keys)
 SELECT sqlc.arg(organization_id), sqlc.arg(report_id), unnest(sqlc.arg(test_case_ids)::uuid[]), sqlc.narg(attempt_id),
     unnest(sqlc.arg(config_fingerprints)::bytea[]), unnest(sqlc.arg(ordinals)::smallint[]), unnest(sqlc.arg(outcomes)::text[]),
-    NULLIF(unnest(sqlc.arg(durations_ms)::bigint[]), 0) - 1, sqlc.arg(run_started_at), sqlc.arg(known_seq), unnest(sqlc.arg(suites)::text[]);
+    NULLIF(unnest(sqlc.arg(durations_ms)::bigint[]), 0) - 1, sqlc.arg(run_started_at), sqlc.arg(known_seq), unnest(sqlc.arg(suites)::text[]),
+    string_to_array(unnest(sqlc.arg(requirement_lists)::text[]), ',');
 
 -- name: InsertCoverageFacts :exec
 INSERT INTO normalize.coverage_fact (organization_id, report_id, path, path_hash, kind, covered, executable, line_map_key, known_seq)
@@ -848,12 +849,35 @@ WHERE r.organization_id = sqlc.arg(organization_id) AND r.receipt_id = sqlc.arg(
     AND r.report_kind IN ('sast', 'sca', 'iac', 'secrets')
 ORDER BY area_id, component_id, sha;
 
+-- name: RequirementRunIDs :many
+-- A bare requirement key must resolve to one task across the projects sharing this repository.
+WITH bindings AS (
+    SELECT project_id, area_id FROM org.project_area
+    WHERE organization_id = sqlc.arg(organization_id) AND superseded_seq IS NULL AND valid @> sqlc.arg(at)::timestamptz
+)
+SELECT r.run_id::uuid AS run_id
+FROM normalize.test_execution x
+JOIN normalize.report r ON (r.organization_id, r.id) = (x.organization_id, x.report_id)
+JOIN normalize.ci_run_version v ON (v.organization_id, v.run_id, v.area_id, v.sha) = (r.organization_id, r.run_id, r.area_id, r.sha)
+WHERE x.organization_id = sqlc.arg(organization_id) AND x.known_seq <= sqlc.arg(known_seq)
+    AND cardinality(x.requirement_keys) > 0 AND x.requirement_keys @> ARRAY[sqlc.arg(task_key)::text]
+    AND v.known_seq <= sqlc.arg(known_seq) AND (v.superseded_seq IS NULL OR v.superseded_seq > sqlc.arg(known_seq))
+    AND EXISTS (SELECT 1 FROM bindings b WHERE b.area_id = r.area_id AND b.project_id = sqlc.arg(project_id)::uuid)
+    AND NOT EXISTS (
+        SELECT 1 FROM bindings repo JOIN bindings tracker USING (project_id)
+        JOIN normalize.task_version other ON other.organization_id = x.organization_id AND other.area_id = tracker.area_id
+        JOIN normalize.source_object obj ON (obj.organization_id, obj.id) = (other.organization_id, other.task_id)
+        WHERE repo.area_id = r.area_id AND other.task_key = sqlc.arg(task_key) AND other.task_id <> sqlc.arg(task_id)::uuid
+            AND other.superseded_seq IS NULL AND obj.deleted_at IS NULL
+    )
+GROUP BY r.run_id ORDER BY max(x.run_started_at) DESC, r.run_id;
+
 -- Re-uploads of the same execution replace its earlier observation. Without a run or attempt there is
 -- no identity across reports. Apply the outcome filter after choosing the current observation.
 -- name: ReadTestExecutions :many
 WITH ranked AS (
     SELECT x.id, x.report_id, x.test_case_id, x.attempt_id, x.suite, x.config_fingerprint,
-        x.ordinal, x.outcome, x.duration_ms, x.run_started_at, c.case_key,
+        x.requirement_keys, x.ordinal, x.outcome, x.duration_ms, x.run_started_at, c.case_key,
         row_number() OVER (PARTITION BY COALESCE(r.run_id, x.attempt_id, r.id), x.attempt_id,
             x.test_case_id, x.config_fingerprint, x.ordinal ORDER BY r.known_seq DESC, r.id DESC) AS position
     FROM normalize.test_execution x
@@ -862,9 +886,10 @@ WITH ranked AS (
     WHERE x.organization_id = sqlc.arg(organization_id) AND x.report_id = ANY(sqlc.arg(report_ids)::uuid[])
 )
 SELECT id, report_id, test_case_id, attempt_id, suite, config_fingerprint, ordinal, outcome, duration_ms, run_started_at,
-    case_key, (position > 1)::boolean AS superseded
+    case_key, requirement_keys, (position > 1)::boolean AS superseded
 FROM ranked
 WHERE (NOT sqlc.arg(current_only)::boolean OR position = 1)
+    AND (sqlc.arg(requirement)::text = '' OR sqlc.arg(requirement) = ANY(requirement_keys))
     AND (sqlc.arg(outcome)::text = '' OR outcome = sqlc.arg(outcome))
     AND (sqlc.narg(after_id)::uuid IS NULL OR id > sqlc.narg(after_id)::uuid)
 ORDER BY id

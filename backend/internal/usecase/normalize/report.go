@@ -536,7 +536,7 @@ func (w *writer) executions(c *reportCandidate, attempt *entity.ID, attempts map
 	for i := range c.tests {
 		t := &c.tests[i]
 		out[i] = entity.TestExecution{
-			CaseKey: t.key, CaseKeyHash: t.keyHash, AttemptID: attempt, ConfigFingerprint: config, Ordinal: t.ordinal,
+			RequirementKeys: t.requirements, CaseKey: t.key, CaseKeyHash: t.keyHash, AttemptID: attempt, ConfigFingerprint: config, Ordinal: t.ordinal,
 			Outcome: t.outcome, DurationMS: t.durationMS, RunStartedAt: started, Suite: &t.suite,
 		}
 	}

@@ -79,7 +79,14 @@ type TaskBlock struct {
 	To   *time.Time
 }
 
+type RequirementRun struct {
+	ID        ID
+	SHA, Ref  string
+	StartedAt *time.Time
+}
+
 type TaskDetail struct {
+	RequirementRuns []RequirementRun
 	ImportReceiptID *ID
 	TaskSummary
 	Epic         *TaskEpic

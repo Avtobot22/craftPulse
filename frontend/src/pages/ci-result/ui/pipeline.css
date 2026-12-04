@@ -165,3 +165,8 @@
     margin-bottom: 8px;
   }
 }
+
+.cp-ci-requirement {
+  display: inline-block;
+  margin-inline-start: var(--g-spacing-2);
+}

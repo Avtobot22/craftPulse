@@ -333,6 +333,13 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 		BlockedIntervals: make([]block, len(detail.Blocked)), Observations: make([]observation, len(detail.Observations)),
 		Links: make([]openapi.Link, len(detail.Links)), Redactions: append([]string{}, detail.Redactions...),
 	}
+	if len(detail.RequirementRuns) > 0 {
+		runs := make([]openapi.RequirementRun, 0, len(detail.RequirementRuns))
+		for _, run := range detail.RequirementRuns {
+			runs = append(runs, openapi.RequirementRun{Id: uuid.UUID(run.ID), Sha: run.SHA, Ref: run.Ref, StartedAt: run.StartedAt})
+		}
+		out.RequirementRuns = &runs
+	}
 	if t := detail.Target; t != nil {
 		out.Target = &struct {
 			DurationSeconds int `json:"duration_seconds"`

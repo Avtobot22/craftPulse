@@ -2,6 +2,7 @@ package normalize
 
 import (
 	"context"
+	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
@@ -85,4 +86,14 @@ func idsByReportKind(reports []entity.ReportEvidence, kind string) []entity.ID {
 		}
 	}
 	return ids
+}
+
+func (u *UseCase) RequirementRunIDsForTask(ctx context.Context, org, project entity.ID, task entity.TaskVersion, at time.Time, seq int64) ([]entity.ID, error) {
+	var ids []entity.ID
+	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		var err error
+		ids, err = u.d.Repo.RequirementRunIDsForTask(ctx, org, project, task, at, seq)
+		return err
+	})
+	return ids, err
 }

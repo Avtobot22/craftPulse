@@ -175,7 +175,16 @@ export function PipelineTestExecutions({
   const [params, setParams] = useSearchParams()
   const state: unknown = useLocation().state
   const filter = testOutcome(params.get(testOutcomeParam))
-  const query = useInfiniteQuery(testExecutionPages(api, pipelineId, filter))
+  const requirement = params.get('requirement') ?? undefined
+  const query = useInfiniteQuery(
+    testExecutionPages(api, pipelineId, filter, requirement),
+  )
+  function selectRequirement(key?: string) {
+    const next = new URLSearchParams(params)
+    if (key) next.set('requirement', key)
+    else next.delete('requirement')
+    setParams(next, { replace: true, state })
+  }
   const byId = new Map(attempts.map((attempt) => [attempt.id, attempt]))
 
   function selectOutcome(value: string) {
@@ -203,7 +212,22 @@ export function PipelineTestExecutions({
             // represent separate report executions.
             key: `${String(page)}:${String(index)}`,
             cells: [
-              <code key="case">{execution.test_case.key}</code>,
+              <div key="case">
+                <code>{execution.test_case.key}</code>
+                {execution.requirement_keys?.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="cp-ci-requirement"
+                    aria-label={'Выполнения для требования ' + key}
+                    onClick={() => {
+                      selectRequirement(key)
+                    }}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>,
               <PipelineTechnicalValue
                 key="config"
                 label="Отпечаток конфигурации"
@@ -237,6 +261,19 @@ export function PipelineTestExecutions({
       <h2 id="test-executions" tabIndex={-1}>
         Выполнения тестов
       </h2>
+      {requirement && (
+        <p>
+          Требование из разметки JUnit: <strong>{requirement}</strong>{' '}
+          <button
+            type="button"
+            onClick={() => {
+              selectRequirement()
+            }}
+          >
+            Все требования
+          </button>
+        </p>
+      )}
       <label className="cp-ci-filter">
         Исход теста
         <select
@@ -284,9 +321,11 @@ export function PipelineTestExecutions({
           )}
           {query.isSuccess && rows.length === 0 && !query.hasNextPage && (
             <p>
-              {filter
-                ? 'Нет выполнений с выбранным исходом.'
-                : 'Нет данных о выполнениях тестов.'}
+              {requirement && !filter
+                ? 'В доступных отчётах этой сборки нет выполнений с такой отметкой.'
+                : filter
+                  ? 'Нет выполнений с выбранным исходом.'
+                  : 'Нет данных о выполнениях тестов.'}
             </p>
           )}
           {query.hasNextPage && !query.isFetchNextPageError && (

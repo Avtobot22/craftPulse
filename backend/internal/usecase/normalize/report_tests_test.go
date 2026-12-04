@@ -262,3 +262,20 @@ func TestParseCoverage_Rejected(t *testing.T) {
 	require.ErrorAs(t, err, &rejected)
 	assert.Equal(t, entity.RecordReportFormatUnsupported, rejected.reason, "LCOV carries no test executions")
 }
+
+func TestParseJUnit_RequirementAnnotations(t *testing.T) {
+	t.Parallel()
+	got, err := parseJUnit(strings.NewReader(`<testsuite>
+		<properties><property name="requirement" value="SUITE-1"/></properties>
+		<testcase name="payment" requirement="PAY-1">
+			<properties><property name="requirements" value=" PAY-1,CORE_2-42, ,bad, PAY-0"/>
+				<item><property name="requirement" value="NESTED-1"/></item></properties>
+			<output><properties><property name="requirement" value="OTHER-1"/></properties></output>
+		</testcase>
+		<testcase name="PAY-42"/>
+	</testsuite>`), parseInput{})
+	require.NoError(t, err)
+	require.Len(t, got.tests, 2)
+	assert.Equal(t, []string{"PAY-1", "CORE_2-42"}, got.tests[0].requirements)
+	assert.Empty(t, got.tests[1].requirements)
+}

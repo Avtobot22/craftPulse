@@ -3555,6 +3555,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PipelineId'
         - {name: outcome, in: query, schema: {type: string, enum: [passed, failed, error, skipped]}}
+        - {name: requirement, in: query, description: Точный ключ из разметки testcase в JUnit этой сборки., schema: {type: string, maxLength: 128, pattern: '^[A-Z][A-Z0-9_]*-[1-9][0-9]*$'}}
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -7952,10 +7953,22 @@ components:
       required: [decision]
       properties:
         decision: {type: string, enum: [confirm, reject]}
+    RequirementRun:
+      type: object
+      required: [id, sha, ref, started_at]
+      properties:
+        id: {type: string, format: uuid}
+        sha: {type: string}
+        ref: {type: string}
+        started_at: {type: [string, 'null'], format: date-time}
     TaskDetail:
       type: object
       required: [id, key, title, project_id, status, task_type, size_label, team_id, age_seconds, over_target, updated_at, source_url, target, blocked_intervals, observations, links, redactions]
       properties:
+        requirement_runs:
+          description: До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit.
+          type: array
+          items: {$ref: '#/components/schemas/RequirementRun'}
         import_receipt_id: {type: string, format: uuid, description: Квитанция этой версии импортированной задачи при наличии права на её чтение.}
         id: {type: string, format: uuid}
         key: {type: [string, 'null']}
@@ -8363,6 +8376,10 @@ components:
       type: object
       required: [test_case, attempt_id, config_fingerprint, outcome, duration_ms]
       properties:
+        requirement_keys:
+          type: array
+          description: Ключи требований, указанные автором теста в данном отчёте JUnit.
+          items: {type: string}
         test_case:
           type: object
           required: [id, key]

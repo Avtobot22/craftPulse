@@ -22,6 +22,7 @@ import {
 import { useTaskHistory } from '../model/use-task-history'
 import { taskHistoryFocus } from '../model/task-history-link'
 import { TaskChangeDetails } from './task-change-details'
+import { RequirementTests } from './requirement-tests'
 import { TaskContext } from './task-context'
 import { TaskEpic } from './task-epic'
 import { TaskHeader } from './task-header'
@@ -125,6 +126,12 @@ function TaskDetailContent({
     <>
       <RestrictedResults redactions={detail.redactions} />
       <TaskContext task={detail} />
+      {detail.key && context?.actions.includes('ci.read') && (
+        <RequirementTests
+          taskKey={detail.key}
+          runs={detail.requirement_runs ?? []}
+        />
+      )}
       {detail.epic && (
         <TaskEpic
           epic={detail.epic}

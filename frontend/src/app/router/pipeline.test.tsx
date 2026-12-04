@@ -587,3 +587,30 @@ it('догружает попытки по курсору после сбоя и
     screen.getByRole('link', { name: 'Назад к pipeline' }),
   ).toHaveAttribute('href', path + '?test_outcome=failed')
 })
+
+it('открывает только тесты отмеченного требования и снимает фильтр', async () => {
+  const calls: (string | null)[] = []
+  mount({
+    initial: path + '?requirement=PAY-42#test-executions',
+    executions: (params) => {
+      const key = params.get('requirement')
+      calls.push(key)
+      return jsonResponse({
+        data: key
+          ? [{ ...executionRows[0], requirement_keys: ['PAY-42'] }]
+          : executionRows,
+        next_cursor: null,
+      })
+    },
+  })
+  expect(
+    await screen.findByRole('button', {
+      name: 'Выполнения для требования PAY-42',
+    }),
+  ).toBeVisible()
+  expect(calls).toContain('PAY-42')
+  fireEvent.click(screen.getByRole('button', { name: 'Все требования' }))
+  await waitFor(() => {
+    expect(calls).toContain(null)
+  })
+})

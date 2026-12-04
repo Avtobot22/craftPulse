@@ -5155,7 +5155,17 @@ export interface components {
             /** @enum {string} */
             decision: "confirm" | "reject";
         };
+        RequirementRun: {
+            /** Format: uuid */
+            id: string;
+            sha: string;
+            ref: string;
+            /** Format: date-time */
+            started_at: string | null;
+        };
         TaskDetail: {
+            /** @description До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit. */
+            requirement_runs?: components["schemas"]["RequirementRun"][];
             /**
              * Format: uuid
              * @description Квитанция этой версии импортированной задачи при наличии права на её чтение.
@@ -5606,6 +5616,8 @@ export interface components {
             usage_seconds: components["schemas"]["MetricValue"];
         };
         TestExecution: {
+            /** @description Ключи требований, указанные автором теста в данном отчёте JUnit. */
+            requirement_keys?: string[];
             test_case: {
                 /** Format: uuid */
                 id: string;
@@ -12683,6 +12695,8 @@ export interface operations {
         parameters: {
             query?: {
                 outcome?: "passed" | "failed" | "error" | "skipped";
+                /** @description Точный ключ из разметки testcase в JUnit этой сборки. */
+                requirement?: string;
                 /** @description Размер страницы. */
                 limit?: components["parameters"]["Limit"];
                 /** @description Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч. */

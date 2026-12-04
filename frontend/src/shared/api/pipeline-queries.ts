@@ -181,6 +181,9 @@ function readTestExecutionPage(
       const row = readRecord(value)
       const testCase = readRecord(row.test_case)
       return {
+        ...(row.requirement_keys == null
+          ? {}
+          : { requirement_keys: readArray(row.requirement_keys, readString) }),
         test_case: {
           id: readString(testCase.id),
           key: readString(testCase.key),
@@ -225,9 +228,16 @@ export function testExecutionPages(
   api: ApiClient,
   pipelineId: string,
   outcome: TestExecutionListParams['outcome'],
+  requirement?: string,
 ) {
   return infiniteQueryOptions({
-    queryKey: ['pipelines', 'test-execution-pages', pipelineId, outcome],
+    queryKey: [
+      'pipelines',
+      'test-execution-pages',
+      pipelineId,
+      outcome,
+      requirement,
+    ],
     initialPageParam: '',
     queryFn: ({ signal, pageParam }) =>
       readTestExecutions(
@@ -236,6 +246,7 @@ export function testExecutionPages(
         {
           limit: 100,
           ...(outcome ? { outcome } : {}),
+          ...(requirement ? { requirement } : {}),
           ...(pageParam ? { cursor: pageParam } : {}),
         },
         signal,

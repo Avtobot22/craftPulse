@@ -8190,6 +8190,14 @@ type RegisterOrganizationForm struct {
 	Username         string  `json:"username"`
 }
 
+// RequirementRun defines model for RequirementRun.
+type RequirementRun struct {
+	Id        openapi_types.UUID `json:"id"`
+	Ref       string             `json:"ref"`
+	Sha       string             `json:"sha"`
+	StartedAt *time.Time         `json:"started_at"`
+}
+
 // ReviewParticipation defines model for ReviewParticipation.
 type ReviewParticipation struct {
 	Participates bool `json:"participates"`
@@ -8899,10 +8907,13 @@ type TaskDetail struct {
 
 	// RelatedTasks Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас.
 	RelatedTasks *[]TaskRelated `json:"related_tasks,omitempty"`
-	SizeLabel    *string        `json:"size_label"`
-	SourceUrl    *string        `json:"source_url"`
-	Status       TaskStatus     `json:"status"`
-	Target       *struct {
+
+	// RequirementRuns До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit.
+	RequirementRuns *[]RequirementRun `json:"requirement_runs,omitempty"`
+	SizeLabel       *string           `json:"size_label"`
+	SourceUrl       *string           `json:"source_url"`
+	Status          TaskStatus        `json:"status"`
+	Target          *struct {
 		DurationSeconds int `json:"duration_seconds"`
 		VersionNo       int `json:"version_no"`
 	} `json:"target"`
@@ -9262,7 +9273,10 @@ type TestExecution struct {
 	ConfigFingerprint string               `json:"config_fingerprint"`
 	DurationMs        *int                 `json:"duration_ms"`
 	Outcome           TestExecutionOutcome `json:"outcome"`
-	TestCase          struct {
+
+	// RequirementKeys Ключи требований, указанные автором теста в данном отчёте JUnit.
+	RequirementKeys *[]string `json:"requirement_keys,omitempty"`
+	TestCase        struct {
 		Id  openapi_types.UUID `json:"id"`
 		Key string             `json:"key"`
 	} `json:"test_case"`
@@ -10068,6 +10082,9 @@ type ListPipelineAttemptsParamsOutcome string
 // ListTestExecutionsParams defines parameters for ListTestExecutions.
 type ListTestExecutionsParams struct {
 	Outcome *ListTestExecutionsParamsOutcome `form:"outcome,omitempty" json:"outcome,omitempty"`
+
+	// Requirement Точный ключ из разметки testcase в JUnit этой сборки.
+	Requirement *string `form:"requirement,omitempty" json:"requirement,omitempty"`
 
 	// Limit Размер страницы.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -14265,6 +14282,14 @@ func (siw *ServerInterfaceWrapper) ListTestExecutions(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "outcome", c.Request.URL.Query(), &params.Outcome, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter outcome: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "requirement" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "requirement", c.Request.URL.Query(), &params.Requirement, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter requirement: %w", err), http.StatusBadRequest)
 		return
 	}
 

@@ -977,3 +977,28 @@ it.each([
     expect(pathname + search + hash).toBe(source)
   },
 )
+
+it('ведёт из требования в отмеченные тесты выбранной сборки', async () => {
+  mount({
+    user: {
+      ...currentUser,
+      actions: ['session.read', 'tasks.read', 'ci.read'],
+    },
+    detail: {
+      ...taskDetail,
+      requirement_runs: [
+        {
+          id: pipelineReference.id,
+          ref: 'main',
+          sha: 'a'.repeat(40),
+          started_at: readyAt,
+        },
+      ],
+    },
+  })
+  const link = await screen.findByRole('link', { name: /main · aaaaaaaaaaaa/ })
+  const url = new URL((link as HTMLAnchorElement).href)
+  expect(url.pathname).toBe('/pipelines/' + pipelineReference.id)
+  expect(url.searchParams.get('requirement')).toBe('CORE-15')
+  expect(url.hash).toBe('#test-executions')
+})

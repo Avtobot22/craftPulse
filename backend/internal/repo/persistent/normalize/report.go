@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -164,10 +165,11 @@ func (r *Repo) insertTests(ctx context.Context, orgID entity.ID, id uuid.UUID, r
 	p := InsertTestExecutionsParams{
 		OrganizationID: org, ReportID: id, AttemptID: nullID(tests[0].AttemptID), RunStartedAt: tests[0].RunStartedAt, KnownSeq: rep.KnownSeq,
 		TestCaseIds: make([]uuid.UUID, len(tests)), ConfigFingerprints: make([][]byte, len(tests)), Ordinals: make([]int16, len(tests)),
-		Outcomes: make([]string, len(tests)), DurationsMs: make([]int64, len(tests)), Suites: make([]string, len(tests)),
+		Outcomes: make([]string, len(tests)), DurationsMs: make([]int64, len(tests)), Suites: make([]string, len(tests)), RequirementLists: make([]string, len(tests)),
 	}
 	for i := range tests {
 		t := &tests[i]
+		p.RequirementLists[i] = strings.Join(t.RequirementKeys, ",")
 		if t.Ordinal < 1 || t.Ordinal > math.MaxInt16 {
 			return fmt.Errorf("normalize: ordinal %d of a test does not fit its column", t.Ordinal)
 		}
