@@ -65,9 +65,8 @@ func createdTasks(tls []*timeline, p period) []entity.Point {
 	return []entity.Point{t.count()}
 }
 
-func backlogValues(tls []*timeline, p period, ages bool) (*tally, []float64) {
-	t := newTally(p)
-	var sample []float64
+func backlogValues(tls []*timeline, p period, ages bool) (t *tally, sample []float64) {
+	t = newTally(p)
 	for _, tl := range tls {
 		switch tl.backlogAt(p.end) {
 		case memberIn:
@@ -81,6 +80,8 @@ func backlogValues(tls []*timeline, p period, ages bool) (*tally, []float64) {
 			}
 		case memberUnknown:
 			t.miss(tl)
+		case memberOut:
+			continue
 		}
 	}
 	return t, sample
@@ -141,6 +142,8 @@ func leadTimes(tls []*timeline, p period) []entity.Point {
 			sample = append(sample, d)
 			t.add(tl.slice.TaskID, 1, entity.RoleNumerator, num(d), "")
 			t.attachInterval(tl.slice.Created, *end)
+		case memberOut:
+			continue
 		}
 	}
 	return t.distribution(sample, definition("T09").Estimators)

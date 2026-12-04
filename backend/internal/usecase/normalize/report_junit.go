@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io"
 	"math"
-
 	"strconv"
 	"strings"
 	"unicode/utf8"

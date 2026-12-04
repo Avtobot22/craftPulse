@@ -3,9 +3,11 @@ package normalize
 import (
 	"context"
 	"encoding/json"
-	"github.com/Avtobot22/craftPulse/backend/internal/entity"
-	"github.com/google/uuid"
 	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
 func (r *Repo) TestHistoryAreas(ctx context.Context, org entity.ID, projects []entity.ID, q entity.TestHistoryQuery, at time.Time) ([]entity.ID, error) {
@@ -37,13 +39,13 @@ func (r *Repo) MonthlyTestHistory(ctx context.Context, org entity.ID, areas, all
 	}
 	out := entity.TestHistory{Reports: row.Runs, Cases: row.CasesSeen, NewCases: row.NewCases, FailingCases: row.FailedCases}
 	out.MappedCases = row.MappedCases
-	if err = json.Unmarshal(row.CaseProfiles, &out.CaseProfiles); err != nil {
+	if err := json.Unmarshal(row.CaseProfiles, &out.CaseProfiles); err != nil {
 		return entity.TestHistory{}, err
 	}
-	if err = json.Unmarshal(row.Attention, &out.Attention); err != nil {
+	if err := json.Unmarshal(row.Attention, &out.Attention); err != nil {
 		return entity.TestHistory{}, err
 	}
-	if err = json.Unmarshal(row.Months, &out.Months); err != nil {
+	if err := json.Unmarshal(row.Months, &out.Months); err != nil {
 		return entity.TestHistory{}, err
 	}
 	err = json.Unmarshal(row.Coverage, &out.Coverage)

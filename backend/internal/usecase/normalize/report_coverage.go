@@ -201,7 +201,7 @@ func parseLCOV(r io.Reader, in parseInput) (*parsedReport, error) {
 		case key == "TN" && !open:
 			// A generic LCOV test name may denote an entire suite. Only an explicit JUnit case key is attributable.
 			testName = ""
-			if name, ok := strings.CutPrefix(value, "craftpulse:"); ok && len(name) > 0 && len(name) < _maxCaseKey {
+			if name, ok := strings.CutPrefix(value, "craftpulse:"); ok && name != "" && len(name) < _maxCaseKey {
 				testName = name
 			}
 		case key == "SF":

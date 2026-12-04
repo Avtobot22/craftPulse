@@ -107,9 +107,11 @@ func TestTaskViews_ExplicitRequirementInJUnit(t *testing.T) {
 	admin := entity.Subject{OrganizationID: e.orgID, UserID: entity.ID(e.adminID)}
 	e.codeImporter(t, admin)(ciManifest("42"), ciAttempt(t, attemptSpec{id: "7001", run: "5001", job: "test", fingerprint: _linux, status: "success", no: 1, seconds: 10}))
 	ci := gitlabCI("5001", "7001")
-	spec := reportSpec{name: "refund.xml", kind: "junit", format: "junit_xml", producer: "pytest", version: "8",
+	spec := reportSpec{
+		name: "refund.xml", kind: "junit", format: "junit_xml", producer: "pytest", version: "8",
 		exit: "success", completeness: "complete", ci: ci,
-		content: []byte(`<testsuite><testcase name="refund" requirement="PA-39001"/></testsuite>`)}
+		content: []byte(`<testsuite><testcase name="refund" requirement="PA-39001"/></testsuite>`),
+	}
 	submit := e.codePackageImporter(t, admin)
 	submit(reportPackage(t, _headA, spec))
 	read := func() *[]openapi.RequirementRun {

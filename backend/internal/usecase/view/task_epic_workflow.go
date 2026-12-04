@@ -30,6 +30,10 @@ func epicWorkflowFor(mapping *entity.MappingVersion, instance entity.ID, categor
 		case entity.RuleResolution:
 			out.resolutions[rule.NativeRef] = rule.Meaning
 			out.trackResolution = true
+		case entity.RuleIssueType, entity.RuleCodeRequiredType, entity.RuleSizeField, entity.RuleSizeValue,
+			entity.RuleTeamField, entity.RuleTeamValue, entity.RuleBlockedFlag, entity.RuleAcceptanceGate,
+			entity.RuleEpicField, entity.RuleBusinessEpicValue:
+			continue
 		}
 	}
 	return out

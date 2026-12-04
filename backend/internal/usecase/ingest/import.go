@@ -151,7 +151,8 @@ func validateImport(f entity.ImportFile) error {
 	}
 	validateImportPaths(f, v)
 	if f.Format == entity.ImportArchive {
-		if !isMRorCIImport(f.SchemaID) && !(f.SchemaID == string(envelope.ManifestSchemaIdTaskEvents) && f.Provider == entity.ProviderUniversal) {
+		universalTaskHistory := f.SchemaID == string(envelope.ManifestSchemaIdTaskEvents) && f.Provider == entity.ProviderUniversal
+		if !isMRorCIImport(f.SchemaID) && !universalTaskHistory {
 			v.Add("/file", entity.FieldNotAllowedValue, "expected a merge request, CI, or universal task history archive")
 		}
 		if f.Snapshot {

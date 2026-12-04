@@ -318,7 +318,8 @@ func reviewToMergePoints(in *reviewInput, p period) []entity.Point {
 
 // A previous approval from an unidentified account could be the first human review.
 func (m *reviewMR) unclassifiedReview(until time.Time) bool {
-	for _, e := range m.events {
+	for i := range m.events {
+		e := &m.events[i]
 		if !responds(e.Kind, true) || e.EventTime.Before(m.version.OpenedAt) || e.EventTime.After(until) {
 			continue
 		}

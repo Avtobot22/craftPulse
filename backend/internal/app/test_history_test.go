@@ -1,14 +1,16 @@
 package app
 
 import (
-	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
-	"github.com/Avtobot22/craftPulse/backend/internal/entity"
-	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
 func TestTestHistory_SourceCasesAndComparableCoverage(t *testing.T) {
@@ -36,8 +38,10 @@ func TestTestHistory_SourceCasesAndComparableCoverage(t *testing.T) {
 	e.codeImporter(t, admin)(ciManifest("42"), ciAttempt(t, attemptSpec{id: "7003", run: "5001", job: "unit", fingerprint: _linux, status: "success", no: 2, seconds: 10}))
 	retry := gitlabCI("5001", "7003")
 	retry.AttemptNo = ptr(2)
-	submit(reportPackage(t, _headB, reportSpec{name: "retry.xml", kind: "junit", format: "junit_xml", producer: "pytest", version: "1", ci: retry,
-		exit: "success", completeness: "complete", reportTimeOffset: -6 * 24 * time.Hour, content: []byte(`<testsuite><testcase name="added" time="4"/></testsuite>`)}))
+	submit(reportPackage(t, _headB, reportSpec{
+		name: "retry.xml", kind: "junit", format: "junit_xml", producer: "pytest", version: "1", ci: retry,
+		exit: "success", completeness: "complete", reportTimeOffset: -6 * 24 * time.Hour, content: []byte(`<testsuite><testcase name="added" time="4"/></testsuite>`),
+	}))
 	for kind, id := range map[string]uuid.UUID{"team": e.team, "project": e.project, "service": svc} {
 		t.Run(kind, func(t *testing.T) {
 			path := "/api/v1/test-history?month=2026-11&scope_kind=" + kind + "&scope_id=" + id.String()

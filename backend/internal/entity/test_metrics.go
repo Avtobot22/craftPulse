@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-var requirementKey = regexp.MustCompile(`^[A-Z][A-Z0-9_]*-[1-9][0-9]*$`)
+var requirementKey = regexp.MustCompile(`^[A-Z][A-Z0-9_]*-[1-9]\d*$`)
 
 // ValidRequirementKey recognizes tracker issue keys in explicit JUnit annotations.
 func ValidRequirementKey(key string) bool { return len(key) <= 128 && requirementKey.MatchString(key) }

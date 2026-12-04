@@ -2,8 +2,9 @@ package view
 
 import (
 	"context"
-	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"slices"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
 func (u *UseCase) TestHistory(ctx context.Context, s entity.Subject, scope entity.Scope, q entity.TestHistoryQuery) (entity.TestHistory, error) {

@@ -2,8 +2,9 @@ package normalize
 
 import (
 	"context"
-	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"time"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
 func (u *UseCase) TestHistoryAreas(ctx context.Context, org entity.ID, projects []entity.ID, q entity.TestHistoryQuery, at time.Time) ([]entity.ID, error) {
