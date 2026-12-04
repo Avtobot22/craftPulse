@@ -98,7 +98,7 @@ func TestEpicFlowSnapshotsAndPartialHistoryDoNotFillEarlierMonths(t *testing.T) 
 	inside, outside := entity.EpicMembershipInside, entity.EpicMembershipOutside
 	open, done := entity.EpicCompletionOpen, entity.EpicCompletionDone
 	current := entity.EpicFlowTaskFacts{
-		Task: entity.ObjectRef{ID: epicTestID(1)}, CreatedAt: epicDate(time.January, 10), HistoryFrom: &from,
+		Task: entity.ObjectRef{ID: epicTestID(1)}, CreatedAt: epicDate(time.January, 10),
 		CurrentMembership: inside, CurrentCompletion: done,
 	}
 	former := entity.EpicFlowTaskFacts{

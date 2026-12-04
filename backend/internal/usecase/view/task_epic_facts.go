@@ -136,6 +136,12 @@ func (r *taskRead) epicFlowTask(root entity.LinkEnd, version *entity.TaskVersion
 	}
 	for i := range events {
 		event := &events[i]
+		if event.Kind == entity.TaskCreated {
+			if out.CreatedEventID.IsZero() && event.EventTime.Equal(version.CreatedSrcAt) {
+				out.CreatedEventID = event.ID
+			}
+			continue
+		}
 		change := entity.EpicFlowChange{At: event.EventTime, EventID: event.ID, EventKey: event.EventKey}
 		switch {
 		case entity.IsTaskParentField(event.FieldNativeID):

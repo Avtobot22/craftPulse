@@ -8058,11 +8058,11 @@ components:
         from: {type: string, format: date-time}
         to: {type: string, format: date-time}
         partial: {type: boolean}
-        periods: {type: array, description: Месяцы UTC., items: {$ref: '#/components/schemas/TaskEpicFlowPeriod'}}
+        periods: {type: array, description: Двенадцать полных месяцев UTC и текущий неполный месяц., items: {$ref: '#/components/schemas/TaskEpicFlowPeriod'}}
         weeks: {type: array, description: Недели UTC с понедельника., items: {$ref: '#/components/schemas/TaskEpicFlowPeriod'}}
     TaskEpicFlowPeriod:
       type: object
-      required: [from, to, created, added, removed, closed, reopened, scope, done, progress, partial, events]
+      required: [from, to, created, added, removed, closed, reopened, reopen_rate, scope, done, progress, partial, events]
       properties:
         from: {type: string, format: date-time}
         to: {type: string, format: date-time}
@@ -8071,6 +8071,7 @@ components:
         removed: {type: integer, minimum: 0}
         closed: {type: integer, minimum: 0}
         reopened: {type: integer, minimum: 0}
+        reopen_rate: {$ref: '#/components/schemas/TaskEpicReopenRate'}
         scope: {type: [integer, 'null'], minimum: 0}
         done: {type: [integer, 'null'], minimum: 0}
         progress: {type: [number, 'null'], format: double, minimum: 0, maximum: 1}
@@ -8086,6 +8087,18 @@ components:
       properties:
         task: {$ref: '#/components/schemas/ObjectRef'}
         done: {type: boolean}
+    TaskEpicReopenRate:
+      type: object
+      description: Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения.
+      required: [follow_up_days, numerator, denominator, immature, incomplete, value, partial]
+      properties:
+        follow_up_days: {type: integer, minimum: 1}
+        numerator: {type: integer, minimum: 0}
+        denominator: {type: integer, minimum: 0}
+        immature: {type: integer, minimum: 0}
+        incomplete: {type: integer, minimum: 0}
+        value: {type: [number, 'null'], format: double, minimum: 0, maximum: 1}
+        partial: {type: boolean}
     TaskEpicFlowEvent:
       type: object
       required: [task, at, kind]

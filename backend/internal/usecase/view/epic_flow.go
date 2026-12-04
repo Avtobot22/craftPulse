@@ -10,8 +10,8 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
-// summarizeEpicFlow reads effective times inside [From, To). Only the final
-// scope can use the current snapshot. Older periods use source changes.
+// summarizeEpicFlow reads effective times inside [From, To). Historical state
+// uses source changes, or an unbroken history reaching a verified snapshot.
 func summarizeEpicFlow(in entity.EpicFlowInput) entity.EpicFlow {
 	out := entity.EpicFlow{
 		From: in.From.UTC(), To: in.To.UTC(), Partial: !in.Complete,
@@ -34,6 +34,7 @@ func summarizeEpicFlow(in entity.EpicFlowInput) entity.EpicFlow {
 		task := prepareEpicFlowTask(facts, out.To, in.EvidencePeriod)
 		for _, periods := range groups {
 			task.recordEvents(periods)
+			task.recordReopenCohort(periods, out.To)
 			for j := range periods {
 				period := &periods[j]
 				task.summarizePeriod(period, period.To.Equal(out.To))
@@ -51,6 +52,10 @@ func summarizeEpicFlow(in entity.EpicFlowInput) entity.EpicFlow {
 }
 
 func finishEpicFlowPeriod(period *entity.EpicFlowPeriod) {
+	rate := &period.ReopenRate
+	if !rate.Partial && rate.Denominator > 0 {
+		rate.Value = new(float64(rate.Numerator) / float64(rate.Denominator))
+	}
 	if period.Scope == nil || period.Done == nil {
 		period.SnapshotMembers = nil
 	} else if *period.Scope > 0 {
@@ -80,8 +85,10 @@ func epicFlowPeriods(from, to time.Time, complete bool, evidence entity.Period, 
 		if next.After(to) {
 			next = to
 		}
+		partial := !complete || !epicEvidenceCovers(evidence, from, next)
 		period := entity.EpicFlowPeriod{
-			From: from, To: next, Partial: !complete || !epicEvidenceCovers(evidence, from, next), Events: []entity.EpicFlowEvent{},
+			From: from, To: next, Partial: partial, Events: []entity.EpicFlowEvent{},
+			ReopenRate: entity.EpicFlowReopenRate{FollowUpDays: _epicReopenDays, Partial: partial},
 		}
 		if complete && (next.Equal(to) || epicEvidenceAt(evidence, next, false)) {
 			period.Scope, period.Done = new(0), new(0)
@@ -99,6 +106,8 @@ type epicFlowTask struct {
 	history    entity.Period
 	membership epicFlowTrack[entity.EpicFlowMembership]
 	completion epicFlowTrack[entity.EpicFlowCompletion]
+	first      epicFirstCompletion
+	anchor     bool
 }
 
 func prepareEpicFlowTask(facts *entity.EpicFlowTaskFacts, to time.Time, evidence *entity.Period) epicFlowTask {
@@ -115,7 +124,7 @@ func prepareEpicFlowTask(facts *entity.EpicFlowTaskFacts, to time.Time, evidence
 	seen := make(map[entity.ID]bool, len(changes))
 	for i := range changes {
 		change := &changes[i]
-		if change.At.IsZero() || !change.At.Before(to) || change.At.Before(facts.CreatedAt) || seen[change.EventID] {
+		if change.At.IsZero() || change.At.After(to) || change.At.Before(facts.CreatedAt) || seen[change.EventID] {
 			continue
 		}
 		if !change.EventID.IsZero() {
@@ -128,6 +137,8 @@ func prepareEpicFlowTask(facts *entity.EpicFlowTaskFacts, to time.Time, evidence
 			task.completion.add(change, change.Status.Before, change.Status.After)
 		}
 	}
+	task.anchor = !facts.CreatedAt.IsZero() && task.history.From != nil && epicEvidenceAt(task.history, to, false)
+	task.first = task.firstEpicCompletion()
 	return task
 }
 
@@ -136,7 +147,19 @@ func (t *epicFlowTask) memberAt(at time.Time, after bool) epicFlowState[entity.E
 	if !created.IsZero() && (at.Before(created) || !after && at.Equal(created)) {
 		return epicFlowState[entity.EpicFlowMembership]{value: entity.EpicMembershipOutside}
 	}
-	return t.membership.at(at, after, t.history)
+	var snapshot entity.EpicFlowMembership
+	if t.anchor {
+		snapshot = t.facts.CurrentMembership
+	}
+	return t.membership.at(at, after, t.history, snapshot)
+}
+
+func (t *epicFlowTask) completionAt(at time.Time, after bool) epicFlowState[entity.EpicFlowCompletion] {
+	var snapshot entity.EpicFlowCompletion
+	if t.anchor {
+		snapshot = t.facts.CurrentCompletion
+	}
+	return t.completion.at(at, after, t.history, snapshot)
 }
 
 func (t *epicFlowTask) summarizePeriod(period *entity.EpicFlowPeriod, final bool) {
@@ -172,7 +195,7 @@ func (t *epicFlowTask) summarizePeriod(period *entity.EpicFlowPeriod, final bool
 	}
 	status := entity.EpicCompletionUnknown
 	if epicEvidenceAt(t.evidence, period.To, false) {
-		status = t.completion.at(period.To, false, t.history).value
+		status = t.completionAt(period.To, false).value
 	}
 	if current := t.facts.CurrentCompletion; final && current != entity.EpicCompletionUnknown {
 		period.Partial = period.Partial || status != entity.EpicCompletionUnknown && status != current
@@ -208,7 +231,7 @@ func (t *epicFlowTask) recordEvents(periods []entity.EpicFlowPeriod) {
 	if p := epicPeriodAt(periods, created); p != nil {
 		if after := t.memberAt(created, true); after.value == entity.EpicMembershipInside {
 			p.Created++
-			p.Events = append(p.Events, t.event(created, after.source, entity.EpicFlowCreated))
+			p.Events = append(p.Events, t.event(created, cmp.Or(t.facts.CreatedEventID, after.source), entity.EpicFlowCreated))
 		}
 	}
 	for i := range t.membership {
@@ -251,14 +274,15 @@ func (t *epicFlowTask) recordEvents(periods []entity.EpicFlowPeriod) {
 }
 
 func (t *epicFlowTask) recordCompletion(p *entity.EpicFlowPeriod, change *epicFlowTransition[entity.EpicFlowCompletion]) {
-	before := t.completion.at(change.at, false, t.history).value
-	after := t.completion.at(change.at, true, t.history).value
+	before := t.completionAt(change.at, false).value
+	after := t.completionAt(change.at, true).value
 	switch {
 	case before == entity.EpicCompletionUnknown || after == entity.EpicCompletionUnknown:
 		p.Partial = true
 	case before == entity.EpicCompletionOpen && after == entity.EpicCompletionDone:
-		p.Closed++
-		p.Events = append(p.Events, t.event(change.at, change.source, entity.EpicFlowClosed))
+		if t.first.uncertainFrom != nil && !change.at.Before(*t.first.uncertainFrom) {
+			p.Partial = true
+		}
 	case before == entity.EpicCompletionDone && after == entity.EpicCompletionOpen:
 		p.Reopened++
 		p.Events = append(p.Events, t.event(change.at, change.source, entity.EpicFlowReopened))

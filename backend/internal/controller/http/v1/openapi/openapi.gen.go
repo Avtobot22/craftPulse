@@ -8943,7 +8943,7 @@ type TaskEpicFlow struct {
 	From    time.Time `json:"from"`
 	Partial bool      `json:"partial"`
 
-	// Periods Месяцы UTC.
+	// Periods Двенадцать полных месяцев UTC и текущий неполный месяц.
 	Periods []TaskEpicFlowPeriod `json:"periods"`
 	To      time.Time            `json:"to"`
 
@@ -8977,8 +8977,11 @@ type TaskEpicFlowPeriod struct {
 	Partial  bool                `json:"partial"`
 	Progress *float64            `json:"progress"`
 	Removed  int                 `json:"removed"`
-	Reopened int                 `json:"reopened"`
-	Scope    *int                `json:"scope"`
+
+	// ReopenRate Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения.
+	ReopenRate TaskEpicReopenRate `json:"reopen_rate"`
+	Reopened   int                `json:"reopened"`
+	Scope      *int               `json:"scope"`
 
 	// SnapshotMembers Видимый состав на правой границе периода при известных scope и done.
 	SnapshotMembers *[]TaskEpicSnapshotMember `json:"snapshot_members,omitempty"`
@@ -9008,6 +9011,17 @@ type TaskEpicMergeRequest struct {
 
 	// Object Ссылка на объект craftPulse с данными для показа и адресом в источнике.
 	Object ObjectRef `json:"object"`
+}
+
+// TaskEpicReopenRate Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения.
+type TaskEpicReopenRate struct {
+	Denominator  int      `json:"denominator"`
+	FollowUpDays int      `json:"follow_up_days"`
+	Immature     int      `json:"immature"`
+	Incomplete   int      `json:"incomplete"`
+	Numerator    int      `json:"numerator"`
+	Partial      bool     `json:"partial"`
+	Value        *float64 `json:"value"`
 }
 
 // TaskEpicSnapshotMember defines model for TaskEpicSnapshotMember.

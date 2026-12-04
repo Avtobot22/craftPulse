@@ -1,5 +1,6 @@
 import { matchPath } from 'react-router'
 import { routePaths } from './routes'
+import { readTechnicalId } from './technical-context'
 
 export interface TaskOrigin {
   pathname: string
@@ -30,12 +31,15 @@ export function readTaskOrigin(state: unknown): TaskOrigin | null {
     return null
 
   const { pathname, search, hash, focusId } = origin
-  const isSource = [
-    routePaths.taskList,
-    routePaths.teamReport,
-    routePaths.metricCohort,
-    routePaths.projectTimeline,
-  ].some((path) => matchPath(path, pathname))
+  const taskId = matchPath(routePaths.taskDetail, pathname)?.params.taskId
+  const isSource =
+    [
+      routePaths.taskList,
+      routePaths.teamReport,
+      routePaths.metricCohort,
+      routePaths.projectTimeline,
+    ].some((path) => matchPath(path, pathname)) ||
+    Boolean(readTechnicalId(taskId))
   return isSource && pathname.startsWith('/') && !/[\\?#]/u.test(pathname)
     ? {
         pathname,

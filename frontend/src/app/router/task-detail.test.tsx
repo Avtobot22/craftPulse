@@ -149,7 +149,6 @@ it('opens an epic period count, loads the exact member history event, and return
   const { router, fetcher } = mount({
     detail: epicTask,
     linkedTask: epicMemberTask,
-    user: { ...currentUser, actions: [...currentUser.actions, 'mr.read'] },
     loadLinkedHistory: (url) =>
       jsonResponse({
         ...taskHistory,
@@ -184,23 +183,8 @@ it('opens an epic period count, loads the exact member history event, and return
     name: 'События выбранного периода',
   })
   expect(evidence.children).toHaveLength(1)
-  const mr = within(evidence).getByRole('link', {
-    name: '!42 · Перенос отчёта',
-  })
-  fireEvent.click(mr)
-  expect(
-    await screen.findByRole('heading', { name: /Сводка MR, ревизия 2/u }),
-  ).toBeVisible()
-  expect(
-    new URLSearchParams(router.state.location.search).get('head_sha'),
-  ).toBe(mergeRequest.head_sha)
-  fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
-  const epicAfterMR = await screen.findByRole('region', { name: 'Эпик' })
-  const evidenceAfterMR = await within(epicAfterMR).findByRole('list', {
-    name: 'События выбранного периода',
-  })
   const historyUrl = `/tasks/${epicMemberId}?history_at=2026-11-01T10%3A00%3A00Z#task-history-event-${epicTaskChange.id}`
-  const historyLink = within(evidenceAfterMR).getByRole('link', {
+  const historyLink = within(evidence).getByRole('link', {
     name: 'История задачи',
   })
   expect(historyLink).toHaveAttribute('href', historyUrl)
@@ -221,7 +205,12 @@ it('opens an epic period count, loads the exact member history event, and return
     `#task-history-event-${epicTaskChange.id}`,
   )
 
-  fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
+  const backToEpic = screen.getByRole('link', { name: 'Назад' })
+  expect(backToEpic).toHaveAttribute(
+    'href',
+    expect.stringContaining(detailPath + '?'),
+  )
+  fireEvent.click(backToEpic)
   const returned = await screen.findByRole('list', {
     name: 'События выбранного периода',
   })
@@ -232,6 +221,40 @@ it('opens an epic period count, loads the exact member history event, and return
     new URLSearchParams(router.state.location.search).get('epic_event'),
   ).toBe('closed')
 })
+
+it('opens a confirmed MR at the supplied head from epic evidence and restores the period', async () => {
+  const { router } = mount({
+    detail: epicTask,
+    user: { ...currentUser, actions: [...currentUser.actions, 'mr.read'] },
+  })
+  const epic = await screen.findByRole('region', { name: 'Эпик' })
+  const table = within(epic).getByRole('table', {
+    name: 'Динамика состава по периодам',
+  })
+  fireEvent.click(
+    within(table).getByRole('button', { name: /Впервые завершены 1$/u }),
+  )
+  const evidence = await within(epic).findByRole('list', {
+    name: 'События выбранного периода',
+  })
+  const mr = within(evidence).getByRole('link', {
+    name: '!42 · Перенос отчёта',
+  })
+  fireEvent.click(mr)
+  expect(
+    await screen.findByRole('heading', { name: /Сводка MR, ревизия 2/u }),
+  ).toBeVisible()
+  expect(
+    new URLSearchParams(router.state.location.search).get('head_sha'),
+  ).toBe(mergeRequest.head_sha)
+  fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+  const returned = await screen.findByRole('list', {
+    name: 'События выбранного периода',
+  })
+  expect(
+    within(returned).getByRole('link', { name: '!42 · Перенос отчёта' }),
+  ).toBeVisible()
+}, 10_000)
 
 it('shows a server UTC week across a month boundary and leaves unknown readiness empty', async () => {
   mount({ detail: epicTask })

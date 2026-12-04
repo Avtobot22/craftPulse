@@ -5271,7 +5271,7 @@ export interface components {
             /** Format: date-time */
             to: string;
             partial: boolean;
-            /** @description Месяцы UTC. */
+            /** @description Двенадцать полных месяцев UTC и текущий неполный месяц. */
             periods: components["schemas"]["TaskEpicFlowPeriod"][];
             /** @description Недели UTC с понедельника. */
             weeks: components["schemas"]["TaskEpicFlowPeriod"][];
@@ -5286,6 +5286,7 @@ export interface components {
             removed: number;
             closed: number;
             reopened: number;
+            reopen_rate: components["schemas"]["TaskEpicReopenRate"];
             scope: number | null;
             done: number | null;
             /** Format: double */
@@ -5298,6 +5299,17 @@ export interface components {
         TaskEpicSnapshotMember: {
             task: components["schemas"]["ObjectRef"];
             done: boolean;
+        };
+        /** @description Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения. */
+        TaskEpicReopenRate: {
+            follow_up_days: number;
+            numerator: number;
+            denominator: number;
+            immature: number;
+            incomplete: number;
+            /** Format: double */
+            value: number | null;
+            partial: boolean;
         };
         TaskEpicFlowEvent: {
             task: components["schemas"]["ObjectRef"];

@@ -37,10 +37,12 @@ type EpicFlowChange struct {
 // EpicFlowTaskFacts are source-authorized direct candidates, including former children.
 // HistoryFrom is non-nil only when the change stream is continuous from that moment
 // through the cut or the end of EvidencePeriod. The current snapshot is valid only at
-// the end of the last period and is independent of historical coverage.
+// the end of the last period. It anchors earlier unchanged state only when
+// continuous evidence reaches the cut from the date being read.
 type EpicFlowTaskFacts struct {
 	Task              ObjectRef
 	CreatedAt         time.Time
+	CreatedEventID    ID
 	HistoryFrom       *time.Time
 	EvidencePeriod    *Period
 	CurrentMembership EpicFlowMembership
@@ -76,6 +78,20 @@ type EpicFlowPeriod struct {
 	Partial                                   bool
 	Events                                    []EpicFlowEvent
 	SnapshotMembers                           *[]EpicFlowSnapshotMember
+	ReopenRate                                EpicFlowReopenRate
+}
+
+// EpicFlowReopenRate counts unique visible tasks first completed in the epic.
+// Denominator includes mature tasks with a fully observed follow-up. Value is
+// absent when the cohort is partial or the denominator is zero.
+type EpicFlowReopenRate struct {
+	FollowUpDays int
+	Numerator    int
+	Denominator  int
+	Immature     int
+	Incomplete   int
+	Partial      bool
+	Value        *float64
 }
 
 // EpicFlowSnapshotMember is one visible task in a verified period-end denominator.

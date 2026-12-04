@@ -206,7 +206,7 @@ WHERE e.organization_id = sqlc.arg(organization_id) AND e.task_id = ANY(sqlc.arg
     AND (e.superseded_seq IS NULL OR e.superseded_seq > sqlc.arg(known_seq))
     AND o.current_area_id = e.area_id AND o.deleted_at IS NULL
     AND e.event_time <= sqlc.arg(as_of)
-    AND e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation','status')
+    AND (e.event_kind = 'created' OR (e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation','status')))
 ORDER BY e.event_time, e.id;
 
 -- name: RestrictedObjects :many

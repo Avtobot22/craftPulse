@@ -52,6 +52,11 @@ func taskEpicPeriodsBody(periods []entity.EpicFlowPeriod) []openapi.TaskEpicFlow
 			Scope: period.Scope, Done: period.Done, Progress: period.Progress, Partial: period.Partial,
 			Events: make([]openapi.TaskEpicFlowEvent, len(period.Events)),
 		}
+		rate := &period.ReopenRate
+		item.ReopenRate = openapi.TaskEpicReopenRate{
+			FollowUpDays: rate.FollowUpDays, Numerator: rate.Numerator, Denominator: rate.Denominator,
+			Immature: rate.Immature, Incomplete: rate.Incomplete, Value: rate.Value, Partial: rate.Partial,
+		}
 		for j := range period.Events {
 			event := &period.Events[j]
 			e := &item.Events[j]
