@@ -188,3 +188,53 @@ it('switches scale and keeps zero, full and partial weeks in the keyboard table'
     })
   }
 })
+
+it('opens an old three-month interval using calendar boundaries for each drill-down', async () => {
+  const { ProjectHistory } = await import('./project-history')
+  const fetcher = vi.fn<typeof fetch>(() =>
+    Promise.resolve(
+      jsonResponse({
+        data: [],
+        next_cursor: null,
+        access_notes: [],
+        access_limited: false,
+        history_from: null,
+        activity: [
+          {
+            start: '2025-12-01T00:00:00Z',
+            tasks: 4,
+            merge_requests: 3,
+            ci: 8,
+            documents: 2,
+          },
+        ],
+      }),
+    ),
+  )
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <MemoryRouter
+      initialEntries={[
+        '/?history_end=2026-02&history_months=3#project-activity',
+      ]}
+    >
+      <QueryClientProvider client={qc}>
+        <ProjectHistory
+          api={new ApiClient(fetcher)}
+          project={project}
+          link={operationsLink(project)}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  )
+  const table = await screen.findByRole('table', { name: 'События по месяцам' })
+  const doc = within(table).getByRole('link', {
+    name: 'Документы · 2025-12 · 2',
+  })
+  const url = new URL(doc.getAttribute('href') ?? '', 'https://craftpulse.test')
+  expect(url.searchParams.get('from')).toBe('2025-12-01T00:00:00.000Z')
+  expect(url.searchParams.get('to')).toBe('2026-01-01T00:00:00.000Z')
+  expect(url.searchParams.get('object_kind')).toBe('document')
+  expect(within(table).getByText('24')).toBeVisible()
+  expect(fetcher).toHaveBeenCalledTimes(3)
+})

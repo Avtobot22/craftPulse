@@ -331,3 +331,18 @@
 .cp-project-brief > h2 {
   margin: 0;
 }
+
+.cp-project-history {
+  overflow-x: auto;
+}
+.cp-project-history table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.cp-project-history td,
+.cp-project-history th {
+  padding: 8px;
+  text-align: start;
+  border-bottom: 1px solid var(--ws-line);
+}
