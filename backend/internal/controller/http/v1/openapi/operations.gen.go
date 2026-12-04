@@ -93,7 +93,7 @@ var Operations = map[string]Operation{
 	"GET /sprints/:sprint_id":                                      {ID: "getSprint", Action: "tasks.read", Query: []string{}, IfMatch: false},
 	"GET /survey-invitations/current":                              {ID: "getSurveyForm", Action: "survey.respond", Query: []string{}, IfMatch: false},
 	"GET /surveys/:survey_id":                                      {ID: "getSurvey", Action: "surveys.manage", Query: []string{}, IfMatch: false},
-	"GET /tasks":                                                   {ID: "listTasks", Action: "tasks.read", Query: []string{"age_band", "aging_snapshot", "aging_stage", "cursor", "delivery_paths", "limit", "over_target", "project_id", "sort", "status_meaning", "task_type", "team_id", "untyped", "work_aging", "work_mix"}, IfMatch: false},
+	"GET /tasks":                                                   {ID: "listTasks", Action: "tasks.read", Query: []string{"age_band", "aging_snapshot", "aging_stage", "cursor", "delivery_paths", "epics_only", "limit", "over_target", "project_id", "sort", "status_meaning", "task_type", "team_id", "untyped", "work_aging", "work_mix"}, IfMatch: false},
 	"GET /tasks/:task_id":                                          {ID: "getTask", Action: "tasks.read", Query: []string{}, IfMatch: false},
 	"GET /tasks/:task_id/delivery-chain":                           {ID: "getDeliveryChain", Action: "tasks.read", Query: []string{}, IfMatch: false},
 	"GET /tasks/:task_id/dod":                                      {ID: "getTaskDod", Action: "tasks.read", Query: []string{}, IfMatch: false},

@@ -187,7 +187,7 @@ func (r *taskRead) listRows(ctx context.Context, facts *entity.AreaFacts, q enti
 	var out []entity.TaskSummary
 	for i := range facts.Tasks {
 		task := &facts.Tasks[i]
-		if task.CreatedSrcAt.After(r.cut.asOf) {
+		if task.CreatedSrcAt.After(r.cut.asOf) || (q.EpicsOnly && !r.isEpic(task)) {
 			continue
 		}
 		row, _, err := r.summary(ctx, task, facts.InstanceID, events[task.TaskID])

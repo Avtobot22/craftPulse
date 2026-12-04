@@ -3,15 +3,15 @@ package entity
 import "time"
 
 type TaskViewQuery struct {
-	WorkMix, WorkAging, Untyped, DeliveryPaths bool
-	Type                                       *string
-	Project, Team                              *ID
-	Meaning, Sort                              string
-	OverTarget                                 *bool
-	Limit                                      int
-	After                                      *TaskViewCursor
-	AgingStage, AgeBand                        string
-	AgingSnapshot                              *TaskAgingSnapshot
+	WorkMix, WorkAging, Untyped, DeliveryPaths, EpicsOnly bool
+	Type                                                  *string
+	Project, Team                                         *ID
+	Meaning, Sort                                         string
+	OverTarget                                            *bool
+	Limit                                                 int
+	After                                                 *TaskViewCursor
+	AgingStage, AgeBand                                   string
+	AgingSnapshot                                         *TaskAgingSnapshot
 }
 
 type TaskAgingSnapshot struct {

@@ -27,6 +27,7 @@ import { TaskDelivery } from './task-delivery'
 import { ProjectCITime } from './project-ci-time'
 import { TaskAging } from './task-aging'
 import { ProjectCodeComplexity } from './project-code-complexity'
+import { ProjectEpics } from './project-epics'
 import { ProjectFindingRules } from './project-finding-rules'
 import { ReviewAttention } from './review-attention'
 import './operations.css'
@@ -87,6 +88,7 @@ export function WorkspaceOverview({
       label: canCI ? 'Активность и сборки' : 'Активность',
       visible: canTasks,
     },
+    { id: 'project-epics', label: 'Эпики', visible: canTasks },
     { id: 'project-task-aging', label: 'Возраст задач', visible: canTasks },
     {
       id: 'project-code',
@@ -277,6 +279,14 @@ export function WorkspaceOverview({
                 />
               )}
             </div>
+          )}
+          {project && canTasks && show('project-epics') && (
+            <ProjectEpics
+              key={project.id}
+              api={api}
+              project={project.id}
+              link={link}
+            />
           )}
           {project && canTasks && show('project-activity') && (
             <ProjectActivity

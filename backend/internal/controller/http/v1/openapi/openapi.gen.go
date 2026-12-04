@@ -10225,6 +10225,9 @@ type ListTasksParams struct {
 	ProjectId *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
 	TeamId    *openapi_types.UUID `form:"team_id,omitempty" json:"team_id,omitempty"`
 
+	// EpicsOnly Отобрать эпики в доступной области до пагинации.
+	EpicsOnly *bool `form:"epics_only,omitempty" json:"epics_only,omitempty"`
+
 	// WorkMix На первой странице включить сводку по всем видимым задачам текущей выборки.
 	WorkMix *bool `form:"work_mix,omitempty" json:"work_mix,omitempty"`
 
@@ -16219,6 +16222,14 @@ func (siw *ServerInterfaceWrapper) ListTasks(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "team_id", c.Request.URL.Query(), &params.TeamId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter team_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "epics_only" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "epics_only", c.Request.URL.Query(), &params.EpicsOnly, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter epics_only: %w", err), http.StatusBadRequest)
 		return
 	}
 

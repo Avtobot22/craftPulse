@@ -11857,6 +11857,8 @@ export interface operations {
             query?: {
                 project_id?: string;
                 team_id?: string;
+                /** @description Отобрать эпики в доступной области до пагинации. */
+                epics_only?: boolean;
                 /** @description На первой странице включить сводку по всем видимым задачам текущей выборки. */
                 work_mix?: boolean;
                 /** @description На первой странице включить возраст незавершённых задач до пагинации. */

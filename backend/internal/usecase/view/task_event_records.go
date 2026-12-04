@@ -38,7 +38,7 @@ func (r *taskRead) trackerEvents(ctx context.Context, facts *entity.AreaFacts) (
 		field := strings.ToLower(event.FieldNativeID)
 		// A link changelog value can identify an inaccessible issue. An older
 		// description can contain text the author removed from the current task.
-		if event.Kind != entity.TaskLinkChange && field != "description" && field != "issuelinks" && field != "parent" {
+		if event.Kind != entity.TaskLinkChange && field != "description" && field != "issuelinks" && !entity.IsTaskParentField(field) {
 			before = taskEventValue(field, event.BeforeValue, event.BeforeAccountID)
 			after = taskEventValue(field, event.AfterValue, event.AfterAccountID)
 		}

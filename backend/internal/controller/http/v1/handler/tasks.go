@@ -81,6 +81,7 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 		return entity.TaskViewQuery{}, "", err
 	}
 	q := entity.TaskViewQuery{Limit: limit, Project: (*entity.ID)(p.ProjectId), Team: (*entity.ID)(p.TeamId), OverTarget: p.OverTarget, Sort: "-age"}
+	q.EpicsOnly = p.EpicsOnly != nil && *p.EpicsOnly
 	q.Type = p.TaskType
 	q.Untyped = p.Untyped != nil && *p.Untyped
 	q.WorkMix = p.WorkMix != nil && *p.WorkMix
@@ -108,6 +109,9 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 		over = strconv.FormatBool(*p.OverTarget)
 	}
 	filter := strings.Join([]string{s.OrganizationID.String(), s.UserID.String(), s.APIKeyID.String(), queueID(q.Project), queueID(q.Team), q.Meaning, over, q.Sort}, ":")
+	if q.EpicsOnly {
+		filter += ":epics"
+	}
 	if q.Untyped {
 		filter += ":untyped"
 	}

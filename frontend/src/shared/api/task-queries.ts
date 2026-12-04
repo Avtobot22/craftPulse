@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import type { ApiClient } from './client'
 import type { components, operations } from './generated/schema'
 import type { OpenCodes } from './read-fields'
@@ -204,6 +204,28 @@ export function listTasks(api: ApiClient, params: TaskListParams = {}) {
     queryKey: ['tasks', 'list', params],
     queryFn: async ({ signal }) =>
       (await api.read('/tasks', readTaskPage, { query: params, signal })).data,
+  })
+}
+
+export function projectEpics(api: ApiClient, project: string) {
+  return infiniteQueryOptions({
+    queryKey: ['tasks', 'project-epics', project],
+    initialPageParam: '',
+    queryFn: async ({ pageParam, signal }) =>
+      (
+        await api.read('/tasks', readTaskPage, {
+          query: {
+            project_id: project,
+            epics_only: true,
+            limit: 25,
+            sort: '-updated_at',
+            ...(pageParam && { cursor: pageParam }),
+          },
+          signal,
+        })
+      ).data,
+    getNextPageParam: ({ next_cursor }, _pages, _cursor, cursors) =>
+      next_cursor && !cursors.includes(next_cursor) ? next_cursor : undefined,
   })
 }
 

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -22,6 +23,11 @@ type reference struct {
 	ID string `json:"id"`
 }
 
+type issueType struct {
+	ID             string `json:"id"`
+	HierarchyLevel *int   `json:"hierarchyLevel"` //nolint:tagliatelle // Jira Cloud field name.
+}
+
 type jiraLink struct {
 	ID   string `json:"id"`
 	Type struct {
@@ -38,7 +44,7 @@ type issueFields struct {
 	Updated    jiraTime    `json:"updated"`
 	Summary    string      `json:"summary"`
 	Project    reference   `json:"project"`
-	Type       reference   `json:"issuetype"`
+	Type       issueType   `json:"issuetype"`
 	Status     reference   `json:"status"`
 	Resolution reference   `json:"resolution"`
 	Security   reference   `json:"security"`
@@ -73,6 +79,9 @@ func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID st
 		return invalidResponse("Jira issue fields are incomplete or refer to another project")
 	}
 	raw := make(map[string]*string)
+	if f.Type.HierarchyLevel != nil {
+		raw["issuetype.hierarchyLevel"] = new(strconv.Itoa(*f.Type.HierarchyLevel))
+	}
 	for fieldID, value := range f.raw {
 		if !strings.HasPrefix(fieldID, "customfield_") {
 			continue

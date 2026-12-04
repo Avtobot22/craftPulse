@@ -46,7 +46,7 @@ export type {
 } from './organization'
 export type { components, operations, paths } from './generated/schema'
 
-export { getTask, listTasks } from './task-queries'
+export { getTask, listTasks, projectEpics } from './task-queries'
 export type {
   TaskDeliveryPaths,
   TaskListParams,

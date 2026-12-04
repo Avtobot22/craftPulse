@@ -3138,6 +3138,7 @@ paths:
       parameters:
         - {name: project_id, in: query, schema: {type: string, format: uuid}}
         - {name: team_id, in: query, schema: {type: string, format: uuid}}
+        - {name: epics_only, in: query, description: Отобрать эпики в доступной области до пагинации., schema: {type: boolean}}
         - {name: work_mix, in: query, description: 'На первой странице включить сводку по всем видимым задачам текущей выборки.', schema: {type: boolean}}
         - {name: work_aging, in: query, description: 'На первой странице включить возраст незавершённых задач до пагинации.', schema: {type: boolean}}
         - {name: delivery_paths, in: query, description: 'С project_id включить на первой странице выборку подтверждённых связей задачи, MR и проверки текущего коммита MR.', schema: {type: boolean}}
