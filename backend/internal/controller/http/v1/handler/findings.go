@@ -196,6 +196,13 @@ func (h *findings) GetComponentOverview(ctx context.Context, req openapi.GetComp
 		}
 		out.MeasuredFunctions = &functions
 	}
+	if len(overview.GitHistories) > 0 {
+		reports := make([]openapi.ComponentGitHistory, 0, len(overview.GitHistories))
+		for _, r := range overview.GitHistories {
+			reports = append(reports, componentGitHistory(r))
+		}
+		out.GitHistories = &reports
+	}
 	if len(overview.CloneReports) > 0 {
 		reports := make([]openapi.ComponentCloneReport, 0, len(overview.CloneReports))
 		for i := range overview.CloneReports {

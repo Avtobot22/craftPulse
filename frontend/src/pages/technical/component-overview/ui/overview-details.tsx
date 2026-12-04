@@ -12,6 +12,7 @@ import { InspectionLink } from '@/shared/ui'
 import { OverviewFindings } from './overview-findings'
 import { OverviewCodeFacts } from './overview-code-facts'
 import { OverviewFunctions } from './overview-functions'
+import { OverviewHistory } from './overview-history'
 import { OverviewClones } from './overview-clones'
 
 export function OverviewDetails({
@@ -121,6 +122,7 @@ export function OverviewDetails({
         rows={overview.findings_by_state}
         search={findingsSearch}
       />
+      <OverviewHistory reports={overview.git_histories ?? []} />
       <OverviewFunctions functions={overview.measured_functions ?? []} />
       <OverviewClones reports={overview.clone_reports ?? []} />
       <OverviewCodeFacts

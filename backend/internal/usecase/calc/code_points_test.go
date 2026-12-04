@@ -23,7 +23,7 @@ func TestCodeMetrics_ThresholdAndCompleteness(t *testing.T) {
 		Facts: entity.CodeFacts{
 			Files:      new([]entity.CodeFile{{Path: "a.go", NLOC: 120}, {Path: "a_test.go", NLOC: 14, Test: true}}),
 			Thresholds: &entity.CodeThresholds{CCN: 10, NLOC: 50},
-			Functions:  []entity.CodeFunction{{Name: "at", CCN: 10, NLOC: 50}, {Name: "above", CCN: 11, NLOC: 51}},
+			Functions:  []entity.CodeFunction{{Name: "at", CCN: 10, NLOC: 50, Parameters: new(0)}, {Name: "above", CCN: 11, NLOC: 51, Parameters: new(6)}},
 		},
 	}
 	points := src.points(p)
@@ -37,6 +37,8 @@ func TestCodeMetrics_ThresholdAndCompleteness(t *testing.T) {
 		{"C04", "p90", 11},
 		{"C04", "max", 11},
 		{"C05", "", .5},
+		{"C07", "p50", 0},
+		{"C07", "over_five", 1},
 		{"C06", "p50", 50},
 		{"C06", "p90", 51},
 		{"C06", "max", 51},

@@ -191,6 +191,74 @@ const overview = {
   access_notes: [{ code: 'restricted_by_access' }],
 } satisfies Schema['ComponentOverview']
 
+it('показывает исходные коммиты отката и измерения выбранного окна', async () => {
+  const base = '1'.repeat(40)
+  const revert = '2'.repeat(40)
+  const commitBase = 'https://gitlab.example/team/payments/-/commit/'
+  mount(componentPath, {
+    componentOverview: {
+      ...empty,
+      git_histories: [
+        {
+          sha: head,
+          language: 'go',
+          end: 1796083200,
+          partial: false,
+          commit_url: commitBase + head,
+          rows: [
+            {
+              id: 'C18',
+              measure: 'touches',
+              days: 30,
+              value: 8,
+              samples: 3,
+              missing: 0,
+              evidence: [],
+            },
+            {
+              id: 'C21',
+              measure: 'coupled_pairs',
+              days: 90,
+              value: 1,
+              samples: 5,
+              missing: 0,
+              evidence: [
+                { path: 'payment/refunds.go', other_path: 'payment/retry.go' },
+              ],
+            },
+          ],
+          reverts: [
+            { sha: revert, original: base, path: 'payment/refunds.go' },
+          ],
+        },
+      ],
+    },
+  })
+  const select = await screen.findByRole('combobox', {
+    name: /Период до проверенной ревизии/,
+  })
+  expect(
+    screen.getByText('Пары файлов, менявшиеся вместе от пяти раз'),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: /Исходное изменение/ }),
+  ).toHaveAttribute('href', commitBase + base)
+  expect(screen.getByRole('link', { name: /^Откат/ })).toHaveAttribute(
+    'href',
+    commitBase + revert,
+  )
+  expect(
+    screen.getByText(/Связанного исправления в просмотренной истории пока нет/),
+  ).toBeVisible()
+  fireEvent.change(select, { target: { value: '30' } })
+  expect(
+    screen.getByText('Изменения файлов в основной линии истории'),
+  ).toBeVisible()
+  expect(
+    screen.queryByText('Пары файлов, менявшиеся вместе от пяти раз'),
+  ).toBeNull()
+})
+
 it('показывает два исходника одного дубликата и различает отсутствие измерения', async () => {
   const tree = 'https://gitlab.example/team/payments/-/tree/' + head
   const blob = 'https://gitlab.example/team/payments/-/blob/' + head

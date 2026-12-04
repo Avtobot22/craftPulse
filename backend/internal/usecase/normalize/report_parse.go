@@ -86,8 +86,8 @@ var _parsers = []reportParser{
 		parse: parseDocsInventory,
 	},
 	{
-		format: entity.CodeFormatLizard, version: "lizard-csv/1",
-		kinds: []string{entity.AnalysisCode}, accepts: func(v string) bool { return v == "1" || v == "2" },
+		format: entity.CodeFormatLizard, version: "lizard-csv/3",
+		kinds: []string{entity.AnalysisCode}, accepts: func(v string) bool { return v == "1" || v == "2" || v == "3" },
 		parse: parseLizard,
 	},
 	{

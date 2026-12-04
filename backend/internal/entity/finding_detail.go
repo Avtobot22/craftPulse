@@ -81,6 +81,7 @@ type ComponentOverview struct {
 	Counts         []ComponentFindingCount
 	Facts          []ComponentCodeFact
 	Functions      []ComponentMeasuredFunction
+	GitHistories   []ComponentGitHistory
 	CloneReports   []ComponentCloneReport
 	Notes          []AccessNote
 }
@@ -88,7 +89,15 @@ type ComponentOverview struct {
 type ComponentMeasurements struct {
 	Facts        []ComponentCodeFact
 	Functions    []ComponentMeasuredFunction
+	GitHistories []ComponentGitHistory
 	CloneReports []ComponentCloneReport
+}
+
+type ComponentGitHistory struct {
+	ReportID  ID
+	Language  string
+	CommitURL *string
+	History   *GitHistory
 }
 
 type ComponentMeasuredFunction struct {

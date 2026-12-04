@@ -6227,6 +6227,20 @@ type ComponentComplexity struct {
 // ComponentComplexityState defines model for ComponentComplexity.State.
 type ComponentComplexityState string
 
+// ComponentGitHistory defines model for ComponentGitHistory.
+type ComponentGitHistory struct {
+	CommitUrl *string `json:"commit_url,omitempty"`
+
+	// End Исключающая граница окна в Unix seconds.
+	End      int64               `json:"end"`
+	Language string              `json:"language"`
+	Partial  bool                `json:"partial"`
+	Reason   *string             `json:"reason,omitempty"`
+	Reverts  []GitHistoryRevert  `json:"reverts"`
+	Rows     []GitHistoryMeasure `json:"rows"`
+	Sha      GitSha              `json:"sha"`
+}
+
 // ComponentInput defines model for ComponentInput.
 type ComponentInput struct {
 	// Id `null` - новый компонент.
@@ -6281,6 +6295,9 @@ type ComponentOverview struct {
 		// State `accepted_risk` не равно исправлению: находка остаётся открытой в истории (BR-012).
 		State FindingState `json:"state"`
 	} `json:"findings_by_state"`
+
+	// GitHistories История файлов проверенного компонента и явные откаты на точной ревизии.
+	GitHistories *[]ComponentGitHistory `json:"git_histories,omitempty"`
 
 	// Hotspots Горячие точки M1; на M0 пустой список.
 	Hotspots []struct {
@@ -7089,6 +7106,35 @@ type ForecastRequest struct {
 
 // ForecastRequestQuestion defines model for ForecastRequest.Question.
 type ForecastRequestQuestion string
+
+// GitHistoryEvidence defines model for GitHistoryEvidence.
+type GitHistoryEvidence struct {
+	Detail     *string  `json:"detail,omitempty"`
+	OtherPath  *string  `json:"other_path,omitempty"`
+	Path       string   `json:"path"`
+	RelatedSha *GitSha  `json:"related_sha,omitempty"`
+	Sha        *GitSha  `json:"sha,omitempty"`
+	Value      *float64 `json:"value,omitempty"`
+}
+
+// GitHistoryMeasure defines model for GitHistoryMeasure.
+type GitHistoryMeasure struct {
+	Days     int                  `json:"days"`
+	Evidence []GitHistoryEvidence `json:"evidence"`
+	Id       string               `json:"id"`
+	Measure  string               `json:"measure"`
+	Missing  int                  `json:"missing"`
+	Samples  int                  `json:"samples"`
+	Value    *float64             `json:"value"`
+}
+
+// GitHistoryRevert defines model for GitHistoryRevert.
+type GitHistoryRevert struct {
+	Fix      *GitSha `json:"fix,omitempty"`
+	Original GitSha  `json:"original"`
+	Path     string  `json:"path"`
+	Sha      GitSha  `json:"sha"`
+}
 
 // GitSha defines model for GitSha.
 type GitSha = string

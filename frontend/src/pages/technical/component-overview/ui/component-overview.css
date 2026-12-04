@@ -91,3 +91,22 @@
   padding: 0;
   list-style: none;
 }
+
+.cp-history-table {
+  overflow-x: auto;
+  margin-block: 1rem;
+}
+.cp-history-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+.cp-history-table th,
+.cp-history-table td {
+  padding: 0.6rem;
+  text-align: start;
+  border-bottom: 1px solid var(--g-color-line-generic);
+}
+.cp-history-table code {
+  overflow-wrap: anywhere;
+}

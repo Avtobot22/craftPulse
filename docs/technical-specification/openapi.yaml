@@ -8680,6 +8680,10 @@ components:
           type: array
           description: Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора.
           items: {$ref: '#/components/schemas/MeasuredFunction'}
+        git_histories:
+          type: array
+          description: История файлов проверенного компонента и явные откаты на точной ревизии.
+          items: {$ref: "#/components/schemas/ComponentGitHistory"}
         clone_reports:
           type: array
           description: Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов.
@@ -8698,6 +8702,47 @@ components:
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
         redactions: {$ref: '#/components/schemas/Redactions'}
+    ComponentGitHistory:
+      type: object
+      required: [language, sha, end, partial, rows, reverts]
+      properties:
+        language: {type: string}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        end: {type: integer, format: int64, description: Исключающая граница окна в Unix seconds.}
+        partial: {type: boolean}
+        reason: {type: string}
+        commit_url: {type: string}
+        rows: {type: array, items: {$ref: '#/components/schemas/GitHistoryMeasure'}}
+        reverts: {type: array, items: {$ref: '#/components/schemas/GitHistoryRevert'}}
+    GitHistoryMeasure:
+      type: object
+      required: [id, measure, days, value, samples, missing, evidence]
+      properties:
+        id: {type: string}
+        measure: {type: string}
+        days: {type: integer}
+        value: {type: [number, 'null'], format: double}
+        samples: {type: integer}
+        missing: {type: integer}
+        evidence: {type: array, items: {$ref: '#/components/schemas/GitHistoryEvidence'}}
+    GitHistoryEvidence:
+      type: object
+      required: [path]
+      properties:
+        path: {type: string}
+        other_path: {type: string}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        related_sha: {$ref: '#/components/schemas/GitSha'}
+        detail: {type: string}
+        value: {type: number, format: double}
+    GitHistoryRevert:
+      type: object
+      required: [sha, original, path]
+      properties:
+        sha: {$ref: '#/components/schemas/GitSha'}
+        original: {$ref: '#/components/schemas/GitSha'}
+        fix: {$ref: '#/components/schemas/GitSha'}
+        path: {type: string}
     MeasuredFunction:
       type: object
       required: [name, path, line_start, line_end, ccn, nloc, producer, sha]

@@ -83,6 +83,7 @@ func TestCodeReportParsers_LegacyAndInvalid(t *testing.T) {
 			if tt.name == "legacy" {
 				assert.Nil(t, out.code.Files)
 				require.Len(t, out.code.Functions, 1)
+				assert.Equal(t, new(1), out.code.Functions[0].Parameters)
 			} else {
 				require.NotNil(t, out.code.Files)
 				assert.Empty(t, *out.code.Files)

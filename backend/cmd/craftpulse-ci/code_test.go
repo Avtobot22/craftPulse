@@ -27,7 +27,7 @@ printf '%s' '{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"golangci-lint
 exit 1`,
 	"python3": `cp "$4" "$FAKE_LOG/files.txt"
 out=$5
-printf 'craftpulse-lizard,2\nfile,services/billing/main.go,3\n' > "$out"
+printf 'craftpulse-lizard,3\nfile,services/billing/main.go,3\n' > "$out"
 echo '3,1,10,1,3,"Run@5-7@services/billing/main.go","services/billing/main.go","Run","Run name",5,7' >> "$out"`,
 	"jscpd": `while [ $# -gt 0 ]; do case "$1" in --output) out=$2;; --config) cp "$2" "$FAKE_LOG/jscpd.json";; esac; shift; done
 mkdir -p "$out"
@@ -127,7 +127,7 @@ func TestCode_RecordsThreeToolsWithVersionsScopeAndNoCode(t *testing.T) {
 			assert.Equal(t, "2", run.Reports[0].FormatVersion)
 		case "lizard":
 			assert.Equal(t, fileHash(t, "profile.json"), *run.ConfigHash)
-			assert.Equal(t, "2", run.Reports[0].FormatVersion)
+			assert.Equal(t, "3", run.Reports[0].FormatVersion)
 			assert.Equal(t, &envelope.ScanFunctionThresholds{CcnThreshold: 10, NlocThreshold: 50}, run.FunctionThresholds)
 		}
 	}

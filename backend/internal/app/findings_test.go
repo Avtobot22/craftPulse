@@ -154,7 +154,7 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 			assert.InDelta(t, 56.0/62, *fact.Value.Value, 1e-6)
 		}
 	}
-	assert.ElementsMatch(t, []string{"C01", "C01", "C04", "C04", "C04", "C05", "C06", "C06", "C06", "C06", "C08", "C09"}, metrics)
+	assert.ElementsMatch(t, []string{"C01", "C01", "C04", "C04", "C04", "C05", "C06", "C06", "C06", "C06", "C07", "C07", "C07", "C07", "C08", "C09"}, metrics)
 	masked := decode[openapi.ComponentOverview](t, get(pm, overviewPath, http.StatusOK))
 	assert.True(t, masked.AccessLimited)
 	require.Len(t, masked.FindingsByState, 1)

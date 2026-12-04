@@ -48,6 +48,7 @@ var (
 				"threshold": "scan_manifest.function_thresholds.nloc_threshold", "operator": ">",
 			},
 		},
+		{ID: "C07", Version: 1, Name: "Function parameters", Unit: UnitCount, CatalogRef: _codeCatalog + "c07", Inputs: _codeInputs, Roles: []string{"numerator", "excluded", "missing"}, Estimators: []string{EstimatorP50, _estP90, _estMax, "over_five"}, Formula: "Parameter count measured by Lizard: nearest-rank p50, p90, maximum and count above five parameters", Parameters: map[string]any{"threshold": 5}},
 	}
 	_cloneDefinitions = []Definition{
 		{

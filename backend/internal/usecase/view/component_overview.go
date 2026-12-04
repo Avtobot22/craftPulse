@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
@@ -40,7 +42,7 @@ func (u *UseCase) ComponentOverview(ctx context.Context, s entity.Subject, scope
 	}
 	out := entity.ComponentOverview{
 		Component: component, Counts: componentFindingCounts(rows), Facts: measurements.Facts,
-		Functions: measurements.Functions, CloneReports: measurements.CloneReports, Notes: notes,
+		GitHistories: measurements.GitHistories, Functions: measurements.Functions, CloneReports: measurements.CloneReports, Notes: notes,
 	}
 	switch {
 	case len(profiles) == 0:
@@ -64,6 +66,19 @@ func (u *UseCase) ComponentOverview(ctx context.Context, s entity.Subject, scope
 			return entity.ComponentOverview{}, err
 		}
 	}
+	for i := range out.GitHistories {
+		h := &out.GitHistories[i]
+		err = u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+			src, e := u.d.Findings.Sources.GitLabFindingSource(ctx, org, component.RepositoryAreaID, h.ReportID)
+			if e == nil {
+				h.CommitURL = gitLabCIURL(entity.SourceInstance{BaseURL: src.InstanceURL}, entity.RepositoryVersion{WebURL: src.RepositoryURL}, src.ProjectPath, "/-/commit/"+h.History.SHA)
+			}
+			return e
+		})
+		if err != nil {
+			return entity.ComponentOverview{}, err
+		}
+	}
 	if err := u.componentCloneSources(ctx, org, component.RepositoryAreaID, out.CloneReports); err != nil {
 		return entity.ComponentOverview{}, err
 	}
@@ -71,6 +86,14 @@ func (u *UseCase) ComponentOverview(ctx context.Context, s entity.Subject, scope
 		err = u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
 			repository, err := u.d.Findings.RepositoryInfo.ReadRepositoryVersion(ctx, org, component.RepositoryAreaID)
 			out.RepositoryName = cmp.Or(repository.Name, repository.Path)
+			if origin, e := url.Parse(repository.WebURL); e == nil && strings.EqualFold(origin.Hostname(), "github.com") {
+				for i := range out.GitHistories {
+					h := &out.GitHistories[i]
+					if h.CommitURL == nil {
+						h.CommitURL = sourceURL(strings.TrimSuffix(repository.WebURL, ".git"), "/commit/"+h.History.SHA)
+					}
+				}
+			}
 			return err
 		})
 		if err != nil && !errors.Is(err, entity.ErrNotFound) {

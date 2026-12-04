@@ -5889,6 +5889,8 @@ export interface components {
             }[];
             /** @description Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора. */
             measured_functions?: components["schemas"]["MeasuredFunction"][];
+            /** @description История файлов проверенного компонента и явные откаты на точной ревизии. */
+            git_histories?: components["schemas"]["ComponentGitHistory"][];
             /** @description Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов. */
             clone_reports?: components["schemas"]["ComponentCloneReport"][];
             /** @description Горячие точки M1; на M0 пустой список. */
@@ -5902,6 +5904,45 @@ export interface components {
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
             redactions: components["schemas"]["Redactions"];
+        };
+        ComponentGitHistory: {
+            language: string;
+            sha: components["schemas"]["GitSha"];
+            /**
+             * Format: int64
+             * @description Исключающая граница окна в Unix seconds.
+             */
+            end: number;
+            partial: boolean;
+            reason?: string;
+            commit_url?: string;
+            rows: components["schemas"]["GitHistoryMeasure"][];
+            reverts: components["schemas"]["GitHistoryRevert"][];
+        };
+        GitHistoryMeasure: {
+            id: string;
+            measure: string;
+            days: number;
+            /** Format: double */
+            value: number | null;
+            samples: number;
+            missing: number;
+            evidence: components["schemas"]["GitHistoryEvidence"][];
+        };
+        GitHistoryEvidence: {
+            path: string;
+            other_path?: string;
+            sha?: components["schemas"]["GitSha"];
+            related_sha?: components["schemas"]["GitSha"];
+            detail?: string;
+            /** Format: double */
+            value?: number;
+        };
+        GitHistoryRevert: {
+            sha: components["schemas"]["GitSha"];
+            original: components["schemas"]["GitSha"];
+            fix?: components["schemas"]["GitSha"];
+            path: string;
         };
         MeasuredFunction: {
             name: string;

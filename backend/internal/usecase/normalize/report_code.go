@@ -33,8 +33,8 @@ func parseLizard(r io.Reader, in parseInput) (*parsedReport, error) {
 			return nil, err
 		}
 		switch {
-		case row == 0 && slices.Equal(record, []string{"craftpulse-lizard", "2"}):
-			out.formatVersion = "2"
+		case row == 0 && len(record) == 2 && record[0] == "craftpulse-lizard" && (record[1] == "2" || record[1] == "3"):
+			out.formatVersion = record[1]
 			out.code.Files = new([]entity.CodeFile{})
 		case row == 0 && len(record) == 11 && record[0] == "NLOC" && record[1] == "CCN":
 			// Lizard --csv --verbose starts with a header.
@@ -45,6 +45,15 @@ func parseLizard(r io.Reader, in parseInput) (*parsedReport, error) {
 			}
 			files[p] = true
 			*out.code.Files = append(*out.code.Files, entity.CodeFile{Path: p, NLOC: n})
+		case out.formatVersion == "3" && len(record) == 2 && record[0] == "git_history":
+			if out.code.GitHistory != nil {
+				return nil, errors.New("duplicate Git history")
+			}
+			h, err := parseGitHistory(record[1], in, files)
+			if err != nil {
+				return nil, err
+			}
+			out.code.GitHistory = h
 		case len(record) == 11:
 			fn, err := lizardFunction(record, in)
 			if err != nil {
@@ -67,6 +76,9 @@ func lizardFunction(row []string, in parseInput) (entity.CodeFunction, error) {
 	fn := entity.CodeFunction{
 		CodeRange: entity.CodeRange{Path: codePath(row[6], in), Start: codeInt(row[9]), End: codeInt(row[10])},
 		Name:      row[7], NLOC: codeInt(row[0]), CCN: codeInt(row[1]),
+	}
+	if n := codeInt(row[3]); n >= 0 {
+		fn.Parameters = &n
 	}
 	if !validCodeRange(fn.CodeRange) || fn.Name == "" || len(fn.Name) > _maxPath || strings.ContainsRune(fn.Name, 0) ||
 		fn.NLOC < 0 || fn.CCN < 0 || fn.NLOC > fn.End-fn.Start+1 {
@@ -290,6 +302,9 @@ func (p *parsedReport) scopedCodeFacts(tool *envelope.ScanToolRun) *entity.CodeF
 				file.Test = tests[file.Path]
 				files = append(files, file)
 			}
+		}
+		if len(files) != len(*code.Files) || unlistedSkips {
+			out.GitHistory = nil
 		}
 		out.Files = &files
 	}

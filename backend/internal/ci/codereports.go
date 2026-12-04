@@ -87,7 +87,7 @@ func functionFacts(r io.Reader) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("function report is not Lizard CSV: %w", err)
 		}
-		if (len(rec) == 2 && rec[0] == "craftpulse-lizard") || (len(rec) == 3 && rec[0] == "file") {
+		if (len(rec) == 2 && (rec[0] == "craftpulse-lizard" || rec[0] == "git_history")) || (len(rec) == 3 && rec[0] == "file") {
 			continue
 		}
 		if len(rec) != 11 {
