@@ -8365,8 +8365,10 @@ components:
     TestHistory:
       type: object
       additionalProperties: false
-      required: [junit_runs, cases_seen, new_cases, failing_cases, access_limited, coverage, months, attention]
+      required: [junit_runs, cases_seen, new_cases, failing_cases, access_limited, coverage, months, attention, mapped_cases, case_profiles]
       properties:
+        mapped_cases: {type: integer, format: int64, minimum: 0}
+        case_profiles: {type: array, items: {$ref: '#/components/schemas/TestCaseProfile'}}
         attention: {type: array, items: {$ref: '#/components/schemas/TestAttention'}}
         months: {type: array, items: {$ref: '#/components/schemas/TestHistoryMonth'}}
         junit_runs: {type: integer, format: int64, minimum: 0}
@@ -8375,6 +8377,24 @@ components:
         failing_cases: {type: integer, format: int64, minimum: 0}
         access_limited: {type: boolean}
         coverage: {type: array, items: {$ref: '#/components/schemas/CoverageChange'}}
+    TestCaseProfile:
+      type: object
+      additionalProperties: false
+      required: [case_id, name, repository, config, jobs, executions, failures, runs, timed, latest_run]
+      properties:
+        case_id: {type: string, format: uuid}
+        name: {type: string}
+        repository: {type: string}
+        config: {type: string}
+        jobs: {type: array, items: {type: string}}
+        latest_run: {type: string, format: uuid}
+        executions: {type: integer, format: int64, minimum: 0}
+        failures: {type: integer, format: int64, minimum: 0}
+        runs: {type: integer, format: int64, minimum: 0}
+        timed: {type: integer, format: int64, minimum: 0}
+        p50_ms: {type: integer, format: int64, minimum: 0}
+        p95_ms: {type: integer, format: int64, minimum: 0}
+        max_ms: {type: integer, format: int64, minimum: 0}
     TestAttention:
       type: object
       required: [case_id, name, repository, failed_runs, last_failure, failed_at]

@@ -22,6 +22,11 @@ func (h *codeDetails) GetTestHistory(ctx context.Context, req openapi.GetTestHis
 		return nil, err
 	}
 	out := openapi.TestHistory{JunitRuns: history.Reports, CasesSeen: history.Cases, NewCases: history.NewCases, FailingCases: history.FailingCases, AccessLimited: history.Limited, Coverage: make([]openapi.CoverageChange, 0, len(history.Coverage))}
+	out.MappedCases = history.MappedCases
+	out.CaseProfiles = make([]openapi.TestCaseProfile, 0, len(history.CaseProfiles))
+	for _, p := range history.CaseProfiles {
+		out.CaseProfiles = append(out.CaseProfiles, openapi.TestCaseProfile{CaseId: uuid.UUID(p.CaseID), Name: p.Name, Repository: p.Repository, Config: p.Config, Jobs: p.Jobs, LatestRun: uuid.UUID(p.LatestRun), Executions: p.Executions, Failures: p.Failures, Runs: p.Runs, Timed: p.Timed, P50Ms: p.P50MS, P95Ms: p.P95MS, MaxMs: p.MaxMS})
+	}
 	out.Attention = make([]openapi.TestAttention, 0, len(history.Attention))
 	for _, f := range history.Attention {
 		out.Attention = append(out.Attention, openapi.TestAttention{CaseId: uuid.UUID(f.CaseID), Name: f.Name, Repository: f.Repository, FailedRuns: f.FailedRuns, LastFailure: uuid.UUID(f.LastFailure), FailedAt: f.FailedAt, MixedFailure: uuidPtr(f.MixedFailure), MixedPass: uuidPtr(f.MixedPass)})

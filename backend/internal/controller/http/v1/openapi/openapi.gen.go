@@ -9318,6 +9318,23 @@ type TestAttention struct {
 	Repository   string              `json:"repository"`
 }
 
+// TestCaseProfile defines model for TestCaseProfile.
+type TestCaseProfile struct {
+	CaseId     openapi_types.UUID `json:"case_id"`
+	Config     string             `json:"config"`
+	Executions int64              `json:"executions"`
+	Failures   int64              `json:"failures"`
+	Jobs       []string           `json:"jobs"`
+	LatestRun  openapi_types.UUID `json:"latest_run"`
+	MaxMs      *int64             `json:"max_ms,omitempty"`
+	Name       string             `json:"name"`
+	P50Ms      *int64             `json:"p50_ms,omitempty"`
+	P95Ms      *int64             `json:"p95_ms,omitempty"`
+	Repository string             `json:"repository"`
+	Runs       int64              `json:"runs"`
+	Timed      int64              `json:"timed"`
+}
+
 // TestExecution defines model for TestExecution.
 type TestExecution struct {
 	AttemptId         *openapi_types.UUID `json:"attempt_id"`
@@ -9349,10 +9366,12 @@ type TestExecutionPage struct {
 type TestHistory struct {
 	AccessLimited bool               `json:"access_limited"`
 	Attention     []TestAttention    `json:"attention"`
+	CaseProfiles  []TestCaseProfile  `json:"case_profiles"`
 	CasesSeen     int64              `json:"cases_seen"`
 	Coverage      []CoverageChange   `json:"coverage"`
 	FailingCases  int64              `json:"failing_cases"`
 	JunitRuns     int64              `json:"junit_runs"`
+	MappedCases   int64              `json:"mapped_cases"`
 	Months        []TestHistoryMonth `json:"months"`
 	NewCases      int64              `json:"new_cases"`
 }

@@ -36,6 +36,10 @@ func (r *Repo) MonthlyTestHistory(ctx context.Context, org entity.ID, areas, all
 		return entity.TestHistory{}, err
 	}
 	out := entity.TestHistory{Reports: row.Runs, Cases: row.CasesSeen, NewCases: row.NewCases, FailingCases: row.FailedCases}
+	out.MappedCases = row.MappedCases
+	if err = json.Unmarshal(row.CaseProfiles, &out.CaseProfiles); err != nil {
+		return entity.TestHistory{}, err
+	}
 	if err = json.Unmarshal(row.Attention, &out.Attention); err != nil {
 		return entity.TestHistory{}, err
 	}

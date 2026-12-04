@@ -4,6 +4,7 @@ import { generatePath, Link, useSearchParams } from 'react-router'
 import { testHistory } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { MonthlyCaseResults } from './monthly-case-results'
 import { TestAttention } from './test-attention'
 
 type Sample = components['schemas']['CoverageSample']
@@ -128,6 +129,7 @@ export function TestHistoryPanel({
           ) : (
             <p>За месяц нет доступных сборок с JUnit.</p>
           )}
+          <MonthlyCaseResults report={result} />
           <TestAttention
             key={id + month}
             api={api}

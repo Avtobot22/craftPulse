@@ -1096,7 +1096,7 @@ WITH components AS (
     SELECT c.* FROM org.component c WHERE c.organization_id=sqlc.arg(organization_id) AND c.superseded_seq IS NULL
       AND c.status='confirmed' AND c.repository_area_id=ANY(sqlc.arg(areas)::uuid[])
 ), visible AS (
-    SELECT r.*, v.ref_name AS branch, COALESCE(rv.path,rv.name,NULLIF(a.native_id,''),'Репозиторий') AS repository,
+    SELECT r.*, av.job_key AS measured_job, v.ref_name AS branch, COALESCE(rv.path,rv.name,NULLIF(a.native_id,''),'Репозиторий') AS repository,
         COALESCE(rc.path_prefix,'') AS component_path, COALESCE(r.finished_at,v.finished_at) AS measured_at
     FROM normalize.report r
     JOIN normalize.ci_run_version v ON (v.organization_id,v.run_id,v.area_id,v.sha)=(r.organization_id,r.run_id,r.area_id,r.sha) AND v.superseded_seq IS NULL
@@ -1117,7 +1117,7 @@ WITH components AS (
             AND NOT EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id AND c.service_id<>sqlc.narg(service_id))))))
 ), observations AS (
     SELECT DISTINCT ON (r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal)
-        x.test_case_id,x.outcome,r.measured_at,r.run_id,r.repository,r.sha,x.attempt_id,x.config_fingerprint,r.known_seq,x.id
+        x.test_case_id,x.outcome,x.duration_ms,r.id AS junit_report,r.measured_job,r.receipt_id,r.area_id,r.measured_at,r.run_id,r.repository,r.sha,x.attempt_id,x.config_fingerprint,r.known_seq,x.id
     FROM visible r JOIN normalize.test_execution x ON (x.organization_id,x.report_id)=(r.organization_id,r.id)
     WHERE r.report_kind='junit'
     ORDER BY r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal,r.known_seq DESC,r.id DESC
@@ -1127,6 +1127,34 @@ WITH components AS (
     FROM observations GROUP BY test_case_id
 ), this_month AS (
     SELECT * FROM observations WHERE measured_at>=sqlc.arg(since)::timestamptz
+), case_profiles AS (
+    SELECT o.test_case_id,c.case_key,o.config_fingerprint,min(o.repository) AS repository,
+        COALESCE((array_agg(DISTINCT o.measured_job ORDER BY o.measured_job) FILTER (WHERE o.measured_job<>''))[1:5],ARRAY[]::text[]) AS jobs,
+        count(*) FILTER (WHERE o.outcome<>'skipped') AS executions,
+        count(*) FILTER (WHERE o.outcome IN ('failed','error')) AS failures,
+        count(DISTINCT o.run_id) AS runs,
+        count(o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS timed,
+        percentile_disc(0.50) WITHIN GROUP (ORDER BY o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS p50_ms,
+        percentile_disc(0.95) WITHIN GROUP (ORDER BY o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS p95_ms,
+        max(o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS max_ms,
+        (array_agg(o.run_id ORDER BY o.measured_at DESC,o.id DESC))[1] AS latest_run
+    FROM this_month o JOIN normalize.test_case c ON c.organization_id=sqlc.arg(organization_id) AND c.id=o.test_case_id
+    GROUP BY o.test_case_id,c.case_key,o.config_fingerprint
+), ranked_profiles AS (
+    SELECT p.*,row_number() OVER (ORDER BY failures::numeric/NULLIF(executions,0) DESC NULLS LAST,executions DESC,test_case_id,config_fingerprint) AS fail_rank,
+        row_number() OVER (ORDER BY p95_ms DESC NULLS LAST,timed DESC,test_case_id,config_fingerprint) AS time_rank
+    FROM case_profiles p
+), mapped_cases AS (
+    SELECT DISTINCT o.test_case_id
+    FROM this_month o
+    JOIN normalize.test_case c ON c.organization_id=sqlc.arg(organization_id) AND c.id=o.test_case_id
+    JOIN visible cr ON cr.report_kind='coverage' AND (cr.area_id,cr.receipt_id,cr.run_id,cr.attempt_id,cr.sha)=(o.area_id,o.receipt_id,o.run_id,o.attempt_id,o.sha)
+    JOIN normalize.coverage_fact f ON f.organization_id=cr.organization_id AND f.report_id=cr.id AND f.kind='line'
+    WHERE jsonb_array_length(f.test_lines->c.case_key)>0
+      AND (sqlc.narg(service_id)::uuid IS NULL OR EXISTS (SELECT 1 FROM components comp WHERE comp.repository_area_id=cr.area_id
+        AND comp.service_id=sqlc.narg(service_id) AND (comp.path_prefix='' OR f.path=comp.path_prefix OR starts_with(f.path,rtrim(comp.path_prefix,'/')||'/'))))
+      AND NOT EXISTS (SELECT 1 FROM normalize.test_execution y JOIN normalize.test_case d ON (d.organization_id,d.id)=(y.organization_id,y.test_case_id)
+        WHERE y.organization_id=c.organization_id AND y.report_id=o.junit_report AND y.id<>o.id AND d.case_key=c.case_key)
 ), failures AS (
     SELECT test_case_id,count(DISTINCT run_id) AS failed_runs,
         (array_agg(run_id ORDER BY measured_at DESC,known_seq DESC,id DESC))[1] AS last_failure,
@@ -1184,6 +1212,11 @@ SELECT (SELECT count(DISTINCT run_id) FROM visible WHERE report_kind='junit' AND
     count(*) FILTER (WHERE last_at>=sqlc.arg(since)::timestamptz)::bigint AS cases_seen,
     count(*) FILTER (WHERE first_at>=sqlc.arg(since)::timestamptz)::bigint AS new_cases,
     count(*) FILTER (WHERE failed)::bigint AS failed_cases,
+    (SELECT count(*) FROM mapped_cases)::bigint AS mapped_cases,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('case_id',test_case_id,'name',case_key,'repository',repository,'config',encode(config_fingerprint,'hex'),'jobs',jobs,
+        'executions',executions,'failures',failures,'runs',runs,'timed',timed,'p50_ms',p50_ms,'p95_ms',p95_ms,'max_ms',max_ms,'latest_run',latest_run)
+        ORDER BY failures::numeric/NULLIF(executions,0) DESC NULLS LAST,p95_ms DESC NULLS LAST,test_case_id,config_fingerprint)
+        FROM ranked_profiles WHERE (fail_rank<=10 AND failures>0) OR (time_rank<=10 AND timed>0)),'[]'::jsonb)::jsonb AS case_profiles,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('case_id',test_case_id,'name',case_key,'repository',repository,'failed_runs',failed_runs,
             'last_failure',last_failure,'failed_at',failed_at,'mixed_failure',failed_run,'mixed_pass',passed_run)
         ORDER BY failed_runs DESC,(passed_run IS NOT NULL) DESC,failed_at DESC,case_key,test_case_id) FROM attention),'[]'::jsonb)::jsonb AS attention,

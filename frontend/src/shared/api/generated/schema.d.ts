@@ -5598,6 +5598,9 @@ export interface components {
             source_url: string | null;
         };
         TestHistory: {
+            /** Format: int64 */
+            mapped_cases: number;
+            case_profiles: components["schemas"]["TestCaseProfile"][];
             attention: components["schemas"]["TestAttention"][];
             months: components["schemas"]["TestHistoryMonth"][];
             /** Format: int64 */
@@ -5610,6 +5613,30 @@ export interface components {
             failing_cases: number;
             access_limited: boolean;
             coverage: components["schemas"]["CoverageChange"][];
+        };
+        TestCaseProfile: {
+            /** Format: uuid */
+            case_id: string;
+            name: string;
+            repository: string;
+            config: string;
+            jobs: string[];
+            /** Format: uuid */
+            latest_run: string;
+            /** Format: int64 */
+            executions: number;
+            /** Format: int64 */
+            failures: number;
+            /** Format: int64 */
+            runs: number;
+            /** Format: int64 */
+            timed: number;
+            /** Format: int64 */
+            p50_ms?: number;
+            /** Format: int64 */
+            p95_ms?: number;
+            /** Format: int64 */
+            max_ms?: number;
         };
         TestAttention: {
             /** Format: uuid */

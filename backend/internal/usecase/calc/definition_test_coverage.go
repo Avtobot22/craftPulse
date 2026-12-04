@@ -17,3 +17,21 @@ var _testCoverageDefinitions = []Definition{
 		Roles:   _ciRoles, Inputs: _ciInputs, Parameters: map[string]any{"coverage_kind": "branch"},
 	},
 }
+
+var _monthlyTestDefinitions = []Definition{
+	{
+		ID: "I21", Version: 1, Name: "Test execution failure rate", Unit: UnitRatio, CatalogRef: _ciCatalog + "i21",
+		Formula: "failed or errored executions / non-skipped executions per stable test case and CI configuration in the UTC month; distinct runs alongside",
+		Roles:   _ciRoles, Inputs: _ciInputs,
+	},
+	{
+		ID: "I22", Version: 1, Name: "Test duration distribution", Unit: UnitSeconds, CatalogRef: _ciCatalog + "i22",
+		Formula: "nearest-rank p50, p95 and maximum of reported non-skipped execution times by test case and configuration; the monthly API transports milliseconds",
+		Roles:   _ciRoles, Inputs: _ciInputs,
+	},
+	{
+		ID: "I30", Version: 1, Name: "Availability of per-test code measurements", Unit: UnitRatio, CatalogRef: _ciCatalog + "i30",
+		Formula: "distinct cases with at least one unambiguously matched file with executed lines / distinct observed cases in the same scope and UTC month",
+		Roles:   _ciRoles, Inputs: _ciInputs,
+	},
+}

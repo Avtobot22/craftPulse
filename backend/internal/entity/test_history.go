@@ -25,7 +25,24 @@ type TestAttention struct {
 	MixedFailure *ID       `json:"mixed_failure"`
 	MixedPass    *ID       `json:"mixed_pass"`
 }
+type TestCaseProfile struct {
+	Jobs       []string `json:"jobs"`
+	CaseID     ID       `json:"case_id"`
+	Name       string   `json:"name"`
+	Repository string   `json:"repository"`
+	Config     string   `json:"config"`
+	LatestRun  ID       `json:"latest_run"`
+	Executions int64    `json:"executions"`
+	Failures   int64    `json:"failures"`
+	Runs       int64    `json:"runs"`
+	Timed      int64    `json:"timed"`
+	P50MS      *int64   `json:"p50_ms"`
+	P95MS      *int64   `json:"p95_ms"`
+	MaxMS      *int64   `json:"max_ms"`
+}
 type TestHistory struct {
+	MappedCases                            int64
+	CaseProfiles                           []TestCaseProfile
 	Attention                              []TestAttention
 	Months                                 []TestHistoryMonth
 	Reports, Cases, NewCases, FailingCases int64

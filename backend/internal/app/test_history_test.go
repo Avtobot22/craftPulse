@@ -28,16 +28,16 @@ func TestTestHistory_SourceCasesAndComparableCoverage(t *testing.T) {
 		spec := reportSpec{name: "refunds.xml", kind: "junit", format: "junit_xml", producer: "pytest", version: "1", ci: gitlabCI(run, attempt), exit: "success", completeness: "complete", reportTimeOffset: offset, content: []byte("<testsuite>" + tests + "</testsuite>")}
 		line := spec
 		line.name, line.kind, line.format, line.producer = "refunds.info", "coverage", "lcov", "lcov"
-		line.content = []byte("SF:payment/refund.go\nDA:1,1\nDA:2," + hits + "\nend_of_record\n")
+		line.content = []byte("TN:craftpulse:added\nSF:payment/refund.go\nDA:1,1\nDA:2," + hits + "\nend_of_record\n")
 		submit(reportPackage(t, sha, spec, line))
 	}
 	report(_headA, "5002", "7002", `<testcase name="known"/>`, "0", -32*24*time.Hour)
-	report(_headB, "5001", "7001", `<testcase name="known"/><testcase name="added"><failure/></testcase>`, "1", -7*24*time.Hour)
+	report(_headB, "5001", "7001", `<testcase name="known"/><testcase name="added" time="2"><failure/></testcase>`, "1", -7*24*time.Hour)
 	e.codeImporter(t, admin)(ciManifest("42"), ciAttempt(t, attemptSpec{id: "7003", run: "5001", job: "unit", fingerprint: _linux, status: "success", no: 2, seconds: 10}))
 	retry := gitlabCI("5001", "7003")
 	retry.AttemptNo = ptr(2)
 	submit(reportPackage(t, _headB, reportSpec{name: "retry.xml", kind: "junit", format: "junit_xml", producer: "pytest", version: "1", ci: retry,
-		exit: "success", completeness: "complete", reportTimeOffset: -6 * 24 * time.Hour, content: []byte(`<testsuite><testcase name="added"/></testsuite>`)}))
+		exit: "success", completeness: "complete", reportTimeOffset: -6 * 24 * time.Hour, content: []byte(`<testsuite><testcase name="added" time="4"/></testsuite>`)}))
 	for kind, id := range map[string]uuid.UUID{"team": e.team, "project": e.project, "service": svc} {
 		t.Run(kind, func(t *testing.T) {
 			path := "/api/v1/test-history?month=2026-11&scope_kind=" + kind + "&scope_id=" + id.String()
@@ -49,6 +49,16 @@ func TestTestHistory_SourceCasesAndComparableCoverage(t *testing.T) {
 			assert.EqualValues(t, 2, got.CasesSeen)
 			assert.EqualValues(t, 1, got.NewCases)
 			assert.EqualValues(t, 1, got.FailingCases)
+			require.Len(t, got.CaseProfiles, 1)
+			profile := got.CaseProfiles[0]
+			assert.Equal(t, "added", profile.Name)
+			assert.EqualValues(t, 2, profile.Executions)
+			assert.EqualValues(t, 1, profile.Failures)
+			assert.EqualValues(t, 1, profile.Runs)
+			assert.EqualValues(t, 2, profile.Timed)
+			require.NotNil(t, profile.P95Ms)
+			assert.EqualValues(t, 4000, *profile.P95Ms)
+			assert.EqualValues(t, 1, got.MappedCases)
 			require.Len(t, got.Attention, 1)
 			failure := got.Attention[0]
 			assert.Equal(t, "added", failure.Name)

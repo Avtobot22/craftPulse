@@ -2624,7 +2624,7 @@ WITH components AS (
     SELECT c.organization_id, c.id, c.known_seq, c.superseded_seq, c.superseded_at, c.service_id, c.repository_area_id, c.path_prefix, c.status, c.origin, c.confirmed_by, c.confirmed_at, c.manifest_path, c.manifest_revision, c.manifest_blob FROM org.component c WHERE c.organization_id=$2 AND c.superseded_seq IS NULL
       AND c.status='confirmed' AND c.repository_area_id=ANY($3::uuid[])
 ), visible AS (
-    SELECT r.organization_id, r.id, r.receipt_id, r.record_no, r.known_seq, r.area_id, r.component_id, r.report_kind, r.mode, r.producer, r.producer_version, r.report_format, r.schema_version, r.parser_version, r.profile_id, r.rules_hash, r.config_hash, r.db_version, r.db_published_at, r.scope_hash, r.sha, r.artifact_digest, r.run_id, r.attempt_id, r.started_at, r.finished_at, r.exit_class, r.completeness, r.scanned_count, r.skipped_count, r.skipped_targets, r.history_from_sha, r.history_to_sha, r.history_truncated, r.ref_name, r.language, r.docs_run_id, r.docs_file_hash, r.dependency_delta, r.dependency_base_sha, r.dependency_inventory, r.repository_id, r.sonar_analysis_id, r.sonar_measures, v.ref_name AS branch, COALESCE(rv.path,rv.name,NULLIF(a.native_id,''),'Репозиторий') AS repository,
+    SELECT r.organization_id, r.id, r.receipt_id, r.record_no, r.known_seq, r.area_id, r.component_id, r.report_kind, r.mode, r.producer, r.producer_version, r.report_format, r.schema_version, r.parser_version, r.profile_id, r.rules_hash, r.config_hash, r.db_version, r.db_published_at, r.scope_hash, r.sha, r.artifact_digest, r.run_id, r.attempt_id, r.started_at, r.finished_at, r.exit_class, r.completeness, r.scanned_count, r.skipped_count, r.skipped_targets, r.history_from_sha, r.history_to_sha, r.history_truncated, r.ref_name, r.language, r.docs_run_id, r.docs_file_hash, r.dependency_delta, r.dependency_base_sha, r.dependency_inventory, r.repository_id, r.sonar_analysis_id, r.sonar_measures, av.job_key AS measured_job, v.ref_name AS branch, COALESCE(rv.path,rv.name,NULLIF(a.native_id,''),'Репозиторий') AS repository,
         COALESCE(rc.path_prefix,'') AS component_path, COALESCE(r.finished_at,v.finished_at) AS measured_at
     FROM normalize.report r
     JOIN normalize.ci_run_version v ON (v.organization_id,v.run_id,v.area_id,v.sha)=(r.organization_id,r.run_id,r.area_id,r.sha) AND v.superseded_seq IS NULL
@@ -2645,7 +2645,7 @@ WITH components AS (
             AND NOT EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id AND c.service_id<>$6)))))
 ), observations AS (
     SELECT DISTINCT ON (r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal)
-        x.test_case_id,x.outcome,r.measured_at,r.run_id,r.repository,r.sha,x.attempt_id,x.config_fingerprint,r.known_seq,x.id
+        x.test_case_id,x.outcome,x.duration_ms,r.id AS junit_report,r.measured_job,r.receipt_id,r.area_id,r.measured_at,r.run_id,r.repository,r.sha,x.attempt_id,x.config_fingerprint,r.known_seq,x.id
     FROM visible r JOIN normalize.test_execution x ON (x.organization_id,x.report_id)=(r.organization_id,r.id)
     WHERE r.report_kind='junit'
     ORDER BY r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal,r.known_seq DESC,r.id DESC
@@ -2654,7 +2654,35 @@ WITH components AS (
         bool_or(measured_at>=$1::timestamptz AND outcome IN ('failed','error')) AS failed
     FROM observations GROUP BY test_case_id
 ), this_month AS (
-    SELECT test_case_id, outcome, measured_at, run_id, repository, sha, attempt_id, config_fingerprint, known_seq, id FROM observations WHERE measured_at>=$1::timestamptz
+    SELECT test_case_id, outcome, duration_ms, junit_report, measured_job, receipt_id, area_id, measured_at, run_id, repository, sha, attempt_id, config_fingerprint, known_seq, id FROM observations WHERE measured_at>=$1::timestamptz
+), case_profiles AS (
+    SELECT o.test_case_id,c.case_key,o.config_fingerprint,min(o.repository) AS repository,
+        COALESCE((array_agg(DISTINCT o.measured_job ORDER BY o.measured_job) FILTER (WHERE o.measured_job<>''))[1:5],ARRAY[]::text[]) AS jobs,
+        count(*) FILTER (WHERE o.outcome<>'skipped') AS executions,
+        count(*) FILTER (WHERE o.outcome IN ('failed','error')) AS failures,
+        count(DISTINCT o.run_id) AS runs,
+        count(o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS timed,
+        percentile_disc(0.50) WITHIN GROUP (ORDER BY o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS p50_ms,
+        percentile_disc(0.95) WITHIN GROUP (ORDER BY o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS p95_ms,
+        max(o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS max_ms,
+        (array_agg(o.run_id ORDER BY o.measured_at DESC,o.id DESC))[1] AS latest_run
+    FROM this_month o JOIN normalize.test_case c ON c.organization_id=$2 AND c.id=o.test_case_id
+    GROUP BY o.test_case_id,c.case_key,o.config_fingerprint
+), ranked_profiles AS (
+    SELECT p.test_case_id, p.case_key, p.config_fingerprint, p.repository, p.jobs, p.executions, p.failures, p.runs, p.timed, p.p50_ms, p.p95_ms, p.max_ms, p.latest_run,row_number() OVER (ORDER BY failures::numeric/NULLIF(executions,0) DESC NULLS LAST,executions DESC,test_case_id,config_fingerprint) AS fail_rank,
+        row_number() OVER (ORDER BY p95_ms DESC NULLS LAST,timed DESC,test_case_id,config_fingerprint) AS time_rank
+    FROM case_profiles p
+), mapped_cases AS (
+    SELECT DISTINCT o.test_case_id
+    FROM this_month o
+    JOIN normalize.test_case c ON c.organization_id=$2 AND c.id=o.test_case_id
+    JOIN visible cr ON cr.report_kind='coverage' AND (cr.area_id,cr.receipt_id,cr.run_id,cr.attempt_id,cr.sha)=(o.area_id,o.receipt_id,o.run_id,o.attempt_id,o.sha)
+    JOIN normalize.coverage_fact f ON f.organization_id=cr.organization_id AND f.report_id=cr.id AND f.kind='line'
+    WHERE jsonb_array_length(f.test_lines->c.case_key)>0
+      AND ($6::uuid IS NULL OR EXISTS (SELECT 1 FROM components comp WHERE comp.repository_area_id=cr.area_id
+        AND comp.service_id=$6 AND (comp.path_prefix='' OR f.path=comp.path_prefix OR starts_with(f.path,rtrim(comp.path_prefix,'/')||'/'))))
+      AND NOT EXISTS (SELECT 1 FROM normalize.test_execution y JOIN normalize.test_case d ON (d.organization_id,d.id)=(y.organization_id,y.test_case_id)
+        WHERE y.organization_id=c.organization_id AND y.report_id=o.junit_report AND y.id<>o.id AND d.case_key=c.case_key)
 ), failures AS (
     SELECT test_case_id,count(DISTINCT run_id) AS failed_runs,
         (array_agg(run_id ORDER BY measured_at DESC,known_seq DESC,id DESC))[1] AS last_failure,
@@ -2712,6 +2740,11 @@ SELECT (SELECT count(DISTINCT run_id) FROM visible WHERE report_kind='junit' AND
     count(*) FILTER (WHERE last_at>=$1::timestamptz)::bigint AS cases_seen,
     count(*) FILTER (WHERE first_at>=$1::timestamptz)::bigint AS new_cases,
     count(*) FILTER (WHERE failed)::bigint AS failed_cases,
+    (SELECT count(*) FROM mapped_cases)::bigint AS mapped_cases,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('case_id',test_case_id,'name',case_key,'repository',repository,'config',encode(config_fingerprint,'hex'),'jobs',jobs,
+        'executions',executions,'failures',failures,'runs',runs,'timed',timed,'p50_ms',p50_ms,'p95_ms',p95_ms,'max_ms',max_ms,'latest_run',latest_run)
+        ORDER BY failures::numeric/NULLIF(executions,0) DESC NULLS LAST,p95_ms DESC NULLS LAST,test_case_id,config_fingerprint)
+        FROM ranked_profiles WHERE (fail_rank<=10 AND failures>0) OR (time_rank<=10 AND timed>0)),'[]'::jsonb)::jsonb AS case_profiles,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('case_id',test_case_id,'name',case_key,'repository',repository,'failed_runs',failed_runs,
             'last_failure',last_failure,'failed_at',failed_at,'mixed_failure',failed_run,'mixed_pass',passed_run)
         ORDER BY failed_runs DESC,(passed_run IS NOT NULL) DESC,failed_at DESC,case_key,test_case_id) FROM attention),'[]'::jsonb)::jsonb AS attention,
@@ -2735,13 +2768,15 @@ type MonthlyTestHistoryParams struct {
 }
 
 type MonthlyTestHistoryRow struct {
-	Runs        int64
-	CasesSeen   int64
-	NewCases    int64
-	FailedCases int64
-	Attention   []byte
-	Months      []byte
-	Coverage    []byte
+	Runs         int64
+	CasesSeen    int64
+	NewCases     int64
+	FailedCases  int64
+	MappedCases  int64
+	CaseProfiles []byte
+	Attention    []byte
+	Months       []byte
+	Coverage     []byte
 }
 
 func (q *Queries) MonthlyTestHistory(ctx context.Context, arg MonthlyTestHistoryParams) (MonthlyTestHistoryRow, error) {
@@ -2761,6 +2796,8 @@ func (q *Queries) MonthlyTestHistory(ctx context.Context, arg MonthlyTestHistory
 		&i.CasesSeen,
 		&i.NewCases,
 		&i.FailedCases,
+		&i.MappedCases,
+		&i.CaseProfiles,
 		&i.Attention,
 		&i.Months,
 		&i.Coverage,
