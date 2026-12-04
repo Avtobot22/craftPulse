@@ -4,7 +4,13 @@ import { contractLabel, contractLabels } from '@/shared/config'
 import type { TaskDetailSearch } from '@/shared/config'
 import { TaskDetailLink } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
-import { epicStatus, epicStatusLabels, epicStatuses } from '../model/task-epic'
+import {
+  epicStatus,
+  epicStatusLabels,
+  epicStatuses,
+  hasVisibleMR,
+} from '../model/task-epic'
+import { EpicMRMatrix } from './epic-mr-matrix'
 import { TaskEpicFlow } from './task-epic-flow'
 import { TaskEpicMRs } from './task-epic-mrs'
 import './task-epic.css'
@@ -34,10 +40,15 @@ export function TaskEpic({
     const status = epicStatus(member)
     totals.set(status, (totals.get(status) ?? 0) + 1)
   }
-  const members = selected
-    ? epic.members.filter((member) => epicStatus(member) === selected)
-    : epic.members
   const direct = epic.members.filter(({ relation }) => relation === 'child')
+  const showMatrix = canReadMR && epic.kind === 'epic' && direct.length > 0
+  const filter = showMatrix && selected ? params.get('epic_mr') : null
+  const mr = filter === 'linked' || filter === 'unlinked' ? filter : null
+  const members = (mr ? direct : epic.members).filter(
+    (member) =>
+      (!selected || epicStatus(member) === selected) &&
+      (!mr || hasVisibleMR(member) === (mr === 'linked')),
+  )
   const completed = direct.filter(
     (member) => epicStatus(member) === 'done',
   ).length
@@ -46,8 +57,10 @@ export function TaskEpic({
   )
   const stamp = Date.parse(epic.as_of)
 
-  function chooseStatus(status: string) {
+  function chooseStatus(status: string, evidence?: 'linked' | 'unlinked') {
     const next = new URLSearchParams(params)
+    if (evidence) next.set('epic_mr', evidence)
+    else next.delete('epic_mr')
     if (status) next.set('epic_status', status)
     else next.delete('epic_status')
     setParams(next, { replace: true, preventScrollReset: true, state })
@@ -83,6 +96,14 @@ export function TaskEpic({
               </>
             )}
           </p>
+          {showMatrix && (
+            <EpicMRMatrix
+              members={direct}
+              selected={selected}
+              mr={mr}
+              choose={chooseStatus}
+            />
+          )}
           <div
             className="cp-epic-controls"
             role="group"
@@ -104,7 +125,7 @@ export function TaskEpic({
                   <button
                     key={status}
                     type="button"
-                    aria-pressed={selected === status}
+                    aria-pressed={!mr && selected === status}
                     onClick={() => {
                       chooseStatus(status)
                     }}
@@ -115,6 +136,13 @@ export function TaskEpic({
               )
             })}
           </div>
+          {mr && selected && (
+            <p role="status">
+              {epicStatusLabels[selected]} ·{' '}
+              {mr === 'linked' ? 'с видимым MR' : 'без видимого MR'} · прямых
+              задач: {members.length}
+            </p>
+          )}
           {members.length ? (
             <ul className="cp-epic-members" aria-label="Задачи в составе">
               {members.map((member) => {

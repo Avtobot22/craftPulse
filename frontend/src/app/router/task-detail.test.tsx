@@ -148,6 +148,7 @@ afterEach(() => {
 
 it('opens an epic period count, loads the exact member history event, and returns to the selected count', async () => {
   const { router, fetcher } = mount({
+    user: { ...currentUser, actions: [...currentUser.actions, 'mr.read'] },
     detail: epicTask,
     linkedTask: epicMemberTask,
     loadLinkedHistory: (url) =>
@@ -166,6 +167,21 @@ it('opens an epic period count, loads the exact member history event, and return
   expect(
     within(epic).getByText('Подзадача · PAY-75 · Добавить сверку возврата'),
   ).toBeVisible()
+  const matrix = within(epic).getByRole('table', {
+    name: 'У каких задач есть изменения кода?',
+  })
+  fireEvent.click(
+    within(matrix).getByRole('button', {
+      name: 'Завершены · С видимым MR · 1',
+    }),
+  )
+  expect(router.state.location.search).toContain('epic_mr=linked')
+  expect(
+    within(epic).getByText(/с видимым MR · прямых задач/u).textContent,
+  ).toContain('прямых задач: 1')
+  expect(
+    within(matrix).queryByRole('button', { name: /Без видимого MR/u }),
+  ).toBeNull()
   fireEvent.click(within(epic).getByRole('button', { name: 'Завершены · 1' }))
   const members = within(epic).getByRole('list', { name: 'Задачи в составе' })
   expect(
@@ -369,6 +385,12 @@ it('opens exact April scope at month and week boundaries independently of curren
   fireEvent.click(
     within(chart).getByRole('button', { name: /в составе 8, завершено 4$/u }),
   )
+  const changes = await within(epic).findByRole('region', {
+    name: 'Изменения между снимками',
+  })
+  expect(changes).toHaveTextContent('Было завершено 3 из 5, стало 4 из 8')
+  expect(changes).toHaveTextContent('Появились в составе · 3')
+  expect(changes).toHaveTextContent('Перешли в завершённые · 1')
   const fromChart = await within(epic).findByRole('list', {
     name: 'Состав к концу периода',
   })

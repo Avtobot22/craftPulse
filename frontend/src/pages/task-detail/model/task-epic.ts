@@ -36,6 +36,14 @@ export function epicStatus(member: EpicMember): EpicStatus {
   )
 }
 
+export function hasVisibleMR(member: EpicMember) {
+  return (
+    member.merge_requests?.some(
+      ({ object }) => object.kind === 'merge_request',
+    ) ?? false
+  )
+}
+
 export function epicEventName(kind: string) {
   const known = epicEventKinds.find((candidate) => candidate === kind)
   return known ? epicEventLabels[known] : 'Другое изменение'
@@ -49,8 +57,7 @@ export function epicOpenMembers({
   if (
     scope === null ||
     done === null ||
-    !members ||
-    members.length !== scope ||
+    members?.length !== scope ||
     members.filter((member) => member.done).length !== done ||
     members.some((member) => member.done && member.terminal_without_delivery)
   )

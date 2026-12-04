@@ -22,6 +22,7 @@ import type {
 } from '../model/task-epic'
 import { taskHistoryFragment } from '../model/task-history-link'
 import { EpicProgressChart } from './epic-progress-chart'
+import { EpicSnapshotChanges } from './epic-snapshot-changes'
 import { TaskEpicMRs } from './task-epic-mrs'
 
 type Step = 'week' | 'month'
@@ -244,6 +245,7 @@ export function TaskEpicFlow({
           {period && (
             <EpicPeriodEvidence
               period={period}
+              previous={periods.find((row) => row.to === period.from)}
               kind={kind}
               scope={scope}
               headingRef={evidenceHeading}
@@ -348,11 +350,13 @@ function PeriodReadiness({
 
 function EpicPeriodEvidence({
   period,
+  previous,
   kind,
   scope,
   headingRef,
   members,
 }: {
+  previous: EpicPeriod | undefined
   period: EpicPeriod
   kind: Slice | undefined
   scope: TaskDetailSearch
@@ -384,6 +388,13 @@ function EpicPeriodEvidence({
         {title ? title + ' · ' : ''}
         {epicPeriodLabel(period.from, period.to)}
       </h4>
+      {kind === 'readiness' && (
+        <EpicSnapshotChanges
+          previous={previous}
+          period={period}
+          scope={scope}
+        />
+      )}
       {snapshot?.length ? (
         <ul
           className="cp-epic-members"
