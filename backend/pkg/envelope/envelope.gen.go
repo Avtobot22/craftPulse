@@ -380,6 +380,7 @@ const (
 	ManifestSchemaIdJunit         ManifestSchemaId = "junit"
 	ManifestSchemaIdMergeRequests ManifestSchemaId = "merge_requests"
 	ManifestSchemaIdRelations     ManifestSchemaId = "relations"
+	ManifestSchemaIdSprints       ManifestSchemaId = "sprints"
 	ManifestSchemaIdTaskEvents    ManifestSchemaId = "task_events"
 	ManifestSchemaIdTasks         ManifestSchemaId = "tasks"
 )
@@ -402,6 +403,8 @@ func (e ManifestSchemaId) Valid() bool {
 	case ManifestSchemaIdMergeRequests:
 		return true
 	case ManifestSchemaIdRelations:
+		return true
+	case ManifestSchemaIdSprints:
 		return true
 	case ManifestSchemaIdTaskEvents:
 		return true
@@ -659,6 +662,8 @@ const (
 	RecordRecordKindRelation          RecordRecordKind = "relation"
 	RecordRecordKindReportFile        RecordRecordKind = "report_file"
 	RecordRecordKindRepository        RecordRecordKind = "repository"
+	RecordRecordKindSprint            RecordRecordKind = "sprint"
+	RecordRecordKindSprintEvent       RecordRecordKind = "sprint_event"
 	RecordRecordKindTask              RecordRecordKind = "task"
 	RecordRecordKindTaskEvent         RecordRecordKind = "task_event"
 	RecordRecordKindTaskField         RecordRecordKind = "task_field"
@@ -697,6 +702,10 @@ func (e RecordRecordKind) Valid() bool {
 	case RecordRecordKindReportFile:
 		return true
 	case RecordRecordKindRepository:
+		return true
+	case RecordRecordKindSprint:
+		return true
+	case RecordRecordKindSprintEvent:
 		return true
 	case RecordRecordKindTask:
 		return true
@@ -1321,6 +1330,75 @@ func (e SourceProvider) Valid() bool {
 	case SourceProviderSonarqube:
 		return true
 	case SourceProviderUniversal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintEventV1Kind.
+const (
+	SprintEventV1KindAdded    SprintEventV1Kind = "added"
+	SprintEventV1KindEstimate SprintEventV1Kind = "estimate"
+	SprintEventV1KindObserved SprintEventV1Kind = "observed"
+	SprintEventV1KindRemoved  SprintEventV1Kind = "removed"
+	SprintEventV1KindStatus   SprintEventV1Kind = "status"
+)
+
+// Valid indicates whether the value is a known member of the SprintEventV1Kind enum.
+func (e SprintEventV1Kind) Valid() bool {
+	switch e {
+	case SprintEventV1KindAdded:
+		return true
+	case SprintEventV1KindEstimate:
+		return true
+	case SprintEventV1KindObserved:
+		return true
+	case SprintEventV1KindRemoved:
+		return true
+	case SprintEventV1KindStatus:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintEventV1Status.
+const (
+	SprintEventV1StatusCancelled SprintEventV1Status = "cancelled"
+	SprintEventV1StatusCompleted SprintEventV1Status = "completed"
+	SprintEventV1StatusOpen      SprintEventV1Status = "open"
+)
+
+// Valid indicates whether the value is a known member of the SprintEventV1Status enum.
+func (e SprintEventV1Status) Valid() bool {
+	switch e {
+	case SprintEventV1StatusCancelled:
+		return true
+	case SprintEventV1StatusCompleted:
+		return true
+	case SprintEventV1StatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintV1State.
+const (
+	SprintV1StateActive SprintV1State = "active"
+	SprintV1StateClosed SprintV1State = "closed"
+	SprintV1StateFuture SprintV1State = "future"
+)
+
+// Valid indicates whether the value is a known member of the SprintV1State enum.
+func (e SprintV1State) Valid() bool {
+	switch e {
+	case SprintV1StateActive:
+		return true
+	case SprintV1StateClosed:
+		return true
+	case SprintV1StateFuture:
 		return true
 	default:
 		return false
@@ -2171,6 +2249,49 @@ type Source struct {
 
 // SourceProvider defines model for Source.Provider.
 type SourceProvider string
+
+// SprintEventV1 Событие состава, состояния или оценки. native_ns — ID доски, native_id — стабильный ID события на доске. observed — текущее наблюдение состава.
+type SprintEventV1 struct {
+	Estimate     *float64             `json:"estimate,omitempty"`
+	Kind         SprintEventV1Kind    `json:"kind"`
+	Sequence     int                  `json:"sequence"`
+	SprintId     string               `json:"sprint_id"`
+	Status       *SprintEventV1Status `json:"status,omitempty"`
+	TaskNativeId string               `json:"task_native_id"`
+}
+
+// SprintEventV1Kind defines model for SprintEventV1.Kind.
+type SprintEventV1Kind string
+
+// SprintEventV1Status defines model for SprintEventV1.Status.
+type SprintEventV1Status string
+
+// SprintV1 Метаданные. native_ns — ID доски, native_id — ID спринта на доске.
+type SprintV1 struct {
+	ClosedAt *time.Time `json:"closed_at,omitempty"`
+
+	// EstimateUnit Локальная шкала спринта.
+	EstimateUnit *string `json:"estimate_unit,omitempty"`
+	Goal         *string `json:"goal,omitempty"`
+
+	// HistoryThrough Включительная граница подтверждённой истории состава и состояний.
+	HistoryThrough *time.Time `json:"history_through,omitempty"`
+	Name           string     `json:"name"`
+
+	// PlanComplete Источник подтверждает полный состав на точном старте.
+	PlanComplete bool       `json:"plan_complete"`
+	PlannedEndAt *time.Time `json:"planned_end_at,omitempty"`
+
+	// SnapshotAt Время полностью собранного текущего состава.
+	SnapshotAt *time.Time          `json:"snapshot_at,omitempty"`
+	StartAt    *time.Time          `json:"start_at,omitempty"`
+	State      SprintV1State       `json:"state"`
+	TeamId     *openapi_types.UUID `json:"team_id,omitempty"`
+	Timezone   *string             `json:"timezone,omitempty"`
+}
+
+// SprintV1State defines model for SprintV1.State.
+type SprintV1State string
 
 // TaskCsvRow Строка `records.csv` снимка задач. Первая строка - заголовок с именами колонок; колонка
 // `native_id` обязательна, остальные совпадают с полями `TaskV1`. Пустая ячейка - нет

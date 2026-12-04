@@ -38,6 +38,11 @@ func (u *UseCase) write(ctx context.Context, org entity.ID, seq int64, in *input
 			return nil, err
 		}
 	}
+	if len(in.sprints)+len(in.sprintEvents) > 0 {
+		if err := u.d.Repo.SaveSprintFacts(ctx, org, objects[in.area].ID, seq, in.sprints, in.sprintEvents); err != nil {
+			return nil, err
+		}
+	}
 	w := &writer{u: u, org: org, seq: seq, now: now, resolved: resolved, objects: objects, accounts: accounts, changes: changes{}}
 	if err := w.writeMRFacts(ctx, in); err != nil {
 		return nil, err

@@ -9,6 +9,7 @@ type ObjectKind string
 
 const (
 	ObjectTrackerProject ObjectKind = "tracker_project"
+	ObjectSprintBoard    ObjectKind = "sprint_board"
 	ObjectTask           ObjectKind = "task"
 	ObjectRepository     ObjectKind = "repository"
 	ObjectMergeRequest   ObjectKind = "merge_request"

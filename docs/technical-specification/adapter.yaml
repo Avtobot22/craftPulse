@@ -669,7 +669,7 @@ components:
       type: object
       required: [schema_id, scope, cursor, period, limit, object_keys]
       properties:
-        schema_id: {type: string, enum: [tasks, task_events, relations, accounts, merge_requests, ci_runs, findings, junit, coverage, documents]}
+        schema_id: {type: string, enum: [tasks, task_events, sprints, relations, accounts, merge_requests, ci_runs, findings, junit, coverage, documents]}
         scope: {$ref: '#/components/schemas/ScopeRef'}
         cursor: {oneOf: [{$ref: '#/components/schemas/Cursor'}, {type: 'null'}]}
         period: {$ref: '#/components/schemas/Period'}
@@ -698,7 +698,7 @@ components:
       type: object
       required: [schema_id, scope, period, cursor, limit]
       properties:
-        schema_id: {type: string, enum: [tasks, task_events, relations, accounts, merge_requests, ci_runs, findings, junit, coverage, documents]}
+        schema_id: {type: string, enum: [tasks, task_events, sprints, relations, accounts, merge_requests, ci_runs, findings, junit, coverage, documents]}
         scope: {$ref: '#/components/schemas/ScopeRef'}
         period: {$ref: '#/components/schemas/Period'}
         cursor: {type: [string, 'null'], maxLength: 1024, description: Непрозрачный курсор страницы манифеста.}
@@ -744,7 +744,7 @@ components:
       properties:
         item_kind: {type: string, enum: [area, object]}
         area_kind: {type: [string, 'null'], enum: [tracker_project, repository, wiki_space, ci_project, analysis_project, null]}
-        object_kind: {type: [string, 'null'], enum: [task, merge_request, document, null]}
+        object_kind: {type: [string, 'null'], enum: [task, merge_request, document, sprint_board, null]}
         native_ns: {type: string, maxLength: 255}
         native_id: {type: string, minLength: 1, maxLength: 1024}
     CheckAccessResult:

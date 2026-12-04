@@ -92,6 +92,7 @@ const (
 	AccessItemObjectKindDocument     AccessItemObjectKind = "document"
 	AccessItemObjectKindLessThannil  AccessItemObjectKind = "<nil>"
 	AccessItemObjectKindMergeRequest AccessItemObjectKind = "merge_request"
+	AccessItemObjectKindSprintBoard  AccessItemObjectKind = "sprint_board"
 	AccessItemObjectKindTask         AccessItemObjectKind = "task"
 )
 
@@ -103,6 +104,8 @@ func (e AccessItemObjectKind) Valid() bool {
 	case AccessItemObjectKindLessThannil:
 		return true
 	case AccessItemObjectKindMergeRequest:
+		return true
+	case AccessItemObjectKindSprintBoard:
 		return true
 	case AccessItemObjectKindTask:
 		return true
@@ -298,6 +301,7 @@ const (
 	FetchInputSchemaIdJunit         FetchInputSchemaId = "junit"
 	FetchInputSchemaIdMergeRequests FetchInputSchemaId = "merge_requests"
 	FetchInputSchemaIdRelations     FetchInputSchemaId = "relations"
+	FetchInputSchemaIdSprints       FetchInputSchemaId = "sprints"
 	FetchInputSchemaIdTaskEvents    FetchInputSchemaId = "task_events"
 	FetchInputSchemaIdTasks         FetchInputSchemaId = "tasks"
 )
@@ -320,6 +324,8 @@ func (e FetchInputSchemaId) Valid() bool {
 	case FetchInputSchemaIdMergeRequests:
 		return true
 	case FetchInputSchemaIdRelations:
+		return true
+	case FetchInputSchemaIdSprints:
 		return true
 	case FetchInputSchemaIdTaskEvents:
 		return true
@@ -358,6 +364,7 @@ const (
 	ManifestInputSchemaIdJunit         ManifestInputSchemaId = "junit"
 	ManifestInputSchemaIdMergeRequests ManifestInputSchemaId = "merge_requests"
 	ManifestInputSchemaIdRelations     ManifestInputSchemaId = "relations"
+	ManifestInputSchemaIdSprints       ManifestInputSchemaId = "sprints"
 	ManifestInputSchemaIdTaskEvents    ManifestInputSchemaId = "task_events"
 	ManifestInputSchemaIdTasks         ManifestInputSchemaId = "tasks"
 )
@@ -380,6 +387,8 @@ func (e ManifestInputSchemaId) Valid() bool {
 	case ManifestInputSchemaIdMergeRequests:
 		return true
 	case ManifestInputSchemaIdRelations:
+		return true
+	case ManifestInputSchemaIdSprints:
 		return true
 	case ManifestInputSchemaIdTaskEvents:
 		return true

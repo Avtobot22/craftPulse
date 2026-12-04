@@ -110,7 +110,7 @@ func (u *UseCase) firstReceiptOfHash(ctx context.Context, rc entity.Receipt, has
 		return u.d.Repo.FirstCIReceiptOfHash(ctx, rc.OrganizationID, *rc.ProjectID, rc.ID, hash, rc.RecordCount, rejections)
 	}
 	var importProject *entity.ID
-	if rc.Channel == entity.ChannelImport && isMRorCIImport(rc.SchemaID) {
+	if rc.Channel == entity.ChannelImport && scopedFactImport(rc.SchemaID) {
 		importProject = rc.ProjectID
 	}
 	return u.d.Repo.FirstReceiptOfHash(ctx, rc.OrganizationID, hash, importProject, rejections)

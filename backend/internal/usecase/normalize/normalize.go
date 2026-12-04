@@ -97,6 +97,10 @@ func (u *UseCase) RunBatch(ctx context.Context, job entity.NormalizeBatchJob, co
 		return err
 	}
 	part, more := u.part(recs, job.AfterNo)
+	// Sprint metadata and its history from one receipt become visible together.
+	if rc.SchemaID == "sprints" && job.AfterNo == 0 {
+		part, more = recs, false
+	}
 	var in *input
 	if len(part) > 0 || job.ScanManifest {
 		if in, err = u.prepare(ctx, rc, part, via(job, rc), job.AfterNo == 0, !more); err != nil {

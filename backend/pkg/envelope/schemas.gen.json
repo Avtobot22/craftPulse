@@ -74,6 +74,15 @@
         "relation"
       ]
     },
+    "sprints": {
+      "versions": [
+        "1"
+      ],
+      "kinds": [
+        "sprint",
+        "sprint_event"
+      ]
+    },
     "task_events": {
       "versions": [
         "1"
@@ -110,6 +119,7 @@
           "enum": [
             "tasks",
             "task_events",
+            "sprints",
             "relations",
             "accounts",
             "merge_requests",
@@ -574,6 +584,8 @@
             "task_resolution",
             "task_type",
             "task_field",
+            "sprint",
+            "sprint_event",
             "relation",
             "account",
             "merge_request",
@@ -3613,6 +3625,246 @@
         "updated_at": "2026-10-02T11:00:00+03:00",
         "visibility": "private",
         "web_url": "https://gitlab.example.test/demo/orders-service"
+      }
+    },
+    {
+      "kind": "sprint",
+      "version": "1",
+      "classes": [
+        "object"
+      ],
+      "schema": {
+        "types": [
+          "object"
+        ],
+        "properties": [
+          {
+            "name": "name",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "min_length": 1,
+              "max_length": 255
+            }
+          },
+          {
+            "name": "goal",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "max_length": 4000
+            }
+          },
+          {
+            "name": "state",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "enum": [
+                "future",
+                "active",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "timezone",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "max_length": 80
+            }
+          },
+          {
+            "name": "start_at",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "planned_end_at",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "closed_at",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "team_id",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "snapshot_at",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "plan_complete",
+            "schema": {
+              "types": [
+                "boolean"
+              ]
+            }
+          },
+          {
+            "name": "history_through",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "estimate_unit",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "max_length": 80
+            }
+          }
+        ],
+        "required": [
+          "name",
+          "state",
+          "plan_complete"
+        ],
+        "closed": true
+      },
+      "example": {
+        "closed_at": "2026-10-15T11:00:00+03:00",
+        "history_through": "2026-10-15T11:00:00+03:00",
+        "name": "Спринт 21",
+        "plan_complete": true,
+        "planned_end_at": "2026-10-15T10:00:00+03:00",
+        "start_at": "2026-10-01T10:00:00+03:00",
+        "state": "closed",
+        "timezone": "Europe/Moscow"
+      }
+    },
+    {
+      "kind": "sprint_event",
+      "version": "1",
+      "classes": [
+        "event"
+      ],
+      "schema": {
+        "types": [
+          "object"
+        ],
+        "properties": [
+          {
+            "name": "sprint_id",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "min_length": 1,
+              "max_length": 255
+            }
+          },
+          {
+            "name": "task_native_id",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "min_length": 1,
+              "max_length": 1024
+            }
+          },
+          {
+            "name": "sequence",
+            "schema": {
+              "types": [
+                "integer"
+              ],
+              "minimum": 0,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "kind",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "enum": [
+                "added",
+                "removed",
+                "status",
+                "estimate",
+                "observed"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "schema": {
+              "types": [
+                "string"
+              ],
+              "enum": [
+                "open",
+                "completed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "estimate",
+            "schema": {
+              "types": [
+                "number",
+                "null"
+              ],
+              "format": "double",
+              "minimum": 0
+            }
+          }
+        ],
+        "required": [
+          "sprint_id",
+          "task_native_id",
+          "sequence",
+          "kind"
+        ],
+        "closed": true
+      },
+      "example": {
+        "estimate": 3,
+        "kind": "added",
+        "sequence": 0,
+        "sprint_id": "21",
+        "status": "open",
+        "task_native_id": "50011"
       }
     },
     {

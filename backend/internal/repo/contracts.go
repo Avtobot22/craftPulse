@@ -236,6 +236,7 @@ type AdapterClient interface {
 
 // IngestRepo is the journal of intake under row-level security.
 type IngestRepo interface {
+	SprintImportInScope(context.Context, entity.ID, entity.ID, string, []entity.ID, time.Time) (bool, error)
 	FactImportInScope(ctx context.Context, orgID, projectID entity.ID, provider entity.Provider, instanceKey string, keys []entity.ObjectKey, at time.Time) (bool, error)
 	SaveCIResult(context.Context, entity.ID, entity.ID, *entity.CIResultCoordinates, bool) error
 	SetTaskResultPending(context.Context, entity.ID, entity.ID, bool) error
@@ -314,6 +315,7 @@ type SyncRepo interface {
 
 // NormalizeRepo is the normalize schema under row-level security: canonical facts in versions of knowledge.
 type NormalizeRepo interface {
+	SaveSprintFacts(context.Context, entity.ID, entity.ID, int64, []entity.Sprint, []entity.SprintEvent) error
 	CurrentWikiVersions(context.Context, entity.ID, entity.ID, []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
 	WikiVersionBoundary(context.Context, entity.ID, entity.ID, int64, time.Time) (*time.Time, error)
 	SaveWikiPage(context.Context, entity.ID, entity.ID, int64, entity.WikiPage) (bool, error)

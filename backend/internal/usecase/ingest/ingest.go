@@ -144,7 +144,7 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 	verified := &countingReader{r: body}
 	var cleaned bytes.Buffer
 	output := io.Discard
-	if rc.Channel == entity.ChannelImport && (form == nil || isMRorCIImport(form.SchemaID)) {
+	if rc.Channel == entity.ChannelImport && (form == nil || scopedFactImport(form.SchemaID)) {
 		output = &cleaned
 	}
 	res, err := u.clean(ctx, rc.Channel, verified, output)
@@ -170,7 +170,7 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 		if err != nil {
 			return entity.Receipt{}, err
 		}
-		if !allowed && (projectReportImport(rc, res.Manifest) || isMRorCIImport(string(res.Manifest.SchemaId))) {
+		if !allowed && (projectReportImport(rc, res.Manifest) || scopedFactImport(string(res.Manifest.SchemaId))) {
 			return u.refuse(ctx, s, rc, res.Manifest, entity.PackageOutsideScope)
 		}
 	}

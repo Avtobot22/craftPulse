@@ -74,7 +74,7 @@ func (u *UseCase) prepare(ctx context.Context, rc entity.Receipt, r io.Reader) (
 	if jenkinsCI && allowed {
 		allowed = jenkinsAreaMatches(res)
 	}
-	if !allowed && (jenkinsCI || projectReportImport(rc, res.Manifest) || rc.Channel == entity.ChannelImport && isMRorCIImport(p.Receipt.SchemaID)) {
+	if !allowed && (jenkinsCI || projectReportImport(rc, res.Manifest) || rc.Channel == entity.ChannelImport && scopedFactImport(p.Receipt.SchemaID)) {
 		p.Receipt.Status, p.Receipt.ReasonCode = entity.ReceiptRejected, entity.PackageOutsideScope
 		return p, nil
 	}
@@ -135,7 +135,7 @@ func (u *UseCase) channel(ctx context.Context, rc entity.Receipt, res *envelope.
 		return s.InstanceID, s.Active && string(s.Kind) == string(m.Area.Kind) && s.NativeScopeID == m.Area.NativeId, nil
 	case entity.ChannelImport:
 		allowed, err := u.importScope(ctx, rc, res, cleaned)
-		if err != nil || !allowed && (projectReportImport(rc, m) || isMRorCIImport(string(m.SchemaId))) {
+		if err != nil || !allowed && (projectReportImport(rc, m) || scopedFactImport(string(m.SchemaId))) {
 			return entity.ID{}, false, err
 		}
 		inst, err := u.d.Connect.EnsureInstance(ctx, rc.OrganizationID, entity.Provider(m.Source.Provider), m.Source.InstanceKey)

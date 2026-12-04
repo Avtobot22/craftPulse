@@ -25,6 +25,9 @@ func (u *UseCase) importScope(ctx context.Context, rc entity.Receipt, res *envel
 	if errors.Is(err, entity.ErrForbidden) || errors.Is(err, entity.ErrNotFound) {
 		return false, nil
 	}
+	if err == nil && m.SchemaId == envelope.ManifestSchemaIdSprints {
+		return u.sprintImportScope(ctx, rc, res, cleaned)
+	}
 	if err != nil || !isMRorCIImport(string(m.SchemaId)) {
 		return err == nil, err
 	}
