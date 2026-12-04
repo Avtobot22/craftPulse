@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -57,7 +58,8 @@ func TestSprintHistoryImportReplayAndProjectAPI(t *testing.T) {
 	require.Equal(t, "accepted", tasks.Status)
 	team := newSprintTeam(t, e)
 	main := sprintMetadata(t, "tt-board-a", "one", from, due, closed, &team, true)
-	incomplete := sprintMetadata(t, "tt-board-b", "incomplete", closed, closed.Add(24*time.Hour), closed.Add(48*time.Hour), nil, false)
+	shiftedDue := closed.Add(14 * 24 * time.Hour)
+	incomplete := sprintMetadata(t, "tt-board-b", "incomplete", closed, shiftedDue, shiftedDue.Add(2*time.Hour), nil, false)
 	var records []*envelope.Record
 	records = append(records, main, incomplete)
 	for i := 1; i <= 12; i++ {
@@ -119,6 +121,19 @@ func TestSprintHistoryImportReplayAndProjectAPI(t *testing.T) {
 	require.Equal(t, "plan_unconfirmed", *page.Data[0].CoverageReason)
 	require.Nil(t, page.Data[0].Metrics.CompletionRatio)
 	require.NotEqual(t, page.Data[0].Id, page.Data[1].Id, "same names on different boards retain their identities")
+
+	// The second board starts a day after the next calendar interval starts.
+	// The previous board closes one day into that interval.
+	dateQuery := url.Values{
+		"from": {due.Format(time.RFC3339)},
+		"to":   {due.Add(14 * 24 * time.Hour).Format(time.RFC3339)},
+	}
+	require.Len(t, read(base+"?"+dateQuery.Encode()).Data, 2)
+	dateQuery.Set("alignment", "planned_midpoint")
+	aligned := read(base + "?" + dateQuery.Encode())
+	require.Len(t, aligned.Data, 1)
+	require.Equal(t, "tt-board-b", aligned.Data[0].BoardId)
+	require.Equal(t, http.StatusBadRequest, e.do(t, e.admin, http.MethodGet, base+"?alignment=planned_midpoint", nil).Code)
 }
 
 func newSprintTeam(t *testing.T, e *reportEnv) uuid.UUID {

@@ -240,7 +240,7 @@ func sprintTaskMetrics(tasks []entity.SprintTask, adds, drops int, plan, history
 	if reason != "" {
 		out.Coverage = "incomplete"
 	}
-	var planned, completed, extra, added, removed int
+	var planned, completed, extra, added, removed, changed int
 	for _, task := range tasks {
 		if task.Planned {
 			planned++
@@ -256,12 +256,16 @@ func sprintTaskMetrics(tasks []entity.SprintTask, adds, drops int, plan, history
 		if task.Removed {
 			removed++
 		}
+		if task.Added || task.Removed {
+			changed++
+		}
 	}
 	if plan {
 		out.Planned = &planned
 	}
 	if history {
-		out.AddedTasks, out.RemovedTasks, out.AddOperations, out.RemoveOperations = &added, &removed, &adds, &drops
+		out.AddedTasks, out.RemovedTasks, out.ChangedTasks = &added, &removed, &changed
+		out.AddOperations, out.RemoveOperations = &adds, &drops
 		if status {
 			out.Completed, out.Remaining, out.AddedCompleted = &completed, new(planned-completed), &extra
 			if planned > 0 {

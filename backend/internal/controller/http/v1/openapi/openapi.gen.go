@@ -5266,6 +5266,21 @@ func (e ListProjectDocumentsParamsCheckState) Valid() bool {
 	}
 }
 
+// Defines values for ListSprintsParamsAlignment.
+const (
+	PlannedMidpoint ListSprintsParamsAlignment = "planned_midpoint"
+)
+
+// Valid indicates whether the value is a known member of the ListSprintsParamsAlignment enum.
+func (e ListSprintsParamsAlignment) Valid() bool {
+	switch e {
+	case PlannedMidpoint:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListProjectTimelineParamsObjectKind.
 const (
 	ListProjectTimelineParamsObjectKindDocument     ListProjectTimelineParamsObjectKind = "document"
@@ -9227,9 +9242,12 @@ type SprintEventStatus string
 
 // SprintMetrics defines model for SprintMetrics.
 type SprintMetrics struct {
-	AddOperations    *int                  `json:"add_operations"`
-	AddedCompleted   *int                  `json:"added_completed"`
-	AddedTasks       *int                  `json:"added_tasks"`
+	AddOperations  *int `json:"add_operations"`
+	AddedCompleted *int `json:"added_completed"`
+	AddedTasks     *int `json:"added_tasks"`
+
+	// ChangedTasks Уникальные доступные задачи с добавлением или снятием после старта.
+	ChangedTasks     *int                  `json:"changed_tasks"`
 	Completed        *int                  `json:"completed"`
 	CompletionRatio  *float64              `json:"completion_ratio"`
 	Coverage         SprintMetricsCoverage `json:"coverage"`
@@ -11040,12 +11058,16 @@ type ListSprintsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч.
-	Cursor   *Cursor             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	TeamId   *openapi_types.UUID `form:"team_id,omitempty" json:"team_id,omitempty"`
-	SprintId *openapi_types.UUID `form:"sprint_id,omitempty" json:"sprint_id,omitempty"`
-	From     *time.Time          `form:"from,omitempty" json:"from,omitempty"`
-	To       *time.Time          `form:"to,omitempty" json:"to,omitempty"`
+	Cursor    *Cursor                     `form:"cursor,omitempty" json:"cursor,omitempty"`
+	TeamId    *openapi_types.UUID         `form:"team_id,omitempty" json:"team_id,omitempty"`
+	SprintId  *openapi_types.UUID         `form:"sprint_id,omitempty" json:"sprint_id,omitempty"`
+	From      *time.Time                  `form:"from,omitempty" json:"from,omitempty"`
+	To        *time.Time                  `form:"to,omitempty" json:"to,omitempty"`
+	Alignment *ListSprintsParamsAlignment `form:"alignment,omitempty" json:"alignment,omitempty"`
 }
+
+// ListSprintsParamsAlignment defines parameters for ListSprints.
+type ListSprintsParamsAlignment string
 
 // CreateTestSelectionExperimentParams defines parameters for CreateTestSelectionExperiment.
 type CreateTestSelectionExperimentParams struct {
@@ -16093,6 +16115,14 @@ func (siw *ServerInterfaceWrapper) ListSprints(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "alignment" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "alignment", c.Request.URL.Query(), &params.Alignment, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter alignment: %w", err), http.StatusBadRequest)
 		return
 	}
 

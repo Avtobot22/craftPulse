@@ -22,6 +22,9 @@ func (h *tasks) ListSprints(ctx context.Context, req openapi.ListSprintsRequestO
 	if (p.From == nil) != (p.To == nil) || p.From != nil && !p.From.Before(*p.To) {
 		return nil, errMalformedPage
 	}
+	if p.Alignment != nil && (p.From == nil || !p.Alignment.Valid()) {
+		return nil, errMalformedPage
+	}
 	limit := _sprintPageLimit
 	if p.Limit != nil {
 		limit, err = pageLimit(p.Limit)
@@ -29,7 +32,7 @@ func (h *tasks) ListSprints(ctx context.Context, req openapi.ListSprintsRequestO
 			return nil, err
 		}
 	}
-	q := entity.SprintQuery{Project: new(entity.ID(req.ProjectId)), ID: (*entity.ID)(p.SprintId), Team: (*entity.ID)(p.TeamId), From: p.From, To: p.To}
+	q := entity.SprintQuery{Project: new(entity.ID(req.ProjectId)), ID: (*entity.ID)(p.SprintId), Team: (*entity.ID)(p.TeamId), From: p.From, To: p.To, AlignPlannedMidpoint: p.Alignment != nil}
 	page, err := h.uc.ListSprints(ctx, s, scope, q)
 	if err != nil {
 		return nil, err
@@ -37,6 +40,9 @@ func (h *tasks) ListSprints(ctx context.Context, req openapi.ListSprintsRequestO
 	binding := s.OrganizationID.String() + ":" + s.UserID.String() + ":" + q.Project.String() + ":" + queueID(q.ID) + ":" + queueID(q.Team)
 	if p.From != nil {
 		binding += ":" + p.From.UTC().Format(time.RFC3339Nano) + ":" + p.To.UTC().Format(time.RFC3339Nano)
+	}
+	if q.AlignPlannedMidpoint {
+		binding += ":planned_midpoint"
 	}
 	items := page.Items
 	if p.Cursor != nil {
@@ -123,7 +129,7 @@ func sprintDetailBody(row *entity.SprintDetail) openapi.SprintDetail {
 func sprintMetricsBody(m *entity.SprintMetrics) openapi.SprintMetrics {
 	return openapi.SprintMetrics{
 		Planned: m.Planned, Completed: m.Completed, Remaining: m.Remaining,
-		AddedTasks: m.AddedTasks, RemovedTasks: m.RemovedTasks, AddOperations: m.AddOperations, RemoveOperations: m.RemoveOperations,
+		AddedTasks: m.AddedTasks, RemovedTasks: m.RemovedTasks, ChangedTasks: m.ChangedTasks, AddOperations: m.AddOperations, RemoveOperations: m.RemoveOperations,
 		AddedCompleted: m.AddedCompleted, CompletionRatio: m.CompletionRatio, RemainingRatio: m.RemainingRatio,
 		PlannedEstimate: m.PlannedEstimate, EstimatedTasks: m.EstimatedTasks, EstimateUnit: nonemptySprintValue(m.EstimateUnit),
 		Coverage: openapi.SprintMetricsCoverage(m.Coverage), CoverageReason: nonemptySprintValue(m.CoverageReason),

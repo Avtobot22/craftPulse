@@ -65,11 +65,14 @@ SELECT s.sprint_id, s.area_id, s.receipt_id, s.board_native_id, s.sprint_native_
   JOIN connect.source_instance i ON i.organization_id = a.organization_id AND i.id = a.instance_id
   LEFT JOIN org.team t ON t.organization_id = s.organization_id AND t.id = s.team_id
  WHERE ($5::uuid IS NULL OR s.team_id = $5)
-   AND ($6::timestamptz IS NULL OR (s.start_at < $7::timestamptz AND COALESCE(s.closed_at, s.planned_end_at, 'infinity') > $6))
+   AND ($6::timestamptz IS NULL OR CASE WHEN $8::boolean THEN
+        s.start_at + (s.planned_end_at - s.start_at) / 2 >= $6
+        AND s.start_at + (s.planned_end_at - s.start_at) / 2 < $7::timestamptz
+      ELSE s.start_at < $7::timestamptz AND COALESCE(s.closed_at, s.planned_end_at, 'infinity') > $6 END)
  ORDER BY s.start_at DESC NULLS LAST, s.sprint_id`
 
 func (r *Repo) ReadSprints(ctx context.Context, org entity.ID, areas []entity.ID, seq int64, q entity.SprintQuery) ([]entity.Sprint, error) {
-	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, _readSprints, uuid.UUID(org), ids(areas), seq, (*uuid.UUID)(q.ID), (*uuid.UUID)(q.Team), q.From, q.To)
+	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, _readSprints, uuid.UUID(org), ids(areas), seq, (*uuid.UUID)(q.ID), (*uuid.UUID)(q.Team), q.From, q.To, q.AlignPlannedMidpoint)
 	if err != nil {
 		return nil, fmt.Errorf("normalize: open sprints: %w", err)
 	}

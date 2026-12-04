@@ -2630,7 +2630,10 @@ export interface paths {
         /**
          * Спринты проекта
          * @description Спринты доступных досок проекта и агрегат по уникальным доступным задачам (FR-032, UI-32).
-         *     Пара from/to необязательна. При её наличии выбираются пересечения с интервалом [from,to).
+         *     Пара from/to необязательна. По умолчанию выбираются спринты, пересекающие [from,to).
+         *     Для общего календаря alignment=planned_midpoint выбирает спринты с серединой
+         *     их планового интервала [start_at,planned_end_at) в [from,to). Требуются оба параметра дат.
+         *     В расчёт входят все факты выбранных спринтов по границу результата каждого.
          *     План включает события на точном старте. Изменения учитываются после старта по дату результата включительно.
          *     Для событий с общим временем сначала используется sequence, затем стабильный ID события.
          *     Закрытый спринт использует фактическое закрытие. Прогноз ограничен сроком плана и текущим временем.
@@ -6705,6 +6708,8 @@ export interface components {
             remaining: number | null;
             added_tasks: number | null;
             removed_tasks: number | null;
+            /** @description Уникальные доступные задачи с добавлением или снятием после старта. */
+            changed_tasks: number | null;
             add_operations: number | null;
             remove_operations: number | null;
             added_completed: number | null;
@@ -14958,6 +14963,7 @@ export interface operations {
                 sprint_id?: string;
                 from?: string;
                 to?: string;
+                alignment?: "planned_midpoint";
             };
             header?: never;
             path: {

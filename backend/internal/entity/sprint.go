@@ -3,8 +3,9 @@ package entity
 import "time"
 
 type SprintQuery struct {
-	Project, ID, Team *ID
-	From, To          *time.Time
+	Project, ID, Team    *ID
+	From, To             *time.Time
+	AlignPlannedMidpoint bool
 }
 
 type Sprint struct {
@@ -50,7 +51,7 @@ type SprintTask struct {
 
 type SprintMetrics struct {
 	Planned, Completed, Remaining          *int
-	AddedTasks, RemovedTasks               *int
+	AddedTasks, RemovedTasks, ChangedTasks *int
 	AddOperations, RemoveOperations        *int
 	AddedCompleted                         *int
 	CompletionRatio, RemainingRatio        *float64

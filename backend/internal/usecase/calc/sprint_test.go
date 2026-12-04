@@ -46,6 +46,7 @@ func TestSprintBoundariesAndLateScopeEvent(t *testing.T) {
 	require.Equal(t, new(2), got.Metrics.AddOperations)
 	require.Equal(t, new(1), got.Metrics.AddedTasks)
 	require.Equal(t, new(1), got.Metrics.RemoveOperations)
+	require.Equal(t, new(1), got.Metrics.ChangedTasks)
 	require.Equal(t, new(0), got.Metrics.Completed)
 	require.Equal(t, new(2), got.Metrics.Remaining)
 	require.Equal(t, new(1), got.Metrics.AddedCompleted)
@@ -91,6 +92,7 @@ func TestSprintCoverageAndDeduplicatedProject(t *testing.T) {
 	require.Equal(t, new(1), combined.Remaining)
 	require.Equal(t, new(0), combined.AddedCompleted)
 	require.Equal(t, new(1), combined.AddedTasks)
+	require.Equal(t, new(1), combined.ChangedTasks)
 	require.Equal(t, new(3), combined.AddOperations)
 
 	second.Metrics = entity.SprintMetrics{Coverage: "incomplete", CoverageReason: "plan_unconfirmed"}

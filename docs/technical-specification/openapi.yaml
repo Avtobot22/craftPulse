@@ -4536,7 +4536,10 @@ paths:
       summary: Спринты проекта
       description: |
         Спринты доступных досок проекта и агрегат по уникальным доступным задачам (FR-032, UI-32).
-        Пара from/to необязательна. При её наличии выбираются пересечения с интервалом [from,to).
+        Пара from/to необязательна. По умолчанию выбираются спринты, пересекающие [from,to).
+        Для общего календаря alignment=planned_midpoint выбирает спринты с серединой
+        их планового интервала [start_at,planned_end_at) в [from,to). Требуются оба параметра дат.
+        В расчёт входят все факты выбранных спринтов по границу результата каждого.
         План включает события на точном старте. Изменения учитываются после старта по дату результата включительно.
         Для событий с общим временем сначала используется sequence, затем стабильный ID события.
         Закрытый спринт использует фактическое закрытие. Прогноз ограничен сроком плана и текущим временем.
@@ -4553,6 +4556,7 @@ paths:
         - {name: sprint_id, in: query, schema: {type: string, format: uuid}}
         - {name: from, in: query, schema: {type: string, format: date-time}}
         - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: alignment, in: query, schema: {type: string, enum: [planned_midpoint]}}
       responses:
         '200':
           description: Страница спринтов.
@@ -9566,13 +9570,14 @@ components:
         points: {type: array, items: {$ref: '#/components/schemas/SprintPoint'}}
     SprintMetrics:
       type: object
-      required: [planned, completed, remaining, added_tasks, removed_tasks, add_operations, remove_operations, added_completed, completion_ratio, remaining_ratio, coverage]
+      required: [planned, completed, remaining, added_tasks, removed_tasks, changed_tasks, add_operations, remove_operations, added_completed, completion_ratio, remaining_ratio, coverage]
       properties:
         planned: {type: [integer, 'null']}
         completed: {type: [integer, 'null']}
         remaining: {type: [integer, 'null']}
         added_tasks: {type: [integer, 'null']}
         removed_tasks: {type: [integer, 'null']}
+        changed_tasks: {type: [integer, 'null'], description: Уникальные доступные задачи с добавлением или снятием после старта.}
         add_operations: {type: [integer, 'null']}
         remove_operations: {type: [integer, 'null']}
         added_completed: {type: [integer, 'null']}
