@@ -21,6 +21,7 @@ it('opens an unplanned task from the sprint and restores the team, period and co
     planned: 10,
     completed: 7,
     remaining: 3,
+    changed_tasks: 2,
     added_tasks: 2,
     removed_tasks: 1,
     add_operations: 2,
@@ -120,7 +121,8 @@ it('opens an unplanned task from the sprint and restores the team, period and co
       requests.some(
         (r) =>
           r.searchParams.get('team_id') === team.id &&
-          r.searchParams.has('from'),
+          r.searchParams.has('from') &&
+          r.searchParams.get('alignment') === 'planned_midpoint',
       ),
     ).toBe(true)
     fireEvent.click(link)

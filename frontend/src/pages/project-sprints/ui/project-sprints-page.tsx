@@ -19,6 +19,29 @@ function periodOf(s?: SprintRow) {
     ? { from: s.start, to: s.end }
     : null
 }
+function calendars(sprints: SprintRow[]) {
+  const boards = new Map<string, SprintRow[]>()
+  for (const row of sprints) {
+    if (!periodOf(row)) continue
+    const key = JSON.stringify([row.instance, row.board])
+    const rows = boards.get(key) ?? []
+    rows.push(row)
+    boards.set(key, rows)
+  }
+  // Prefer the board covering the most cycles. For ties use the earlier planned
+  // boundaries, then the stable source identity. The manager can pick another board.
+  const signature = (rows: SprintRow[]) =>
+    rows
+      .map((s) => s.start)
+      .sort()
+      .join(',')
+  return [...boards].sort(
+    ([key, a], [other, b]) =>
+      b.length - a.length ||
+      signature(a).localeCompare(signature(b)) ||
+      key.localeCompare(other),
+  )
+}
 function sameTime(a: string, b: string) {
   return Date.parse(a) === Date.parse(b)
 }
@@ -54,8 +77,12 @@ function Report({
     if (s.team && s.teamName) teams.set(s.team, s.teamName)
   const team = params.get('sprint_team') ?? ''
   const sprints = ordered.filter((s) => !team || s.team === team)
+  const boards = calendars(ordered)
+  const calendar =
+    boards.find(([id]) => id === params.get('calendar')) ?? boards[0]
+  const calendarRows = calendar?.[1] ?? []
   const periods = new Map<string, { from: string; to: string }>()
-  for (const sprint of sprints) {
+  for (const sprint of calendarRows) {
     const p = periodOf(sprint)
     if (p)
       periods.set(
@@ -79,13 +106,14 @@ function Report({
   const valid =
     Number.isFinite(Date.parse(from)) && Date.parse(from) < Date.parse(to)
   const defaultPeriod = periodOf(
-    sprints.find((s) => s.state !== 'future' && periodOf(s)) ?? sprints[0],
+    calendarRows.find((s) => s.state !== 'future') ?? calendarRows[0],
   )
   const filters: Record<string, string> = {}
   if (exact) filters.sprint_id = exact
   if (valid) {
     filters.from = from
     filters.to = to
+    if (!exact) filters.alignment = 'planned_midpoint'
   }
   if (team) filters.team_id = team
   const result = useQuery(
@@ -97,6 +125,16 @@ function Report({
   const cohort: Cohort = Object.hasOwn(cohorts, cohortValue)
     ? (cohortValue as Cohort)
     : 'all'
+  const exclude = new Set<string>()
+  if (cohort === 'remaining' || cohort === 'extra') {
+    for (const board of data?.data ?? [])
+      for (const task of board.tasks)
+        if (
+          task.planned &&
+          (cohort === 'extra' || task.outcome === 'completed')
+        )
+          exclude.add(task.id)
+  }
   function updated(changes: Record<string, string>) {
     const next = new URLSearchParams(params)
     for (const [key, value] of Object.entries(changes)) {
@@ -140,6 +178,29 @@ function Report({
             ))}
           </select>
         </label>
+        {boards.length > 1 && (
+          <label>
+            Календарь доски
+            <select
+              value={calendar?.[0] ?? ''}
+              onChange={(e) => {
+                apply({
+                  calendar: e.target.value,
+                  from: '',
+                  to: '',
+                  sprint_id: '',
+                  cohort: '',
+                })
+              }}
+            >
+              {boards.map(([id, rows]) => (
+                <option key={id} value={id}>
+                  {rows[0]?.teamName ?? rows[0]?.board} · {rows[0]?.board}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Интервал проекта (UTC)
           <select
@@ -174,7 +235,7 @@ function Report({
               })
             }}
           >
-            <option value="">Все пересекающиеся спринты</option>
+            <option value="">Все спринты интервала</option>
             {sprints.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} · {s.teamName ?? s.board}
@@ -183,6 +244,13 @@ function Report({
           </select>
         </label>
       </div>
+      {calendar && !exact && (
+        <p>
+          Интервалы по календарю доски {calendarRows[0]?.board}. Спринт
+          относится к интервалу по середине срока между стартом и плановым
+          концом.
+        </p>
+      )}
       {index.isError && (
         <p role="alert">
           Не удалось загрузить доступные спринты.{' '}
@@ -246,6 +314,7 @@ function Report({
               project={project.id}
               cohort={cohort}
               receipts={receipts}
+              exclude={exclude}
             />
           ))}
         </>

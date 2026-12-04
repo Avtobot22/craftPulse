@@ -67,6 +67,7 @@ export const cohorts = {
   planned: 'Исходный план',
   completed: 'Готово из плана',
   remaining: 'Остаток плана',
+  changed: 'Изменённые задачи',
   added: 'Добавлено',
   removed: 'Снято',
   extra: 'Готово сверх плана',
@@ -75,11 +76,14 @@ export type Cohort = keyof typeof cohorts
 type SprintTask = SprintRow['tasks'][number]
 export function inCohort(task: SprintTask, key: Cohort) {
   if (key === 'all') return true
+  if (key === 'changed') return task.added || task.removed
   if (key === 'planned' || key === 'added' || key === 'removed')
     return task[key]
   if (key === 'completed') return task.planned && task.outcome === 'completed'
   if (key === 'remaining') return task.planned && task.outcome !== 'completed'
-  return !task.planned && task.added && task.outcome === 'completed'
+  return (
+    !task.planned && task.added && task.inScope && task.outcome === 'completed'
+  )
 }
 
 export function Scorecard({
@@ -98,6 +102,7 @@ export function Scorecard({
     planned: count(summary.planned),
     completed: fraction(summary.completed, summary.ratio),
     remaining: fraction(summary.remaining, summary.remainingRatio),
+    changed: count(summary.changed),
     added: count(summary.added),
     removed: count(summary.removed),
     extra: count(summary.extra),
@@ -117,6 +122,14 @@ export function Scorecard({
           <strong>{values[key]}</strong>
           {key === 'added' && (
             <small>Операций добавления · {count(summary.adds)}</small>
+          )}
+          {key === 'changed' && (
+            <small>
+              Всего операций ·{' '}
+              {summary.adds === null || summary.removals === null
+                ? '—'
+                : count(summary.adds + summary.removals)}
+            </small>
           )}
           {key === 'removed' && (
             <small>Операций снятия · {count(summary.removals)}</small>
@@ -198,7 +211,9 @@ export function SprintEvidence({
   project,
   cohort,
   receipts,
+  exclude,
 }: {
+  exclude: ReadonlySet<string>
   sprint: SprintRow
   project: string
   cohort: Cohort
@@ -217,7 +232,7 @@ export function SprintEvidence({
       </TaskDetailLink>
     )
   }
-  const tasks = s.tasks.filter((t) => inCohort(t, cohort))
+  const tasks = s.tasks.filter((t) => !exclude.has(t.id) && inCohort(t, cohort))
   const visible = new Map(s.tasks.map((t) => [t.id, t]))
   return (
     <article className="cp-sprints__board">

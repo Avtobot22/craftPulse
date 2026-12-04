@@ -21,6 +21,7 @@ function metrics(value: unknown) {
     planned: measure(row.planned),
     completed: measure(row.completed),
     remaining: measure(row.remaining),
+    changed: measure(row.changed_tasks),
     added: measure(row.added_tasks),
     removed: measure(row.removed_tasks),
     adds: measure(row.add_operations),
@@ -45,6 +46,7 @@ function sprint(value: unknown) {
   return {
     id: readString(row.id),
     board: readString(row.board_id),
+    instance: optionalText(row.source_instance_id),
     native: readString(row.native_id),
     name: readString(row.name),
     team: optionalText(row.team_id),
