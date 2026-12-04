@@ -90,10 +90,12 @@ func (c *ciSource) point(metric, est string, p period) entity.Point {
 		pt = c.failures(est, p)
 	case "I10":
 		pt = c.completeness(est, p)
+	case "I11", "I12", "I13", "I15", "I16":
+		pt = c.timingPoint(metric, est, p)
 	}
 	for i := range c.runs {
 		r := &c.runs[i]
-		if !r.missingCompletion() {
+		if !r.missingCompletion() || metric == "I16" && est == "censored" {
 			continue
 		}
 		pt.MissingCount++
@@ -102,7 +104,7 @@ func (c *ciSource) point(metric, est string, p period) entity.Point {
 			ObjectID: r.version.RunID, ObjectKind: entity.ObjectCIRun,
 			ItemNo: 4, Role: entity.RoleMissing, ReasonCode: pt.ReasonCode, Evidence: ciEvidence(r, nil),
 		})
-		if metric == "I04" || metric == "I07" || metric == "I10" && est == "loaded" {
+		if metric == "I04" || metric == "I13" || metric == "I07" || metric == "I10" && est == "loaded" {
 			if pt.Value != nil {
 				pt.Bound = &entity.Bound{Kind: entity.BoundLower, Value: *pt.Value}
 			}

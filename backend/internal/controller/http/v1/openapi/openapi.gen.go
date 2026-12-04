@@ -8055,6 +8055,16 @@ type ProjectAreaLink struct {
 	ValidTo   *time.Time         `json:"valid_to"`
 }
 
+// ProjectCIDiagnostics defines model for ProjectCIDiagnostics.
+type ProjectCIDiagnostics struct {
+	ComparableJobs   int                  `json:"comparable_jobs"`
+	FlippedJobs      int                  `json:"flipped_jobs"`
+	RetryFlips       []ProjectCIRetryFlip `json:"retry_flips"`
+	Scheduled        []ProjectCIScheduled `json:"scheduled"`
+	ScheduledUnknown int                  `json:"scheduled_unknown"`
+	Timings          []ProjectCITiming    `json:"timings"`
+}
+
 // ProjectCIJobTime defines model for ProjectCIJobTime.
 type ProjectCIJobTime struct {
 	AreaId                   openapi_types.UUID `json:"area_id"`
@@ -8070,15 +8080,61 @@ type ProjectCIJobTime struct {
 	TotalSeconds             *int64             `json:"total_seconds"`
 }
 
+// ProjectCIRetryFlip defines model for ProjectCIRetryFlip.
+type ProjectCIRetryFlip struct {
+	After         int                `json:"after"`
+	Before        int                `json:"before"`
+	Config        string             `json:"config"`
+	FailedAt      time.Time          `json:"failed_at"`
+	FailedId      openapi_types.UUID `json:"failed_id"`
+	FailureReason string             `json:"failure_reason"`
+	JobKey        string             `json:"job_key"`
+	PassedAt      time.Time          `json:"passed_at"`
+	PassedId      openapi_types.UUID `json:"passed_id"`
+	PipelineId    openapi_types.UUID `json:"pipeline_id"`
+	RetrySeconds  *float64           `json:"retry_seconds"`
+	Sha           string             `json:"sha"`
+	SourceName    string             `json:"source_name"`
+}
+
+// ProjectCIScheduled defines model for ProjectCIScheduled.
+type ProjectCIScheduled struct {
+	AreaId            openapi_types.UUID `json:"area_id"`
+	Config            string             `json:"config"`
+	ExamplePipelineId openapi_types.UUID `json:"example_pipeline_id"`
+	Outcomes          map[string]int     `json:"outcomes"`
+	P50               *float64           `json:"p50"`
+	P85               *float64           `json:"p85"`
+	P95               *float64           `json:"p95"`
+	Ref               string             `json:"ref"`
+	Runs              int                `json:"runs"`
+	SourceName        string             `json:"source_name"`
+	Timed             int                `json:"timed"`
+	Workflow          string             `json:"workflow"`
+}
+
 // ProjectCITime defines model for ProjectCITime.
 type ProjectCITime struct {
-	AccessLimited     bool               `json:"access_limited"`
-	AccessNotes       []AccessNote       `json:"access_notes"`
-	Attempts          int64              `json:"attempts"`
-	Data              []ProjectCIJobTime `json:"data"`
-	IncompleteHistory bool               `json:"incomplete_history"`
-	JobCount          int64              `json:"job_count"`
-	MeasuredAttempts  int64              `json:"measured_attempts"`
+	AccessLimited     bool                  `json:"access_limited"`
+	AccessNotes       []AccessNote          `json:"access_notes"`
+	Attempts          int64                 `json:"attempts"`
+	Data              []ProjectCIJobTime    `json:"data"`
+	Diagnostics       *ProjectCIDiagnostics `json:"diagnostics,omitempty"`
+	IncompleteHistory bool                  `json:"incomplete_history"`
+	JobCount          int64                 `json:"job_count"`
+	MeasuredAttempts  int64                 `json:"measured_attempts"`
+}
+
+// ProjectCITiming defines model for ProjectCITiming.
+type ProjectCITiming struct {
+	Estimator         string              `json:"estimator"`
+	ExamplePipelineId *openapi_types.UUID `json:"example_pipeline_id,omitempty"`
+
+	// Measure Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
+	// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
+	// выдаётся (FR-003).
+	Measure  MetricValue `json:"measure"`
+	MetricId string      `json:"metric_id"`
 }
 
 // ProjectComponent defines model for ProjectComponent.

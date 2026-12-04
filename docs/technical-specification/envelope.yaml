@@ -574,6 +574,7 @@ components:
         mr_native_id: {type: [string, 'null'], maxLength: 255}
         parent_run_native_id: {type: [string, 'null'], maxLength: 255}
         source: {type: string, maxLength: 64}
+        created_at: {type: [string, 'null'], format: date-time}
         attempt_history_truncated: {type: boolean}
         workflow_native_id: {type: string, minLength: 1, maxLength: 255}
         workflow_name: {type: string, maxLength: 1024}
@@ -622,6 +623,7 @@ components:
         finished_at: {type: [string, 'null'], format: date-time}
         duration_s: {type: [integer, 'null'], minimum: 0}
         duration_seconds: {type: [number, 'null'], format: double, minimum: 0}
+        queued_duration_seconds: {type: [number, 'null'], format: double, minimum: 0, description: Native runner queue duration explicitly measured by the provider.}
       example: {run_native_id: '5001', job_key: test/go, job_name: test, config_fingerprint: 3f6c2a1b9d8e7f6054a3b2c1d0e9f8a73f6c2a1b9d8e7f6054a3b2c1d0e9f8a7, attempt_no: 2, native_status: success, outcome: success, allow_failure: false, failure_kind: null, runner_class: shared, started_at: '2026-10-01T09:06:00+03:00', finished_at: '2026-10-01T09:08:00+03:00', duration_s: 120}
     ReportFileV1:
       type: object

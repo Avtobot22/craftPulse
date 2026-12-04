@@ -6,12 +6,14 @@ import type { ApiClient, ProjectCITime as CITime } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
+import { CIDiagnostics } from './project-ci-diagnostics'
 import './project-ci-time.css'
 
 const count = new Intl.NumberFormat('ru-RU')
 
 function duration(seconds: number | null) {
   if (seconds === null) return 'Нет данных'
+  seconds = Math.round(seconds * 100) / 100
   if (seconds < 60) return `${count.format(seconds)} с`
   const parts = []
   const hours = Math.floor(seconds / 3600)
@@ -60,6 +62,7 @@ export function ProjectCITime({
               setWeeks(Number(event.currentTarget.value))
             }}
           >
+            <option value={1}>1 неделя</option>
             <option value={4}>4 недели</option>
             <option value={8}>8 недель</option>
             <option value={12}>12 недель</option>
@@ -96,6 +99,13 @@ function CITimeResults({ result, link }: { result: CITime; link: ScopeLink }) {
       )}
       {result.incomplete_history && (
         <p>Некоторые источники передали часть истории попыток.</p>
+      )}
+      {result.diagnostics && (
+        <CIDiagnostics
+          diagnostics={result.diagnostics}
+          link={link}
+          formatSeconds={duration}
+        />
       )}
       {result.attempts === 0 ? (
         <p>За этот период нет доступных выполненных заданий CI.</p>

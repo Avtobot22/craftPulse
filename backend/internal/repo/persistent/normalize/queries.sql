@@ -398,8 +398,8 @@ UPDATE normalize.ci_run_version SET superseded_seq = sqlc.arg(known_seq)::bigint
 WHERE organization_id = sqlc.arg(organization_id) AND id = ANY (sqlc.arg(ids)::uuid[]) AND superseded_seq IS NULL;
 
 -- name: InsertCIRunVersions :batchexec
-INSERT INTO normalize.ci_run_version (organization_id, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25);
+INSERT INTO normalize.ci_run_version (organization_id, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id, source_created_at, trigger_source, workflow_id, workflow_name)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29);
 
 -- name: CurrentCIAttemptVersions :many
 SELECT * FROM normalize.ci_attempt_version WHERE organization_id = sqlc.arg(organization_id) AND attempt_id = ANY (sqlc.arg(object_ids)::uuid[]) AND superseded_seq IS NULL;
@@ -413,8 +413,8 @@ UPDATE normalize.ci_attempt_version SET superseded_seq = sqlc.arg(known_seq)::bi
 WHERE organization_id = sqlc.arg(organization_id) AND id = ANY (sqlc.arg(ids)::uuid[]) AND superseded_seq IS NULL;
 
 -- name: InsertCIAttemptVersions :batchexec
-INSERT INTO normalize.ci_attempt_version (organization_id, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, observed_via, start_offset_s, finish_offset_s)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23);
+INSERT INTO normalize.ci_attempt_version (organization_id, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, observed_via, start_offset_s, finish_offset_s, queued_duration_seconds)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24);
 
 -- name: MatchRunMRs :many
 SELECT i::integer AS ord, o.id FROM generate_subscripts(sqlc.arg(mr_native_ids)::text[], 1) AS i
@@ -1025,13 +1025,15 @@ SELECT j.id, p.current_area_id AS area_id, j.object_kind, j.native_ns, j.native_
 FROM normalize.ci_attempt_version a
 JOIN normalize.source_object p ON p.organization_id = a.organization_id AND p.id = a.run_id
 JOIN normalize.source_object j ON j.organization_id = a.organization_id AND j.id = a.attempt_id
+JOIN normalize.ci_run_version v ON (v.organization_id, v.run_id) = (a.organization_id, a.run_id) AND v.superseded_seq IS NULL
 WHERE a.organization_id = sqlc.arg(organization_id) AND a.superseded_seq IS NULL
     AND p.deleted_at IS NULL AND j.deleted_at IS NULL AND j.restricted
     AND p.current_area_id = ANY(sqlc.arg(areas)::uuid[])
     AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
     AND (NOT p.restricted OR p.id = ANY(sqlc.arg(allowed)::uuid[]))
-    AND a.started_at IS NOT NULL AND a.finished_at >= sqlc.arg(finished_from)::timestamptz
-    AND a.finished_at < sqlc.arg(finished_before)::timestamptz
+    AND ((a.started_at IS NOT NULL AND a.finished_at >= sqlc.arg(finished_from)::timestamptz AND a.finished_at < sqlc.arg(finished_before)::timestamptz)
+      OR (v.finished_at >= sqlc.arg(finished_from)::timestamptz AND v.finished_at < sqlc.arg(finished_before)::timestamptz)
+      OR (v.started_at >= sqlc.arg(finished_from)::timestamptz AND v.started_at < sqlc.arg(finished_before)::timestamptz))
 ORDER BY p.current_area_id, j.id;
 
 -- name: ProjectCIJobTimes :many
@@ -1253,3 +1255,34 @@ WHERE x.organization_id=sqlc.arg(organization_id) AND x.id=ANY(sqlc.arg(executio
   AND NOT EXISTS (SELECT 1 FROM normalize.test_execution y JOIN normalize.test_case d ON (d.organization_id,d.id)=(y.organization_id,y.test_case_id)
     WHERE y.organization_id=x.organization_id AND y.report_id=x.report_id AND y.id<>x.id AND d.case_key=c.case_key)
 ORDER BY x.id,files.path;
+
+-- name: ReadProjectCIDiagnosticRuns :many
+SELECT sqlc.embed(v), COALESCE(NULLIF(r.path, ''), NULLIF(r.name, ''), si.provider)::text AS source_name,
+    si.provider, EXISTS (SELECT 1 FROM normalize.ci_run_version child
+        WHERE child.organization_id = v.organization_id AND child.parent_run_id = v.run_id AND child.superseded_seq IS NULL) AS has_children,
+    EXISTS (SELECT 1 FROM normalize.ci_attempt_version a
+        JOIN normalize.source_object j ON (j.organization_id,j.id) = (a.organization_id,a.attempt_id)
+        WHERE (a.organization_id,a.run_id) = (v.organization_id,v.run_id) AND a.superseded_seq IS NULL
+          AND (j.deleted_at IS NOT NULL OR j.current_area_id IS NOT NULL AND j.current_area_id <> p.current_area_id
+               OR j.restricted AND NOT COALESCE(j.id = ANY(sqlc.arg(allowed)::uuid[]), false))) AS incomplete_visible_attempts
+FROM normalize.ci_run_version v
+JOIN normalize.source_object p ON (p.organization_id,p.id) = (v.organization_id,v.run_id)
+JOIN connect.source_instance si ON (si.organization_id,si.id) = (p.organization_id,p.instance_id)
+LEFT JOIN normalize.repository_version r ON r.organization_id = p.organization_id AND r.repository_id = p.current_area_id AND r.superseded_seq IS NULL
+WHERE v.organization_id = sqlc.arg(organization_id) AND v.superseded_seq IS NULL AND p.deleted_at IS NULL
+  AND p.current_area_id = ANY(sqlc.arg(areas)::uuid[]) AND (NOT p.restricted OR p.id = ANY(sqlc.arg(allowed)::uuid[]))
+  AND ((v.finished_at >= sqlc.arg(finished_from)::timestamptz AND v.finished_at < sqlc.arg(finished_before)::timestamptz)
+       OR (v.started_at >= sqlc.arg(finished_from)::timestamptz AND v.started_at < sqlc.arg(finished_before)::timestamptz))
+ORDER BY v.run_id;
+
+-- name: ReadProjectCIDiagnosticAttempts :many
+SELECT a.* FROM normalize.ci_attempt_version a
+JOIN normalize.source_object p ON (p.organization_id,p.id) = (a.organization_id,a.run_id)
+JOIN normalize.source_object j ON (j.organization_id,j.id) = (a.organization_id,a.attempt_id)
+WHERE a.organization_id = sqlc.arg(organization_id) AND a.superseded_seq IS NULL AND j.deleted_at IS NULL
+  AND a.run_id = ANY(sqlc.arg(run_ids)::uuid[])
+  AND p.deleted_at IS NULL AND p.current_area_id = ANY(sqlc.arg(areas)::uuid[])
+  AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
+  AND (NOT p.restricted OR p.id = ANY(sqlc.arg(allowed)::uuid[]))
+  AND (NOT j.restricted OR j.id = ANY(sqlc.arg(allowed)::uuid[]))
+ORDER BY a.run_id, a.job_key, a.config_fingerprint, a.attempt_no, a.attempt_id;

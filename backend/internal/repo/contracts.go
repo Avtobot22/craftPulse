@@ -385,6 +385,7 @@ type NormalizeRepo interface {
 	SummaryJenkinsRun(ctx context.Context, orgID entity.ID, mr entity.SummaryMR) (run, area entity.ID, err error)
 	CIAreas(context.Context, entity.ID, []entity.ID) ([]entity.ID, error)
 	RestrictedProjectCIAttempts(context.Context, entity.ID, []entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.RestrictedObject, error)
+	ProjectCIDiagnosticFacts(context.Context, entity.ID, []entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.ProjectCIRunFacts, error)
 	ProjectCIJobTime(context.Context, entity.ID, []entity.ID, []entity.ID, entity.ProjectCITimeQuery) (entity.ProjectCITime, error)
 	FindCIRunIDs(ctx context.Context, orgID entity.ID, areas, allowed []entity.ID, q entity.RunsQuery, seq int64) ([]entity.ID, error)
 	ReadCIAttemptVersions(ctx context.Context, orgID entity.ID, areas, allowed, runs []entity.ID, seq int64) ([]entity.CIAttemptVersion, error)

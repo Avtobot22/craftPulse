@@ -3,9 +3,11 @@ package calc
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"time"
 
@@ -31,10 +33,11 @@ type ciSource struct {
 }
 
 type ciRun struct {
-	version  entity.CIRunVersion
-	provider entity.Provider
-	jobs     []ciJob
-	complete bool
+	version     entity.CIRunVersion
+	provider    entity.Provider
+	jobs        []ciJob
+	complete    bool
+	hasChildren bool
 }
 
 type ciJob struct {
@@ -75,10 +78,17 @@ func ciRunsOf(f entity.CIFacts) []ciRun {
 		a := &f.Attempts[i]
 		byRun[a.RunID] = append(byRun[a.RunID], *a)
 	}
+	parents := make(map[entity.ID]bool)
+	for i := range f.Runs {
+		r := &f.Runs[i]
+		if r.ParentRunID != nil {
+			parents[*r.ParentRunID] = true
+		}
+	}
 	out := make([]ciRun, 0, len(f.Runs))
 	for i := range f.Runs {
 		v := &f.Runs[i]
-		r := ciRun{version: *v, provider: f.Provider, complete: v.AttemptHistory == entity.AttemptHistoryComplete}
+		r := ciRun{version: *v, provider: f.Provider, hasChildren: parents[v.RunID], complete: v.AttemptHistory == entity.AttemptHistoryComplete}
 		jobs := make(map[entity.ID][]entity.CIAttemptVersion)
 		runAttempts := byRun[v.RunID]
 		for k := range runAttempts {
@@ -125,16 +135,18 @@ func (c *ciSource) hash(from, to time.Time) []byte {
 	d.text(c.location.String())
 	d.time(from)
 	d.time(to)
-	for i := range _ciDefinitions {
-		d.text(_ciDefinitions[i].ID)
-		d.int(int64(_ciDefinitions[i].Version))
+	defs := definitionsOf(entity.MetricSetCI)
+	for i := range defs {
+		def := &defs[i]
+		d.text(def.ID)
+		d.int(int64(def.Version))
 	}
 	for _, est := range c.estimators(definition("I07")) {
 		d.text(est)
 	}
 	for i := range c.runs {
 		r := &c.runs[i]
-		if !r.in(period{start: from, end: to}) && !r.missingCompletion() {
+		if !r.in(period{start: from, end: to}) && !r.missingCompletion() && (r.version.StartedAt == nil || !(period{start: from, end: to}).has(*r.version.StartedAt)) {
 			continue
 		}
 		d.id(r.version.ID)
@@ -143,7 +155,9 @@ func (c *ciSource) hash(from, to time.Time) []byte {
 		d.text(r.version.NativeStatus)
 		d.text(string(r.version.Outcome))
 		d.text(c.runClass(r))
+		d.optTime(r.version.CreatedAt)
 		d.optTime(r.version.StartedAt)
+		d.flag(r.hasChildren)
 		d.optTime(r.version.FinishedAt)
 		d.flag(r.complete)
 		for _, j := range r.jobs {
@@ -158,6 +172,12 @@ func (c *ciSource) hash(from, to time.Time) []byte {
 				d.text(string(a.Outcome))
 				d.text(c.attemptClass(a))
 				d.flag(c.durationKnown(a))
+				d.optTime(a.StartedAt)
+				d.optTime(a.FinishedAt)
+				d.flag(a.QueuedDurationSeconds != nil)
+				if a.QueuedDurationSeconds != nil {
+					d.bytes(binary.BigEndian.AppendUint64(nil, math.Float64bits(*a.QueuedDurationSeconds)))
+				}
 				d.flag(a.AllowFailure)
 				d.text(a.FailureKind)
 				d.flag(a.DurationS != nil)
@@ -192,8 +212,9 @@ func (c *ciSource) hash(from, to time.Time) []byte {
 
 func (c *ciSource) stored(ps []period, hash []byte, from, to time.Time) *entity.StoredPart {
 	out := &entity.StoredPart{InputHash: hash, MetricSet: entity.MetricSetCI, From: from, To: to}
-	for i := range _ciDefinitions {
-		def := &_ciDefinitions[i]
+	defs := definitionsOf(entity.MetricSetCI)
+	for i := range defs {
+		def := &defs[i]
 		estimators := c.estimators(*def)
 		for _, est := range estimators {
 			for _, p := range ps {
@@ -231,7 +252,7 @@ func (c *ciSource) estimators(def Definition) []string {
 }
 
 func ciUnit(def Definition, est string) string {
-	if def.ID == "I04" && est == "attempts" || def.ID == "I10" && est == "loaded" {
+	if def.ID == "I04" && est == "attempts" || def.ID == "I10" && est == "loaded" || def.ID == "I16" && est == "censored" {
 		return UnitCount
 	}
 	return def.Unit
@@ -250,11 +271,13 @@ func ciFailureGroup(reason string) string {
 }
 
 func ciEvidence(r *ciRun, a *entity.CIAttemptVersion) []byte {
-	v := map[string]any{"run_id": r.version.RunID, "native_status": r.version.NativeStatus, "attempt_history": r.version.AttemptHistory}
+	v := map[string]any{"run_id": r.version.RunID, "native_status": r.version.NativeStatus, "attempt_history": r.version.AttemptHistory, "sha": r.version.SHA, "created_at": r.version.CreatedAt, "started_at": r.version.StartedAt, "finished_at": r.version.FinishedAt}
 	if a != nil {
 		v["native_status"], v["attempt_id"], v["attempt_no"] = a.NativeStatus, a.AttemptID, a.AttemptNo
 		v["job_key"], v["config_fingerprint"], v["allow_failure"] = a.JobKey, hex.EncodeToString(a.ConfigFingerprint), a.AllowFailure
 		v["failure_kind"] = a.FailureKind
+		v["queued_seconds"], v["execution_seconds"] = a.QueuedDurationSeconds, a.DurationS
+		v["started_at"], v["finished_at"] = a.StartedAt, a.FinishedAt
 	}
 	b, _ := json.Marshal(v)
 	return b

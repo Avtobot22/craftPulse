@@ -270,7 +270,7 @@ func (q *Queries) CodeReportAt(ctx context.Context, arg CodeReportAtParams) (Cod
 }
 
 const currentCIAttemptVersions = `-- name: CurrentCIAttemptVersions :many
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, observed_via, start_offset_s, finish_offset_s FROM normalize.ci_attempt_version WHERE organization_id = $1 AND attempt_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, observed_via, start_offset_s, finish_offset_s, queued_duration_seconds FROM normalize.ci_attempt_version WHERE organization_id = $1 AND attempt_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
 `
 
 type CurrentCIAttemptVersionsParams struct {
@@ -314,6 +314,7 @@ func (q *Queries) CurrentCIAttemptVersions(ctx context.Context, arg CurrentCIAtt
 			&i.ObservedVia,
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
+			&i.QueuedDurationSeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -326,7 +327,7 @@ func (q *Queries) CurrentCIAttemptVersions(ctx context.Context, arg CurrentCIAtt
 }
 
 const currentCIRunVersions = `-- name: CurrentCIRunVersions :many
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id FROM normalize.ci_run_version WHERE organization_id = $1 AND run_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id, source_created_at, trigger_source, workflow_id, workflow_name FROM normalize.ci_run_version WHERE organization_id = $1 AND run_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
 `
 
 type CurrentCIRunVersionsParams struct {
@@ -372,6 +373,10 @@ func (q *Queries) CurrentCIRunVersions(ctx context.Context, arg CurrentCIRunVers
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
 			&i.SourceMrNativeID,
+			&i.SourceCreatedAt,
+			&i.TriggerSource,
+			&i.WorkflowID,
+			&i.WorkflowName,
 		); err != nil {
 			return nil, err
 		}
@@ -2806,7 +2811,7 @@ func (q *Queries) MonthlyTestHistory(ctx context.Context, arg MonthlyTestHistory
 }
 
 const pendingCIRunsForMRs = `-- name: PendingCIRunsForMRs :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id FROM normalize.source_object mr
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id, v.source_created_at, v.trigger_source, v.workflow_id, v.workflow_name FROM normalize.source_object mr
 JOIN normalize.ci_run_version v ON v.organization_id = mr.organization_id
     AND v.area_id = mr.current_area_id AND v.source_mr_native_id = mr.native_id
 JOIN normalize.source_object run ON run.organization_id = v.organization_id AND run.id = v.run_id
@@ -2861,6 +2866,10 @@ func (q *Queries) PendingCIRunsForMRs(ctx context.Context, arg PendingCIRunsForM
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
 			&i.SourceMrNativeID,
+			&i.SourceCreatedAt,
+			&i.TriggerSource,
+			&i.WorkflowID,
+			&i.WorkflowName,
 		); err != nil {
 			return nil, err
 		}
@@ -3177,7 +3186,7 @@ func (q *Queries) ReadAnalysisRuns(ctx context.Context, arg ReadAnalysisRunsPara
 }
 
 const readCIAttemptVersions = `-- name: ReadCIAttemptVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.attempt_id, v.run_id, v.job_key, v.config_fingerprint, v.attempt_no, v.native_status, v.outcome, v.allow_failure, v.failure_kind, v.runner_class, v.started_at, v.finished_at, v.duration_s, v.observed_via, v.start_offset_s, v.finish_offset_s FROM normalize.ci_attempt_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.attempt_id, v.run_id, v.job_key, v.config_fingerprint, v.attempt_no, v.native_status, v.outcome, v.allow_failure, v.failure_kind, v.runner_class, v.started_at, v.finished_at, v.duration_s, v.observed_via, v.start_offset_s, v.finish_offset_s, v.queued_duration_seconds FROM normalize.ci_attempt_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.run_id
 WHERE v.organization_id = $1 AND o.deleted_at IS NULL AND o.current_area_id = ANY($2::uuid[])
     AND (NOT o.restricted OR o.id = ANY($3::uuid[]))
@@ -3236,6 +3245,7 @@ func (q *Queries) ReadCIAttemptVersions(ctx context.Context, arg ReadCIAttemptVe
 			&i.ObservedVia,
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
+			&i.QueuedDurationSeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -3248,7 +3258,7 @@ func (q *Queries) ReadCIAttemptVersions(ctx context.Context, arg ReadCIAttemptVe
 }
 
 const readCIRunVersions = `-- name: ReadCIRunVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id, e.from_object_id AS linked_mr_id FROM normalize.ci_run_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id, v.source_created_at, v.trigger_source, v.workflow_id, v.workflow_name, e.from_object_id AS linked_mr_id FROM normalize.ci_run_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.run_id
 LEFT JOIN link.edge e ON e.organization_id = v.organization_id AND e.to_object_id = v.run_id
     AND e.link_type = 'mr_run' AND e.method = 'source_explicit' AND e.status = 'confirmed'
@@ -3317,6 +3327,10 @@ func (q *Queries) ReadCIRunVersions(ctx context.Context, arg ReadCIRunVersionsPa
 			&i.NormalizeCiRunVersion.StartOffsetS,
 			&i.NormalizeCiRunVersion.FinishOffsetS,
 			&i.NormalizeCiRunVersion.SourceMrNativeID,
+			&i.NormalizeCiRunVersion.SourceCreatedAt,
+			&i.NormalizeCiRunVersion.TriggerSource,
+			&i.NormalizeCiRunVersion.WorkflowID,
+			&i.NormalizeCiRunVersion.WorkflowName,
 			&i.LinkedMrID,
 		); err != nil {
 			return nil, err
@@ -3585,6 +3599,178 @@ func (q *Queries) ReadMRVersions(ctx context.Context, arg ReadMRVersionsParams) 
 			&i.ReadyAt,
 			&i.MergedAt,
 			&i.ClosedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const readProjectCIDiagnosticAttempts = `-- name: ReadProjectCIDiagnosticAttempts :many
+SELECT a.organization_id, a.id, a.known_seq, a.superseded_seq, a.superseded_at, a.receipt_id, a.record_no, a.source_revision, a.content_hash, a.observed_at, a.attempt_id, a.run_id, a.job_key, a.config_fingerprint, a.attempt_no, a.native_status, a.outcome, a.allow_failure, a.failure_kind, a.runner_class, a.started_at, a.finished_at, a.duration_s, a.observed_via, a.start_offset_s, a.finish_offset_s, a.queued_duration_seconds FROM normalize.ci_attempt_version a
+JOIN normalize.source_object p ON (p.organization_id,p.id) = (a.organization_id,a.run_id)
+JOIN normalize.source_object j ON (j.organization_id,j.id) = (a.organization_id,a.attempt_id)
+WHERE a.organization_id = $1 AND a.superseded_seq IS NULL AND j.deleted_at IS NULL
+  AND a.run_id = ANY($2::uuid[])
+  AND p.deleted_at IS NULL AND p.current_area_id = ANY($3::uuid[])
+  AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
+  AND (NOT p.restricted OR p.id = ANY($4::uuid[]))
+  AND (NOT j.restricted OR j.id = ANY($4::uuid[]))
+ORDER BY a.run_id, a.job_key, a.config_fingerprint, a.attempt_no, a.attempt_id
+`
+
+type ReadProjectCIDiagnosticAttemptsParams struct {
+	OrganizationID uuid.UUID
+	RunIds         []uuid.UUID
+	Areas          []uuid.UUID
+	Allowed        []uuid.UUID
+}
+
+func (q *Queries) ReadProjectCIDiagnosticAttempts(ctx context.Context, arg ReadProjectCIDiagnosticAttemptsParams) ([]NormalizeCiAttemptVersion, error) {
+	rows, err := q.db.Query(ctx, readProjectCIDiagnosticAttempts,
+		arg.OrganizationID,
+		arg.RunIds,
+		arg.Areas,
+		arg.Allowed,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NormalizeCiAttemptVersion
+	for rows.Next() {
+		var i NormalizeCiAttemptVersion
+		if err := rows.Scan(
+			&i.OrganizationID,
+			&i.ID,
+			&i.KnownSeq,
+			&i.SupersededSeq,
+			&i.SupersededAt,
+			&i.ReceiptID,
+			&i.RecordNo,
+			&i.SourceRevision,
+			&i.ContentHash,
+			&i.ObservedAt,
+			&i.AttemptID,
+			&i.RunID,
+			&i.JobKey,
+			&i.ConfigFingerprint,
+			&i.AttemptNo,
+			&i.NativeStatus,
+			&i.Outcome,
+			&i.AllowFailure,
+			&i.FailureKind,
+			&i.RunnerClass,
+			&i.StartedAt,
+			&i.FinishedAt,
+			&i.DurationS,
+			&i.ObservedVia,
+			&i.StartOffsetS,
+			&i.FinishOffsetS,
+			&i.QueuedDurationSeconds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const readProjectCIDiagnosticRuns = `-- name: ReadProjectCIDiagnosticRuns :many
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id, v.source_created_at, v.trigger_source, v.workflow_id, v.workflow_name, COALESCE(NULLIF(r.path, ''), NULLIF(r.name, ''), si.provider)::text AS source_name,
+    si.provider, EXISTS (SELECT 1 FROM normalize.ci_run_version child
+        WHERE child.organization_id = v.organization_id AND child.parent_run_id = v.run_id AND child.superseded_seq IS NULL) AS has_children,
+    EXISTS (SELECT 1 FROM normalize.ci_attempt_version a
+        JOIN normalize.source_object j ON (j.organization_id,j.id) = (a.organization_id,a.attempt_id)
+        WHERE (a.organization_id,a.run_id) = (v.organization_id,v.run_id) AND a.superseded_seq IS NULL
+          AND (j.deleted_at IS NOT NULL OR j.current_area_id IS NOT NULL AND j.current_area_id <> p.current_area_id
+               OR j.restricted AND NOT COALESCE(j.id = ANY($1::uuid[]), false))) AS incomplete_visible_attempts
+FROM normalize.ci_run_version v
+JOIN normalize.source_object p ON (p.organization_id,p.id) = (v.organization_id,v.run_id)
+JOIN connect.source_instance si ON (si.organization_id,si.id) = (p.organization_id,p.instance_id)
+LEFT JOIN normalize.repository_version r ON r.organization_id = p.organization_id AND r.repository_id = p.current_area_id AND r.superseded_seq IS NULL
+WHERE v.organization_id = $2 AND v.superseded_seq IS NULL AND p.deleted_at IS NULL
+  AND p.current_area_id = ANY($3::uuid[]) AND (NOT p.restricted OR p.id = ANY($1::uuid[]))
+  AND ((v.finished_at >= $4::timestamptz AND v.finished_at < $5::timestamptz)
+       OR (v.started_at >= $4::timestamptz AND v.started_at < $5::timestamptz))
+ORDER BY v.run_id
+`
+
+type ReadProjectCIDiagnosticRunsParams struct {
+	Allowed        []uuid.UUID
+	OrganizationID uuid.UUID
+	Areas          []uuid.UUID
+	FinishedFrom   time.Time
+	FinishedBefore time.Time
+}
+
+type ReadProjectCIDiagnosticRunsRow struct {
+	NormalizeCiRunVersion     NormalizeCiRunVersion
+	SourceName                string
+	Provider                  string
+	HasChildren               bool
+	IncompleteVisibleAttempts bool
+}
+
+func (q *Queries) ReadProjectCIDiagnosticRuns(ctx context.Context, arg ReadProjectCIDiagnosticRunsParams) ([]ReadProjectCIDiagnosticRunsRow, error) {
+	rows, err := q.db.Query(ctx, readProjectCIDiagnosticRuns,
+		arg.Allowed,
+		arg.OrganizationID,
+		arg.Areas,
+		arg.FinishedFrom,
+		arg.FinishedBefore,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReadProjectCIDiagnosticRunsRow
+	for rows.Next() {
+		var i ReadProjectCIDiagnosticRunsRow
+		if err := rows.Scan(
+			&i.NormalizeCiRunVersion.OrganizationID,
+			&i.NormalizeCiRunVersion.ID,
+			&i.NormalizeCiRunVersion.KnownSeq,
+			&i.NormalizeCiRunVersion.SupersededSeq,
+			&i.NormalizeCiRunVersion.SupersededAt,
+			&i.NormalizeCiRunVersion.ReceiptID,
+			&i.NormalizeCiRunVersion.RecordNo,
+			&i.NormalizeCiRunVersion.SourceRevision,
+			&i.NormalizeCiRunVersion.ContentHash,
+			&i.NormalizeCiRunVersion.ObservedAt,
+			&i.NormalizeCiRunVersion.RunID,
+			&i.NormalizeCiRunVersion.AreaID,
+			&i.NormalizeCiRunVersion.MrID,
+			&i.NormalizeCiRunVersion.SourceUpdatedAt,
+			&i.NormalizeCiRunVersion.RefName,
+			&i.NormalizeCiRunVersion.Sha,
+			&i.NormalizeCiRunVersion.ParentRunID,
+			&i.NormalizeCiRunVersion.DefinitionVersion,
+			&i.NormalizeCiRunVersion.NativeStatus,
+			&i.NormalizeCiRunVersion.Outcome,
+			&i.NormalizeCiRunVersion.StartedAt,
+			&i.NormalizeCiRunVersion.FinishedAt,
+			&i.NormalizeCiRunVersion.AttemptHistory,
+			&i.NormalizeCiRunVersion.AllowFailureSemantics,
+			&i.NormalizeCiRunVersion.ObservedVia,
+			&i.NormalizeCiRunVersion.StartOffsetS,
+			&i.NormalizeCiRunVersion.FinishOffsetS,
+			&i.NormalizeCiRunVersion.SourceMrNativeID,
+			&i.NormalizeCiRunVersion.SourceCreatedAt,
+			&i.NormalizeCiRunVersion.TriggerSource,
+			&i.NormalizeCiRunVersion.WorkflowID,
+			&i.NormalizeCiRunVersion.WorkflowName,
+			&i.SourceName,
+			&i.Provider,
+			&i.HasChildren,
+			&i.IncompleteVisibleAttempts,
 		); err != nil {
 			return nil, err
 		}
@@ -4801,13 +4987,15 @@ SELECT j.id, p.current_area_id AS area_id, j.object_kind, j.native_ns, j.native_
 FROM normalize.ci_attempt_version a
 JOIN normalize.source_object p ON p.organization_id = a.organization_id AND p.id = a.run_id
 JOIN normalize.source_object j ON j.organization_id = a.organization_id AND j.id = a.attempt_id
+JOIN normalize.ci_run_version v ON (v.organization_id, v.run_id) = (a.organization_id, a.run_id) AND v.superseded_seq IS NULL
 WHERE a.organization_id = $1 AND a.superseded_seq IS NULL
     AND p.deleted_at IS NULL AND j.deleted_at IS NULL AND j.restricted
     AND p.current_area_id = ANY($2::uuid[])
     AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
     AND (NOT p.restricted OR p.id = ANY($3::uuid[]))
-    AND a.started_at IS NOT NULL AND a.finished_at >= $4::timestamptz
-    AND a.finished_at < $5::timestamptz
+    AND ((a.started_at IS NOT NULL AND a.finished_at >= $4::timestamptz AND a.finished_at < $5::timestamptz)
+      OR (v.finished_at >= $4::timestamptz AND v.finished_at < $5::timestamptz)
+      OR (v.started_at >= $4::timestamptz AND v.started_at < $5::timestamptz))
 ORDER BY p.current_area_id, j.id
 `
 

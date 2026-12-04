@@ -32,6 +32,7 @@ type CodeFacts interface {
 	RunAt(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.CIRun, error)
 	CIAreas(context.Context, entity.ID, []entity.ID) ([]entity.ID, error)
 	RestrictedProjectCIAttempts(context.Context, entity.Scope, entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.RestrictedObject, error)
+	ProjectCIDiagnosticFacts(context.Context, entity.Scope, entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.ProjectCIRunFacts, error)
 	ProjectCIJobTime(context.Context, entity.Scope, entity.ID, []entity.ID, entity.ProjectCITimeQuery) (entity.ProjectCITime, error)
 	GitLabCISources(context.Context, entity.Scope, entity.ID, []entity.ID) ([]entity.GitLabCISource, error)
 }
@@ -47,6 +48,7 @@ type CodeLinks interface {
 
 type RunCalculator interface {
 	SummarizeRun(entity.CIRun) entity.RunSummary
+	CalculateProjectCIDiagnostics([]entity.ProjectCIRunFacts, entity.ProjectCITimeQuery) entity.ProjectCIDiagnostics
 	TestCoverageAt(context.Context, entity.ID, entity.ReportScope) (entity.TestCoverageRevision, error)
 }
 

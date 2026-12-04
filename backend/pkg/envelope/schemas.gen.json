@@ -1336,6 +1336,17 @@
               "format": "double",
               "minimum": 0
             }
+          },
+          {
+            "name": "queued_duration_seconds",
+            "schema": {
+              "types": [
+                "number",
+                "null"
+              ],
+              "format": "double",
+              "minimum": 0
+            }
           }
         ],
         "required": [
@@ -1579,6 +1590,16 @@
                 "string"
               ],
               "max_length": 64
+            }
+          },
+          {
+            "name": "created_at",
+            "schema": {
+              "types": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           },
           {

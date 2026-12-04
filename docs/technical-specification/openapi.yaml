@@ -8447,6 +8447,62 @@ components:
         incomplete_history: {type: boolean}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+        diagnostics: {$ref: '#/components/schemas/ProjectCIDiagnostics'}
+    ProjectCIDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [timings, comparable_jobs, flipped_jobs, retry_flips, scheduled, scheduled_unknown]
+      properties:
+        timings: {type: array, items: {$ref: '#/components/schemas/ProjectCITiming'}}
+        comparable_jobs: {type: integer, minimum: 0}
+        flipped_jobs: {type: integer, minimum: 0}
+        retry_flips: {type: array, items: {$ref: '#/components/schemas/ProjectCIRetryFlip'}}
+        scheduled: {type: array, items: {$ref: '#/components/schemas/ProjectCIScheduled'}}
+        scheduled_unknown: {type: integer, minimum: 0}
+    ProjectCITiming:
+      type: object
+      additionalProperties: false
+      required: [metric_id, estimator, measure]
+      properties:
+        metric_id: {type: string}
+        estimator: {type: string}
+        measure: {$ref: '#/components/schemas/MetricValue'}
+        example_pipeline_id: {type: string, format: uuid}
+    ProjectCIRetryFlip:
+      type: object
+      additionalProperties: false
+      required: [pipeline_id, failed_id, passed_id, source_name, sha, job_key, config, failure_reason, failed_at, passed_at, before, after, retry_seconds]
+      properties:
+        pipeline_id: {type: string, format: uuid}
+        failed_id: {type: string, format: uuid}
+        passed_id: {type: string, format: uuid}
+        source_name: {type: string}
+        sha: {type: string}
+        job_key: {type: string}
+        config: {type: string}
+        failure_reason: {type: string}
+        failed_at: {type: string, format: date-time}
+        passed_at: {type: string, format: date-time}
+        before: {type: integer, minimum: 1}
+        after: {type: integer, minimum: 2}
+        retry_seconds: {type: [number, 'null'], format: double, minimum: 0}
+    ProjectCIScheduled:
+      type: object
+      additionalProperties: false
+      required: [area_id, example_pipeline_id, source_name, workflow, ref, config, runs, timed, outcomes, p50, p85, p95]
+      properties:
+        area_id: {type: string, format: uuid}
+        example_pipeline_id: {type: string, format: uuid}
+        source_name: {type: string}
+        workflow: {type: string}
+        ref: {type: string}
+        config: {type: string}
+        runs: {type: integer, minimum: 1}
+        timed: {type: integer, minimum: 0}
+        outcomes: {type: object, additionalProperties: {type: integer, minimum: 0}}
+        p50: {type: [number, 'null'], format: double, minimum: 0}
+        p85: {type: [number, 'null'], format: double, minimum: 0}
+        p95: {type: [number, 'null'], format: double, minimum: 0}
     ProjectCIJobTime:
       type: object
       additionalProperties: false

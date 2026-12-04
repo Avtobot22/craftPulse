@@ -177,7 +177,7 @@ func (h *workflowHistory) write(run workflowRun, repoID int64, m *envelope.Manif
 		WorkflowNativeId: optional(id(run.WorkflowID)), WorkflowName: optional(run.Name), RunAttempt: &run.Attempt,
 		AllowFailureSemantics: &allowSemantics, MrNativeId: run.pullID(repoID), NativeStatus: run.Status,
 		NativeConclusion: run.Conclusion, Outcome: envelope.CiRunV2Outcome(workflowOutcome(run.Status, run.Conclusion)),
-		StartedAt: h.started, FinishedAt: h.finished, UpdatedAt: &run.UpdatedAt, AttemptHistoryTruncated: truncated,
+		CreatedAt: run.CreatedAt, StartedAt: h.started, FinishedAt: h.finished, UpdatedAt: &run.UpdatedAt, AttemptHistoryTruncated: truncated,
 	})
 }
 

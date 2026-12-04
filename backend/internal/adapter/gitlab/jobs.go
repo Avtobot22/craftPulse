@@ -28,16 +28,17 @@ var (
 )
 
 type ciJob struct {
-	ID            int64      `json:"id"`
-	Name          string     `json:"name"`
-	Status        string     `json:"status"`
-	AllowFailure  *bool      `json:"allow_failure"`
-	FailureReason string     `json:"failure_reason"`
-	CreatedAt     time.Time  `json:"created_at"`
-	StartedAt     *time.Time `json:"started_at"`
-	FinishedAt    *time.Time `json:"finished_at"`
-	Duration      *float64   `json:"duration"`
-	Runner        struct {
+	ID             int64      `json:"id"`
+	Name           string     `json:"name"`
+	Status         string     `json:"status"`
+	AllowFailure   *bool      `json:"allow_failure"`
+	FailureReason  string     `json:"failure_reason"`
+	CreatedAt      time.Time  `json:"created_at"`
+	StartedAt      *time.Time `json:"started_at"`
+	FinishedAt     *time.Time `json:"finished_at"`
+	Duration       *float64   `json:"duration"`
+	QueuedDuration *float64   `json:"queued_duration"`
+	Runner         struct {
 		Type string `json:"runner_type"`
 	} `json:"runner"`
 	Artifacts []struct {
@@ -173,7 +174,7 @@ func (s source) addPipelineAttempts(ctx context.Context, run pipeline, parent *s
 			AttemptNo: numbers[config], NativeStatus: job.Status, Outcome: envelope.CiAttemptV2Outcome(ciOutcome(job.Status)),
 			AllowFailure: job.AllowFailure, FailureKind: failureKind, FailureReason: optional(job.FailureReason),
 			RunnerClass: optional(job.Runner.Type), CreatedAt: &job.CreatedAt, StartedAt: job.StartedAt, FinishedAt: job.FinishedAt,
-			DurationS: duration, DurationSeconds: job.Duration, ArtifactStatus: artifactStatus,
+			DurationS: duration, DurationSeconds: job.Duration, QueuedDurationSeconds: job.QueuedDuration, ArtifactStatus: artifactStatus,
 		}
 		if err := addCIRecord(page, "ci_attempt", "2", id(job.ID), now, payload); err != nil {
 			return err

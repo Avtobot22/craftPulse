@@ -5692,6 +5692,64 @@ export interface components {
             incomplete_history: boolean;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
+            diagnostics?: components["schemas"]["ProjectCIDiagnostics"];
+        };
+        ProjectCIDiagnostics: {
+            timings: components["schemas"]["ProjectCITiming"][];
+            comparable_jobs: number;
+            flipped_jobs: number;
+            retry_flips: components["schemas"]["ProjectCIRetryFlip"][];
+            scheduled: components["schemas"]["ProjectCIScheduled"][];
+            scheduled_unknown: number;
+        };
+        ProjectCITiming: {
+            metric_id: string;
+            estimator: string;
+            measure: components["schemas"]["MetricValue"];
+            /** Format: uuid */
+            example_pipeline_id?: string;
+        };
+        ProjectCIRetryFlip: {
+            /** Format: uuid */
+            pipeline_id: string;
+            /** Format: uuid */
+            failed_id: string;
+            /** Format: uuid */
+            passed_id: string;
+            source_name: string;
+            sha: string;
+            job_key: string;
+            config: string;
+            failure_reason: string;
+            /** Format: date-time */
+            failed_at: string;
+            /** Format: date-time */
+            passed_at: string;
+            before: number;
+            after: number;
+            /** Format: double */
+            retry_seconds: number | null;
+        };
+        ProjectCIScheduled: {
+            /** Format: uuid */
+            area_id: string;
+            /** Format: uuid */
+            example_pipeline_id: string;
+            source_name: string;
+            workflow: string;
+            ref: string;
+            config: string;
+            runs: number;
+            timed: number;
+            outcomes: {
+                [key: string]: number;
+            };
+            /** Format: double */
+            p50: number | null;
+            /** Format: double */
+            p85: number | null;
+            /** Format: double */
+            p95: number | null;
         };
         ProjectCIJobTime: {
             /** Format: uuid */

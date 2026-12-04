@@ -59,3 +59,37 @@ func (r *Repo) RestrictedProjectCIAttempts(ctx context.Context, org entity.ID, a
 	}
 	return out, nil
 }
+
+func (r *Repo) ProjectCIDiagnosticFacts(ctx context.Context, org entity.ID, areas, allowed []entity.ID, q entity.ProjectCITimeQuery) ([]entity.ProjectCIRunFacts, error) {
+	query := r.q(ctx)
+	runs, err := query.ReadProjectCIDiagnosticRuns(ctx, ReadProjectCIDiagnosticRunsParams{
+		OrganizationID: uuid.UUID(org), Areas: ids(areas), Allowed: ids(allowed), FinishedFrom: q.From, FinishedBefore: q.To,
+	})
+	if err != nil || len(runs) == 0 {
+		return nil, err
+	}
+	out := make([]entity.ProjectCIRunFacts, len(runs))
+	indexes := make(map[entity.ID]int, len(runs))
+	runIDs := make([]uuid.UUID, len(runs))
+	for i := range runs {
+		row := &runs[i]
+		v := mapCIRunVersion(&row.NormalizeCiRunVersion)
+		if row.IncompleteVisibleAttempts {
+			v.AttemptHistory = entity.AttemptHistoryTruncated
+		}
+		out[i] = entity.ProjectCIRunFacts{Run: v, SourceName: row.SourceName, Provider: entity.Provider(row.Provider), HasChildren: row.HasChildren}
+		runIDs[i], indexes[v.RunID] = row.NormalizeCiRunVersion.RunID, i
+	}
+	attempts, err := query.ReadProjectCIDiagnosticAttempts(ctx, ReadProjectCIDiagnosticAttemptsParams{
+		OrganizationID: uuid.UUID(org), Areas: ids(areas), Allowed: ids(allowed), RunIds: runIDs,
+	})
+	if err != nil {
+		return nil, err
+	}
+	versions := mapCIAttemptVersions(attempts)
+	for j := range versions {
+		i := indexes[versions[j].RunID]
+		out[i].Attempts = append(out[i].Attempts, versions[j])
+	}
+	return out, nil
+}

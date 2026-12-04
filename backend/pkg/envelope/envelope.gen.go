@@ -1463,11 +1463,14 @@ type CiAttemptV2 struct {
 	NativeStatus      string                     `json:"native_status"`
 	Outcome           CiAttemptV2Outcome         `json:"outcome"`
 	ParentRunNativeId *string                    `json:"parent_run_native_id,omitempty"`
-	RunAttempt        *int                       `json:"run_attempt,omitempty"`
-	RunNativeId       string                     `json:"run_native_id"`
-	RunnerClass       *string                    `json:"runner_class,omitempty"`
-	RunnerLabels      *[]string                  `json:"runner_labels,omitempty"`
-	StartedAt         *time.Time                 `json:"started_at,omitempty"`
+
+	// QueuedDurationSeconds Native runner queue duration explicitly measured by the provider.
+	QueuedDurationSeconds *float64   `json:"queued_duration_seconds,omitempty"`
+	RunAttempt            *int       `json:"run_attempt,omitempty"`
+	RunNativeId           string     `json:"run_native_id"`
+	RunnerClass           *string    `json:"runner_class,omitempty"`
+	RunnerLabels          *[]string  `json:"runner_labels,omitempty"`
+	StartedAt             *time.Time `json:"started_at,omitempty"`
 }
 
 // CiAttemptV2ArtifactStatus defines model for CiAttemptV2.ArtifactStatus.
@@ -1498,6 +1501,7 @@ type CiRunV1Outcome string
 type CiRunV2 struct {
 	AllowFailureSemantics   *bool          `json:"allow_failure_semantics,omitempty"`
 	AttemptHistoryTruncated *bool          `json:"attempt_history_truncated,omitempty"`
+	CreatedAt               *time.Time     `json:"created_at,omitempty"`
 	DefinitionVersion       *string        `json:"definition_version,omitempty"`
 	DurationMs              *int64         `json:"duration_ms,omitempty"`
 	FinishedAt              *time.Time     `json:"finished_at,omitempty"`

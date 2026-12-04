@@ -68,6 +68,14 @@ func (u *UseCase) ProjectCITime(ctx context.Context, s entity.Subject, scope ent
 		return entity.ProjectCITime{Notes: page.Notes}, nil
 	}
 	out, err := u.d.Code.ProjectCIJobTime(ctx, visible, org, areas, q)
+	if err != nil {
+		return entity.ProjectCITime{}, err
+	}
+	diagnostics, err := u.d.Code.ProjectCIDiagnosticFacts(ctx, visible, org, areas, q)
+	if err != nil {
+		return entity.ProjectCITime{}, err
+	}
+	out.Diagnostics = u.d.RunCalculator.CalculateProjectCIDiagnostics(diagnostics, q)
 	out.Notes = page.Notes
-	return out, err
+	return out, nil
 }

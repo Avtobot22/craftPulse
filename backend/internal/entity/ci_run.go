@@ -61,6 +61,10 @@ type CIRunVersion struct {
 	SHA                         string
 	ParentRunID                 *ID
 	DefinitionVersion           string
+	TriggerSource               string
+	WorkflowID                  string
+	WorkflowName                string
+	CreatedAt                   *time.Time
 	NativeStatus                string
 	Outcome                     CIOutcome
 	StartedAt                   *time.Time
@@ -90,11 +94,12 @@ type CIAttemptVersion struct {
 	Outcome                     CIOutcome
 	AllowFailure                bool
 	// FailureKind is empty when the cause is unknown; it is not attributed to the code (FR-039 A2).
-	FailureKind string
-	RunnerClass string
-	StartedAt   *time.Time
-	FinishedAt  *time.Time
-	DurationS   *int64
+	FailureKind           string
+	RunnerClass           string
+	StartedAt             *time.Time
+	FinishedAt            *time.Time
+	DurationS             *int64
+	QueuedDurationSeconds *float64
 }
 
 // CIRun is a run with the attempts of its jobs and of the jobs of its child runs, each counted once.
