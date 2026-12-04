@@ -1,0 +1,49 @@
+.cp-documentation-quality {
+  display: grid;
+  gap: var(--g-spacing-4);
+  overflow-x: auto;
+}
+
+.cp-documentation-quality__metrics {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cp-documentation-quality__metrics :is(th, td) {
+  padding: var(--g-spacing-2) var(--g-spacing-3);
+  border-bottom: 1px solid var(--g-color-line-generic);
+  text-align: start;
+  vertical-align: top;
+}
+
+.cp-documentation-quality__impact {
+  display: grid;
+  gap: var(--g-spacing-3);
+  padding: 0;
+  list-style: none;
+}
+
+.cp-documentation-quality__impact > li {
+  padding: var(--g-spacing-3);
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: var(--g-border-radius-m);
+  overflow-wrap: anywhere;
+}
+
+.cp-documentation-quality__impact dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--g-spacing-1) var(--g-spacing-4);
+}
+
+.cp-documentation-quality__impact dd {
+  margin: 0;
+}
+
+.cp-documentation-quality__versions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-2);
+  padding: 0 var(--g-spacing-2);
+  list-style: none;
+}

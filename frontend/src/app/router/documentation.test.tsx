@@ -554,3 +554,56 @@ it('удаляет последний корень только после по�
   expect(await screen.findByText('Документация не подключена.')).toBeVisible()
   expect(saved).toBe(true)
 })
+
+it('показывает владельцу конкретную проверку и обе версии файла', async () => {
+  const base = '1'.repeat(40)
+  const head = '2'.repeat(40)
+  const repository = 'https://gitlab.example.test/example/repo/-/blob/'
+  mount(corpusPath, (url) =>
+    url.pathname === documentsApi
+      ? jsonResponse({
+          ...documentPage,
+          quality: [
+            {
+              root_id: root.id,
+              path_prefix: 'docs',
+              sha: head,
+              base_sha: base,
+              impact_state: 'compared',
+              metrics: [],
+              impact: [
+                {
+                  document_id: documentPage.data[0]?.id ?? '',
+                  source_path: 'internal/config.go',
+                  document_path: 'docs/runbook.md',
+                  owner: 'Команда эксплуатации',
+                  check: 'Сверить новые значения WORKER_TIMEOUT.',
+                  anchor: 'worker-limits',
+                  state: 'needs_review',
+                  before_url: `${repository}${base}/internal/config.go`,
+                  after_url: `${repository}${head}/internal/config.go`,
+                  document_url: `${repository}${head}/docs/runbook.md#worker-limits`,
+                },
+              ],
+            },
+          ],
+        } satisfies Schema['DocumentPage'])
+      : undefined,
+  )
+  expect(
+    await screen.findByText('Сверить новые значения WORKER_TIMEOUT.'),
+  ).toBeVisible()
+  expect(screen.getByText('Команда эксплуатации')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'До изменения' })).toHaveAttribute(
+    'href',
+    `${repository}${base}/internal/config.go`,
+  )
+  expect(screen.getByRole('link', { name: 'После изменения' })).toHaveAttribute(
+    'href',
+    `${repository}${head}/internal/config.go`,
+  )
+  expect(screen.getByRole('link', { name: 'docs/runbook.md' })).toHaveAttribute(
+    'href',
+    `${repository}${head}/docs/runbook.md#worker-limits`,
+  )
+})

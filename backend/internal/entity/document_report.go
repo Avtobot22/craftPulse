@@ -3,6 +3,8 @@ package entity
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
 const (
@@ -71,6 +73,7 @@ type DocsReportFacts struct {
 	Links      *DocsLinkCounts
 	SARIFHash  []byte
 	Documents  []DocsReportDocument
+	Quality    *envelope.DocsQuality
 }
 
 type DocsReport struct {
@@ -157,10 +160,11 @@ type ProjectDocuments struct {
 
 // ServiceDocuments is a page of a service's documentation corpus.
 type ServiceDocuments struct {
-	State DataState
-	Items []ServiceDocument
-	Notes []AccessNote
-	Next  *ID
+	Quality []DocumentationQuality
+	State   DataState
+	Items   []ServiceDocument
+	Notes   []AccessNote
+	Next    *ID
 }
 
 // WikiPage carries a source version and the access metadata observed with it.
@@ -177,4 +181,19 @@ type WikiPage struct {
 	UpdatedAt    time.Time
 	ObservedAt   time.Time
 	Deleted      bool
+}
+
+// DocumentationQuality provides current metrics and check obligations for one visible Git root.
+type DocumentationQuality struct {
+	ImpactLimited                         bool
+	RootID                                ID
+	PathPrefix, SHA, BaseSHA, ImpactState string
+	Metrics                               []ScopedMetric
+	Impact                                []DocumentationImpact
+}
+
+type DocumentationImpact struct {
+	envelope.DocsImpact
+	DocumentID                       ID
+	DocumentURL, BeforeURL, AfterURL *string
 }

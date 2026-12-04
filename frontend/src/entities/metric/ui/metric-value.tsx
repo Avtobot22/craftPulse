@@ -20,6 +20,13 @@ export interface MetricValueProps {
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
 
 const reasons: Readonly<Record<string, string>> = {
+  documentation_quality_evidence_missing: 'Нет отчёта с этими измерениями',
+  documentation_policy_not_configured: 'Проверка не настроена',
+  documentation_report_partial: 'Отчёт охватывает часть документов',
+  no_eligible_documents: 'В этой версии нет документов для расчёта',
+  documentation_impact_base_unavailable: 'Нет базового коммита для сравнения',
+  documentation_impact_invalid_policy:
+    'Настройки пар файлов не прошли проверку',
   history_incomplete: 'История получена не полностью',
   history_window_short: 'Доступная история короче периода расчёта',
   event_order_conflict: 'Данные о порядке событий противоречат друг другу',

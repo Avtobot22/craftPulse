@@ -100,6 +100,9 @@ func (h *documentation) ListServiceDocuments(ctx context.Context, req openapi.Li
 		DocumentationState: openapi.DataState(page.State), Data: make([]openapi.Document, len(page.Items)),
 		AccessNotes: accessNotes(page.Notes), AccessLimited: len(page.Notes) != 0,
 	}
+	if len(page.Quality) != 0 {
+		out.Quality = new(documentationQualityBody(page.Quality))
+	}
 	for i := range page.Items {
 		d := &page.Items[i]
 		out.Data[i] = documentBody(d)

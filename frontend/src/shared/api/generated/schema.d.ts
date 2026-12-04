@@ -3569,6 +3569,20 @@ export interface components {
             /** @description Причина состояния, например `history_incomplete` или `scan_missing`. */
             reason_code: string | null;
         };
+        ScopedMetricEvidence: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: uri */
+            url?: string;
+        };
+        ScopedMetric: {
+            metric_id: string;
+            estimator?: string;
+            group?: string;
+            value: components["schemas"]["MetricValue"];
+            evidence: components["schemas"]["ScopedMetricEvidence"][];
+        };
         Period: {
             /** Format: date-time */
             from: string;
@@ -6348,10 +6362,43 @@ export interface components {
         };
         DocumentPage: {
             documentation_state: components["schemas"]["DataState"];
+            quality?: components["schemas"]["DocumentationQuality"][];
             data: components["schemas"]["Document"][];
             next_cursor: string | null;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
+        };
+        DocumentationQuality: {
+            /** Format: uuid */
+            root_id: string;
+            path_prefix: string;
+            sha: string;
+            base_sha?: string;
+            /** @enum {string} */
+            impact_state?: "compared" | "not_configured" | "base_unavailable" | "invalid_policy";
+            metrics: components["schemas"]["ScopedMetric"][];
+            impact_limited?: boolean;
+            impact: components["schemas"]["DocumentationImpactEvidence"][];
+        };
+        DocumentationImpactEvidence: {
+            /** Format: uuid */
+            document_id: string;
+            source_path: string;
+            document_path: string;
+            operation?: string;
+            owner: string;
+            check: string;
+            anchor?: string;
+            /** @enum {string} */
+            state: "needs_review" | "anchor_missing" | "reviewed" | "unknown";
+            source_sha256?: string;
+            document_sha256?: string;
+            /** Format: uri */
+            document_url?: string;
+            /** Format: uri */
+            before_url?: string;
+            /** Format: uri */
+            after_url?: string;
         };
         DocumentationCheckRequest: {
             /** Format: uuid */

@@ -53,18 +53,22 @@ func parseDocsInventory(r io.Reader, in parseInput) (*parsedReport, error) {
 	if len(raw.Checks) != 0 && !slices.Contains(raw.Checks, in.kind) {
 		return nil, invalidReport("docs inventory: check absent from profile scope")
 	}
-	seen := make(map[string]bool, len(raw.Documents))
+	seen := make(map[string]entity.DocsReportDocument, len(raw.Documents))
 	for i := range raw.Documents {
 		doc, err := docsEntry(&raw.Documents[i], in, raw.PathPrefix)
 		if err != nil {
 			return nil, err
 		}
-		if seen[doc.Path] {
+		if _, known := seen[doc.Path]; known {
 			return nil, invalidReport("docs inventory: duplicate path")
 		}
-		seen[doc.Path] = true
+		seen[doc.Path] = doc
 		docs.Documents = append(docs.Documents, doc)
 	}
+	if err := validateDocsQuality(raw.Quality, seen, in); err != nil {
+		return nil, err
+	}
+	docs.Quality = raw.Quality
 	return &parsedReport{formatVersion: raw.FormatVersion, docs: docs}, nil
 }
 
@@ -139,4 +143,78 @@ func (in *input) documentKey(p string) entity.SourceKey {
 		id = "/sha256:" + hex.EncodeToString(fingerprint("git-document", p))
 	}
 	return entity.SourceKey{InstanceID: in.instance, Kind: entity.ObjectDocument, NativeNS: in.area.NativeID, NativeID: id}
+}
+
+func validateDocsQuality(q *envelope.DocsQuality, documents map[string]entity.DocsReportDocument, in parseInput) error {
+	if q == nil {
+		return nil
+	}
+	if len(q.Documents) != len(documents) || len(q.Impact) > 1024 {
+		return invalidReport("docs inventory: invalid quality scope")
+	}
+	for name, facts := range q.Documents {
+		doc, known := documents[name]
+		if !known || len(facts.StructuralRules) > 2 {
+			return invalidReport("docs inventory: invalid document quality")
+		}
+		for _, field := range []string{facts.Type, facts.Audience, facts.Language} {
+			if docsText(field, 128) != field {
+				return invalidReport("docs inventory: invalid profile metadata")
+			}
+		}
+		for _, rule := range facts.StructuralRules {
+			if rule != "missing-initial-h1" && rule != "heading-level-skipped" {
+				return invalidReport("docs inventory: invalid Markdown structure rule")
+			}
+		}
+		if d := facts.Descriptions; d != nil && (doc.Format != "openapi" || d.Operations < 0 || d.Parameters < 0 ||
+			d.DescribedOperations < 0 || d.DescribedOperations > d.Operations || d.DescribedParameters < 0 || d.DescribedParameters > d.Parameters) {
+			return invalidReport("docs inventory: invalid OpenAPI description counts")
+		}
+		if r := facts.Review; r != nil && (strings.TrimSpace(r.Reviewer) == "" || docsText(r.Reviewer, 256) != r.Reviewer ||
+			r.At.IsZero() || !docsQualityHash(r.ContentHash)) {
+			return invalidReport("docs inventory: invalid content review")
+		}
+	}
+	switch q.ImpactState {
+	case "compared":
+		if in.kind != entity.AnalysisDocs || !entity.ValidGitSHA(q.BaseSHA) || q.BaseSHA == in.sha || strings.Trim(q.BaseSHA, "0") == "" {
+			return invalidReport("docs inventory: invalid comparison base")
+		}
+	case "", "not_configured", "invalid_policy", "base_unavailable":
+		if len(q.Impact) != 0 || q.BaseSHA != "" {
+			return invalidReport("docs inventory: invalid impact state")
+		}
+	default:
+		return invalidReport("docs inventory: invalid impact state")
+	}
+	seen := map[[3]string]bool{}
+	for _, row := range q.Impact {
+		key := [3]string{row.SourcePath, row.DocumentPath, row.Operation}
+		doc, known := documents[row.DocumentPath]
+		if !known || seen[key] || row.SourcePath == row.DocumentPath || !documentPath(row.SourcePath, _maxPath) ||
+			strings.TrimSpace(row.Owner) == "" || docsText(row.Owner, 256) != row.Owner || strings.TrimSpace(row.Check) == "" ||
+			docsText(row.Check, 1024) != row.Check || docsText(row.Operation, 1024) != row.Operation || docsText(row.Anchor, 256) != row.Anchor {
+			return invalidReport("docs inventory: invalid documentation impact obligation")
+		}
+		seen[key] = true
+		switch row.State {
+		case "needs_review", "anchor_missing", "reviewed":
+			if !docsQualityHash(row.SourceDigest) || row.DocumentDigest != hex.EncodeToString(doc.ContentHash) {
+				return invalidReport("docs inventory: impact obligation has invalid hashes")
+			}
+		case "unknown":
+		default:
+			return invalidReport("docs inventory: invalid impact result")
+		}
+	}
+	return nil
+}
+
+func docsQualityHash(s string) bool {
+	if len(s) != 64 || strings.ToLower(s) != s {
+		return false
+	}
+	_, err := hex.DecodeString(s)
+	return err == nil
 }

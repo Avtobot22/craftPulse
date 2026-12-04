@@ -1333,6 +1333,30 @@ func (e DocumentDocFormat) Valid() bool {
 	}
 }
 
+// Defines values for DocumentationImpactEvidenceState.
+const (
+	DocumentationImpactEvidenceStateAnchorMissing DocumentationImpactEvidenceState = "anchor_missing"
+	DocumentationImpactEvidenceStateNeedsReview   DocumentationImpactEvidenceState = "needs_review"
+	DocumentationImpactEvidenceStateReviewed      DocumentationImpactEvidenceState = "reviewed"
+	DocumentationImpactEvidenceStateUnknown       DocumentationImpactEvidenceState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the DocumentationImpactEvidenceState enum.
+func (e DocumentationImpactEvidenceState) Valid() bool {
+	switch e {
+	case DocumentationImpactEvidenceStateAnchorMissing:
+		return true
+	case DocumentationImpactEvidenceStateNeedsReview:
+		return true
+	case DocumentationImpactEvidenceStateReviewed:
+		return true
+	case DocumentationImpactEvidenceStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentationObligationStatus.
 const (
 	DocumentationObligationStatusCandidate DocumentationObligationStatus = "candidate"
@@ -1351,6 +1375,30 @@ func (e DocumentationObligationStatus) Valid() bool {
 	case DocumentationObligationStatusOpen:
 		return true
 	case DocumentationObligationStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentationQualityImpactState.
+const (
+	BaseUnavailable DocumentationQualityImpactState = "base_unavailable"
+	Compared        DocumentationQualityImpactState = "compared"
+	InvalidPolicy   DocumentationQualityImpactState = "invalid_policy"
+	NotConfigured   DocumentationQualityImpactState = "not_configured"
+)
+
+// Valid indicates whether the value is a known member of the DocumentationQualityImpactState enum.
+func (e DocumentationQualityImpactState) Valid() bool {
+	switch e {
+	case BaseUnavailable:
+		return true
+	case Compared:
+		return true
+	case InvalidPolicy:
+		return true
+	case NotConfigured:
 		return true
 	default:
 		return false
@@ -6660,14 +6708,35 @@ type DocumentPage struct {
 	Data          []Document   `json:"data"`
 
 	// DocumentationState Состояние данных показателя по модели метрик (раздел 4.3 ТЗ).
-	DocumentationState DataState `json:"documentation_state"`
-	NextCursor         *string   `json:"next_cursor"`
+	DocumentationState DataState               `json:"documentation_state"`
+	NextCursor         *string                 `json:"next_cursor"`
+	Quality            *[]DocumentationQuality `json:"quality,omitempty"`
 }
 
 // DocumentationCheckRequest defines model for DocumentationCheckRequest.
 type DocumentationCheckRequest struct {
 	RootId openapi_types.UUID `json:"root_id"`
 }
+
+// DocumentationImpactEvidence defines model for DocumentationImpactEvidence.
+type DocumentationImpactEvidence struct {
+	AfterUrl       *string                          `json:"after_url,omitempty"`
+	Anchor         *string                          `json:"anchor,omitempty"`
+	BeforeUrl      *string                          `json:"before_url,omitempty"`
+	Check          string                           `json:"check"`
+	DocumentId     openapi_types.UUID               `json:"document_id"`
+	DocumentPath   string                           `json:"document_path"`
+	DocumentSha256 *string                          `json:"document_sha256,omitempty"`
+	DocumentUrl    *string                          `json:"document_url,omitempty"`
+	Operation      *string                          `json:"operation,omitempty"`
+	Owner          string                           `json:"owner"`
+	SourcePath     string                           `json:"source_path"`
+	SourceSha256   *string                          `json:"source_sha256,omitempty"`
+	State          DocumentationImpactEvidenceState `json:"state"`
+}
+
+// DocumentationImpactEvidenceState defines model for DocumentationImpactEvidence.State.
+type DocumentationImpactEvidenceState string
 
 // DocumentationObligation defines model for DocumentationObligation.
 type DocumentationObligation struct {
@@ -6688,6 +6757,21 @@ type DocumentationObligationPage struct {
 	Data       []DocumentationObligation `json:"data"`
 	NextCursor *string                   `json:"next_cursor"`
 }
+
+// DocumentationQuality defines model for DocumentationQuality.
+type DocumentationQuality struct {
+	BaseSha       *string                          `json:"base_sha,omitempty"`
+	Impact        []DocumentationImpactEvidence    `json:"impact"`
+	ImpactLimited *bool                            `json:"impact_limited,omitempty"`
+	ImpactState   *DocumentationQualityImpactState `json:"impact_state,omitempty"`
+	Metrics       []ScopedMetric                   `json:"metrics"`
+	PathPrefix    string                           `json:"path_prefix"`
+	RootId        openapi_types.UUID               `json:"root_id"`
+	Sha           string                           `json:"sha"`
+}
+
+// DocumentationQualityImpactState defines model for DocumentationQuality.ImpactState.
+type DocumentationQualityImpactState string
 
 // DocumentationRoot defines model for DocumentationRoot.
 type DocumentationRoot struct {
@@ -8541,6 +8625,26 @@ type ScopeGrant struct {
 	ProjectId *openapi_types.UUID `json:"project_id"`
 	ServiceId *openapi_types.UUID `json:"service_id"`
 	TeamId    *openapi_types.UUID `json:"team_id"`
+}
+
+// ScopedMetric defines model for ScopedMetric.
+type ScopedMetric struct {
+	Estimator *string                `json:"estimator,omitempty"`
+	Evidence  []ScopedMetricEvidence `json:"evidence"`
+	Group     *string                `json:"group,omitempty"`
+	MetricId  string                 `json:"metric_id"`
+
+	// Value Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
+	// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
+	// выдаётся (FR-003).
+	Value MetricValue `json:"value"`
+}
+
+// ScopedMetricEvidence defines model for ScopedMetricEvidence.
+type ScopedMetricEvidence struct {
+	Id    openapi_types.UUID `json:"id"`
+	Label string             `json:"label"`
+	Url   *string            `json:"url,omitempty"`
 }
 
 // SearchFeedbackInput defines model for SearchFeedbackInput.

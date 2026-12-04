@@ -18,6 +18,7 @@ import {
   readRecord,
   readString,
 } from './response'
+import { readScopedMetric } from './scoped-metrics'
 
 type Schema = components['schemas']
 export type ServiceDocumentListParams = NonNullable<
@@ -29,7 +30,61 @@ function readDocumentPage(value: unknown): OpenCodes<Schema['DocumentPage']> {
   return {
     ...readScopedPage(raw),
     documentation_state: readString(raw.documentation_state),
+    ...(raw.quality === undefined
+      ? {}
+      : { quality: readArray(raw.quality, readDocumentationQuality) }),
     data: readArray(raw.data, readDocument),
+  }
+}
+
+function readDocumentationQuality(
+  value: unknown,
+): OpenCodes<Schema['DocumentationQuality']> {
+  const raw = readRecord(value)
+  return {
+    root_id: readString(raw.root_id),
+    path_prefix: readString(raw.path_prefix),
+    sha: readString(raw.sha),
+    ...(raw.base_sha === undefined
+      ? {}
+      : { base_sha: readString(raw.base_sha) }),
+    ...(raw.impact_state === undefined
+      ? {}
+      : { impact_state: readString(raw.impact_state) }),
+    ...(raw.impact_limited === undefined
+      ? {}
+      : { impact_limited: readBoolean(raw.impact_limited) }),
+    metrics: readArray(raw.metrics, readScopedMetric),
+    impact: readArray(raw.impact, (value) => {
+      const row = readRecord(value)
+      return {
+        document_id: readString(row.document_id),
+        source_path: readString(row.source_path),
+        document_path: readString(row.document_path),
+        owner: readString(row.owner),
+        check: readString(row.check),
+        state: readString(row.state),
+        ...(row.operation === undefined
+          ? {}
+          : { operation: readString(row.operation) }),
+        ...(row.anchor === undefined ? {} : { anchor: readString(row.anchor) }),
+        ...(row.source_sha256 === undefined
+          ? {}
+          : { source_sha256: readString(row.source_sha256) }),
+        ...(row.document_sha256 === undefined
+          ? {}
+          : { document_sha256: readString(row.document_sha256) }),
+        ...(row.document_url === undefined
+          ? {}
+          : { document_url: readString(row.document_url) }),
+        ...(row.before_url === undefined
+          ? {}
+          : { before_url: readString(row.before_url) }),
+        ...(row.after_url === undefined
+          ? {}
+          : { after_url: readString(row.after_url) }),
+      }
+    }),
   }
 }
 

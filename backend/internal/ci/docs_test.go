@@ -25,7 +25,7 @@ func TestParseMarkdown_OwnerTitleAnchorsAndLinkLines(t *testing.T) {
 	assert.Equal(t, "team-lead", doc.owner)
 	assert.Equal(t, "Service API docs", doc.title)
 	assert.Equal(t, []string{"service-api-docs", "set-up", "set-up-1"}, doc.anchors)
-	assert.Equal(t, []markdownLink{{"guide.md#set-up", 8}, {"img/logo.png", 9}, {"other.md", 15}}, doc.links)
+	assert.Equal(t, []markdownLink{{target: "guide.md#set-up", line: 8}, {target: "img/logo.png", line: 9, image: true}, {target: "other.md", line: 15}}, doc.links)
 
 	plain := parseMarkdown([]byte("---\nno closing line\n# Title\n"), "owner")
 	assert.Empty(t, plain.owner)

@@ -18,22 +18,26 @@ var _anchorDrop = regexp.MustCompile(`[^\p{L}\p{N} _-]`)
 // markdownDoc is what the docs profile reads from a Markdown file: the owner from front matter, the title,
 // the heading anchors and the links with their lines.
 type markdownDoc struct {
-	owner   string
-	title   string
-	anchors []string
-	links   []markdownLink
+	owner         string
+	title         string
+	anchors       []string
+	headingLevels []int
+	metadata      map[string]string
+	links         []markdownLink
 }
 
 type markdownLink struct {
 	target string
 	line   int
+	image  bool
 }
 
 // parseMarkdown parses the file with goldmark. The front matter block, "---" lines around "key: value"
 // pairs at the top, gives the owner under ownerKey; its lines are blanked so that lines keep their numbers.
 func parseMarkdown(src []byte, ownerKey string) markdownDoc {
 	var doc markdownDoc
-	src, doc.owner = frontMatter(src, ownerKey)
+	src, doc.metadata = frontMatter(src)
+	doc.owner = doc.metadata[ownerKey]
 	starts := lineStarts(src)
 	root := goldmark.New().Parser().Parse(text.NewReader(src))
 	seen := map[string]int{}
@@ -43,6 +47,7 @@ func parseMarkdown(src []byte, ownerKey string) markdownDoc {
 		}
 		switch node := n.(type) {
 		case *ast.Heading:
+			doc.headingLevels = append(doc.headingLevels, node.Level)
 			heading := strings.TrimSpace(inlineText(node, src))
 			if doc.title == "" && node.Level == 1 {
 				doc.title = heading
@@ -51,26 +56,28 @@ func parseMarkdown(src []byte, ownerKey string) markdownDoc {
 		case *ast.Link:
 			doc.links = append(doc.links, markdownLink{target: string(node.Destination), line: nodeLine(node, starts)})
 		case *ast.Image:
-			doc.links = append(doc.links, markdownLink{target: string(node.Destination), line: nodeLine(node, starts)})
+			doc.links = append(doc.links, markdownLink{target: string(node.Destination), line: nodeLine(node, starts), image: true})
 		}
 		return ast.WalkContinue, nil
 	})
 	return doc
 }
 
-// frontMatter blanks the front matter of the file and returns the value of the owner key in it.
-func frontMatter(src []byte, ownerKey string) (blanked []byte, owner string) {
+// frontMatter blanks the top block and returns its explicitly declared scalar fields.
+func frontMatter(src []byte) (blanked []byte, fields map[string]string) {
 	if !bytes.HasPrefix(src, []byte("---\n")) {
-		return src, ""
+		return src, nil
 	}
 	end := bytes.Index(src[4:], []byte("\n---\n"))
 	if end < 0 {
-		return src, ""
+		return src, nil
 	}
 	header := src[4 : 4+end]
+	fields = make(map[string]string)
 	for _, line := range strings.Split(string(header), "\n") {
-		if value, ok := strings.CutPrefix(line, ownerKey+":"); ok && owner == "" {
-			owner = strings.Trim(strings.TrimSpace(value), `"'`)
+		key, value, ok := strings.Cut(line, ":")
+		if ok && key == strings.TrimSpace(key) && fields[key] == "" {
+			fields[key] = yamlScalar(value)
 		}
 	}
 	blanked = bytes.Clone(src)
@@ -79,7 +86,7 @@ func frontMatter(src []byte, ownerKey string) (blanked []byte, owner string) {
 			blanked[i] = ' '
 		}
 	}
-	return blanked, owner
+	return blanked, fields
 }
 
 // githubAnchor is the GitHub and GitLab anchor of a heading: lower case, punctuation dropped, each space a

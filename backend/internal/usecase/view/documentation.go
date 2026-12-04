@@ -47,7 +47,7 @@ func (u *UseCase) ListServiceDocuments(ctx context.Context, s entity.Subject, sc
 	if err != nil {
 		return entity.ServiceDocuments{}, err
 	}
-	out, err := u.currentDocuments(ctx, s, scope, set.Roots, "listServiceDocuments")
+	out, err := u.currentDocuments(ctx, s, scope, set.Roots, "listServiceDocuments", after.IsZero())
 	if err != nil {
 		return entity.ServiceDocuments{}, err
 	}
@@ -71,7 +71,7 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 		roots[i] = bound[i].DocumentationRoot
 		services[roots[i].ServiceID] = bound[i].ServiceName
 	}
-	visible, err := u.currentDocuments(ctx, s, scope, roots, "listProjectDocuments")
+	visible, err := u.currentDocuments(ctx, s, scope, roots, "listProjectDocuments", false)
 	if err != nil {
 		return entity.ProjectDocuments{}, err
 	}
@@ -148,7 +148,7 @@ func projectDocumentSample(items []entity.ServiceDocument) []entity.ServiceDocum
 	return items[:previewLimit]
 }
 
-func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, roots []entity.DocumentationRoot, operation string) (entity.ServiceDocuments, error) {
+func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, roots []entity.DocumentationRoot, operation string, includeQuality bool) (entity.ServiceDocuments, error) {
 	out := entity.ServiceDocuments{State: entity.StateUnknown}
 	if len(roots) == 0 {
 		return out, nil
@@ -189,7 +189,7 @@ func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope 
 			if documentationComplete(checks) {
 				completed++
 			}
-			if err := u.addRootDocuments(ctx, org, scope, root, seq, checks, items); err != nil {
+			if err := u.addRootDocuments(ctx, org, scope, root, seq, checks, items, &out, includeQuality); err != nil {
 				return err
 			}
 		}
@@ -240,13 +240,25 @@ func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope 
 }
 
 func (u *UseCase) addRootDocuments(ctx context.Context, org entity.ID, scope entity.Scope, root entity.DocumentationRoot,
-	seq int64, checks []entity.DocumentationCheck, items map[entity.ID]*entity.ServiceDocument,
+	seq int64, checks []entity.DocumentationCheck, items map[entity.ID]*entity.ServiceDocument, out *entity.ServiceDocuments, includeQuality bool,
 ) error {
 	d := u.d.Documentation
 	cut := entity.DocumentationScope{ServiceID: root.ServiceID, RootID: root.ID, RepositoryID: root.AreaID, SHA: checks[0].SHA}
 	inventory, err := d.Roots.InventoryAt(ctx, org, scope, cut, seq)
-	if err != nil || inventory == nil || len(inventory.Documents) == 0 {
+	if err != nil || inventory == nil {
 		return err
+	}
+	if includeQuality {
+		quality, err := u.documentationQuality(ctx, org, &checks[0], inventory, seq)
+		if err != nil {
+			return err
+		}
+		if quality != nil {
+			out.Quality = append(out.Quality, *quality)
+		}
+	}
+	if len(inventory.Documents) == 0 {
+		return nil
 	}
 	checkComplete := documentationComplete(checks)
 	reportIDs, lastChecked := documentationEvidence(checks)

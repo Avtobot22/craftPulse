@@ -6357,6 +6357,22 @@ components:
         excluded_count: {type: integer, minimum: 0}
         missing_count: {type: integer, minimum: 0}
         reason_code: {type: [string, 'null'], description: 'Причина состояния, например `history_incomplete` или `scan_missing`.'}
+    ScopedMetricEvidence:
+      type: object
+      required: [id, label]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string}
+        url: {type: string, format: uri}
+    ScopedMetric:
+      type: object
+      required: [metric_id, value, evidence]
+      properties:
+        metric_id: {type: string}
+        estimator: {type: string}
+        group: {type: string}
+        value: {$ref: '#/components/schemas/MetricValue'}
+        evidence: {type: array, items: {$ref: '#/components/schemas/ScopedMetricEvidence'}}
     Period:
       type: object
       required: [from, to]
@@ -9159,10 +9175,40 @@ components:
       required: [documentation_state, data, next_cursor, access_limited, access_notes]
       properties:
         documentation_state: {$ref: '#/components/schemas/DataState'}
+        quality: {type: array, items: {$ref: '#/components/schemas/DocumentationQuality'}}
         data: {type: array, items: {$ref: '#/components/schemas/Document'}}
         next_cursor: {type: [string, 'null']}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+    DocumentationQuality:
+      type: object
+      required: [root_id, path_prefix, sha, metrics, impact]
+      properties:
+        root_id: {type: string, format: uuid}
+        path_prefix: {type: string}
+        sha: {type: string}
+        base_sha: {type: string}
+        impact_state: {type: string, enum: [compared, not_configured, base_unavailable, invalid_policy]}
+        metrics: {type: array, items: {$ref: '#/components/schemas/ScopedMetric'}}
+        impact_limited: {type: boolean}
+        impact: {type: array, items: {$ref: '#/components/schemas/DocumentationImpactEvidence'}}
+    DocumentationImpactEvidence:
+      type: object
+      required: [document_id, source_path, document_path, owner, check, state]
+      properties:
+        document_id: {type: string, format: uuid}
+        source_path: {type: string}
+        document_path: {type: string}
+        operation: {type: string}
+        owner: {type: string}
+        check: {type: string}
+        anchor: {type: string}
+        state: {type: string, enum: [needs_review, anchor_missing, reviewed, unknown]}
+        source_sha256: {type: string}
+        document_sha256: {type: string}
+        document_url: {type: string, format: uri}
+        before_url: {type: string, format: uri}
+        after_url: {type: string, format: uri}
     DocumentationCheckRequest:
       type: object
       additionalProperties: false

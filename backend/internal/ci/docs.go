@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -323,7 +324,7 @@ type docsResult struct {
 // checkDocs builds the inventory of the root and checks the local links of its Markdown documents.
 func (p *DocsProfile) checkDocs(ctx context.Context, root string, r docsRoot, doc func(path, format string, data []byte) envelope.DocumentV1) (docsResult, error) {
 	c := &docsCheck{root: root, profile: p, parsed: map[string]markdownDoc{}, entries: map[string][]fs.DirEntry{}}
-	out := docsResult{skipped: r.skipped, inventory: DocsInventory{Links: &DocsLinkStat{}}}
+	out := docsResult{skipped: r.skipped, inventory: DocsInventory{Links: &DocsLinkStat{}, Quality: &envelope.DocsQuality{Documents: make(map[string]envelope.DocsQualityDocument)}}}
 	for _, rel := range r.markdown {
 		if err := ctx.Err(); err != nil {
 			return out, err
@@ -334,6 +335,9 @@ func (p *DocsProfile) checkDocs(ctx context.Context, root string, r docsRoot, do
 			continue
 		}
 		out.scanned++
+		facts := qualityDocument(md)
+		facts.Parsed = utf8.Valid(data)
+		out.inventory.Quality.Documents[rel] = facts
 		entry := DocsEntry{Document: doc(rel, string(envelope.DocumentV1DocFormatMarkdown), data), Owner: optional(md.owner)}
 		if md.title != "" {
 			entry.Document.Title = &md.title
@@ -383,6 +387,7 @@ func (p *DocsProfile) checkDocs(ctx context.Context, root string, r docsRoot, do
 			continue
 		}
 		out.scanned++
+		out.inventory.Quality.Documents[rel] = envelope.DocsQualityDocument{Parsed: openAPIRoot(data) != nil}
 		out.inventory.Documents = append(out.inventory.Documents, DocsEntry{Document: doc(rel, string(envelope.DocumentV1DocFormatOpenapi), data)})
 	}
 	return out, nil
@@ -480,6 +485,8 @@ type DocsRunner struct {
 	Docs *DocsProfile
 	// Root is the repository checkout, CI_PROJECT_DIR in GitLab.
 	Root string
+	// BaseSHA identifies the CI comparison base when supplied by the source.
+	BaseSHA string
 	// Timeout overrides the time limit of the profile.
 	Timeout time.Duration
 }
@@ -547,9 +554,12 @@ func (d *DocsRunner) root(ctx context.Context, row Entry, root DocsRoot, checks 
 	if err != nil {
 		return nil, err
 	}
-	run.FinishedAt = d.Now().UTC()
 	run.ExitClass, run.Completeness = o.exit, o.completeness
 	res.inventory.Checks = checks
+	if o.finished() {
+		d.collectQuality(ctx, root, &res.inventory)
+	}
+	run.FinishedAt = d.Now().UTC()
 	if o.finished() && len(res.skipped) != 0 {
 		run.Completeness = envelope.ScanToolRunCompletenessPartial
 	}
@@ -641,7 +651,7 @@ func (p *DocsProfile) analyzeRoot(ctx context.Context, r *Runner, root string, d
 	if err != nil || !o.finished() {
 		return docsResult{skipped: walked.skipped}, o, err
 	}
-	res := docsResult{results: results, skipped: walked.skipped, inventory: DocsInventory{FormatVersion: "1", PathPrefix: dr.PathPrefix, AnchorRule: p.AnchorRule}}
+	res := docsResult{results: results, skipped: walked.skipped, inventory: DocsInventory{FormatVersion: "1", PathPrefix: dr.PathPrefix, AnchorRule: p.AnchorRule, Quality: &envelope.DocsQuality{Documents: make(map[string]envelope.DocsQualityDocument)}}}
 	if dr.ID != uuid.Nil {
 		res.inventory.RootID = &dr.ID
 	}
@@ -656,6 +666,7 @@ func (p *DocsProfile) analyzeRoot(ctx context.Context, r *Runner, root string, d
 		}
 		res.scanned++
 		ok := valid[rel]
+		res.inventory.Quality.Documents[rel] = envelope.DocsQualityDocument{Parsed: openAPIRoot(data) != nil, Descriptions: descriptionCounts(data)}
 		res.inventory.Documents = append(res.inventory.Documents, DocsEntry{Document: doc(rel, string(envelope.DocumentV1DocFormatOpenapi), data), SpecValid: &ok})
 	}
 	return res, o, nil

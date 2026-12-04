@@ -1214,7 +1214,7 @@ func (q *Queries) DocumentationReportDocuments(ctx context.Context, arg Document
 
 const documentationReportsAt = `-- name: DocumentationReportsAt :many
 SELECT DISTINCT ON (r.report_kind)
-    r.id, r.report_kind, r.completeness, r.skipped_count, d.owner_rule, d.checks, d.links, r.known_seq,
+    r.id, r.report_kind, r.completeness, r.skipped_count, d.owner_rule, d.checks, d.links, d.quality, r.known_seq,
     COALESCE(r.finished_at, r.started_at, uuid_extract_timestamp(r.id))::timestamptz AS observed_at,
     COALESCE(sarif.id, '00000000-0000-0000-0000-000000000000'::uuid)::uuid AS sarif_id
 FROM normalize.report r
@@ -1252,6 +1252,7 @@ type DocumentationReportsAtRow struct {
 	OwnerRule    pgtype.Text
 	Checks       []string
 	Links        []byte
+	Quality      []byte
 	KnownSeq     int64
 	ObservedAt   time.Time
 	SarifID      uuid.UUID
@@ -1282,6 +1283,7 @@ func (q *Queries) DocumentationReportsAt(ctx context.Context, arg DocumentationR
 			&i.OwnerRule,
 			&i.Checks,
 			&i.Links,
+			&i.Quality,
 			&i.KnownSeq,
 			&i.ObservedAt,
 			&i.SarifID,
@@ -1670,9 +1672,9 @@ func (q *Queries) InsertCoverageFacts(ctx context.Context, arg InsertCoverageFac
 }
 
 const insertDocsReport = `-- name: InsertDocsReport :exec
-INSERT INTO normalize.docs_report (organization_id, report_id, root_id, path_prefix, owner_rule, checks, links, sarif_hash)
+INSERT INTO normalize.docs_report (organization_id, report_id, root_id, path_prefix, owner_rule, checks, links, sarif_hash, quality)
 VALUES ($1, $2, $3, $4,
-    $5, $6, $7, $8)
+    $5, $6, $7, $8, $9)
 `
 
 type InsertDocsReportParams struct {
@@ -1684,6 +1686,7 @@ type InsertDocsReportParams struct {
 	Checks         []string
 	Links          []byte
 	SarifHash      []byte
+	Quality        []byte
 }
 
 func (q *Queries) InsertDocsReport(ctx context.Context, arg InsertDocsReportParams) error {
@@ -1696,6 +1699,7 @@ func (q *Queries) InsertDocsReport(ctx context.Context, arg InsertDocsReportPara
 		arg.Checks,
 		arg.Links,
 		arg.SarifHash,
+		arg.Quality,
 	)
 	return err
 }

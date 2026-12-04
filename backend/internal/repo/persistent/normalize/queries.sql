@@ -510,9 +510,9 @@ SELECT record_no FROM normalize.report
 WHERE organization_id = sqlc.arg(organization_id) AND receipt_id = sqlc.arg(receipt_id) AND record_no = ANY (sqlc.arg(record_nos)::integer[]);
 
 -- name: InsertDocsReport :exec
-INSERT INTO normalize.docs_report (organization_id, report_id, root_id, path_prefix, owner_rule, checks, links, sarif_hash)
+INSERT INTO normalize.docs_report (organization_id, report_id, root_id, path_prefix, owner_rule, checks, links, sarif_hash, quality)
 VALUES (sqlc.arg(organization_id), sqlc.arg(report_id), sqlc.narg(root_id), sqlc.arg(path_prefix),
-    sqlc.narg(owner_rule), sqlc.arg(checks), sqlc.narg(links), sqlc.narg(sarif_hash));
+    sqlc.narg(owner_rule), sqlc.arg(checks), sqlc.narg(links), sqlc.narg(sarif_hash), sqlc.narg(quality));
 
 -- name: InsertDocsReportDocuments :execrows
 WITH input AS (
@@ -562,7 +562,7 @@ ORDER BY r.area_id, d.root_id, d.path_prefix, r.profile_id, r.sha;
 
 -- name: DocumentationReportsAt :many
 SELECT DISTINCT ON (r.report_kind)
-    r.id, r.report_kind, r.completeness, r.skipped_count, d.owner_rule, d.checks, d.links, r.known_seq,
+    r.id, r.report_kind, r.completeness, r.skipped_count, d.owner_rule, d.checks, d.links, d.quality, r.known_seq,
     COALESCE(r.finished_at, r.started_at, uuid_extract_timestamp(r.id))::timestamptz AS observed_at,
     COALESCE(sarif.id, '00000000-0000-0000-0000-000000000000'::uuid)::uuid AS sarif_id
 FROM normalize.report r

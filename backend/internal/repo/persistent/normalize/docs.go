@@ -28,6 +28,13 @@ func (r *Repo) insertDocsFacts(ctx context.Context, org entity.ID, report uuid.U
 			return fmt.Errorf("normalize: encode link counts: %w", err)
 		}
 	}
+	if facts.Quality != nil {
+		var err error
+		p.Quality, err = json.Marshal(facts.Quality)
+		if err != nil {
+			return fmt.Errorf("normalize: encode documentation quality: %w", err)
+		}
+	}
 	if err := r.q(ctx).InsertDocsReport(ctx, p); err != nil {
 		return fmt.Errorf("normalize: insert documentation report: %w", err)
 	}
@@ -93,6 +100,11 @@ func (r *Repo) DocumentationReportsAt(ctx context.Context, org entity.ID, root *
 		if len(row.Links) != 0 {
 			if err := json.Unmarshal(row.Links, &rep.Links); err != nil {
 				return nil, nil, fmt.Errorf("normalize: decode link counts: %w", err)
+			}
+		}
+		if len(row.Quality) != 0 {
+			if err := json.Unmarshal(row.Quality, &rep.Quality); err != nil {
+				return nil, nil, fmt.Errorf("normalize: decode documentation quality: %w", err)
 			}
 		}
 		byID[row.ID], docIDs = rep, append(docIDs, row.ID)
