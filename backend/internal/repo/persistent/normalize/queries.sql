@@ -168,6 +168,47 @@ WHERE e.organization_id = sqlc.arg(organization_id) AND e.area_id = sqlc.arg(are
     AND (NOT o.restricted OR o.id = ANY (sqlc.arg(allowed)::uuid[]))
 ORDER BY e.event_time, e.id;
 
+-- name: TaskHierarchyChildren :many
+SELECT DISTINCT v.task_id FROM normalize.task_version v
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (v.organization_id, v.task_id)
+WHERE v.organization_id = sqlc.arg(organization_id) AND v.parent_task_id = ANY(sqlc.arg(parents)::uuid[])
+    AND v.known_seq <= sqlc.arg(known_seq) AND (v.superseded_seq IS NULL OR v.superseded_seq > sqlc.arg(known_seq))
+    AND v.created_src_at <= sqlc.arg(as_of) AND o.current_area_id = v.area_id AND o.deleted_at IS NULL;
+
+-- name: TaskHierarchyHistory :many
+SELECT v.task_id FROM normalize.task_version v
+WHERE v.organization_id = sqlc.arg(organization_id) AND v.parent_task_id = sqlc.arg(parent_id)
+    AND v.known_seq <= sqlc.arg(known_seq) AND v.created_src_at <= sqlc.arg(as_of)
+UNION
+SELECT e.task_id FROM normalize.task_event e
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (e.organization_id, e.task_id)
+WHERE e.organization_id = sqlc.arg(organization_id) AND o.instance_id = sqlc.arg(instance_id)
+    AND o.native_ns = sqlc.arg(native_ns) AND e.known_seq <= sqlc.arg(known_seq)
+    AND (e.superseded_seq IS NULL OR e.superseded_seq > sqlc.arg(known_seq))
+    AND e.event_time >= sqlc.arg(since) AND e.event_time <= sqlc.arg(as_of)
+    AND e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation')
+    AND (e.before_value = sqlc.arg(parent_native_id)::text OR e.after_value = sqlc.arg(parent_native_id)::text);
+
+-- name: ReadTaskHierarchyVersions :many
+SELECT v.* FROM normalize.task_version v
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (v.organization_id, v.task_id)
+WHERE v.organization_id = sqlc.arg(organization_id) AND v.task_id = ANY(sqlc.arg(allowed)::uuid[])
+    AND v.area_id = ANY(sqlc.arg(areas)::uuid[]) AND v.known_seq <= sqlc.arg(known_seq)
+    AND (v.superseded_seq IS NULL OR v.superseded_seq > sqlc.arg(known_seq))
+    AND v.created_src_at <= sqlc.arg(as_of) AND o.current_area_id = v.area_id AND o.deleted_at IS NULL
+ORDER BY v.task_id;
+
+-- name: ReadTaskHierarchyEvents :many
+SELECT e.* FROM normalize.task_event e
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (e.organization_id, e.task_id)
+WHERE e.organization_id = sqlc.arg(organization_id) AND e.task_id = ANY(sqlc.arg(allowed)::uuid[])
+    AND e.area_id = ANY(sqlc.arg(areas)::uuid[]) AND e.known_seq <= sqlc.arg(known_seq)
+    AND (e.superseded_seq IS NULL OR e.superseded_seq > sqlc.arg(known_seq))
+    AND o.current_area_id = e.area_id AND o.deleted_at IS NULL
+    AND e.event_time <= sqlc.arg(as_of)
+    AND e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation','status')
+ORDER BY e.event_time, e.id;
+
 -- name: RestrictedObjects :many
 SELECT id, current_area_id::uuid AS area_id, object_kind, native_ns, native_id FROM normalize.source_object
 WHERE organization_id = sqlc.arg(organization_id) AND current_area_id = ANY (sqlc.arg(area_ids)::uuid[])

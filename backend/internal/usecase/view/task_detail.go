@@ -61,6 +61,10 @@ func (u *UseCase) GetTask(ctx context.Context, s entity.Subject, scope entity.Sc
 	if err := read.relatedTasks(ctx, s, scope, end, &out); err != nil {
 		return entity.TaskDetail{}, err
 	}
+	out.Epic, err = read.epicDetail(ctx, s, visible, end, &out.Version)
+	if err != nil {
+		return entity.TaskDetail{}, err
+	}
 	if err := u.taskObservations(ctx, s, scope, facts, &out); err != nil {
 		return entity.TaskDetail{}, err
 	}

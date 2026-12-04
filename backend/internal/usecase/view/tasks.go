@@ -23,6 +23,9 @@ type TaskFacts interface {
 	VisibleAreaFacts(context.Context, entity.Scope, entity.ID, entity.ID, int64) (entity.AreaFacts, error)
 	VisibleTaskFacts(context.Context, entity.Scope, entity.ID, entity.LinkEnd, int64) (entity.AreaFacts, error)
 	TaskImportHistory(context.Context, entity.Scope, entity.ID, entity.ID, int64, time.Time) (*entity.Period, error)
+	TaskHierarchyChildren(context.Context, entity.ID, []entity.ID, int64, time.Time) ([]entity.ID, error)
+	TaskHierarchyHistory(context.Context, entity.ID, entity.LinkEnd, int64, time.Time, time.Time) ([]entity.ID, error)
+	TaskHierarchyFacts(context.Context, entity.Scope, entity.ID, []entity.ID, int64, time.Time) (entity.AreaFacts, error)
 	TaskIDsBySource(context.Context, entity.ID, entity.ID, string, []string, int64) (map[string]entity.ID, error)
 	TaskActorKinds(context.Context, entity.ID, int64, []entity.TaskEvent) (map[entity.ID]entity.PersonKind, error)
 	Dictionaries(context.Context, entity.ID, []entity.ID) ([]entity.AreaDictionary, error)
@@ -117,16 +120,17 @@ func (u *UseCase) taskStructure(ctx context.Context, org entity.ID, scope entity
 }
 
 type taskRead struct {
-	uc           *UseCase
-	org          entity.ID
-	cut          taskCut
-	structure    taskStructure
-	history      map[entity.ID]*time.Time
-	collection   []entity.AreaCollection
-	settings     map[entity.ID]taskSettings
-	instances    map[entity.ID]entity.SourceInstance
-	repositories map[entity.ID]entity.RepositoryVersion
-	dictionary   map[entity.ID]map[entity.DictionaryKind]map[string]string
+	uc               *UseCase
+	org              entity.ID
+	cut              taskCut
+	structure        taskStructure
+	history          map[entity.ID]*time.Time
+	collection       []entity.AreaCollection
+	settings         map[entity.ID]taskSettings
+	instances        map[entity.ID]entity.SourceInstance
+	repositories     map[entity.ID]entity.RepositoryVersion
+	dictionary       map[entity.ID]map[entity.DictionaryKind]map[string]string
+	statusCategories map[entity.ID]map[string]string
 }
 
 type taskSettings struct {
@@ -146,17 +150,23 @@ func (u *UseCase) taskRead(ctx context.Context, org entity.ID, cut taskCut, stru
 	r := &taskRead{
 		uc: u, org: org, cut: cut, structure: structure, history: taskHistory(collection), collection: collection,
 		settings: map[entity.ID]taskSettings{}, instances: map[entity.ID]entity.SourceInstance{},
-		dictionary: make(map[entity.ID]map[entity.DictionaryKind]map[string]string, len(dict)),
+		dictionary:       make(map[entity.ID]map[entity.DictionaryKind]map[string]string, len(dict)),
+		statusCategories: make(map[entity.ID]map[string]string, len(dict)),
 	}
 	for _, area := range dict {
 		kinds := map[entity.DictionaryKind]map[string]string{}
+		categories := map[string]string{}
 		for _, item := range area.Items {
 			if kinds[item.Kind] == nil {
 				kinds[item.Kind] = map[string]string{}
 			}
 			kinds[item.Kind][item.NativeID] = item.Name
+			if item.Kind == entity.DictionaryStatus && item.Category != "" {
+				categories[item.NativeID] = item.Category
+			}
 		}
 		r.dictionary[area.AreaID] = kinds
+		r.statusCategories[area.AreaID] = categories
 	}
 	return r, nil
 }

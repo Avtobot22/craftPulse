@@ -327,6 +327,7 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 	out := openapi.TaskDetail{
 		ImportReceiptId: uuidPtr(detail.ImportReceiptID),
 		Description:     optional(detail.Version.Description),
+		Epic:            taskEpicBody(detail.Epic),
 		Id:              s.Id, Key: s.Key, Title: s.Title, ProjectId: s.ProjectId, TeamId: s.TeamId, TaskType: s.TaskType, SizeLabel: s.SizeLabel,
 		Status: s.Status, AgeSeconds: s.AgeSeconds, OverTarget: s.OverTarget, UpdatedAt: s.UpdatedAt, SourceUrl: s.SourceUrl,
 		BlockedIntervals: make([]block, len(detail.Blocked)), Observations: make([]observation, len(detail.Observations)),

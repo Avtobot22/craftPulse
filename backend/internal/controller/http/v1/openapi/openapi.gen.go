@@ -3387,16 +3387,16 @@ func (e SprintState) Valid() bool {
 
 // Defines values for SprintDetailChangesKind.
 const (
-	Added   SprintDetailChangesKind = "added"
-	Removed SprintDetailChangesKind = "removed"
+	SprintDetailChangesKindAdded   SprintDetailChangesKind = "added"
+	SprintDetailChangesKindRemoved SprintDetailChangesKind = "removed"
 )
 
 // Valid indicates whether the value is a known member of the SprintDetailChangesKind enum.
 func (e SprintDetailChangesKind) Valid() bool {
 	switch e {
-	case Added:
+	case SprintDetailChangesKindAdded:
 		return true
-	case Removed:
+	case SprintDetailChangesKindRemoved:
 		return true
 	default:
 		return false
@@ -3871,6 +3871,69 @@ func (e TaskDodObligationsState) Valid() bool {
 	case TaskDodObligationsStateUnknown:
 		return true
 	case TaskDodObligationsStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskEpicKind.
+const (
+	Decomposition TaskEpicKind = "decomposition"
+	Epic          TaskEpicKind = "epic"
+)
+
+// Valid indicates whether the value is a known member of the TaskEpicKind enum.
+func (e TaskEpicKind) Valid() bool {
+	switch e {
+	case Decomposition:
+		return true
+	case Epic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskEpicFlowEventKind.
+const (
+	TaskEpicFlowEventKindAdded    TaskEpicFlowEventKind = "added"
+	TaskEpicFlowEventKindClosed   TaskEpicFlowEventKind = "closed"
+	TaskEpicFlowEventKindCreated  TaskEpicFlowEventKind = "created"
+	TaskEpicFlowEventKindRemoved  TaskEpicFlowEventKind = "removed"
+	TaskEpicFlowEventKindReopened TaskEpicFlowEventKind = "reopened"
+)
+
+// Valid indicates whether the value is a known member of the TaskEpicFlowEventKind enum.
+func (e TaskEpicFlowEventKind) Valid() bool {
+	switch e {
+	case TaskEpicFlowEventKindAdded:
+		return true
+	case TaskEpicFlowEventKindClosed:
+		return true
+	case TaskEpicFlowEventKindCreated:
+		return true
+	case TaskEpicFlowEventKindRemoved:
+		return true
+	case TaskEpicFlowEventKindReopened:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskEpicMemberRelation.
+const (
+	Child   TaskEpicMemberRelation = "child"
+	Subtask TaskEpicMemberRelation = "subtask"
+)
+
+// Valid indicates whether the value is a known member of the TaskEpicMemberRelation enum.
+func (e TaskEpicMemberRelation) Valid() bool {
+	switch e {
+	case Child:
+		return true
+	case Subtask:
 		return true
 	default:
 		return false
@@ -8776,6 +8839,7 @@ type TaskDetail struct {
 
 	// Description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.
 	Description *string            `json:"description,omitempty"`
+	Epic        *TaskEpic          `json:"epic,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 
 	// ImportReceiptId Квитанция этой версии импортированной задачи при наличии права на её чтение.
@@ -8850,6 +8914,103 @@ type TaskDodObligationsEvidenceKind string
 
 // TaskDodObligationsState defines model for TaskDod.Obligations.State.
 type TaskDodObligationsState string
+
+// TaskEpic defines model for TaskEpic.
+type TaskEpic struct {
+	// AccessLimited Часть связей недоступна с текущими правами. Скрытые количества и идентификаторы не передаются.
+	AccessLimited bool      `json:"access_limited"`
+	AsOf          time.Time `json:"as_of"`
+
+	// Flow Динамика прямых задач эпика по известным событиям. Подзадачи показаны в составе. Динамика использует прямые связи.
+	Flow *TaskEpicFlow `json:"flow,omitempty"`
+
+	// Kind Эпик с подтверждённым типом или обычная задача с доступными дочерними задачами.
+	Kind    TaskEpicKind     `json:"kind"`
+	Members []TaskEpicMember `json:"members"`
+}
+
+// TaskEpicKind Эпик с подтверждённым типом или обычная задача с доступными дочерними задачами.
+type TaskEpicKind string
+
+// TaskEpicFlow Динамика прямых задач эпика по известным событиям. Подзадачи показаны в составе. Динамика использует прямые связи.
+type TaskEpicFlow struct {
+	From    time.Time `json:"from"`
+	Partial bool      `json:"partial"`
+
+	// Periods Месяцы UTC.
+	Periods []TaskEpicFlowPeriod `json:"periods"`
+	To      time.Time            `json:"to"`
+
+	// Weeks Недели UTC с понедельника.
+	Weeks []TaskEpicFlowPeriod `json:"weeks"`
+}
+
+// TaskEpicFlowEvent defines model for TaskEpicFlowEvent.
+type TaskEpicFlowEvent struct {
+	At time.Time `json:"at"`
+
+	// EventId Точное известное событие истории этой задачи.
+	EventId *openapi_types.UUID   `json:"event_id,omitempty"`
+	Kind    TaskEpicFlowEventKind `json:"kind"`
+
+	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Task ObjectRef `json:"task"`
+}
+
+// TaskEpicFlowEventKind defines model for TaskEpicFlowEvent.Kind.
+type TaskEpicFlowEventKind string
+
+// TaskEpicFlowPeriod defines model for TaskEpicFlowPeriod.
+type TaskEpicFlowPeriod struct {
+	Added    int                 `json:"added"`
+	Closed   int                 `json:"closed"`
+	Created  int                 `json:"created"`
+	Done     *int                `json:"done"`
+	Events   []TaskEpicFlowEvent `json:"events"`
+	From     time.Time           `json:"from"`
+	Partial  bool                `json:"partial"`
+	Progress *float64            `json:"progress"`
+	Removed  int                 `json:"removed"`
+	Reopened int                 `json:"reopened"`
+	Scope    *int                `json:"scope"`
+
+	// SnapshotMembers Видимый состав на правой границе периода при известных scope и done.
+	SnapshotMembers *[]TaskEpicSnapshotMember `json:"snapshot_members,omitempty"`
+	To              time.Time                 `json:"to"`
+}
+
+// TaskEpicMember defines model for TaskEpicMember.
+type TaskEpicMember struct {
+	// MergeRequests Подтверждённые доступные MR на актуальной ревизии.
+	MergeRequests *[]TaskEpicMergeRequest `json:"merge_requests,omitempty"`
+
+	// ParentTaskId Доступная прямая задача для записи subtask.
+	ParentTaskId *openapi_types.UUID    `json:"parent_task_id,omitempty"`
+	Relation     TaskEpicMemberRelation `json:"relation"`
+	Status       TaskStatus             `json:"status"`
+
+	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Task ObjectRef `json:"task"`
+}
+
+// TaskEpicMemberRelation defines model for TaskEpicMember.Relation.
+type TaskEpicMemberRelation string
+
+// TaskEpicMergeRequest defines model for TaskEpicMergeRequest.
+type TaskEpicMergeRequest struct {
+	HeadSha string `json:"head_sha"`
+
+	// Object Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Object ObjectRef `json:"object"`
+}
+
+// TaskEpicSnapshotMember defines model for TaskEpicSnapshotMember.
+type TaskEpicSnapshotMember struct {
+	Done bool `json:"done"`
+
+	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Task ObjectRef `json:"task"`
+}
 
 // TaskPage defines model for TaskPage.
 type TaskPage struct {

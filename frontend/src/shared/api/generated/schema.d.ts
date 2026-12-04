@@ -5223,6 +5223,7 @@ export interface components {
             links: components["schemas"]["Link"][];
             /** @description Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас. */
             related_tasks?: components["schemas"]["TaskRelated"][];
+            epic?: components["schemas"]["TaskEpic"];
             /** @description Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов. */
             redactions: components["schemas"]["Redactions"];
         };
@@ -5232,6 +5233,83 @@ export interface components {
             /** @description Направление связи с точки зрения открытой задачи. */
             label: string;
             to: components["schemas"]["ObjectRef"];
+        };
+        TaskEpic: {
+            /**
+             * @description Эпик с подтверждённым типом или обычная задача с доступными дочерними задачами.
+             * @enum {string}
+             */
+            kind: "epic" | "decomposition";
+            /** Format: date-time */
+            as_of: string;
+            members: components["schemas"]["TaskEpicMember"][];
+            /** @description Часть связей недоступна с текущими правами. Скрытые количества и идентификаторы не передаются. */
+            access_limited: boolean;
+            flow?: components["schemas"]["TaskEpicFlow"];
+        };
+        TaskEpicMember: {
+            task: components["schemas"]["ObjectRef"];
+            status: components["schemas"]["TaskStatus"];
+            /** @enum {string} */
+            relation: "child" | "subtask";
+            /**
+             * Format: uuid
+             * @description Доступная прямая задача для записи subtask.
+             */
+            parent_task_id?: string;
+            /** @description Подтверждённые доступные MR на актуальной ревизии. */
+            merge_requests?: components["schemas"]["TaskEpicMergeRequest"][];
+        };
+        TaskEpicMergeRequest: {
+            object: components["schemas"]["ObjectRef"];
+            head_sha: string;
+        };
+        /** @description Динамика прямых задач эпика по известным событиям. Подзадачи показаны в составе. Динамика использует прямые связи. */
+        TaskEpicFlow: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            partial: boolean;
+            /** @description Месяцы UTC. */
+            periods: components["schemas"]["TaskEpicFlowPeriod"][];
+            /** @description Недели UTC с понедельника. */
+            weeks: components["schemas"]["TaskEpicFlowPeriod"][];
+        };
+        TaskEpicFlowPeriod: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            created: number;
+            added: number;
+            removed: number;
+            closed: number;
+            reopened: number;
+            scope: number | null;
+            done: number | null;
+            /** Format: double */
+            progress: number | null;
+            partial: boolean;
+            events: components["schemas"]["TaskEpicFlowEvent"][];
+            /** @description Видимый состав на правой границе периода при известных scope и done. */
+            snapshot_members?: components["schemas"]["TaskEpicSnapshotMember"][];
+        };
+        TaskEpicSnapshotMember: {
+            task: components["schemas"]["ObjectRef"];
+            done: boolean;
+        };
+        TaskEpicFlowEvent: {
+            task: components["schemas"]["ObjectRef"];
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "created" | "added" | "removed" | "closed" | "reopened";
+            /**
+             * Format: uuid
+             * @description Точное известное событие истории этой задачи.
+             */
+            event_id?: string;
         };
         ReviewWait: {
             /** @enum {string} */

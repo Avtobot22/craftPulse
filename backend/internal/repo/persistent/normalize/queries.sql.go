@@ -3675,6 +3675,148 @@ func (q *Queries) ReadSecurityFindings(ctx context.Context, arg ReadSecurityFind
 	return items, nil
 }
 
+const readTaskHierarchyEvents = `-- name: ReadTaskHierarchyEvents :many
+SELECT e.organization_id, e.id, e.task_id, e.area_id, e.event_key, e.source_revision, e.content_hash, e.known_seq, e.superseded_seq, e.superseded_at, e.receipt_id, e.record_no, e.event_kind, e.field_native_id, e.before_value, e.after_value, e.before_account_id, e.after_account_id, e.actor_account_id, e.event_time, e.event_offset_s, e.observed_at, e.observed_via FROM normalize.task_event e
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (e.organization_id, e.task_id)
+WHERE e.organization_id = $1 AND e.task_id = ANY($2::uuid[])
+    AND e.area_id = ANY($3::uuid[]) AND e.known_seq <= $4
+    AND (e.superseded_seq IS NULL OR e.superseded_seq > $4)
+    AND o.current_area_id = e.area_id AND o.deleted_at IS NULL
+    AND e.event_time <= $5
+    AND e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation','status')
+ORDER BY e.event_time, e.id
+`
+
+type ReadTaskHierarchyEventsParams struct {
+	OrganizationID uuid.UUID
+	Allowed        []uuid.UUID
+	Areas          []uuid.UUID
+	KnownSeq       int64
+	AsOf           time.Time
+}
+
+func (q *Queries) ReadTaskHierarchyEvents(ctx context.Context, arg ReadTaskHierarchyEventsParams) ([]NormalizeTaskEvent, error) {
+	rows, err := q.db.Query(ctx, readTaskHierarchyEvents,
+		arg.OrganizationID,
+		arg.Allowed,
+		arg.Areas,
+		arg.KnownSeq,
+		arg.AsOf,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NormalizeTaskEvent
+	for rows.Next() {
+		var i NormalizeTaskEvent
+		if err := rows.Scan(
+			&i.OrganizationID,
+			&i.ID,
+			&i.TaskID,
+			&i.AreaID,
+			&i.EventKey,
+			&i.SourceRevision,
+			&i.ContentHash,
+			&i.KnownSeq,
+			&i.SupersededSeq,
+			&i.SupersededAt,
+			&i.ReceiptID,
+			&i.RecordNo,
+			&i.EventKind,
+			&i.FieldNativeID,
+			&i.BeforeValue,
+			&i.AfterValue,
+			&i.BeforeAccountID,
+			&i.AfterAccountID,
+			&i.ActorAccountID,
+			&i.EventTime,
+			&i.EventOffsetS,
+			&i.ObservedAt,
+			&i.ObservedVia,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const readTaskHierarchyVersions = `-- name: ReadTaskHierarchyVersions :many
+SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, v.description, v.related_tasks FROM normalize.task_version v
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (v.organization_id, v.task_id)
+WHERE v.organization_id = $1 AND v.task_id = ANY($2::uuid[])
+    AND v.area_id = ANY($3::uuid[]) AND v.known_seq <= $4
+    AND (v.superseded_seq IS NULL OR v.superseded_seq > $4)
+    AND v.created_src_at <= $5 AND o.current_area_id = v.area_id AND o.deleted_at IS NULL
+ORDER BY v.task_id
+`
+
+type ReadTaskHierarchyVersionsParams struct {
+	OrganizationID uuid.UUID
+	Allowed        []uuid.UUID
+	Areas          []uuid.UUID
+	KnownSeq       int64
+	AsOf           time.Time
+}
+
+func (q *Queries) ReadTaskHierarchyVersions(ctx context.Context, arg ReadTaskHierarchyVersionsParams) ([]NormalizeTaskVersion, error) {
+	rows, err := q.db.Query(ctx, readTaskHierarchyVersions,
+		arg.OrganizationID,
+		arg.Allowed,
+		arg.Areas,
+		arg.KnownSeq,
+		arg.AsOf,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NormalizeTaskVersion
+	for rows.Next() {
+		var i NormalizeTaskVersion
+		if err := rows.Scan(
+			&i.OrganizationID,
+			&i.ID,
+			&i.TaskID,
+			&i.AreaID,
+			&i.KnownSeq,
+			&i.SupersededSeq,
+			&i.SupersededAt,
+			&i.ReceiptID,
+			&i.RecordNo,
+			&i.SourceRevision,
+			&i.ContentHash,
+			&i.ObservedAt,
+			&i.SourceUpdatedAt,
+			&i.TaskKey,
+			&i.Title,
+			&i.TypeNativeID,
+			&i.StatusNativeID,
+			&i.ResolutionNativeID,
+			&i.CreatedSrcAt,
+			&i.SizeNative,
+			&i.TeamNative,
+			&i.AssigneeAccountID,
+			&i.ParentTaskID,
+			&i.RestrictionNative,
+			&i.RawFields,
+			&i.Description,
+			&i.RelatedTasks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const readTaskViewEvents = `-- name: ReadTaskViewEvents :many
 SELECT e.organization_id, e.id, e.task_id, e.area_id, e.event_key, e.source_revision, e.content_hash, e.known_seq, e.superseded_seq, e.superseded_at, e.receipt_id, e.record_no, e.event_kind, e.field_native_id, e.before_value, e.after_value, e.before_account_id, e.after_account_id, e.actor_account_id, e.event_time, e.event_offset_s, e.observed_at, e.observed_via FROM normalize.task_event e
 JOIN normalize.source_object o ON o.organization_id = e.organization_id AND o.id = e.task_id
@@ -4810,6 +4952,101 @@ func (q *Queries) TaskEventsAt(ctx context.Context, arg TaskEventsAtParams) ([]N
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const taskHierarchyChildren = `-- name: TaskHierarchyChildren :many
+SELECT DISTINCT v.task_id FROM normalize.task_version v
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (v.organization_id, v.task_id)
+WHERE v.organization_id = $1 AND v.parent_task_id = ANY($2::uuid[])
+    AND v.known_seq <= $3 AND (v.superseded_seq IS NULL OR v.superseded_seq > $3)
+    AND v.created_src_at <= $4 AND o.current_area_id = v.area_id AND o.deleted_at IS NULL
+`
+
+type TaskHierarchyChildrenParams struct {
+	OrganizationID uuid.UUID
+	Parents        []uuid.UUID
+	KnownSeq       int64
+	AsOf           time.Time
+}
+
+func (q *Queries) TaskHierarchyChildren(ctx context.Context, arg TaskHierarchyChildrenParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, taskHierarchyChildren,
+		arg.OrganizationID,
+		arg.Parents,
+		arg.KnownSeq,
+		arg.AsOf,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var task_id uuid.UUID
+		if err := rows.Scan(&task_id); err != nil {
+			return nil, err
+		}
+		items = append(items, task_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const taskHierarchyHistory = `-- name: TaskHierarchyHistory :many
+SELECT v.task_id FROM normalize.task_version v
+WHERE v.organization_id = $1 AND v.parent_task_id = $2
+    AND v.known_seq <= $3 AND v.created_src_at <= $4
+UNION
+SELECT e.task_id FROM normalize.task_event e
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (e.organization_id, e.task_id)
+WHERE e.organization_id = $1 AND o.instance_id = $5
+    AND o.native_ns = $6 AND e.known_seq <= $3
+    AND (e.superseded_seq IS NULL OR e.superseded_seq > $3)
+    AND e.event_time >= $7 AND e.event_time <= $4
+    AND e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation')
+    AND (e.before_value = $8::text OR e.after_value = $8::text)
+`
+
+type TaskHierarchyHistoryParams struct {
+	OrganizationID uuid.UUID
+	ParentID       uuid.NullUUID
+	KnownSeq       int64
+	AsOf           time.Time
+	InstanceID     uuid.UUID
+	NativeNs       string
+	Since          time.Time
+	ParentNativeID string
+}
+
+func (q *Queries) TaskHierarchyHistory(ctx context.Context, arg TaskHierarchyHistoryParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, taskHierarchyHistory,
+		arg.OrganizationID,
+		arg.ParentID,
+		arg.KnownSeq,
+		arg.AsOf,
+		arg.InstanceID,
+		arg.NativeNs,
+		arg.Since,
+		arg.ParentNativeID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var task_id uuid.UUID
+		if err := rows.Scan(&task_id); err != nil {
+			return nil, err
+		}
+		items = append(items, task_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

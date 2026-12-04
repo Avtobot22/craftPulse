@@ -422,6 +422,9 @@ type NormalizeRepo interface {
 	InsertTaskVersions(ctx context.Context, orgID entity.ID, versions []entity.TaskVersion) error
 	TaskViewFacts(ctx context.Context, org, area, task entity.ID, seq int64, allowed []entity.ID) ([]entity.TaskVersion, []entity.TaskEvent, error)
 	TaskImportHistory(ctx context.Context, org, area entity.ID, seq int64, asOf time.Time) (*entity.Period, error)
+	TaskHierarchyChildren(ctx context.Context, org entity.ID, parents []entity.ID, seq int64, asOf time.Time) ([]entity.ID, error)
+	TaskHierarchyHistory(ctx context.Context, org entity.ID, parent entity.LinkEnd, seq int64, since, asOf time.Time) ([]entity.ID, error)
+	TaskHierarchyFacts(ctx context.Context, org entity.ID, areas, allowed []entity.ID, seq int64, asOf time.Time) (entity.AreaFacts, error)
 	TaskIDsBySource(ctx context.Context, org, instance entity.ID, namespace string, natives []string, seq int64) (map[string]entity.ID, error)
 	// TaskVersionsAt and TaskEventsAt skip tasks with their own restriction that are not among allowed.
 	TaskVersionsAt(ctx context.Context, orgID, areaID entity.ID, seq int64, allowed []entity.ID) ([]entity.TaskVersion, error)

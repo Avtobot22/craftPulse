@@ -8012,6 +8012,7 @@ components:
           type: array
           description: Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас.
           items: {$ref: '#/components/schemas/TaskRelated'}
+        epic: {$ref: '#/components/schemas/TaskEpic'}
         redactions:
           $ref: '#/components/schemas/Redactions'
           description: Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов.
@@ -8022,6 +8023,77 @@ components:
         kind: {type: string, enum: [parent, issue_link]}
         label: {type: string, minLength: 1, description: Направление связи с точки зрения открытой задачи.}
         to: {$ref: '#/components/schemas/ObjectRef'}
+    TaskEpic:
+      type: object
+      required: [kind, as_of, members, access_limited]
+      properties:
+        kind: {type: string, enum: [epic, decomposition], description: Эпик с подтверждённым типом или обычная задача с доступными дочерними задачами.}
+        as_of: {type: string, format: date-time}
+        members: {type: array, items: {$ref: '#/components/schemas/TaskEpicMember'}}
+        access_limited: {type: boolean, description: Часть связей недоступна с текущими правами. Скрытые количества и идентификаторы не передаются.}
+        flow: {$ref: '#/components/schemas/TaskEpicFlow'}
+    TaskEpicMember:
+      type: object
+      required: [task, status, relation]
+      properties:
+        task: {$ref: '#/components/schemas/ObjectRef'}
+        status: {$ref: '#/components/schemas/TaskStatus'}
+        relation: {type: string, enum: [child, subtask]}
+        parent_task_id: {type: string, format: uuid, description: Доступная прямая задача для записи subtask.}
+        merge_requests:
+          type: array
+          description: Подтверждённые доступные MR на актуальной ревизии.
+          items: {$ref: '#/components/schemas/TaskEpicMergeRequest'}
+    TaskEpicMergeRequest:
+      type: object
+      required: [object, head_sha]
+      properties:
+        object: {$ref: '#/components/schemas/ObjectRef'}
+        head_sha: {type: string}
+    TaskEpicFlow:
+      type: object
+      description: Динамика прямых задач эпика по известным событиям. Подзадачи показаны в составе. Динамика использует прямые связи.
+      required: [from, to, partial, periods, weeks]
+      properties:
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        partial: {type: boolean}
+        periods: {type: array, description: Месяцы UTC., items: {$ref: '#/components/schemas/TaskEpicFlowPeriod'}}
+        weeks: {type: array, description: Недели UTC с понедельника., items: {$ref: '#/components/schemas/TaskEpicFlowPeriod'}}
+    TaskEpicFlowPeriod:
+      type: object
+      required: [from, to, created, added, removed, closed, reopened, scope, done, progress, partial, events]
+      properties:
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        created: {type: integer, minimum: 0}
+        added: {type: integer, minimum: 0}
+        removed: {type: integer, minimum: 0}
+        closed: {type: integer, minimum: 0}
+        reopened: {type: integer, minimum: 0}
+        scope: {type: [integer, 'null'], minimum: 0}
+        done: {type: [integer, 'null'], minimum: 0}
+        progress: {type: [number, 'null'], format: double, minimum: 0, maximum: 1}
+        partial: {type: boolean}
+        events: {type: array, items: {$ref: '#/components/schemas/TaskEpicFlowEvent'}}
+        snapshot_members:
+          type: array
+          description: Видимый состав на правой границе периода при известных scope и done.
+          items: {$ref: '#/components/schemas/TaskEpicSnapshotMember'}
+    TaskEpicSnapshotMember:
+      type: object
+      required: [task, done]
+      properties:
+        task: {$ref: '#/components/schemas/ObjectRef'}
+        done: {type: boolean}
+    TaskEpicFlowEvent:
+      type: object
+      required: [task, at, kind]
+      properties:
+        task: {$ref: '#/components/schemas/ObjectRef'}
+        at: {type: string, format: date-time}
+        kind: {type: string, enum: [created, added, removed, closed, reopened]}
+        event_id: {type: string, format: uuid, description: Точное известное событие истории этой задачи.}
     ReviewWait:
       type: [object, 'null']
       required: [kind, since, wait_seconds, fallback_open]

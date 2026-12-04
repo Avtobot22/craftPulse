@@ -1,0 +1,100 @@
+package entity
+
+import "time"
+
+// EpicFlowMembership describes only the candidate's direct relation to the epic.
+type EpicFlowMembership string
+
+const (
+	EpicMembershipUnknown EpicFlowMembership = ""
+	EpicMembershipOutside EpicFlowMembership = "outside"
+	EpicMembershipInside  EpicFlowMembership = "inside"
+)
+
+// EpicFlowCompletion is based on the configured workflow semantics at the read cut.
+type EpicFlowCompletion string
+
+const (
+	EpicCompletionUnknown EpicFlowCompletion = ""
+	EpicCompletionOpen    EpicFlowCompletion = "open"
+	EpicCompletionDone    EpicFlowCompletion = "done"
+)
+
+type (
+	EpicFlowParentChange struct{ Before, After EpicFlowMembership }
+	EpicFlowStatusChange struct{ Before, After EpicFlowCompletion }
+)
+
+// EpicFlowChange retains the source time and change identity, with one field per fact.
+type EpicFlowChange struct {
+	At       time.Time
+	EventID  ID
+	EventKey string
+	Parent   *EpicFlowParentChange
+	Status   *EpicFlowStatusChange
+}
+
+// EpicFlowTaskFacts are source-authorized direct candidates, including former children.
+// HistoryFrom is non-nil only when the change stream is continuous from that moment
+// through the cut. The current snapshot is valid only at the end of the last period.
+type EpicFlowTaskFacts struct {
+	Task              ObjectRef
+	CreatedAt         time.Time
+	HistoryFrom       *time.Time
+	CurrentMembership EpicFlowMembership
+	CurrentCompletion EpicFlowCompletion
+	Changes           []EpicFlowChange
+}
+
+// EpicFlowInput bounds the event interval [From, To). Complete means the source
+// supplied the authorized candidate set without gaps or truncation.
+type EpicFlowInput struct {
+	From, To time.Time
+	Complete bool
+	Tasks    []EpicFlowTaskFacts
+}
+
+type EpicFlow struct {
+	From, To time.Time
+	Partial  bool
+	Periods  []EpicFlowPeriod
+	Weeks    []EpicFlowPeriod
+}
+
+// EpicFlowPeriod covers a UTC calendar month or Monday-based week. Scope and Done describe
+// the end of the period when known. Progress is Done/Scope and is absent for
+// empty or unknown scope. Events represent observed changes and can be partial.
+type EpicFlowPeriod struct {
+	From, To                                  time.Time
+	Created, Added, Removed, Closed, Reopened int
+	Scope, Done                               *int
+	Progress                                  *float64
+	Partial                                   bool
+	Events                                    []EpicFlowEvent
+	SnapshotMembers                           *[]EpicFlowSnapshotMember
+}
+
+// EpicFlowSnapshotMember is one visible task in a verified period-end denominator.
+type EpicFlowSnapshotMember struct {
+	Task ObjectRef
+	Done bool
+}
+
+type EpicFlowEventKind string
+
+const (
+	EpicFlowCreated  EpicFlowEventKind = "created"
+	EpicFlowAdded    EpicFlowEventKind = "added"
+	EpicFlowRemoved  EpicFlowEventKind = "removed"
+	EpicFlowClosed   EpicFlowEventKind = "closed"
+	EpicFlowReopened EpicFlowEventKind = "reopened"
+)
+
+// EpicFlowEvent names a visible task and the canonical change behind the result.
+// A creation reconstructed from a continuous stream cites its parent change.
+type EpicFlowEvent struct {
+	Task    ObjectRef
+	At      time.Time
+	Kind    EpicFlowEventKind
+	EventID ID
+}

@@ -82,10 +82,27 @@ type TaskBlock struct {
 type TaskDetail struct {
 	ImportReceiptID *ID
 	TaskSummary
+	Epic         *TaskEpic
 	Links        []TaskViewLink
 	RelatedTasks []TaskRelated
 	Observations []TaskObservation
 	Redactions   []string
+}
+
+type TaskEpic struct {
+	Kind          string
+	AsOf          time.Time
+	Members       []TaskEpicMember
+	Flow          *EpicFlow
+	AccessLimited bool
+}
+
+type TaskEpicMember struct {
+	Task                                ObjectRef
+	StatusID, StatusName, StatusMeaning string
+	Relation                            string
+	ParentTaskID                        *ID
+	MergeRequests                       []TaskDeliveryMR
 }
 
 type TaskRelated struct {
