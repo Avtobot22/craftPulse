@@ -103,9 +103,12 @@ func sprintDetailBody(row *entity.SprintDetail) openapi.SprintDetail {
 		}
 		out.Tasks[i] = task
 	}
-	for i, e := range row.Events {
-		event := openapi.SprintEvent{TaskId: uuid.UUID(e.TaskID), Id: e.NativeID, At: e.At, Sequence: e.Order,
-			Kind: openapi.SprintEventKind(e.Kind), Estimate: e.Estimate, ReceiptId: uuid.UUID(e.ReceiptID)}
+	for i := range row.Events {
+		e := &row.Events[i]
+		event := openapi.SprintEvent{
+			TaskId: uuid.UUID(e.TaskID), Id: e.NativeID, At: e.At, Sequence: e.Order,
+			Kind: openapi.SprintEventKind(e.Kind), Estimate: e.Estimate, ReceiptId: uuid.UUID(e.ReceiptID),
+		}
 		if e.Status != "" {
 			event.Status = new(openapi.SprintEventStatus(e.Status))
 		}

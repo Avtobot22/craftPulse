@@ -13,8 +13,10 @@ func TestSprintBoundariesAndLateScopeEvent(t *testing.T) {
 	t.Parallel()
 	from := time.Date(2026, 8, 1, 10, 0, 0, 0, time.FixedZone("test board", 3*3600))
 	deadline, closed := from.Add(13*24*time.Hour), from.Add(14*24*time.Hour)
-	sprint := entity.Sprint{Start: &from, PlannedEnd: &deadline, Closed: &closed, State: "closed",
-		PlanComplete: true, HistoryThrough: &closed, EstimateUnit: "points"}
+	sprint := entity.Sprint{
+		Start: &from, PlannedEnd: &deadline, Closed: &closed, State: "closed",
+		PlanComplete: true, HistoryThrough: &closed, EstimateUnit: "points",
+	}
 	one, two, three, four := entity.ID{1}, entity.ID{2}, entity.ID{3}, entity.ID{4}
 	tasks := map[entity.ID]entity.SprintTask{}
 	for i, id := range []entity.ID{one, two, three, four} {
@@ -33,8 +35,11 @@ func TestSprintBoundariesAndLateScopeEvent(t *testing.T) {
 		{TaskID: two, At: closed, Kind: "status", Status: "cancelled"},
 		{TaskID: four, At: closed, Kind: "status", Status: "completed"},
 		{TaskID: two, At: closed.Add(time.Second), Kind: "status", Status: "completed"},
+		// Received later, but ordered after the reopen at the exact same source time.
+		{TaskID: one, At: closed, Kind: "status", Status: "completed", Order: 3},
 	}
-	got := SummarizeSprint(sprint, events, tasks, closed.Add(time.Hour), false)
+	calculator := &UseCase{}
+	got := calculator.SummarizeSprint(sprint, events[:len(events)-1], tasks, closed.Add(time.Hour), false)
 	require.Equal(t, "closed", got.ResultKind)
 	require.Equal(t, &closed, got.ResultAt)
 	require.Equal(t, new(2), got.Metrics.Planned)
@@ -52,14 +57,13 @@ func TestSprintBoundariesAndLateScopeEvent(t *testing.T) {
 	require.Equal(t, "cancelled", got.Tasks[1].Outcome)
 	require.Equal(t, entity.SprintPoint{At: closed, Scope: 3, Done: 1}, got.Points[len(got.Points)-1])
 
-	late := entity.SprintEvent{TaskID: one, At: closed, Kind: "status", Status: "completed", Order: 3}
-	got = SummarizeSprint(sprint, append(events, late), tasks, closed.Add(24*time.Hour), false)
+	got = calculator.SummarizeSprint(sprint, events, tasks, closed.Add(24*time.Hour), false)
 	require.Equal(t, new(1), got.Metrics.Completed)
 	require.Equal(t, new(0.5), got.Metrics.CompletionRatio)
 	require.Equal(t, new(0.5), got.Metrics.RemainingRatio)
 
 	sprint.State, sprint.Closed = "active", nil
-	forecast := SummarizeSprint(sprint, events, tasks, closed, false)
+	forecast := calculator.SummarizeSprint(sprint, events, tasks, closed, false)
 	require.Equal(t, "forecast", forecast.ResultKind)
 	require.Equal(t, &deadline, forecast.ResultAt)
 	require.Equal(t, new(1), forecast.Metrics.Completed)
@@ -80,7 +84,8 @@ func TestSprintCoverageAndDeduplicatedProject(t *testing.T) {
 		{SprintTaskRef: entity.SprintTaskRef{ID: shared}, Added: true, InScope: true, Outcome: "completed"},
 		{SprintTaskRef: entity.SprintTaskRef{ID: delivered}, Planned: true, Outcome: "completed"},
 	}}
-	combined := SummarizeProjectSprints([]entity.SprintDetail{first, second}, false)
+	calculator := &UseCase{}
+	combined := calculator.SummarizeProjectSprints([]entity.SprintDetail{first, second}, false)
 	require.Equal(t, new(2), combined.Planned)
 	require.Equal(t, new(1), combined.Completed)
 	require.Equal(t, new(1), combined.Remaining)
@@ -89,7 +94,7 @@ func TestSprintCoverageAndDeduplicatedProject(t *testing.T) {
 	require.Equal(t, new(3), combined.AddOperations)
 
 	second.Metrics = entity.SprintMetrics{Coverage: "incomplete", CoverageReason: "plan_unconfirmed"}
-	partial := SummarizeProjectSprints([]entity.SprintDetail{first, second}, false)
+	partial := calculator.SummarizeProjectSprints([]entity.SprintDetail{first, second}, false)
 	require.Nil(t, partial.Planned)
 	require.Nil(t, partial.CompletionRatio)
 	require.Equal(t, "plan_unconfirmed", partial.CoverageReason)

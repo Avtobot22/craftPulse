@@ -32,12 +32,14 @@ func sprintID(area entity.ID, board, sprint string) uuid.UUID {
 
 func (r *Repo) SaveSprintFacts(ctx context.Context, org, area entity.ID, seq int64, sprints []entity.Sprint, events []entity.SprintEvent) error {
 	var batch pgx.Batch
-	for _, s := range sprints {
+	for i := range sprints {
+		s := &sprints[i]
 		batch.Queue(_insertSprintVersion, uuid.UUID(org), uuid.UUID(area), sprintID(area, s.BoardID, s.NativeID), s.BoardID, s.NativeID,
 			seq, uuid.UUID(s.ReceiptID), s.RecordNo, s.Provenance, s.Name, s.Goal, s.State, s.TimeZone, (*uuid.UUID)(s.TeamID),
 			s.Start, s.PlannedEnd, s.Closed, s.PlanComplete, s.HistoryThrough, s.SnapshotAt, s.EstimateUnit)
 	}
-	for _, e := range events {
+	for i := range events {
+		e := &events[i]
 		batch.Queue(_insertSprintEvent, uuid.UUID(org), uuid.UUID(area), sprintID(area, e.BoardID, e.SprintNativeID), e.NativeID, e.TaskNativeID,
 			seq, uuid.UUID(e.ReceiptID), e.RecordNo, e.At, e.Order, e.Kind, e.Status, e.Estimate)
 	}

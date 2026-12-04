@@ -10,7 +10,7 @@ import (
 
 // SummarizeSprint reduces the visible source facts in event-time order. The exact start is
 // inclusive for the frozen plan. Scope changes are in (start, result], including closure.
-func SummarizeSprint(s entity.Sprint, events []entity.SprintEvent, tasks map[entity.ID]entity.SprintTask, now time.Time, hidden bool) entity.SprintDetail {
+func (*UseCase) SummarizeSprint(s entity.Sprint, events []entity.SprintEvent, tasks map[entity.ID]entity.SprintTask, now time.Time, hidden bool) entity.SprintDetail {
 	out := entity.SprintDetail{Sprint: s, ResultKind: "forecast", Tasks: []entity.SprintTask{}, Events: []entity.SprintEvent{}, Points: []entity.SprintPoint{}}
 	if s.State == "closed" {
 		out.ResultAt, out.ResultKind = s.Closed, "closed"
@@ -54,7 +54,8 @@ func (c *sprintCalculation) calculate(events []entity.SprintEvent, tasks map[ent
 		return cmp.Or(a.At.Compare(b.At), cmp.Compare(a.Order, b.Order), cmp.Compare(a.NativeID, b.NativeID))
 	})
 	frozen := false
-	for _, event := range sorted {
+	for i := range sorted {
+		event := &sorted[i]
 		if event.Kind != "observed" && (out.ResultAt == nil || event.At.After(*out.ResultAt)) {
 			continue
 		}
@@ -92,13 +93,13 @@ func (c *sprintCalculation) freeze() {
 	c.addPoint(*c.Start)
 }
 
-func (c *sprintCalculation) apply(e entity.SprintEvent, task entity.SprintTask, afterStart bool) {
+func (c *sprintCalculation) apply(e *entity.SprintEvent, task entity.SprintTask, afterStart bool) {
 	state, ok := c.states[e.TaskID]
 	if !ok {
 		state = &sprintTaskState{task: task}
 		c.states[e.TaskID] = state
 	}
-	c.Events = append(c.Events, e)
+	c.Events = append(c.Events, *e)
 	if e.Kind == "observed" {
 		if !c.PlanComplete {
 			state.task.InScope = true
@@ -164,7 +165,7 @@ func (c *sprintCalculation) finish(hidden bool) {
 	var estimated int
 	for _, state := range c.states {
 		task := &state.task
-		if !(task.Planned || task.Added || task.Removed || task.InScope) {
+		if !task.Planned && !task.Added && !task.Removed && !task.InScope {
 			continue
 		}
 		task.Outcome = state.outcome(history)
@@ -265,7 +266,7 @@ func sprintTaskMetrics(tasks []entity.SprintTask, adds, drops int, plan, history
 
 // SummarizeProjectSprints counts normalized identities across the selected board windows.
 // Completing an item added to one board cannot fulfill a promise made on a different board.
-func SummarizeProjectSprints(sprints []entity.SprintDetail, limited bool) entity.SprintMetrics {
+func (*UseCase) SummarizeProjectSprints(sprints []entity.SprintDetail, limited bool) entity.SprintMetrics {
 	if len(sprints) == 0 {
 		reason := "no_sprints"
 		if limited {
@@ -277,7 +278,8 @@ func SummarizeProjectSprints(sprints []entity.SprintDetail, limited bool) entity
 	plan, history, status := true, true, true
 	var adds, drops int
 	reason := ""
-	for _, sprint := range sprints {
+	for i := range sprints {
+		sprint := &sprints[i]
 		m := sprint.Metrics
 		plan = plan && m.Planned != nil
 		history = history && m.AddOperations != nil

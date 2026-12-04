@@ -133,11 +133,11 @@ VALUES ($1,$2,$3,tstzrange($4,NULL,'[)'),1)`, org, team, e.project, e.clock.Now(
 	return team
 }
 
-func sprintMetadata(t *testing.T, board, id string, start, due, close time.Time, team *uuid.UUID, complete bool) *envelope.Record {
+func sprintMetadata(t *testing.T, board, id string, start, due, closed time.Time, team *uuid.UUID, complete bool) *envelope.Record {
 	t.Helper()
 	return mrRecord(t, "sprint", id, board, "1", envelope.SprintV1{
-		Name: "Итерация возвратов", State: "closed", StartAt: &start, PlannedEndAt: &due, ClosedAt: &close,
-		PlanComplete: complete, HistoryThrough: &close, TeamId: team, Timezone: new("Europe/Moscow"),
+		Name: "Итерация возвратов", State: "closed", StartAt: &start, PlannedEndAt: &due, ClosedAt: &closed,
+		PlanComplete: complete, HistoryThrough: &closed, TeamId: team, Timezone: new("Europe/Moscow"),
 	})
 }
 

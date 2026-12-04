@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
-	"github.com/Avtobot22/craftPulse/backend/internal/usecase/calc"
 )
 
 type SprintStore interface {
@@ -68,7 +67,8 @@ func (u *UseCase) ListSprints(ctx context.Context, s entity.Subject, scope entit
 func sprintBoards(sprints []entity.Sprint) (map[entity.ID]entity.ID, []entity.RestrictedObject) {
 	ids := make(map[entity.ID]entity.ID)
 	boards := make(map[entity.ID]entity.RestrictedObject)
-	for _, row := range sprints {
+	for i := range sprints {
+		row := &sprints[i]
 		if row.Provenance != "connector" {
 			continue
 		}
@@ -82,8 +82,9 @@ func sprintBoards(sprints []entity.Sprint) (map[entity.ID]entity.ID, []entity.Re
 func (u *UseCase) sprintDetails(ctx context.Context, s entity.Subject, scope entity.Scope, cut taskCut, sprints []entity.Sprint, limited bool) (entity.SprintPage, error) {
 	org := s.OrganizationID
 	ids := make([]entity.ID, 0, len(sprints))
-	bySprint := make(map[entity.ID]entity.Sprint)
-	for _, row := range sprints {
+	bySprint := make(map[entity.ID]*entity.Sprint)
+	for i := range sprints {
+		row := &sprints[i]
 		ids = append(ids, row.ID)
 		bySprint[row.ID] = row
 	}
@@ -96,7 +97,8 @@ func (u *UseCase) sprintDetails(ctx context.Context, s entity.Subject, scope ent
 		return entity.SprintPage{}, err
 	}
 	areas := make(map[entity.ID]entity.ID)
-	for _, e := range events {
+	for i := range events {
+		e := &events[i]
 		if !e.TaskID.IsZero() {
 			areas[e.TaskID] = bySprint[e.SprintID].AreaID
 		}
@@ -107,7 +109,8 @@ func (u *UseCase) sprintDetails(ctx context.Context, s entity.Subject, scope ent
 	}
 	eventsBySprint := make(map[entity.ID][]entity.SprintEvent)
 	hidden := make(map[entity.ID]bool)
-	for _, e := range events {
+	for i := range events {
+		e := &events[i]
 		_, allowed := tasks[e.TaskID]
 		if !allowed && !e.TaskID.IsZero() {
 			row := bySprint[e.SprintID]
@@ -117,15 +120,16 @@ func (u *UseCase) sprintDetails(ctx context.Context, s entity.Subject, scope ent
 			}
 			continue
 		}
-		eventsBySprint[e.SprintID] = append(eventsBySprint[e.SprintID], e)
+		eventsBySprint[e.SprintID] = append(eventsBySprint[e.SprintID], *e)
 	}
 	out := entity.SprintPage{Items: make([]entity.SprintDetail, 0, len(sprints)), AccessLimited: limited}
-	for _, row := range sprints {
+	for i := range sprints {
+		row := &sprints[i]
 		partial := hidden[row.ID]
-		out.Items = append(out.Items, calc.SummarizeSprint(row, eventsBySprint[row.ID], tasks, cut.asOf, partial))
+		out.Items = append(out.Items, u.d.Tasks.Calculator.SummarizeSprint(*row, eventsBySprint[row.ID], tasks, cut.asOf, partial))
 		out.AccessLimited = out.AccessLimited || partial
 	}
-	out.Project = calc.SummarizeProjectSprints(out.Items, out.AccessLimited)
+	out.Project = u.d.Tasks.Calculator.SummarizeProjectSprints(out.Items, out.AccessLimited)
 	return out, nil
 }
 
