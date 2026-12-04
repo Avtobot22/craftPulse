@@ -43,6 +43,7 @@ var _backoff = []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 
 var _schemas = map[string][]string{
 	"tasks":          {"tasks", "task_events"},
 	"accounts":       {"accounts"},
+	"sprints":        {"sprints"},
 	"merge_requests": {"merge_requests"},
 	"ci":             {"ci_runs"},
 	"reports":        {"findings", "junit", "coverage"},
@@ -256,6 +257,13 @@ func (u *UseCase) RunPage(ctx context.Context, job entity.SyncPageJob, holder st
 				!historyIncomplete && receipt.Status != entity.ReceiptPartial); err != nil {
 				return err
 			}
+		}
+		// A completed Agile pagination run is a current membership observation.
+		// Jira does not supply an independent historical manifest for sprint plans.
+		if reconcile && job.DataKind == "sprints" {
+			st.LastSuccessAt = &now
+			st.Completeness = completePartial
+			reconcile = false
 		}
 		if err := u.d.Repo.SaveState(ctx, org, st); err != nil {
 			return err

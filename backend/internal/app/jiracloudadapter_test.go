@@ -91,6 +91,24 @@ func (f *jiraFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	const api = "/rest/api/3/"
 	switch r.URL.Path {
+	case "/rest/agile/1.0/board":
+		if r.URL.Query().Get("projectKeyOrId") != "10000" || r.URL.Query().Get("type") != "scrum" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		_, _ = io.WriteString(w, `{"startAt":0,"isLast":true,"values":[{"id":7,"type":"scrum"}]}`)
+	case "/rest/agile/1.0/board/7/sprint":
+		_, _ = io.WriteString(w, `{"startAt":0,"isLast":true,"values":[{"id":51,"name":"Payments","state":"closed","startDate":"2025-12-01T00:00:00Z","endDate":"2025-12-15T00:00:00Z","completeDate":"2025-12-15T01:00:00Z"}]}`)
+	case "/rest/software/1.0/sprint/51/issue":
+		if r.URL.Query().Get("jql") != "project = 10000" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if r.URL.Query().Get("nextPageToken") == "" {
+			_, _ = io.WriteString(w, `{"isLast":false,"nextPageToken":"continue.2","issues":[{"id":"10001","fields":{"project":{"id":"10000"}}}]}`)
+		} else {
+			_, _ = io.WriteString(w, `{"isLast":true,"issues":[{"id":"10002","fields":{"project":{"id":"10000"}}}]}`)
+		}
 	case api + "serverInfo":
 		if f.dc.Load() {
 			w.WriteHeader(http.StatusNotFound)
@@ -483,4 +501,27 @@ func TestJiraCloudOAuthStart(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, status, string(reply))
 	require.NoError(t, json.Unmarshal(reply, &problem))
 	assert.Equal(t, adaptersdk.AdapterErrorCodeAuth, problem.Code)
+}
+
+func TestJiraCloudSprintMembershipPages(t *testing.T) {
+	t.Parallel()
+	e := newJiraTestEnv(t)
+	e.credentials(t)
+	e.probe(t)
+	input := e.target.Fetch
+	input.SchemaId = adaptersdk.FetchInputSchemaIdSprints
+	first, raw := e.fetch(t, input)
+	require.Len(t, raw.Records, 1)
+	assert.Equal(t, "sprint_event", raw.Records[0].Kind)
+	cursor := first.Manifest.Selection.NextCursor
+	require.NotNil(t, cursor)
+	input.Cursor = &adaptersdk.Cursor{NativeId: cursor.NativeId, ModifiedAt: cursor.ModifiedAt}
+	second, raw := e.fetch(t, input)
+	require.True(t, second.Manifest.Selection.End)
+	require.Len(t, raw.Records, 2)
+	assert.Equal(t, "sprint", raw.Records[1].Kind)
+	assert.Equal(t, "51", raw.Records[1].NativeID)
+	assert.Equal(t, "7", raw.Records[1].NativeNS)
+	_, replay := e.fetch(t, input)
+	assert.Equal(t, raw.Records, replay.Records)
 }

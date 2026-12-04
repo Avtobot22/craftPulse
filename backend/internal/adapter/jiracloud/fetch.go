@@ -40,13 +40,15 @@ func (s source) fetch(ctx context.Context, projectID string, in adaptersdk.Fetch
 			return m, s.fetchTargets(ctx, projectID, in, m, page)
 		}
 		return m, s.fetchIssues(ctx, projectID, in, m, page)
+	case adaptersdk.FetchInputSchemaIdSprints:
+		return m, s.fetchSprints(ctx, projectID, in, m, page)
 	case adaptersdk.FetchInputSchemaIdAccounts:
 		if len(in.ObjectKeys) != 0 {
 			return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "Jira accounts are read within the project")
 		}
 		return m, s.fetchAccounts(ctx, projectID, in, m, page)
 	default:
-		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "Jira Cloud serves tasks, task_events and accounts")
+		return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeNotSupported, "Jira Cloud serves tasks, task_events, sprints and accounts")
 	}
 }
 
