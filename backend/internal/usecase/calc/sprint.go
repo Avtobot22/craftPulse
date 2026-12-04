@@ -2,6 +2,7 @@ package calc
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"time"
 
@@ -161,18 +162,12 @@ func (c *sprintCalculation) finish(hidden bool) {
 	history := c.ResultAt != nil && c.HistoryThrough != nil && !c.HistoryThrough.Before(*c.ResultAt)
 	knownResult := knownPlan && history
 	incompleteStatus := false
-	var estimate float64
-	var estimated int
 	for _, state := range c.states {
 		task := &state.task
 		if !task.Planned && !task.Added && !task.Removed && !task.InScope {
 			continue
 		}
 		task.Outcome = state.outcome(history)
-		if task.Planned && task.EstimateAtStart != nil {
-			estimated++
-			estimate += *task.EstimateAtStart
-		}
 		incompleteStatus = incompleteStatus || (task.Planned || task.Added) && state.status == ""
 		c.Tasks = append(c.Tasks, *task)
 	}
@@ -196,16 +191,30 @@ func (c *sprintCalculation) finish(hidden bool) {
 	}
 	c.Metrics = sprintTaskMetrics(c.Tasks, c.adds, c.drops, knownPlan && !c.missing, knownResult && !c.missing, !incompleteStatus, reason)
 	if c.Metrics.Planned != nil && c.EstimateUnit != "" {
-		c.Metrics.EstimateUnit = c.EstimateUnit
-		c.Metrics.EstimatedTasks = &estimated
-		if estimated > 0 {
-			c.Metrics.PlannedEstimate = &estimate
-		}
+		c.sumEstimates()
 	}
 	if !knownResult || c.missing {
 		c.Points = []entity.SprintPoint{}
 	} else {
 		c.addPoint(*c.ResultAt)
+	}
+}
+
+func (c *sprintCalculation) sumEstimates() {
+	var estimate float64
+	var estimated int
+	// Read in task order to keep fractional totals stable on replay.
+	for i := range c.Tasks {
+		task := &c.Tasks[i]
+		if task.Planned && task.EstimateAtStart != nil {
+			estimated++
+			estimate += *task.EstimateAtStart
+		}
+	}
+	c.Metrics.EstimateUnit = c.EstimateUnit
+	c.Metrics.EstimatedTasks = &estimated
+	if estimated > 0 && !math.IsInf(estimate, 0) {
+		c.Metrics.PlannedEstimate = &estimate
 	}
 }
 
