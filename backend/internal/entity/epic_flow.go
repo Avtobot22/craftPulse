@@ -36,22 +36,26 @@ type EpicFlowChange struct {
 
 // EpicFlowTaskFacts are source-authorized direct candidates, including former children.
 // HistoryFrom is non-nil only when the change stream is continuous from that moment
-// through the cut. The current snapshot is valid only at the end of the last period.
+// through the cut or the end of EvidencePeriod. The current snapshot is valid only at
+// the end of the last period and is independent of historical coverage.
 type EpicFlowTaskFacts struct {
 	Task              ObjectRef
 	CreatedAt         time.Time
 	HistoryFrom       *time.Time
+	EvidencePeriod    *Period
 	CurrentMembership EpicFlowMembership
 	CurrentCompletion EpicFlowCompletion
 	Changes           []EpicFlowChange
 }
 
 // EpicFlowInput bounds the event interval [From, To). Complete means the source
-// supplied the authorized candidate set without gaps or truncation.
+// supplied the authorized candidate set without gaps or truncation. EvidencePeriod
+// limits when that candidate set and the archived histories support a dated snapshot.
 type EpicFlowInput struct {
-	From, To time.Time
-	Complete bool
-	Tasks    []EpicFlowTaskFacts
+	From, To       time.Time
+	Complete       bool
+	Tasks          []EpicFlowTaskFacts
+	EvidencePeriod *Period
 }
 
 type EpicFlow struct {

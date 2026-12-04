@@ -1,0 +1,180 @@
+import { useLocation, useSearchParams } from 'react-router'
+import type { TaskEpic as Epic } from '@/shared/api'
+import { contractLabel, contractLabels } from '@/shared/config'
+import type { TaskDetailSearch } from '@/shared/config'
+import { TaskDetailLink } from '@/shared/ui'
+import { basisLabel } from '../model/task-evidence'
+import { epicStatus, epicStatusLabels, epicStatuses } from '../model/task-epic'
+import { TaskEpicFlow } from './task-epic-flow'
+import { TaskEpicMRs } from './task-epic-mrs'
+import './task-epic.css'
+
+const snapshot = new Intl.DateTimeFormat('ru-RU', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'UTC',
+})
+
+export function TaskEpic({
+  epic,
+  scope,
+  canReadMR,
+}: {
+  epic: Epic
+  scope: TaskDetailSearch
+  canReadMR: boolean
+}) {
+  const [params, setParams] = useSearchParams()
+  const state: unknown = useLocation().state
+  const selected = epicStatuses.find(
+    (status) => status === params.get('epic_status'),
+  )
+  const totals = new Map(epicStatuses.map((status) => [status, 0]))
+  for (const member of epic.members) {
+    const status = epicStatus(member)
+    totals.set(status, (totals.get(status) ?? 0) + 1)
+  }
+  const members = selected
+    ? epic.members.filter((member) => epicStatus(member) === selected)
+    : epic.members
+  const direct = epic.members.filter(({ relation }) => relation === 'child')
+  const completed = direct.filter(
+    (member) => epicStatus(member) === 'done',
+  ).length
+  const taskNames = new Map(
+    epic.members.map(({ task }) => [task.id, basisLabel(task)]),
+  )
+  const stamp = Date.parse(epic.as_of)
+
+  function chooseStatus(status: string) {
+    const next = new URLSearchParams(params)
+    if (status) next.set('epic_status', status)
+    else next.delete('epic_status')
+    setParams(next, { replace: true, preventScrollReset: true, state })
+  }
+
+  return (
+    <section className="cp-task-epic" aria-labelledby="task-epic">
+      <h2 id="task-epic">
+        {epic.kind === 'epic' ? 'Эпик' : 'Декомпозиция задачи'}
+      </h2>
+      {epic.access_limited && (
+        <p>Права в источниках ограничивают охват. Показаны доступные задачи.</p>
+      )}
+      <h3>Состав и готовность</h3>
+      {epic.members.length > 0 ? (
+        <>
+          <p>
+            {direct.length > 0 ? (
+              <>
+                <strong>
+                  {completed} из {direct.length}
+                </strong>{' '}
+                доступных прямых задач завершены.
+              </>
+            ) : (
+              'В доступном составе показаны подзадачи.'
+            )}
+            {Number.isFinite(stamp) && (
+              <>
+                {' '}
+                Снимок{' '}
+                <time dateTime={epic.as_of}>{snapshot.format(stamp)} UTC</time>.
+              </>
+            )}
+          </p>
+          <div
+            className="cp-epic-controls"
+            role="group"
+            aria-label="Состав по статусам"
+          >
+            <button
+              type="button"
+              aria-pressed={!selected}
+              onClick={() => {
+                chooseStatus('')
+              }}
+            >
+              Все · {epic.members.length}
+            </button>
+            {epicStatuses.map((status) => {
+              const count = totals.get(status) ?? 0
+              return (
+                count > 0 && (
+                  <button
+                    key={status}
+                    type="button"
+                    aria-pressed={selected === status}
+                    onClick={() => {
+                      chooseStatus(status)
+                    }}
+                  >
+                    {epicStatusLabels[status]} · {count}
+                  </button>
+                )
+              )
+            })}
+          </div>
+          {members.length ? (
+            <ul className="cp-epic-members" aria-label="Задачи в составе">
+              {members.map((member) => {
+                const {
+                  task,
+                  status,
+                  relation,
+                  parent_task_id: parentId,
+                } = member
+                const parent = parentId ? taskNames.get(parentId) : undefined
+                const meaning = epicStatus(member)
+                return (
+                  <li key={task.id}>
+                    <div>
+                      <TaskDetailLink
+                        taskId={task.id}
+                        params={scope}
+                        focusId={`epic-member-${task.id}`}
+                        preserveHistoryFocus
+                      >
+                        {basisLabel(task) || 'Открыть задачу'}
+                      </TaskDetailLink>
+                      <span className="cp-epic-meta">
+                        {relation === 'subtask'
+                          ? `Подзадача${parent ? ' · ' + parent : ''}`
+                          : 'Дочерняя задача'}
+                      </span>
+                      {canReadMR && (
+                        <TaskEpicMRs
+                          requests={member.merge_requests}
+                          scope={scope}
+                          prefix={`epic-member-${task.id}`}
+                        />
+                      )}
+                    </div>
+                    <div>
+                      {status.name ||
+                        contractLabel(contractLabels.taskStatus, meaning)}
+                      {status.name && meaning === 'unknown' && (
+                        <span className="cp-epic-meta">
+                          Статус не сопоставлен
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p>Для выбранного статуса нет доступных задач.</p>
+          )}
+        </>
+      ) : (
+        <p>
+          {epic.access_limited
+            ? 'Состав пока недоступен.'
+            : 'В составе пока нет задач.'}
+        </p>
+      )}
+      <TaskEpicFlow epic={epic} scope={scope} canReadMR={canReadMR} />
+    </section>
+  )
+}

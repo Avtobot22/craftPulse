@@ -34,6 +34,7 @@ export type TaskDetailSearch = Scope & {
   date?: string
   as_of?: string
   revision_id?: string
+  history_at?: string
 }
 export type ProjectTimelineSearch = ProjectScope &
   TimelinePeriod &

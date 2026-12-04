@@ -1,10 +1,11 @@
 import { Button } from '@gravity-ui/uikit'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityTime, activitySourceName, EventRow } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
 import type { TimelineEvent, components, OpenCodes } from '@/shared/api'
 import { EmptyState, ErrorState, LoadingState, StaleState } from '@/shared/ui'
 import { ApiError } from '@/shared/api'
+import { taskHistoryFragment } from '../model/task-history-link'
 
 const actorKinds = {
   human: 'Человек',
@@ -25,6 +26,8 @@ export function TaskHistory({
   snapshotAt,
   loadMore,
   retry,
+  historyAnchor,
+  focusEventId,
 }: {
   events: readonly TimelineEvent[]
   historyFrom: string | null
@@ -37,10 +40,28 @@ export function TaskHistory({
   snapshotAt: number
   loadMore: () => void
   retry: () => void
+  historyAnchor: boolean
+  focusEventId?: string
 }) {
   const [actor, setActor] = useState('')
+  const heading = useRef<HTMLHeadingElement>(null)
+  const lastFocus = useRef<string | null>(null)
   const visible =
     actor === '' ? events : events.filter((event) => event.actor.kind === actor)
+  const focusEvent = visible.find(({ id }) => id === focusEventId)
+  const focusTarget = taskHistoryFragment(focusEvent?.id)
+  useEffect(() => {
+    if (!historyAnchor) {
+      lastFocus.current = null
+      return
+    }
+    if (pending || lastFocus.current === focusTarget) return
+    const element = focusEvent
+      ? document.getElementById(focusTarget)
+      : heading.current
+    element?.focus()
+    lastFocus.current = focusTarget
+  }, [focusEvent, focusTarget, historyAnchor, pending])
   const correlationId =
     error instanceof ApiError ? error.problem?.correlation_id : undefined
   const failure = error && (
@@ -84,7 +105,11 @@ export function TaskHistory({
           {visible.map((event) => {
             const sourceName = activitySourceName(event.object.source_url)
             return (
-              <li key={event.id}>
+              <li
+                key={event.id}
+                id={taskHistoryFragment(event.id)}
+                tabIndex={event.id === focusEventId ? -1 : undefined}
+              >
                 <EventRow
                   event={event}
                   {...(sourceName ? { sourceName } : {})}
@@ -127,7 +152,9 @@ export function TaskHistory({
   )
   return (
     <section aria-labelledby="task-history">
-      <h2 id="task-history">История задачи</h2>
+      <h2 id="task-history" ref={heading} tabIndex={-1}>
+        История задачи
+      </h2>
       {pending ? (
         <LoadingState />
       ) : failure && !snapshotAt ? (

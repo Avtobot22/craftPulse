@@ -23,21 +23,26 @@ export type TaskListParams = NonNullable<
 >
 export type TaskWorkAging = OpenCodes<Schema['TaskWorkAging']>
 export type TaskDeliveryPaths = OpenCodes<Schema['TaskDeliveryPaths']>
+export type TaskEpic = OpenCodes<NonNullable<Schema['TaskDetail']['epic']>>
+
+function readTaskStatus(value: unknown): OpenCodes<Schema['TaskStatus']> {
+  const status = readRecord(value)
+  return {
+    native_id: readString(status.native_id),
+    name: readString(status.name),
+    meaning: readString(status.meaning),
+  }
+}
 
 function readTaskSummary(
   raw: Record<string, unknown>,
 ): OpenCodes<Schema['TaskSummary']> {
-  const status = readRecord(raw.status)
   return {
     id: readString(raw.id),
     key: readNullableString(raw.key),
     title: readNullableString(raw.title),
     project_id: readNullableString(raw.project_id),
-    status: {
-      native_id: readString(status.native_id),
-      name: readString(status.name),
-      meaning: readString(status.meaning),
-    },
+    status: readTaskStatus(raw.status),
     task_type: readNullableString(raw.task_type),
     size_label: readNullableString(raw.size_label),
     team_id: readNullableString(raw.team_id),
@@ -151,6 +156,98 @@ function readTaskPage(value: unknown): OpenCodes<Schema['TaskPage']> {
   }
 }
 
+function readTaskEpic(value: unknown): TaskEpic {
+  const raw = readRecord(value)
+  const flow = raw.flow === undefined ? undefined : readRecord(raw.flow)
+  return {
+    kind: readString(raw.kind),
+    as_of: readString(raw.as_of),
+    access_limited: readBoolean(raw.access_limited),
+    members: readArray(raw.members, (value) => {
+      const row = readRecord(value)
+      return {
+        task: readObjectRef(row.task),
+        status: readTaskStatus(row.status),
+        relation: readString(row.relation),
+        ...(row.parent_task_id === undefined
+          ? {}
+          : { parent_task_id: readString(row.parent_task_id) }),
+        ...(row.merge_requests === undefined
+          ? {}
+          : {
+              merge_requests: readArray(row.merge_requests, (value) => {
+                const request = readRecord(value)
+                return {
+                  object: readObjectRef(request.object),
+                  head_sha: readString(request.head_sha),
+                }
+              }),
+            }),
+      }
+    }),
+    ...(flow && {
+      flow: {
+        from: readString(flow.from),
+        to: readString(flow.to),
+        partial: readBoolean(flow.partial),
+        periods: readArray(flow.periods, readEpicPeriod),
+        weeks: readArray(flow.weeks, readEpicPeriod),
+      },
+    }),
+  }
+}
+
+function readEpicPeriod(
+  value: unknown,
+): NonNullable<TaskEpic['flow']>['periods'][number] {
+  const period = readRecord(value)
+  const rate = readRecord(period.reopen_rate)
+  return {
+    from: readString(period.from),
+    to: readString(period.to),
+    created: readNumber(period.created),
+    added: readNumber(period.added),
+    removed: readNumber(period.removed),
+    closed: readNumber(period.closed),
+    reopened: readNumber(period.reopened),
+    scope: readNullableNumber(period.scope),
+    done: readNullableNumber(period.done),
+    progress: readNullableNumber(period.progress),
+    partial: readBoolean(period.partial),
+    reopen_rate: {
+      follow_up_days: readNumber(rate.follow_up_days),
+      numerator: readNumber(rate.numerator),
+      denominator: readNumber(rate.denominator),
+      immature: readNumber(rate.immature),
+      incomplete: readNumber(rate.incomplete),
+      value: readNullableNumber(rate.value),
+      partial: readBoolean(rate.partial),
+    },
+    ...(period.snapshot_members === undefined
+      ? {}
+      : {
+          snapshot_members: readArray(period.snapshot_members, (value) => {
+            const member = readRecord(value)
+            return {
+              task: readObjectRef(member.task),
+              done: readBoolean(member.done),
+            }
+          }),
+        }),
+    events: readArray(period.events, (value) => {
+      const event = readRecord(value)
+      return {
+        task: readObjectRef(event.task),
+        at: readString(event.at),
+        kind: readString(event.kind),
+        ...(event.event_id === undefined
+          ? {}
+          : { event_id: readString(event.event_id) }),
+      }
+    }),
+  }
+}
+
 function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
   const raw = readRecord(value)
   const target = raw.target === null ? null : readRecord(raw.target)
@@ -162,6 +259,7 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
     ...(raw.description === undefined
       ? {}
       : { description: readString(raw.description) }),
+    ...(raw.epic === undefined ? {} : { epic: readTaskEpic(raw.epic) }),
     ...(raw.related_tasks === undefined
       ? {}
       : {

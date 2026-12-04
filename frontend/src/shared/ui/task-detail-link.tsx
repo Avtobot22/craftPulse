@@ -14,6 +14,7 @@ export function TaskDetailLink({
   returnPageCount,
   returnSearch,
   returnState,
+  fragment,
 }: {
   taskId: string
   params?: TaskDetailSearch
@@ -24,11 +25,14 @@ export function TaskDetailLink({
   returnPageCount?: number
   returnSearch?: string
   returnState?: Readonly<Record<string, unknown>>
+  fragment?: string
 }) {
   const location = useLocation()
   const navigate = useNavigate()
   const { pathname, search, hash } = location
-  const to = taskAnalysisLinks.taskDetail(taskId, params)
+  const to =
+    taskAnalysisLinks.taskDetail(taskId, params) +
+    (fragment ? '#' + encodeURIComponent(fragment) : '')
   const taskOrigin: TaskOrigin = {
     pathname,
     search: returnSearch ?? search,

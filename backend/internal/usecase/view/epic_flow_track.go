@@ -49,7 +49,7 @@ func (t *epicFlowTrack[T]) add(change *entity.EpicFlowChange, before, after T) {
 // at only propagates observations through a range confirmed continuous by the
 // tracker. An event proves its own endpoints even outside that range. Present
 // snapshots are separate and never act as historical anchors.
-func (t epicFlowTrack[T]) at(at time.Time, after bool, historyFrom *time.Time) epicFlowState[T] {
+func (t epicFlowTrack[T]) at(at time.Time, after bool, history entity.Period) epicFlowState[T] {
 	right := sort.Search(len(t), func(i int) bool { return !t[i].at.Before(at) })
 	left := right - 1
 	if right < len(t) && t[right].at.Equal(at) {
@@ -63,14 +63,14 @@ func (t epicFlowTrack[T]) at(at time.Time, after bool, historyFrom *time.Time) e
 			return epicFlowState[T]{value: value, source: point.source}
 		}
 	}
-	if historyFrom == nil || at.Before(*historyFrom) {
+	if history.From == nil || !epicEvidenceAt(history, at, after) {
 		return epicFlowState[T]{}
 	}
 	var prev, next epicFlowState[T]
-	if left >= 0 && !t[left].at.Before(*historyFrom) {
+	if left >= 0 && epicEvidenceAt(history, t[left].at, true) {
 		prev = epicFlowState[T]{value: t[left].after, source: t[left].source}
 	}
-	if right < len(t) {
+	if right < len(t) && epicEvidenceAt(history, t[right].at, false) {
 		next = epicFlowState[T]{value: t[right].before, source: t[right].source}
 	}
 	if conflictingEpicValues(prev.value, next.value) {

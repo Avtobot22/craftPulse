@@ -213,32 +213,7 @@ func TestEpicFlowWeeklyProgressAndSnapshotMembers(t *testing.T) {
 	t.Parallel()
 	from := epicDate(time.March, 4)
 	to := from.AddDate(1, 0, 0)
-	inside, outside := entity.EpicMembershipInside, entity.EpicMembershipOutside
-	open, done := entity.EpicCompletionOpen, entity.EpicCompletionDone
-	tasks := make([]entity.EpicFlowTaskFacts, 0, 8)
-	for n := byte(1); n <= 8; n++ {
-		created, assigned := epicDate(time.April, 6), epicDate(time.April, 6)
-		if n > 5 {
-			created, assigned = epicDate(time.April, 2), epicDate(time.April, 14)
-		}
-		task := entity.EpicFlowTaskFacts{
-			Task: entity.ObjectRef{ID: epicTestID(n), Kind: entity.ObjectTask}, CreatedAt: created,
-			HistoryFrom: &from, CurrentMembership: inside, CurrentCompletion: open,
-			Changes: []entity.EpicFlowChange{
-				epicParent(10+n, assigned, outside, inside),
-				epicStatus(20+n, created, entity.EpicCompletionUnknown, open),
-			},
-		}
-		if n <= 4 {
-			closed := epicDate(time.April, 9)
-			if n == 4 {
-				closed = epicDate(time.April, 17)
-			}
-			task.CurrentCompletion = done
-			task.Changes = append(task.Changes, epicStatus(30+n, closed, open, done))
-		}
-		tasks = append(tasks, task)
-	}
+	tasks := epicSpringTasks(from)
 	out := summarizeEpicFlow(entity.EpicFlowInput{From: from, To: to, Complete: true, Tasks: tasks})
 	require.Len(t, out.Weeks, 53)
 	assert.Equal(t, from, out.Weeks[0].From)
@@ -272,4 +247,100 @@ func TestEpicFlowWeeklyProgressAndSnapshotMembers(t *testing.T) {
 	assert.Equal(t, 5, april.Created)
 	assert.Equal(t, 3, april.Added)
 	assert.Equal(t, 4, april.Closed)
+}
+
+func epicSpringTasks(from time.Time) []entity.EpicFlowTaskFacts {
+	inside, outside := entity.EpicMembershipInside, entity.EpicMembershipOutside
+	open, done := entity.EpicCompletionOpen, entity.EpicCompletionDone
+	tasks := make([]entity.EpicFlowTaskFacts, 0, 8)
+	for n := byte(1); n <= 8; n++ {
+		created, assigned := epicDate(time.April, 6), epicDate(time.April, 6)
+		if n > 5 {
+			created, assigned = epicDate(time.April, 2), epicDate(time.April, 14)
+		}
+		task := entity.EpicFlowTaskFacts{
+			Task: entity.ObjectRef{ID: epicTestID(n), Kind: entity.ObjectTask}, CreatedAt: created,
+			HistoryFrom: &from, CurrentMembership: inside, CurrentCompletion: open,
+			Changes: []entity.EpicFlowChange{
+				epicParent(10+n, assigned, outside, inside),
+				epicStatus(20+n, created, entity.EpicCompletionUnknown, open),
+			},
+		}
+		if n <= 4 {
+			closed := epicDate(time.April, 9)
+			if n == 4 {
+				closed = epicDate(time.April, 17)
+			}
+			task.CurrentCompletion = done
+			task.Changes = append(task.Changes, epicStatus(30+n, closed, open, done))
+		}
+		tasks = append(tasks, task)
+	}
+	return tasks
+}
+
+func TestEpicFlowArchiveBoundariesKeepCurrentSnapshotIndependent(t *testing.T) {
+	t.Parallel()
+	from := time.Date(2025, time.December, 1, 0, 0, 0, 0, time.UTC)
+	archiveEnd := epicDate(time.December, 1)
+	archive := &entity.Period{From: &from, To: &archiveEnd}
+	tasks := epicSpringTasks(from)
+	tasks[7].CurrentMembership = entity.EpicMembershipOutside
+	in := entity.EpicFlowInput{From: from, To: epicDate(time.December, 10), Complete: true, Tasks: tasks, EvidencePeriod: archive}
+	out := summarizeEpicFlow(in)
+	require.Len(t, out.Periods, 13)
+	assert.True(t, out.Partial)
+
+	check := func(periods []entity.EpicFlowPeriod, day time.Time, scope, done int) {
+		t.Helper()
+		p := epicPeriodAt(periods, day)
+		require.NotNil(t, p)
+		assert.Equal(t, new(scope), p.Scope)
+		assert.Equal(t, new(done), p.Done)
+		assert.Equal(t, new(float64(done)/float64(scope)), p.Progress)
+		require.NotNil(t, p.SnapshotMembers)
+		assert.Len(t, *p.SnapshotMembers, scope)
+	}
+	check(out.Weeks, epicDate(time.April, 6), 5, 3)
+	check(out.Weeks, epicDate(time.April, 13), 8, 4)
+	check(out.Periods, epicDate(time.November, 15), 8, 4)
+	gap := epicPeriodAt(out.Weeks, epicDate(time.December, 1))
+	require.NotNil(t, gap)
+	assert.Equal(t, epicDate(time.December, 7), gap.To)
+	assert.True(t, gap.Partial)
+	assert.Nil(t, gap.Scope)
+	assert.Nil(t, gap.Done)
+	assert.Nil(t, gap.Progress)
+	assert.Nil(t, gap.SnapshotMembers)
+	check(out.Weeks, epicDate(time.December, 7), 7, 4)
+	check(out.Periods, epicDate(time.December, 7), 7, 4)
+	assert.True(t, out.Weeks[len(out.Weeks)-1].Partial)
+	assert.True(t, out.Periods[12].Partial)
+
+	in.To = epicDate(time.December, 3)
+	out = summarizeEpicFlow(in)
+	check(out.Weeks, epicDate(time.December, 2), 7, 4)
+	in.Tasks[0].CurrentCompletion = entity.EpicCompletionUnknown
+	out = summarizeEpicFlow(in)
+	fresh := &out.Periods[12]
+	assert.Equal(t, new(7), fresh.Scope)
+	assert.Nil(t, fresh.Done)
+	assert.Nil(t, fresh.Progress)
+}
+
+func TestEpicFlowTaskArchiveCannotUseAnAnchorAcrossItsGap(t *testing.T) {
+	t.Parallel()
+	from, end, to := epicDate(time.November, 1), epicDate(time.December, 1), epicDate(time.December, 10)
+	task := entity.EpicFlowTaskFacts{
+		Task: entity.ObjectRef{ID: epicTestID(1)}, CreatedAt: from, HistoryFrom: &from,
+		EvidencePeriod: &entity.Period{From: &from, To: &end}, CurrentMembership: entity.EpicMembershipOutside,
+		Changes: []entity.EpicFlowChange{epicParent(11, epicDate(time.December, 2), entity.EpicMembershipInside, entity.EpicMembershipOutside)},
+	}
+	out := summarizeEpicFlow(entity.EpicFlowInput{From: from, To: to, Complete: true, Tasks: []entity.EpicFlowTaskFacts{task}})
+	require.Len(t, out.Periods, 2)
+	assert.Nil(t, out.Periods[0].Scope)
+	assert.True(t, out.Periods[0].Partial)
+	assert.Equal(t, 1, out.Periods[1].Removed)
+	assert.Equal(t, new(0), out.Periods[1].Scope)
+	assert.Nil(t, out.Periods[1].Progress)
 }

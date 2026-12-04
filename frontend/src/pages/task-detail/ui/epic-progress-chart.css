@@ -1,0 +1,101 @@
+.cp-epic-chart {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--cp-border, #d6d3d1);
+  border-radius: 0.75rem;
+}
+.cp-epic-chart figcaption {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.cp-epic-chart__switch,
+.cp-epic-chart__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  align-items: center;
+  margin: 0.65rem 0;
+}
+.cp-epic-chart__switch button {
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.cp-epic-chart__switch [aria-pressed='true'] {
+  border-bottom-color: #b93738;
+  font-weight: 650;
+}
+.cp-epic-chart__key,
+.cp-epic-chart__tick {
+  font-size: 0.79rem;
+}
+.cp-epic-chart__scope::before,
+.cp-epic-chart__done::before {
+  content: '';
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.15rem;
+  margin-inline-end: 0.3rem;
+}
+.cp-epic-chart__scope::before,
+.cp-epic-chart__base {
+  background: #d3a8a4;
+}
+.cp-epic-chart__done::before,
+.cp-epic-chart__value {
+  background: #a72f32;
+}
+.cp-epic-chart__viewport {
+  overflow-x: auto;
+}
+.cp-epic-chart__plot {
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.4rem 0.2rem;
+}
+.cp-epic-chart__column {
+  flex: 1 0 1.5rem;
+  min-width: 0;
+}
+.cp-epic-chart .cp-epic-chart__bar {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #806c69;
+  background: transparent;
+  color: inherit;
+}
+.cp-epic-chart__bar[aria-disabled='false'] {
+  cursor: pointer;
+}
+.cp-epic-chart__bar:hover,
+.cp-epic-chart__bar:focus-visible {
+  background: #ab444412;
+}
+.cp-epic-chart__base,
+.cp-epic-chart__value {
+  position: absolute;
+  inset: auto 12% 0;
+  border-radius: 0.17rem 0.17rem 0 0;
+}
+.cp-epic-chart__gap {
+  position: absolute;
+  inset: auto 0 0;
+}
+.cp-epic-chart__tick {
+  display: block;
+  height: 1.2rem;
+  white-space: nowrap;
+  padding-top: 0.15rem;
+}
+.cp-epic-chart__column:last-child .cp-epic-chart__tick {
+  text-align: end;
+}

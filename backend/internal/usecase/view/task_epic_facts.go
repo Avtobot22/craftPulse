@@ -9,7 +9,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
-func (r *taskRead) projectEpicFacts(ctx context.Context, root entity.LinkEnd, flowIDs []entity.ID, ends map[entity.ID]entity.LinkEnd,
+func (r *taskRead) projectEpicFacts(ctx context.Context, scope entity.Scope, root entity.LinkEnd, flowIDs []entity.ID, ends map[entity.ID]entity.LinkEnd,
 	rows *entity.AreaFacts, from time.Time, out *entity.TaskEpic,
 ) error {
 	areas := []entity.ID{root.AreaID}
@@ -33,8 +33,19 @@ func (r *taskRead) projectEpicFacts(ctx context.Context, root entity.LinkEnd, fl
 	}
 	verified := verifiedEpicHistory(nested.collection)
 	rootHistory := verified[root.AreaID]
+	var archive *entity.Period
+	if out.Kind == "epic" && (rootHistory == nil || rootHistory.After(from)) {
+		archive, err = r.uc.d.Tasks.Facts.TaskImportHistory(ctx, scope, r.org, root.AreaID, r.cut.seq, r.cut.asOf)
+		if err != nil {
+			return err
+		}
+	}
+	evidence := archive
+	if evidence == nil && rootHistory != nil {
+		evidence = &entity.Period{From: rootHistory, To: &r.cut.asOf}
+	}
 	flow := entity.EpicFlowInput{
-		From: from, To: r.cut.asOf, Complete: !out.AccessLimited && rootHistory != nil && !rootHistory.After(from),
+		From: from, To: r.cut.asOf, Complete: !out.AccessLimited && evidence != nil, EvidencePeriod: evidence,
 	}
 	for i := range rows.Tasks {
 		task := &rows.Tasks[i]
@@ -55,7 +66,16 @@ func (r *taskRead) projectEpicFacts(ctx context.Context, root entity.LinkEnd, fl
 			out.Members = append(out.Members, member)
 		}
 		if out.Kind == "epic" && slices.Contains(flowIDs, task.TaskID) {
-			flow.Tasks = append(flow.Tasks, nested.epicFlowTask(root, task, ref, fact.Mapping, events, verified[task.AreaID]))
+			history := verified[task.AreaID]
+			var taskArchive *entity.Period
+			if archive != nil && task.AreaID == root.AreaID {
+				taskArchive = archive
+				history = archive.From
+			}
+			if task.AreaID != root.AreaID {
+				flow.Complete = false
+			}
+			flow.Tasks = append(flow.Tasks, nested.epicFlowTask(root, task, ref, fact.Mapping, events, history, taskArchive))
 		}
 	}
 	sortEpicMembers(out.Members)
@@ -90,7 +110,7 @@ func verifiedEpicHistory(rows []entity.AreaCollection) map[entity.ID]*time.Time 
 }
 
 func (r *taskRead) epicFlowTask(root entity.LinkEnd, version *entity.TaskVersion, ref entity.ObjectRef, mapping *entity.MappingVersion,
-	events []entity.TaskEvent, history *time.Time,
+	events []entity.TaskEvent, history *time.Time, archive *entity.Period,
 ) entity.EpicFlowTaskFacts {
 	status := func(value string) entity.EpicFlowCompletion {
 		if mapping != nil {
@@ -104,11 +124,15 @@ func (r *taskRead) epicFlowTask(root entity.LinkEnd, version *entity.TaskVersion
 		return epicCompletion(r.statusCategories[version.AreaID][value])
 	}
 	out := entity.EpicFlowTaskFacts{
-		Task: ref, CreatedAt: version.CreatedSrcAt, HistoryFrom: history,
+		Task: ref, CreatedAt: version.CreatedSrcAt, HistoryFrom: history, EvidencePeriod: archive,
 		CurrentMembership: entity.EpicMembershipOutside, CurrentCompletion: status(version.StatusNativeID),
 	}
 	if version.ParentTaskID != nil && *version.ParentTaskID == root.ID {
 		out.CurrentMembership = entity.EpicMembershipInside
+	}
+	if archive != nil && archive.To != nil && archive.To.Before(r.cut.asOf) &&
+		(version.SourceUpdatedAt == nil || version.SourceUpdatedAt.Before(*archive.To)) {
+		out.CurrentMembership, out.CurrentCompletion = entity.EpicMembershipUnknown, entity.EpicCompletionUnknown
 	}
 	for i := range events {
 		event := &events[i]

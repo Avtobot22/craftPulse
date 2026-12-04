@@ -17,10 +17,13 @@ import {
   StaleState,
   TaskReturnLink,
   UnavailableRedirect,
+  useInspectionReturn,
 } from '@/shared/ui'
 import { useTaskHistory } from '../model/use-task-history'
+import { taskHistoryFocus } from '../model/task-history-link'
 import { TaskChangeDetails } from './task-change-details'
 import { TaskContext } from './task-context'
+import { TaskEpic } from './task-epic'
 import { TaskHeader } from './task-header'
 import { TaskHistory } from './task-history'
 import { TaskObservations } from './task-observations'
@@ -44,7 +47,9 @@ function TaskDetailContent({
   api: ApiClient
   taskId: string
 }) {
-  const state: unknown = useLocation().state
+  const location = useLocation()
+  const state: unknown = location.state
+  const { hash } = location
   const context = useOutletContext<
     | (Pick<CurrentUser, 'actions' | 'roles'> & { teams: Team[] | undefined })
     | undefined
@@ -52,6 +57,7 @@ function TaskDetailContent({
   const [params] = useSearchParams()
   const revisionId = params.get('revision_id')
   const revision = revisionId && uuid.test(revisionId) ? revisionId : null
+  const focusedEvent = taskHistoryFocus(hash, params.get('history_at'))
   const origin = readTaskOrigin(state)
   const task = useQuery({
     ...getTask(api, taskId),
@@ -60,6 +66,8 @@ function TaskDetailContent({
   })
   const waiting =
     task.isPending || (task.isFetching && !task.isFetchedAfterMount)
+  const historyAnchor = hash === '#task-history' || focusedEvent !== undefined
+  useInspectionReturn(!waiting && Boolean(task.data) && !historyAnchor)
   const {
     history,
     pending: historyPending,
@@ -69,6 +77,7 @@ function TaskDetailContent({
     api,
     taskId,
     !waiting && !isUnavailableError(task.error) ? task.data : undefined,
+    focusedEvent,
   )
 
   const denial = [task.error, history.error].find(isUnavailableError)
@@ -77,16 +86,14 @@ function TaskDetailContent({
   const detail = task.data
   const teamId = params.get('team_id')
   const projectId = params.get('project_id')
+  const taskScope = {
+    ...(teamId ? { team_id: teamId } : {}),
+    ...(projectId ? { project_id: projectId } : {}),
+  }
   const back = origin ? (
     <TaskReturnLink origin={origin} />
   ) : (
-    <Link
-      to={taskAnalysisLinks.taskList({
-        ...(teamId ? { team_id: teamId } : {}),
-        ...(projectId ? { project_id: projectId } : {}),
-      })}
-      replace
-    >
+    <Link to={taskAnalysisLinks.taskList(taskScope)} replace>
       Назад
     </Link>
   )
@@ -118,6 +125,13 @@ function TaskDetailContent({
     <>
       <RestrictedResults redactions={detail.redactions} />
       <TaskContext task={detail} />
+      {detail.epic && (
+        <TaskEpic
+          epic={detail.epic}
+          scope={taskScope}
+          canReadMR={context?.actions.includes('mr.read') === true}
+        />
+      )}
       <TaskObservations task={detail} events={events} />
       <TaskTiming task={detail} revision={revision} />
       <TaskBlocks
@@ -144,6 +158,8 @@ function TaskDetailContent({
         more={history.hasNextPage}
         error={history.error}
         snapshotAt={history.dataUpdatedAt}
+        historyAnchor={historyAnchor}
+        {...(focusedEvent ? { focusEventId: focusedEvent.eventId } : {})}
         loadMore={() => {
           void history.fetchNextPage({ cancelRefetch: false })
         }}

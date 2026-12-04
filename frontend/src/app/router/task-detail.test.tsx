@@ -24,6 +24,14 @@ import {
 } from '../../../test/fixtures'
 import { mergeRequest } from '../../../test/task-changes-fixtures'
 import {
+  aprilEpic,
+  epicMemberId,
+  epicMemberTask,
+  epicMRSummary,
+  epicTask,
+  epicTaskChange,
+} from '../../../test/epic-fixtures'
+import {
   mrReference,
   pipelineReference,
   readyAt,
@@ -68,6 +76,9 @@ function mount({
   loadTask = () => jsonResponse(detail),
   loadList = () => jsonResponse(taskPage),
   loadHistory = () => jsonResponse(taskHistory),
+  linkedTask,
+  loadLinkedHistory = () => jsonResponse(taskHistory),
+  user = currentUser,
 }: {
   path?: string
   sourceRoute?: string
@@ -75,13 +86,16 @@ function mount({
   loadTask?: () => Response
   loadList?: () => Response
   loadHistory?: (url: URL) => Response
+  linkedTask?: Task
+  loadLinkedHistory?: (url: URL) => Response
+  user?: Schema['CurrentUser']
 } = {}) {
   const fetcher = vi.fn<typeof fetch>().mockImplementation((input) => {
     if (typeof input !== 'string') throw new Error('Expected a request URL')
     const url = new URL(input, 'https://craftpulse.test')
     switch (url.pathname) {
       case '/api/v1/me':
-        return Promise.resolve(jsonResponse(currentUser))
+        return Promise.resolve(jsonResponse(user))
       case '/api/v1/teams':
         return Promise.resolve(jsonResponse(teams))
       case '/api/v1/tasks':
@@ -90,9 +104,20 @@ function mount({
         return Promise.resolve(loadTask())
       case `/api/v1/merge-requests/${mrReference.id}`:
         return Promise.resolve(jsonResponse(mergeRequest))
+      case `/api/v1/merge-requests/${mrReference.id}/summary`:
+        return Promise.resolve(jsonResponse(epicMRSummary))
       case `/api/v1/tasks/${taskId}/events`:
         return Promise.resolve(loadHistory(url))
       default:
+        if (linkedTask && url.pathname === `/api/v1/tasks/${linkedTask.id}`) {
+          return Promise.resolve(jsonResponse(linkedTask))
+        }
+        if (
+          linkedTask &&
+          url.pathname === `/api/v1/tasks/${linkedTask.id}/events`
+        ) {
+          return Promise.resolve(loadLinkedHistory(url))
+        }
         throw new Error(`Unexpected request: ${url.pathname}`)
     }
   })
@@ -118,6 +143,164 @@ function mount({
 
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
+})
+
+it('opens an epic period count, loads the exact member history event, and returns to the selected count', async () => {
+  const { router, fetcher } = mount({
+    detail: epicTask,
+    linkedTask: epicMemberTask,
+    user: { ...currentUser, actions: [...currentUser.actions, 'mr.read'] },
+    loadLinkedHistory: (url) =>
+      jsonResponse({
+        ...taskHistory,
+        ...(url.searchParams.get('cursor') === 'closure'
+          ? { data: [epicTaskChange] }
+          : { data: [readyEvent], next_cursor: 'closure' }),
+      }),
+  })
+  const epic = await screen.findByRole('region', { name: 'Эпик' })
+  expect(within(epic).getByText('1 из 1')).toBeVisible()
+  expect(
+    within(epic).getByText(/Права в источниках ограничивают охват/u),
+  ).toBeVisible()
+  expect(
+    within(epic).getByText('Подзадача · PAY-75 · Добавить сверку возврата'),
+  ).toBeVisible()
+  fireEvent.click(within(epic).getByRole('button', { name: 'Завершены · 1' }))
+  const members = within(epic).getByRole('list', { name: 'Задачи в составе' })
+  expect(
+    within(members).getByRole('link', { name: /^PAY-75 ·/u }),
+  ).toBeVisible()
+  expect(within(members).queryByRole('link', { name: /^PAY-76 ·/u })).toBeNull()
+
+  const flow = within(epic).getByRole('table', {
+    name: 'Динамика состава по периодам',
+  })
+  const closure = within(flow).getByRole('button', {
+    name: /Впервые завершены 1$/u,
+  })
+  fireEvent.click(closure)
+  const evidence = await within(epic).findByRole('list', {
+    name: 'События выбранного периода',
+  })
+  expect(evidence.children).toHaveLength(1)
+  const mr = within(evidence).getByRole('link', {
+    name: '!42 · Перенос отчёта',
+  })
+  fireEvent.click(mr)
+  expect(
+    await screen.findByRole('heading', { name: /Сводка MR, ревизия 2/u }),
+  ).toBeVisible()
+  expect(
+    new URLSearchParams(router.state.location.search).get('head_sha'),
+  ).toBe(mergeRequest.head_sha)
+  fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+  const epicAfterMR = await screen.findByRole('region', { name: 'Эпик' })
+  const evidenceAfterMR = await within(epicAfterMR).findByRole('list', {
+    name: 'События выбранного периода',
+  })
+  const historyUrl = `/tasks/${epicMemberId}?history_at=2026-11-01T10%3A00%3A00Z#task-history-event-${epicTaskChange.id}`
+  const historyLink = within(evidenceAfterMR).getByRole('link', {
+    name: 'История задачи',
+  })
+  expect(historyLink).toHaveAttribute('href', historyUrl)
+  fireEvent.click(historyLink)
+  expect(
+    await screen.findByRole('heading', { name: /^PAY-75 ·/u }),
+  ).toBeVisible()
+  await waitFor(() => {
+    expect(
+      document.getElementById(`task-history-event-${epicTaskChange.id}`),
+    ).toHaveFocus()
+  })
+  expect(fetcher).toHaveBeenCalledWith(
+    `/api/v1/tasks/${epicMemberId}/events?cursor=closure`,
+    expect.anything(),
+  )
+  expect(router.state.location.hash).toBe(
+    `#task-history-event-${epicTaskChange.id}`,
+  )
+
+  fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
+  const returned = await screen.findByRole('list', {
+    name: 'События выбранного периода',
+  })
+  expect(
+    within(returned).getByRole('link', { name: 'История задачи' }),
+  ).toHaveAttribute('href', historyUrl)
+  expect(
+    new URLSearchParams(router.state.location.search).get('epic_event'),
+  ).toBe('closed')
+})
+
+it('shows a server UTC week across a month boundary and leaves unknown readiness empty', async () => {
+  mount({ detail: epicTask })
+  const epic = await screen.findByRole('region', { name: 'Эпик' })
+  fireEvent.click(within(epic).getByRole('button', { name: 'По неделям' }))
+  const table = within(epic).getByRole('table', {
+    name: 'Динамика состава по периодам',
+  })
+  const creation = within(table).getByRole('button', { name: /Создано 1$/u })
+  const closure = within(table).getByRole('button', {
+    name: /Впервые завершены 1$/u,
+  })
+  expect(closure.closest('tr')).toBe(creation.closest('tr'))
+  expect(creation.closest('tr')).toHaveTextContent('История неполная')
+  expect(
+    within(table).getByRole('columnheader', {
+      name: 'Готовность к концу периода',
+    }),
+  ).toBeVisible()
+  expect(closure.closest('tr')?.lastElementChild).toHaveTextContent('—')
+  expect(closure.closest('tr')?.lastElementChild).toHaveTextContent(
+    'Наблюдение продолжается · 1',
+  )
+  expect(
+    Array.from(closure.closest('tr')?.children ?? []).at(-2),
+  ).toHaveTextContent('—')
+})
+
+it('opens exact April scope at month and week boundaries independently of current members', async () => {
+  mount({ detail: aprilEpic })
+  const epic = await screen.findByRole('region', { name: 'Эпик' })
+  const table = within(epic).getByRole('table', {
+    name: 'Динамика состава по периодам',
+  })
+  expect(
+    within(table).getByRole('button', { name: /Готовность 4 из 8$/u }),
+  ).toBeVisible()
+  fireEvent.click(within(epic).getByRole('button', { name: 'По неделям' }))
+  const first = within(table).getByRole('button', {
+    name: /Готовность 3 из 5$/u,
+  })
+  expect(first.closest('tr')?.lastElementChild).toHaveTextContent(
+    '1 из 3 · 33,3',
+  )
+  expect(
+    within(table).getByRole('button', { name: /Готовность 4 из 8$/u }),
+  ).toBeVisible()
+  fireEvent.click(first)
+  const historical = await within(epic).findByRole('list', {
+    name: 'Состав к концу периода',
+  })
+  expect(within(historical).getAllByRole('listitem')).toHaveLength(5)
+  expect(
+    within(historical).getAllByText('Завершена к концу периода'),
+  ).toHaveLength(3)
+  expect(
+    within(historical).getByRole('link', { name: /^PAY-91 ·/u }),
+  ).toBeVisible()
+  expect(
+    within(historical).queryByRole('link', { name: /^PAY-75 ·/u }),
+  ).toBeNull()
+  const chart = within(epic).getByRole('figure')
+  fireEvent.click(
+    within(chart).getByRole('button', { name: /в составе 8, завершено 4$/u }),
+  )
+  expect(within(historical).getAllByRole('listitem')).toHaveLength(8)
+  expect(
+    within(historical).getAllByText('Завершена к концу периода'),
+  ).toHaveLength(4)
 })
 
 it('shows source task text as plain text with named relationships and description history', async () => {

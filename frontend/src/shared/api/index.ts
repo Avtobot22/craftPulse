@@ -49,6 +49,7 @@ export type { components, operations, paths } from './generated/schema'
 export { getTask, listTasks, projectEpics } from './task-queries'
 export type {
   TaskDeliveryPaths,
+  TaskEpic,
   TaskListParams,
   TaskWorkAging,
 } from './task-queries'

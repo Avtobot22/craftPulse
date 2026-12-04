@@ -10,7 +10,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
-const _epicFlowMonths = 12
+const _epicCompletedMonths = 12
 
 func (r *taskRead) epicDetail(ctx context.Context, s entity.Subject, scope entity.Scope, root entity.LinkEnd, task *entity.TaskVersion) (*entity.TaskEpic, error) {
 	facts := r.uc.d.Tasks.Facts
@@ -23,7 +23,7 @@ func (r *taskRead) epicDetail(ctx context.Context, s entity.Subject, scope entit
 		return nil, nil
 	}
 	year, month, _ := r.cut.asOf.UTC().Date()
-	from := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 1-_epicFlowMonths, 0)
+	from := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC).AddDate(0, -_epicCompletedMonths, 0)
 	candidates := append([]entity.ID(nil), direct...)
 	if explicit {
 		history, err := facts.TaskHierarchyHistory(ctx, r.org, root, r.cut.seq, from, r.cut.asOf)
@@ -60,7 +60,7 @@ func (r *taskRead) epicDetail(ctx context.Context, s entity.Subject, scope entit
 		return nil, err
 	}
 	out.AccessLimited = out.AccessLimited || len(rows.Tasks) != len(ends)
-	if err := r.projectEpicFacts(ctx, root, flowIDs, ends, &rows, from, out); err != nil {
+	if err := r.projectEpicFacts(ctx, allowed, root, flowIDs, ends, &rows, from, out); err != nil {
 		return nil, err
 	}
 	if !explicit && len(out.Members) == 0 {

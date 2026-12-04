@@ -75,7 +75,7 @@ func TestTaskEpicCurrentCompositionSourceACLAndObservedHistory(t *testing.T) {
 	assert.Contains(t, *member.Task.SourceUrl, "/browse/PA-"+child)
 	assert.NotContains(t, slicesCollectEpicIDs(visible.Members), ids[former])
 	require.NotNil(t, visible.Flow)
-	assert.Len(t, visible.Flow.Periods, 12)
+	assert.Len(t, visible.Flow.Periods, 13)
 	assert.Greater(t, len(visible.Flow.Weeks), 48)
 	var flowEvents []openapi.TaskEpicFlowEvent
 	for i := range visible.Flow.Periods {
