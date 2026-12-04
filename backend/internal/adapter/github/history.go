@@ -301,10 +301,15 @@ func (h *history) add(collection, native string, item historyItem) error {
 				return err
 			}
 		}
+	case envelope.MrEventV2EventKindMerged:
+		if validSHA(item.CommitID) {
+			head = &item.CommitID
+		} else if validSHA(h.pull.MergeCommitSHA) {
+			head = &h.pull.MergeCommitSHA
+		}
 	case envelope.MrEventV2EventKindApproval,
 		envelope.MrEventV2EventKindClosed,
 		envelope.MrEventV2EventKindComment,
-		envelope.MrEventV2EventKindMerged,
 		envelope.MrEventV2EventKindReopened,
 		envelope.MrEventV2EventKindReview,
 		envelope.MrEventV2EventKindReviewerAssigned,

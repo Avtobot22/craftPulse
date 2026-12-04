@@ -61,7 +61,7 @@ var (
 	_ownerLogin     = regexp.MustCompile(`^@[a-zA-Z0-9_][a-zA-Z0-9_.-]*$`)
 )
 
-func matchCodeOwners(content string, files []envelope.MrDiffFile) (*[]string, map[string][]string) {
+func matchCodeOwners(content string, files []envelope.MrDiffFile) (matched *[]string, owners map[string][]string) {
 	var rules []ownershipRule
 	section := ""
 	sectionLabels := map[string]string{}

@@ -194,7 +194,11 @@ func (h *historyReader) read(ctx context.Context, root string, mr mergeRequest) 
 		if actor.ID == 0 {
 			actor = mr.MergedBy
 		}
-		if err := h.event("merge/"+h.mr, "merged", actor, nil, nil, nil, true, mr.MergedAt); err != nil {
+		var mergeSHA *string
+		if validSHA(mr.MergeCommitSHA) {
+			mergeSHA = &mr.MergeCommitSHA
+		}
+		if err := h.event("merge/"+h.mr, "merged", actor, nil, mergeSHA, nil, true, mr.MergedAt); err != nil {
 			return err
 		}
 	}

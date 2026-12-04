@@ -38,6 +38,7 @@ type mergeRequest struct {
 	SourceBranch   string  `json:"source_branch"`
 	TargetBranch   string  `json:"target_branch"`
 	SHA            string  `json:"sha"`
+	MergeCommitSHA string  `json:"merge_commit_sha"`
 	DiffRefs       struct {
 		HeadSHA  string `json:"head_sha"`
 		BaseSHA  string `json:"base_sha"`

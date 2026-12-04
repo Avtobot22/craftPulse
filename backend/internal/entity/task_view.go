@@ -86,8 +86,9 @@ type RequirementRun struct {
 }
 
 type TaskDetail struct {
-	RequirementRuns []RequirementRun
-	ImportReceiptID *ID
+	ProductionDelivery *TaskProductionDelivery
+	RequirementRuns    []RequirementRun
+	ImportReceiptID    *ID
 	TaskSummary
 	Epic         *TaskEpic
 	Links        []TaskViewLink

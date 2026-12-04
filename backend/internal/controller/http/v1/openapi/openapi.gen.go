@@ -4099,6 +4099,27 @@ func (e TaskPageEmptyReason) Valid() bool {
 	}
 }
 
+// Defines values for TaskProductionDeliveryState.
+const (
+	TaskProductionDeliveryStateConfirmed   TaskProductionDeliveryState = "confirmed"
+	TaskProductionDeliveryStateNotObserved TaskProductionDeliveryState = "not_observed"
+	TaskProductionDeliveryStateUnknown     TaskProductionDeliveryState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TaskProductionDeliveryState enum.
+func (e TaskProductionDeliveryState) Valid() bool {
+	switch e {
+	case TaskProductionDeliveryStateConfirmed:
+		return true
+	case TaskProductionDeliveryStateNotObserved:
+		return true
+	case TaskProductionDeliveryStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskRelatedKind.
 const (
 	IssueLink TaskRelatedKind = "issue_link"
@@ -9372,8 +9393,11 @@ type TaskDetail struct {
 		Question *TaskDetailObservationsQuestion `json:"question,omitempty"`
 		Since    *time.Time                      `json:"since"`
 	} `json:"observations"`
-	OverTarget *bool               `json:"over_target"`
-	ProjectId  *openapi_types.UUID `json:"project_id"`
+	OverTarget *bool `json:"over_target"`
+
+	// ProductionDelivery Поиск подтверждённого production-выпуска по точной паре репозитория и SHA явно связанного слитого MR.
+	ProductionDelivery *TaskProductionDelivery `json:"production_delivery,omitempty"`
+	ProjectId          *openapi_types.UUID     `json:"project_id"`
 
 	// Redactions Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов.
 	Redactions Redactions `json:"redactions"`
@@ -9560,6 +9584,26 @@ type TaskPage struct {
 
 // TaskPageEmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
 type TaskPageEmptyReason string
+
+// TaskProductionDelivery Поиск подтверждённого production-выпуска по точной паре репозитория и SHA явно связанного слитого MR.
+type TaskProductionDelivery struct {
+	From    time.Time                   `json:"from"`
+	Release *TaskProductionRelease      `json:"release,omitempty"`
+	State   TaskProductionDeliveryState `json:"state"`
+	To      time.Time                   `json:"to"`
+}
+
+// TaskProductionDeliveryState defines model for TaskProductionDelivery.State.
+type TaskProductionDeliveryState string
+
+// TaskProductionRelease defines model for TaskProductionRelease.
+type TaskProductionRelease struct {
+	Environment    string             `json:"environment"`
+	MergeRequestId openapi_types.UUID `json:"merge_request_id"`
+	OccurredAt     time.Time          `json:"occurred_at"`
+	Sha            GitSha             `json:"sha"`
+	SourceUrl      string             `json:"source_url"`
+}
 
 // TaskRelated defines model for TaskRelated.
 type TaskRelated struct {

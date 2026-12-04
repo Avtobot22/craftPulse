@@ -550,6 +550,7 @@ type ViewRepo interface {
 	ProductionServices(context.Context, entity.ID, entity.ID, time.Time) ([]entity.ProductionService, error)
 	ImportProduction(context.Context, entity.ID, entity.ID, entity.ID, time.Time, []entity.ProductionWrite) error
 	ProductionObservations(context.Context, entity.ID, entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.ProductionObservation, error)
+	TaskProductionRelease(context.Context, entity.ID, entity.ID, []entity.ID, []entity.TaskProductionKey, entity.ProjectCITimeQuery) (*entity.TaskProductionRelease, error)
 	// CreateOperation writes a queued descriptor; false when the same user has an active one of the resource.
 	CreateOperation(ctx context.Context, op entity.Operation) (bool, error)
 	// ActiveOperation locks the active descriptor of a user for the resource of op.

@@ -3,10 +3,12 @@ package view
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/pkg/postgres"
@@ -103,4 +105,38 @@ ORDER BY occurred_at, source, external_id`, uuid.UUID(org), uuid.UUID(project), 
 		out = append(out, fact)
 	}
 	return out, rows.Err()
+}
+
+func (r *Repo) TaskProductionRelease(ctx context.Context, org, project entity.ID, allowed []entity.ID, keys []entity.TaskProductionKey, q entity.ProjectCITimeQuery) (*entity.TaskProductionRelease, error) {
+	areas := make([]uuid.UUID, len(allowed))
+	for i, area := range allowed {
+		areas[i] = uuid.UUID(area)
+	}
+	wanted, err := json.Marshal(keys)
+	if err != nil {
+		return nil, fmt.Errorf("encode task production keys: %w", err)
+	}
+	var mr uuid.UUID
+	var out entity.TaskProductionRelease
+	err = postgres.Conn(ctx, r.pool).QueryRow(ctx, `WITH requested AS (
+ SELECT * FROM jsonb_to_recordset($6::jsonb) AS wanted(mr_id uuid, area_id uuid, service_id uuid, sha text, not_before timestamptz)
+)
+SELECT w.mr_id, w.sha, o.fact->>'environment', o.occurred_at, o.fact->>'source_url'
+FROM normalize.production_observation o
+CROSS JOIN LATERAL jsonb_to_recordset(o.fact->'deployment'->'changes') AS change(area_id uuid, sha text)
+JOIN requested w ON (w.area_id, w.sha) = (change.area_id, change.sha)
+    AND w.service_id = (o.fact->'deployment'->>'service_id')::uuid AND o.occurred_at >= w.not_before
+WHERE o.organization_id=$1 AND o.project_id=$2 AND o.area_ids <@ $3::uuid[]
+    AND o.kind='deployment' AND o.fact->>'exposure'='production' AND o.fact->'deployment'->>'status'='succeeded'
+    AND o.occurred_at >= $4 AND o.occurred_at < $5 AND o.observed_at <= $5 AND o.imported_at <= $5
+ORDER BY o.occurred_at, o.source, o.external_id, w.mr_id, w.sha LIMIT 1`,
+		uuid.UUID(org), uuid.UUID(project), areas, q.From, q.To, wanted).Scan(&mr, &out.SHA, &out.Environment, &out.OccurredAt, &out.SourceURL)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read exact task production release: %w", err)
+	}
+	out.MRID = entity.ID(mr)
+	return &out, nil
 }

@@ -78,6 +78,31 @@ type ProductionWrite struct {
 	Areas       []ID
 }
 
+// TaskProductionKey identifies the exact change of a confirmed MR in a bound service.
+type TaskProductionKey struct {
+	MRID      ID        `json:"mr_id"`
+	AreaID    ID        `json:"area_id"`
+	ServiceID ID        `json:"service_id"`
+	SHA       string    `json:"sha"`
+	NotBefore time.Time `json:"not_before"`
+}
+
+// TaskProductionRelease is the evidence from the first observed successful production rollout.
+type TaskProductionRelease struct {
+	MRID        ID
+	SHA         string
+	Environment string
+	OccurredAt  time.Time
+	SourceURL   string
+}
+
+// TaskProductionDelivery describes the bounded window searched for production evidence.
+type TaskProductionDelivery struct {
+	State    string
+	From, To time.Time
+	Release  *TaskProductionRelease
+}
+
 type ProductionCohort struct {
 	Service     ProductionService
 	Environment string

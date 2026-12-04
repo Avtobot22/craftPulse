@@ -602,7 +602,7 @@ it('restores focus to the CI link after its pipeline data is loaded again', asyn
 
 it.each([
   ['open', true, 'связанный MR ещё открыт'],
-  ['merged', true, 'нет подтверждённого события доставки'],
+  ['merged', true, 'не найден выпуск с точным SHA'],
   ['open', false, null],
 ] as const)(
   'reports delivery context for Done with MR %s and a confirmed link %s',
@@ -613,6 +613,13 @@ it.each([
           ...taskDetail,
           links: linked ? taskDetail.links : [],
           status: { native_id: '6', name: 'Done', meaning: 'done' },
+          ...(state === 'merged' && {
+            production_delivery: {
+              state: 'not_observed',
+              from: mergeRequest.opened_at,
+              to: taskDetail.updated_at,
+            },
+          }),
         }),
       loadMR: () => jsonResponse({ ...mergeRequest, state }),
     })
@@ -621,10 +628,40 @@ it.each([
     } else {
       expect(await screen.findByText('Связь с MR не найдена')).toBeVisible()
       expect(
-        screen.queryByText(
-          /MR ещё открыт|нет подтверждённого события доставки/u,
-        ),
+        screen.queryByText(/MR ещё открыт|не найден выпуск с точным SHA/u),
       ).not.toBeInTheDocument()
     }
   },
 )
+
+it('shows the source of the confirmed production release for Done', async () => {
+  const url = 'https://release.example/rollouts/refunds'
+  mount({
+    loadTask: () =>
+      jsonResponse({
+        ...taskDetail,
+        status: { native_id: '6', name: 'Done', meaning: 'done' },
+        production_delivery: {
+          state: 'confirmed',
+          from: mergeRequest.opened_at,
+          to: taskDetail.updated_at,
+          release: {
+            merge_request_id: mergeRequest.id,
+            sha: mergeRequest.head_sha,
+            environment: 'primary',
+            occurred_at: taskDetail.updated_at,
+            source_url: url,
+          },
+        },
+      }),
+    loadMR: () => jsonResponse({ ...mergeRequest, state: 'merged' }),
+  })
+  expect(
+    await screen.findByRole('link', { name: 'Открыть выпуск' }),
+  ).toHaveAttribute('href', url)
+  expect(screen.getByText(/Подтверждена доставка в production/u)).toBeVisible()
+  expect(screen.getByText(/Период поиска/u)).toBeVisible()
+  expect(
+    screen.queryByText(/не найден выпуск с точным SHA/u),
+  ).not.toBeInTheDocument()
+})

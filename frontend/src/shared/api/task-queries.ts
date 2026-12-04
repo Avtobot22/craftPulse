@@ -256,6 +256,13 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
   const target = raw.target === null ? null : readRecord(raw.target)
   return {
     ...readTaskSummary(raw),
+    ...(raw.production_delivery === undefined
+      ? {}
+      : {
+          production_delivery: readTaskProductionDelivery(
+            raw.production_delivery,
+          ),
+        }),
     ...(raw.requirement_runs == null
       ? {}
       : {
@@ -310,6 +317,28 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
     }),
     links: readArray(raw.links, readLink),
     redactions: readArray(raw.redactions, readString),
+  }
+}
+
+function readTaskProductionDelivery(
+  value: unknown,
+): OpenCodes<Schema['TaskProductionDelivery']> {
+  const raw = readRecord(value)
+  const release =
+    raw.release === undefined ? undefined : readRecord(raw.release)
+  return {
+    state: readString(raw.state),
+    from: readString(raw.from),
+    to: readString(raw.to),
+    ...(release && {
+      release: {
+        merge_request_id: readString(release.merge_request_id),
+        sha: readString(release.sha),
+        environment: readString(release.environment),
+        occurred_at: readString(release.occurred_at),
+        source_url: readString(release.source_url),
+      },
+    }),
   }
 }
 

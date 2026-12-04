@@ -333,6 +333,14 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 		BlockedIntervals: make([]block, len(detail.Blocked)), Observations: make([]observation, len(detail.Observations)),
 		Links: make([]openapi.Link, len(detail.Links)), Redactions: append([]string{}, detail.Redactions...),
 	}
+	if d := detail.ProductionDelivery; d != nil {
+		out.ProductionDelivery = &openapi.TaskProductionDelivery{State: openapi.TaskProductionDeliveryState(d.State), From: d.From, To: d.To}
+		if r := d.Release; r != nil {
+			out.ProductionDelivery.Release = &openapi.TaskProductionRelease{
+				MergeRequestId: uuid.UUID(r.MRID), Sha: r.SHA, Environment: r.Environment, OccurredAt: r.OccurredAt, SourceUrl: r.SourceURL,
+			}
+		}
+	}
 	if len(detail.RequirementRuns) > 0 {
 		runs := make([]openapi.RequirementRun, 0, len(detail.RequirementRuns))
 		for _, run := range detail.RequirementRuns {

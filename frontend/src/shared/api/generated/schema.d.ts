@@ -5244,6 +5244,7 @@ export interface components {
             started_at: string | null;
         };
         TaskDetail: {
+            production_delivery?: components["schemas"]["TaskProductionDelivery"];
             /** @description До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit. */
             requirement_runs?: components["schemas"]["RequirementRun"][];
             /**
@@ -5418,6 +5419,26 @@ export interface components {
              * @description Точное известное событие истории этой задачи.
              */
             event_id?: string;
+        };
+        /** @description Поиск подтверждённого production-выпуска по точной паре репозитория и SHA явно связанного слитого MR. */
+        TaskProductionDelivery: {
+            /** @enum {string} */
+            state: "confirmed" | "not_observed" | "unknown";
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            release?: components["schemas"]["TaskProductionRelease"];
+        };
+        TaskProductionRelease: {
+            /** Format: uuid */
+            merge_request_id: string;
+            sha: components["schemas"]["GitSha"];
+            environment: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: uri */
+            source_url: string;
         };
         ReviewWait: {
             /** @enum {string} */

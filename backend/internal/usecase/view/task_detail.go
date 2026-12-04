@@ -55,6 +55,10 @@ func (u *UseCase) GetTask(ctx context.Context, s entity.Subject, scope entity.Sc
 	if err := read.linkedFacts(ctx, s, scope, facts, &out); err != nil {
 		return entity.TaskDetail{}, err
 	}
+	out.ProductionDelivery, err = read.taskProductionDelivery(ctx, s, &out, facts)
+	if err != nil {
+		return entity.TaskDetail{}, err
+	}
 	if err := read.relatedTasks(ctx, s, scope, end, &out); err != nil {
 		return entity.TaskDetail{}, err
 	}

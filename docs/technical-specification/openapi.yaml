@@ -8090,6 +8090,7 @@ components:
       type: object
       required: [id, key, title, project_id, status, task_type, size_label, team_id, age_seconds, over_target, updated_at, source_url, target, blocked_intervals, observations, links, redactions]
       properties:
+        production_delivery: {$ref: '#/components/schemas/TaskProductionDelivery'}
         requirement_runs:
           description: До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit.
           type: array
@@ -8253,6 +8254,24 @@ components:
         at: {type: string, format: date-time}
         kind: {type: string, enum: [created, added, removed, closed, reopened]}
         event_id: {type: string, format: uuid, description: Точное известное событие истории этой задачи.}
+    TaskProductionDelivery:
+      type: object
+      description: Поиск подтверждённого production-выпуска по точной паре репозитория и SHA явно связанного слитого MR.
+      required: [state, from, to]
+      properties:
+        state: {type: string, enum: [confirmed, not_observed, unknown]}
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        release: {$ref: '#/components/schemas/TaskProductionRelease'}
+    TaskProductionRelease:
+      type: object
+      required: [merge_request_id, sha, environment, occurred_at, source_url]
+      properties:
+        merge_request_id: {type: string, format: uuid}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        environment: {type: string}
+        occurred_at: {type: string, format: date-time}
+        source_url: {type: string, format: uri}
     ReviewWait:
       type: [object, 'null']
       required: [kind, since, wait_seconds, fallback_open]

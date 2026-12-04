@@ -18,6 +18,7 @@ import { taskLinks } from '../model/task-links'
 import type { TaskLink } from '../model/task-links'
 import { TaskLinks } from './task-links'
 import { TaskPipelines } from './task-pipelines'
+import { TaskProductionEvidence } from './task-production-evidence'
 
 type MergeRequest = OpenCodes<components['schemas']['MergeRequest']>
 
@@ -181,16 +182,9 @@ export function TaskChangeDetails({
               состояние изменения в карточке MR.
             </p>
           )}
-          {task.status.meaning === 'done' &&
-            !hasConfirmedOpen &&
-            hasMerged &&
-            !task.redactions.includes('links') &&
-            requests.every((request) => request.isSuccess) && (
-              <p role="status">
-                Задача завершена и связанный MR слит. В связанной истории нет
-                подтверждённого события доставки.
-              </p>
-            )}
+          {task.production_delivery && (
+            <TaskProductionEvidence evidence={task.production_delivery} />
+          )}
           <ul className="cp-task-detail__cards">
             {confirmed.map(({ to }, index) => {
               const request = requests[index]
