@@ -96,6 +96,9 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 		return t.ratio(numSum, denSum, dens, true)
 	case "A16":
 		t.contributions = cs
+		if kind := ownershipEstimator(sp.Estimator); kind == _ownershipReviewers || kind == _ownershipOutside {
+			return zoneReviewerPoint(t, kind == _ownershipOutside)
+		}
 		return ownershipPoint(t, ownershipEstimator(sp.Estimator))
 	case "T10", "T23", "T38", "T39", "T24":
 		return t.ratio(float64(numerators), float64(dens), dens, true)

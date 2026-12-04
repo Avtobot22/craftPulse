@@ -40,7 +40,9 @@ func (h *historyReader) codeOwnerZones(ctx context.Context, project, ref string,
 		if err != nil || len(content) > _maxCodeowners || !utf8.Valid(content) {
 			return nil
 		}
-		return matchingCodeOwnerZones(string(content), files)
+		zones, owners := matchCodeOwners(string(content), files)
+		h.ownershipOwners = h.resolveOwnerAccounts(owners)
+		return zones
 	}
 	zones := []string{}
 	return &zones
@@ -51,14 +53,19 @@ type ownershipRule struct {
 	pattern string
 	match   *regexp.Regexp
 	exclude bool
+	owners  []string
 }
 
-var _sectionPattern = regexp.MustCompile(`^\^?\[([^\[\]]+)\](?:\[\d+\])?(?:\s+.*)?$`)
+var (
+	_sectionPattern = regexp.MustCompile(`^\^?\[([^\[\]]+)\](?:\[\d+\])?(?:\s+(.*))?$`)
+	_ownerLogin     = regexp.MustCompile(`^@[a-zA-Z0-9_][a-zA-Z0-9_.-]*$`)
+)
 
-func matchingCodeOwnerZones(content string, files []envelope.MrDiffFile) *[]string {
+func matchCodeOwners(content string, files []envelope.MrDiffFile) (*[]string, map[string][]string) {
 	var rules []ownershipRule
 	section := ""
 	sectionLabels := map[string]string{}
+	defaultOwners := map[string][]string{}
 	for raw := range strings.SplitSeq(content, "\n") {
 		line := strings.TrimSpace(strings.TrimPrefix(raw, "\ufeff"))
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -67,7 +74,7 @@ func matchingCodeOwnerZones(content string, files []envelope.MrDiffFile) *[]stri
 		if m := _sectionPattern.FindStringSubmatch(line); m != nil {
 			section = strings.TrimSpace(m[1])
 			if !ownershipLabel(section) {
-				return nil
+				return nil, nil
 			}
 			key := strings.ToLower(section)
 			if previous := sectionLabels[key]; previous != "" {
@@ -75,29 +82,36 @@ func matchingCodeOwnerZones(content string, files []envelope.MrDiffFile) *[]stri
 			} else {
 				sectionLabels[key] = section
 			}
+			if defaults := ownerTokens(strings.Fields(m[2])); len(defaults) > 0 {
+				defaultOwners[section] = defaults
+			}
 			continue
 		}
 		fields := strings.FieldsFunc(line, unicode.IsSpace)
 		if len(fields) == 0 || !ownershipLabel(fields[0]) || strings.ContainsAny(fields[0], `\[\]\\`) {
-			return nil // No zone is inferred from a rule syntax this parser cannot replay.
+			return nil, nil // There is no confirmed zone if a matching rule cannot be replayed.
 		}
 		pattern := strings.TrimPrefix(fields[0], "!")
 		match, ok := ownershipGlob(pattern)
 		if !ok || len(rules) >= 4096 {
-			return nil
+			return nil, nil
 		}
-		rules = append(rules, ownershipRule{section: section, pattern: pattern, match: match, exclude: pattern != fields[0]})
+		rules = append(rules, ownershipRule{
+			section: section, pattern: pattern, match: match, exclude: pattern != fields[0], owners: ownerTokens(fields[1:]),
+		})
 	}
 	zones := map[string]bool{}
+	zoneOwners := map[string][]string{}
 	for _, file := range files {
 		paths := []string{file.NewPath}
 		if file.RenamedFile {
 			paths = append(paths, file.OldPath)
 		}
 		for _, path := range paths {
-			matching := map[string]string{}
+			matching := map[string]*ownershipRule{}
 			excluded := map[string]bool{}
-			for _, rule := range rules {
+			for i := range rules {
+				rule := &rules[i]
 				if !rule.match.MatchString(path) {
 					continue
 				}
@@ -105,28 +119,69 @@ func matchingCodeOwnerZones(content string, files []envelope.MrDiffFile) *[]stri
 					excluded[rule.section] = true
 					continue
 				}
-				zone := rule.section
+				matching[rule.section] = rule
+			}
+			for section, rule := range matching {
+				if excluded[section] {
+					continue
+				}
+				zone := section
 				if zone == "" {
 					zone = rule.pattern
 				}
-				matching[rule.section] = zone
-			}
-			for section, zone := range matching {
-				if !excluded[section] {
+				tokens := rule.owners
+				if len(tokens) == 0 {
+					tokens = defaultOwners[section]
+				}
+				if len(tokens) > 0 {
 					zones[zone] = true
+					zoneOwners[zone] = append(zoneOwners[zone], tokens...)
 				}
 			}
 		}
 	}
 	if len(zones) > 64 {
-		return nil
+		return nil, nil
 	}
 	out := make([]string, 0, len(zones))
 	for zone := range zones {
 		out = append(out, zone)
 	}
 	slices.Sort(out)
-	return &out
+	return &out, zoneOwners
+}
+
+func ownerTokens(fields []string) []string {
+	out := make([]string, 0, len(fields))
+	for _, field := range fields {
+		if strings.HasPrefix(field, "#") {
+			break
+		}
+		out = append(out, field)
+	}
+	return out
+}
+
+func (h *historyReader) resolveOwnerAccounts(owners map[string][]string) map[string][]string {
+	out := make(map[string][]string, len(owners))
+	for zone, tokens := range owners {
+		ids := make([]string, 0, min(len(tokens), 64))
+		for _, token := range tokens {
+			id := h.ownerAccounts[strings.ToLower(strings.TrimPrefix(token, "@"))]
+			if id == "" || !_ownerLogin.MatchString(token) {
+				ids = nil
+				break
+			}
+			if !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
+		}
+		if len(ids) != 0 && len(ids) <= 64 {
+			slices.Sort(ids)
+			out[zone] = ids
+		}
+	}
+	return out
 }
 
 func ownershipLabel(value string) bool {

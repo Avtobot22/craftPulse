@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import type { ReportSeries } from '@/shared/api'
 import type { ReportBlockProps } from '../model/metrics'
-import { seriesKey } from '../model/metrics'
+import { isOwnershipCoverage, seriesKey } from '../model/metrics'
 import { StepSelect } from './detail-point'
 import { MetricCard } from './metric-block'
 
@@ -50,21 +51,53 @@ export function WorkflowEvidenceBlock({
           onChange={setSelected}
         />
       )}
-      <div className="cp-team-report__cards">
-        {series.map((item) => {
-          const point = item.points.find(
-            ({ point_start }) => point_start === step,
-          )
-          return point ? (
-            <MetricCard
-              key={seriesKey(item)}
-              block={block}
-              series={item}
-              point={point}
-            />
-          ) : null
-        })}
-      </div>
+      <PointCards
+        block={block}
+        series={series.filter((item) => !isOwnershipCoverage(item))}
+        step={step}
+      />
+      {series.some(isOwnershipCoverage) && (
+        <section>
+          <h3>Покрытие ревью по зонам за период</h3>
+          <p>
+            Учитываются открытые и закрытые MR. Сравнение с формальными
+            владельцами доступно при подтверждённых аккаунтах.
+          </p>
+          <PointCards
+            block={block}
+            series={series.filter(isOwnershipCoverage)}
+            step={step}
+          />
+        </section>
+      )}
     </section>
+  )
+}
+
+function PointCards({
+  block,
+  series,
+  step,
+}: {
+  block: ReportBlockProps
+  series: ReportSeries[]
+  step: string | undefined
+}) {
+  return (
+    <div className="cp-team-report__cards">
+      {series.map((item) => {
+        const point = item.points.find(
+          ({ point_start }) => point_start === step,
+        )
+        return point ? (
+          <MetricCard
+            key={seriesKey(item)}
+            block={block}
+            series={item}
+            point={point}
+          />
+        ) : null
+      })}
+    </div>
   )
 }

@@ -47,9 +47,11 @@ type MRVersion struct {
 
 // MRReviewDiagnostics contains the discussion and ownership facts observed with an MR version.
 type MRReviewDiagnostics struct {
-	Resolvable *int     `json:"resolvable_discussions,omitempty"`
-	Unresolved *int     `json:"unresolved_discussions,omitempty"`
-	Zones      []string `json:"ownership_zones"`
+	Resolvable    *int            `json:"resolvable_discussions,omitempty"`
+	Unresolved    *int            `json:"unresolved_discussions,omitempty"`
+	Zones         []string        `json:"ownership_zones"`
+	OwnershipFrom *time.Time      `json:"ownership_from,omitempty"`
+	Owners        map[string][]ID `json:"ownership_owners,omitempty"`
 }
 
 // OwnershipZones distinguishes unavailable ownership facts from a diff with no matching rule.

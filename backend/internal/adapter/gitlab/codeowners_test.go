@@ -9,7 +9,7 @@ import (
 
 func TestCodeOwnerZones_SectionsAndTargetPaths(t *testing.T) {
 	t.Parallel()
-	zones := matchingCodeOwnerZones(`* @fallback
+	zones, owners := matchCodeOwners(`* @fallback
 /internal/ @whole
 docs/guide.md @docs
 [Payments] @team
@@ -23,7 +23,11 @@ docs/guide.md @docs
 	if zones == nil || !slices.Equal(*zones, []string{"*", "/internal/", "Payments", "docs/guide.md"}) {
 		t.Fatalf("unexpected ownership zones: %v", zones)
 	}
-	if zones := matchingCodeOwnerZones("strange[set] @owner", nil); zones != nil {
+	h := &historyReader{ownerAccounts: map[string]string{"routes": "1", "docs": "2"}}
+	if got := h.resolveOwnerAccounts(owners); !slices.Equal(got["Payments"], []string{"1"}) || !slices.Equal(got["docs/guide.md"], []string{"2"}) {
+		t.Fatalf("unexpected native owner IDs: %v", got)
+	}
+	if zones, _ := matchCodeOwners("strange[set] @owner", nil); zones != nil {
 		t.Fatal("unsupported CODEOWNERS pattern produced an assessed zone")
 	}
 }

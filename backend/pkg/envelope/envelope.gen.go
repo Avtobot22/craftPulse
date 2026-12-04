@@ -1817,9 +1817,14 @@ type MrEventV2ReviewState string
 
 // MrReviewDiagnostics Наблюдаемые сведения об обсуждениях и зонах затронутых файлов. Отсутствие поля означает недоступные сведения.
 type MrReviewDiagnostics struct {
-	OwnershipZones        *[]string `json:"ownership_zones,omitempty"`
-	ResolvableDiscussions *int      `json:"resolvable_discussions,omitempty"`
-	UnresolvedDiscussions *int      `json:"unresolved_discussions,omitempty"`
+	// OwnershipFrom Время версии diff для этих зон.
+	OwnershipFrom *time.Time `json:"ownership_from,omitempty"`
+
+	// OwnershipOwners Полностью разрешённые формальные владельцы по зоне. Значения — исходные идентификаторы аккаунтов.
+	OwnershipOwners       *map[string][]string `json:"ownership_owners,omitempty"`
+	OwnershipZones        *[]string            `json:"ownership_zones,omitempty"`
+	ResolvableDiscussions *int                 `json:"resolvable_discussions,omitempty"`
+	UnresolvedDiscussions *int                 `json:"unresolved_discussions,omitempty"`
 }
 
 // MrRevisionV1 Ревизия MR - пара head и base после push. `native_ns` - ID MR, `native_id` - ID ревизии у источника или head SHA.

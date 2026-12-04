@@ -80,6 +80,9 @@ func (h *historyReader) diff(ctx context.Context, root string, version diffVersi
 	if payload.Completeness == envelope.MrDiffV1CompletenessComplete && validSHA(version.StartSHA) {
 		project, _, _ := strings.Cut(root, "/merge_requests/")
 		h.ownershipZones = h.codeOwnerZones(ctx, project, version.StartSHA, payload.Files)
+		if h.ownershipZones != nil {
+			h.ownershipFrom = &version.CreatedAt
+		}
 	}
 	return addRecord(h.page, "mr_diff", "mr_diff/1", "object", h.mr, id(version.ID), nil, nil, h.observed, payload)
 }

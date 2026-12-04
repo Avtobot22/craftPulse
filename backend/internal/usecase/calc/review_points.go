@@ -133,6 +133,7 @@ func (in *reviewInput) series(periods []period) []entity.Series {
 		def := &defs[d]
 		if def.ID == "A16" {
 			out = append(out, in.ownershipSeries(periods)...)
+			out = append(out, in.periodicOwnershipSeries(periods)...)
 			continue
 		}
 		estimators := def.Estimators

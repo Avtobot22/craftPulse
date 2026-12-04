@@ -443,6 +443,17 @@ components:
           maxItems: 64
           uniqueItems: true
           items: {type: string, minLength: 1, maxLength: 160}
+        ownership_from: {type: string, format: date-time, description: Время версии diff для этих зон.}
+        ownership_owners:
+          type: object
+          maxProperties: 64
+          description: Полностью разрешённые формальные владельцы по зоне. Значения — исходные идентификаторы аккаунтов.
+          additionalProperties:
+            type: array
+            minItems: 1
+            maxItems: 64
+            uniqueItems: true
+            items: {type: string, minLength: 1, maxLength: 255}
     MrRevisionV1:
       type: object
       description: Ревизия MR - пара head и base после push. `native_ns` - ID MR, `native_id` - ID ревизии у источника или head SHA.

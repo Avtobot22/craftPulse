@@ -14,9 +14,11 @@ type intervalEvidence struct {
 
 type mrMetricEvidence struct {
 	intervalEvidence
-	Tasks    []entity.ID `json:"tasks,omitempty"`
-	Reviewer *entity.ID  `json:"reviewer,omitempty"`
-	Zone     string      `json:"zone,omitempty"`
+	Tasks        []entity.ID `json:"tasks,omitempty"`
+	Reviewer     *entity.ID  `json:"reviewer,omitempty"`
+	Zone         string      `json:"zone,omitempty"`
+	KnownOwners  bool        `json:"known_owners,omitempty"`
+	OutsideOwner *bool       `json:"outside_owner,omitempty"`
 }
 
 func encodeMetricEvidence(e mrMetricEvidence) []byte {

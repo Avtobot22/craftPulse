@@ -72,6 +72,12 @@ func (s source) fetchMR(ctx context.Context, item listedMR, m *envelope.Manifest
 		}
 	}
 	h := historyReader{source: s, page: page, observed: m.CreatedAt, mr: id(item.ID)}
+	h.rememberOwnerAccount(mr.Author)
+	if mr.Reviewers != nil {
+		for _, user := range *mr.Reviewers {
+			h.rememberOwnerAccount(user)
+		}
+	}
 	if err := h.read(ctx, root, mr); err != nil {
 		return err
 	}
@@ -93,7 +99,10 @@ func (s source) fetchMR(ctx context.Context, item listedMR, m *envelope.Manifest
 		payload.ReadyAt = &payload.OpenedAt
 	}
 	if h.discussionsKnown || h.ownershipZones != nil {
-		diagnostics := &envelope.MrReviewDiagnostics{OwnershipZones: h.ownershipZones}
+		diagnostics := &envelope.MrReviewDiagnostics{OwnershipZones: h.ownershipZones, OwnershipFrom: h.ownershipFrom}
+		if len(h.ownershipOwners) > 0 {
+			diagnostics.OwnershipOwners = &h.ownershipOwners
+		}
 		if h.discussionsKnown {
 			diagnostics.ResolvableDiscussions, diagnostics.UnresolvedDiscussions = &h.resolvable, &h.unresolved
 		}
@@ -120,6 +129,9 @@ type historyReader struct {
 	discussionsKnown       bool
 	resolvable, unresolved int
 	ownershipZones         *[]string
+	ownershipFrom          *time.Time
+	ownershipOwners        map[string][]string
+	ownerAccounts          map[string]string
 }
 
 type pushNote struct {
@@ -159,7 +171,7 @@ func (h *historyReader) read(ctx context.Context, root string, mr mergeRequest) 
 		if err := h.revision(v); err != nil {
 			return err
 		}
-		if previous == nil && mr.State == "opened" {
+		if previous == nil {
 			h.latestDiffSeen = true
 			if mr.isCurrentDiff(v) {
 				h.currentDiff = &v
@@ -263,6 +275,7 @@ func (h *historyReader) note(ctx context.Context, n *note, first bool) error {
 	if n.ID < 1 {
 		return adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidResponse, "GitLab note has no ID")
 	}
+	h.rememberOwnerAccount(n.Author)
 	key := "note/" + id(n.ID)
 	if !n.System {
 		if first && n.Type == "DiffNote" {
@@ -294,6 +307,16 @@ func (h *historyReader) note(ctx context.Context, n *note, first bool) error {
 		return h.reviewerNotes(ctx, n, key)
 	}
 	return h.event(key, "comment", n.Author, nil, nil, nil, true, n.CreatedAt)
+}
+
+func (h *historyReader) rememberOwnerAccount(user account) {
+	if user.ID <= 0 || user.Username == "" {
+		return
+	}
+	if h.ownerAccounts == nil {
+		h.ownerAccounts = map[string]string{}
+	}
+	h.ownerAccounts[strings.ToLower(user.Username)] = id(user.ID)
 }
 
 func (h *historyReader) rememberPush(version string, n *note) error {

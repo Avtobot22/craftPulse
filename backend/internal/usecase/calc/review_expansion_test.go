@@ -75,3 +75,54 @@ func TestReviewExpansion_DiscussionsOwnershipAndACL(t *testing.T) {
 	}
 	assert.Equal(t, 1, found)
 }
+
+func TestReviewExpansion_ClosedMRsShareDistinctReviewersAcrossZone(t *testing.T) {
+	t.Parallel()
+	c := newReviewCase()
+	active, closed, during := day(1), day(4), day(2)
+	outside := idOf("another reviewer in Payments")
+	c.kinds[outside] = entity.PersonHuman
+	withReview := func(reviewer entity.ID) reviewMR {
+		v := c.mr(&active, true)
+		v.State, v.ClosedAt = "closed", &closed
+		v.ReviewDiagnostics = &entity.MRReviewDiagnostics{
+			Zones: []string{"Payments"}, OwnershipFrom: &active,
+			Owners: map[string][]entity.ID{"Payments": {c.human}},
+		}
+		return reviewMR{version: v, events: []entity.MREvent{
+			event(_eventReview, during, &reviewer), event(_eventApproval, during.Add(time.Minute), &reviewer),
+		}, reviews: true, complete: true, kinds: c.kinds}
+	}
+	first, second := withReview(c.human), withReview(outside)
+	unknown := withReview(c.human)
+	unknown.version.ReviewDiagnostics = nil
+	in := &reviewInput{mrs: []reviewMR{first, second, unknown}, asOf: day(7)}
+	p := period{start: active, end: day(5)}
+	zone := ownershipKey("Payments")
+	series := in.periodicOwnershipSeries([]period{p})
+	get := func(est string) entity.Point {
+		t.Helper()
+		for _, s := range series {
+			if s.Estimator == est {
+				return s.Points[0]
+			}
+		}
+		t.Fatalf("no ownership metric %q", est)
+		return entity.Point{}
+	}
+	all := get(_ownershipReviewers + ":" + zone)
+	assert.Equal(t, new(2.0), all.Value, "two distinct reviewers contribute across two closed MRs")
+	assert.Equal(t, new(2), all.N)
+	external := get(_ownershipOutside + ":" + zone)
+	assert.Equal(t, new(1.0), external.Value)
+	assert.Equal(t, entity.StateUnknown, get(_ownershipReviewers+":"+ownershipKey(_ownershipUnknown)).State)
+	var visible []entity.Contribution
+	for _, row := range all.Contributions {
+		if row.ObjectID == first.version.MRID {
+			visible = append(visible, row)
+		}
+	}
+	visiblePoint := regather(&entity.SeriesPoint{MetricID: "A16", Estimator: _ownershipReviewers + ":" + zone, Point: all}, visible)
+	assert.Equal(t, new(1.0), visiblePoint.Value)
+	assert.Equal(t, _ownershipReviewerLow, visiblePoint.ReasonCode)
+}

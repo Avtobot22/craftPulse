@@ -2445,6 +2445,37 @@
                       "max_length": 160
                     }
                   }
+                },
+                {
+                  "name": "ownership_from",
+                  "schema": {
+                    "types": [
+                      "string"
+                    ],
+                    "format": "date-time"
+                  }
+                },
+                {
+                  "name": "ownership_owners",
+                  "schema": {
+                    "types": [
+                      "object"
+                    ],
+                    "additional": {
+                      "types": [
+                        "array"
+                      ],
+                      "min_items": 1,
+                      "max_items": 64,
+                      "items": {
+                        "types": [
+                          "string"
+                        ],
+                        "min_length": 1,
+                        "max_length": 255
+                      }
+                    }
+                  }
                 }
               ],
               "closed": true

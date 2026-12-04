@@ -68,6 +68,12 @@ const reasons: Readonly<Record<string, string>> = {
   rework_episode: 'Работа возобновлена после принятого завершения',
   ownership_zone_unavailable: 'Зоны CODEOWNERS неизвестны',
   ownership_zone_unmatched: 'Нет соответствующей зоны CODEOWNERS',
+  ownership_at_most_one_reviewer:
+    'За период подтверждено не более одного ревьюера',
+  ownership_owner_accounts_unconfirmed:
+    'Аккаунты формальных владельцев не подтверждены',
+  ownership_no_outside_reviewer:
+    'Ревью вне группы формальных владельцев за период не наблюдалось',
   review_discussions_unavailable: 'Источник не подтвердил состояние обсуждений',
   no_confirmed_review: 'Нет подтверждённого ревью',
   reviewer_field_unavailable: 'Нет данных о назначении ревьюера',

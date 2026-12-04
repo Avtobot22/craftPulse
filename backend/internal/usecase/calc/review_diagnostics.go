@@ -26,9 +26,9 @@ var _reviewDiagnosticDefinitions = []Definition{
 		Inputs:  _reviewInputs, Roles: _completeRoles,
 	},
 	{
-		ID: "A16", Version: 1, Name: "Review queue by ownership zone", Unit: UnitCount, CatalogRef: _activityCatalog + "a16",
-		Formula:    "ready MRs waiting for first or explicitly renewed review per CODEOWNERS zone, oldest calendar wait, and queued MRs without a second distinct confirmed reviewer in the period",
-		Estimators: []string{_ownershipQueue, _ownershipOldest, _ownershipSecond}, Inputs: _reviewInputs, Roles: _completeRoles,
+		ID: "A16", Version: 2, Name: "Review queue and review coverage by ownership zone", Unit: UnitCount, CatalogRef: _activityCatalog + "a16",
+		Formula:    "ready MRs waiting for review by CODEOWNERS zone and oldest wait; separate period-level distinct human reviewers of changed or reviewed MRs, open or closed, and distinct reviewers outside confirmed formal ownership",
+		Estimators: []string{_ownershipQueue, _ownershipOldest, _ownershipSecond, _ownershipReviewers, _ownershipOutside}, Inputs: _reviewInputs, Roles: []string{"numerator", "denominator", "missing", "excluded"},
 	},
 }
 
@@ -108,9 +108,10 @@ func (in *reviewInput) ownershipSeries(periods []period) []entity.Series {
 	if len(zones) == 0 {
 		zones[""] = nil
 	}
-	out := make([]entity.Series, 0, len(zones)*len(definition("A16").Estimators))
+	kinds := []string{_ownershipQueue, _ownershipOldest, _ownershipSecond}
+	out := make([]entity.Series, 0, len(zones)*len(kinds))
 	for _, zone := range slices.Sorted(maps.Keys(zones)) {
-		for _, kind := range definition("A16").Estimators {
+		for _, kind := range kinds {
 			estimator := kind
 			if zone != "" {
 				estimator += ":" + ownershipKey(zone)
@@ -144,7 +145,7 @@ func (in *reviewInput) ownershipSeries(periods []period) []entity.Series {
 			if kind == _ownershipOldest {
 				unit = UnitSeconds
 			}
-			out = append(out, entity.Series{MetricID: "A16", DefinitionVersion: 1, Unit: unit, Estimator: estimator, Points: all})
+			out = append(out, entity.Series{MetricID: "A16", DefinitionVersion: definition("A16").Version, Unit: unit, Estimator: estimator, Points: all})
 		}
 	}
 	return out
