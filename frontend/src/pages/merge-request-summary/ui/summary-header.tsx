@@ -10,7 +10,6 @@ import {
 } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { CommitSha, LastGoodResult } from '@/entities/check-report'
-import { ReviewWaitDetails } from '@/entities/merge-request'
 import { getMergeRequest } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
@@ -21,6 +20,7 @@ import {
   technicalScope,
 } from '@/shared/config'
 import { InspectionLink } from '@/shared/ui'
+import { SummaryReviewEvidence } from './summary-review-evidence'
 
 type Summary = OpenCodes<components['schemas']['MergeRequestSummary']>
 
@@ -112,15 +112,19 @@ export function SummaryHeader({
           {mr.source_url && (
             <SourceLink url={mr.source_url}>Открыть MR в источнике</SourceLink>
           )}
+          {mr.import_receipt_id && (
+            <Link
+              to={generatePath(routePaths.receipt, {
+                receiptId: mr.import_receipt_id,
+              })}
+            >
+              Квитанция импорта MR
+            </Link>
+          )}
         </div>
       )}
-      {mr?.review_wait && (
-        <div className="cp-summary-line cp-summary-note">
-          <ReviewWaitDetails wait={mr.review_wait} />
-          <span>
-            Начало ожидания · <ActivityTime instant={mr.review_wait.since} />
-          </span>
-        </div>
+      {mr && (
+        <SummaryReviewEvidence mr={mr} scope={scope} current={!historical} />
       )}
       {tasks.size > 0 && (
         <ul className="cp-summary-task-list" aria-label="Подтверждённые задачи">

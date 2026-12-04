@@ -58,6 +58,12 @@ func (h *findings) ListFindings(ctx context.Context, req openapi.ListFindingsReq
 	if page.RuleBreakdown != nil {
 		out.RuleBreakdown = new(findingRuleBreakdownBody(page.RuleBreakdown))
 	}
+	if page.Lifecycle != nil {
+		out.Lifecycle = &openapi.FindingLifecycle{
+			Period:  openapi.Period{From: page.Lifecycle.Window.From, To: page.Lifecycle.Window.To},
+			Metrics: scopedMetricsBody(page.Lifecycle.Metrics),
+		}
+	}
 	for i := range page.Items {
 		out.Data[i], _, err = findingSummary(&page.Items[i])
 		if err != nil {
@@ -136,6 +142,12 @@ func findingsQuery(p openapi.ListFindingsParams) (entity.FindingQuery, error) {
 	if p.RuleId != nil {
 		q.RuleID = *p.RuleId
 	}
+	if p.HistoryDays != nil {
+		q.HistoryDays = *p.HistoryDays
+		if q.HistoryDays < 1 || q.HistoryDays > 365 || (q.ProjectID.IsZero() && q.ServiceID.IsZero() && q.ComponentID.IsZero()) {
+			return entity.FindingQuery{}, errMalformedPage
+		}
+	}
 	q.OpenOnly = p.OpenOnly != nil && *p.OpenOnly
 	q.IncludeRuleBreakdown = p.IncludeRuleBreakdown != nil && *p.IncludeRuleBreakdown
 	if q.IncludeRuleBreakdown && q.ProjectID.IsZero() {
@@ -195,6 +207,13 @@ func (h *findings) GetComponentOverview(ctx context.Context, req openapi.GetComp
 			functions = append(functions, item)
 		}
 		out.MeasuredFunctions = &functions
+	}
+	if len(overview.GitHistories) > 0 {
+		reports := make([]openapi.ComponentGitHistory, 0, len(overview.GitHistories))
+		for _, r := range overview.GitHistories {
+			reports = append(reports, componentGitHistory(r))
+		}
+		out.GitHistories = &reports
 	}
 	if len(overview.CloneReports) > 0 {
 		reports := make([]openapi.ComponentCloneReport, 0, len(overview.CloneReports))

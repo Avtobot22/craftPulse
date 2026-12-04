@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react'
 import { createMemoryRouter, MemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { FindingRuleBreakdown } from '@/entities/finding'
 import { getFinding } from '@/shared/api'
 import type { components } from '@/shared/api'
@@ -44,6 +44,25 @@ const projectId = project.id
 const serviceId = service.id
 const cleanups: (() => void)[] = []
 const cursor = 'next+/='
+
+beforeAll(() => {
+  const prototype = HTMLDialogElement.prototype
+  if (typeof prototype.showModal === 'function') return
+  Object.defineProperties(prototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.setAttribute('open', '')
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.removeAttribute('open')
+      },
+    },
+  })
+})
 
 function page(
   data: Schema['Finding'][],
@@ -553,5 +572,107 @@ it('заменяет карточку находки с ответом 404 на 
   })
   await waitFor(() => {
     expect(restored).toHaveFocus()
+  })
+})
+
+it('показывает историю в выбранном периоде и ведёт к находке', async () => {
+  const { router } = mount(`/findings?project_id=${projectId}`, (url) => {
+    if (
+      url.pathname !== apiPath ||
+      url.searchParams.get('history_days') !== '30'
+    )
+      return undefined
+    return jsonResponse({
+      data: [secretFinding],
+      next_cursor: null,
+      access_limited: false,
+      access_notes: [],
+      lifecycle: {
+        period: { from: '2026-11-01T00:00:00Z', to: '2026-12-01T00:00:00Z' },
+        metrics: [
+          {
+            metric_id: 'S31',
+            estimator: 'p90',
+            group: 'secret/high',
+            evidence: [
+              { id: secretFinding.id, label: 'Доказательство из отчёта' },
+            ],
+            value: {
+              state: 'ASSESSED',
+              value: 86400,
+              unit: 'seconds',
+              numerator: null,
+              denominator: null,
+              n: 1,
+              bound: null,
+              low_sample: true,
+              excluded_count: 0,
+              missing_count: 0,
+              reason_code: null,
+            },
+          },
+        ],
+      },
+    } satisfies Schema['FindingPage'])
+  })
+  fireEvent.change(await screen.findByLabelText('Период истории'), {
+    target: { value: '30' },
+  })
+  const table = await screen.findByRole('table', {
+    name: 'Показатели истории находок',
+  })
+  expect(
+    within(table).getByText(/Возраст открытых находок безопасности · p90/),
+  ).toBeVisible()
+  fireEvent.click(within(table).getByText('Открыть находки'))
+  fireEvent.click(
+    within(table).getByRole('link', { name: 'Доказательство из отчёта' }),
+  )
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe(`/findings/${secretFinding.id}`)
+  })
+})
+
+it('записывает подтверждение для отчёта из карточки без закрытия находки', async () => {
+  const path = `/findings/${secretFinding.id}`
+  const { fetcher } = mount(path, (url) => {
+    if (url.pathname === `${apiPath}/${secretFinding.id}/confirmation`) {
+      return jsonResponse({
+        id: acceptedFinding.id,
+        report_id: secretDetail.report.id,
+        occurred_at: '2026-12-01T15:00:00Z',
+      } satisfies Schema['FindingConfirmation'])
+    }
+    if (url.pathname === `${apiPath}/${secretFinding.id}`) {
+      return jsonResponse({
+        ...secretDetail,
+        actions: [...secretDetail.actions, 'confirm_finding'],
+      } satisfies Schema['FindingDetail'])
+    }
+    return undefined
+  })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Подтвердить находку' }),
+  )
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Подтвердить находку',
+  })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
+  await waitFor(() => {
+    expect(
+      screen.queryByRole('dialog', { name: 'Подтвердить находку' }),
+    ).not.toBeInTheDocument()
+  })
+  expect(await screen.findByText(/^Находка подтверждена ·/)).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Подтвердить находку' }),
+  ).not.toBeInTheDocument()
+  const request = fetcher.mock.calls.find(
+    ([input]) => typeof input === 'string' && input.endsWith('/confirmation'),
+  )?.[1]
+  expect(request?.method).toBe('POST')
+  if (typeof request?.body !== 'string') throw new Error('Expected a JSON body')
+  expect(JSON.parse(request.body)).toEqual({
+    report_id: secretDetail.report.id,
   })
 })

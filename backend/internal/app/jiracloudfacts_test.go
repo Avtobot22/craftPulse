@@ -35,6 +35,8 @@ func TestJiraCloudAdapterPagesAndReplay(t *testing.T) {
 	assert.Equal(t, "2026-11-21T03:00:00.123Z", task.UpdatedAt.UTC().Format(time.RFC3339Nano))
 	assert.Equal(t, "10100", *task.Restriction)
 	assert.Equal(t, "account-fixture-1", *task.AssigneeAccountNativeId)
+	assert.Equal(t, new("10002"), task.ParentNativeId)
+	assert.Equal(t, new("0"), (*task.RawFields)["issuetype.hierarchyLevel"])
 	assert.Equal(t, "outward/10000/10002", *(*task.RawFields)["issuelink/10011"])
 	assert.Equal(t, "10021", *(*task.RawFields)["customfield_10020"])
 	previous := jiraCursor(p.Manifest.Selection.NextCursor)

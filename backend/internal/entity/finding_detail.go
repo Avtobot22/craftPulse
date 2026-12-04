@@ -4,6 +4,7 @@ import "time"
 
 // FindingDetail combines a canonical finding with a stored observation and its report.
 type FindingDetail struct {
+	Confirmation *FindingConfirmation
 	FindingIdentity
 	Observation FindingOccurrence
 	Report      TechnicalReport
@@ -27,7 +28,7 @@ type FindingQuery struct {
 	Kind, State, Severity, Sort       string
 	Producer, RuleID                  string
 	OpenOnly, IncludeRuleBreakdown    bool
-	Limit                             int
+	Limit, HistoryDays                int
 	After                             *FindingPosition
 }
 
@@ -38,6 +39,7 @@ type FindingPosition struct {
 }
 
 type FindingPage struct {
+	Lifecycle     *FindingLifecycle
 	StateCounts   map[string]int
 	RuleBreakdown *FindingRuleBreakdown
 	Items         []FindingDetail
@@ -81,6 +83,7 @@ type ComponentOverview struct {
 	Counts         []ComponentFindingCount
 	Facts          []ComponentCodeFact
 	Functions      []ComponentMeasuredFunction
+	GitHistories   []ComponentGitHistory
 	CloneReports   []ComponentCloneReport
 	Notes          []AccessNote
 }
@@ -88,7 +91,15 @@ type ComponentOverview struct {
 type ComponentMeasurements struct {
 	Facts        []ComponentCodeFact
 	Functions    []ComponentMeasuredFunction
+	GitHistories []ComponentGitHistory
 	CloneReports []ComponentCloneReport
+}
+
+type ComponentGitHistory struct {
+	ReportID  ID
+	Language  string
+	CommitURL *string
+	History   *GitHistory
 }
 
 type ComponentMeasuredFunction struct {

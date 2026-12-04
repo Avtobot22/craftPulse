@@ -81,6 +81,7 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 		return entity.TaskViewQuery{}, "", err
 	}
 	q := entity.TaskViewQuery{Limit: limit, Project: (*entity.ID)(p.ProjectId), Team: (*entity.ID)(p.TeamId), OverTarget: p.OverTarget, Sort: "-age"}
+	q.EpicsOnly = p.EpicsOnly != nil && *p.EpicsOnly
 	q.Type = p.TaskType
 	q.Untyped = p.Untyped != nil && *p.Untyped
 	q.WorkMix = p.WorkMix != nil && *p.WorkMix
@@ -108,6 +109,9 @@ func taskQuery(s entity.Subject, p openapi.ListTasksParams) (entity.TaskViewQuer
 		over = strconv.FormatBool(*p.OverTarget)
 	}
 	filter := strings.Join([]string{s.OrganizationID.String(), s.UserID.String(), s.APIKeyID.String(), queueID(q.Project), queueID(q.Team), q.Meaning, over, q.Sort}, ":")
+	if q.EpicsOnly {
+		filter += ":epics"
+	}
 	if q.Untyped {
 		filter += ":untyped"
 	}
@@ -323,10 +327,26 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 	out := openapi.TaskDetail{
 		ImportReceiptId: uuidPtr(detail.ImportReceiptID),
 		Description:     optional(detail.Version.Description),
+		Epic:            taskEpicBody(detail.Epic),
 		Id:              s.Id, Key: s.Key, Title: s.Title, ProjectId: s.ProjectId, TeamId: s.TeamId, TaskType: s.TaskType, SizeLabel: s.SizeLabel,
 		Status: s.Status, AgeSeconds: s.AgeSeconds, OverTarget: s.OverTarget, UpdatedAt: s.UpdatedAt, SourceUrl: s.SourceUrl,
 		BlockedIntervals: make([]block, len(detail.Blocked)), Observations: make([]observation, len(detail.Observations)),
 		Links: make([]openapi.Link, len(detail.Links)), Redactions: append([]string{}, detail.Redactions...),
+	}
+	if d := detail.ProductionDelivery; d != nil {
+		out.ProductionDelivery = &openapi.TaskProductionDelivery{State: openapi.TaskProductionDeliveryState(d.State), From: d.From, To: d.To}
+		if r := d.Release; r != nil {
+			out.ProductionDelivery.Release = &openapi.TaskProductionRelease{
+				MergeRequestId: uuid.UUID(r.MRID), Sha: r.SHA, Environment: r.Environment, OccurredAt: r.OccurredAt, SourceUrl: r.SourceURL,
+			}
+		}
+	}
+	if len(detail.RequirementRuns) > 0 {
+		runs := make([]openapi.RequirementRun, 0, len(detail.RequirementRuns))
+		for _, run := range detail.RequirementRuns {
+			runs = append(runs, openapi.RequirementRun{Id: uuid.UUID(run.ID), Sha: run.SHA, Ref: run.Ref, StartedAt: run.StartedAt})
+		}
+		out.RequirementRuns = &runs
 	}
 	if t := detail.Target; t != nil {
 		out.Target = &struct {

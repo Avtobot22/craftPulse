@@ -110,6 +110,9 @@ func (w *writer) mergeRequests(ctx context.Context, candidates []*mrCandidate) e
 		w.linkMRIDs = append(w.linkMRIDs, obj.ID)
 		v.AreaID = w.objects[c.area].ID
 		v.AuthorAccountID = w.account(c.author)
+		if v.ReviewDiagnostics != nil && len(c.owners) != 0 {
+			v.ReviewDiagnostics.Owners = resolvedZoneOwners(c.owners, w.account)
+		}
 		for _, native := range c.reviewers {
 			if id := w.account(native); id != nil && !slices.Contains(v.ReviewerAccountIDs, *id) {
 				v.ReviewerAccountIDs = append(v.ReviewerAccountIDs, *id)
@@ -141,6 +144,25 @@ func (w *writer) mergeRequests(ctx context.Context, candidates []*mrCandidate) e
 		return err
 	}
 	return w.u.d.Repo.PlaceObjects(ctx, w.org, placements)
+}
+
+func resolvedZoneOwners(owners map[string][]string, account func(string) *entity.ID) map[string][]entity.ID {
+	out := make(map[string][]entity.ID, len(owners))
+	for zone, native := range owners {
+		ids := make([]entity.ID, 0, len(native))
+		for _, k := range native {
+			id := account(k)
+			if id == nil {
+				ids = nil
+				break
+			}
+			ids = append(ids, *id)
+		}
+		if len(ids) > 0 {
+			out[zone] = ids
+		}
+	}
+	return out
 }
 
 func (w *writer) mergeRequestEvents(ctx context.Context, candidates []*mrEventCandidate) error {

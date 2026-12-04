@@ -49,6 +49,28 @@ func (h *findings) GetFinding(ctx context.Context, req openapi.GetFindingRequest
 	return openapi.GetFinding200JSONResponse(body), nil
 }
 
+func (h *findings) ConfirmFinding(ctx context.Context, req openapi.ConfirmFindingRequestObject) (openapi.ConfirmFindingResponseObject, error) {
+	s, scope, err := subjectScope(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if req.Body == nil {
+		return nil, &entity.ValidationError{Fields: []entity.FieldError{{Field: "/report_id", Code: entity.FieldRequired}}}
+	}
+	c, err := h.uc.ConfirmFinding(ctx, s, scope, entity.FindingConfirmation{
+		FindingID: entity.ID(req.FindingId),
+		ReportID:  entity.ID(req.Body.ReportId), Key: entity.ID(req.Params.IdempotencyKey),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return openapi.ConfirmFinding200JSONResponse(findingConfirmationBody(&c)), nil
+}
+
+func findingConfirmationBody(c *entity.FindingConfirmation) openapi.FindingConfirmation {
+	return openapi.FindingConfirmation{Id: uuid.UUID(c.ID), ReportId: uuid.UUID(c.ReportID), OccurredAt: c.At}
+}
+
 func findingBody(f *entity.FindingDetail) (openapi.FindingDetail, error) {
 	report := &f.Report
 	summary, safe, err := findingSummary(f)
@@ -62,6 +84,9 @@ func findingBody(f *entity.FindingDetail) (openapi.FindingDetail, error) {
 		AreaId:   new(uuid.UUID(f.AreaID)),
 		Actions:  make([]openapi.FindingDetailActions, 0, len(f.Actions)),
 		Evidence: map[string]string{}, Redactions: openapi.Redactions{},
+	}
+	if f.Confirmation != nil {
+		out.Confirmation = new(findingConfirmationBody(f.Confirmation))
 	}
 	out.Exceptions = emptyOf(out.Exceptions, len(f.Exceptions))
 	out.ExternalTriage = emptyOf(out.ExternalTriage, 0)

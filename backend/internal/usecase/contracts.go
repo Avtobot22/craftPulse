@@ -273,6 +273,9 @@ type TaskViews interface {
 
 // CodeDetails serves MR, pipelines and their attempts after source access checks.
 type CodeDetails interface {
+	ImportProjectProduction(context.Context, entity.Subject, entity.Scope, entity.ID, []entity.ProductionObservation) error
+	ProjectProduction(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ProjectCITimeQuery) (entity.ProductionReport, error)
+	TestHistory(context.Context, entity.Subject, entity.Scope, entity.TestHistoryQuery) (entity.TestHistory, error)
 	MergeRequestSummary(context.Context, entity.Subject, entity.Scope, entity.ID, *int, *string) (entity.SummaryRead, error)
 	ListMergeRequests(context.Context, entity.Subject, entity.Scope, entity.MRQueueQuery) (entity.MRQueuePage, error)
 	TestExecutions(ctx context.Context, s entity.Subject, scope entity.Scope, id entity.ID, q entity.TestExecutionQuery) (entity.TestExecutionList, error)
@@ -290,6 +293,7 @@ type ExceptionDrafts interface {
 // Findings reads a canonical finding in the caller's source and security scope.
 type Findings interface {
 	ListFindings(context.Context, entity.Subject, entity.Scope, entity.FindingQuery) (entity.FindingPage, error)
+	ConfirmFinding(context.Context, entity.Subject, entity.Scope, entity.FindingConfirmation) (entity.FindingConfirmation, error)
 	ComponentOverview(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.ComponentOverview, error)
 	GetFinding(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.FindingDetail, error)
 }

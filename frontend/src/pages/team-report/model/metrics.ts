@@ -10,6 +10,26 @@ export const outcomeReasons: Readonly<Record<string, string>> = {
 }
 
 const estimators: Readonly<Record<string, string>> = {
+  'A13:p50': 'Медиана',
+  'A13:p85': '85-й процентиль',
+  'A14:p50': 'Медиана',
+  'A14:p85': '85-й процентиль',
+  'A15:top_1': 'Доля наибольшего вклада',
+  'A15:top_3': 'Доля трёх наибольших вкладов',
+  'A16:queue_count': 'Ожидают ревью',
+  'A16:oldest_seconds': 'Самое долгое ожидание',
+  'A16:without_second_review': 'Без второго ревьюера в периоде',
+  'A16:reviewer_coverage': 'Разные ревьюеры',
+  'A16:outside_owner': 'Ревьюеры вне формальных владельцев',
+  'A25:episodes': 'Эпизоды',
+  'A25:elapsed_seconds': 'Время до продвижения или среза',
+  'T16:active': 'В работе',
+  'T16:wait': 'Ожидание',
+  'T16:blocked': 'Блокировка',
+  'T34:p50': 'Медиана',
+  'T34:p85': '85-й процентиль',
+  'T36:episodes': 'Эпизоды',
+  'T36:elapsed_seconds': 'Календарное время',
   'T38:size': 'Размер',
   'T38:type': 'Тип',
   'T38:team': 'Команда',
@@ -30,15 +50,34 @@ const estimators: Readonly<Record<string, string>> = {
 
 export function seriesTitle(series: ReportSeries, groupBy: string) {
   const { metric_id, estimator, group } = series
-  const title = metricTitle(metric_id)
+  const title = isOwnershipCoverage(series)
+    ? 'Участие в ревью по зонам CODEOWNERS'
+    : metricTitle(metric_id)
+  const estimatorLabel =
+    metric_id === 'A16' ? (estimator?.split(':', 1)[0] ?? estimator) : estimator
   const label =
-    estimator &&
-    (estimators[`${metric_id}:${estimator}`] ??
-      (metric_id === 'T07' ? outcomeReasons[estimator] : undefined) ??
-      estimator)
-  return [title, label, seriesGroupLabel(group, groupBy)]
+    estimatorLabel &&
+    (estimators[`${metric_id}:${estimatorLabel}`] ??
+      (metric_id === 'T07' ? outcomeReasons[estimatorLabel] : undefined) ??
+      estimatorLabel)
+  const zone = metric_id === 'A16' ? group?.signal : undefined
+  const zoneLabel =
+    zone === 'ownership_zone_unavailable'
+      ? 'Зона неизвестна'
+      : zone === 'ownership_zone_unmatched'
+        ? 'Без зоны'
+        : zone
+  return [title, label, zoneLabel, seriesGroupLabel(group, groupBy)]
     .filter(Boolean)
     .join(' · ')
+}
+
+export function isOwnershipCoverage({ metric_id, estimator }: ReportSeries) {
+  const kind = estimator?.split(':', 1)[0]
+  return (
+    metric_id === 'A16' &&
+    (kind === 'reviewer_coverage' || kind === 'outside_owner')
+  )
 }
 
 export function seriesGroupLabel(

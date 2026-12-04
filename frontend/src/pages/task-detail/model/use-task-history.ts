@@ -5,6 +5,7 @@ import type { ApiClient, TimelineEvent } from '@/shared/api'
 import { missingObservationEvidence } from './observations'
 import { blockStartEvent } from './task-evidence'
 import type { TaskDetail } from './task-evidence'
+import type { TaskHistoryFocus } from './task-history-link'
 
 const noEvents: readonly TimelineEvent[] = []
 
@@ -12,6 +13,7 @@ export function useTaskHistory(
   api: ApiClient,
   taskId: string,
   task: TaskDetail | undefined,
+  focus?: TaskHistoryFocus,
 ) {
   const history = useInfiniteQuery({
     ...taskEventPages(api, taskId),
@@ -36,12 +38,17 @@ export function useTaskHistory(
     )
   }, [pages])
   const { fetchNextPage, hasNextPage, isError, isFetching } = history
+  const oldest = events.at(-1)
+  const seekFocusedEvent =
+    focus?.at != null &&
+    !events.some(({ id }) => id === focus.eventId) &&
+    (!oldest || focus.at <= Date.parse(oldest.event_time))
   const seekEvidence =
     task !== undefined &&
     hasNextPage &&
     !isError &&
     !isFetching &&
-    canFindEarlierEvidence(task, events)
+    (seekFocusedEvent || canFindEarlierEvidence(task, events))
 
   useEffect(() => {
     if (seekEvidence) void fetchNextPage({ cancelRefetch: false })

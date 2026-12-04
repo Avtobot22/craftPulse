@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -68,7 +69,7 @@ func (r *Repo) ReadReportEvidence(ctx context.Context, org entity.ID, scope enti
 
 func (r *Repo) ReadTestExecutions(ctx context.Context, org entity.ID, reports []entity.ID, q entity.TestExecutionQuery) ([]entity.ReportExecution, error) {
 	rows, err := r.q(ctx).ReadTestExecutions(ctx, ReadTestExecutionsParams{
-		OrganizationID: uuid.UUID(org), ReportIds: ids(reports), Outcome: q.Outcome, AfterID: nullID(q.After),
+		OrganizationID: uuid.UUID(org), ReportIds: ids(reports), Outcome: q.Outcome, Requirement: q.Requirement, CaseID: nullID(q.CaseID), AfterID: nullID(q.After),
 		CurrentOnly: q.Limit > 0, PageSize: int32(q.Limit), //nolint:gosec // page size is bounded by the use case
 	})
 	if err != nil {
@@ -81,7 +82,7 @@ func (r *Repo) ReadTestExecutions(ctx context.Context, org entity.ID, reports []
 		*x = entity.ReportExecution{
 			ID: entity.ID(row.ID), ReportID: entity.ID(row.ReportID), CaseID: entity.ID(row.TestCaseID), Superseded: row.Superseded,
 			TestExecution: entity.TestExecution{
-				CaseKey: row.CaseKey, AttemptID: idPtr(row.AttemptID), ConfigFingerprint: row.ConfigFingerprint,
+				RequirementKeys: row.RequirementKeys, CaseKey: row.CaseKey, AttemptID: idPtr(row.AttemptID), ConfigFingerprint: row.ConfigFingerprint,
 				Ordinal: int(row.Ordinal), Outcome: row.Outcome, RunStartedAt: row.RunStartedAt,
 			},
 		}
@@ -107,4 +108,41 @@ func (r *Repo) ReadReportCoverage(ctx context.Context, org entity.ID, reports []
 		}}
 	}
 	return out, nil
+}
+
+func (r *Repo) RequirementRunIDsForTask(ctx context.Context, org, project entity.ID, task entity.TaskVersion, at time.Time, seq int64) ([]entity.ID, error) {
+	rows, err := r.q(ctx).RequirementRunIDs(ctx, RequirementRunIDsParams{OrganizationID: uuid.UUID(org), ProjectID: uuid.UUID(project), TaskID: uuid.UUID(task.TaskID), TaskKey: task.TaskKey, At: at, KnownSeq: seq})
+	if err != nil {
+		return nil, fmt.Errorf("normalize: find requirement runs: %w", err)
+	}
+	out := make([]entity.ID, len(rows))
+	for i, id := range rows {
+		out[i] = entity.ID(id)
+	}
+	return out, nil
+}
+
+func (r *Repo) TestLineFiles(ctx context.Context, org entity.ID, reports []entity.ID, executions []entity.ReportExecution) error {
+	if len(reports) == 0 || len(executions) == 0 {
+		return nil
+	}
+	keys := make([]uuid.UUID, len(executions))
+	byID := make(map[uuid.UUID]*entity.ReportExecution, len(executions))
+	for i := range executions {
+		keys[i] = uuid.UUID(executions[i].ID)
+		byID[keys[i]] = &executions[i]
+	}
+	rows, err := r.q(ctx).TestExecutionLineFiles(ctx, TestExecutionLineFilesParams{OrganizationID: uuid.UUID(org), CoverageIds: ids(reports), Executions: keys})
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		file := entity.TestLineFile{Path: row.Path, Total: int(row.Total), Lines: make([]int, len(row.Lines))}
+		for i, n := range row.Lines {
+			file.Lines[i] = int(n)
+		}
+		ex := byID[row.ID]
+		ex.Files = append(ex.Files, file)
+	}
+	return nil
 }

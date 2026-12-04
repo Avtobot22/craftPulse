@@ -18,6 +18,7 @@ import { taskLinks } from '../model/task-links'
 import type { TaskLink } from '../model/task-links'
 import { TaskLinks } from './task-links'
 import { TaskPipelines } from './task-pipelines'
+import { TaskProductionEvidence } from './task-production-evidence'
 
 type MergeRequest = OpenCodes<components['schemas']['MergeRequest']>
 
@@ -145,11 +146,16 @@ export function TaskChangeDetails({
   let waitingForHead = false
   let headUnavailable = false
   let hasMerged = false
+  let hasConfirmedOpen = false
   for (const [index, { to }] of confirmed.entries()) {
     const request = requests[index]
-    if (request?.isSuccess) {
+    if (
+      request?.isSuccess &&
+      !(request.isFetching && !request.isFetchedAfterMount)
+    ) {
       heads.set(to.id, request.data.head_sha)
       if (request.data.state === 'merged') hasMerged = true
+      if (request.data.state === 'open') hasConfirmedOpen = true
     } else if (linkedRunMRs.has(to.id)) {
       if (request?.isError) headUnavailable = true
       else waitingForHead = true
@@ -170,6 +176,15 @@ export function TaskChangeDetails({
       {confirmed.length > 0 && (
         <section aria-labelledby="task-merge-requests">
           <h2 id="task-merge-requests">Подтверждённые MR</h2>
+          {task.status.meaning === 'done' && hasConfirmedOpen && (
+            <p role="status">
+              Задача завершена по процессу, связанный MR ещё открыт. Проверьте
+              состояние изменения в карточке MR.
+            </p>
+          )}
+          {task.production_delivery && (
+            <TaskProductionEvidence evidence={task.production_delivery} />
+          )}
           <ul className="cp-task-detail__cards">
             {confirmed.map(({ to }, index) => {
               const request = requests[index]

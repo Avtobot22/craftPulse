@@ -63,7 +63,13 @@ function PipelineContent({
     if (canListExecutions) {
       const outcome = testOutcome(params.get(testOutcomeParam))
       void client.invalidateQueries({
-        queryKey: testExecutionPages(api, pipeline.id, outcome).queryKey,
+        queryKey: testExecutionPages(
+          api,
+          pipeline.id,
+          outcome,
+          params.get('requirement') ?? undefined,
+          params.get('case_id') ?? undefined,
+        ).queryKey,
         exact: true,
       })
     }

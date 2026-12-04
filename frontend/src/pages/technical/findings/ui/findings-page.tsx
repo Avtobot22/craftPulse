@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router'
 import { findingProducerTitle, findingRuleTitle } from '@/entities/finding'
 import type { ApiClient } from '@/shared/api'
 import { PageHeading, InspectionBack } from '@/shared/ui'
-import { readFindingSearch } from '../model/finding-search'
+import { readFindingSearch, scopeFilterKeys } from '../model/finding-search'
 import { FindingFilters } from './finding-filters'
 import { FindingResults } from './finding-results'
 import './findings-page.css'
@@ -33,7 +33,7 @@ export function FindingsPage({ api }: { api: ApiClient }) {
 
   function apply(values: URLSearchParams) {
     const next = new URLSearchParams()
-    for (const key of ['org_slug', 'team_id', 'limit']) {
+    for (const key of ['org_slug', 'team_id', 'limit', 'history_days']) {
       const value = search.get(key)
       if (value) next.set(key, value)
     }
@@ -41,6 +41,8 @@ export function FindingsPage({ api }: { api: ApiClient }) {
     if (params.producer) next.set('producer', params.producer)
     if (params.rule_id) next.set('rule_id', params.rule_id)
     if (params.open_only && !values.has('state')) next.set('open_only', 'true')
+    if (!scopeFilterKeys.some((key) => next.has(key)))
+      next.delete('history_days')
     heading.current?.focus()
     setSearch(next)
   }
@@ -84,6 +86,36 @@ export function FindingsPage({ api }: { api: ApiClient }) {
         </div>
       )}
       <FindingFilters api={api} key={formKey} params={params} apply={apply} />
+      {scopeFilterKeys.some((key) => params[key] !== undefined) && (
+        <div className="cp-findings__history-select">
+          <label htmlFor="findings-history-days">Период истории</label>
+          <select
+            id="findings-history-days"
+            value={params.history_days ?? ''}
+            onChange={(event) => {
+              const next = new URLSearchParams(search)
+              const days = event.currentTarget.value
+              next.delete('cursor')
+              if (days) next.set('history_days', days)
+              else next.delete('history_days')
+              setSearch(next)
+            }}
+          >
+            <option value="">Выберите период</option>
+            {[30, 90, 365].map((days) => (
+              <option key={days} value={days}>
+                {days} дней
+              </option>
+            ))}
+            {params.history_days &&
+              ![30, 90, 365].includes(params.history_days) && (
+                <option value={params.history_days}>
+                  {params.history_days} дн.
+                </option>
+              )}
+          </select>
+        </div>
+      )}
       <FindingResults api={api} params={params} />
     </section>
   )

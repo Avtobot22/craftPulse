@@ -50,10 +50,19 @@ func TestCalcCode_ReceiptsPublishSeparateCommitAndProducerRevisions(t *testing.T
 	missing := codeRevision(t, e, lizardScope)
 	points, err := e.calc.RevisionPoints(t.Context(), e.orgID, missing.ID)
 	require.NoError(t, err)
-	require.Len(t, points, 10)
+	keys := make([]string, 0, len(points))
 	for _, point := range points {
+		keys = append(keys, point.MetricID+"/"+point.Estimator)
 		assert.Equal(t, entity.StateNotEvaluated, point.State)
+		assert.Equal(t, "report_missing", point.ReasonCode)
+		assert.Nil(t, point.Value)
 	}
+	assert.ElementsMatch(t, []string{
+		"C01/production", "C01/test",
+		"C04/p50", "C04/p90", "C04/max", "C05/",
+		"C06/p50", "C06/p90", "C06/max", "C06/above_threshold",
+		"C07/p50", "C07/p90", "C07/max", "C07/over_five",
+	}, keys)
 
 	for _, tt := range []struct {
 		lang, sha                  string

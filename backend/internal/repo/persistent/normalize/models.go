@@ -12,32 +12,33 @@ import (
 )
 
 type NormalizeCiAttemptVersion struct {
-	OrganizationID    uuid.UUID
-	ID                uuid.UUID
-	KnownSeq          int64
-	SupersededSeq     pgtype.Int8
-	SupersededAt      pgtype.Timestamptz
-	ReceiptID         uuid.UUID
-	RecordNo          int32
-	SourceRevision    string
-	ContentHash       []byte
-	ObservedAt        time.Time
-	AttemptID         uuid.UUID
-	RunID             uuid.UUID
-	JobKey            string
-	ConfigFingerprint []byte
-	AttemptNo         int32
-	NativeStatus      string
-	Outcome           string
-	AllowFailure      bool
-	FailureKind       pgtype.Text
-	RunnerClass       pgtype.Text
-	StartedAt         pgtype.Timestamptz
-	FinishedAt        pgtype.Timestamptz
-	DurationS         pgtype.Int8
-	ObservedVia       pgtype.Text
-	StartOffsetS      int32
-	FinishOffsetS     int32
+	OrganizationID        uuid.UUID
+	ID                    uuid.UUID
+	KnownSeq              int64
+	SupersededSeq         pgtype.Int8
+	SupersededAt          pgtype.Timestamptz
+	ReceiptID             uuid.UUID
+	RecordNo              int32
+	SourceRevision        string
+	ContentHash           []byte
+	ObservedAt            time.Time
+	AttemptID             uuid.UUID
+	RunID                 uuid.UUID
+	JobKey                string
+	ConfigFingerprint     []byte
+	AttemptNo             int32
+	NativeStatus          string
+	Outcome               string
+	AllowFailure          bool
+	FailureKind           pgtype.Text
+	RunnerClass           pgtype.Text
+	StartedAt             pgtype.Timestamptz
+	FinishedAt            pgtype.Timestamptz
+	DurationS             pgtype.Int8
+	ObservedVia           pgtype.Text
+	StartOffsetS          int32
+	FinishOffsetS         int32
+	QueuedDurationSeconds pgtype.Float8
 }
 
 type NormalizeCiRunVersion struct {
@@ -69,6 +70,10 @@ type NormalizeCiRunVersion struct {
 	StartOffsetS          int32
 	FinishOffsetS         int32
 	SourceMrNativeID      pgtype.Text
+	SourceCreatedAt       pgtype.Timestamptz
+	TriggerSource         pgtype.Text
+	WorkflowID            pgtype.Text
+	WorkflowName          pgtype.Text
 }
 
 type NormalizeDictionaryEntry struct {
@@ -179,6 +184,7 @@ type NormalizeMrVersion struct {
 	ReadyAt            pgtype.Timestamptz
 	MergedAt           pgtype.Timestamptz
 	ClosedAt           pgtype.Timestamptz
+	ReviewDiagnostics  []byte
 }
 
 type NormalizeRepositoryVersion struct {

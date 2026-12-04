@@ -31,6 +31,7 @@ type pipeline struct {
 	SHA        string     `json:"sha"`
 	Source     string     `json:"source"`
 	Status     string     `json:"status"`
+	CreatedAt  *time.Time `json:"created_at"`
 	StartedAt  *time.Time `json:"started_at"`
 	FinishedAt *time.Time `json:"finished_at"`
 }
@@ -194,7 +195,7 @@ func (s source) fetchPipeline(ctx context.Context, project project, pipelineID i
 		ProjectNativeId: id(project.ID), RefName: run.Ref, Sha: run.SHA, Source: optional(run.Source),
 		MrNativeId: optional(links.mr), ParentRunNativeId: optional(links.parent), TriggerJobNativeId: optional(links.trigger),
 		NativeStatus: run.Status, Outcome: envelope.CiRunV2Outcome(ciOutcome(run.Status)),
-		StartedAt: run.StartedAt, FinishedAt: run.FinishedAt, UpdatedAt: &run.UpdatedAt,
+		CreatedAt: run.CreatedAt, StartedAt: run.StartedAt, FinishedAt: run.FinishedAt, UpdatedAt: &run.UpdatedAt,
 	}
 	if truncated {
 		payload.AttemptHistoryTruncated = &truncated

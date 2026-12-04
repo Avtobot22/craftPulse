@@ -24,9 +24,11 @@ import './workspace-overview.css'
 import { ProjectPortfolio, WorkDistribution } from './work-distribution'
 import { ProjectDocuments } from './project-documents'
 import { TaskDelivery } from './task-delivery'
+import { TestHistoryPanel } from './test-history'
 import { ProjectCITime } from './project-ci-time'
 import { TaskAging } from './task-aging'
 import { ProjectCodeComplexity } from './project-code-complexity'
+import { ProjectEpics } from './project-epics'
 import { ProjectFindingRules } from './project-finding-rules'
 import { ReviewAttention } from './review-attention'
 import './operations.css'
@@ -71,6 +73,13 @@ export function WorkspaceOverview({
   onService,
 }: OverviewProps) {
   const location = useLocation()
+  const testScope = service
+    ? { kind: 'service' as const, id: service.id }
+    : project
+      ? { kind: 'project' as const, id: project.id }
+      : team
+        ? { kind: 'team' as const, id: team.id }
+        : undefined
   const canTasks = current.actions.includes('tasks.read')
   const canCI = current.actions.includes('ci.read')
   const canMR = current.actions.includes('mr.read')
@@ -87,6 +96,8 @@ export function WorkspaceOverview({
       label: canCI ? 'Активность и сборки' : 'Активность',
       visible: canTasks,
     },
+    { id: 'test-history', label: 'Тесты и покрытие', visible: canCI },
+    { id: 'project-epics', label: 'Эпики', visible: canTasks },
     { id: 'project-task-aging', label: 'Возраст задач', visible: canTasks },
     {
       id: 'project-code',
@@ -244,6 +255,14 @@ export function WorkspaceOverview({
           ))}
         </nav>
       )}
+      {canCI && show('test-history') && testScope && (
+        <TestHistoryPanel
+          api={api}
+          canMR={canMR}
+          canTasks={canTasks}
+          {...testScope}
+        />
+      )}
       {(project ?? team) && (
         <div className="cp-ops">
           {project && selectedSection === 'project-brief' && (
@@ -277,6 +296,14 @@ export function WorkspaceOverview({
                 />
               )}
             </div>
+          )}
+          {project && canTasks && show('project-epics') && (
+            <ProjectEpics
+              key={project.id}
+              api={api}
+              project={project.id}
+              link={link}
+            />
           )}
           {project && canTasks && show('project-activity') && (
             <ProjectActivity

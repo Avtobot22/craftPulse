@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -164,10 +165,11 @@ func (r *Repo) insertTests(ctx context.Context, orgID entity.ID, id uuid.UUID, r
 	p := InsertTestExecutionsParams{
 		OrganizationID: org, ReportID: id, AttemptID: nullID(tests[0].AttemptID), RunStartedAt: tests[0].RunStartedAt, KnownSeq: rep.KnownSeq,
 		TestCaseIds: make([]uuid.UUID, len(tests)), ConfigFingerprints: make([][]byte, len(tests)), Ordinals: make([]int16, len(tests)),
-		Outcomes: make([]string, len(tests)), DurationsMs: make([]int64, len(tests)), Suites: make([]string, len(tests)),
+		Outcomes: make([]string, len(tests)), DurationsMs: make([]int64, len(tests)), Suites: make([]string, len(tests)), RequirementLists: make([]string, len(tests)),
 	}
 	for i := range tests {
 		t := &tests[i]
+		p.RequirementLists[i] = strings.Join(t.RequirementKeys, ",")
 		if t.Ordinal < 1 || t.Ordinal > math.MaxInt16 {
 			return fmt.Errorf("normalize: ordinal %d of a test does not fit its column", t.Ordinal)
 		}
@@ -192,7 +194,7 @@ func (r *Repo) insertCoverage(ctx context.Context, orgID entity.ID, id uuid.UUID
 	p := InsertCoverageFactsParams{
 		OrganizationID: uuid.UUID(orgID), ReportID: id, KnownSeq: seq,
 		Paths: make([]string, len(facts)), PathHashes: make([][]byte, len(facts)), Kinds: make([]string, len(facts)),
-		Covered: make([]int32, len(facts)), Executable: make([]int32, len(facts)), LineMapKeys: make([]string, len(facts)),
+		Covered: make([]int32, len(facts)), Executable: make([]int32, len(facts)), LineMapKeys: make([]string, len(facts)), Contexts: make([]string, len(facts)),
 	}
 	var err error
 	for i := range facts {
@@ -205,6 +207,13 @@ func (r *Repo) insertCoverage(ctx context.Context, orgID entity.ID, id uuid.UUID
 		}
 		if f.Covered > f.Executable {
 			return fmt.Errorf("normalize: %s covers %d of %d", f.Path, f.Covered, f.Executable)
+		}
+		if len(f.TestLines) > 0 {
+			data, err := json.Marshal(f.TestLines)
+			if err != nil {
+				return err
+			}
+			p.Contexts[i] = string(data)
 		}
 		sum := sha256.Sum256([]byte(f.Path))
 		p.Paths[i], p.PathHashes[i], p.Kinds[i], p.LineMapKeys[i] = f.Path, sum[:], f.Kind, f.LineMapKey

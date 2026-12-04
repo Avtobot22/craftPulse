@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
+import { readGitHistory } from './git-history'
 import type { ApiClient } from './client'
 import type { components, operations } from './generated/schema'
 import type { OpenCodes } from './read-fields'
@@ -110,6 +111,9 @@ function readComponentOverview(
             }
           }),
         }),
+    ...(raw.git_histories === undefined
+      ? {}
+      : { git_histories: readArray(raw.git_histories, readGitHistory) }),
     ...(raw.clone_reports === undefined
       ? {}
       : { clone_reports: readArray(raw.clone_reports, readCloneReport) }),

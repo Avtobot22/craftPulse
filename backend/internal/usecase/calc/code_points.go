@@ -53,6 +53,8 @@ func (s *codeSource) measure(p *entity.Point, id, estimator string) {
 		s.functions(p, _estAboveThreshold, true)
 	case "C06":
 		s.functions(p, estimator, false)
+	case "C07":
+		s.parameters(p, estimator)
 	case "C08", "C09":
 		s.clones(p, id == "C08")
 	}
@@ -132,6 +134,50 @@ func (s *codeSource) functions(p *entity.Point, estimator string, cc bool) {
 	}
 }
 
+func (s *codeSource) parameters(p *entity.Point, estimator string) {
+	var values []float64
+	above := 0
+	for i, f := range s.report.Facts.Functions {
+		if f.Parameters == nil {
+			p.MissingCount++
+			p.Contributions = append(p.Contributions, s.contribution(entity.ObjectCodeFunction, i, entity.RoleMissing, nil, "parameter_count_unknown", f))
+			continue
+		}
+		value := float64(*f.Parameters)
+		role := entity.RoleNumerator
+		if *f.Parameters > 5 {
+			above++
+		} else if estimator == "over_five" {
+			role = entity.RoleExcluded
+		}
+		values = append(values, value)
+		p.Contributions = append(p.Contributions, s.contribution(entity.ObjectCodeFunction, i, role, num(value), "", f))
+	}
+	p.N = new(len(values))
+	if len(values) == 0 && p.MissingCount > 0 {
+		p.State, p.ReasonCode = entity.StateNotEvaluated, "parameter_count_unknown"
+		return
+	}
+	if estimator == "over_five" {
+		p.Value = num(float64(above))
+	} else if len(values) == 0 {
+		p.State, p.ReasonCode = entity.StateNotApplicable, _reasonNoFunctions
+	} else {
+		slices.Sort(values)
+		rank := 100
+		switch estimator {
+		case EstimatorP50:
+			rank = 50
+		case _estP90:
+			rank = 90
+		}
+		p.Value = num(percentile(values, rank))
+	}
+	if p.MissingCount > 0 {
+		p.State, p.ReasonCode = entity.StateProvisional, "parameter_count_unknown"
+	}
+}
+
 func (s *codeSource) clones(p *entity.Point, ratio bool) {
 	facts := &s.report.Facts
 	var total int64
@@ -184,12 +230,13 @@ func (s *codeSource) completeness(p *entity.Point) {
 	if p.Value != nil {
 		p.State, p.ReasonCode = entity.StateProvisional, reason
 	}
-	p.MissingCount = max(s.report.SkippedCount, len(s.report.Skipped))
-	if p.MissingCount > 0 || reason == _reasonPartialCode {
+	skipped := max(s.report.SkippedCount, len(s.report.Skipped))
+	p.MissingCount += skipped
+	if skipped > 0 || reason == _reasonPartialCode {
 		p.Contributions = append(p.Contributions, s.contribution(entity.ObjectCodeReport, 1, entity.RoleMissing, nil, reason, struct {
 			Count int                    `json:"skipped_count"`
 			Paths []entity.SkippedTarget `json:"skipped_targets"`
-		}{Count: p.MissingCount, Paths: s.report.Skipped}))
+		}{Count: skipped, Paths: s.report.Skipped}))
 	}
 }
 

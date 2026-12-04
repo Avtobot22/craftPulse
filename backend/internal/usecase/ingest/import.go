@@ -24,7 +24,7 @@ var _importAreas = map[string]envelope.AreaRefKind{
 	"ci_runs": envelope.AreaRefKindCiProject, "documents": envelope.AreaRefKindWikiSpace,
 }
 
-// Import submits MR and CI archives directly and wraps other files in a canonical package (TZ 10.5.2).
+// Import submits supported archives directly and wraps other files in a canonical package (TZ 10.5.2).
 func (u *UseCase) Import(ctx context.Context, s entity.Subject, f entity.ImportFile) (entity.Receipt, error) {
 	if err := validateImport(f); err != nil {
 		return entity.Receipt{}, err
@@ -107,6 +107,10 @@ func validateImportManifest(f *entity.ImportFile, m *envelope.Manifest) error {
 			v.Add(field.name, entity.FieldNotAllowedValue, "must match the archive manifest")
 		}
 	}
+	if f.Format == entity.ImportArchive && m.SchemaId == envelope.ManifestSchemaIdTaskEvents &&
+		(m.Area.Kind != envelope.AreaRefKindTrackerProject || m.Area.NativeId != f.ProjectID.String()) {
+		v.Add("/project_id", entity.FieldNotAllowedValue, "task history must belong to the selected tracker project")
+	}
 	if len(v.Fields) > 0 {
 		return v
 	}
@@ -147,8 +151,9 @@ func validateImport(f entity.ImportFile) error {
 	}
 	validateImportPaths(f, v)
 	if f.Format == entity.ImportArchive {
-		if !isMRorCIImport(f.SchemaID) {
-			v.Add("/file", entity.FieldNotAllowedValue, "archives are supported for merge_requests and ci_runs")
+		universalTaskHistory := f.SchemaID == string(envelope.ManifestSchemaIdTaskEvents) && f.Provider == entity.ProviderUniversal
+		if !isMRorCIImport(f.SchemaID) && !universalTaskHistory {
+			v.Add("/file", entity.FieldNotAllowedValue, "expected a merge request, CI, or universal task history archive")
 		}
 		if f.Snapshot {
 			v.Add("/snapshot", entity.FieldNotAllowedValue, "the archive manifest declares snapshots")

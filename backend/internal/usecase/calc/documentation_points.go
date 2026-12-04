@@ -49,7 +49,7 @@ func (s *documentationSource) points(p period) []entity.SeriesPoint {
 		s.specPoints(&values, openapi)
 		s.debtPoint(&values.findings, checks)
 	}
-	return []entity.SeriesPoint{
+	return append([]entity.SeriesPoint{
 		{MetricID: "D01", Estimator: _estDocRoots, Unit: UnitCount, Point: values.roots},
 		{MetricID: "D01", Estimator: _estDocRead, Unit: UnitCount, Point: values.documents},
 		{MetricID: "D01", Estimator: _estDocCoverage, Unit: UnitRatio, Point: values.coverage},
@@ -59,7 +59,7 @@ func (s *documentationSource) points(p period) []entity.SeriesPoint {
 		{MetricID: "D24", Unit: UnitRatio, Point: values.validity},
 		{MetricID: "D24", Estimator: _estSpectral, Unit: UnitCount, Point: values.spectral},
 		{MetricID: "D30", Unit: UnitCount, Point: values.findings},
-	}
+	}, measureDocumentationQuality(s.inventory, s.reports, s.asOf, p)...)
 }
 
 func (s *documentationSource) reportOf(kind string) *entity.DocsReport {

@@ -6,12 +6,15 @@ import type { ApiClient, ProjectCITime as CITime } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
+import { CIDiagnostics } from './project-ci-diagnostics'
+import { ProjectProduction } from './project-production'
 import './project-ci-time.css'
 
 const count = new Intl.NumberFormat('ru-RU')
 
 function duration(seconds: number | null) {
   if (seconds === null) return 'Нет данных'
+  seconds = Math.round(seconds * 100) / 100
   if (seconds < 60) return `${count.format(seconds)} с`
   const parts = []
   const hours = Math.floor(seconds / 3600)
@@ -26,14 +29,17 @@ export function ProjectCITime({
   api,
   project,
   link,
+  selectedPeriod,
 }: {
   api: ApiClient
   project: string
   link: ScopeLink
+  selectedPeriod?: { from: string; to: string }
 }) {
   const [weeks, setWeeks] = useState(8)
   const today = new Date().toISOString().slice(0, 10)
-  const period = activityPeriod(weeks, today)
+  const period = selectedPeriod ?? activityPeriod(weeks, today)
+  const sectionId = selectedPeriod ? 'history-ci-time' : 'project-ci-time'
   const query = useQuery({
     ...projectCITime(api, project, period),
     refetchOnMount: 'always',
@@ -43,27 +49,31 @@ export function ProjectCITime({
   return (
     <section
       className="cp-ops__panel cp-project-ci-time"
-      id="project-ci-time"
-      aria-labelledby="project-ci-time-title"
+      id={sectionId}
+      aria-labelledby={sectionId + '-title'}
     >
-      <h2 id="project-ci-time-title">На что уходит время CI</h2>
-      <label>
-        Период{' '}
-        <select
-          aria-label="Период выполнения заданий CI"
-          value={weeks}
-          onChange={(event) => {
-            setWeeks(Number(event.currentTarget.value))
-          }}
-        >
-          <option value={4}>4 недели</option>
-          <option value={8}>8 недель</option>
-          <option value={12}>12 недель</option>
-        </select>
-      </label>
+      <h2 id={sectionId + '-title'}>На что уходит время CI</h2>
+      {!selectedPeriod && (
+        <label>
+          Период{' '}
+          <select
+            aria-label="Период выполнения заданий CI"
+            value={weeks}
+            onChange={(event) => {
+              setWeeks(Number(event.currentTarget.value))
+            }}
+          >
+            <option value={1}>1 неделя</option>
+            <option value={4}>4 недели</option>
+            <option value={8}>8 недель</option>
+            <option value={12}>12 недель</option>
+          </select>
+        </label>
+      )}
       <p>
-        {shortDate(period.from)} – {shortDate(today + 'T00:00:00Z')} UTC. Сумма
-        длительностей завершённых попыток, включая параллельные. Повтором
+        {shortDate(period.from)} –{' '}
+        {shortDate(new Date(Date.parse(period.to) - 1).toISOString())} UTC.
+        Сумма длительностей завершённых попыток, включая параллельные. Повтором
         считается вторая и последующие попытки задания в одной сборке.
       </p>
       {query.isError ? (
@@ -78,6 +88,7 @@ export function ProjectCITime({
       ) : (
         <CITimeResults result={query.data} link={link} />
       )}
+      <ProjectProduction api={api} project={project} period={period} />
     </section>
   )
 }
@@ -90,6 +101,13 @@ function CITimeResults({ result, link }: { result: CITime; link: ScopeLink }) {
       )}
       {result.incomplete_history && (
         <p>Некоторые источники передали часть истории попыток.</p>
+      )}
+      {result.diagnostics && (
+        <CIDiagnostics
+          diagnostics={result.diagnostics}
+          link={link}
+          formatSeconds={duration}
+        />
       )}
       {result.attempts === 0 ? (
         <p>За этот период нет доступных выполненных заданий CI.</p>

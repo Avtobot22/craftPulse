@@ -91,13 +91,14 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 		Repo: changeStore, Reports: m.findingReports, Tenants: platform.NewRepo(pool), Tx: tx, Components: orgs, Roots: documentation,
 		Auditor: auditor, Catalog: m.catalog, Clock: c, NewID: newID, Decisions: m.decisions, FindingRights: decisions,
 	})
-	findingViews := view.New(view.Deps{Clock: c, Tx: tx, Findings: view.FindingDeps{
+	quality, _ := m.componentCalculator.(view.QualityCalculator)
+	findingViews := view.New(view.Deps{Clock: c, Tx: tx, Quality: quality, Findings: view.FindingDeps{
 		Reader: checks, Rights: decisions, Structure: orgs, Repositories: m.findingReports, Calculator: m.componentCalculator, Sources: changeStore,
 		RepositoryInfo: normalizerepo.NewRepo(pool),
 	}})
 	docReports, _ := m.documentationAreas.(view.DocumentationReports)
 	operations := view.New(view.Deps{
-		Repo: viewrepo.NewRepo(pool), Tx: tx, Sync: m.collection, Series: m.series, Access: decisions, Clock: c, NewID: newID,
+		Repo: viewrepo.NewRepo(pool), Tx: tx, Sync: m.collection, Series: m.series, Access: decisions, Clock: c, NewID: newID, Quality: quality,
 		Documentation: view.DocumentationDeps{
 			Roots: documentation, Reports: docReports, Findings: checks, Access: decisions, Tenants: platform.NewRepo(pool),
 		},

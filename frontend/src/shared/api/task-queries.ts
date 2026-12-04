@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import type { ApiClient } from './client'
 import type { components, operations } from './generated/schema'
 import type { OpenCodes } from './read-fields'
@@ -23,21 +23,26 @@ export type TaskListParams = NonNullable<
 >
 export type TaskWorkAging = OpenCodes<Schema['TaskWorkAging']>
 export type TaskDeliveryPaths = OpenCodes<Schema['TaskDeliveryPaths']>
+export type TaskEpic = OpenCodes<NonNullable<Schema['TaskDetail']['epic']>>
+
+function readTaskStatus(value: unknown): OpenCodes<Schema['TaskStatus']> {
+  const status = readRecord(value)
+  return {
+    native_id: readString(status.native_id),
+    name: readString(status.name),
+    meaning: readString(status.meaning),
+  }
+}
 
 function readTaskSummary(
   raw: Record<string, unknown>,
 ): OpenCodes<Schema['TaskSummary']> {
-  const status = readRecord(raw.status)
   return {
     id: readString(raw.id),
     key: readNullableString(raw.key),
     title: readNullableString(raw.title),
     project_id: readNullableString(raw.project_id),
-    status: {
-      native_id: readString(status.native_id),
-      name: readString(status.name),
-      meaning: readString(status.meaning),
-    },
+    status: readTaskStatus(raw.status),
     task_type: readNullableString(raw.task_type),
     size_label: readNullableString(raw.size_label),
     team_id: readNullableString(raw.team_id),
@@ -151,17 +156,133 @@ function readTaskPage(value: unknown): OpenCodes<Schema['TaskPage']> {
   }
 }
 
+function readTaskEpic(value: unknown): TaskEpic {
+  const raw = readRecord(value)
+  const flow = raw.flow === undefined ? undefined : readRecord(raw.flow)
+  return {
+    kind: readString(raw.kind),
+    as_of: readString(raw.as_of),
+    access_limited: readBoolean(raw.access_limited),
+    members: readArray(raw.members, (value) => {
+      const row = readRecord(value)
+      return {
+        task: readObjectRef(row.task),
+        status: readTaskStatus(row.status),
+        relation: readString(row.relation),
+        ...(row.parent_task_id === undefined
+          ? {}
+          : { parent_task_id: readString(row.parent_task_id) }),
+        ...(row.merge_requests === undefined
+          ? {}
+          : {
+              merge_requests: readArray(row.merge_requests, (value) => {
+                const request = readRecord(value)
+                return {
+                  object: readObjectRef(request.object),
+                  head_sha: readString(request.head_sha),
+                }
+              }),
+            }),
+      }
+    }),
+    ...(flow && {
+      flow: {
+        from: readString(flow.from),
+        to: readString(flow.to),
+        partial: readBoolean(flow.partial),
+        periods: readArray(flow.periods, readEpicPeriod),
+        weeks: readArray(flow.weeks, readEpicPeriod),
+      },
+    }),
+  }
+}
+
+function readEpicPeriod(
+  value: unknown,
+): NonNullable<TaskEpic['flow']>['periods'][number] {
+  const period = readRecord(value)
+  const rate = readRecord(period.reopen_rate)
+  return {
+    from: readString(period.from),
+    to: readString(period.to),
+    created: readNumber(period.created),
+    added: readNumber(period.added),
+    removed: readNumber(period.removed),
+    closed: readNumber(period.closed),
+    reopened: readNumber(period.reopened),
+    scope: readNullableNumber(period.scope),
+    done: readNullableNumber(period.done),
+    progress: readNullableNumber(period.progress),
+    partial: readBoolean(period.partial),
+    reopen_rate: {
+      follow_up_days: readNumber(rate.follow_up_days),
+      numerator: readNumber(rate.numerator),
+      denominator: readNumber(rate.denominator),
+      immature: readNumber(rate.immature),
+      incomplete: readNumber(rate.incomplete),
+      value: readNullableNumber(rate.value),
+      partial: readBoolean(rate.partial),
+    },
+    ...(period.snapshot_members === undefined
+      ? {}
+      : {
+          snapshot_members: readArray(period.snapshot_members, (value) => {
+            const member = readRecord(value)
+            return {
+              task: readObjectRef(member.task),
+              done: readBoolean(member.done),
+              ...(member.terminal_without_delivery === true
+                ? { terminal_without_delivery: true as const }
+                : {}),
+            }
+          }),
+        }),
+    events: readArray(period.events, (value) => {
+      const event = readRecord(value)
+      return {
+        task: readObjectRef(event.task),
+        at: readString(event.at),
+        kind: readString(event.kind),
+        ...(event.event_id === undefined
+          ? {}
+          : { event_id: readString(event.event_id) }),
+      }
+    }),
+  }
+}
+
 function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
   const raw = readRecord(value)
   const target = raw.target === null ? null : readRecord(raw.target)
   return {
     ...readTaskSummary(raw),
+    ...(raw.production_delivery === undefined
+      ? {}
+      : {
+          production_delivery: readTaskProductionDelivery(
+            raw.production_delivery,
+          ),
+        }),
+    ...(raw.requirement_runs == null
+      ? {}
+      : {
+          requirement_runs: readArray(raw.requirement_runs, (value) => {
+            const row = readRecord(value)
+            return {
+              id: readString(row.id),
+              sha: readString(row.sha),
+              ref: readString(row.ref),
+              started_at: readNullableString(row.started_at),
+            }
+          }),
+        }),
     ...(raw.import_receipt_id === undefined
       ? {}
       : { import_receipt_id: readString(raw.import_receipt_id) }),
     ...(raw.description === undefined
       ? {}
       : { description: readString(raw.description) }),
+    ...(raw.epic === undefined ? {} : { epic: readTaskEpic(raw.epic) }),
     ...(raw.related_tasks === undefined
       ? {}
       : {
@@ -199,11 +320,55 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
   }
 }
 
+function readTaskProductionDelivery(
+  value: unknown,
+): OpenCodes<Schema['TaskProductionDelivery']> {
+  const raw = readRecord(value)
+  const release =
+    raw.release === undefined ? undefined : readRecord(raw.release)
+  return {
+    state: readString(raw.state),
+    from: readString(raw.from),
+    to: readString(raw.to),
+    ...(release && {
+      release: {
+        merge_request_id: readString(release.merge_request_id),
+        sha: readString(release.sha),
+        environment: readString(release.environment),
+        occurred_at: readString(release.occurred_at),
+        source_url: readString(release.source_url),
+      },
+    }),
+  }
+}
+
 export function listTasks(api: ApiClient, params: TaskListParams = {}) {
   return queryOptions({
     queryKey: ['tasks', 'list', params],
     queryFn: async ({ signal }) =>
       (await api.read('/tasks', readTaskPage, { query: params, signal })).data,
+  })
+}
+
+export function projectEpics(api: ApiClient, project: string) {
+  return infiniteQueryOptions({
+    queryKey: ['tasks', 'project-epics', project],
+    initialPageParam: '',
+    queryFn: async ({ pageParam, signal }) =>
+      (
+        await api.read('/tasks', readTaskPage, {
+          query: {
+            project_id: project,
+            epics_only: true,
+            limit: 25,
+            sort: '-updated_at',
+            ...(pageParam && { cursor: pageParam }),
+          },
+          signal,
+        })
+      ).data,
+    getNextPageParam: ({ next_cursor }, _pages, _cursor, cursors) =>
+      next_cursor && !cursors.includes(next_cursor) ? next_cursor : undefined,
   })
 }
 

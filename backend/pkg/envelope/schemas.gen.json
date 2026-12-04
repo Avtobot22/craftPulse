@@ -1336,6 +1336,17 @@
               "format": "double",
               "minimum": 0
             }
+          },
+          {
+            "name": "queued_duration_seconds",
+            "schema": {
+              "types": [
+                "number",
+                "null"
+              ],
+              "format": "double",
+              "minimum": 0
+            }
           }
         ],
         "required": [
@@ -1579,6 +1590,16 @@
                 "string"
               ],
               "max_length": 64
+            }
+          },
+          {
+            "name": "created_at",
+            "schema": {
+              "types": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           },
           {
@@ -2382,6 +2403,82 @@
                 ],
                 "max_length": 255
               }
+            }
+          },
+          {
+            "name": "review_diagnostics",
+            "schema": {
+              "types": [
+                "object"
+              ],
+              "properties": [
+                {
+                  "name": "resolvable_discussions",
+                  "schema": {
+                    "types": [
+                      "integer"
+                    ],
+                    "minimum": 0
+                  }
+                },
+                {
+                  "name": "unresolved_discussions",
+                  "schema": {
+                    "types": [
+                      "integer"
+                    ],
+                    "minimum": 0
+                  }
+                },
+                {
+                  "name": "ownership_zones",
+                  "schema": {
+                    "types": [
+                      "array"
+                    ],
+                    "max_items": 64,
+                    "items": {
+                      "types": [
+                        "string"
+                      ],
+                      "min_length": 1,
+                      "max_length": 160
+                    }
+                  }
+                },
+                {
+                  "name": "ownership_from",
+                  "schema": {
+                    "types": [
+                      "string"
+                    ],
+                    "format": "date-time"
+                  }
+                },
+                {
+                  "name": "ownership_owners",
+                  "schema": {
+                    "types": [
+                      "object"
+                    ],
+                    "additional": {
+                      "types": [
+                        "array"
+                      ],
+                      "min_items": 1,
+                      "max_items": 64,
+                      "items": {
+                        "types": [
+                          "string"
+                        ],
+                        "min_length": 1,
+                        "max_length": 255
+                      }
+                    }
+                  }
+                }
+              ],
+              "closed": true
             }
           },
           {

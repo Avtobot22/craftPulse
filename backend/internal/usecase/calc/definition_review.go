@@ -19,7 +19,14 @@ const (
 // _reviewInputs are the inputs of the review metrics: the confirmed kinds of accounts decide who responded.
 var _reviewInputs = []string{InputDefinition, InputStructure, InputAccounts}
 
-var _reviewDefinitions = []Definition{
+var _reviewDefinitions = slices.Concat(_baseReviewDefinitions, _reviewExpansionDefinitions, _reviewDiagnosticDefinitions)
+
+var _baseReviewDefinitions = []Definition{
+	{
+		ID: "A09", Version: 1, Name: "First review to merge", Unit: UnitSeconds, CatalogRef: _activityCatalog + "a09",
+		Formula: "merge time minus first external human review or approval for merged requests in the period, excluding unreviewed requests", Inputs: _reviewInputs, Roles: []string{"numerator", "missing", "excluded"},
+		Estimators: []string{EstimatorP50, EstimatorP85},
+	},
 	{
 		ID: "A05", Version: 1, Name: "Ready MRs waiting", Unit: UnitCount, CatalogRef: _activityCatalog + "a05",
 		Formula: "MRs open and out of draft at t = end of the point; the kind of the review wait of each is its reason",
@@ -68,7 +75,7 @@ func definitionsOf(set string) []Definition {
 	case entity.MetricSetLinks:
 		return _linkDefinitions
 	case entity.MetricSetCI:
-		return _ciDefinitions
+		return slices.Concat(_ciDefinitions, ciTimingDefinitions)
 	case entity.MetricSetActivity:
 		return _activityDefinitions
 	case entity.MetricSetCode:
@@ -90,7 +97,7 @@ func SetDefinitions(set string) []Definition {
 
 // registry is every definition in force.
 func registry() []Definition {
-	return slices.Concat(_definitions, _reviewDefinitions, _eventDefinitions, _linkDefinitions, _ciDefinitions, _activityDefinitions,
-		_codeDefinitions, _testCoverageDefinitions, _crossDefinitions, _technicalCrossDefinitions, _documentationDefinitions, _findingDefinitions,
+	return slices.Concat(_definitions, _reviewDefinitions, _eventDefinitions, _linkDefinitions, _ciDefinitions, ciTimingDefinitions, []Definition{scheduledCIDefinition}, productionDefinitions, _activityDefinitions,
+		_codeDefinitions, _testCoverageDefinitions, _monthlyTestDefinitions, _gitHistoryDefinitions, _crossDefinitions, _technicalCrossDefinitions, _documentationDefinitions, _findingDefinitions,
 		_securityDefinitions, _mrStructureDefinitions, _analysisDefinitions, []Definition{_wikiDefinition})
 }

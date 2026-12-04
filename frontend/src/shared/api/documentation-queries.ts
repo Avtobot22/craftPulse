@@ -18,6 +18,7 @@ import {
   readRecord,
   readString,
 } from './response'
+import { readScopedMetric } from './scoped-metrics'
 
 type Schema = components['schemas']
 export type ServiceDocumentListParams = NonNullable<
@@ -29,7 +30,61 @@ function readDocumentPage(value: unknown): OpenCodes<Schema['DocumentPage']> {
   return {
     ...readScopedPage(raw),
     documentation_state: readString(raw.documentation_state),
+    ...(raw.quality === undefined
+      ? {}
+      : { quality: readArray(raw.quality, readDocumentationQuality) }),
     data: readArray(raw.data, readDocument),
+  }
+}
+
+function readDocumentationQuality(
+  value: unknown,
+): OpenCodes<Schema['DocumentationQuality']> {
+  const raw = readRecord(value)
+  return {
+    root_id: readString(raw.root_id),
+    path_prefix: readString(raw.path_prefix),
+    sha: readString(raw.sha),
+    ...(raw.base_sha === undefined
+      ? {}
+      : { base_sha: readString(raw.base_sha) }),
+    ...(raw.impact_state === undefined
+      ? {}
+      : { impact_state: readString(raw.impact_state) }),
+    ...(raw.impact_limited === undefined
+      ? {}
+      : { impact_limited: readBoolean(raw.impact_limited) }),
+    metrics: readArray(raw.metrics, readScopedMetric),
+    impact: readArray(raw.impact, (value) => {
+      const row = readRecord(value)
+      return {
+        document_id: readString(row.document_id),
+        source_path: readString(row.source_path),
+        document_path: readString(row.document_path),
+        owner: readString(row.owner),
+        check: readString(row.check),
+        state: readString(row.state),
+        ...(row.operation === undefined
+          ? {}
+          : { operation: readString(row.operation) }),
+        ...(row.anchor === undefined ? {} : { anchor: readString(row.anchor) }),
+        ...(row.source_sha256 === undefined
+          ? {}
+          : { source_sha256: readString(row.source_sha256) }),
+        ...(row.document_sha256 === undefined
+          ? {}
+          : { document_sha256: readString(row.document_sha256) }),
+        ...(row.document_url === undefined
+          ? {}
+          : { document_url: readString(row.document_url) }),
+        ...(row.before_url === undefined
+          ? {}
+          : { before_url: readString(row.before_url) }),
+        ...(row.after_url === undefined
+          ? {}
+          : { after_url: readString(row.after_url) }),
+      }
+    }),
   }
 }
 
@@ -41,6 +96,9 @@ function readDocument(value: unknown): ServiceDocument {
     doc_format: readString(doc.doc_format),
     path: readNullableString(doc.path),
     version_ref: readString(doc.version_ref),
+    ...(doc.source_updated_at == null
+      ? {}
+      : { source_updated_at: readString(doc.source_updated_at) }),
     last_checked_at: readNullableString(doc.last_checked_at),
     open_violations: readNullableNumber(doc.open_violations),
     source_url: readNullableString(doc.source_url),
@@ -55,6 +113,9 @@ function readProjectDocuments(
     ...(raw.next_cursor == null
       ? {}
       : { next_cursor: readString(raw.next_cursor) }),
+    ...(raw.matched_count == null
+      ? {}
+      : { matched_count: readNumber(raw.matched_count) }),
     ...(raw.check_counts === undefined
       ? {}
       : {
@@ -112,10 +173,13 @@ export type DocumentCheckFilter = Required<
   Pick<ProjectDocumentParams, 'doc_format' | 'check_state'>
 >
 
-export function projectDocumentsByCheck(
+export type DocumentFilter =
+  DocumentCheckFilter | { doc_format: 'confluence'; modified_before: string }
+
+export function filteredProjectDocuments(
   api: ApiClient,
   project: string,
-  filter: DocumentCheckFilter,
+  filter: DocumentFilter,
 ) {
   return infiniteQueryOptions({
     queryKey: ['documentation', 'project-checks', project, filter],

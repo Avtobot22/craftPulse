@@ -30,15 +30,16 @@ func TestCalc_DefinitionRowsFollowRegistry(t *testing.T) {
 	require.NoError(t, rows.Err())
 
 	defs := calc.Definitions()
-	want := make([]calc.Definition, 0, len(defs)+1)
+	want := make([]calc.Definition, 0, len(defs)+2)
 	for _, def := range defs {
 		want = append(want, calc.Definition{ID: def.ID, Version: def.Version, Unit: def.Unit, CatalogRef: def.CatalogRef})
 	}
-	// Historical C03 results still reference version 1.
-	want = append(want, calc.Definition{
-		ID: "C03", Version: 1, Unit: calc.UnitRatio, CatalogRef: "docs/product/metrics/code.md#c03",
-	})
-	assert.ElementsMatch(t, want, got, "the stored definitions follow the registry and keep historical C03")
+	// Historical results still reference the original C03 and A16 definitions.
+	want = append(want,
+		calc.Definition{ID: "C03", Version: 1, Unit: calc.UnitRatio, CatalogRef: "docs/product/metrics/code.md#c03"},
+		calc.Definition{ID: "A16", Version: 1, Unit: calc.UnitCount, CatalogRef: "docs/product/metrics/activity.md#a16"},
+	)
+	assert.ElementsMatch(t, want, got, "the stored definitions include current and historical metric versions")
 	_, err = app.Exec(t.Context(), "UPDATE calc.definition SET unit = 'count' WHERE metric_id = 'T08'")
 	assert.Error(t, err, "the application does not change definitions")
 }

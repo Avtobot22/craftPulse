@@ -1,6 +1,7 @@
 import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import { FindingRow } from '@/entities/finding'
 import { RestrictedResults } from '@/entities/result-access'
+import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
 import { InspectionLink } from '@/shared/ui'
@@ -19,7 +20,13 @@ const evidenceLabels: Record<string, string> = {
   anchor: 'Якорь',
 }
 
-export function FindingDetails({ finding }: { finding: FindingDetail }) {
+export function FindingDetails({
+  finding,
+  api,
+}: {
+  finding: FindingDetail
+  api: ApiClient
+}) {
   const [search] = useSearchParams()
   const context = readFindingContext(search)
   const current = useOutletContext<CurrentUser | undefined>()
@@ -116,7 +123,7 @@ export function FindingDetails({ finding }: { finding: FindingDetail }) {
         scope={context.scope}
         canReadPipeline={current?.actions.includes('ci.read') ?? false}
       />
-      <FindingDecisions finding={finding} />
+      <FindingDecisions finding={finding} api={api} />
       <nav aria-label="Действия и связанные результаты">
         {finding.actions.includes('create_exception') && (
           <InspectionLink

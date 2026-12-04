@@ -141,6 +141,7 @@ type ReportRows struct {
 // configurations of a matrix is two executions, not two attempts of one test. Ordinal counts the same case within
 // one report.
 type TestExecution struct {
+	RequirementKeys   []string
 	Suite             *string
 	CaseKey           string
 	CaseKeyHash       []byte
@@ -155,6 +156,7 @@ type TestExecution struct {
 // CoverageFact is the coverage of a file by one kind (DR-008); its map of lines lies in the object store by
 // LineMapKey.
 type CoverageFact struct {
+	TestLines  map[string][]int
 	Path       string
 	Kind       string
 	Covered    int

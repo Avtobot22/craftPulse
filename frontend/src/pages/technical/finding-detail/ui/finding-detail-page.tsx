@@ -55,7 +55,7 @@ export function FindingDetailPage({ api }: { api: ApiClient }) {
           onRetry={() => void query.refetch()}
         />
       )}
-      {ready && <FindingDetails finding={query.data} />}
+      {ready && <FindingDetails finding={query.data} api={api} />}
     </article>
   )
 }

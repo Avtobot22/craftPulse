@@ -72,7 +72,7 @@ func (r *Repo) InsertCIRunVersions(ctx context.Context, orgID entity.ID, version
 		params[i] = InsertCIRunVersionsParams{
 			OrganizationID: uuid.UUID(orgID), RunID: uuid.UUID(v.RunID), AreaID: uuid.UUID(v.AreaID), MrID: nullID(v.MRID),
 			SourceUpdatedAt: tstz(v.SourceUpdatedAt), SourceMrNativeID: text(v.SourceMRNativeID), RefName: v.RefName, Sha: v.SHA, ParentRunID: nullID(v.ParentRunID),
-			DefinitionVersion: text(v.DefinitionVersion), NativeStatus: v.NativeStatus, Outcome: string(v.Outcome),
+			DefinitionVersion: text(v.DefinitionVersion), SourceCreatedAt: tstz(v.CreatedAt), TriggerSource: text(v.TriggerSource), WorkflowID: text(v.WorkflowID), WorkflowName: text(v.WorkflowName), NativeStatus: v.NativeStatus, Outcome: string(v.Outcome),
 			StartedAt: tstz(v.StartedAt), FinishedAt: tstz(v.FinishedAt), AttemptHistory: string(v.AttemptHistory),
 			KnownSeq: v.KnownSeq, ReceiptID: uuid.UUID(v.Record.ReceiptID), RecordNo: no, SourceRevision: v.Revision.Source,
 			ContentHash: v.Revision.Hash, ObservedAt: v.ObservedAt,
@@ -103,7 +103,7 @@ func mapCIRunVersion(row *NormalizeCiRunVersion) entity.CIRunVersion {
 		Revision:  entity.Revision{Source: row.SourceRevision, Hash: row.ContentHash}, ObservedAt: row.ObservedAt,
 		ObservedVia: entity.ObservedVia(row.ObservedVia.String), StartOffsetS: row.StartOffsetS, FinishOffsetS: row.FinishOffsetS,
 		SourceUpdatedAt: timePtr(row.SourceUpdatedAt), SourceMRNativeID: row.SourceMrNativeID.String, RefName: row.RefName, SHA: row.Sha, ParentRunID: idPtr(row.ParentRunID),
-		DefinitionVersion: row.DefinitionVersion.String, NativeStatus: row.NativeStatus, Outcome: entity.CIOutcome(row.Outcome),
+		DefinitionVersion: row.DefinitionVersion.String, CreatedAt: timePtr(row.SourceCreatedAt), TriggerSource: row.TriggerSource.String, WorkflowID: row.WorkflowID.String, WorkflowName: row.WorkflowName.String, NativeStatus: row.NativeStatus, Outcome: entity.CIOutcome(row.Outcome),
 		StartedAt: timePtr(row.StartedAt), FinishedAt: timePtr(row.FinishedAt), AttemptHistory: entity.AttemptHistory(row.AttemptHistory),
 		AllowFailureSemantics: row.AllowFailureSemantics,
 	}
@@ -156,7 +156,7 @@ func (r *Repo) InsertCIAttemptVersions(ctx context.Context, orgID entity.ID, ver
 			OrganizationID: uuid.UUID(orgID), AttemptID: uuid.UUID(v.AttemptID), RunID: uuid.UUID(v.RunID), JobKey: v.JobKey,
 			ConfigFingerprint: v.ConfigFingerprint, AttemptNo: int32(v.AttemptNo), NativeStatus: v.NativeStatus, Outcome: string(v.Outcome),
 			AllowFailure: v.AllowFailure, FailureKind: text(v.FailureKind), RunnerClass: text(v.RunnerClass),
-			StartedAt: tstz(v.StartedAt), FinishedAt: tstz(v.FinishedAt), DurationS: int8Of(v.DurationS),
+			StartedAt: tstz(v.StartedAt), FinishedAt: tstz(v.FinishedAt), DurationS: int8Of(v.DurationS), QueuedDurationSeconds: float8Of(v.QueuedDurationSeconds),
 			KnownSeq: v.KnownSeq, ReceiptID: uuid.UUID(v.Record.ReceiptID), RecordNo: no, SourceRevision: v.Revision.Source,
 			ContentHash: v.Revision.Hash, ObservedAt: v.ObservedAt,
 			ObservedVia: text(string(v.ObservedVia)), StartOffsetS: v.StartOffsetS, FinishOffsetS: v.FinishOffsetS,
@@ -183,6 +183,9 @@ func mapCIAttemptVersions(rows []NormalizeCiAttemptVersion) []entity.CIAttemptVe
 			JobKey: row.JobKey, ConfigFingerprint: row.ConfigFingerprint, AttemptNo: int(row.AttemptNo), NativeStatus: row.NativeStatus,
 			Outcome: entity.CIOutcome(row.Outcome), AllowFailure: row.AllowFailure, FailureKind: row.FailureKind.String,
 			RunnerClass: row.RunnerClass.String, StartedAt: timePtr(row.StartedAt), FinishedAt: timePtr(row.FinishedAt),
+		}
+		if row.QueuedDurationSeconds.Valid {
+			out[i].QueuedDurationSeconds = new(row.QueuedDurationSeconds.Float64)
 		}
 		if row.DurationS.Valid {
 			d := row.DurationS.Int64
@@ -277,4 +280,11 @@ func int8Of(p *int64) pgtype.Int8 {
 		return pgtype.Int8{}
 	}
 	return pgtype.Int8{Int64: *p, Valid: true}
+}
+
+func float8Of(p *float64) pgtype.Float8 {
+	if p == nil {
+		return pgtype.Float8{}
+	}
+	return pgtype.Float8{Float64: *p, Valid: true}
 }

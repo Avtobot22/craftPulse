@@ -1463,11 +1463,14 @@ type CiAttemptV2 struct {
 	NativeStatus      string                     `json:"native_status"`
 	Outcome           CiAttemptV2Outcome         `json:"outcome"`
 	ParentRunNativeId *string                    `json:"parent_run_native_id,omitempty"`
-	RunAttempt        *int                       `json:"run_attempt,omitempty"`
-	RunNativeId       string                     `json:"run_native_id"`
-	RunnerClass       *string                    `json:"runner_class,omitempty"`
-	RunnerLabels      *[]string                  `json:"runner_labels,omitempty"`
-	StartedAt         *time.Time                 `json:"started_at,omitempty"`
+
+	// QueuedDurationSeconds Native runner queue duration explicitly measured by the provider.
+	QueuedDurationSeconds *float64   `json:"queued_duration_seconds,omitempty"`
+	RunAttempt            *int       `json:"run_attempt,omitempty"`
+	RunNativeId           string     `json:"run_native_id"`
+	RunnerClass           *string    `json:"runner_class,omitempty"`
+	RunnerLabels          *[]string  `json:"runner_labels,omitempty"`
+	StartedAt             *time.Time `json:"started_at,omitempty"`
 }
 
 // CiAttemptV2ArtifactStatus defines model for CiAttemptV2.ArtifactStatus.
@@ -1498,6 +1501,7 @@ type CiRunV1Outcome string
 type CiRunV2 struct {
 	AllowFailureSemantics   *bool          `json:"allow_failure_semantics,omitempty"`
 	AttemptHistoryTruncated *bool          `json:"attempt_history_truncated,omitempty"`
+	CreatedAt               *time.Time     `json:"created_at,omitempty"`
 	DefinitionVersion       *string        `json:"definition_version,omitempty"`
 	DurationMs              *int64         `json:"duration_ms,omitempty"`
 	FinishedAt              *time.Time     `json:"finished_at,omitempty"`
@@ -1707,18 +1711,21 @@ type ManifestSchemaId string
 
 // MergeRequestV1 Состояние MR или PR (`normalize.mr_version`). `native_id` - глобальный ID, номер внутри проекта - атрибут.
 type MergeRequestV1 struct {
-	AuthorAccountNativeId    *string    `json:"author_account_native_id,omitempty"`
-	BaseSha                  *string    `json:"base_sha,omitempty"`
-	ClosedAt                 *time.Time `json:"closed_at,omitempty"`
-	Draft                    bool       `json:"draft"`
-	HeadSha                  string     `json:"head_sha"`
-	Iid                      *int       `json:"iid,omitempty"`
-	MergeBaseSha             *string    `json:"merge_base_sha,omitempty"`
-	MergedAt                 *time.Time `json:"merged_at,omitempty"`
-	OpenedAt                 time.Time  `json:"opened_at"`
-	ProjectNativeId          string     `json:"project_native_id"`
-	ReadyAt                  *time.Time `json:"ready_at,omitempty"`
-	ReviewerAccountNativeIds *[]string  `json:"reviewer_account_native_ids,omitempty"`
+	AuthorAccountNativeId *string    `json:"author_account_native_id,omitempty"`
+	BaseSha               *string    `json:"base_sha,omitempty"`
+	ClosedAt              *time.Time `json:"closed_at,omitempty"`
+	Draft                 bool       `json:"draft"`
+	HeadSha               string     `json:"head_sha"`
+	Iid                   *int       `json:"iid,omitempty"`
+	MergeBaseSha          *string    `json:"merge_base_sha,omitempty"`
+	MergedAt              *time.Time `json:"merged_at,omitempty"`
+	OpenedAt              time.Time  `json:"opened_at"`
+	ProjectNativeId       string     `json:"project_native_id"`
+	ReadyAt               *time.Time `json:"ready_at,omitempty"`
+
+	// ReviewDiagnostics Наблюдаемые сведения об обсуждениях и зонах затронутых файлов. Отсутствие поля означает недоступные сведения.
+	ReviewDiagnostics        *MrReviewDiagnostics `json:"review_diagnostics,omitempty"`
+	ReviewerAccountNativeIds *[]string            `json:"reviewer_account_native_ids,omitempty"`
 
 	// ReviewerField Доступно ли поле ревьюера (FR-031).
 	ReviewerField *bool               `json:"reviewer_field,omitempty"`
@@ -1807,6 +1814,18 @@ type MrEventV2EventKind string
 
 // MrEventV2ReviewState defines model for MrEventV2.ReviewState.
 type MrEventV2ReviewState string
+
+// MrReviewDiagnostics Наблюдаемые сведения об обсуждениях и зонах затронутых файлов. Отсутствие поля означает недоступные сведения.
+type MrReviewDiagnostics struct {
+	// OwnershipFrom Время версии diff для этих зон.
+	OwnershipFrom *time.Time `json:"ownership_from,omitempty"`
+
+	// OwnershipOwners Полностью разрешённые формальные владельцы по зоне. Значения — исходные идентификаторы аккаунтов.
+	OwnershipOwners       *map[string][]string `json:"ownership_owners,omitempty"`
+	OwnershipZones        *[]string            `json:"ownership_zones,omitempty"`
+	ResolvableDiscussions *int                 `json:"resolvable_discussions,omitempty"`
+	UnresolvedDiscussions *int                 `json:"unresolved_discussions,omitempty"`
+}
 
 // MrRevisionV1 Ревизия MR - пара head и base после push. `native_ns` - ID MR, `native_id` - ID ревизии у источника или head SHA.
 type MrRevisionV1 struct {

@@ -19,14 +19,24 @@ type GitLabCISource struct {
 }
 
 type MRDetail struct {
-	ReviewWait *ReviewWait
-	Version    MRVersion
-	Repository RepositoryVersion
-	AuthorKind PersonKind
-	AuthorName string
-	Links      []LinkResult
-	Notes      []AccessNote
-	SourceURL  *string
+	ImportReceiptID *ID
+	ReviewWait      *ReviewWait
+	Version         MRVersion
+	Repository      RepositoryVersion
+	AuthorKind      PersonKind
+	AuthorName      string
+	Links           []LinkResult
+	Notes           []AccessNote
+	SourceURL       *string
+	RequiredCheck   *MRRequiredCheck
+}
+
+// MRRequiredCheck identifies a failed attempt of a required job at the current MR head.
+type MRRequiredCheck struct {
+	RunID, AttemptID  ID
+	Job               string
+	ConfigFingerprint []byte
+	FinishedAt        time.Time
 }
 
 type RunSummary struct {
@@ -50,11 +60,12 @@ type PipelineReport struct {
 }
 
 type PipelineDetail struct {
-	SourceURL *string
-	Reports   []PipelineReport
-	Run       CIRun
-	Summary   RunSummary
-	Metrics   TestCoverageRevision
+	ImportReceiptID *ID
+	SourceURL       *string
+	Reports         []PipelineReport
+	Run             CIRun
+	Summary         RunSummary
+	Metrics         TestCoverageRevision
 }
 
 type AttemptQuery struct {

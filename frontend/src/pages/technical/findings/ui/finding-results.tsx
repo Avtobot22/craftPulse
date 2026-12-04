@@ -11,6 +11,7 @@ import {
   useInspectionReturn,
   UnavailableRedirect,
 } from '@/shared/ui'
+import { FindingLifecycle } from './finding-lifecycle'
 import { FindingTable } from './finding-table'
 
 export function FindingResults({
@@ -54,6 +55,7 @@ export function FindingResults({
   }
   if (waiting) return <LoadingState />
 
+  const lifecycle = pages?.[0]?.lifecycle
   const findings = [
     ...new Map(
       pages?.flatMap(({ data }) =>
@@ -71,6 +73,9 @@ export function FindingResults({
   return (
     <>
       <RestrictedResults access_limited={limited} />
+      {lifecycle && (
+        <FindingLifecycle lifecycle={lifecycle} pageCount={pageCount} />
+      )}
       <div ref={pageStart} tabIndex={-1} aria-label="Результаты поиска">
         {findings.length > 0 && (
           <FindingTable findings={findings} pageCount={pageCount} />

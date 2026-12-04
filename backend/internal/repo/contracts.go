@@ -358,7 +358,12 @@ type NormalizeRepo interface {
 	SonarMeasures(ctx context.Context, org, report entity.ID) (map[string]string, error)
 	InsertRejectedReport(ctx context.Context, orgID entity.ID, report entity.ScanReport, reason string) error
 	ReadReportEvidence(ctx context.Context, orgID entity.ID, scope entity.ReportScope) ([]entity.ReportEvidence, error)
+	RequirementRunIDsForTask(context.Context, entity.ID, entity.ID, entity.TaskVersion, time.Time, int64) ([]entity.ID, error)
+	TestHistoryAreas(context.Context, entity.ID, []entity.ID, entity.TestHistoryQuery, time.Time) ([]entity.ID, error)
+	TestHistoryRestrictions(context.Context, entity.ID, []entity.ID) ([]entity.RestrictedObject, error)
+	MonthlyTestHistory(context.Context, entity.ID, []entity.ID, []entity.ID, entity.TestHistoryQuery, time.Time) (entity.TestHistory, error)
 	ReadTestExecutions(ctx context.Context, orgID entity.ID, reportIDs []entity.ID, q entity.TestExecutionQuery) ([]entity.ReportExecution, error)
+	TestLineFiles(context.Context, entity.ID, []entity.ID, []entity.ReportExecution) error
 	ReadReportCoverage(ctx context.Context, orgID entity.ID, reportIDs []entity.ID) ([]entity.ReportCoverage, error)
 	ReadSecurityFindings(ctx context.Context, orgID entity.ID, reportIDs []entity.ID) ([]entity.SecurityFinding, error)
 	ReceiptSecurityScopes(ctx context.Context, orgID, receiptID entity.ID) ([]entity.SecurityScope, error)
@@ -380,6 +385,7 @@ type NormalizeRepo interface {
 	SummaryJenkinsRun(ctx context.Context, orgID entity.ID, mr entity.SummaryMR) (run, area entity.ID, err error)
 	CIAreas(context.Context, entity.ID, []entity.ID) ([]entity.ID, error)
 	RestrictedProjectCIAttempts(context.Context, entity.ID, []entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.RestrictedObject, error)
+	ProjectCIDiagnosticFacts(context.Context, entity.ID, []entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.ProjectCIRunFacts, error)
 	ProjectCIJobTime(context.Context, entity.ID, []entity.ID, []entity.ID, entity.ProjectCITimeQuery) (entity.ProjectCITime, error)
 	FindCIRunIDs(ctx context.Context, orgID entity.ID, areas, allowed []entity.ID, q entity.RunsQuery, seq int64) ([]entity.ID, error)
 	ReadCIAttemptVersions(ctx context.Context, orgID entity.ID, areas, allowed, runs []entity.ID, seq int64) ([]entity.CIAttemptVersion, error)
@@ -421,6 +427,10 @@ type NormalizeRepo interface {
 	SupersedeTaskVersions(ctx context.Context, orgID entity.ID, ids []entity.ID, seq int64, at time.Time) error
 	InsertTaskVersions(ctx context.Context, orgID entity.ID, versions []entity.TaskVersion) error
 	TaskViewFacts(ctx context.Context, org, area, task entity.ID, seq int64, allowed []entity.ID) ([]entity.TaskVersion, []entity.TaskEvent, error)
+	TaskImportHistory(ctx context.Context, org, area entity.ID, seq int64, asOf time.Time) (*entity.Period, error)
+	TaskHierarchyChildren(ctx context.Context, org entity.ID, parents []entity.ID, seq int64, asOf time.Time) ([]entity.ID, error)
+	TaskHierarchyHistory(ctx context.Context, org entity.ID, parent entity.LinkEnd, seq int64, since, asOf time.Time) ([]entity.ID, error)
+	TaskHierarchyFacts(ctx context.Context, org entity.ID, areas, allowed []entity.ID, seq int64, asOf time.Time) (entity.AreaFacts, error)
 	TaskIDsBySource(ctx context.Context, org, instance entity.ID, namespace string, natives []string, seq int64) (map[string]entity.ID, error)
 	// TaskVersionsAt and TaskEventsAt skip tasks with their own restriction that are not among allowed.
 	TaskVersionsAt(ctx context.Context, orgID, areaID entity.ID, seq int64, allowed []entity.ID) ([]entity.TaskVersion, error)
@@ -537,6 +547,10 @@ type CalcRepo interface {
 
 // ViewRepo keeps the public descriptors of runs users asked for (TZ 12.5.8).
 type ViewRepo interface {
+	ProductionServices(context.Context, entity.ID, entity.ID, time.Time) ([]entity.ProductionService, error)
+	ImportProduction(context.Context, entity.ID, entity.ID, entity.ID, time.Time, []entity.ProductionWrite) error
+	ProductionObservations(context.Context, entity.ID, entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.ProductionObservation, error)
+	TaskProductionRelease(context.Context, entity.ID, entity.ID, []entity.ID, []entity.TaskProductionKey, entity.ProjectCITimeQuery) (*entity.TaskProductionRelease, error)
 	// CreateOperation writes a queued descriptor; false when the same user has an active one of the resource.
 	CreateOperation(ctx context.Context, op entity.Operation) (bool, error)
 	// ActiveOperation locks the active descriptor of a user for the resource of op.

@@ -12,6 +12,7 @@ type DocsInventory struct {
 	Checks        []string      `json:"checks,omitempty"`
 	Documents     []DocsEntry   `json:"documents"`
 	Links         *DocsLinkStat `json:"links"`
+	Quality       *DocsQuality  `json:"quality,omitempty"`
 }
 
 type DocsEntry struct {

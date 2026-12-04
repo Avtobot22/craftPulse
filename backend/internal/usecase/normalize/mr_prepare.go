@@ -19,6 +19,7 @@ type mrCandidate struct {
 	snapshot  bool
 	author    string
 	reviewers []string
+	owners    map[string][]string
 	version   entity.MRVersion
 }
 
@@ -69,6 +70,27 @@ func (in *input) mergeRequest(rec *envelope.Record, b baseFact) (*mrCandidate, e
 	}
 	if c.version.State == "merged" && p.MergedAt == nil {
 		return nil, errorf("merged MR %s has no merge time", rec.NativeId)
+	}
+	if d := p.ReviewDiagnostics; d != nil {
+		if (d.ResolvableDiscussions == nil) != (d.UnresolvedDiscussions == nil) ||
+			d.ResolvableDiscussions != nil && *d.UnresolvedDiscussions > *d.ResolvableDiscussions {
+			return nil, errorf("MR %s contains inconsistent discussion totals", rec.NativeId)
+		}
+		c.version.ReviewDiagnostics = &entity.MRReviewDiagnostics{
+			Resolvable: d.ResolvableDiscussions, Unresolved: d.UnresolvedDiscussions,
+			OwnershipFrom: d.OwnershipFrom,
+		}
+		if d.OwnershipZones != nil {
+			c.version.ReviewDiagnostics.Zones = *d.OwnershipZones
+		}
+		if d.OwnershipOwners != nil {
+			c.owners = make(map[string][]string, len(*d.OwnershipOwners))
+			for zone, ids := range *d.OwnershipOwners {
+				for _, native := range ids {
+					c.owners[zone] = append(c.owners[zone], in.refer(&native))
+				}
+			}
+		}
 	}
 	if c.version.ReviewerField && p.ReviewerAccountNativeIds != nil {
 		for _, id := range *p.ReviewerAccountNativeIds {

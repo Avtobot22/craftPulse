@@ -12,16 +12,19 @@ import (
 )
 
 type discussion struct {
+	ID    string `json:"id"`
 	Notes []note `json:"notes"`
 }
 
 type note struct {
-	ID        int64      `json:"id"`
-	Type      string     `json:"type"`
-	Body      string     `json:"body"`
-	System    bool       `json:"system"`
-	Author    account    `json:"author"`
-	CreatedAt *time.Time `json:"created_at"`
+	ID         int64      `json:"id"`
+	Type       string     `json:"type"`
+	Body       string     `json:"body"`
+	System     bool       `json:"system"`
+	Author     account    `json:"author"`
+	CreatedAt  *time.Time `json:"created_at"`
+	Resolvable *bool      `json:"resolvable"`
+	Resolved   *bool      `json:"resolved"`
 }
 
 type stateEvent struct {
@@ -69,6 +72,12 @@ func (s source) fetchMR(ctx context.Context, item listedMR, m *envelope.Manifest
 		}
 	}
 	h := historyReader{source: s, page: page, observed: m.CreatedAt, mr: id(item.ID)}
+	h.rememberOwnerAccount(mr.Author)
+	if mr.Reviewers != nil {
+		for _, user := range *mr.Reviewers {
+			h.rememberOwnerAccount(user)
+		}
+	}
 	if err := h.read(ctx, root, mr); err != nil {
 		return err
 	}
@@ -86,6 +95,19 @@ func (s source) fetchMR(ctx context.Context, item listedMR, m *envelope.Manifest
 			return err
 		}
 	}
+	if payload.ReadyAt == nil && !payload.Draft && !h.hasDraft && !h.truncated {
+		payload.ReadyAt = &payload.OpenedAt
+	}
+	if h.discussionsKnown || h.ownershipZones != nil {
+		diagnostics := &envelope.MrReviewDiagnostics{OwnershipZones: h.ownershipZones, OwnershipFrom: h.ownershipFrom}
+		if len(h.ownershipOwners) > 0 {
+			diagnostics.OwnershipOwners = &h.ownershipOwners
+		}
+		if h.discussionsKnown {
+			diagnostics.ResolvableDiscussions, diagnostics.UnresolvedDiscussions = &h.resolvable, &h.unresolved
+		}
+		payload.ReviewDiagnostics = diagnostics
+	}
 	if h.truncated || (!payload.Draft && h.hasDraft && h.readyAt == nil) {
 		m.Completeness = envelope.ManifestCompletenessPartial
 		m.Selection.Truncated = append(m.Selection.Truncated, envelope.TruncatedHistory{
@@ -98,12 +120,18 @@ func (s source) fetchMR(ctx context.Context, item listedMR, m *envelope.Manifest
 type historyReader struct {
 	source
 	mrHistory
-	page           *adaptersdk.Page
-	observed       time.Time
-	mr             string
-	pushes         map[int64]pushNote
-	currentDiff    *diffVersion
-	latestDiffSeen bool
+	page                   *adaptersdk.Page
+	observed               time.Time
+	mr                     string
+	pushes                 map[int64]pushNote
+	currentDiff            *diffVersion
+	latestDiffSeen         bool
+	discussionsKnown       bool
+	resolvable, unresolved int
+	ownershipZones         *[]string
+	ownershipFrom          *time.Time
+	ownershipOwners        map[string][]string
+	ownerAccounts          map[string]string
 }
 
 type pushNote struct {
@@ -112,16 +140,29 @@ type pushNote struct {
 }
 
 func (h *historyReader) read(ctx context.Context, root string, mr mergeRequest) error {
+	discussionsKnown := true
+	threads := map[string]bool{}
 	if err := historyPages(ctx, h, root, "discussions", func(d discussion) error {
 		for i := range d.Notes {
 			if err := h.note(ctx, &d.Notes[i], i == 0); err != nil {
 				return err
 			}
 		}
+		resolvable, open, known := d.resolution()
+		if !known || resolvable && (d.ID == "" || threads[d.ID]) {
+			discussionsKnown = false
+		} else if resolvable {
+			threads[d.ID] = true
+			h.resolvable++
+			if open {
+				h.unresolved++
+			}
+		}
 		return nil
 	}); err != nil {
 		return err
 	}
+	h.discussionsKnown = discussionsKnown && !h.truncated
 	if err := historyPages(ctx, h, root, "resource_state_events", h.stateEvent); err != nil {
 		return err
 	}
@@ -130,7 +171,7 @@ func (h *historyReader) read(ctx context.Context, root string, mr mergeRequest) 
 		if err := h.revision(v); err != nil {
 			return err
 		}
-		if previous == nil && mr.State == "opened" {
+		if previous == nil {
 			h.latestDiffSeen = true
 			if mr.isCurrentDiff(v) {
 				h.currentDiff = &v
@@ -153,7 +194,11 @@ func (h *historyReader) read(ctx context.Context, root string, mr mergeRequest) 
 		if actor.ID == 0 {
 			actor = mr.MergedBy
 		}
-		if err := h.event("merge/"+h.mr, "merged", actor, nil, nil, nil, true, mr.MergedAt); err != nil {
+		var mergeSHA *string
+		if validSHA(mr.MergeCommitSHA) {
+			mergeSHA = &mr.MergeCommitSHA
+		}
+		if err := h.event("merge/"+h.mr, "merged", actor, nil, mergeSHA, nil, true, mr.MergedAt); err != nil {
 			return err
 		}
 	}
@@ -162,6 +207,27 @@ func (h *historyReader) read(ctx context.Context, root string, mr mergeRequest) 
 		return h.event("close/"+h.mr, "closed", mr.ClosedBy, nil, nil, nil, true, mr.ClosedAt)
 	}
 	return nil
+}
+
+func (d discussion) resolution() (resolvable, open, known bool) {
+	known = true
+	for i := range d.Notes {
+		n := &d.Notes[i]
+		if n.System {
+			continue
+		}
+		if n.Resolvable == nil {
+			known = known && n.Type != "DiffNote" && n.Type != "DiscussionNote"
+			continue
+		}
+		if !*n.Resolvable {
+			continue
+		}
+		resolvable = true
+		known = known && n.Resolved != nil
+		open = open || n.Resolved != nil && !*n.Resolved
+	}
+	return resolvable, open, known
 }
 
 func historyPages[T any](ctx context.Context, h *historyReader, root, collection string, visit func(T) error) error {
@@ -213,6 +279,7 @@ func (h *historyReader) note(ctx context.Context, n *note, first bool) error {
 	if n.ID < 1 {
 		return adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidResponse, "GitLab note has no ID")
 	}
+	h.rememberOwnerAccount(n.Author)
 	key := "note/" + id(n.ID)
 	if !n.System {
 		if first && n.Type == "DiffNote" {
@@ -244,6 +311,16 @@ func (h *historyReader) note(ctx context.Context, n *note, first bool) error {
 		return h.reviewerNotes(ctx, n, key)
 	}
 	return h.event(key, "comment", n.Author, nil, nil, nil, true, n.CreatedAt)
+}
+
+func (h *historyReader) rememberOwnerAccount(user account) {
+	if user.ID <= 0 || user.Username == "" {
+		return
+	}
+	if h.ownerAccounts == nil {
+		h.ownerAccounts = map[string]string{}
+	}
+	h.ownerAccounts[strings.ToLower(user.Username)] = id(user.ID)
 }
 
 func (h *historyReader) rememberPush(version string, n *note) error {

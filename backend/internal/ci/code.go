@@ -208,15 +208,18 @@ func (p *CodeProfile) golangciStep(root string, s *Scope, work, report string) (
 //go:embed lizard_report.py
 var lizardReport string
 
+//go:embed git_history_report.py
+var gitHistoryReport string
+
 // functionsStep runs Lizard on the files of the scope from the repository root.
 func (p *CodeProfile) functionsStep(root string, s *Scope, work, report string) (codeStep, error) {
 	list := filepath.Join(work, "functions.txt")
 	if err := os.WriteFile(list, []byte(strings.Join(s.Files, "\n")+"\n"), 0o600); err != nil {
 		return codeStep{}, fmt.Errorf("write file list: %w", err)
 	}
-	step := codeStep{tool: p.tool(ToolFunctions, string(envelope.ScanReportReportFormatLizardCsv), "2", report, filepath.Join(p.dir, CodeProfileFile))}
+	step := codeStep{tool: p.tool(ToolFunctions, string(envelope.ScanReportReportFormatLizardCsv), "3", report, filepath.Join(p.dir, CodeProfileFile))}
 	step.tool.FindingsCodes = nil
-	step.commands = []Tool{{Command: []string{"python3", "-I", "-c", lizardReport, list, report}, Dir: root}}
+	step.commands = []Tool{{Command: []string{"python3", "-I", "-c", gitHistoryReport + "\n" + lizardReport, list, report}, Dir: root}}
 	return step, nil
 }
 

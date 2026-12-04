@@ -3,6 +3,7 @@ package change
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
@@ -34,6 +35,12 @@ func (u *UseCase) GetFinding(ctx context.Context, s entity.Subject, scope entity
 	}
 
 	out := found[0]
+	if entity.SensitiveFinding(out.Kind) {
+		out.Confirmation, err = u.findingConfirmation(ctx, org, id, out.Report.ID)
+		if err != nil {
+			return entity.FindingDetail{}, err
+		}
+	}
 	for _, action := range [...]struct{ permission, name string }{
 		{"exceptions.manage", "create_exception"}, {"exceptions.review", "review_exception"},
 	} {
@@ -50,6 +57,10 @@ func (u *UseCase) GetFinding(ctx context.Context, s entity.Subject, scope entity
 		}
 		if visible[target] {
 			out.Actions = append(out.Actions, action.name)
+			if action.name == "create_exception" && entity.SensitiveFinding(out.Kind) && out.Confirmation == nil &&
+				(out.State == entity.FindingOpen || out.State == entity.FindingNewlyObserved) {
+				out.Actions = append(out.Actions, "confirm_finding")
+			}
 		}
 	}
 	return out, nil
@@ -167,4 +178,23 @@ func (u *UseCase) ComponentCodeProfiles(ctx context.Context, org, component enti
 		return nil
 	})
 	return out, err
+}
+
+type findingHistoryReader interface {
+	FindingHistory(context.Context, entity.ID, []entity.FindingDetail, time.Time) (map[entity.ID]entity.FindingHistory, error)
+}
+
+// FindingHistory calculates over the exact rows already selected through findings access.
+func (u *UseCase) FindingHistory(ctx context.Context, org entity.ID, visible []entity.FindingDetail, to time.Time) (map[entity.ID]entity.FindingHistory, error) {
+	r, ok := u.d.Repo.(findingHistoryReader)
+	if !ok || len(visible) == 0 {
+		return nil, nil
+	}
+	var history map[entity.ID]entity.FindingHistory
+	err := u.d.Repo.ReadFindingSnapshot(ctx, org, func(ctx context.Context) error {
+		var err error
+		history, err = r.FindingHistory(ctx, org, visible, to)
+		return err
+	})
+	return history, err
 }

@@ -270,7 +270,7 @@ func (q *Queries) CodeReportAt(ctx context.Context, arg CodeReportAtParams) (Cod
 }
 
 const currentCIAttemptVersions = `-- name: CurrentCIAttemptVersions :many
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, observed_via, start_offset_s, finish_offset_s FROM normalize.ci_attempt_version WHERE organization_id = $1 AND attempt_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, observed_via, start_offset_s, finish_offset_s, queued_duration_seconds FROM normalize.ci_attempt_version WHERE organization_id = $1 AND attempt_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
 `
 
 type CurrentCIAttemptVersionsParams struct {
@@ -314,6 +314,7 @@ func (q *Queries) CurrentCIAttemptVersions(ctx context.Context, arg CurrentCIAtt
 			&i.ObservedVia,
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
+			&i.QueuedDurationSeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -326,7 +327,7 @@ func (q *Queries) CurrentCIAttemptVersions(ctx context.Context, arg CurrentCIAtt
 }
 
 const currentCIRunVersions = `-- name: CurrentCIRunVersions :many
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id FROM normalize.ci_run_version WHERE organization_id = $1 AND run_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id, source_created_at, trigger_source, workflow_id, workflow_name FROM normalize.ci_run_version WHERE organization_id = $1 AND run_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
 `
 
 type CurrentCIRunVersionsParams struct {
@@ -372,6 +373,10 @@ func (q *Queries) CurrentCIRunVersions(ctx context.Context, arg CurrentCIRunVers
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
 			&i.SourceMrNativeID,
+			&i.SourceCreatedAt,
+			&i.TriggerSource,
+			&i.WorkflowID,
+			&i.WorkflowName,
 		); err != nil {
 			return nil, err
 		}
@@ -542,7 +547,7 @@ func (q *Queries) CurrentMRRevisions(ctx context.Context, arg CurrentMRRevisions
 }
 
 const currentMRVersions = `-- name: CurrentMRVersions :many
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, mr_id, area_id, source_updated_at, iid, title, state, draft, author_account_id, source_branch, target_branch, head_sha, base_sha, merge_base_sha, reviewer_field, reviewer_account_ids, opened_at, ready_at, merged_at, closed_at FROM normalize.mr_version WHERE organization_id = $1 AND mr_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, mr_id, area_id, source_updated_at, iid, title, state, draft, author_account_id, source_branch, target_branch, head_sha, base_sha, merge_base_sha, reviewer_field, reviewer_account_ids, opened_at, ready_at, merged_at, closed_at, review_diagnostics FROM normalize.mr_version WHERE organization_id = $1 AND mr_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
 `
 
 type CurrentMRVersionsParams struct {
@@ -589,6 +594,7 @@ func (q *Queries) CurrentMRVersions(ctx context.Context, arg CurrentMRVersionsPa
 			&i.ReadyAt,
 			&i.MergedAt,
 			&i.ClosedAt,
+			&i.ReviewDiagnostics,
 		); err != nil {
 			return nil, err
 		}
@@ -1209,7 +1215,7 @@ func (q *Queries) DocumentationReportDocuments(ctx context.Context, arg Document
 
 const documentationReportsAt = `-- name: DocumentationReportsAt :many
 SELECT DISTINCT ON (r.report_kind)
-    r.id, r.report_kind, r.completeness, r.skipped_count, d.owner_rule, d.checks, d.links, r.known_seq,
+    r.id, r.report_kind, r.completeness, r.skipped_count, d.owner_rule, d.checks, d.links, d.quality, r.known_seq,
     COALESCE(r.finished_at, r.started_at, uuid_extract_timestamp(r.id))::timestamptz AS observed_at,
     COALESCE(sarif.id, '00000000-0000-0000-0000-000000000000'::uuid)::uuid AS sarif_id
 FROM normalize.report r
@@ -1247,6 +1253,7 @@ type DocumentationReportsAtRow struct {
 	OwnerRule    pgtype.Text
 	Checks       []string
 	Links        []byte
+	Quality      []byte
 	KnownSeq     int64
 	ObservedAt   time.Time
 	SarifID      uuid.UUID
@@ -1277,6 +1284,7 @@ func (q *Queries) DocumentationReportsAt(ctx context.Context, arg DocumentationR
 			&i.OwnerRule,
 			&i.Checks,
 			&i.Links,
+			&i.Quality,
 			&i.KnownSeq,
 			&i.ObservedAt,
 			&i.SarifID,
@@ -1629,10 +1637,10 @@ func (q *Queries) InsertCodeFacts(ctx context.Context, arg InsertCodeFactsParams
 }
 
 const insertCoverageFacts = `-- name: InsertCoverageFacts :exec
-INSERT INTO normalize.coverage_fact (organization_id, report_id, path, path_hash, kind, covered, executable, line_map_key, known_seq)
+INSERT INTO normalize.coverage_fact (organization_id, report_id, path, path_hash, kind, covered, executable, line_map_key, known_seq, test_lines)
 SELECT $1, $2, unnest($3::text[]), unnest($4::bytea[]),
     unnest($5::text[]), unnest($6::integer[]), unnest($7::integer[]),
-    NULLIF(unnest($8::text[]), ''), $9
+    NULLIF(unnest($8::text[]), ''), $9, NULLIF(unnest($10::text[]),'')::jsonb
 `
 
 type InsertCoverageFactsParams struct {
@@ -1645,6 +1653,7 @@ type InsertCoverageFactsParams struct {
 	Executable     []int32
 	LineMapKeys    []string
 	KnownSeq       int64
+	Contexts       []string
 }
 
 func (q *Queries) InsertCoverageFacts(ctx context.Context, arg InsertCoverageFactsParams) error {
@@ -1658,14 +1667,15 @@ func (q *Queries) InsertCoverageFacts(ctx context.Context, arg InsertCoverageFac
 		arg.Executable,
 		arg.LineMapKeys,
 		arg.KnownSeq,
+		arg.Contexts,
 	)
 	return err
 }
 
 const insertDocsReport = `-- name: InsertDocsReport :exec
-INSERT INTO normalize.docs_report (organization_id, report_id, root_id, path_prefix, owner_rule, checks, links, sarif_hash)
+INSERT INTO normalize.docs_report (organization_id, report_id, root_id, path_prefix, owner_rule, checks, links, sarif_hash, quality)
 VALUES ($1, $2, $3, $4,
-    $5, $6, $7, $8)
+    $5, $6, $7, $8, $9)
 `
 
 type InsertDocsReportParams struct {
@@ -1677,6 +1687,7 @@ type InsertDocsReportParams struct {
 	Checks         []string
 	Links          []byte
 	SarifHash      []byte
+	Quality        []byte
 }
 
 func (q *Queries) InsertDocsReport(ctx context.Context, arg InsertDocsReportParams) error {
@@ -1689,6 +1700,7 @@ func (q *Queries) InsertDocsReport(ctx context.Context, arg InsertDocsReportPara
 		arg.Checks,
 		arg.Links,
 		arg.SarifHash,
+		arg.Quality,
 	)
 	return err
 }
@@ -2035,10 +2047,11 @@ func (q *Queries) InsertReport(ctx context.Context, arg InsertReportParams) (uui
 
 const insertTestExecutions = `-- name: InsertTestExecutions :exec
 INSERT INTO normalize.test_execution (organization_id, report_id, test_case_id, attempt_id, config_fingerprint, ordinal, outcome,
-    duration_ms, run_started_at, known_seq, suite)
+    duration_ms, run_started_at, known_seq, suite, requirement_keys)
 SELECT $1, $2, unnest($3::uuid[]), $4,
     unnest($5::bytea[]), unnest($6::smallint[]), unnest($7::text[]),
-    NULLIF(unnest($8::bigint[]), 0) - 1, $9, $10, unnest($11::text[])
+    NULLIF(unnest($8::bigint[]), 0) - 1, $9, $10, unnest($11::text[]),
+    string_to_array(unnest($12::text[]), ',')
 `
 
 type InsertTestExecutionsParams struct {
@@ -2053,6 +2066,7 @@ type InsertTestExecutionsParams struct {
 	RunStartedAt       time.Time
 	KnownSeq           int64
 	Suites             []string
+	RequirementLists   []string
 }
 
 // A zero duration stands for NULL plus one: arrays of the statement carry no NULL elements, so a known duration is
@@ -2070,6 +2084,7 @@ func (q *Queries) InsertTestExecutions(ctx context.Context, arg InsertTestExecut
 		arg.RunStartedAt,
 		arg.KnownSeq,
 		arg.Suites,
+		arg.RequirementLists,
 	)
 	return err
 }
@@ -2430,7 +2445,7 @@ func (q *Queries) LinkEnds(ctx context.Context, arg LinkEndsParams) ([]LinkEndsR
 }
 
 const linkMRVersions = `-- name: LinkMRVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.mr_id, v.area_id, v.source_updated_at, v.iid, v.title, v.state, v.draft, v.author_account_id, v.source_branch, v.target_branch, v.head_sha, v.base_sha, v.merge_base_sha, v.reviewer_field, v.reviewer_account_ids, v.opened_at, v.ready_at, v.merged_at, v.closed_at FROM normalize.mr_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.mr_id, v.area_id, v.source_updated_at, v.iid, v.title, v.state, v.draft, v.author_account_id, v.source_branch, v.target_branch, v.head_sha, v.base_sha, v.merge_base_sha, v.reviewer_field, v.reviewer_account_ids, v.opened_at, v.ready_at, v.merged_at, v.closed_at, v.review_diagnostics FROM normalize.mr_version v
 JOIN normalize.source_object o ON o.organization_id=v.organization_id AND o.id=v.mr_id
 WHERE v.organization_id=$1 AND v.area_id=ANY($2::uuid[])
  AND v.superseded_seq IS NULL AND o.deleted_at IS NULL
@@ -2491,6 +2506,7 @@ func (q *Queries) LinkMRVersions(ctx context.Context, arg LinkMRVersionsParams) 
 			&i.ReadyAt,
 			&i.MergedAt,
 			&i.ClosedAt,
+			&i.ReviewDiagnostics,
 		); err != nil {
 			return nil, err
 		}
@@ -2614,8 +2630,194 @@ func (q *Queries) MatchRunMRs(ctx context.Context, arg MatchRunMRsParams) ([]Mat
 	return items, nil
 }
 
+const monthlyTestHistory = `-- name: MonthlyTestHistory :one
+WITH components AS (
+    SELECT c.organization_id, c.id, c.known_seq, c.superseded_seq, c.superseded_at, c.service_id, c.repository_area_id, c.path_prefix, c.status, c.origin, c.confirmed_by, c.confirmed_at, c.manifest_path, c.manifest_revision, c.manifest_blob FROM org.component c WHERE c.organization_id=$2 AND c.superseded_seq IS NULL
+      AND c.status='confirmed' AND c.repository_area_id=ANY($3::uuid[])
+), visible AS (
+    SELECT r.organization_id, r.id, r.receipt_id, r.record_no, r.known_seq, r.area_id, r.component_id, r.report_kind, r.mode, r.producer, r.producer_version, r.report_format, r.schema_version, r.parser_version, r.profile_id, r.rules_hash, r.config_hash, r.db_version, r.db_published_at, r.scope_hash, r.sha, r.artifact_digest, r.run_id, r.attempt_id, r.started_at, r.finished_at, r.exit_class, r.completeness, r.scanned_count, r.skipped_count, r.skipped_targets, r.history_from_sha, r.history_to_sha, r.history_truncated, r.ref_name, r.language, r.docs_run_id, r.docs_file_hash, r.dependency_delta, r.dependency_base_sha, r.dependency_inventory, r.repository_id, r.sonar_analysis_id, r.sonar_measures, av.job_key AS measured_job, v.ref_name AS branch, COALESCE(rv.path,rv.name,NULLIF(a.native_id,''),'Репозиторий') AS repository,
+        COALESCE(rc.path_prefix,'') AS component_path, COALESCE(r.finished_at,v.finished_at) AS measured_at
+    FROM normalize.report r
+    JOIN normalize.ci_run_version v ON (v.organization_id,v.run_id,v.area_id,v.sha)=(r.organization_id,r.run_id,r.area_id,r.sha) AND v.superseded_seq IS NULL
+    JOIN normalize.source_object p ON (p.organization_id,p.id,p.current_area_id)=(v.organization_id,v.run_id,v.area_id) AND p.deleted_at IS NULL
+    JOIN normalize.source_object a ON (a.organization_id,a.id)=(r.organization_id,r.area_id) AND a.deleted_at IS NULL
+    LEFT JOIN normalize.repository_version rv ON (rv.organization_id,rv.repository_id)=(r.organization_id,r.area_id) AND rv.superseded_seq IS NULL
+    LEFT JOIN components rc ON rc.id=r.component_id AND rc.repository_area_id=r.area_id
+    LEFT JOIN normalize.ci_attempt_version av ON (av.organization_id,av.run_id,av.attempt_id)=(r.organization_id,r.run_id,r.attempt_id) AND av.superseded_seq IS NULL
+    LEFT JOIN normalize.source_object j ON (j.organization_id,j.id)=(av.organization_id,av.attempt_id)
+    WHERE r.organization_id=$2 AND r.area_id=ANY($3::uuid[])
+      AND r.report_kind IN ('junit','coverage') AND COALESCE(r.finished_at,v.finished_at)<$4::timestamptz
+      AND (NOT p.restricted OR p.id=ANY($5::uuid[]))
+      AND (r.attempt_id IS NULL OR (j.id IS NOT NULL AND j.deleted_at IS NULL AND (j.current_area_id IS NULL OR j.current_area_id=r.area_id)
+            AND (NOT j.restricted OR j.id=ANY($5::uuid[]))))
+      AND ($6::uuid IS NULL OR rc.service_id=$6
+        OR (r.component_id IS NULL AND (r.report_kind='coverage' OR
+          (EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id AND c.service_id=$6 AND c.path_prefix='')
+            AND NOT EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id AND c.service_id<>$6)))))
+), observations AS (
+    SELECT DISTINCT ON (r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal)
+        x.test_case_id,x.outcome,x.duration_ms,r.id AS junit_report,r.measured_job,r.receipt_id,r.area_id,r.measured_at,r.run_id,r.repository,r.sha,x.attempt_id,x.config_fingerprint,r.known_seq,x.id
+    FROM visible r JOIN normalize.test_execution x ON (x.organization_id,x.report_id)=(r.organization_id,r.id)
+    WHERE r.report_kind='junit'
+    ORDER BY r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal,r.known_seq DESC,r.id DESC
+), cases AS (
+    SELECT test_case_id,min(measured_at) AS first_at,max(measured_at) AS last_at,
+        bool_or(measured_at>=$1::timestamptz AND outcome IN ('failed','error')) AS failed
+    FROM observations GROUP BY test_case_id
+), this_month AS (
+    SELECT test_case_id, outcome, duration_ms, junit_report, measured_job, receipt_id, area_id, measured_at, run_id, repository, sha, attempt_id, config_fingerprint, known_seq, id FROM observations WHERE measured_at>=$1::timestamptz
+), case_profiles AS (
+    SELECT o.test_case_id,c.case_key,o.config_fingerprint,min(o.repository) AS repository,
+        COALESCE((array_agg(DISTINCT o.measured_job ORDER BY o.measured_job) FILTER (WHERE o.measured_job<>''))[1:5],ARRAY[]::text[]) AS jobs,
+        count(*) FILTER (WHERE o.outcome<>'skipped') AS executions,
+        count(*) FILTER (WHERE o.outcome IN ('failed','error')) AS failures,
+        count(DISTINCT o.run_id) AS runs,
+        count(o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS timed,
+        percentile_disc(0.50) WITHIN GROUP (ORDER BY o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS p50_ms,
+        percentile_disc(0.95) WITHIN GROUP (ORDER BY o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS p95_ms,
+        max(o.duration_ms) FILTER (WHERE o.outcome<>'skipped') AS max_ms,
+        (array_agg(o.run_id ORDER BY o.measured_at DESC,o.id DESC))[1] AS latest_run
+    FROM this_month o JOIN normalize.test_case c ON c.organization_id=$2 AND c.id=o.test_case_id
+    GROUP BY o.test_case_id,c.case_key,o.config_fingerprint
+), ranked_profiles AS (
+    SELECT p.test_case_id, p.case_key, p.config_fingerprint, p.repository, p.jobs, p.executions, p.failures, p.runs, p.timed, p.p50_ms, p.p95_ms, p.max_ms, p.latest_run,row_number() OVER (ORDER BY failures::numeric/NULLIF(executions,0) DESC NULLS LAST,executions DESC,test_case_id,config_fingerprint) AS fail_rank,
+        row_number() OVER (ORDER BY p95_ms DESC NULLS LAST,timed DESC,test_case_id,config_fingerprint) AS time_rank
+    FROM case_profiles p
+), mapped_cases AS (
+    SELECT DISTINCT o.test_case_id
+    FROM this_month o
+    JOIN normalize.test_case c ON c.organization_id=$2 AND c.id=o.test_case_id
+    JOIN visible cr ON cr.report_kind='coverage' AND (cr.area_id,cr.receipt_id,cr.run_id,cr.attempt_id,cr.sha)=(o.area_id,o.receipt_id,o.run_id,o.attempt_id,o.sha)
+    JOIN normalize.coverage_fact f ON f.organization_id=cr.organization_id AND f.report_id=cr.id AND f.kind='line'
+    WHERE jsonb_array_length(f.test_lines->c.case_key)>0
+      AND ($6::uuid IS NULL OR EXISTS (SELECT 1 FROM components comp WHERE comp.repository_area_id=cr.area_id
+        AND comp.service_id=$6 AND (comp.path_prefix='' OR f.path=comp.path_prefix OR starts_with(f.path,rtrim(comp.path_prefix,'/')||'/'))))
+      AND NOT EXISTS (SELECT 1 FROM normalize.test_execution y JOIN normalize.test_case d ON (d.organization_id,d.id)=(y.organization_id,y.test_case_id)
+        WHERE y.organization_id=c.organization_id AND y.report_id=o.junit_report AND y.id<>o.id AND d.case_key=c.case_key)
+), failures AS (
+    SELECT test_case_id,count(DISTINCT run_id) AS failed_runs,
+        (array_agg(run_id ORDER BY measured_at DESC,known_seq DESC,id DESC))[1] AS last_failure,
+        max(measured_at) AS failed_at,min(repository) AS repository
+    FROM this_month WHERE outcome IN ('failed','error') GROUP BY test_case_id
+), mixed AS (
+    SELECT DISTINCT ON (test_case_id) test_case_id,
+        (array_agg(run_id ORDER BY measured_at DESC,id DESC) FILTER (WHERE outcome IN ('failed','error')))[1] AS failed_run,
+        (array_agg(run_id ORDER BY measured_at DESC,id DESC) FILTER (WHERE outcome='passed'))[1] AS passed_run
+    FROM this_month WHERE attempt_id IS NOT NULL AND outcome IN ('passed','failed','error')
+    GROUP BY test_case_id,sha,config_fingerprint
+    HAVING bool_or(outcome IN ('failed','error')) AND bool_or(outcome='passed')
+    ORDER BY test_case_id,max(measured_at) DESC,sha,config_fingerprint
+), attention AS (
+    SELECT f.test_case_id, f.failed_runs, f.last_failure, f.failed_at, f.repository,c.case_key,m.failed_run,m.passed_run
+    FROM failures f JOIN normalize.test_case c ON c.organization_id=$2 AND c.id=f.test_case_id
+    LEFT JOIN mixed m USING(test_case_id)
+    ORDER BY f.failed_runs DESC,(m.passed_run IS NOT NULL) DESC,f.failed_at DESC,c.case_key,f.test_case_id LIMIT 10
+), months AS (
+    SELECT generate_series($7::timestamptz AT TIME ZONE 'UTC',
+        $1::timestamptz AT TIME ZONE 'UTC', interval '1 month') AS month
+), monthly_cases AS (
+    SELECT date_trunc('month',o.measured_at AT TIME ZONE 'UTC') AS month,
+        count(DISTINCT o.test_case_id) AS seen,
+        count(DISTINCT o.test_case_id) FILTER (WHERE date_trunc('month',c.first_at AT TIME ZONE 'UTC')=date_trunc('month',o.measured_at AT TIME ZONE 'UTC')) AS added
+    FROM observations o JOIN cases c USING(test_case_id)
+    WHERE o.measured_at >= $7::timestamptz
+    GROUP BY 1
+), monthly_runs AS (
+    SELECT date_trunc('month',measured_at AT TIME ZONE 'UTC') AS month,count(DISTINCT run_id) AS runs
+    FROM visible WHERE report_kind='junit' AND measured_at >= $7::timestamptz GROUP BY 1
+), samples AS (
+    SELECT r.id,r.run_id,r.repository,r.component_path,r.branch,r.producer,r.measured_at,r.known_seq,
+        -- Distinct profiles, instrumentation, configurations, refs and components produce independent comparisons.
+        jsonb_build_array(r.area_id,r.component_id,r.branch,r.producer,r.producer_version,r.report_format,r.profile_id,
+            r.scope_hash,r.config_hash,av.job_key,av.config_fingerprint) AS series,
+        r.scope_hash IS NOT NULL AND r.branch<>'' AND r.config_hash IS NOT NULL AS comparable,
+        sum(f.covered)::bigint AS covered,sum(f.executable)::bigint AS total
+    FROM visible r JOIN normalize.coverage_fact f ON (f.organization_id,f.report_id)=(r.organization_id,r.id)
+    LEFT JOIN normalize.ci_attempt_version av ON (av.organization_id,av.attempt_id)=(r.organization_id,r.attempt_id) AND av.superseded_seq IS NULL
+    WHERE r.report_kind='coverage' AND f.kind='line' AND r.completeness='complete' AND r.exit_class IN ('success','findings')
+      AND r.measured_at>=$8::timestamptz
+      AND ($6::uuid IS NULL OR EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id
+        AND c.service_id=$6 AND (c.path_prefix='' OR f.path=c.path_prefix OR starts_with(f.path,rtrim(c.path_prefix,'/')||'/'))))
+    GROUP BY r.id,r.run_id,r.repository,r.component_path,r.area_id,r.component_id,r.branch,r.producer,r.producer_version,
+        r.report_format,r.profile_id,r.scope_hash,r.config_hash,av.job_key,av.config_fingerprint,r.measured_at,r.known_seq
+    HAVING sum(f.executable)>0
+), latest AS (
+    SELECT DISTINCT ON (series,(measured_at>=$1::timestamptz)) samples.id, samples.run_id, samples.repository, samples.component_path, samples.branch, samples.producer, samples.measured_at, samples.known_seq, samples.series, samples.comparable, samples.covered, samples.total,
+        measured_at>=$1::timestamptz AS in_month,
+        jsonb_build_object('run',run_id,'at',measured_at,'covered',covered,'total',total) AS point
+    FROM samples ORDER BY series,(measured_at>=$1::timestamptz),measured_at DESC,known_seq DESC,id DESC
+)
+SELECT (SELECT count(DISTINCT run_id) FROM visible WHERE report_kind='junit' AND measured_at>=$1::timestamptz)::bigint AS runs,
+    count(*) FILTER (WHERE last_at>=$1::timestamptz)::bigint AS cases_seen,
+    count(*) FILTER (WHERE first_at>=$1::timestamptz)::bigint AS new_cases,
+    count(*) FILTER (WHERE failed)::bigint AS failed_cases,
+    (SELECT count(*) FROM mapped_cases)::bigint AS mapped_cases,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('case_id',test_case_id,'name',case_key,'repository',repository,'config',encode(config_fingerprint,'hex'),'jobs',jobs,
+        'executions',executions,'failures',failures,'runs',runs,'timed',timed,'p50_ms',p50_ms,'p95_ms',p95_ms,'max_ms',max_ms,'latest_run',latest_run)
+        ORDER BY failures::numeric/NULLIF(executions,0) DESC NULLS LAST,p95_ms DESC NULLS LAST,test_case_id,config_fingerprint)
+        FROM ranked_profiles WHERE (fail_rank<=10 AND failures>0) OR (time_rank<=10 AND timed>0)),'[]'::jsonb)::jsonb AS case_profiles,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('case_id',test_case_id,'name',case_key,'repository',repository,'failed_runs',failed_runs,
+            'last_failure',last_failure,'failed_at',failed_at,'mixed_failure',failed_run,'mixed_pass',passed_run)
+        ORDER BY failed_runs DESC,(passed_run IS NOT NULL) DESC,failed_at DESC,case_key,test_case_id) FROM attention),'[]'::jsonb)::jsonb AS attention,
+    (SELECT jsonb_agg(jsonb_build_object('month',to_char(m.month,'YYYY-MM'),'runs',COALESCE(mr.runs,0),'seen',COALESCE(mc.seen,0),'added',COALESCE(mc.added,0)) ORDER BY m.month)
+        FROM months m LEFT JOIN monthly_cases mc USING(month) LEFT JOIN monthly_runs mr USING(month))::jsonb AS months,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('repository',n.repository,'ref',n.branch,'path',n.component_path,
+        'producer',COALESCE(n.producer,''),'current',n.point,'previous',b.point) ORDER BY n.repository,n.branch,n.series)
+        FROM latest n LEFT JOIN latest b ON n.series=b.series AND NOT b.in_month AND n.comparable WHERE n.in_month),'[]'::jsonb)::jsonb AS coverage
+FROM cases
+`
+
+type MonthlyTestHistoryParams struct {
+	Since          time.Time
+	OrganizationID uuid.UUID
+	Areas          []uuid.UUID
+	Until          time.Time
+	Allowed        []uuid.UUID
+	ServiceID      uuid.NullUUID
+	HistoryStart   time.Time
+	PriorMonth     time.Time
+}
+
+type MonthlyTestHistoryRow struct {
+	Runs         int64
+	CasesSeen    int64
+	NewCases     int64
+	FailedCases  int64
+	MappedCases  int64
+	CaseProfiles []byte
+	Attention    []byte
+	Months       []byte
+	Coverage     []byte
+}
+
+func (q *Queries) MonthlyTestHistory(ctx context.Context, arg MonthlyTestHistoryParams) (MonthlyTestHistoryRow, error) {
+	row := q.db.QueryRow(ctx, monthlyTestHistory,
+		arg.Since,
+		arg.OrganizationID,
+		arg.Areas,
+		arg.Until,
+		arg.Allowed,
+		arg.ServiceID,
+		arg.HistoryStart,
+		arg.PriorMonth,
+	)
+	var i MonthlyTestHistoryRow
+	err := row.Scan(
+		&i.Runs,
+		&i.CasesSeen,
+		&i.NewCases,
+		&i.FailedCases,
+		&i.MappedCases,
+		&i.CaseProfiles,
+		&i.Attention,
+		&i.Months,
+		&i.Coverage,
+	)
+	return i, err
+}
+
 const pendingCIRunsForMRs = `-- name: PendingCIRunsForMRs :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id FROM normalize.source_object mr
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id, v.source_created_at, v.trigger_source, v.workflow_id, v.workflow_name FROM normalize.source_object mr
 JOIN normalize.ci_run_version v ON v.organization_id = mr.organization_id
     AND v.area_id = mr.current_area_id AND v.source_mr_native_id = mr.native_id
 JOIN normalize.source_object run ON run.organization_id = v.organization_id AND run.id = v.run_id
@@ -2670,6 +2872,10 @@ func (q *Queries) PendingCIRunsForMRs(ctx context.Context, arg PendingCIRunsForM
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
 			&i.SourceMrNativeID,
+			&i.SourceCreatedAt,
+			&i.TriggerSource,
+			&i.WorkflowID,
+			&i.WorkflowName,
 		); err != nil {
 			return nil, err
 		}
@@ -2986,7 +3192,7 @@ func (q *Queries) ReadAnalysisRuns(ctx context.Context, arg ReadAnalysisRunsPara
 }
 
 const readCIAttemptVersions = `-- name: ReadCIAttemptVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.attempt_id, v.run_id, v.job_key, v.config_fingerprint, v.attempt_no, v.native_status, v.outcome, v.allow_failure, v.failure_kind, v.runner_class, v.started_at, v.finished_at, v.duration_s, v.observed_via, v.start_offset_s, v.finish_offset_s FROM normalize.ci_attempt_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.attempt_id, v.run_id, v.job_key, v.config_fingerprint, v.attempt_no, v.native_status, v.outcome, v.allow_failure, v.failure_kind, v.runner_class, v.started_at, v.finished_at, v.duration_s, v.observed_via, v.start_offset_s, v.finish_offset_s, v.queued_duration_seconds FROM normalize.ci_attempt_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.run_id
 WHERE v.organization_id = $1 AND o.deleted_at IS NULL AND o.current_area_id = ANY($2::uuid[])
     AND (NOT o.restricted OR o.id = ANY($3::uuid[]))
@@ -3045,6 +3251,7 @@ func (q *Queries) ReadCIAttemptVersions(ctx context.Context, arg ReadCIAttemptVe
 			&i.ObservedVia,
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
+			&i.QueuedDurationSeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -3057,7 +3264,7 @@ func (q *Queries) ReadCIAttemptVersions(ctx context.Context, arg ReadCIAttemptVe
 }
 
 const readCIRunVersions = `-- name: ReadCIRunVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id, e.from_object_id AS linked_mr_id FROM normalize.ci_run_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id, v.source_created_at, v.trigger_source, v.workflow_id, v.workflow_name, e.from_object_id AS linked_mr_id FROM normalize.ci_run_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.run_id
 LEFT JOIN link.edge e ON e.organization_id = v.organization_id AND e.to_object_id = v.run_id
     AND e.link_type = 'mr_run' AND e.method = 'source_explicit' AND e.status = 'confirmed'
@@ -3126,6 +3333,10 @@ func (q *Queries) ReadCIRunVersions(ctx context.Context, arg ReadCIRunVersionsPa
 			&i.NormalizeCiRunVersion.StartOffsetS,
 			&i.NormalizeCiRunVersion.FinishOffsetS,
 			&i.NormalizeCiRunVersion.SourceMrNativeID,
+			&i.NormalizeCiRunVersion.SourceCreatedAt,
+			&i.NormalizeCiRunVersion.TriggerSource,
+			&i.NormalizeCiRunVersion.WorkflowID,
+			&i.NormalizeCiRunVersion.WorkflowName,
 			&i.LinkedMrID,
 		); err != nil {
 			return nil, err
@@ -3332,7 +3543,7 @@ func (q *Queries) ReadMRRevisions(ctx context.Context, arg ReadMRRevisionsParams
 }
 
 const readMRVersions = `-- name: ReadMRVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.mr_id, v.area_id, v.source_updated_at, v.iid, v.title, v.state, v.draft, v.author_account_id, v.source_branch, v.target_branch, v.head_sha, v.base_sha, v.merge_base_sha, v.reviewer_field, v.reviewer_account_ids, v.opened_at, v.ready_at, v.merged_at, v.closed_at FROM normalize.mr_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.mr_id, v.area_id, v.source_updated_at, v.iid, v.title, v.state, v.draft, v.author_account_id, v.source_branch, v.target_branch, v.head_sha, v.base_sha, v.merge_base_sha, v.reviewer_field, v.reviewer_account_ids, v.opened_at, v.ready_at, v.merged_at, v.closed_at, v.review_diagnostics FROM normalize.mr_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.mr_id
 WHERE v.organization_id = $1 AND o.deleted_at IS NULL AND o.current_area_id = ANY($2::uuid[])
     AND (NOT o.restricted OR o.id = ANY($3::uuid[]))
@@ -3394,6 +3605,179 @@ func (q *Queries) ReadMRVersions(ctx context.Context, arg ReadMRVersionsParams) 
 			&i.ReadyAt,
 			&i.MergedAt,
 			&i.ClosedAt,
+			&i.ReviewDiagnostics,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const readProjectCIDiagnosticAttempts = `-- name: ReadProjectCIDiagnosticAttempts :many
+SELECT a.organization_id, a.id, a.known_seq, a.superseded_seq, a.superseded_at, a.receipt_id, a.record_no, a.source_revision, a.content_hash, a.observed_at, a.attempt_id, a.run_id, a.job_key, a.config_fingerprint, a.attempt_no, a.native_status, a.outcome, a.allow_failure, a.failure_kind, a.runner_class, a.started_at, a.finished_at, a.duration_s, a.observed_via, a.start_offset_s, a.finish_offset_s, a.queued_duration_seconds FROM normalize.ci_attempt_version a
+JOIN normalize.source_object p ON (p.organization_id,p.id) = (a.organization_id,a.run_id)
+JOIN normalize.source_object j ON (j.organization_id,j.id) = (a.organization_id,a.attempt_id)
+WHERE a.organization_id = $1 AND a.superseded_seq IS NULL AND j.deleted_at IS NULL
+  AND a.run_id = ANY($2::uuid[])
+  AND p.deleted_at IS NULL AND p.current_area_id = ANY($3::uuid[])
+  AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
+  AND (NOT p.restricted OR p.id = ANY($4::uuid[]))
+  AND (NOT j.restricted OR j.id = ANY($4::uuid[]))
+ORDER BY a.run_id, a.job_key, a.config_fingerprint, a.attempt_no, a.attempt_id
+`
+
+type ReadProjectCIDiagnosticAttemptsParams struct {
+	OrganizationID uuid.UUID
+	RunIds         []uuid.UUID
+	Areas          []uuid.UUID
+	Allowed        []uuid.UUID
+}
+
+func (q *Queries) ReadProjectCIDiagnosticAttempts(ctx context.Context, arg ReadProjectCIDiagnosticAttemptsParams) ([]NormalizeCiAttemptVersion, error) {
+	rows, err := q.db.Query(ctx, readProjectCIDiagnosticAttempts,
+		arg.OrganizationID,
+		arg.RunIds,
+		arg.Areas,
+		arg.Allowed,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NormalizeCiAttemptVersion
+	for rows.Next() {
+		var i NormalizeCiAttemptVersion
+		if err := rows.Scan(
+			&i.OrganizationID,
+			&i.ID,
+			&i.KnownSeq,
+			&i.SupersededSeq,
+			&i.SupersededAt,
+			&i.ReceiptID,
+			&i.RecordNo,
+			&i.SourceRevision,
+			&i.ContentHash,
+			&i.ObservedAt,
+			&i.AttemptID,
+			&i.RunID,
+			&i.JobKey,
+			&i.ConfigFingerprint,
+			&i.AttemptNo,
+			&i.NativeStatus,
+			&i.Outcome,
+			&i.AllowFailure,
+			&i.FailureKind,
+			&i.RunnerClass,
+			&i.StartedAt,
+			&i.FinishedAt,
+			&i.DurationS,
+			&i.ObservedVia,
+			&i.StartOffsetS,
+			&i.FinishOffsetS,
+			&i.QueuedDurationSeconds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const readProjectCIDiagnosticRuns = `-- name: ReadProjectCIDiagnosticRuns :many
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.run_id, v.area_id, v.mr_id, v.source_updated_at, v.ref_name, v.sha, v.parent_run_id, v.definition_version, v.native_status, v.outcome, v.started_at, v.finished_at, v.attempt_history, v.allow_failure_semantics, v.observed_via, v.start_offset_s, v.finish_offset_s, v.source_mr_native_id, v.source_created_at, v.trigger_source, v.workflow_id, v.workflow_name, COALESCE(NULLIF(r.path, ''), NULLIF(r.name, ''), si.provider)::text AS source_name,
+    si.provider, EXISTS (SELECT 1 FROM normalize.ci_run_version child
+        WHERE child.organization_id = v.organization_id AND child.parent_run_id = v.run_id AND child.superseded_seq IS NULL) AS has_children,
+    EXISTS (SELECT 1 FROM normalize.ci_attempt_version a
+        JOIN normalize.source_object j ON (j.organization_id,j.id) = (a.organization_id,a.attempt_id)
+        WHERE (a.organization_id,a.run_id) = (v.organization_id,v.run_id) AND a.superseded_seq IS NULL
+          AND (j.deleted_at IS NOT NULL OR j.current_area_id IS NOT NULL AND j.current_area_id <> p.current_area_id
+               OR j.restricted AND NOT COALESCE(j.id = ANY($1::uuid[]), false))) AS incomplete_visible_attempts
+FROM normalize.ci_run_version v
+JOIN normalize.source_object p ON (p.organization_id,p.id) = (v.organization_id,v.run_id)
+JOIN connect.source_instance si ON (si.organization_id,si.id) = (p.organization_id,p.instance_id)
+LEFT JOIN normalize.repository_version r ON r.organization_id = p.organization_id AND r.repository_id = p.current_area_id AND r.superseded_seq IS NULL
+WHERE v.organization_id = $2 AND v.superseded_seq IS NULL AND p.deleted_at IS NULL
+  AND p.current_area_id = ANY($3::uuid[]) AND (NOT p.restricted OR p.id = ANY($1::uuid[]))
+  AND ((v.finished_at >= $4::timestamptz AND v.finished_at < $5::timestamptz)
+       OR (v.started_at >= $4::timestamptz AND v.started_at < $5::timestamptz))
+ORDER BY v.run_id
+`
+
+type ReadProjectCIDiagnosticRunsParams struct {
+	Allowed        []uuid.UUID
+	OrganizationID uuid.UUID
+	Areas          []uuid.UUID
+	FinishedFrom   time.Time
+	FinishedBefore time.Time
+}
+
+type ReadProjectCIDiagnosticRunsRow struct {
+	NormalizeCiRunVersion     NormalizeCiRunVersion
+	SourceName                string
+	Provider                  string
+	HasChildren               bool
+	IncompleteVisibleAttempts bool
+}
+
+func (q *Queries) ReadProjectCIDiagnosticRuns(ctx context.Context, arg ReadProjectCIDiagnosticRunsParams) ([]ReadProjectCIDiagnosticRunsRow, error) {
+	rows, err := q.db.Query(ctx, readProjectCIDiagnosticRuns,
+		arg.Allowed,
+		arg.OrganizationID,
+		arg.Areas,
+		arg.FinishedFrom,
+		arg.FinishedBefore,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReadProjectCIDiagnosticRunsRow
+	for rows.Next() {
+		var i ReadProjectCIDiagnosticRunsRow
+		if err := rows.Scan(
+			&i.NormalizeCiRunVersion.OrganizationID,
+			&i.NormalizeCiRunVersion.ID,
+			&i.NormalizeCiRunVersion.KnownSeq,
+			&i.NormalizeCiRunVersion.SupersededSeq,
+			&i.NormalizeCiRunVersion.SupersededAt,
+			&i.NormalizeCiRunVersion.ReceiptID,
+			&i.NormalizeCiRunVersion.RecordNo,
+			&i.NormalizeCiRunVersion.SourceRevision,
+			&i.NormalizeCiRunVersion.ContentHash,
+			&i.NormalizeCiRunVersion.ObservedAt,
+			&i.NormalizeCiRunVersion.RunID,
+			&i.NormalizeCiRunVersion.AreaID,
+			&i.NormalizeCiRunVersion.MrID,
+			&i.NormalizeCiRunVersion.SourceUpdatedAt,
+			&i.NormalizeCiRunVersion.RefName,
+			&i.NormalizeCiRunVersion.Sha,
+			&i.NormalizeCiRunVersion.ParentRunID,
+			&i.NormalizeCiRunVersion.DefinitionVersion,
+			&i.NormalizeCiRunVersion.NativeStatus,
+			&i.NormalizeCiRunVersion.Outcome,
+			&i.NormalizeCiRunVersion.StartedAt,
+			&i.NormalizeCiRunVersion.FinishedAt,
+			&i.NormalizeCiRunVersion.AttemptHistory,
+			&i.NormalizeCiRunVersion.AllowFailureSemantics,
+			&i.NormalizeCiRunVersion.ObservedVia,
+			&i.NormalizeCiRunVersion.StartOffsetS,
+			&i.NormalizeCiRunVersion.FinishOffsetS,
+			&i.NormalizeCiRunVersion.SourceMrNativeID,
+			&i.NormalizeCiRunVersion.SourceCreatedAt,
+			&i.NormalizeCiRunVersion.TriggerSource,
+			&i.NormalizeCiRunVersion.WorkflowID,
+			&i.NormalizeCiRunVersion.WorkflowName,
+			&i.SourceName,
+			&i.Provider,
+			&i.HasChildren,
+			&i.IncompleteVisibleAttempts,
 		); err != nil {
 			return nil, err
 		}
@@ -3675,6 +4059,148 @@ func (q *Queries) ReadSecurityFindings(ctx context.Context, arg ReadSecurityFind
 	return items, nil
 }
 
+const readTaskHierarchyEvents = `-- name: ReadTaskHierarchyEvents :many
+SELECT e.organization_id, e.id, e.task_id, e.area_id, e.event_key, e.source_revision, e.content_hash, e.known_seq, e.superseded_seq, e.superseded_at, e.receipt_id, e.record_no, e.event_kind, e.field_native_id, e.before_value, e.after_value, e.before_account_id, e.after_account_id, e.actor_account_id, e.event_time, e.event_offset_s, e.observed_at, e.observed_via FROM normalize.task_event e
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (e.organization_id, e.task_id)
+WHERE e.organization_id = $1 AND e.task_id = ANY($2::uuid[])
+    AND e.area_id = ANY($3::uuid[]) AND e.known_seq <= $4
+    AND (e.superseded_seq IS NULL OR e.superseded_seq > $4)
+    AND o.current_area_id = e.area_id AND o.deleted_at IS NULL
+    AND e.event_time <= $5
+    AND (e.event_kind = 'created' OR (e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation','status','resolution')))
+ORDER BY e.event_time, e.id
+`
+
+type ReadTaskHierarchyEventsParams struct {
+	OrganizationID uuid.UUID
+	Allowed        []uuid.UUID
+	Areas          []uuid.UUID
+	KnownSeq       int64
+	AsOf           time.Time
+}
+
+func (q *Queries) ReadTaskHierarchyEvents(ctx context.Context, arg ReadTaskHierarchyEventsParams) ([]NormalizeTaskEvent, error) {
+	rows, err := q.db.Query(ctx, readTaskHierarchyEvents,
+		arg.OrganizationID,
+		arg.Allowed,
+		arg.Areas,
+		arg.KnownSeq,
+		arg.AsOf,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NormalizeTaskEvent
+	for rows.Next() {
+		var i NormalizeTaskEvent
+		if err := rows.Scan(
+			&i.OrganizationID,
+			&i.ID,
+			&i.TaskID,
+			&i.AreaID,
+			&i.EventKey,
+			&i.SourceRevision,
+			&i.ContentHash,
+			&i.KnownSeq,
+			&i.SupersededSeq,
+			&i.SupersededAt,
+			&i.ReceiptID,
+			&i.RecordNo,
+			&i.EventKind,
+			&i.FieldNativeID,
+			&i.BeforeValue,
+			&i.AfterValue,
+			&i.BeforeAccountID,
+			&i.AfterAccountID,
+			&i.ActorAccountID,
+			&i.EventTime,
+			&i.EventOffsetS,
+			&i.ObservedAt,
+			&i.ObservedVia,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const readTaskHierarchyVersions = `-- name: ReadTaskHierarchyVersions :many
+SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, v.description, v.related_tasks FROM normalize.task_version v
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (v.organization_id, v.task_id)
+WHERE v.organization_id = $1 AND v.task_id = ANY($2::uuid[])
+    AND v.area_id = ANY($3::uuid[]) AND v.known_seq <= $4
+    AND (v.superseded_seq IS NULL OR v.superseded_seq > $4)
+    AND v.created_src_at <= $5 AND o.current_area_id = v.area_id AND o.deleted_at IS NULL
+ORDER BY v.task_id
+`
+
+type ReadTaskHierarchyVersionsParams struct {
+	OrganizationID uuid.UUID
+	Allowed        []uuid.UUID
+	Areas          []uuid.UUID
+	KnownSeq       int64
+	AsOf           time.Time
+}
+
+func (q *Queries) ReadTaskHierarchyVersions(ctx context.Context, arg ReadTaskHierarchyVersionsParams) ([]NormalizeTaskVersion, error) {
+	rows, err := q.db.Query(ctx, readTaskHierarchyVersions,
+		arg.OrganizationID,
+		arg.Allowed,
+		arg.Areas,
+		arg.KnownSeq,
+		arg.AsOf,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NormalizeTaskVersion
+	for rows.Next() {
+		var i NormalizeTaskVersion
+		if err := rows.Scan(
+			&i.OrganizationID,
+			&i.ID,
+			&i.TaskID,
+			&i.AreaID,
+			&i.KnownSeq,
+			&i.SupersededSeq,
+			&i.SupersededAt,
+			&i.ReceiptID,
+			&i.RecordNo,
+			&i.SourceRevision,
+			&i.ContentHash,
+			&i.ObservedAt,
+			&i.SourceUpdatedAt,
+			&i.TaskKey,
+			&i.Title,
+			&i.TypeNativeID,
+			&i.StatusNativeID,
+			&i.ResolutionNativeID,
+			&i.CreatedSrcAt,
+			&i.SizeNative,
+			&i.TeamNative,
+			&i.AssigneeAccountID,
+			&i.ParentTaskID,
+			&i.RestrictionNative,
+			&i.RawFields,
+			&i.Description,
+			&i.RelatedTasks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const readTaskViewEvents = `-- name: ReadTaskViewEvents :many
 SELECT e.organization_id, e.id, e.task_id, e.area_id, e.event_key, e.source_revision, e.content_hash, e.known_seq, e.superseded_seq, e.superseded_at, e.receipt_id, e.record_no, e.event_kind, e.field_native_id, e.before_value, e.after_value, e.before_account_id, e.after_account_id, e.actor_account_id, e.event_time, e.event_offset_s, e.observed_at, e.observed_via FROM normalize.task_event e
 JOIN normalize.source_object o ON o.organization_id = e.organization_id AND o.id = e.task_id
@@ -3819,26 +4345,30 @@ func (q *Queries) ReadTaskViewVersion(ctx context.Context, arg ReadTaskViewVersi
 const readTestExecutions = `-- name: ReadTestExecutions :many
 WITH ranked AS (
     SELECT x.id, x.report_id, x.test_case_id, x.attempt_id, x.suite, x.config_fingerprint,
-        x.ordinal, x.outcome, x.duration_ms, x.run_started_at, c.case_key,
+        x.requirement_keys, x.ordinal, x.outcome, x.duration_ms, x.run_started_at, c.case_key,
         row_number() OVER (PARTITION BY COALESCE(r.run_id, x.attempt_id, r.id), x.attempt_id,
             x.test_case_id, x.config_fingerprint, x.ordinal ORDER BY r.known_seq DESC, r.id DESC) AS position
     FROM normalize.test_execution x
     JOIN normalize.test_case c ON c.organization_id = x.organization_id AND c.id = x.test_case_id
     JOIN normalize.report r ON r.organization_id = x.organization_id AND r.id = x.report_id
-    WHERE x.organization_id = $5 AND x.report_id = ANY($6::uuid[])
+    WHERE x.organization_id = $7 AND x.report_id = ANY($8::uuid[])
 )
 SELECT id, report_id, test_case_id, attempt_id, suite, config_fingerprint, ordinal, outcome, duration_ms, run_started_at,
-    case_key, (position > 1)::boolean AS superseded
+    case_key, requirement_keys, (position > 1)::boolean AS superseded
 FROM ranked
 WHERE (NOT $1::boolean OR position = 1)
-    AND ($2::text = '' OR outcome = $2)
-    AND ($3::uuid IS NULL OR id > $3::uuid)
+    AND ($2::uuid IS NULL OR test_case_id=$2)
+    AND ($3::text = '' OR $3 = ANY(requirement_keys))
+    AND ($4::text = '' OR outcome = $4)
+    AND ($5::uuid IS NULL OR id > $5::uuid)
 ORDER BY id
-LIMIT NULLIF($4::integer, 0)
+LIMIT NULLIF($6::integer, 0)
 `
 
 type ReadTestExecutionsParams struct {
 	CurrentOnly    bool
+	CaseID         uuid.NullUUID
+	Requirement    string
 	Outcome        string
 	AfterID        uuid.NullUUID
 	PageSize       int32
@@ -3858,6 +4388,7 @@ type ReadTestExecutionsRow struct {
 	DurationMs        pgtype.Int8
 	RunStartedAt      time.Time
 	CaseKey           string
+	RequirementKeys   []string
 	Superseded        bool
 }
 
@@ -3866,6 +4397,8 @@ type ReadTestExecutionsRow struct {
 func (q *Queries) ReadTestExecutions(ctx context.Context, arg ReadTestExecutionsParams) ([]ReadTestExecutionsRow, error) {
 	rows, err := q.db.Query(ctx, readTestExecutions,
 		arg.CurrentOnly,
+		arg.CaseID,
+		arg.Requirement,
 		arg.Outcome,
 		arg.AfterID,
 		arg.PageSize,
@@ -3891,6 +4424,7 @@ func (q *Queries) ReadTestExecutions(ctx context.Context, arg ReadTestExecutions
 			&i.DurationMs,
 			&i.RunStartedAt,
 			&i.CaseKey,
+			&i.RequirementKeys,
 			&i.Superseded,
 		); err != nil {
 			return nil, err
@@ -4349,6 +4883,66 @@ func (q *Queries) RepositoryAreas(ctx context.Context, arg RepositoryAreasParams
 	return items, nil
 }
 
+const requirementRunIDs = `-- name: RequirementRunIDs :many
+WITH bindings AS (
+    SELECT project_id, area_id FROM org.project_area
+    WHERE organization_id = $1 AND superseded_seq IS NULL AND valid @> $6::timestamptz
+)
+SELECT r.run_id::uuid AS run_id
+FROM normalize.test_execution x
+JOIN normalize.report r ON (r.organization_id, r.id) = (x.organization_id, x.report_id)
+JOIN normalize.ci_run_version v ON (v.organization_id, v.run_id, v.area_id, v.sha) = (r.organization_id, r.run_id, r.area_id, r.sha)
+WHERE x.organization_id = $1 AND x.known_seq <= $2
+    AND cardinality(x.requirement_keys) > 0 AND x.requirement_keys @> ARRAY[$3::text]
+    AND v.known_seq <= $2 AND (v.superseded_seq IS NULL OR v.superseded_seq > $2)
+    AND EXISTS (SELECT 1 FROM bindings b WHERE b.area_id = r.area_id AND b.project_id = $4::uuid)
+    AND NOT EXISTS (
+        SELECT 1 FROM bindings repo JOIN bindings tracker USING (project_id)
+        JOIN normalize.task_version other ON other.organization_id = x.organization_id AND other.area_id = tracker.area_id
+        JOIN normalize.source_object obj ON (obj.organization_id, obj.id) = (other.organization_id, other.task_id)
+        WHERE repo.area_id = r.area_id AND other.task_key = $3 AND other.task_id <> $5::uuid
+            AND other.superseded_seq IS NULL AND obj.deleted_at IS NULL
+    )
+GROUP BY r.run_id ORDER BY max(x.run_started_at) DESC, r.run_id
+`
+
+type RequirementRunIDsParams struct {
+	OrganizationID uuid.UUID
+	KnownSeq       int64
+	TaskKey        string
+	ProjectID      uuid.UUID
+	TaskID         uuid.UUID
+	At             time.Time
+}
+
+// A bare requirement key must resolve to one task across the projects sharing this repository.
+func (q *Queries) RequirementRunIDs(ctx context.Context, arg RequirementRunIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, requirementRunIDs,
+		arg.OrganizationID,
+		arg.KnownSeq,
+		arg.TaskKey,
+		arg.ProjectID,
+		arg.TaskID,
+		arg.At,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var run_id uuid.UUID
+		if err := rows.Scan(&run_id); err != nil {
+			return nil, err
+		}
+		items = append(items, run_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const restrictedObjects = `-- name: RestrictedObjects :many
 SELECT id, current_area_id::uuid AS area_id, object_kind, native_ns, native_id FROM normalize.source_object
 WHERE organization_id = $1 AND current_area_id = ANY ($2::uuid[])
@@ -4400,13 +4994,15 @@ SELECT j.id, p.current_area_id AS area_id, j.object_kind, j.native_ns, j.native_
 FROM normalize.ci_attempt_version a
 JOIN normalize.source_object p ON p.organization_id = a.organization_id AND p.id = a.run_id
 JOIN normalize.source_object j ON j.organization_id = a.organization_id AND j.id = a.attempt_id
+JOIN normalize.ci_run_version v ON (v.organization_id, v.run_id) = (a.organization_id, a.run_id) AND v.superseded_seq IS NULL
 WHERE a.organization_id = $1 AND a.superseded_seq IS NULL
     AND p.deleted_at IS NULL AND j.deleted_at IS NULL AND j.restricted
     AND p.current_area_id = ANY($2::uuid[])
     AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
     AND (NOT p.restricted OR p.id = ANY($3::uuid[]))
-    AND a.started_at IS NOT NULL AND a.finished_at >= $4::timestamptz
-    AND a.finished_at < $5::timestamptz
+    AND ((a.started_at IS NOT NULL AND a.finished_at >= $4::timestamptz AND a.finished_at < $5::timestamptz)
+      OR (v.finished_at >= $4::timestamptz AND v.finished_at < $5::timestamptz)
+      OR (v.started_at >= $4::timestamptz AND v.started_at < $5::timestamptz))
 ORDER BY p.current_area_id, j.id
 `
 
@@ -4817,6 +5413,101 @@ func (q *Queries) TaskEventsAt(ctx context.Context, arg TaskEventsAtParams) ([]N
 	return items, nil
 }
 
+const taskHierarchyChildren = `-- name: TaskHierarchyChildren :many
+SELECT DISTINCT v.task_id FROM normalize.task_version v
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (v.organization_id, v.task_id)
+WHERE v.organization_id = $1 AND v.parent_task_id = ANY($2::uuid[])
+    AND v.known_seq <= $3 AND (v.superseded_seq IS NULL OR v.superseded_seq > $3)
+    AND v.created_src_at <= $4 AND o.current_area_id = v.area_id AND o.deleted_at IS NULL
+`
+
+type TaskHierarchyChildrenParams struct {
+	OrganizationID uuid.UUID
+	Parents        []uuid.UUID
+	KnownSeq       int64
+	AsOf           time.Time
+}
+
+func (q *Queries) TaskHierarchyChildren(ctx context.Context, arg TaskHierarchyChildrenParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, taskHierarchyChildren,
+		arg.OrganizationID,
+		arg.Parents,
+		arg.KnownSeq,
+		arg.AsOf,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var task_id uuid.UUID
+		if err := rows.Scan(&task_id); err != nil {
+			return nil, err
+		}
+		items = append(items, task_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const taskHierarchyHistory = `-- name: TaskHierarchyHistory :many
+SELECT v.task_id FROM normalize.task_version v
+WHERE v.organization_id = $1 AND v.parent_task_id = $2
+    AND v.known_seq <= $3 AND v.created_src_at <= $4
+UNION
+SELECT e.task_id FROM normalize.task_event e
+JOIN normalize.source_object o ON (o.organization_id, o.id) = (e.organization_id, e.task_id)
+WHERE e.organization_id = $1 AND o.instance_id = $5
+    AND o.native_ns = $6 AND e.known_seq <= $3
+    AND (e.superseded_seq IS NULL OR e.superseded_seq > $3)
+    AND e.event_time >= $7 AND e.event_time <= $4
+    AND e.event_kind = 'field_change' AND lower(e.field_native_id) IN ('parent','issueparentassociation')
+    AND (e.before_value = $8::text OR e.after_value = $8::text)
+`
+
+type TaskHierarchyHistoryParams struct {
+	OrganizationID uuid.UUID
+	ParentID       uuid.NullUUID
+	KnownSeq       int64
+	AsOf           time.Time
+	InstanceID     uuid.UUID
+	NativeNs       string
+	Since          time.Time
+	ParentNativeID string
+}
+
+func (q *Queries) TaskHierarchyHistory(ctx context.Context, arg TaskHierarchyHistoryParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, taskHierarchyHistory,
+		arg.OrganizationID,
+		arg.ParentID,
+		arg.KnownSeq,
+		arg.AsOf,
+		arg.InstanceID,
+		arg.NativeNs,
+		arg.Since,
+		arg.ParentNativeID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var task_id uuid.UUID
+		if err := rows.Scan(&task_id); err != nil {
+			return nil, err
+		}
+		items = append(items, task_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const taskIDsBySource = `-- name: TaskIDsBySource :many
 SELECT id, native_id FROM normalize.source_object
 WHERE organization_id = $1 AND instance_id = $2 AND object_kind = 'task'
@@ -5132,6 +5823,162 @@ func (q *Queries) TestCaseIDs(ctx context.Context, arg TestCaseIDsParams) ([]Tes
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const testExecutionLineFiles = `-- name: TestExecutionLineFiles :many
+SELECT x.id, files.path,files.lines,files.total FROM normalize.test_execution x
+JOIN normalize.test_case c ON (c.organization_id,c.id)=(x.organization_id,x.test_case_id)
+JOIN normalize.report jr ON (jr.organization_id,jr.id)=(x.organization_id,x.report_id)
+JOIN LATERAL (
+    SELECT f.path,(array_agg(DISTINCT n.line ORDER BY n.line))[1:32]::integer[] AS lines,count(DISTINCT n.line)::integer AS total
+    FROM normalize.report cr JOIN normalize.coverage_fact f ON (f.organization_id,f.report_id)=(cr.organization_id,cr.id)
+    CROSS JOIN LATERAL (SELECT value::integer AS line FROM jsonb_array_elements_text(f.test_lines->c.case_key)) n
+    WHERE (cr.organization_id,cr.area_id,cr.receipt_id,cr.run_id,cr.attempt_id,cr.sha)=(jr.organization_id,jr.area_id,jr.receipt_id,jr.run_id,jr.attempt_id,jr.sha)
+      AND cr.id=ANY($1::uuid[]) AND f.kind='line' AND f.test_lines ? c.case_key
+    GROUP BY f.path ORDER BY f.path LIMIT 20
+) files ON TRUE
+WHERE x.organization_id=$2 AND x.id=ANY($3::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM normalize.test_execution y JOIN normalize.test_case d ON (d.organization_id,d.id)=(y.organization_id,y.test_case_id)
+    WHERE y.organization_id=x.organization_id AND y.report_id=x.report_id AND y.id<>x.id AND d.case_key=c.case_key)
+ORDER BY x.id,files.path
+`
+
+type TestExecutionLineFilesParams struct {
+	CoverageIds    []uuid.UUID
+	OrganizationID uuid.UUID
+	Executions     []uuid.UUID
+}
+
+type TestExecutionLineFilesRow struct {
+	ID    uuid.UUID
+	Path  string
+	Lines []int32
+	Total int32
+}
+
+// Both artifacts have to describe the same attempt, revision and upload. An ambiguous display key cannot identify a case.
+func (q *Queries) TestExecutionLineFiles(ctx context.Context, arg TestExecutionLineFilesParams) ([]TestExecutionLineFilesRow, error) {
+	rows, err := q.db.Query(ctx, testExecutionLineFiles, arg.CoverageIds, arg.OrganizationID, arg.Executions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TestExecutionLineFilesRow
+	for rows.Next() {
+		var i TestExecutionLineFilesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Path,
+			&i.Lines,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const testHistoryRestrictions = `-- name: TestHistoryRestrictions :many
+SELECT DISTINCT o.id,r.area_id,o.object_kind,o.native_ns,o.native_id
+FROM normalize.report r JOIN normalize.source_object o
+  ON o.organization_id=r.organization_id AND o.id IN (r.run_id,r.attempt_id)
+WHERE r.organization_id=$1 AND r.area_id=ANY($2::uuid[])
+  AND r.report_kind IN ('junit','coverage') AND o.restricted AND o.deleted_at IS NULL
+  AND (o.current_area_id=r.area_id OR (o.current_area_id IS NULL AND o.object_kind='ci_attempt'))
+ORDER BY r.area_id,o.id
+`
+
+type TestHistoryRestrictionsParams struct {
+	OrganizationID uuid.UUID
+	Areas          []uuid.UUID
+}
+
+type TestHistoryRestrictionsRow struct {
+	ID         uuid.UUID
+	AreaID     uuid.UUID
+	ObjectKind string
+	NativeNs   string
+	NativeID   string
+}
+
+func (q *Queries) TestHistoryRestrictions(ctx context.Context, arg TestHistoryRestrictionsParams) ([]TestHistoryRestrictionsRow, error) {
+	rows, err := q.db.Query(ctx, testHistoryRestrictions, arg.OrganizationID, arg.Areas)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TestHistoryRestrictionsRow
+	for rows.Next() {
+		var i TestHistoryRestrictionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AreaID,
+			&i.ObjectKind,
+			&i.NativeNs,
+			&i.NativeID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const testHistoryScopeAreas = `-- name: TestHistoryScopeAreas :many
+WITH candidates AS (
+    SELECT p.area_id FROM org.project_area p
+    WHERE p.organization_id = $1 AND p.project_id = ANY($2::uuid[])
+      AND p.superseded_seq IS NULL AND p.valid @> $3::timestamptz AND (
+        ($4::text = 'project' AND p.project_id = $5::uuid)
+        OR ($4 = 'team' AND EXISTS (SELECT 1 FROM org.team_project tp WHERE tp.organization_id=p.organization_id
+              AND tp.team_id=$5 AND tp.project_id=p.project_id AND tp.superseded_seq IS NULL AND tp.valid @> $3::timestamptz)))
+    UNION
+    SELECT c.repository_area_id FROM org.component c WHERE c.organization_id = $1
+      AND $4 = 'service' AND c.service_id = $5 AND c.superseded_seq IS NULL AND c.status = 'confirmed'
+)
+SELECT a.area_id FROM normalize.area a JOIN candidates b ON a.area_id=b.area_id
+WHERE a.organization_id=$1 AND a.area_kind IN ('repository','ci_project')
+`
+
+type TestHistoryScopeAreasParams struct {
+	OrganizationID uuid.UUID
+	Projects       []uuid.UUID
+	At             time.Time
+	Kind           string
+	ScopeID        uuid.UUID
+}
+
+func (q *Queries) TestHistoryScopeAreas(ctx context.Context, arg TestHistoryScopeAreasParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, testHistoryScopeAreas,
+		arg.OrganizationID,
+		arg.Projects,
+		arg.At,
+		arg.Kind,
+		arg.ScopeID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var area_id uuid.UUID
+		if err := rows.Scan(&area_id); err != nil {
+			return nil, err
+		}
+		items = append(items, area_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

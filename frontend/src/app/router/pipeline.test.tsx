@@ -42,6 +42,7 @@ const cleanups: (() => void)[] = []
 function mount({
   initial = path,
   pipeline = v28,
+  request = mergeRequest,
   actions = ['session.read', 'ci.read', 'mr.read'],
   attempts = () => jsonResponse(v28Attempts),
   executions = (params) => {
@@ -56,6 +57,7 @@ function mount({
 }: {
   initial?: string
   pipeline?: Schema['Pipeline']
+  request?: Schema['MergeRequest']
   actions?: string[]
   attempts?: (params: URLSearchParams) => Response
   executions?: (params: URLSearchParams) => Response
@@ -80,21 +82,14 @@ function mount({
       case apiPath + '/test-executions':
         return Promise.resolve(executions(url.searchParams))
       case `/api/v1/merge-requests/${mergeRequest.id}`:
-        return Promise.resolve(jsonResponse(mergeRequest))
+        return Promise.resolve(jsonResponse(request))
+      case `/api/v1/merge-requests/${mergeRequest.id}/summary`:
+        return Promise.resolve(problemResponse('not_found', 404))
       default:
         throw new Error(`Unexpected request: ${url.pathname}`)
     }
   })
   vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
-  // jsdom does not implement scrolling to a URL fragment.
-  const scrollIntoView = Object.getOwnPropertyDescriptor(
-    Element.prototype,
-    'scrollIntoView',
-  )
-  Object.defineProperty(Element.prototype, 'scrollIntoView', {
-    configurable: true,
-    value: vi.fn(),
-  })
   window.history.replaceState(null, '', initial)
   const runtime = createAppRuntime(fetcher)
   const router = createBrowserRouter(createAppRoutes(runtime))
@@ -108,9 +103,6 @@ function mount({
     router.dispose()
     runtime.session.dispose()
     runtime.queryClient.clear()
-    if (scrollIntoView)
-      Object.defineProperty(Element.prototype, 'scrollIntoView', scrollIntoView)
-    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   })
   return { router, fetcher }
 }
@@ -191,6 +183,57 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   expect(
     within(parallelJob.row).queryByText('Сбой → успех после повтора'),
   ).not.toBeInTheDocument()
+})
+
+it('показывает ссылку на квитанцию архивного запуска', async () => {
+  const receiptId = '0193a5b0-5858-7000-8000-000000000001'
+  mount({
+    pipeline: { ...v28, source_url: null, import_receipt_id: receiptId },
+  })
+
+  expect(
+    await screen.findByRole('link', { name: 'Квитанция импорта запуска' }),
+  ).toHaveAttribute('href', `/settings/receipts/${receiptId}`)
+})
+
+it('показывает квитанцию архивного MR до расчёта сводки', async () => {
+  const receiptId = '0193a5b0-5858-7000-8000-000000000002'
+  mount({
+    initial: `/merge-requests/${mergeRequest.id}/summary?head_sha=${mergeRequest.head_sha}`,
+    request: {
+      ...mergeRequest,
+      iid: null,
+      source_url: null,
+      import_receipt_id: receiptId,
+      links: [
+        {
+          id: '0193a5b0-c0c0-7000-8000-000000000004',
+          from_object_id: mergeRequest.id,
+          link_type: 'mr_run',
+          method: 'source_explicit',
+          status: 'confirmed',
+          decided_at: null,
+          to: {
+            id: pipelineId,
+            kind: 'pipeline',
+            display_key: '#year-run-1',
+            title: null,
+            source_url: null,
+          },
+        },
+      ],
+    },
+  })
+
+  expect(
+    await screen.findByRole('link', { name: 'Квитанция импорта MR' }),
+  ).toHaveAttribute('href', `/settings/receipts/${receiptId}`)
+  fireEvent.click(
+    screen.getByRole('link', { name: 'Результаты сборки #year-run-1' }),
+  )
+  expect(
+    await screen.findByRole('heading', { name: 'Выполнения тестов' }),
+  ).toBeInTheDocument()
 })
 
 const childPipelineId = '0193a5b0-d1d1-7000-8000-000000000002'
@@ -531,4 +574,31 @@ it('догружает попытки по курсору после сбоя и
   expect(
     screen.getByRole('link', { name: 'Назад к pipeline' }),
   ).toHaveAttribute('href', path + '?test_outcome=failed')
+})
+
+it('открывает только тесты отмеченного требования и снимает фильтр', async () => {
+  const calls: (string | null)[] = []
+  mount({
+    initial: path + '?requirement=PAY-42#test-executions',
+    executions: (params) => {
+      const key = params.get('requirement')
+      calls.push(key)
+      return jsonResponse({
+        data: key
+          ? [{ ...executionRows[0], requirement_keys: ['PAY-42'] }]
+          : executionRows,
+        next_cursor: null,
+      })
+    },
+  })
+  expect(
+    await screen.findByRole('button', {
+      name: 'Выполнения для требования PAY-42',
+    }),
+  ).toBeVisible()
+  expect(calls).toContain('PAY-42')
+  fireEvent.click(screen.getByRole('button', { name: 'Все требования' }))
+  await waitFor(() => {
+    expect(calls).toContain(null)
+  })
 })

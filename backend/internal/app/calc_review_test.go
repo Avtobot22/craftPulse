@@ -219,3 +219,39 @@ func TestCalcReview_TeamEventsThroughProjectAreas(t *testing.T) {
 	assert.InDelta(t, float64(want), got, 0, "every event of the tasks of the team is counted once, under the kind of its participant")
 	assert.Len(t, pts, 14*4, "a point a day for each kind of participant")
 }
+
+func TestCalcReview_DiscussionsAndZonesInPublishedRevision(t *testing.T) {
+	t.Parallel()
+	e := newReviewEnv(t)
+	ready := e.day(6)
+	mr := mrRecord(t, "merge_request", "9017", "", "v1", map[string]any{
+		"project_native_id": "42", "iid": 17, "title": "Waiting for Payments", "state": "open", "draft": false,
+		"author_account_native_id": "1", "source_branch": "feature/payment", "target_branch": "main", "head_sha": strings.Repeat("b", 40),
+		"opened_at": ready, "ready_at": ready, "updated_at": ready, "reviewer_field": true,
+		"reviewer_account_native_ids": []string{"3"},
+		"review_diagnostics":          map[string]any{"resolvable_discussions": 3, "unresolved_discussions": 1, "ownership_zones": []string{"Payments"}},
+	})
+	rc := e.imported(t, e.admin, pack(t, mrManifest("42"), mr))
+	require.Equal(t, entity.ReceiptAccepted, rc.Status)
+	e.drain(t)
+	series, err := e.calc.ReviewSeries(t.Context(), e.orgID, entity.ReviewScope{RepositoryID: e.area}, entity.MetricSetReview, entity.StepWeek)
+	require.NoError(t, err)
+	e.build(t)
+	rev, err := e.calc.Revision(t.Context(), e.orgID, series.ID, nil)
+	require.NoError(t, err)
+	point := e.point(t, rev.ID, "A12", "", rev.AsOf.Add(-time.Nanosecond))
+	require.NotNil(t, point.Value)
+	assert.Equal(t, entity.StateProvisional, point.State, "the earlier imported MR has no discussion snapshot")
+	assert.InDelta(t, 1.0/3, *point.Value, 0.00001)
+	points, err := e.calc.RevisionPoints(t.Context(), e.orgID, rev.ID)
+	require.NoError(t, err)
+	var visibleQueue bool
+	for _, p := range points {
+		if p.MetricID == "A16" && strings.HasPrefix(p.Estimator, "queue_count:") && p.State == entity.StateAssessed {
+			require.NotNil(t, p.Value)
+			assert.Equal(t, 1.0, *p.Value)
+			visibleQueue = true
+		}
+	}
+	assert.True(t, visibleQueue)
+}

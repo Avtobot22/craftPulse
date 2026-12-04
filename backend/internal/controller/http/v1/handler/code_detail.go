@@ -25,10 +25,14 @@ func (h *codeDetails) GetMergeRequest(ctx context.Context, req openapi.GetMergeR
 	links := make([]openapi.Link, len(detail.Links))
 	for i := range detail.Links {
 		link := &detail.Links[i]
+		kind := openapi.ObjectRefKindTask
+		if link.To.Kind == entity.ObjectCIRun {
+			kind = openapi.ObjectRefKindPipeline
+		}
 		links[i] = openapi.Link{
 			Id: uuid.UUID(link.Edge.ID), FromObjectId: uuid.UUID(detail.Version.MRID), LinkType: openapi.LinkLinkType(link.Edge.Type),
 			Method: openapi.LinkMethod(link.Edge.Method), Status: openapi.LinkStatus(link.Edge.Status), DecidedAt: link.Edge.DecidedAt,
-			To: openapi.ObjectRef{Id: uuid.UUID(link.To.ID), Kind: openapi.ObjectRefKindTask, DisplayKey: link.To.DisplayKey, Title: link.To.Title},
+			To: openapi.ObjectRef{Id: uuid.UUID(link.To.ID), Kind: kind, DisplayKey: link.To.DisplayKey, Title: link.To.Title},
 		}
 	}
 	limited, notes := len(detail.Notes) > 0, accessNotes(detail.Notes)
@@ -41,12 +45,29 @@ func mergeRequestBody(detail *entity.MRDetail) openapi.MergeRequest {
 	v := &detail.Version
 	out := openapi.MergeRequest{
 		Id: uuid.UUID(v.MRID), Iid: v.IID, Title: optional(v.Title), State: openapi.MergeRequestState(v.State), Draft: v.Draft,
-		Area:    openapi.AreaRef{Id: uuid.UUID(v.AreaID), Kind: openapi.AreaRefKindRepository, DisplayName: detail.Repository.Name},
-		Author:  openapi.ActorRef{Kind: openapi.ActorRefKind(detail.AuthorKind), AccountId: uuidPtr(v.AuthorAccountID), DisplayName: optional(detail.AuthorName)},
-		HeadSha: v.HeadSHA, BaseSha: optional(v.BaseSHA), OpenedAt: v.OpenedAt, ReadyAt: v.ReadyAt, SourceUrl: detail.SourceURL,
+		ImportReceiptId: uuidPtr(detail.ImportReceiptID),
+		Area:            openapi.AreaRef{Id: uuid.UUID(v.AreaID), Kind: openapi.AreaRefKindRepository, DisplayName: detail.Repository.Name},
+		Author:          openapi.ActorRef{Kind: openapi.ActorRefKind(detail.AuthorKind), AccountId: uuidPtr(v.AuthorAccountID), DisplayName: optional(detail.AuthorName)},
+		HeadSha:         v.HeadSHA, BaseSha: optional(v.BaseSHA), OpenedAt: v.OpenedAt, ReadyAt: v.ReadyAt, SourceUrl: detail.SourceURL,
 	}
 	if w := detail.ReviewWait; w != nil {
 		out.ReviewWait = &openapi.ReviewWait{Kind: openapi.ReviewWaitKind(w.Kind), Since: w.Since, WaitSeconds: int(w.WaitSeconds), FallbackOpen: w.FallbackOpen}
+		if w.EventID != nil {
+			kind := openapi.ReviewWaitEventKind(w.EventKind)
+			out.ReviewWait.EventId, out.ReviewWait.EventKind = uuidPtr(w.EventID), &kind
+		}
+	}
+	if d := v.ReviewDiagnostics; d != nil {
+		out.ReviewDiagnostics = &openapi.MergeRequestReviewDiagnostics{ResolvableDiscussions: d.Resolvable, UnresolvedDiscussions: d.Unresolved}
+		if d.Zones != nil {
+			out.ReviewDiagnostics.OwnershipZones = &d.Zones
+		}
+	}
+	if check := detail.RequiredCheck; check != nil {
+		out.FailedRequiredCheck = &openapi.MergeRequestRequiredCheck{
+			PipelineId: uuid.UUID(check.RunID), AttemptId: uuid.UUID(check.AttemptID), Job: check.Job,
+			ConfigFingerprint: hex.EncodeToString(check.ConfigFingerprint), FinishedAt: check.FinishedAt,
+		}
 	}
 	return out
 }
@@ -63,7 +84,8 @@ func (h *codeDetails) GetPipeline(ctx context.Context, req openapi.GetPipelineRe
 	run, summary := &detail.Run.Run, &detail.Summary
 	out := openapi.Pipeline{
 		Id: uuid.UUID(run.RunID), MergeRequestId: uuidPtr(run.MRID), Sha: run.SHA, RefName: run.RefName,
-		NativeStatus: run.NativeStatus, Outcome: openapi.PipelineOutcome(run.Outcome), StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
+		ImportReceiptId: uuidPtr(detail.ImportReceiptID),
+		NativeStatus:    run.NativeStatus, Outcome: openapi.PipelineOutcome(run.Outcome), StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
 		FirstOutcome:   new(openapi.PipelineFirstOutcome(summary.FirstOutcome)),
 		AttemptHistory: openapi.PipelineAttemptHistory(detail.Run.History), AttemptsTotal: summary.AttemptsTotal,
 		RetriedJobs: summary.RetriedJobs, AllowedFailures: summary.AllowedFailures, SourceUrl: detail.SourceURL,
@@ -113,6 +135,17 @@ func (h *codeDetails) ListTestExecutions(ctx context.Context, req openapi.ListTe
 		q.Outcome = string(*req.Params.Outcome)
 	}
 	filter := s.OrganizationID.String() + ":" + s.UserID.String() + ":" + req.PipelineId.String() + ":" + q.Outcome
+	if req.Params.Requirement != nil {
+		q.Requirement = *req.Params.Requirement
+		if !entity.ValidRequirementKey(q.Requirement) {
+			return nil, errMalformedPage
+		}
+		filter += ":" + q.Requirement
+	}
+	if req.Params.CaseId != nil {
+		q.CaseID = new(entity.ID(*req.Params.CaseId))
+		filter += ":case:" + q.CaseID.String()
+	}
 	if req.Params.Cursor != nil {
 		c, ok := decodeCursor(*req.Params.Cursor)
 		if !ok || c.Kind != "test_execution" || c.Name != filter || c.ID == uuid.Nil || c.Seq == nil || c.At.IsZero() {
@@ -128,6 +161,16 @@ func (h *codeDetails) ListTestExecutions(ctx context.Context, req openapi.ListTe
 	out := openapi.TestExecutionPage{Data: make([]openapi.TestExecution, len(page.Items))}
 	for i := range page.Items {
 		x, dst := &page.Items[i], &out.Data[i]
+		if len(x.Files) > 0 {
+			files := make([]openapi.TestLineFile, 0, len(x.Files))
+			for _, f := range x.Files {
+				files = append(files, openapi.TestLineFile{Path: f.Path, Lines: f.Lines, Total: f.Total})
+			}
+			dst.LineFiles = &files
+		}
+		if len(x.RequirementKeys) > 0 {
+			dst.RequirementKeys = &x.RequirementKeys
+		}
 		dst.TestCase.Id, dst.TestCase.Key = uuid.UUID(x.CaseID), x.CaseKey
 		dst.AttemptId, dst.ConfigFingerprint = uuidPtr(x.AttemptID), hex.EncodeToString(x.ConfigFingerprint)
 		dst.Outcome = openapi.TestExecutionOutcome(x.Outcome)

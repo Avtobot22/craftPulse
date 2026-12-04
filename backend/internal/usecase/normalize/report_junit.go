@@ -26,15 +26,19 @@ const (
 
 // parsedTest is a test case of a JUnit report; ordinal counts the same case within the report.
 type parsedTest struct {
-	suite      string
-	key        string
-	keyHash    []byte
-	ordinal    int
-	outcome    string
-	durationMS *int64
+	requirements []string
+	suite        string
+	key          string
+	keyHash      []byte
+	ordinal      int
+	outcome      string
+	durationMS   *int64
 }
 
 type junitCase struct {
+	seenRequirements         map[string]bool
+	requirements             []string
+	depth                    int
 	suite, class, name       string
 	duration                 *int64
 	failed, errored, skipped bool
@@ -51,6 +55,7 @@ func parseJUnit(r io.Reader, _ parseInput) (*parsedReport, error) {
 	)
 	seen := map[string]int{}
 	depth := 0
+	propertiesDepth := 0
 	for {
 		tok, err := dec.Token()
 		if errors.Is(err, io.EOF) {
@@ -78,9 +83,25 @@ func parseJUnit(r io.Reader, _ parseInput) (*parsedReport, error) {
 				if tc != nil {
 					return nil, invalidReport("junit_xml: a test case inside a test case")
 				}
-				tc = &junitCase{class: attr(t, "classname"), name: attr(t, "name"), duration: milliseconds(attr(t, "time"))}
+				tc = &junitCase{depth: depth, class: attr(t, "classname"), name: attr(t, "name"), duration: milliseconds(attr(t, "time"))}
+				tc.addRequirement(attr(t, "requirement"))
 				if len(suites) > 0 {
 					tc.suite = suites[len(suites)-1]
+				}
+			case "properties":
+				if tc != nil && depth == tc.depth+1 {
+					propertiesDepth = depth
+				}
+			case "property":
+				if tc != nil && propertiesDepth > 0 && depth == propertiesDepth+1 {
+					switch attr(t, "name") {
+					case "requirement":
+						tc.addRequirement(attr(t, "value"))
+					case "requirements":
+						for key := range strings.SplitSeq(attr(t, "value"), ",") {
+							tc.addRequirement(key)
+						}
+					}
 				}
 			case "failure":
 				if tc != nil {
@@ -96,6 +117,9 @@ func parseJUnit(r io.Reader, _ parseInput) (*parsedReport, error) {
 				}
 			}
 		case xml.EndElement:
+			if depth == propertiesDepth {
+				propertiesDepth = 0
+			}
 			depth--
 			switch t.Name.Local {
 			case _junitSuite:
@@ -127,6 +151,17 @@ func outsideXMLText(text xml.CharData, offset int64) bool {
 	return len(bytes.Trim(text, " \t\r\n")) != 0
 }
 
+func (c *junitCase) addRequirement(value string) {
+	key := strings.TrimSpace(value)
+	if entity.ValidRequirementKey(key) && !c.seenRequirements[key] {
+		if c.seenRequirements == nil {
+			c.seenRequirements = make(map[string]bool)
+		}
+		c.seenRequirements[key] = true
+		c.requirements = append(c.requirements, key)
+	}
+}
+
 func (c *junitCase) test(seen map[string]int) (parsedTest, error) {
 	if c.name == "" {
 		return parsedTest{}, invalidReport("junit_xml: a test case has no name")
@@ -137,7 +172,7 @@ func (c *junitCase) test(seen map[string]int) (parsedTest, error) {
 	if n > _maxOrdinal {
 		return parsedTest{}, invalidReport("junit_xml: case %.32q is repeated more than %d times", c.name, _maxOrdinal)
 	}
-	t := parsedTest{suite: c.suite, key: caseKey(c.suite, c.class, c.name), keyHash: hash, ordinal: n, outcome: entity.TestPassed, durationMS: c.duration}
+	t := parsedTest{requirements: c.requirements, suite: c.suite, key: caseKey(c.suite, c.class, c.name), keyHash: hash, ordinal: n, outcome: entity.TestPassed, durationMS: c.duration}
 	switch {
 	case c.failed:
 		t.outcome = entity.TestFailed

@@ -81,6 +81,9 @@ func (u *UseCase) componentCodeExamples(ctx context.Context, org entity.ID, revi
 	if err != nil {
 		return err
 	}
+	if report != nil && report.Facts.GitHistory != nil && report.Facts.GitHistory.SHA == revision.SHA && source.Mode == entity.CheckModeBuiltin {
+		out.GitHistories = append(out.GitHistories, entity.ComponentGitHistory{ReportID: revision.ReportID, Language: source.Language, History: report.Facts.GitHistory})
+	}
 	if builtinClone {
 		evidence := componentCloneEvidence(report)
 		evidence.ReportID, evidence.SHA, evidence.Language = revision.ReportID, revision.SHA, source.Language

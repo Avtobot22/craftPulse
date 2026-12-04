@@ -41,6 +41,7 @@ type pull struct {
 	RequestedTeams *[]team    `json:"requested_teams"`
 	OpenedAt       time.Time  `json:"created_at"`
 	MergedAt       *time.Time `json:"merged_at"`
+	MergeCommitSHA string     `json:"merge_commit_sha"`
 	ClosedAt       *time.Time `json:"closed_at"`
 }
 

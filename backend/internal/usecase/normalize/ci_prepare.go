@@ -114,6 +114,7 @@ func (in *input) ciRun(rec *envelope.Record, b baseFact) (*ciRunCandidate, error
 		version: entity.CIRunVersion{
 			Record: b.ref, Revision: b.revision, ObservedAt: b.observed, ObservedVia: b.via, SourceUpdatedAt: p.UpdatedAt,
 			RefName: p.RefName, SHA: p.Sha, DefinitionVersion: deref(p.DefinitionVersion), NativeStatus: native,
+			TriggerSource: deref(p.Source), WorkflowID: deref(p.WorkflowNativeId), WorkflowName: deref(p.WorkflowName), CreatedAt: p.CreatedAt,
 			Outcome: outcome, StartedAt: p.StartedAt, FinishedAt: p.FinishedAt,
 			StartOffsetS: sourceTimeOffset(p.StartedAt), FinishOffsetS: sourceTimeOffset(p.FinishedAt),
 			AttemptHistory: history, AllowFailureSemantics: in.provider == _providerGitLab || p.AllowFailureSemantics != nil && *p.AllowFailureSemantics,
@@ -150,7 +151,7 @@ func (in *input) ciAttempt(rec *envelope.Record, b baseFact) (*ciAttemptCandidat
 			AttemptNo: p.AttemptNo, NativeStatus: native, Outcome: in.outcome(native, entity.CIOutcome(p.Outcome)),
 			AllowFailure: p.AllowFailure != nil && *p.AllowFailure, FailureKind: failure, RunnerClass: deref(p.RunnerClass),
 			StartedAt: p.StartedAt, FinishedAt: p.FinishedAt,
-			StartOffsetS: sourceTimeOffset(p.StartedAt), FinishOffsetS: sourceTimeOffset(p.FinishedAt), DurationS: duration(p.DurationS),
+			StartOffsetS: sourceTimeOffset(p.StartedAt), FinishOffsetS: sourceTimeOffset(p.FinishedAt), DurationS: duration(p.DurationS), QueuedDurationSeconds: p.QueuedDurationSeconds,
 		},
 	}, nil
 }

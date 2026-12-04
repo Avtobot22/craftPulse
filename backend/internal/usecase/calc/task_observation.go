@@ -174,7 +174,7 @@ func taskReviewObservation(m *reviewMR, ref entity.ObjectRef, at time.Time) (ent
 	if !taskReviewReady(m, at) {
 		return entity.TaskObservation{}, false
 	}
-	wait := m.wait(at)
+	wait := ReviewWaitOf(&m.version, m.events, m.kinds, m.reviews, m.complete, at)
 	if wait.Kind == entity.ReviewResponded {
 		return entity.TaskObservation{}, false
 	}

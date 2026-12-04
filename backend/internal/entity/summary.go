@@ -33,6 +33,7 @@ type SummaryMR struct {
 	Source                 ObjectKey
 	InstanceID             ID
 	FactsSeq, KnowledgeSeq int64
+	ArchiveOnly            bool
 }
 
 // SummaryInput identifies evidence used to build a revision.

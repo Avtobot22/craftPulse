@@ -12,6 +12,8 @@ import subprocess
 import tarfile
 import tempfile
 
+csv.field_size_limit(1 << 20)
+
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ROOT / "backend/internal/ci/profiles"
 PROJECTS = ROOT / "backend/internal/ci/testdata/code-projects"
@@ -182,19 +184,22 @@ def check_job(image, platform, root, p):
                 raise RuntimeError("jscpd clone covers a hidden directory: " + member)
     lizard = runs["lizard"]
     report = lizard["reports"][0]
-    if report["report_format"] != "lizard_csv" or report["format_version"] != "2":
+    if report["report_format"] != "lizard_csv" or report["format_version"] != "3":
         raise RuntimeError("unexpected Lizard report format")
     if lizard.get("function_thresholds") != p.spec["functions"]:
         raise RuntimeError("Lizard run thresholds differ from the profile")
     rows = csv.reader(reports["lizard"].decode().splitlines())
-    if next(rows, None) != ["craftpulse-lizard", "2"]:
-        raise RuntimeError("Lizard report has no version 2 header")
+    if next(rows, None) != ["craftpulse-lizard", "3"]:
+        raise RuntimeError("Lizard report has no version 3 header")
     inventory, functions = set(), set()
     for row in rows:
         if len(row) == 3 and row[0] == "file":
             if int(row[2]) < 0:
                 raise RuntimeError("negative file NLOC")
             inventory.add(row[1])
+        elif len(row) == 2 and row[0] == "git_history":
+            if not json.loads(row[1]).get("sha"):
+                raise RuntimeError("Git history has no revision")
         elif len(row) == 11:
             functions.add(row[6])
         else:

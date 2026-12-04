@@ -20,8 +20,8 @@ var (
 )
 
 const insertCIAttemptVersions = `-- name: InsertCIAttemptVersions :batchexec
-INSERT INTO normalize.ci_attempt_version (organization_id, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, observed_via, start_offset_s, finish_offset_s)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+INSERT INTO normalize.ci_attempt_version (organization_id, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, observed_via, start_offset_s, finish_offset_s, queued_duration_seconds)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
 `
 
 type InsertCIAttemptVersionsBatchResults struct {
@@ -31,29 +31,30 @@ type InsertCIAttemptVersionsBatchResults struct {
 }
 
 type InsertCIAttemptVersionsParams struct {
-	OrganizationID    uuid.UUID
-	AttemptID         uuid.UUID
-	RunID             uuid.UUID
-	JobKey            string
-	ConfigFingerprint []byte
-	AttemptNo         int32
-	NativeStatus      string
-	Outcome           string
-	AllowFailure      bool
-	FailureKind       pgtype.Text
-	RunnerClass       pgtype.Text
-	StartedAt         pgtype.Timestamptz
-	FinishedAt        pgtype.Timestamptz
-	DurationS         pgtype.Int8
-	KnownSeq          int64
-	ReceiptID         uuid.UUID
-	RecordNo          int32
-	SourceRevision    string
-	ContentHash       []byte
-	ObservedAt        time.Time
-	ObservedVia       pgtype.Text
-	StartOffsetS      int32
-	FinishOffsetS     int32
+	OrganizationID        uuid.UUID
+	AttemptID             uuid.UUID
+	RunID                 uuid.UUID
+	JobKey                string
+	ConfigFingerprint     []byte
+	AttemptNo             int32
+	NativeStatus          string
+	Outcome               string
+	AllowFailure          bool
+	FailureKind           pgtype.Text
+	RunnerClass           pgtype.Text
+	StartedAt             pgtype.Timestamptz
+	FinishedAt            pgtype.Timestamptz
+	DurationS             pgtype.Int8
+	KnownSeq              int64
+	ReceiptID             uuid.UUID
+	RecordNo              int32
+	SourceRevision        string
+	ContentHash           []byte
+	ObservedAt            time.Time
+	ObservedVia           pgtype.Text
+	StartOffsetS          int32
+	FinishOffsetS         int32
+	QueuedDurationSeconds pgtype.Float8
 }
 
 func (q *Queries) InsertCIAttemptVersions(ctx context.Context, arg []InsertCIAttemptVersionsParams) *InsertCIAttemptVersionsBatchResults {
@@ -83,6 +84,7 @@ func (q *Queries) InsertCIAttemptVersions(ctx context.Context, arg []InsertCIAtt
 			a.ObservedVia,
 			a.StartOffsetS,
 			a.FinishOffsetS,
+			a.QueuedDurationSeconds,
 		}
 		batch.Queue(insertCIAttemptVersions, vals...)
 	}
@@ -112,8 +114,8 @@ func (b *InsertCIAttemptVersionsBatchResults) Close() error {
 }
 
 const insertCIRunVersions = `-- name: InsertCIRunVersions :batchexec
-INSERT INTO normalize.ci_run_version (organization_id, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+INSERT INTO normalize.ci_run_version (organization_id, run_id, area_id, mr_id, source_updated_at, ref_name, sha, parent_run_id, definition_version, native_status, outcome, started_at, finished_at, attempt_history, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, allow_failure_semantics, observed_via, start_offset_s, finish_offset_s, source_mr_native_id, source_created_at, trigger_source, workflow_id, workflow_name)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29)
 `
 
 type InsertCIRunVersionsBatchResults struct {
@@ -148,6 +150,10 @@ type InsertCIRunVersionsParams struct {
 	StartOffsetS          int32
 	FinishOffsetS         int32
 	SourceMrNativeID      pgtype.Text
+	SourceCreatedAt       pgtype.Timestamptz
+	TriggerSource         pgtype.Text
+	WorkflowID            pgtype.Text
+	WorkflowName          pgtype.Text
 }
 
 func (q *Queries) InsertCIRunVersions(ctx context.Context, arg []InsertCIRunVersionsParams) *InsertCIRunVersionsBatchResults {
@@ -179,6 +185,10 @@ func (q *Queries) InsertCIRunVersions(ctx context.Context, arg []InsertCIRunVers
 			a.StartOffsetS,
 			a.FinishOffsetS,
 			a.SourceMrNativeID,
+			a.SourceCreatedAt,
+			a.TriggerSource,
+			a.WorkflowID,
+			a.WorkflowName,
 		}
 		batch.Queue(insertCIRunVersions, vals...)
 	}
@@ -429,8 +439,8 @@ func (b *InsertMRRevisionsBatchResults) Close() error {
 }
 
 const insertMRVersions = `-- name: InsertMRVersions :batchexec
-INSERT INTO normalize.mr_version (organization_id, mr_id, area_id, source_updated_at, iid, title, state, draft, author_account_id, source_branch, target_branch, head_sha, base_sha, merge_base_sha, reviewer_field, reviewer_account_ids, opened_at, ready_at, merged_at, closed_at, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+INSERT INTO normalize.mr_version (organization_id, mr_id, area_id, source_updated_at, iid, title, state, draft, author_account_id, source_branch, target_branch, head_sha, base_sha, merge_base_sha, reviewer_field, reviewer_account_ids, opened_at, ready_at, merged_at, closed_at, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, review_diagnostics)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)
 `
 
 type InsertMRVersionsBatchResults struct {
@@ -466,6 +476,7 @@ type InsertMRVersionsParams struct {
 	SourceRevision     string
 	ContentHash        []byte
 	ObservedAt         time.Time
+	ReviewDiagnostics  []byte
 }
 
 func (q *Queries) InsertMRVersions(ctx context.Context, arg []InsertMRVersionsParams) *InsertMRVersionsBatchResults {
@@ -498,6 +509,7 @@ func (q *Queries) InsertMRVersions(ctx context.Context, arg []InsertMRVersionsPa
 			a.SourceRevision,
 			a.ContentHash,
 			a.ObservedAt,
+			a.ReviewDiagnostics,
 		}
 		batch.Queue(insertMRVersions, vals...)
 	}

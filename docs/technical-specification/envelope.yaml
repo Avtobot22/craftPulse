@@ -423,12 +423,37 @@ components:
         reviewer_account_native_ids:
           type: array
           items: {type: string, maxLength: 255}
+        review_diagnostics:
+          $ref: '#/components/schemas/MrReviewDiagnostics'
         opened_at: {type: string, format: date-time}
         ready_at: {type: [string, 'null'], format: date-time}
         merged_at: {type: [string, 'null'], format: date-time}
         closed_at: {type: [string, 'null'], format: date-time}
         updated_at: {type: [string, 'null'], format: date-time}
       example: {project_native_id: '42', iid: 7, title: Shipping fee, state: open, draft: false, author_account_native_id: demo-person-05, source_branch: feature/PA-21-shipping, target_branch: main, head_sha: d2126fca9ecbc14c5b15c22bdd35268aabb5cdac, base_sha: 34d8c5dc3ad96ae59b2a1128ef69fcfe2d36f971, merge_base_sha: 34d8c5dc3ad96ae59b2a1128ef69fcfe2d36f971, reviewer_field: true, reviewer_account_native_ids: [demo-person-03], opened_at: '2026-10-01T09:00:00+03:00', ready_at: '2026-10-01T09:00:00+03:00', merged_at: null, closed_at: null, updated_at: '2026-10-02T11:00:00+03:00'}
+    MrReviewDiagnostics:
+      type: object
+      description: Наблюдаемые сведения об обсуждениях и зонах затронутых файлов. Отсутствие поля означает недоступные сведения.
+      additionalProperties: false
+      properties:
+        resolvable_discussions: {type: integer, minimum: 0}
+        unresolved_discussions: {type: integer, minimum: 0}
+        ownership_zones:
+          type: array
+          maxItems: 64
+          uniqueItems: true
+          items: {type: string, minLength: 1, maxLength: 160}
+        ownership_from: {type: string, format: date-time, description: Время версии diff для этих зон.}
+        ownership_owners:
+          type: object
+          maxProperties: 64
+          description: Полностью разрешённые формальные владельцы по зоне. Значения — исходные идентификаторы аккаунтов.
+          additionalProperties:
+            type: array
+            minItems: 1
+            maxItems: 64
+            uniqueItems: true
+            items: {type: string, minLength: 1, maxLength: 255}
     MrRevisionV1:
       type: object
       description: Ревизия MR - пара head и base после push. `native_ns` - ID MR, `native_id` - ID ревизии у источника или head SHA.
@@ -574,6 +599,7 @@ components:
         mr_native_id: {type: [string, 'null'], maxLength: 255}
         parent_run_native_id: {type: [string, 'null'], maxLength: 255}
         source: {type: string, maxLength: 64}
+        created_at: {type: [string, 'null'], format: date-time}
         attempt_history_truncated: {type: boolean}
         workflow_native_id: {type: string, minLength: 1, maxLength: 255}
         workflow_name: {type: string, maxLength: 1024}
@@ -622,6 +648,7 @@ components:
         finished_at: {type: [string, 'null'], format: date-time}
         duration_s: {type: [integer, 'null'], minimum: 0}
         duration_seconds: {type: [number, 'null'], format: double, minimum: 0}
+        queued_duration_seconds: {type: [number, 'null'], format: double, minimum: 0, description: Native runner queue duration explicitly measured by the provider.}
       example: {run_native_id: '5001', job_key: test/go, job_name: test, config_fingerprint: 3f6c2a1b9d8e7f6054a3b2c1d0e9f8a73f6c2a1b9d8e7f6054a3b2c1d0e9f8a7, attempt_no: 2, native_status: success, outcome: success, allow_failure: false, failure_kind: null, runner_class: shared, started_at: '2026-10-01T09:06:00+03:00', finished_at: '2026-10-01T09:08:00+03:00', duration_s: 120}
     ReportFileV1:
       type: object

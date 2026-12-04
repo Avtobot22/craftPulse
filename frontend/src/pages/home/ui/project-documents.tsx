@@ -6,6 +6,7 @@ import { projectDocuments } from '@/shared/api'
 import type { ApiClient, ServiceDocument } from '@/shared/api'
 import { documentationCorpus, technicalScope } from '@/shared/config'
 import { DocumentCheckChart } from './document-check-chart'
+import { WikiReview } from './wiki-review'
 import './project-documents.css'
 
 const origins: Readonly<Record<string, string>> = {
@@ -56,6 +57,13 @@ export function ProjectDocuments({
       aria-labelledby="project-documents-title"
     >
       <h2 id="project-documents-title">Документы проекта</h2>
+      {data?.matched_count !== undefined &&
+        (data.access_limited ||
+          data.check_counts?.some(
+            (row) => row.doc_format === 'confluence',
+          )) && (
+          <WikiReview key={'wiki-' + project} api={api} project={project} />
+        )}
       {data && data.data.length > 0 ? (
         <>
           {data.check_counts && data.check_counts.length > 0 && (

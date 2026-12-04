@@ -45,6 +45,8 @@ export function readFindingSearch(search: URLSearchParams): FindingListParams {
   const producer = search.get('producer')
   const rule = search.get('rule_id')
   const rawLimit = search.get('limit')
+  const rawDays = search.get('history_days')
+  const days = rawDays && /^[0-9]{1,3}$/u.test(rawDays) ? Number(rawDays) : 0
   const limit =
     rawLimit && /^[0-9]{1,3}$/u.test(rawLimit) ? Number(rawLimit) : 0
   if (kind) params.finding_kind = kind
@@ -58,5 +60,8 @@ export function readFindingSearch(search: URLSearchParams): FindingListParams {
   if (sort) params.sort = sort
   if (cursor) params.cursor = cursor
   if (limit >= 1 && limit <= 200) params.limit = limit
+  if (days >= 1 && days <= 365 && scopeFilterKeys.some((key) => params[key])) {
+    params.history_days = days
+  }
   return params
 }

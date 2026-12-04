@@ -2003,6 +2003,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/test-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Тесты и изменение покрытия за месяц
+         * @description Уникальные кейсы в доступной истории CI и сопоставимые полные измерения покрытия строк. Период определяется календарным месяцем UTC, текущий состав области применяется ко всей истории.
+         */
+        get: operations["getTestHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/ci-time": {
         parameters: {
             query?: never;
@@ -2021,6 +2041,32 @@ export interface paths {
         get: operations["getProjectCiTime"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/production": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Деплои и воздействие на production
+         * @description Подтверждённые наблюдения доставки и кандидаты перед инцидентами. Период UTC [from, to), максимум 93 дня. До расчёта проверяется доступ ко всем связанным репозиториям сервиса.
+         */
+        get: operations["getProjectProduction"];
+        put?: never;
+        /**
+         * Импорт подтверждённых наблюдений production
+         * @description Атомарный импорт до 100 наблюдений доверенным пользователем с правом импорта проекта.
+         *     Release identity передаётся по одному разу на сервис и окружение после сведения региональных волн.
+         *     Связь со сбоем задаётся источником явно. Более свежая версия исходного события обновляет факты, идентичный повтор допустим.
+         */
+        post: operations["importProjectProduction"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2264,6 +2310,26 @@ export interface paths {
         get: operations["compareTechnicalResults"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/findings/{finding_id}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Подтвердить находку безопасности
+         * @description Записать решение человека об указанном наблюдении. Находка остаётся в очереди до подтверждённого устранения.
+         */
+        post: operations["confirmFinding"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3549,6 +3615,20 @@ export interface components {
             /** @description Причина состояния, например `history_incomplete` или `scan_missing`. */
             reason_code: string | null;
         };
+        ScopedMetricEvidence: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: uri */
+            url?: string;
+        };
+        ScopedMetric: {
+            metric_id: string;
+            estimator?: string;
+            group?: string;
+            value: components["schemas"]["MetricValue"];
+            evidence: components["schemas"]["ScopedMetricEvidence"][];
+        };
         Period: {
             /** Format: date-time */
             from: string;
@@ -4327,7 +4407,7 @@ export interface components {
         /** @enum {string} */
         AnalysisKind: "code" | "sast" | "sca" | "secrets" | "iac" | "image" | "junit" | "coverage" | "docs" | "openapi" | "sonar";
         ImportUpload: {
-            /** @description Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`. */
+            /** @description Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`. */
             file: string;
             /**
              * @description `merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.
@@ -4495,9 +4575,9 @@ export interface components {
          *     blocked_flag задаёт ID поля-флага в native_ref и его значение в native_value, при котором
          *     начатая задача заблокирована (T13, T15); meaning - blocked. Интервалы флага объединяются
          *     с интервалами статусов со смыслом blocked, перекрытия не суммируются (BR-005).
-         *     Правила acceptance_gate, epic_field и business_epic_value доступны с M1; на M0
-         *     их передача даёт 422 с not_allowed_value у rule_kind. acceptance_gate отмечает
-         *     ID статуса приёмки отдельно от основного смысла этого статуса; native_value пуст.
+         *     acceptance_gate отмечает ID статуса приёмки отдельно от основного смысла
+         *     этого статуса для T24. Ранг обычного статуса задаёт направление перехода.
+         *     Правила epic_field и business_epic_value отложены и дают 422 с not_allowed_value.
          *     epic_field задаёт ID поля связи с эпиком; native_value пуст. business_epic_value
          *     задаёт ID поля и его исходное значение, подтверждающее признак бизнес-эпика.
          * @example {
@@ -4533,9 +4613,9 @@ export interface components {
             native_ref: string;
             /** @description Пустая строка для правил без значения. */
             native_value: string;
-            /** @description Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`. С M1: acceptance_gate - acceptance, epic_field - parent_epic, business_epic_value - business_epic. Эти правила не заменяют обычное правило status. */
+            /** @description Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`; для `acceptance_gate` - `acceptance`. */
             meaning: string;
-            /** @description Порядок размера; обязателен для `size_value`. */
+            /** @description Порядок размера или статуса внутри процесса. Обязателен для `size_value`. */
             rank: number | null;
         };
         MappingDraft: {
@@ -5155,7 +5235,18 @@ export interface components {
             /** @enum {string} */
             decision: "confirm" | "reject";
         };
+        RequirementRun: {
+            /** Format: uuid */
+            id: string;
+            sha: string;
+            ref: string;
+            /** Format: date-time */
+            started_at: string | null;
+        };
         TaskDetail: {
+            production_delivery?: components["schemas"]["TaskProductionDelivery"];
+            /** @description До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit. */
+            requirement_runs?: components["schemas"]["RequirementRun"][];
             /**
              * Format: uuid
              * @description Квитанция этой версии импортированной задачи при наличии права на её чтение.
@@ -5223,6 +5314,7 @@ export interface components {
             links: components["schemas"]["Link"][];
             /** @description Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас. */
             related_tasks?: components["schemas"]["TaskRelated"][];
+            epic?: components["schemas"]["TaskEpic"];
             /** @description Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов. */
             redactions: components["schemas"]["Redactions"];
         };
@@ -5233,6 +5325,121 @@ export interface components {
             label: string;
             to: components["schemas"]["ObjectRef"];
         };
+        TaskEpic: {
+            /**
+             * @description Эпик с подтверждённым типом или обычная задача с доступными дочерними задачами.
+             * @enum {string}
+             */
+            kind: "epic" | "decomposition";
+            /** Format: date-time */
+            as_of: string;
+            members: components["schemas"]["TaskEpicMember"][];
+            /** @description Часть связей недоступна с текущими правами. Скрытые количества и идентификаторы не передаются. */
+            access_limited: boolean;
+            flow?: components["schemas"]["TaskEpicFlow"];
+        };
+        TaskEpicMember: {
+            task: components["schemas"]["ObjectRef"];
+            status: components["schemas"]["TaskStatus"];
+            /** @enum {string} */
+            relation: "child" | "subtask";
+            /**
+             * Format: uuid
+             * @description Доступная прямая задача для записи subtask.
+             */
+            parent_task_id?: string;
+            /** @description Подтверждённые доступные MR на актуальной ревизии. */
+            merge_requests?: components["schemas"]["TaskEpicMergeRequest"][];
+        };
+        TaskEpicMergeRequest: {
+            object: components["schemas"]["ObjectRef"];
+            head_sha: string;
+        };
+        /** @description Динамика прямых задач эпика по известным событиям. Подзадачи показаны в составе. Динамика использует прямые связи. */
+        TaskEpicFlow: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            partial: boolean;
+            /** @description Двенадцать полных месяцев UTC и текущий неполный месяц. */
+            periods: components["schemas"]["TaskEpicFlowPeriod"][];
+            /** @description Недели UTC с понедельника. */
+            weeks: components["schemas"]["TaskEpicFlowPeriod"][];
+        };
+        TaskEpicFlowPeriod: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            created: number;
+            added: number;
+            removed: number;
+            closed: number;
+            reopened: number;
+            reopen_rate: components["schemas"]["TaskEpicReopenRate"];
+            scope: number | null;
+            done: number | null;
+            /** Format: double */
+            progress: number | null;
+            partial: boolean;
+            events: components["schemas"]["TaskEpicFlowEvent"][];
+            /** @description Видимый состав на правой границе периода при известных scope и done. */
+            snapshot_members?: components["schemas"]["TaskEpicSnapshotMember"][];
+        };
+        TaskEpicSnapshotMember: {
+            task: components["schemas"]["ObjectRef"];
+            /** @description Есть принятое завершение на дату среза. */
+            done: boolean;
+            /**
+             * @description Отмена или дубликат на дату среза по настроенному процессу. Возвращается только при подтверждённом исходе и done=false.
+             * @enum {boolean}
+             */
+            terminal_without_delivery?: true;
+        };
+        /** @description Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения. */
+        TaskEpicReopenRate: {
+            follow_up_days: number;
+            numerator: number;
+            denominator: number;
+            immature: number;
+            incomplete: number;
+            /** Format: double */
+            value: number | null;
+            partial: boolean;
+        };
+        TaskEpicFlowEvent: {
+            task: components["schemas"]["ObjectRef"];
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "created" | "added" | "removed" | "closed" | "reopened";
+            /**
+             * Format: uuid
+             * @description Точное известное событие истории этой задачи.
+             */
+            event_id?: string;
+        };
+        /** @description Поиск подтверждённого production-выпуска по точной паре репозитория и SHA явно связанного слитого MR. */
+        TaskProductionDelivery: {
+            /** @enum {string} */
+            state: "confirmed" | "not_observed" | "unknown";
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            release?: components["schemas"]["TaskProductionRelease"];
+        };
+        TaskProductionRelease: {
+            /** Format: uuid */
+            merge_request_id: string;
+            sha: components["schemas"]["GitSha"];
+            environment: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: uri */
+            source_url: string;
+        };
         ReviewWait: {
             /** @enum {string} */
             kind: "no_reviewer" | "awaiting_first_response" | "awaiting_re_review" | "responded" | "unknown";
@@ -5241,10 +5448,22 @@ export interface components {
             wait_seconds: number;
             /** @description Готовность MR неизвестна; ожидание считается от открытия. */
             fallback_open: boolean;
+            /**
+             * Format: uuid
+             * @description Событие готовности или запроса повторного ревью.
+             */
+            event_id?: string;
+            /** @enum {string} */
+            event_kind?: "ready" | "reviewer_assigned";
         } | null;
         MergeRequest: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description Квитанция архивного MR при наличии права на её чтение.
+             */
+            import_receipt_id?: string;
             iid: number | null;
             title: string | null;
             /** @enum {string} */
@@ -5263,10 +5482,29 @@ export interface components {
             /** Format: date-time */
             ready_at: string | null;
             review_wait: components["schemas"]["ReviewWait"];
+            review_diagnostics?: components["schemas"]["MergeRequestReviewDiagnostics"];
+            failed_required_check?: components["schemas"]["MergeRequestRequiredCheck"];
             /** Format: uri */
             source_url: string | null;
-            /** @description Связи MR с задачами, подтверждённые и кандидаты. В `getMergeRequest` from_object_id содержит MR, to - связанную задачу; задача без доступа у пользователя не включается. ID, тип, метод и статус связи сохраняются независимо от направления показа. */
+            /** @description Связи MR с задачами, подтверждённые и кандидаты. Для MR без номера источника `getMergeRequest` также возвращает подтверждённые связи с запусками текущего head SHA. from_object_id содержит MR, to - связанную задачу или запуск. Каждый объект проверяется по правам пользователя. ID, тип, метод и статус связи сохраняются независимо от направления показа. */
             links?: components["schemas"]["Link"][];
+        };
+        /** @description Проверенные наблюдения текущей версии MR. Поля отсутствуют при отсутствии соответствующих сведений. */
+        MergeRequestReviewDiagnostics: {
+            resolvable_discussions?: number;
+            unresolved_discussions?: number;
+            ownership_zones?: string[];
+        };
+        /** @description Последний неудачный запуск обязательной задачи CI на текущем SHA. Сведения доступны только с правом читать этот запуск. */
+        MergeRequestRequiredCheck: {
+            /** Format: uuid */
+            pipeline_id: string;
+            /** Format: uuid */
+            attempt_id: string;
+            job: string;
+            config_fingerprint: string;
+            /** Format: date-time */
+            finished_at: string;
         };
         GitSha: string;
         MergeRequestPage: {
@@ -5389,6 +5627,11 @@ export interface components {
         Pipeline: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description Квитанция импортированного запуска при наличии права на её чтение.
+             */
+            import_receipt_id?: string;
             ref_name: string;
             sha: components["schemas"]["GitSha"];
             /** Format: uuid */
@@ -5461,6 +5704,90 @@ export interface components {
             /** Format: uri */
             source_url: string | null;
         };
+        TestHistory: {
+            /** Format: int64 */
+            mapped_cases: number;
+            case_profiles: components["schemas"]["TestCaseProfile"][];
+            attention: components["schemas"]["TestAttention"][];
+            months: components["schemas"]["TestHistoryMonth"][];
+            /** Format: int64 */
+            junit_runs: number;
+            /** Format: int64 */
+            cases_seen: number;
+            /** Format: int64 */
+            new_cases: number;
+            /** Format: int64 */
+            failing_cases: number;
+            access_limited: boolean;
+            coverage: components["schemas"]["CoverageChange"][];
+        };
+        TestCaseProfile: {
+            /** Format: uuid */
+            case_id: string;
+            name: string;
+            repository: string;
+            config: string;
+            jobs: string[];
+            /** Format: uuid */
+            latest_run: string;
+            /** Format: int64 */
+            executions: number;
+            /** Format: int64 */
+            failures: number;
+            /** Format: int64 */
+            runs: number;
+            /** Format: int64 */
+            timed: number;
+            /** Format: int64 */
+            p50_ms?: number;
+            /** Format: int64 */
+            p95_ms?: number;
+            /** Format: int64 */
+            max_ms?: number;
+        };
+        TestAttention: {
+            /** Format: uuid */
+            case_id: string;
+            name: string;
+            repository: string;
+            /** Format: int64 */
+            failed_runs: number;
+            /** Format: uuid */
+            last_failure: string;
+            /** Format: date-time */
+            failed_at: string;
+            /** Format: uuid */
+            mixed_failure?: string;
+            /** Format: uuid */
+            mixed_pass?: string;
+        };
+        TestHistoryMonth: {
+            month: string;
+            /** Format: int64 */
+            runs: number;
+            /** Format: int64 */
+            seen: number;
+            /** Format: int64 */
+            added: number;
+        };
+        CoverageChange: {
+            repository: string;
+            ref: string;
+            path: string;
+            producer: string;
+            current: components["schemas"]["CoverageSample"];
+            previous?: components["schemas"]["CoverageSample"];
+        };
+        CoverageSample: {
+            /** Format: uuid */
+            run: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            covered: number;
+            /** Format: int64 */
+            total: number;
+        };
         ProjectCITime: {
             data: components["schemas"]["ProjectCIJobTime"][];
             /** Format: int64 */
@@ -5472,6 +5799,64 @@ export interface components {
             incomplete_history: boolean;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
+            diagnostics?: components["schemas"]["ProjectCIDiagnostics"];
+        };
+        ProjectCIDiagnostics: {
+            timings: components["schemas"]["ProjectCITiming"][];
+            comparable_jobs: number;
+            flipped_jobs: number;
+            retry_flips: components["schemas"]["ProjectCIRetryFlip"][];
+            scheduled: components["schemas"]["ProjectCIScheduled"][];
+            scheduled_unknown: number;
+        };
+        ProjectCITiming: {
+            metric_id: string;
+            estimator: string;
+            measure: components["schemas"]["MetricValue"];
+            /** Format: uuid */
+            example_pipeline_id?: string;
+        };
+        ProjectCIRetryFlip: {
+            /** Format: uuid */
+            pipeline_id: string;
+            /** Format: uuid */
+            failed_id: string;
+            /** Format: uuid */
+            passed_id: string;
+            source_name: string;
+            sha: string;
+            job_key: string;
+            config: string;
+            failure_reason: string;
+            /** Format: date-time */
+            failed_at: string;
+            /** Format: date-time */
+            passed_at: string;
+            before: number;
+            after: number;
+            /** Format: double */
+            retry_seconds: number | null;
+        };
+        ProjectCIScheduled: {
+            /** Format: uuid */
+            area_id: string;
+            /** Format: uuid */
+            example_pipeline_id: string;
+            source_name: string;
+            workflow: string;
+            ref: string;
+            config: string;
+            runs: number;
+            timed: number;
+            outcomes: {
+                [key: string]: number;
+            };
+            /** Format: double */
+            p50: number | null;
+            /** Format: double */
+            p85: number | null;
+            /** Format: double */
+            p95: number | null;
         };
         ProjectCIJobTime: {
             /** Format: uuid */
@@ -5494,12 +5879,104 @@ export interface components {
             example_pipeline_id: string;
             example_config_fingerprint: string;
         };
+        ProjectProductionImport: {
+            observations: components["schemas"]["ProductionObservation"][];
+        };
+        ProductionObservation: {
+            source: string;
+            external_id: string;
+            environment: string;
+            /** @enum {string} */
+            exposure: "production";
+            /** Format: uri */
+            source_url: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            observed_at: string;
+            deployment?: components["schemas"]["ProductionDeployment"];
+            incident?: components["schemas"]["ProductionIncident"];
+        };
+        ProductionDeployment: {
+            /** Format: uuid */
+            service_id: string;
+            /** @enum {string} */
+            status: "succeeded" | "failed" | "canceled" | "unknown";
+            artifact_digest?: string;
+            source_sha?: string;
+            /** Format: uri */
+            checks_evidence_url?: string;
+            checks_artifact_digest?: string;
+            checks_source_sha?: string;
+            /** Format: date-time */
+            checks_finished_at?: string;
+            changes_complete: boolean;
+            changes: components["schemas"]["ProductionChange"][];
+            incident_map_complete: boolean;
+            rolled_back?: boolean;
+            unplanned_rework?: boolean;
+            rework_incident?: components["schemas"]["ProductionReference"];
+        };
+        ProductionChange: {
+            /** Format: uuid */
+            area_id: string;
+            sha: string;
+            /** Format: date-time */
+            committed_at?: string;
+            /** Format: uri */
+            url?: string;
+        };
+        ProductionIncident: {
+            title: string;
+            service_ids: string[];
+            /** @enum {string} */
+            signal: "incident" | "error_spike";
+            /** Format: date-time */
+            recovered_at?: string;
+            /** @description Источник подтвердил необходимость вмешательства. */
+            requires_intervention?: boolean;
+            confirmed_deployment?: components["schemas"]["ProductionReference"];
+        };
+        ProductionReference: {
+            source: string;
+            external_id: string;
+        };
+        ProjectProductionReport: {
+            cohorts: components["schemas"]["ProductionCohort"][];
+            incidents: components["schemas"]["ProductionIncidentEvidence"][];
+            access_limited: boolean;
+        };
+        ProductionCohort: {
+            service: components["schemas"]["ProductionService"];
+            environment: string;
+            metrics: components["schemas"]["ProjectCITiming"][];
+            releases: components["schemas"]["ProductionObservation"][];
+        };
+        ProductionService: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ProductionCandidate: {
+            observation: components["schemas"]["ProductionObservation"];
+            service: components["schemas"]["ProductionService"];
+        };
+        ProductionIncidentEvidence: {
+            observation: components["schemas"]["ProductionObservation"];
+            services: components["schemas"]["ProductionService"][];
+            candidates: components["schemas"]["ProductionCandidate"][];
+            candidate_count: number;
+        };
         AttemptPage: {
             data: components["schemas"]["Attempt"][];
             next_cursor: string | null;
             usage_seconds: components["schemas"]["MetricValue"];
         };
         TestExecution: {
+            /** @description Первые 20 файлов и 32 выполненные строки каждого из именованного LCOV того же пакета и попытки. */
+            line_files?: components["schemas"]["TestLineFile"][];
+            /** @description Ключи требований, указанные автором теста в данном отчёте JUnit. */
+            requirement_keys?: string[];
             test_case: {
                 /** Format: uuid */
                 id: string;
@@ -5511,6 +5988,11 @@ export interface components {
             /** @enum {string} */
             outcome: "passed" | "failed" | "error" | "skipped";
             duration_ms: number | null;
+        };
+        TestLineFile: {
+            path: string;
+            lines: number[];
+            total: number;
         };
         TestExecutionPage: {
             data: components["schemas"]["TestExecution"][];
@@ -5660,6 +6142,8 @@ export interface components {
             }[];
             /** @description Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора. */
             measured_functions?: components["schemas"]["MeasuredFunction"][];
+            /** @description История файлов проверенного компонента и явные откаты на точной ревизии. */
+            git_histories?: components["schemas"]["ComponentGitHistory"][];
             /** @description Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов. */
             clone_reports?: components["schemas"]["ComponentCloneReport"][];
             /** @description Горячие точки M1; на M0 пустой список. */
@@ -5673,6 +6157,45 @@ export interface components {
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
             redactions: components["schemas"]["Redactions"];
+        };
+        ComponentGitHistory: {
+            language: string;
+            sha: components["schemas"]["GitSha"];
+            /**
+             * Format: int64
+             * @description Исключающая граница окна в Unix seconds.
+             */
+            end: number;
+            partial: boolean;
+            reason?: string;
+            commit_url?: string;
+            rows: components["schemas"]["GitHistoryMeasure"][];
+            reverts: components["schemas"]["GitHistoryRevert"][];
+        };
+        GitHistoryMeasure: {
+            id: string;
+            measure: string;
+            days: number;
+            /** Format: double */
+            value: number | null;
+            samples: number;
+            missing: number;
+            evidence: components["schemas"]["GitHistoryEvidence"][];
+        };
+        GitHistoryEvidence: {
+            path: string;
+            other_path?: string;
+            sha?: components["schemas"]["GitSha"];
+            related_sha?: components["schemas"]["GitSha"];
+            detail?: string;
+            /** Format: double */
+            value?: number;
+        };
+        GitHistoryRevert: {
+            sha: components["schemas"]["GitSha"];
+            original: components["schemas"]["GitSha"];
+            fix?: components["schemas"]["GitSha"];
+            path: string;
         };
         MeasuredFunction: {
             name: string;
@@ -5744,10 +6267,15 @@ export interface components {
                 [key: string]: number;
             };
             rule_breakdown?: components["schemas"]["FindingRuleBreakdown"];
+            lifecycle?: components["schemas"]["FindingLifecycle"];
             data: components["schemas"]["Finding"][];
             next_cursor: string | null;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
+        };
+        FindingLifecycle: {
+            period: components["schemas"]["Period"];
+            metrics: components["schemas"]["ScopedMetric"][];
         };
         FindingRuleBreakdown: {
             /** @description Первые группы по количеству открытых и новых видимых находок. Одинаковые идентификаторы правил разных анализаторов считаются отдельно. */
@@ -5829,9 +6357,18 @@ export interface components {
                 /** Format: date-time */
                 expires_at: string;
             }[];
+            confirmation?: components["schemas"]["FindingConfirmation"];
             /** @description Действия, доступные субъекту. */
-            actions: ("create_exception" | "review_exception" | "create_tech_debt_task")[];
+            actions: ("create_exception" | "review_exception" | "create_tech_debt_task" | "confirm_finding")[];
             redactions: components["schemas"]["Redactions"];
+        };
+        FindingConfirmation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            report_id: string;
+            /** Format: date-time */
+            occurred_at: string;
         };
         TechnicalComparison: {
             comparable: boolean;
@@ -5985,6 +6522,11 @@ export interface components {
             doc_format: "markdown" | "openapi" | "confluence";
             path: string | null;
             version_ref: string;
+            /**
+             * Format: date-time
+             * @description Дата текущей версии страницы в Confluence при наличии.
+             */
+            source_updated_at?: string;
             /** Format: date-time */
             last_checked_at: string | null;
             open_violations: number | null;
@@ -6006,6 +6548,8 @@ export interface components {
         };
         ProjectDocumentCatalog: {
             data: components["schemas"]["ProjectDocumentEntry"][];
+            /** @description Число доступных документов со всеми указанными фильтрами до пагинации. */
+            matched_count?: number;
             check_counts?: components["schemas"]["DocumentCheckCounts"][];
             next_cursor?: string;
             access_limited: boolean;
@@ -6013,10 +6557,43 @@ export interface components {
         };
         DocumentPage: {
             documentation_state: components["schemas"]["DataState"];
+            quality?: components["schemas"]["DocumentationQuality"][];
             data: components["schemas"]["Document"][];
             next_cursor: string | null;
             access_limited: boolean;
             access_notes: components["schemas"]["AccessNote"][];
+        };
+        DocumentationQuality: {
+            /** Format: uuid */
+            root_id: string;
+            path_prefix: string;
+            sha: string;
+            base_sha?: string;
+            /** @enum {string} */
+            impact_state?: "compared" | "not_configured" | "base_unavailable" | "invalid_policy";
+            metrics: components["schemas"]["ScopedMetric"][];
+            impact_limited?: boolean;
+            impact: components["schemas"]["DocumentationImpactEvidence"][];
+        };
+        DocumentationImpactEvidence: {
+            /** Format: uuid */
+            document_id: string;
+            source_path: string;
+            document_path: string;
+            operation?: string;
+            owner: string;
+            check: string;
+            anchor?: string;
+            /** @enum {string} */
+            state: "needs_review" | "anchor_missing" | "reviewed" | "unknown";
+            source_sha256?: string;
+            document_sha256?: string;
+            /** Format: uri */
+            document_url?: string;
+            /** Format: uri */
+            before_url?: string;
+            /** Format: uri */
+            after_url?: string;
         };
         DocumentationCheckRequest: {
             /** Format: uuid */
@@ -11857,6 +12434,8 @@ export interface operations {
             query?: {
                 project_id?: string;
                 team_id?: string;
+                /** @description Отобрать эпики в доступной области до пагинации. */
+                epics_only?: boolean;
                 /** @description На первой странице включить сводку по всем видимым задачам текущей выборки. */
                 work_mix?: boolean;
                 /** @description На первой странице включить возраст незавершённых задач до пагинации. */
@@ -12391,6 +12970,35 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getTestHistory: {
+        parameters: {
+            query: {
+                scope_kind: "team" | "project" | "service";
+                scope_id: string;
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Отчёт за указанный месяц. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestHistory"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
     getProjectCiTime: {
         parameters: {
             query: {
@@ -12413,6 +13021,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectCITime"];
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getProjectProduction: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Наблюдаемые показатели по сервисам и evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectProductionReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    importProjectProduction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectProductionImport"];
+            };
+        };
+        responses: {
+            /** @description Наблюдения приняты. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
@@ -12568,6 +13235,9 @@ export interface operations {
         parameters: {
             query?: {
                 outcome?: "passed" | "failed" | "error" | "skipped";
+                case_id?: string;
+                /** @description Точный ключ из разметки testcase в JUnit этой сборки. */
+                requirement?: string;
                 /** @description Размер страницы. */
                 limit?: components["parameters"]["Limit"];
                 /** @description Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч. */
@@ -13048,6 +13718,8 @@ export interface operations {
                 open_only?: boolean;
                 /** @description Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id. */
                 include_rule_breakdown?: boolean;
+                /** @description Длина окна показателей истории. Требуется компонент, сервис или проект. Показатели возвращаются на первой странице. */
+                history_days?: number;
                 severity?: "critical" | "high" | "medium" | "low" | "info" | "unknown";
                 sort?: "severity" | "-severity" | "first_seen_at" | "-first_seen_at";
                 /** @description Размер страницы. */
@@ -13237,6 +13909,44 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    confirmFinding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                finding_id: components["parameters"]["FindingId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    report_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Зафиксированное подтверждение находки. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingConfirmation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     listExceptions: {
@@ -13766,6 +14476,8 @@ export interface operations {
             query?: {
                 doc_format?: "markdown" | "openapi" | "confluence";
                 check_state?: "findings" | "clear" | "unchecked" | "incomplete";
+                /** @description Только документы с известной датой версии источника строго раньше этой границы. */
+                modified_before?: string;
                 /** @description Размер страницы. */
                 limit?: components["parameters"]["Limit"];
                 /** @description Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч. */

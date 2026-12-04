@@ -92,3 +92,19 @@
 .cp-doc-checks__detail small {
   display: block;
 }
+
+.cp-wiki-review form {
+  display: flex;
+  gap: var(--g-spacing-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.cp-wiki-review :is(input, button) {
+  padding: var(--g-spacing-1) var(--g-spacing-2);
+  color: inherit;
+  background: var(--g-color-base-background);
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: var(--g-border-radius-m);
+  font: inherit;
+}

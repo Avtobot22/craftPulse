@@ -24,9 +24,10 @@ type CodeRange struct {
 
 type CodeFunction struct {
 	CodeRange
-	Name string `json:"name"`
-	CCN  int    `json:"ccn"`
-	NLOC int    `json:"nloc"`
+	Name       string `json:"name"`
+	CCN        int    `json:"ccn"`
+	NLOC       int    `json:"nloc"`
+	Parameters *int   `json:"parameters,omitempty"`
 }
 
 type CodeFile struct {
@@ -42,6 +43,7 @@ type CloneGroup struct {
 
 // CodeFacts are normalized observations from one report. Nil inventory and denominator are unknown.
 type CodeFacts struct {
+	GitHistory      *GitHistory     `json:"git_history,omitempty"`
 	Functions       []CodeFunction  `json:"functions,omitempty"`
 	Files           *[]CodeFile     `json:"files,omitempty"`
 	Groups          []CloneGroup    `json:"groups,omitempty"`

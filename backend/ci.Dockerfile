@@ -77,7 +77,7 @@ FROM jscpd-${TARGETARCH} AS jscpd
 # "craftpulse-ci code" and "craftpulse-ci upload"; the analysis needs no network when the module
 # dependencies are in the checkout or the module cache.
 FROM ci-base AS go-default
-RUN apk add --no-cache python3
+RUN apk add --no-cache python3 git
 COPY --from=go-toolchain /usr/local/go /usr/local/go
 COPY --from=golangci-lint /out/golangci-lint /usr/local/bin/golangci-lint
 COPY internal/ci/profiles/go-default/ /opt/craftpulse/profiles/go-default/
@@ -101,7 +101,7 @@ USER 65532:65532
 # Code profile of Python: Ruff, Lizard and jscpd at the versions of profile.json; Ruff and Lizard come from
 # requirements.txt by hash.
 FROM ci-base AS python-default
-RUN apk add --no-cache python3
+RUN apk add --no-cache python3 git
 COPY internal/ci/profiles/python-default/ /opt/craftpulse/profiles/python-default/
 RUN --mount=from=jscpd,target=/mnt/jscpd \
     tar -xzf /mnt/jscpd/jscpd.tgz -C /tmp package/bin/jscpd && \
@@ -128,7 +128,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no
 # Code profile of JavaScript and TypeScript: ESLint with typescript-eslint, Lizard and jscpd at the
 # versions of profile.json. ESLint loads only the configuration and plugins of the profile.
 FROM ci-base AS js-default
-RUN apk add --no-cache libstdc++ python3
+RUN apk add --no-cache libstdc++ python3 git
 COPY --from=eslint /usr/local/bin/node /usr/local/bin/node
 COPY internal/ci/profiles/js-default/ /opt/craftpulse/profiles/js-default/
 COPY --from=eslint /opt/craftpulse/profiles/js-default/node_modules/ /opt/craftpulse/profiles/js-default/node_modules/

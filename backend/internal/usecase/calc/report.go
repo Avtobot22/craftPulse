@@ -137,6 +137,11 @@ func (u *UseCase) VisibleCohort(ctx context.Context, s entity.Subject, scope ent
 		group = &entity.SeriesGroup{}
 	}
 	rows := c.rows[key]
+	if q.MetricID == "A16" && strings.Contains(q.Estimator, ":") && !slices.ContainsFunc(rows, func(row entity.CohortRow) bool {
+		return c.visible(&v, &row) && c.rowSelected(&v, &row, &filter, group)
+	}) {
+		return entity.CohortPage{}, entity.ErrNotFound
+	}
 	for i := range rows {
 		row := &rows[i]
 		if !c.visible(&v, row) {
@@ -403,11 +408,29 @@ func (c *cohort) series(v *visibility, f *entity.ReportFilter) (out []entity.Ser
 				cur = &out[len(out)-1]
 			}
 			pt, h := c.point(v, f, g, sp)
+			if sp.MetricID == "A16" && strings.Contains(sp.Estimator, ":") {
+				rows := c.rows[keyOf(sp.MetricID, sp.Estimator, sp.Start)]
+				for i := range rows {
+					row := &rows[i]
+					if !c.visible(v, row) || !c.rowSelected(v, row, f, g) {
+						continue
+					}
+					zone := entity.SeriesGroup{Signal: decodeMetricEvidence(row.Evidence).Zone}
+					if g != nil {
+						zone.TaskType, zone.SizeLabel = g.TaskType, g.SizeLabel
+					}
+					cur.Group = &zone
+					break
+				}
+			}
 			hidden = hidden || h
 			cur.Points = append(cur.Points, pt)
 		}
 	}
 	out = slices.DeleteFunc(out, func(s entity.Series) bool {
+		if s.MetricID == "A16" && strings.Contains(s.Estimator, ":") {
+			return s.Group == nil || s.Group.Signal == ""
+		}
 		return s.MetricID == "A22" && !slices.ContainsFunc(s.Points, func(p entity.Point) bool { return p.N != nil && *p.N > 0 })
 	})
 	return out, hidden

@@ -24,6 +24,7 @@ type workflowRun struct {
 	Conclusion *string    `json:"conclusion"`
 	Attempt    int        `json:"run_attempt"`
 	StartedAt  *time.Time `json:"run_started_at"`
+	CreatedAt  *time.Time `json:"created_at"`
 	Repository repository `json:"repository"`
 	Pulls      []struct {
 		ID   int64  `json:"id"`

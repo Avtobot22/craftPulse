@@ -27,6 +27,7 @@ import {
 } from '@/shared/ui'
 import type { DataState } from '@/shared/ui'
 import { DocumentList } from './document-list'
+import { DocumentationQuality } from './documentation-quality'
 import { DocumentationViolations } from './documentation-violations'
 import './service-documents.css'
 
@@ -112,6 +113,7 @@ function ServiceCorpus({
     !waiting && (query.isSuccess || query.isFetchNextPageError)
       ? query.data.pages
       : []
+  const quality = pages[0]?.quality
   const state = reviewState(pages[0]?.documentation_state)
   const limited = pages.some(
     (page) => page.access_limited || page.access_notes.length > 0,
@@ -179,6 +181,9 @@ function ServiceCorpus({
           </div>
           {!disconnected && (
             <>
+              {quality && quality.length > 0 && (
+                <DocumentationQuality roots={quality} />
+              )}
               <DocumentList
                 documents={documents}
                 hasMore={query.hasNextPage}

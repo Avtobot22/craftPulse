@@ -11,15 +11,15 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/pkg/logger"
 )
 
-// _affected are the metrics of the MVP catalog a data kind feeds (docs/product/metrics/mvp.md).
+// A receipt lists the catalog metrics its data kind can supply.
 var _affected = map[string][]string{
-	"tasks":          {"T04", "T05", "T07", "T08", "T10", "T11", "T12", "T13", "T14", "T15", "T18", "T23", "A24"},
-	"task_events":    {"T04", "T05", "T07", "T08", "T10", "T11", "T12", "T13", "T14", "T15", "T18", "T23", "A23", "A24", "A28"},
+	"tasks":          {"T01", "T02", "T03", "T04", "T05", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T23", "T24", "T34", "T36", "A24", "A25"},
+	"task_events":    {"T01", "T02", "T03", "T04", "T05", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T23", "T24", "T34", "T36", "A23", "A24", "A25", "A28"},
 	"relations":      {"T13", "T15", "A18", "A20", "T28"},
-	"merge_requests": {"A05", "A06", "A07", "A10", "A18", "A20", "A22", "A23", "A24", "A28", "A30", "T28"},
-	"ci_runs":        {"I01", "I02", "I03", "I04", "I05", "I06", "I07", "I08", "I09", "I19"},
-	"junit":          {"I03", "I04", "I05", "I07", "I08", "I09", "I19"},
-	"coverage":       {"I25", "I26"},
+	"merge_requests": {"A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16", "A18", "A20", "A22", "A23", "A24", "A28", "A30", "T28"},
+	"ci_runs":        {"I01", "I02", "I03", "I04", "I05", "I06", "I07", "I08", "I09", "I11", "I12", "I13", "I15", "I16", "I17", "I19"},
+	"junit":          {"I03", "I04", "I05", "I07", "I08", "I09", "I19", "I21", "I22", "I30"},
+	"coverage":       {"I25", "I26", "I30"},
 	"documents":      {"D01", "D03", "D10", "D24", "D30"},
 }
 

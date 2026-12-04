@@ -11,12 +11,13 @@ import (
 // reviewInput is what a part of the review metrics or of the events reads: the MRs and events of the areas of the
 // scope at the knowledge cutoff of the revision.
 type reviewInput struct {
-	set      string
-	window   entity.Window
-	asOf     time.Time
-	location *time.Location
-	mrs      []reviewMR
-	events   []activity
+	set           string
+	window        entity.Window
+	asOf          time.Time
+	location      *time.Location
+	mrs           []reviewMR
+	events        []activity
+	targetSeconds int64
 }
 
 type reviewMR struct {
@@ -28,7 +29,29 @@ type reviewMR struct {
 }
 
 func (m *reviewMR) wait(at time.Time) entity.ReviewWait {
-	return ReviewWaitOf(&m.version, m.events, m.kinds, m.reviews, m.complete, at)
+	out := ReviewWaitOf(&m.version, m.events, m.kinds, m.reviews, m.complete, at)
+	if !m.complete || !m.reviews || m.version.Draft || !readyOpen(&m.version, m.events, at) {
+		return out
+	}
+	_, current, unknown := m.cycles(at)
+	if !unknown && current != nil && current.ask != nil && current.again == nil {
+		latest := current.ask
+		for i := range m.events {
+			e := &m.events[i]
+			if e.EventTime.After(at) || !e.EventTime.After(latest.EventTime) {
+				continue
+			}
+			if e.Kind == _eventDraft || e.Kind == _eventRemoved && e.TargetAccountID != nil &&
+				latest.TargetAccountID != nil && *e.TargetAccountID == *latest.TargetAccountID {
+				return out
+			}
+		}
+		out = entity.ReviewWait{
+			Kind: entity.ReviewAwaitingAgain, Since: latest.EventTime, WaitSeconds: seconds(latest.EventTime, at),
+			EventID: &latest.ID, EventKind: latest.Kind,
+		}
+	}
+	return out
 }
 
 // activity is an event of a task or an MR as A22 counts it.
@@ -52,7 +75,7 @@ func reviewInputOf(facts []entity.ReviewFacts, incomplete map[entity.ID]bool) []
 		}
 		for j := range f.MRs {
 			v := f.MRs[j]
-			out = append(out, reviewMR{version: v, events: byMR[v.MRID], kinds: f.ActorKinds, reviews: f.ReviewsGiven, complete: !incomplete[f.AreaID]})
+			out = append(out, reviewMR{version: v, events: reviewOrder(byMR[v.MRID]), kinds: f.ActorKinds, reviews: f.ReviewsGiven, complete: !incomplete[f.AreaID]})
 		}
 	}
 	slices.SortFunc(out, func(a, b reviewMR) int { return bytes.Compare(a.version.MRID[:], b.version.MRID[:]) })
@@ -93,7 +116,14 @@ func actorOf(kinds map[entity.ID]entity.PersonKind, account *entity.ID) string {
 
 type reviewCalc func(in *reviewInput, p period) []entity.Point
 
-var _reviewMetrics = map[string]reviewCalc{"A05": waitingPoint, "A06": waitAgePoints, "A07": firstReviewPoints, "A10": noReviewerPoint, "A22": eventPoints}
+var _reviewMetrics = map[string]reviewCalc{
+	"A05": waitingPoint, "A06": waitAgePoints, "A07": firstReviewPoints, "A08": timelyReviewPoint, "A09": reviewToMergePoints, "A10": noReviewerPoint,
+	"A11": func(in *reviewInput, p period) []entity.Point { return reviewCyclePoint(in, p, "A11") },
+	"A13": func(in *reviewInput, p period) []entity.Point { return reviewCyclePoint(in, p, "A13") },
+	"A14": func(in *reviewInput, p period) []entity.Point { return reviewCyclePoint(in, p, "A14") },
+	"A15": reviewConcentration, "A22": eventPoints,
+	"A12": unresolvedDiscussionPoint,
+}
 
 // series are the points of the definitions of the set over the periods.
 func (in *reviewInput) series(periods []period) []entity.Series {
@@ -101,6 +131,11 @@ func (in *reviewInput) series(periods []period) []entity.Series {
 	defs := definitionsOf(in.set)
 	for d := range defs {
 		def := &defs[d]
+		if def.ID == "A16" {
+			out = append(out, in.ownershipSeries(periods)...)
+			out = append(out, in.periodicOwnershipSeries(periods)...)
+			continue
+		}
 		estimators := def.Estimators
 		if len(estimators) == 0 {
 			estimators = []string{""}
@@ -158,7 +193,7 @@ func waitAgePoints(in *reviewInput, p period) []entity.Point {
 			age := float64(w.WaitSeconds)
 			sample = append(sample, age)
 			t.add(m.version.MRID, 1, entity.RoleNumerator, &age, fallbackReason(w))
-		case entity.ReviewResponded:
+		case entity.ReviewResponded, entity.ReviewAwaitingAgain:
 		}
 	}
 	return t.distribution(sample, definition("A06").Estimators)
@@ -171,7 +206,7 @@ func firstReviewPoints(in *reviewInput, p period) []entity.Point {
 	comments := false
 	for i := range in.mrs {
 		m := &in.mrs[i]
-		w := m.wait(p.end)
+		w := ReviewWaitOf(&m.version, m.events, m.kinds, m.reviews, m.complete, p.end)
 		if w.Kind != entity.ReviewResponded || !p.has(w.Since) {
 			continue
 		}
@@ -244,4 +279,60 @@ func fallbackReason(w entity.ReviewWait) string {
 		return entity.ReasonFallbackOpen
 	}
 	return string(w.Kind)
+}
+
+// A09 uses explicit reviews of a merged change. A comment-only source cannot establish when it was reviewed.
+func reviewToMergePoints(in *reviewInput, p period) []entity.Point {
+	t := mrTally(p)
+	var sample []float64
+	for i := range in.mrs {
+		m := &in.mrs[i]
+		merged := m.version.MergedAt
+		if merged == nil || !p.has(*merged) {
+			continue
+		}
+		if !m.reviews || !m.complete || m.version.AuthorAccountID == nil {
+			t.add(m.version.MRID, 1, entity.RoleMissing, nil, entity.ReasonHistoryIncomplete)
+			continue
+		}
+		review := firstResponse(&m.version, m.events, m.kinds, true, m.version.OpenedAt, *merged)
+		cutoff := *merged
+		if review != nil {
+			cutoff = review.EventTime
+		}
+		if m.unclassifiedReview(cutoff) {
+			t.add(m.version.MRID, 1, entity.RoleMissing, nil, "review_actor_unknown")
+			continue
+		}
+		if review == nil {
+			t.add(m.version.MRID, 1, entity.RoleExcluded, nil, "no_confirmed_review")
+			continue
+		}
+		d := merged.Sub(review.EventTime).Seconds()
+		sample = append(sample, d)
+		t.add(m.version.MRID, 1, entity.RoleNumerator, num(d), "")
+		t.attachInterval(review.EventTime, *merged)
+	}
+	return t.distribution(sample, definition("A09").Estimators)
+}
+
+// A previous approval from an unidentified account could be the first human review.
+func (m *reviewMR) unclassifiedReview(until time.Time) bool {
+	for i := range m.events {
+		e := &m.events[i]
+		if !responds(e.Kind, true) || e.EventTime.Before(m.version.OpenedAt) || e.EventTime.After(until) {
+			continue
+		}
+		if e.ActorAccountID == nil {
+			return true
+		}
+		if *e.ActorAccountID == *m.version.AuthorAccountID {
+			continue
+		}
+		kind := m.kinds[*e.ActorAccountID]
+		if kind == "" || kind == entity.PersonUnknown {
+			return true
+		}
+	}
+	return false
 }

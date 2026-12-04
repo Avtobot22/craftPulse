@@ -3,6 +3,8 @@ package entity
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
 const (
@@ -29,18 +31,19 @@ type DocumentationScope struct {
 }
 
 type DocumentVersion struct {
-	ID           ID      `json:"id"`
-	DocumentID   ID      `json:"document_id"`
-	Path         string  `json:"path"`
-	VersionRef   string  `json:"version_ref"`
-	Format       string  `json:"format"`
-	Title        string  `json:"title,omitempty"`
-	ContentHash  []byte  `json:"content_hash"`
-	Owner        string  `json:"owner,omitempty"`
-	ACLState     string  `json:"acl_state"`
-	PageNativeID string  `json:"page_native_id,omitempty"`
-	SourceURL    *string `json:"source_url,omitempty"`
-	Restricted   bool    `json:"-"`
+	SourceUpdatedAt *time.Time `json:"-"`
+	ID              ID         `json:"id"`
+	DocumentID      ID         `json:"document_id"`
+	Path            string     `json:"path"`
+	VersionRef      string     `json:"version_ref"`
+	Format          string     `json:"format"`
+	Title           string     `json:"title,omitempty"`
+	ContentHash     []byte     `json:"content_hash"`
+	Owner           string     `json:"owner,omitempty"`
+	ACLState        string     `json:"acl_state"`
+	PageNativeID    string     `json:"page_native_id,omitempty"`
+	SourceURL       *string    `json:"source_url,omitempty"`
+	Restricted      bool       `json:"-"`
 }
 
 type DocumentationInventory struct {
@@ -70,6 +73,7 @@ type DocsReportFacts struct {
 	Links      *DocsLinkCounts
 	SARIFHash  []byte
 	Documents  []DocsReportDocument
+	Quality    *envelope.DocsQuality
 }
 
 type DocsReport struct {
@@ -140,24 +144,27 @@ type DocumentCheckCounts struct {
 }
 
 type ProjectDocumentQuery struct {
+	ModifiedBefore     *time.Time
 	Format, CheckState string
 	After              ID
 	Limit              int // Zero selects the project preview.
 }
 
 type ProjectDocuments struct {
-	Counts []DocumentCheckCounts
-	Next   *ID
-	Items  []ProjectDocument
-	Notes  []AccessNote
+	MatchedCount int
+	Counts       []DocumentCheckCounts
+	Next         *ID
+	Items        []ProjectDocument
+	Notes        []AccessNote
 }
 
 // ServiceDocuments is a page of a service's documentation corpus.
 type ServiceDocuments struct {
-	State DataState
-	Items []ServiceDocument
-	Notes []AccessNote
-	Next  *ID
+	Quality []DocumentationQuality
+	State   DataState
+	Items   []ServiceDocument
+	Notes   []AccessNote
+	Next    *ID
 }
 
 // WikiPage carries a source version and the access metadata observed with it.
@@ -174,4 +181,19 @@ type WikiPage struct {
 	UpdatedAt    time.Time
 	ObservedAt   time.Time
 	Deleted      bool
+}
+
+// DocumentationQuality provides current metrics and check obligations for one visible Git root.
+type DocumentationQuality struct {
+	ImpactLimited                         bool
+	RootID                                ID
+	PathPrefix, SHA, BaseSHA, ImpactState string
+	Metrics                               []ScopedMetric
+	Impact                                []DocumentationImpact
+}
+
+type DocumentationImpact struct {
+	envelope.DocsImpact
+	DocumentID                       ID
+	DocumentURL, BeforeURL, AfterURL *string
 }

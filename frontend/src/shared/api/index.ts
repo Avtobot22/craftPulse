@@ -46,9 +46,10 @@ export type {
 } from './organization'
 export type { components, operations, paths } from './generated/schema'
 
-export { getTask, listTasks } from './task-queries'
+export { getTask, listTasks, projectEpics } from './task-queries'
 export type {
   TaskDeliveryPaths,
+  TaskEpic,
   TaskListParams,
   TaskWorkAging,
 } from './task-queries'
@@ -87,6 +88,8 @@ export type { OpenCodes } from './read-fields'
 export { getMergeRequestSummary } from './merge-request-summary-queries'
 export {
   getFinding,
+  readFindingById,
+  confirmFinding,
   listFindings,
   findingPages,
   compareTechnicalResults,
@@ -135,7 +138,7 @@ export {
   listDocumentationRoots,
   listServiceDocuments,
   projectDocuments,
-  projectDocumentsByCheck,
+  filteredProjectDocuments,
   serviceDocumentPages,
   readDocumentationRoots,
   replaceDocumentationRoots,
@@ -215,6 +218,13 @@ export type { CohortItem, CohortQuery, CohortRole } from './revision-cohort'
 
 export { isUnavailableError } from './problem'
 
-export type { DocumentCheckFilter } from './documentation-queries'
+export type {
+  DocumentCheckFilter,
+  DocumentFilter,
+} from './documentation-queries'
 export { projectCITime } from './project-ci-time-queries'
 export type { ProjectCITime } from './project-ci-time-queries'
+export { testHistory } from './test-history'
+
+export { projectProduction } from './project-production'
+export type { ProjectProductionReport } from './project-production'

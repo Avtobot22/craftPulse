@@ -509,7 +509,7 @@ and CRAFTPULSE_FACTS_REPORT: the command of "craftpulse-ci fixtures".`,
 			}
 			r := &ci.DocsRunner{
 				Runner: &ci.Runner{Job: &s.job, Profile: s.profile, Store: s.store, Stdout: a.stdout, Stderr: a.stderr, Now: time.Now},
-				Docs:   p, Root: root, Timeout: timeout,
+				Docs:   p, Root: root, BaseSHA: ci.BaseSHA(a.getenv), Timeout: timeout,
 			}
 			runs, err := r.Run(cmd.Context(), ci.DocsRows(s.profile, p.ID), ci.DocsRoots(s.profile))
 			for i := range runs {

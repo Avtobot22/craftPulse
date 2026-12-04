@@ -23,6 +23,9 @@ function readPipeline(value: unknown): OpenCodes<Schema['Pipeline']> {
     raw.coverage === undefined ? undefined : readRecord(raw.coverage)
   return {
     id: readString(raw.id),
+    ...(raw.import_receipt_id === undefined
+      ? {}
+      : { import_receipt_id: readString(raw.import_receipt_id) }),
     ref_name: readString(raw.ref_name),
     sha: readString(raw.sha),
     merge_request_id: readNullableString(raw.merge_request_id),
@@ -178,6 +181,21 @@ function readTestExecutionPage(
       const row = readRecord(value)
       const testCase = readRecord(row.test_case)
       return {
+        ...(row.line_files == null
+          ? {}
+          : {
+              line_files: readArray(row.line_files, (value) => {
+                const file = readRecord(value)
+                return {
+                  path: readString(file.path),
+                  lines: readArray(file.lines, readNumber),
+                  total: readNumber(file.total),
+                }
+              }),
+            }),
+        ...(row.requirement_keys == null
+          ? {}
+          : { requirement_keys: readArray(row.requirement_keys, readString) }),
         test_case: {
           id: readString(testCase.id),
           key: readString(testCase.key),
@@ -222,9 +240,18 @@ export function testExecutionPages(
   api: ApiClient,
   pipelineId: string,
   outcome: TestExecutionListParams['outcome'],
+  requirement?: string,
+  caseId?: string,
 ) {
   return infiniteQueryOptions({
-    queryKey: ['pipelines', 'test-execution-pages', pipelineId, outcome],
+    queryKey: [
+      'pipelines',
+      'test-execution-pages',
+      pipelineId,
+      outcome,
+      requirement,
+      caseId,
+    ],
     initialPageParam: '',
     queryFn: ({ signal, pageParam }) =>
       readTestExecutions(
@@ -233,6 +260,8 @@ export function testExecutionPages(
         {
           limit: 100,
           ...(outcome ? { outcome } : {}),
+          ...(requirement ? { requirement } : {}),
+          ...(caseId ? { case_id: caseId } : {}),
           ...(pageParam ? { cursor: pageParam } : {}),
         },
         signal,

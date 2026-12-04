@@ -289,7 +289,7 @@ func (u *UseCase) lineMaps(ctx context.Context, rc entity.Receipt, file string, 
 		if err := enc.Encode(line); err != nil {
 			return nil, errorf("encode line map of %s: %w", c.path, err)
 		}
-		facts[i] = entity.CoverageFact{Path: c.path, Kind: c.kind, Covered: c.covered, Executable: c.executable, LineMapKey: key}
+		facts[i] = entity.CoverageFact{TestLines: c.testLines, Path: c.path, Kind: c.kind, Covered: c.covered, Executable: c.executable, LineMapKey: key}
 	}
 	if err := u.d.Objects.Put(ctx, key, &buf); err != nil {
 		return nil, errorf("put line map: %w", err)
@@ -536,7 +536,7 @@ func (w *writer) executions(c *reportCandidate, attempt *entity.ID, attempts map
 	for i := range c.tests {
 		t := &c.tests[i]
 		out[i] = entity.TestExecution{
-			CaseKey: t.key, CaseKeyHash: t.keyHash, AttemptID: attempt, ConfigFingerprint: config, Ordinal: t.ordinal,
+			RequirementKeys: t.requirements, CaseKey: t.key, CaseKeyHash: t.keyHash, AttemptID: attempt, ConfigFingerprint: config, Ordinal: t.ordinal,
 			Outcome: t.outcome, DurationMS: t.durationMS, RunStartedAt: started, Suite: &t.suite,
 		}
 	}

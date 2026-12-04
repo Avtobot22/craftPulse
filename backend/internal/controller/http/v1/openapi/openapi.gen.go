@@ -1333,6 +1333,30 @@ func (e DocumentDocFormat) Valid() bool {
 	}
 }
 
+// Defines values for DocumentationImpactEvidenceState.
+const (
+	DocumentationImpactEvidenceStateAnchorMissing DocumentationImpactEvidenceState = "anchor_missing"
+	DocumentationImpactEvidenceStateNeedsReview   DocumentationImpactEvidenceState = "needs_review"
+	DocumentationImpactEvidenceStateReviewed      DocumentationImpactEvidenceState = "reviewed"
+	DocumentationImpactEvidenceStateUnknown       DocumentationImpactEvidenceState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the DocumentationImpactEvidenceState enum.
+func (e DocumentationImpactEvidenceState) Valid() bool {
+	switch e {
+	case DocumentationImpactEvidenceStateAnchorMissing:
+		return true
+	case DocumentationImpactEvidenceStateNeedsReview:
+		return true
+	case DocumentationImpactEvidenceStateReviewed:
+		return true
+	case DocumentationImpactEvidenceStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentationObligationStatus.
 const (
 	DocumentationObligationStatusCandidate DocumentationObligationStatus = "candidate"
@@ -1351,6 +1375,30 @@ func (e DocumentationObligationStatus) Valid() bool {
 	case DocumentationObligationStatusOpen:
 		return true
 	case DocumentationObligationStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentationQualityImpactState.
+const (
+	BaseUnavailable DocumentationQualityImpactState = "base_unavailable"
+	Compared        DocumentationQualityImpactState = "compared"
+	InvalidPolicy   DocumentationQualityImpactState = "invalid_policy"
+	NotConfigured   DocumentationQualityImpactState = "not_configured"
+)
+
+// Valid indicates whether the value is a known member of the DocumentationQualityImpactState enum.
+func (e DocumentationQualityImpactState) Valid() bool {
+	switch e {
+	case BaseUnavailable:
+		return true
+	case Compared:
+		return true
+	case InvalidPolicy:
+		return true
+	case NotConfigured:
 		return true
 	default:
 		return false
@@ -1710,6 +1758,7 @@ func (e FieldErrorCode) Valid() bool {
 
 // Defines values for FindingDetailActions.
 const (
+	ConfirmFinding     FindingDetailActions = "confirm_finding"
 	CreateException    FindingDetailActions = "create_exception"
 	CreateTechDebtTask FindingDetailActions = "create_tech_debt_task"
 	ReviewException    FindingDetailActions = "review_exception"
@@ -1718,6 +1767,8 @@ const (
 // Valid indicates whether the value is a known member of the FindingDetailActions enum.
 func (e FindingDetailActions) Valid() bool {
 	switch e {
+	case ConfirmFinding:
+		return true
 	case CreateException:
 		return true
 	case CreateTechDebtTask:
@@ -2725,6 +2776,63 @@ func (e PolicyEvaluationPageDataOutcome) Valid() bool {
 	}
 }
 
+// Defines values for ProductionDeploymentStatus.
+const (
+	ProductionDeploymentStatusCanceled  ProductionDeploymentStatus = "canceled"
+	ProductionDeploymentStatusFailed    ProductionDeploymentStatus = "failed"
+	ProductionDeploymentStatusSucceeded ProductionDeploymentStatus = "succeeded"
+	ProductionDeploymentStatusUnknown   ProductionDeploymentStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ProductionDeploymentStatus enum.
+func (e ProductionDeploymentStatus) Valid() bool {
+	switch e {
+	case ProductionDeploymentStatusCanceled:
+		return true
+	case ProductionDeploymentStatusFailed:
+		return true
+	case ProductionDeploymentStatusSucceeded:
+		return true
+	case ProductionDeploymentStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProductionIncidentSignal.
+const (
+	ProductionIncidentSignalErrorSpike ProductionIncidentSignal = "error_spike"
+	ProductionIncidentSignalIncident   ProductionIncidentSignal = "incident"
+)
+
+// Valid indicates whether the value is a known member of the ProductionIncidentSignal enum.
+func (e ProductionIncidentSignal) Valid() bool {
+	switch e {
+	case ProductionIncidentSignalErrorSpike:
+		return true
+	case ProductionIncidentSignalIncident:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProductionObservationExposure.
+const (
+	Production ProductionObservationExposure = "production"
+)
+
+// Valid indicates whether the value is a known member of the ProductionObservationExposure enum.
+func (e ProductionObservationExposure) Valid() bool {
+	switch e {
+	case Production:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProfileEntryInputMode.
 const (
 	ProfileEntryInputModeBuiltin ProfileEntryInputMode = "builtin"
@@ -2986,6 +3094,24 @@ func (e ReviewRoutePlacesReasons) Valid() bool {
 	case ReviewRoutePlacesReasonsHotspot:
 		return true
 	case ReviewRoutePlacesReasonsTestGap:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReviewWaitEventKind.
+const (
+	ReviewWaitEventKindReady            ReviewWaitEventKind = "ready"
+	ReviewWaitEventKindReviewerAssigned ReviewWaitEventKind = "reviewer_assigned"
+)
+
+// Valid indicates whether the value is a known member of the ReviewWaitEventKind enum.
+func (e ReviewWaitEventKind) Valid() bool {
+	switch e {
+	case ReviewWaitEventKindReady:
+		return true
+	case ReviewWaitEventKindReviewerAssigned:
 		return true
 	default:
 		return false
@@ -3387,16 +3513,16 @@ func (e SprintState) Valid() bool {
 
 // Defines values for SprintDetailChangesKind.
 const (
-	Added   SprintDetailChangesKind = "added"
-	Removed SprintDetailChangesKind = "removed"
+	SprintDetailChangesKindAdded   SprintDetailChangesKind = "added"
+	SprintDetailChangesKindRemoved SprintDetailChangesKind = "removed"
 )
 
 // Valid indicates whether the value is a known member of the SprintDetailChangesKind enum.
 func (e SprintDetailChangesKind) Valid() bool {
 	switch e {
-	case Added:
+	case SprintDetailChangesKindAdded:
 		return true
-	case Removed:
+	case SprintDetailChangesKindRemoved:
 		return true
 	default:
 		return false
@@ -3816,19 +3942,19 @@ func (e TaskDetailObservationsKind) Valid() bool {
 
 // Defines values for TaskDetailObservationsQuestion.
 const (
-	DelayReason        TaskDetailObservationsQuestion = "delay_reason"
-	MergeRequestExists TaskDetailObservationsQuestion = "merge_request_exists"
-	ReviewerAssigned   TaskDetailObservationsQuestion = "reviewer_assigned"
+	TaskDetailObservationsQuestionDelayReason        TaskDetailObservationsQuestion = "delay_reason"
+	TaskDetailObservationsQuestionMergeRequestExists TaskDetailObservationsQuestion = "merge_request_exists"
+	TaskDetailObservationsQuestionReviewerAssigned   TaskDetailObservationsQuestion = "reviewer_assigned"
 )
 
 // Valid indicates whether the value is a known member of the TaskDetailObservationsQuestion enum.
 func (e TaskDetailObservationsQuestion) Valid() bool {
 	switch e {
-	case DelayReason:
+	case TaskDetailObservationsQuestionDelayReason:
 		return true
-	case MergeRequestExists:
+	case TaskDetailObservationsQuestionMergeRequestExists:
 		return true
-	case ReviewerAssigned:
+	case TaskDetailObservationsQuestionReviewerAssigned:
 		return true
 	default:
 		return false
@@ -3877,6 +4003,84 @@ func (e TaskDodObligationsState) Valid() bool {
 	}
 }
 
+// Defines values for TaskEpicKind.
+const (
+	Decomposition TaskEpicKind = "decomposition"
+	Epic          TaskEpicKind = "epic"
+)
+
+// Valid indicates whether the value is a known member of the TaskEpicKind enum.
+func (e TaskEpicKind) Valid() bool {
+	switch e {
+	case Decomposition:
+		return true
+	case Epic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskEpicFlowEventKind.
+const (
+	TaskEpicFlowEventKindAdded    TaskEpicFlowEventKind = "added"
+	TaskEpicFlowEventKindClosed   TaskEpicFlowEventKind = "closed"
+	TaskEpicFlowEventKindCreated  TaskEpicFlowEventKind = "created"
+	TaskEpicFlowEventKindRemoved  TaskEpicFlowEventKind = "removed"
+	TaskEpicFlowEventKindReopened TaskEpicFlowEventKind = "reopened"
+)
+
+// Valid indicates whether the value is a known member of the TaskEpicFlowEventKind enum.
+func (e TaskEpicFlowEventKind) Valid() bool {
+	switch e {
+	case TaskEpicFlowEventKindAdded:
+		return true
+	case TaskEpicFlowEventKindClosed:
+		return true
+	case TaskEpicFlowEventKindCreated:
+		return true
+	case TaskEpicFlowEventKindRemoved:
+		return true
+	case TaskEpicFlowEventKindReopened:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskEpicMemberRelation.
+const (
+	Child   TaskEpicMemberRelation = "child"
+	Subtask TaskEpicMemberRelation = "subtask"
+)
+
+// Valid indicates whether the value is a known member of the TaskEpicMemberRelation enum.
+func (e TaskEpicMemberRelation) Valid() bool {
+	switch e {
+	case Child:
+		return true
+	case Subtask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskEpicSnapshotMemberTerminalWithoutDelivery.
+const (
+	True TaskEpicSnapshotMemberTerminalWithoutDelivery = true
+)
+
+// Valid indicates whether the value is a known member of the TaskEpicSnapshotMemberTerminalWithoutDelivery enum.
+func (e TaskEpicSnapshotMemberTerminalWithoutDelivery) Valid() bool {
+	switch e {
+	case True:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskPageEmptyReason.
 const (
 	HistoryNotReceived  TaskPageEmptyReason = "history_not_received"
@@ -3889,6 +4093,27 @@ func (e TaskPageEmptyReason) Valid() bool {
 	case HistoryNotReceived:
 		return true
 	case SourceNotConfigured:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskProductionDeliveryState.
+const (
+	TaskProductionDeliveryStateConfirmed   TaskProductionDeliveryState = "confirmed"
+	TaskProductionDeliveryStateNotObserved TaskProductionDeliveryState = "not_observed"
+	TaskProductionDeliveryStateUnknown     TaskProductionDeliveryState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the TaskProductionDeliveryState enum.
+func (e TaskProductionDeliveryState) Valid() bool {
+	switch e {
+	case TaskProductionDeliveryStateConfirmed:
+		return true
+	case TaskProductionDeliveryStateNotObserved:
+		return true
+	case TaskProductionDeliveryStateUnknown:
 		return true
 	default:
 		return false
@@ -5230,6 +5455,27 @@ func (e GetTeamReportParamsGroupBy) Valid() bool {
 	}
 }
 
+// Defines values for GetTestHistoryParamsScopeKind.
+const (
+	GetTestHistoryParamsScopeKindProject GetTestHistoryParamsScopeKind = "project"
+	GetTestHistoryParamsScopeKindService GetTestHistoryParamsScopeKind = "service"
+	GetTestHistoryParamsScopeKindTeam    GetTestHistoryParamsScopeKind = "team"
+)
+
+// Valid indicates whether the value is a known member of the GetTestHistoryParamsScopeKind enum.
+func (e GetTestHistoryParamsScopeKind) Valid() bool {
+	switch e {
+	case GetTestHistoryParamsScopeKindProject:
+		return true
+	case GetTestHistoryParamsScopeKindService:
+		return true
+	case GetTestHistoryParamsScopeKindTeam:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListUsersParamsStatus.
 const (
 	ListUsersParamsStatusActive  ListUsersParamsStatus = "active"
@@ -6128,6 +6374,20 @@ type ComponentComplexity struct {
 // ComponentComplexityState defines model for ComponentComplexity.State.
 type ComponentComplexityState string
 
+// ComponentGitHistory defines model for ComponentGitHistory.
+type ComponentGitHistory struct {
+	CommitUrl *string `json:"commit_url,omitempty"`
+
+	// End Исключающая граница окна в Unix seconds.
+	End      int64               `json:"end"`
+	Language string              `json:"language"`
+	Partial  bool                `json:"partial"`
+	Reason   *string             `json:"reason,omitempty"`
+	Reverts  []GitHistoryRevert  `json:"reverts"`
+	Rows     []GitHistoryMeasure `json:"rows"`
+	Sha      GitSha              `json:"sha"`
+}
+
 // ComponentInput defines model for ComponentInput.
 type ComponentInput struct {
 	// Id `null` - новый компонент.
@@ -6182,6 +6442,9 @@ type ComponentOverview struct {
 		// State `accepted_risk` не равно исправлению: находка остаётся открытой в истории (BR-012).
 		State FindingState `json:"state"`
 	} `json:"findings_by_state"`
+
+	// GitHistories История файлов проверенного компонента и явные откаты на точной ревизии.
+	GitHistories *[]ComponentGitHistory `json:"git_histories,omitempty"`
 
 	// Hotspots Горячие точки M1; на M0 пустой список.
 	Hotspots []struct {
@@ -6351,6 +6614,24 @@ type ConnectionScopeInput struct {
 // ConnectionScopeInputKind defines model for ConnectionScopeInput.Kind.
 type ConnectionScopeInputKind string
 
+// CoverageChange defines model for CoverageChange.
+type CoverageChange struct {
+	Current    CoverageSample  `json:"current"`
+	Path       string          `json:"path"`
+	Previous   *CoverageSample `json:"previous,omitempty"`
+	Producer   string          `json:"producer"`
+	Ref        string          `json:"ref"`
+	Repository string          `json:"repository"`
+}
+
+// CoverageSample defines model for CoverageSample.
+type CoverageSample struct {
+	At      time.Time          `json:"at"`
+	Covered int64              `json:"covered"`
+	Run     openapi_types.UUID `json:"run"`
+	Total   int64              `json:"total"`
+}
+
 // CreateLocalSessionForm defines model for CreateLocalSessionForm.
 type CreateLocalSessionForm struct {
 	Password *string `json:"password,omitempty"`
@@ -6499,9 +6780,12 @@ type Document struct {
 	LastCheckedAt  *time.Time         `json:"last_checked_at"`
 	OpenViolations *int               `json:"open_violations"`
 	Path           *string            `json:"path"`
-	SourceUrl      *string            `json:"source_url"`
-	Title          *string            `json:"title"`
-	VersionRef     string             `json:"version_ref"`
+
+	// SourceUpdatedAt Дата текущей версии страницы в Confluence при наличии.
+	SourceUpdatedAt *time.Time `json:"source_updated_at,omitempty"`
+	SourceUrl       *string    `json:"source_url"`
+	Title           *string    `json:"title"`
+	VersionRef      string     `json:"version_ref"`
 }
 
 // DocumentDocFormat defines model for Document.DocFormat.
@@ -6523,14 +6807,35 @@ type DocumentPage struct {
 	Data          []Document   `json:"data"`
 
 	// DocumentationState Состояние данных показателя по модели метрик (раздел 4.3 ТЗ).
-	DocumentationState DataState `json:"documentation_state"`
-	NextCursor         *string   `json:"next_cursor"`
+	DocumentationState DataState               `json:"documentation_state"`
+	NextCursor         *string                 `json:"next_cursor"`
+	Quality            *[]DocumentationQuality `json:"quality,omitempty"`
 }
 
 // DocumentationCheckRequest defines model for DocumentationCheckRequest.
 type DocumentationCheckRequest struct {
 	RootId openapi_types.UUID `json:"root_id"`
 }
+
+// DocumentationImpactEvidence defines model for DocumentationImpactEvidence.
+type DocumentationImpactEvidence struct {
+	AfterUrl       *string                          `json:"after_url,omitempty"`
+	Anchor         *string                          `json:"anchor,omitempty"`
+	BeforeUrl      *string                          `json:"before_url,omitempty"`
+	Check          string                           `json:"check"`
+	DocumentId     openapi_types.UUID               `json:"document_id"`
+	DocumentPath   string                           `json:"document_path"`
+	DocumentSha256 *string                          `json:"document_sha256,omitempty"`
+	DocumentUrl    *string                          `json:"document_url,omitempty"`
+	Operation      *string                          `json:"operation,omitempty"`
+	Owner          string                           `json:"owner"`
+	SourcePath     string                           `json:"source_path"`
+	SourceSha256   *string                          `json:"source_sha256,omitempty"`
+	State          DocumentationImpactEvidenceState `json:"state"`
+}
+
+// DocumentationImpactEvidenceState defines model for DocumentationImpactEvidence.State.
+type DocumentationImpactEvidenceState string
 
 // DocumentationObligation defines model for DocumentationObligation.
 type DocumentationObligation struct {
@@ -6551,6 +6856,21 @@ type DocumentationObligationPage struct {
 	Data       []DocumentationObligation `json:"data"`
 	NextCursor *string                   `json:"next_cursor"`
 }
+
+// DocumentationQuality defines model for DocumentationQuality.
+type DocumentationQuality struct {
+	BaseSha       *string                          `json:"base_sha,omitempty"`
+	Impact        []DocumentationImpactEvidence    `json:"impact"`
+	ImpactLimited *bool                            `json:"impact_limited,omitempty"`
+	ImpactState   *DocumentationQualityImpactState `json:"impact_state,omitempty"`
+	Metrics       []ScopedMetric                   `json:"metrics"`
+	PathPrefix    string                           `json:"path_prefix"`
+	RootId        openapi_types.UUID               `json:"root_id"`
+	Sha           string                           `json:"sha"`
+}
+
+// DocumentationQualityImpactState defines model for DocumentationQuality.ImpactState.
+type DocumentationQualityImpactState string
 
 // DocumentationRoot defines model for DocumentationRoot.
 type DocumentationRoot struct {
@@ -6821,15 +7141,23 @@ type Finding struct {
 	State FindingState `json:"state"`
 }
 
+// FindingConfirmation defines model for FindingConfirmation.
+type FindingConfirmation struct {
+	Id         openapi_types.UUID `json:"id"`
+	OccurredAt time.Time          `json:"occurred_at"`
+	ReportId   openapi_types.UUID `json:"report_id"`
+}
+
 // FindingDetail defines model for FindingDetail.
 type FindingDetail struct {
 	// Actions Действия, доступные субъекту.
 	Actions []FindingDetailActions `json:"actions"`
 
 	// AreaId Область находки для оформления исключения.
-	AreaId      *openapi_types.UUID `json:"area_id,omitempty"`
-	ComponentId *openapi_types.UUID `json:"component_id"`
-	Confidence  *string             `json:"confidence"`
+	AreaId       *openapi_types.UUID  `json:"area_id,omitempty"`
+	ComponentId  *openapi_types.UUID  `json:"component_id"`
+	Confidence   *string              `json:"confidence"`
+	Confirmation *FindingConfirmation `json:"confirmation,omitempty"`
 
 	// Evidence Очищенное основание. Значение секрета и его фрагменты отсутствуют на всех путях (BR-017).
 	Evidence   map[string]string `json:"evidence"`
@@ -6895,11 +7223,18 @@ type FindingDetailReportMode string
 // FindingKind defines model for FindingKind.
 type FindingKind string
 
+// FindingLifecycle defines model for FindingLifecycle.
+type FindingLifecycle struct {
+	Metrics []ScopedMetric `json:"metrics"`
+	Period  Period         `json:"period"`
+}
+
 // FindingPage defines model for FindingPage.
 type FindingPage struct {
 	AccessLimited bool                  `json:"access_limited"`
 	AccessNotes   []AccessNote          `json:"access_notes"`
 	Data          []Finding             `json:"data"`
+	Lifecycle     *FindingLifecycle     `json:"lifecycle,omitempty"`
 	NextCursor    *string               `json:"next_cursor"`
 	RuleBreakdown *FindingRuleBreakdown `json:"rule_breakdown,omitempty"`
 
@@ -6970,6 +7305,35 @@ type ForecastRequest struct {
 // ForecastRequestQuestion defines model for ForecastRequest.Question.
 type ForecastRequestQuestion string
 
+// GitHistoryEvidence defines model for GitHistoryEvidence.
+type GitHistoryEvidence struct {
+	Detail     *string  `json:"detail,omitempty"`
+	OtherPath  *string  `json:"other_path,omitempty"`
+	Path       string   `json:"path"`
+	RelatedSha *GitSha  `json:"related_sha,omitempty"`
+	Sha        *GitSha  `json:"sha,omitempty"`
+	Value      *float64 `json:"value,omitempty"`
+}
+
+// GitHistoryMeasure defines model for GitHistoryMeasure.
+type GitHistoryMeasure struct {
+	Days     int                  `json:"days"`
+	Evidence []GitHistoryEvidence `json:"evidence"`
+	Id       string               `json:"id"`
+	Measure  string               `json:"measure"`
+	Missing  int                  `json:"missing"`
+	Samples  int                  `json:"samples"`
+	Value    *float64             `json:"value"`
+}
+
+// GitHistoryRevert defines model for GitHistoryRevert.
+type GitHistoryRevert struct {
+	Fix      *GitSha `json:"fix,omitempty"`
+	Original GitSha  `json:"original"`
+	Path     string  `json:"path"`
+	Sha      GitSha  `json:"sha"`
+}
+
 // GitSha defines model for GitSha.
 type GitSha = string
 
@@ -7012,7 +7376,7 @@ type ImportUpload struct {
 	// CommitSha Ревизия, к которой относится отчёт; обязательна для `findings`, `junit` и `coverage`. Без неё отчёт отклоняется: результат не привязывается к head по догадке.
 	CommitSha *string `json:"commit_sha,omitempty"`
 
-	// File Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.
+	// File Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.
 	File      openapi_types.File `json:"file"`
 	ProjectId openapi_types.UUID `json:"project_id"`
 
@@ -7256,9 +7620,9 @@ type MappingPreviewTasksOutcome string
 // blocked_flag задаёт ID поля-флага в native_ref и его значение в native_value, при котором
 // начатая задача заблокирована (T13, T15); meaning - blocked. Интервалы флага объединяются
 // с интервалами статусов со смыслом blocked, перекрытия не суммируются (BR-005).
-// Правила acceptance_gate, epic_field и business_epic_value доступны с M1; на M0
-// их передача даёт 422 с not_allowed_value у rule_kind. acceptance_gate отмечает
-// ID статуса приёмки отдельно от основного смысла этого статуса; native_value пуст.
+// acceptance_gate отмечает ID статуса приёмки отдельно от основного смысла
+// этого статуса для T24. Ранг обычного статуса задаёт направление перехода.
+// Правила epic_field и business_epic_value отложены и дают 422 с not_allowed_value.
 // epic_field задаёт ID поля связи с эпиком; native_value пуст. business_epic_value
 // задаёт ID поля и его исходное значение, подтверждающее признак бизнес-эпика.
 //
@@ -7266,14 +7630,14 @@ type MappingPreviewTasksOutcome string
 type MappingRule struct {
 	InstanceId openapi_types.UUID `json:"instance_id"`
 
-	// Meaning Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`. С M1: acceptance_gate - acceptance, epic_field - parent_epic, business_epic_value - business_epic. Эти правила не заменяют обычное правило status.
+	// Meaning Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`; для `acceptance_gate` - `acceptance`.
 	Meaning   string `json:"meaning"`
 	NativeRef string `json:"native_ref"`
 
 	// NativeValue Пустая строка для правил без значения.
 	NativeValue string `json:"native_value"`
 
-	// Rank Порядок размера; обязателен для `size_value`.
+	// Rank Порядок размера или статуса внутри процесса. Обязателен для `size_value`.
 	Rank     *int                `json:"rank"`
 	RuleKind MappingRuleRuleKind `json:"rule_kind"`
 }
@@ -7324,20 +7688,29 @@ type MergeRequest struct {
 	Author ActorRef `json:"author"`
 
 	// BaseSha Базовая ревизия MR; null, если источник её не передал.
-	BaseSha *string            `json:"base_sha,omitempty"`
-	Draft   bool               `json:"draft"`
-	HeadSha GitSha             `json:"head_sha"`
-	Id      openapi_types.UUID `json:"id"`
-	Iid     *int               `json:"iid"`
+	BaseSha *string `json:"base_sha,omitempty"`
+	Draft   bool    `json:"draft"`
 
-	// Links Связи MR с задачами, подтверждённые и кандидаты. В `getMergeRequest` from_object_id содержит MR, to - связанную задачу; задача без доступа у пользователя не включается. ID, тип, метод и статус связи сохраняются независимо от направления показа.
-	Links      *[]Link           `json:"links,omitempty"`
-	OpenedAt   time.Time         `json:"opened_at"`
-	ReadyAt    *time.Time        `json:"ready_at"`
-	ReviewWait *ReviewWait       `json:"review_wait"`
-	SourceUrl  *string           `json:"source_url"`
-	State      MergeRequestState `json:"state"`
-	Title      *string           `json:"title"`
+	// FailedRequiredCheck Последний неудачный запуск обязательной задачи CI на текущем SHA. Сведения доступны только с правом читать этот запуск.
+	FailedRequiredCheck *MergeRequestRequiredCheck `json:"failed_required_check,omitempty"`
+	HeadSha             GitSha                     `json:"head_sha"`
+	Id                  openapi_types.UUID         `json:"id"`
+	Iid                 *int                       `json:"iid"`
+
+	// ImportReceiptId Квитанция архивного MR при наличии права на её чтение.
+	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
+
+	// Links Связи MR с задачами, подтверждённые и кандидаты. Для MR без номера источника `getMergeRequest` также возвращает подтверждённые связи с запусками текущего head SHA. from_object_id содержит MR, to - связанную задачу или запуск. Каждый объект проверяется по правам пользователя. ID, тип, метод и статус связи сохраняются независимо от направления показа.
+	Links    *[]Link    `json:"links,omitempty"`
+	OpenedAt time.Time  `json:"opened_at"`
+	ReadyAt  *time.Time `json:"ready_at"`
+
+	// ReviewDiagnostics Проверенные наблюдения текущей версии MR. Поля отсутствуют при отсутствии соответствующих сведений.
+	ReviewDiagnostics *MergeRequestReviewDiagnostics `json:"review_diagnostics,omitempty"`
+	ReviewWait        *ReviewWait                    `json:"review_wait"`
+	SourceUrl         *string                        `json:"source_url"`
+	State             MergeRequestState              `json:"state"`
+	Title             *string                        `json:"title"`
 }
 
 // MergeRequestState defines model for MergeRequest.State.
@@ -7349,6 +7722,22 @@ type MergeRequestPage struct {
 	AccessNotes   []AccessNote   `json:"access_notes"`
 	Data          []MergeRequest `json:"data"`
 	NextCursor    *string        `json:"next_cursor"`
+}
+
+// MergeRequestRequiredCheck Последний неудачный запуск обязательной задачи CI на текущем SHA. Сведения доступны только с правом читать этот запуск.
+type MergeRequestRequiredCheck struct {
+	AttemptId         openapi_types.UUID `json:"attempt_id"`
+	ConfigFingerprint string             `json:"config_fingerprint"`
+	FinishedAt        time.Time          `json:"finished_at"`
+	Job               string             `json:"job"`
+	PipelineId        openapi_types.UUID `json:"pipeline_id"`
+}
+
+// MergeRequestReviewDiagnostics Проверенные наблюдения текущей версии MR. Поля отсутствуют при отсутствии соответствующих сведений.
+type MergeRequestReviewDiagnostics struct {
+	OwnershipZones        *[]string `json:"ownership_zones,omitempty"`
+	ResolvableDiscussions *int      `json:"resolvable_discussions,omitempty"`
+	UnresolvedDiscussions *int      `json:"unresolved_discussions,omitempty"`
 }
 
 // MergeRequestSummary defines model for MergeRequestSummary.
@@ -7745,13 +8134,16 @@ type Pipeline struct {
 	FinishedAt     *time.Time             `json:"finished_at"`
 
 	// FirstOutcome Исход запуска по первым попыткам заданий. Неизвестен при неполной истории или неоднозначном исходе.
-	FirstOutcome   *PipelineFirstOutcome `json:"first_outcome,omitempty"`
-	Id             openapi_types.UUID    `json:"id"`
-	MergeRequestId *openapi_types.UUID   `json:"merge_request_id"`
-	NativeStatus   string                `json:"native_status"`
-	Outcome        PipelineOutcome       `json:"outcome"`
-	RefName        string                `json:"ref_name"`
-	Reports        []struct {
+	FirstOutcome *PipelineFirstOutcome `json:"first_outcome,omitempty"`
+	Id           openapi_types.UUID    `json:"id"`
+
+	// ImportReceiptId Квитанция импортированного запуска при наличии права на её чтение.
+	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
+	MergeRequestId  *openapi_types.UUID `json:"merge_request_id"`
+	NativeStatus    string              `json:"native_status"`
+	Outcome         PipelineOutcome     `json:"outcome"`
+	RefName         string              `json:"ref_name"`
+	Reports         []struct {
 		AnalysisKind AnalysisKind         `json:"analysis_kind"`
 		State        PipelineReportsState `json:"state"`
 	} `json:"reports"`
@@ -7858,6 +8250,100 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// ProductionCandidate defines model for ProductionCandidate.
+type ProductionCandidate struct {
+	Observation ProductionObservation `json:"observation"`
+	Service     ProductionService     `json:"service"`
+}
+
+// ProductionChange defines model for ProductionChange.
+type ProductionChange struct {
+	AreaId      openapi_types.UUID `json:"area_id"`
+	CommittedAt *time.Time         `json:"committed_at,omitempty"`
+	Sha         string             `json:"sha"`
+	Url         *string            `json:"url,omitempty"`
+}
+
+// ProductionCohort defines model for ProductionCohort.
+type ProductionCohort struct {
+	Environment string                  `json:"environment"`
+	Metrics     []ProjectCITiming       `json:"metrics"`
+	Releases    []ProductionObservation `json:"releases"`
+	Service     ProductionService       `json:"service"`
+}
+
+// ProductionDeployment defines model for ProductionDeployment.
+type ProductionDeployment struct {
+	ArtifactDigest       *string                    `json:"artifact_digest,omitempty"`
+	Changes              []ProductionChange         `json:"changes"`
+	ChangesComplete      bool                       `json:"changes_complete"`
+	ChecksArtifactDigest *string                    `json:"checks_artifact_digest,omitempty"`
+	ChecksEvidenceUrl    *string                    `json:"checks_evidence_url,omitempty"`
+	ChecksFinishedAt     *time.Time                 `json:"checks_finished_at,omitempty"`
+	ChecksSourceSha      *string                    `json:"checks_source_sha,omitempty"`
+	IncidentMapComplete  bool                       `json:"incident_map_complete"`
+	ReworkIncident       *ProductionReference       `json:"rework_incident,omitempty"`
+	RolledBack           *bool                      `json:"rolled_back,omitempty"`
+	ServiceId            openapi_types.UUID         `json:"service_id"`
+	SourceSha            *string                    `json:"source_sha,omitempty"`
+	Status               ProductionDeploymentStatus `json:"status"`
+	UnplannedRework      *bool                      `json:"unplanned_rework,omitempty"`
+}
+
+// ProductionDeploymentStatus defines model for ProductionDeployment.Status.
+type ProductionDeploymentStatus string
+
+// ProductionIncident defines model for ProductionIncident.
+type ProductionIncident struct {
+	ConfirmedDeployment *ProductionReference `json:"confirmed_deployment,omitempty"`
+	RecoveredAt         *time.Time           `json:"recovered_at,omitempty"`
+
+	// RequiresIntervention Источник подтвердил необходимость вмешательства.
+	RequiresIntervention *bool                    `json:"requires_intervention,omitempty"`
+	ServiceIds           []openapi_types.UUID     `json:"service_ids"`
+	Signal               ProductionIncidentSignal `json:"signal"`
+	Title                string                   `json:"title"`
+}
+
+// ProductionIncidentSignal defines model for ProductionIncident.Signal.
+type ProductionIncidentSignal string
+
+// ProductionIncidentEvidence defines model for ProductionIncidentEvidence.
+type ProductionIncidentEvidence struct {
+	CandidateCount int                   `json:"candidate_count"`
+	Candidates     []ProductionCandidate `json:"candidates"`
+	Observation    ProductionObservation `json:"observation"`
+	Services       []ProductionService   `json:"services"`
+}
+
+// ProductionObservation defines model for ProductionObservation.
+type ProductionObservation struct {
+	Deployment  *ProductionDeployment         `json:"deployment,omitempty"`
+	Environment string                        `json:"environment"`
+	Exposure    ProductionObservationExposure `json:"exposure"`
+	ExternalId  string                        `json:"external_id"`
+	Incident    *ProductionIncident           `json:"incident,omitempty"`
+	ObservedAt  time.Time                     `json:"observed_at"`
+	OccurredAt  time.Time                     `json:"occurred_at"`
+	Source      string                        `json:"source"`
+	SourceUrl   string                        `json:"source_url"`
+}
+
+// ProductionObservationExposure defines model for ProductionObservation.Exposure.
+type ProductionObservationExposure string
+
+// ProductionReference defines model for ProductionReference.
+type ProductionReference struct {
+	ExternalId string `json:"external_id"`
+	Source     string `json:"source"`
+}
+
+// ProductionService defines model for ProductionService.
+type ProductionService struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
 // ProfileEntryInput defines model for ProfileEntryInput.
 type ProfileEntryInput struct {
 	AnalysisKind AnalysisKind       `json:"analysis_kind"`
@@ -7883,6 +8369,16 @@ type ProjectAreaLink struct {
 	ValidTo   *time.Time         `json:"valid_to"`
 }
 
+// ProjectCIDiagnostics defines model for ProjectCIDiagnostics.
+type ProjectCIDiagnostics struct {
+	ComparableJobs   int                  `json:"comparable_jobs"`
+	FlippedJobs      int                  `json:"flipped_jobs"`
+	RetryFlips       []ProjectCIRetryFlip `json:"retry_flips"`
+	Scheduled        []ProjectCIScheduled `json:"scheduled"`
+	ScheduledUnknown int                  `json:"scheduled_unknown"`
+	Timings          []ProjectCITiming    `json:"timings"`
+}
+
 // ProjectCIJobTime defines model for ProjectCIJobTime.
 type ProjectCIJobTime struct {
 	AreaId                   openapi_types.UUID `json:"area_id"`
@@ -7898,15 +8394,61 @@ type ProjectCIJobTime struct {
 	TotalSeconds             *int64             `json:"total_seconds"`
 }
 
+// ProjectCIRetryFlip defines model for ProjectCIRetryFlip.
+type ProjectCIRetryFlip struct {
+	After         int                `json:"after"`
+	Before        int                `json:"before"`
+	Config        string             `json:"config"`
+	FailedAt      time.Time          `json:"failed_at"`
+	FailedId      openapi_types.UUID `json:"failed_id"`
+	FailureReason string             `json:"failure_reason"`
+	JobKey        string             `json:"job_key"`
+	PassedAt      time.Time          `json:"passed_at"`
+	PassedId      openapi_types.UUID `json:"passed_id"`
+	PipelineId    openapi_types.UUID `json:"pipeline_id"`
+	RetrySeconds  *float64           `json:"retry_seconds"`
+	Sha           string             `json:"sha"`
+	SourceName    string             `json:"source_name"`
+}
+
+// ProjectCIScheduled defines model for ProjectCIScheduled.
+type ProjectCIScheduled struct {
+	AreaId            openapi_types.UUID `json:"area_id"`
+	Config            string             `json:"config"`
+	ExamplePipelineId openapi_types.UUID `json:"example_pipeline_id"`
+	Outcomes          map[string]int     `json:"outcomes"`
+	P50               *float64           `json:"p50"`
+	P85               *float64           `json:"p85"`
+	P95               *float64           `json:"p95"`
+	Ref               string             `json:"ref"`
+	Runs              int                `json:"runs"`
+	SourceName        string             `json:"source_name"`
+	Timed             int                `json:"timed"`
+	Workflow          string             `json:"workflow"`
+}
+
 // ProjectCITime defines model for ProjectCITime.
 type ProjectCITime struct {
-	AccessLimited     bool               `json:"access_limited"`
-	AccessNotes       []AccessNote       `json:"access_notes"`
-	Attempts          int64              `json:"attempts"`
-	Data              []ProjectCIJobTime `json:"data"`
-	IncompleteHistory bool               `json:"incomplete_history"`
-	JobCount          int64              `json:"job_count"`
-	MeasuredAttempts  int64              `json:"measured_attempts"`
+	AccessLimited     bool                  `json:"access_limited"`
+	AccessNotes       []AccessNote          `json:"access_notes"`
+	Attempts          int64                 `json:"attempts"`
+	Data              []ProjectCIJobTime    `json:"data"`
+	Diagnostics       *ProjectCIDiagnostics `json:"diagnostics,omitempty"`
+	IncompleteHistory bool                  `json:"incomplete_history"`
+	JobCount          int64                 `json:"job_count"`
+	MeasuredAttempts  int64                 `json:"measured_attempts"`
+}
+
+// ProjectCITiming defines model for ProjectCITiming.
+type ProjectCITiming struct {
+	Estimator         string              `json:"estimator"`
+	ExamplePipelineId *openapi_types.UUID `json:"example_pipeline_id,omitempty"`
+
+	// Measure Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
+	// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
+	// выдаётся (FR-003).
+	Measure  MetricValue `json:"measure"`
+	MetricId string      `json:"metric_id"`
 }
 
 // ProjectComponent defines model for ProjectComponent.
@@ -7924,7 +8466,10 @@ type ProjectDocumentCatalog struct {
 	AccessNotes   []AccessNote           `json:"access_notes"`
 	CheckCounts   *[]DocumentCheckCounts `json:"check_counts,omitempty"`
 	Data          []ProjectDocumentEntry `json:"data"`
-	NextCursor    *string                `json:"next_cursor,omitempty"`
+
+	// MatchedCount Число доступных документов со всеми указанными фильтрами до пагинации.
+	MatchedCount *int    `json:"matched_count,omitempty"`
+	NextCursor   *string `json:"next_cursor,omitempty"`
 }
 
 // ProjectDocumentEntry defines model for ProjectDocumentEntry.
@@ -7974,6 +8519,18 @@ type ProjectPage struct {
 	AccessNotes   []AccessNote `json:"access_notes"`
 	Data          []Project    `json:"data"`
 	NextCursor    *string      `json:"next_cursor"`
+}
+
+// ProjectProductionImport defines model for ProjectProductionImport.
+type ProjectProductionImport struct {
+	Observations []ProductionObservation `json:"observations"`
+}
+
+// ProjectProductionReport defines model for ProjectProductionReport.
+type ProjectProductionReport struct {
+	AccessLimited bool                         `json:"access_limited"`
+	Cohorts       []ProductionCohort           `json:"cohorts"`
+	Incidents     []ProductionIncidentEvidence `json:"incidents"`
 }
 
 // Provider Вид источника. Клиент показывает неизвестное значение как «другой источник».
@@ -8100,6 +8657,14 @@ type RegisterOrganizationForm struct {
 	Username         string  `json:"username"`
 }
 
+// RequirementRun defines model for RequirementRun.
+type RequirementRun struct {
+	Id        openapi_types.UUID `json:"id"`
+	Ref       string             `json:"ref"`
+	Sha       string             `json:"sha"`
+	StartedAt *time.Time         `json:"started_at"`
+}
+
 // ReviewParticipation defines model for ReviewParticipation.
 type ReviewParticipation struct {
 	Participates bool `json:"participates"`
@@ -8125,12 +8690,19 @@ type ReviewRoutePlacesReasons string
 
 // ReviewWait defines model for ReviewWait.
 type ReviewWait struct {
+	// EventId Событие готовности или запроса повторного ревью.
+	EventId   *openapi_types.UUID  `json:"event_id,omitempty"`
+	EventKind *ReviewWaitEventKind `json:"event_kind,omitempty"`
+
 	// FallbackOpen Готовность MR неизвестна; ожидание считается от открытия.
 	FallbackOpen bool           `json:"fallback_open"`
 	Kind         ReviewWaitKind `json:"kind"`
 	Since        time.Time      `json:"since"`
 	WaitSeconds  int            `json:"wait_seconds"`
 }
+
+// ReviewWaitEventKind defines model for ReviewWait.EventKind.
+type ReviewWaitEventKind string
 
 // ReviewWaitKind defines model for ReviewWait.Kind.
 type ReviewWaitKind string
@@ -8302,6 +8874,26 @@ type ScopeGrant struct {
 	ProjectId *openapi_types.UUID `json:"project_id"`
 	ServiceId *openapi_types.UUID `json:"service_id"`
 	TeamId    *openapi_types.UUID `json:"team_id"`
+}
+
+// ScopedMetric defines model for ScopedMetric.
+type ScopedMetric struct {
+	Estimator *string                `json:"estimator,omitempty"`
+	Evidence  []ScopedMetricEvidence `json:"evidence"`
+	Group     *string                `json:"group,omitempty"`
+	MetricId  string                 `json:"metric_id"`
+
+	// Value Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
+	// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
+	// выдаётся (FR-003).
+	Value MetricValue `json:"value"`
+}
+
+// ScopedMetricEvidence defines model for ScopedMetricEvidence.
+type ScopedMetricEvidence struct {
+	Id    openapi_types.UUID `json:"id"`
+	Label string             `json:"label"`
+	Url   *string            `json:"url,omitempty"`
 }
 
 // SearchFeedbackInput defines model for SearchFeedbackInput.
@@ -8776,6 +9368,7 @@ type TaskDetail struct {
 
 	// Description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.
 	Description *string            `json:"description,omitempty"`
+	Epic        *TaskEpic          `json:"epic,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 
 	// ImportReceiptId Квитанция этой версии импортированной задачи при наличии права на её чтение.
@@ -8800,18 +9393,24 @@ type TaskDetail struct {
 		Question *TaskDetailObservationsQuestion `json:"question,omitempty"`
 		Since    *time.Time                      `json:"since"`
 	} `json:"observations"`
-	OverTarget *bool               `json:"over_target"`
-	ProjectId  *openapi_types.UUID `json:"project_id"`
+	OverTarget *bool `json:"over_target"`
+
+	// ProductionDelivery Поиск подтверждённого production-выпуска по точной паре репозитория и SHA явно связанного слитого MR.
+	ProductionDelivery *TaskProductionDelivery `json:"production_delivery,omitempty"`
+	ProjectId          *openapi_types.UUID     `json:"project_id"`
 
 	// Redactions Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов.
 	Redactions Redactions `json:"redactions"`
 
 	// RelatedTasks Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас.
 	RelatedTasks *[]TaskRelated `json:"related_tasks,omitempty"`
-	SizeLabel    *string        `json:"size_label"`
-	SourceUrl    *string        `json:"source_url"`
-	Status       TaskStatus     `json:"status"`
-	Target       *struct {
+
+	// RequirementRuns До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit.
+	RequirementRuns *[]RequirementRun `json:"requirement_runs,omitempty"`
+	SizeLabel       *string           `json:"size_label"`
+	SourceUrl       *string           `json:"source_url"`
+	Status          TaskStatus        `json:"status"`
+	Target          *struct {
 		DurationSeconds int `json:"duration_seconds"`
 		VersionNo       int `json:"version_no"`
 	} `json:"target"`
@@ -8851,6 +9450,124 @@ type TaskDodObligationsEvidenceKind string
 // TaskDodObligationsState defines model for TaskDod.Obligations.State.
 type TaskDodObligationsState string
 
+// TaskEpic defines model for TaskEpic.
+type TaskEpic struct {
+	// AccessLimited Часть связей недоступна с текущими правами. Скрытые количества и идентификаторы не передаются.
+	AccessLimited bool      `json:"access_limited"`
+	AsOf          time.Time `json:"as_of"`
+
+	// Flow Динамика прямых задач эпика по известным событиям. Подзадачи показаны в составе. Динамика использует прямые связи.
+	Flow *TaskEpicFlow `json:"flow,omitempty"`
+
+	// Kind Эпик с подтверждённым типом или обычная задача с доступными дочерними задачами.
+	Kind    TaskEpicKind     `json:"kind"`
+	Members []TaskEpicMember `json:"members"`
+}
+
+// TaskEpicKind Эпик с подтверждённым типом или обычная задача с доступными дочерними задачами.
+type TaskEpicKind string
+
+// TaskEpicFlow Динамика прямых задач эпика по известным событиям. Подзадачи показаны в составе. Динамика использует прямые связи.
+type TaskEpicFlow struct {
+	From    time.Time `json:"from"`
+	Partial bool      `json:"partial"`
+
+	// Periods Двенадцать полных месяцев UTC и текущий неполный месяц.
+	Periods []TaskEpicFlowPeriod `json:"periods"`
+	To      time.Time            `json:"to"`
+
+	// Weeks Недели UTC с понедельника.
+	Weeks []TaskEpicFlowPeriod `json:"weeks"`
+}
+
+// TaskEpicFlowEvent defines model for TaskEpicFlowEvent.
+type TaskEpicFlowEvent struct {
+	At time.Time `json:"at"`
+
+	// EventId Точное известное событие истории этой задачи.
+	EventId *openapi_types.UUID   `json:"event_id,omitempty"`
+	Kind    TaskEpicFlowEventKind `json:"kind"`
+
+	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Task ObjectRef `json:"task"`
+}
+
+// TaskEpicFlowEventKind defines model for TaskEpicFlowEvent.Kind.
+type TaskEpicFlowEventKind string
+
+// TaskEpicFlowPeriod defines model for TaskEpicFlowPeriod.
+type TaskEpicFlowPeriod struct {
+	Added    int                 `json:"added"`
+	Closed   int                 `json:"closed"`
+	Created  int                 `json:"created"`
+	Done     *int                `json:"done"`
+	Events   []TaskEpicFlowEvent `json:"events"`
+	From     time.Time           `json:"from"`
+	Partial  bool                `json:"partial"`
+	Progress *float64            `json:"progress"`
+	Removed  int                 `json:"removed"`
+
+	// ReopenRate Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения.
+	ReopenRate TaskEpicReopenRate `json:"reopen_rate"`
+	Reopened   int                `json:"reopened"`
+	Scope      *int               `json:"scope"`
+
+	// SnapshotMembers Видимый состав на правой границе периода при известных scope и done.
+	SnapshotMembers *[]TaskEpicSnapshotMember `json:"snapshot_members,omitempty"`
+	To              time.Time                 `json:"to"`
+}
+
+// TaskEpicMember defines model for TaskEpicMember.
+type TaskEpicMember struct {
+	// MergeRequests Подтверждённые доступные MR на актуальной ревизии.
+	MergeRequests *[]TaskEpicMergeRequest `json:"merge_requests,omitempty"`
+
+	// ParentTaskId Доступная прямая задача для записи subtask.
+	ParentTaskId *openapi_types.UUID    `json:"parent_task_id,omitempty"`
+	Relation     TaskEpicMemberRelation `json:"relation"`
+	Status       TaskStatus             `json:"status"`
+
+	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Task ObjectRef `json:"task"`
+}
+
+// TaskEpicMemberRelation defines model for TaskEpicMember.Relation.
+type TaskEpicMemberRelation string
+
+// TaskEpicMergeRequest defines model for TaskEpicMergeRequest.
+type TaskEpicMergeRequest struct {
+	HeadSha string `json:"head_sha"`
+
+	// Object Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Object ObjectRef `json:"object"`
+}
+
+// TaskEpicReopenRate Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения.
+type TaskEpicReopenRate struct {
+	Denominator  int      `json:"denominator"`
+	FollowUpDays int      `json:"follow_up_days"`
+	Immature     int      `json:"immature"`
+	Incomplete   int      `json:"incomplete"`
+	Numerator    int      `json:"numerator"`
+	Partial      bool     `json:"partial"`
+	Value        *float64 `json:"value"`
+}
+
+// TaskEpicSnapshotMember defines model for TaskEpicSnapshotMember.
+type TaskEpicSnapshotMember struct {
+	// Done Есть принятое завершение на дату среза.
+	Done bool `json:"done"`
+
+	// Task Ссылка на объект craftPulse с данными для показа и адресом в источнике.
+	Task ObjectRef `json:"task"`
+
+	// TerminalWithoutDelivery Отмена или дубликат на дату среза по настроенному процессу. Возвращается только при подтверждённом исходе и done=false.
+	TerminalWithoutDelivery *TaskEpicSnapshotMemberTerminalWithoutDelivery `json:"terminal_without_delivery,omitempty"`
+}
+
+// TaskEpicSnapshotMemberTerminalWithoutDelivery Отмена или дубликат на дату среза по настроенному процессу. Возвращается только при подтверждённом исходе и done=false.
+type TaskEpicSnapshotMemberTerminalWithoutDelivery bool
+
 // TaskPage defines model for TaskPage.
 type TaskPage struct {
 	AccessLimited bool               `json:"access_limited"`
@@ -8867,6 +9584,26 @@ type TaskPage struct {
 
 // TaskPageEmptyReason Причина пустой выдачи на первой странице, если она известна. При ограничении доступа не передаётся. Отсутствие поля не подтверждает состояние источника.
 type TaskPageEmptyReason string
+
+// TaskProductionDelivery Поиск подтверждённого production-выпуска по точной паре репозитория и SHA явно связанного слитого MR.
+type TaskProductionDelivery struct {
+	From    time.Time                   `json:"from"`
+	Release *TaskProductionRelease      `json:"release,omitempty"`
+	State   TaskProductionDeliveryState `json:"state"`
+	To      time.Time                   `json:"to"`
+}
+
+// TaskProductionDeliveryState defines model for TaskProductionDelivery.State.
+type TaskProductionDeliveryState string
+
+// TaskProductionRelease defines model for TaskProductionRelease.
+type TaskProductionRelease struct {
+	Environment    string             `json:"environment"`
+	MergeRequestId openapi_types.UUID `json:"merge_request_id"`
+	OccurredAt     time.Time          `json:"occurred_at"`
+	Sha            GitSha             `json:"sha"`
+	SourceUrl      string             `json:"source_url"`
+}
 
 // TaskRelated defines model for TaskRelated.
 type TaskRelated struct {
@@ -9047,13 +9784,48 @@ type TechnicalComparisonFactorsFactor string
 // TechnicalComparisonIncomparableReasons defines model for TechnicalComparison.IncomparableReasons.
 type TechnicalComparisonIncomparableReasons string
 
+// TestAttention defines model for TestAttention.
+type TestAttention struct {
+	CaseId       openapi_types.UUID  `json:"case_id"`
+	FailedAt     time.Time           `json:"failed_at"`
+	FailedRuns   int64               `json:"failed_runs"`
+	LastFailure  openapi_types.UUID  `json:"last_failure"`
+	MixedFailure *openapi_types.UUID `json:"mixed_failure,omitempty"`
+	MixedPass    *openapi_types.UUID `json:"mixed_pass,omitempty"`
+	Name         string              `json:"name"`
+	Repository   string              `json:"repository"`
+}
+
+// TestCaseProfile defines model for TestCaseProfile.
+type TestCaseProfile struct {
+	CaseId     openapi_types.UUID `json:"case_id"`
+	Config     string             `json:"config"`
+	Executions int64              `json:"executions"`
+	Failures   int64              `json:"failures"`
+	Jobs       []string           `json:"jobs"`
+	LatestRun  openapi_types.UUID `json:"latest_run"`
+	MaxMs      *int64             `json:"max_ms,omitempty"`
+	Name       string             `json:"name"`
+	P50Ms      *int64             `json:"p50_ms,omitempty"`
+	P95Ms      *int64             `json:"p95_ms,omitempty"`
+	Repository string             `json:"repository"`
+	Runs       int64              `json:"runs"`
+	Timed      int64              `json:"timed"`
+}
+
 // TestExecution defines model for TestExecution.
 type TestExecution struct {
-	AttemptId         *openapi_types.UUID  `json:"attempt_id"`
-	ConfigFingerprint string               `json:"config_fingerprint"`
-	DurationMs        *int                 `json:"duration_ms"`
-	Outcome           TestExecutionOutcome `json:"outcome"`
-	TestCase          struct {
+	AttemptId         *openapi_types.UUID `json:"attempt_id"`
+	ConfigFingerprint string              `json:"config_fingerprint"`
+	DurationMs        *int                `json:"duration_ms"`
+
+	// LineFiles Первые 20 файлов и 32 выполненные строки каждого из именованного LCOV того же пакета и попытки.
+	LineFiles *[]TestLineFile      `json:"line_files,omitempty"`
+	Outcome   TestExecutionOutcome `json:"outcome"`
+
+	// RequirementKeys Ключи требований, указанные автором теста в данном отчёте JUnit.
+	RequirementKeys *[]string `json:"requirement_keys,omitempty"`
+	TestCase        struct {
 		Id  openapi_types.UUID `json:"id"`
 		Key string             `json:"key"`
 	} `json:"test_case"`
@@ -9066,6 +9838,35 @@ type TestExecutionOutcome string
 type TestExecutionPage struct {
 	Data       []TestExecution `json:"data"`
 	NextCursor *string         `json:"next_cursor"`
+}
+
+// TestHistory defines model for TestHistory.
+type TestHistory struct {
+	AccessLimited bool               `json:"access_limited"`
+	Attention     []TestAttention    `json:"attention"`
+	CaseProfiles  []TestCaseProfile  `json:"case_profiles"`
+	CasesSeen     int64              `json:"cases_seen"`
+	Coverage      []CoverageChange   `json:"coverage"`
+	FailingCases  int64              `json:"failing_cases"`
+	JunitRuns     int64              `json:"junit_runs"`
+	MappedCases   int64              `json:"mapped_cases"`
+	Months        []TestHistoryMonth `json:"months"`
+	NewCases      int64              `json:"new_cases"`
+}
+
+// TestHistoryMonth defines model for TestHistoryMonth.
+type TestHistoryMonth struct {
+	Added int64  `json:"added"`
+	Month string `json:"month"`
+	Runs  int64  `json:"runs"`
+	Seen  int64  `json:"seen"`
+}
+
+// TestLineFile defines model for TestLineFile.
+type TestLineFile struct {
+	Lines []int  `json:"lines"`
+	Path  string `json:"path"`
+	Total int    `json:"total"`
 }
 
 // TestSelectionExperiment defines model for TestSelectionExperiment.
@@ -9646,9 +10447,12 @@ type ListFindingsParams struct {
 	OpenOnly *bool `form:"open_only,omitempty" json:"open_only,omitempty"`
 
 	// IncludeRuleBreakdown Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id.
-	IncludeRuleBreakdown *bool                       `form:"include_rule_breakdown,omitempty" json:"include_rule_breakdown,omitempty"`
-	Severity             *ListFindingsParamsSeverity `form:"severity,omitempty" json:"severity,omitempty"`
-	Sort                 *ListFindingsParamsSort     `form:"sort,omitempty" json:"sort,omitempty"`
+	IncludeRuleBreakdown *bool `form:"include_rule_breakdown,omitempty" json:"include_rule_breakdown,omitempty"`
+
+	// HistoryDays Длина окна показателей истории. Требуется компонент, сервис или проект. Показатели возвращаются на первой странице.
+	HistoryDays *int                        `form:"history_days,omitempty" json:"history_days,omitempty"`
+	Severity    *ListFindingsParamsSeverity `form:"severity,omitempty" json:"severity,omitempty"`
+	Sort        *ListFindingsParamsSort     `form:"sort,omitempty" json:"sort,omitempty"`
 
 	// Limit Размер страницы.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -9668,6 +10472,17 @@ type ListFindingsParamsSeverity string
 
 // ListFindingsParamsSort defines parameters for ListFindings.
 type ListFindingsParamsSort string
+
+// ConfirmFindingJSONBody defines parameters for ConfirmFinding.
+type ConfirmFindingJSONBody struct {
+	ReportId openapi_types.UUID `json:"report_id"`
+}
+
+// ConfirmFindingParams defines parameters for ConfirmFinding.
+type ConfirmFindingParams struct {
+	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
 
 // ListIngestConflictsParams defines parameters for ListIngestConflicts.
 type ListIngestConflictsParams struct {
@@ -9859,6 +10674,10 @@ type ListPipelineAttemptsParamsOutcome string
 // ListTestExecutionsParams defines parameters for ListTestExecutions.
 type ListTestExecutionsParams struct {
 	Outcome *ListTestExecutionsParamsOutcome `form:"outcome,omitempty" json:"outcome,omitempty"`
+	CaseId  *openapi_types.UUID              `form:"case_id,omitempty" json:"case_id,omitempty"`
+
+	// Requirement Точный ключ из разметки testcase в JUnit этой сборки.
+	Requirement *string `form:"requirement,omitempty" json:"requirement,omitempty"`
 
 	// Limit Размер страницы.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
@@ -9957,6 +10776,9 @@ type ListProjectDocumentsParams struct {
 	DocFormat  *ListProjectDocumentsParamsDocFormat  `form:"doc_format,omitempty" json:"doc_format,omitempty"`
 	CheckState *ListProjectDocumentsParamsCheckState `form:"check_state,omitempty" json:"check_state,omitempty"`
 
+	// ModifiedBefore Только документы с известной датой версии источника строго раньше этой границы.
+	ModifiedBefore *time.Time `form:"modified_before,omitempty" json:"modified_before,omitempty"`
+
 	// Limit Размер страницы.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -9989,6 +10811,12 @@ type ListMirrorCandidatesParams struct {
 type GetProjectOverviewParams struct {
 	// AsOf Дата состояния расчёта. По умолчанию - конец периода или текущий момент.
 	AsOf *AsOf `form:"as_of,omitempty" json:"as_of,omitempty"`
+}
+
+// GetProjectProductionParams defines parameters for GetProjectProduction.
+type GetProjectProductionParams struct {
+	From time.Time `form:"from" json:"from"`
+	To   time.Time `form:"to" json:"to"`
 }
 
 // ListSprintsParams defines parameters for ListSprints.
@@ -10225,6 +11053,9 @@ type ListTasksParams struct {
 	ProjectId *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
 	TeamId    *openapi_types.UUID `form:"team_id,omitempty" json:"team_id,omitempty"`
 
+	// EpicsOnly Отобрать эпики в доступной области до пагинации.
+	EpicsOnly *bool `form:"epics_only,omitempty" json:"epics_only,omitempty"`
+
 	// WorkMix На первой странице включить сводку по всем видимым задачам текущей выборки.
 	WorkMix *bool `form:"work_mix,omitempty" json:"work_mix,omitempty"`
 
@@ -10441,6 +11272,16 @@ type CompareTechnicalResultsParams struct {
 	AnalysisKind AnalysisKind       `form:"analysis_kind" json:"analysis_kind"`
 }
 
+// GetTestHistoryParams defines parameters for GetTestHistory.
+type GetTestHistoryParams struct {
+	ScopeKind GetTestHistoryParamsScopeKind `form:"scope_kind" json:"scope_kind"`
+	ScopeId   openapi_types.UUID            `form:"scope_id" json:"scope_id"`
+	Month     string                        `form:"month" json:"month"`
+}
+
+// GetTestHistoryParamsScopeKind defines parameters for GetTestHistory.
+type GetTestHistoryParamsScopeKind string
+
 // ListUploadTokensParams defines parameters for ListUploadTokens.
 type ListUploadTokensParams struct {
 	// Limit Размер страницы.
@@ -10522,6 +11363,9 @@ type CreateExceptionVersionJSONRequestBody = ExceptionDraft
 // CreateExportJSONRequestBody defines body for CreateExport for application/json ContentType.
 type CreateExportJSONRequestBody = ExportCreate
 
+// ConfirmFindingJSONRequestBody defines body for ConfirmFinding for application/json ContentType.
+type ConfirmFindingJSONRequestBody ConfirmFindingJSONBody
+
 // CreateForecastJSONRequestBody defines body for CreateForecast for application/json ContentType.
 type CreateForecastJSONRequestBody = ForecastRequest
 
@@ -10569,6 +11413,9 @@ type CreateCheckProfileVersionJSONRequestBody = CheckProfileDraft
 
 // DecideHandoverJSONRequestBody defines body for DecideHandover for application/json ContentType.
 type DecideHandoverJSONRequestBody = HandoverDecisionInput
+
+// ImportProjectProductionJSONRequestBody defines body for ImportProjectProduction for application/json ContentType.
+type ImportProjectProductionJSONRequestBody = ProjectProductionImport
 
 // CreateTestSelectionExperimentJSONRequestBody defines body for CreateTestSelectionExperiment for application/json ContentType.
 type CreateTestSelectionExperimentJSONRequestBody = TestSelectionExperimentCreate
@@ -10780,6 +11627,9 @@ type ServerInterface interface {
 	// GetFinding Карточка находки
 	// (GET /findings/{finding_id})
 	GetFinding(c *gin.Context, findingId FindingId)
+	// ConfirmFinding Подтвердить находку безопасности
+	// (POST /findings/{finding_id}/confirmation)
+	ConfirmFinding(c *gin.Context, findingId FindingId, params ConfirmFindingParams)
 	// CreateForecast Запросить прогноз срока или объёма
 	// (POST /forecasts)
 	CreateForecast(c *gin.Context)
@@ -10942,6 +11792,12 @@ type ServerInterface interface {
 	// GetProjectOverview Обзор проекта
 	// (GET /projects/{project_id}/overview)
 	GetProjectOverview(c *gin.Context, projectId ProjectId, params GetProjectOverviewParams)
+	// GetProjectProduction Деплои и воздействие на production
+	// (GET /projects/{project_id}/production)
+	GetProjectProduction(c *gin.Context, projectId ProjectId, params GetProjectProductionParams)
+	// ImportProjectProduction Импорт подтверждённых наблюдений production
+	// (POST /projects/{project_id}/production)
+	ImportProjectProduction(c *gin.Context, projectId ProjectId)
 	// ListSprints Спринты проекта
 	// (GET /projects/{project_id}/sprints)
 	ListSprints(c *gin.Context, projectId ProjectId, params ListSprintsParams)
@@ -11144,6 +12000,9 @@ type ServerInterface interface {
 	// CompareTechnicalResults Причины изменения технического результата
 	// (GET /technical-comparisons)
 	CompareTechnicalResults(c *gin.Context, params CompareTechnicalResultsParams)
+	// GetTestHistory Тесты и изменение покрытия за месяц
+	// (GET /test-history)
+	GetTestHistory(c *gin.Context, params GetTestHistoryParams)
 	// GetTestSelectionExperiment Оценка теневого отбора тестов
 	// (GET /test-selection-experiments/{experiment_id})
 	GetTestSelectionExperiment(c *gin.Context, experimentId openapi_types.UUID)
@@ -12780,6 +13639,14 @@ func (siw *ServerInterfaceWrapper) ListFindings(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "history_days" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "history_days", c.Request.URL.Query(), &params.HistoryDays, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter history_days: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "severity" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", c.Request.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -12845,6 +13712,58 @@ func (siw *ServerInterfaceWrapper) GetFinding(c *gin.Context) {
 	}
 
 	siw.Handler.GetFinding(c, findingId)
+}
+
+// ConfirmFinding operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmFinding(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "finding_id" -------------
+	var findingId FindingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "finding_id", c.Param("finding_id"), &findingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter finding_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmFindingParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ConfirmFinding(c, findingId, params)
 }
 
 // CreateForecast operation middleware
@@ -14053,6 +14972,22 @@ func (siw *ServerInterfaceWrapper) ListTestExecutions(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "case_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "case_id", c.Request.URL.Query(), &params.CaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter case_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "requirement" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "requirement", c.Request.URL.Query(), &params.Requirement, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter requirement: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "limit" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", c.Request.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
@@ -14616,6 +15551,14 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "modified_before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "modified_before", c.Request.URL.Query(), &params.ModifiedBefore, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter modified_before: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "limit" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", c.Request.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
@@ -14797,6 +15740,75 @@ func (siw *ServerInterfaceWrapper) GetProjectOverview(c *gin.Context) {
 	}
 
 	siw.Handler.GetProjectOverview(c, projectId, params)
+}
+
+// GetProjectProduction operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectProduction(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectProductionParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProjectProduction(c, projectId, params)
+}
+
+// ImportProjectProduction operation middleware
+func (siw *ServerInterfaceWrapper) ImportProjectProduction(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ImportProjectProduction(c, projectId)
 }
 
 // ListSprints operation middleware
@@ -16222,6 +17234,14 @@ func (siw *ServerInterfaceWrapper) ListTasks(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "epics_only" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "epics_only", c.Request.URL.Query(), &params.EpicsOnly, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter epics_only: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	// ------------- Optional query parameter "work_mix" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "work_mix", c.Request.URL.Query(), &params.WorkMix, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
@@ -17397,6 +18417,49 @@ func (siw *ServerInterfaceWrapper) CompareTechnicalResults(c *gin.Context) {
 	siw.Handler.CompareTechnicalResults(c, params)
 }
 
+// GetTestHistory operation middleware
+func (siw *ServerInterfaceWrapper) GetTestHistory(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTestHistoryParams
+
+	// ------------- Required query parameter "scope_kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_kind", c.Request.URL.Query(), &params.ScopeKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter scope_kind: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "scope_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "scope_id", c.Request.URL.Query(), &params.ScopeId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter scope_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "month", c.Request.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter month: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetTestHistory(c, params)
+}
+
 // GetTestSelectionExperiment operation middleware
 func (siw *ServerInterfaceWrapper) GetTestSelectionExperiment(c *gin.Context) {
 
@@ -17885,7 +18948,10 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/merge-requests", wrapper.ListMergeRequests)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id", wrapper.GetMergeRequest)
 	router.GET(options.BaseURL+"/merge-requests/:merge_request_id/summary", wrapper.GetMergeRequestSummary)
+	router.GET(options.BaseURL+"/test-history", wrapper.GetTestHistory)
 	router.GET(options.BaseURL+"/projects/:project_id/ci-time", wrapper.GetProjectCiTime)
+	router.GET(options.BaseURL+"/projects/:project_id/production", wrapper.GetProjectProduction)
+	router.POST(options.BaseURL+"/projects/:project_id/production", wrapper.ImportProjectProduction)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id", wrapper.GetPipeline)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/attempts", wrapper.ListPipelineAttempts)
 	router.GET(options.BaseURL+"/pipelines/:pipeline_id/test-executions", wrapper.ListTestExecutions)
@@ -17898,6 +18964,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/findings", wrapper.ListFindings)
 	router.GET(options.BaseURL+"/findings/:finding_id", wrapper.GetFinding)
 	router.GET(options.BaseURL+"/technical-comparisons", wrapper.CompareTechnicalResults)
+	router.POST(options.BaseURL+"/findings/:finding_id/confirmation", wrapper.ConfirmFinding)
 	router.GET(options.BaseURL+"/exceptions", wrapper.ListExceptions)
 	router.POST(options.BaseURL+"/exceptions", wrapper.CreateException)
 	router.GET(options.BaseURL+"/exceptions/:exception_id", wrapper.GetException)
@@ -21559,6 +22626,126 @@ func (response GetFinding404ApplicationProblemPlusJSONResponse) VisitGetFindingR
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFindingRequestObject struct {
+	FindingId FindingId `json:"finding_id"`
+	Params    ConfirmFindingParams
+	Body      *ConfirmFindingJSONRequestBody
+}
+
+type ConfirmFindingResponseObject interface {
+	VisitConfirmFindingResponse(w http.ResponseWriter) error
+}
+
+type ConfirmFinding200JSONResponse FindingConfirmation
+
+func (response ConfirmFinding200JSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding400ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding401ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding403ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding404ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding409ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmFinding422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmFinding422ApplicationProblemPlusJSONResponse) VisitConfirmFindingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -26046,6 +27233,206 @@ func (response GetProjectOverview404ApplicationProblemPlusJSONResponse) VisitGet
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProductionRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Params    GetProjectProductionParams
+}
+
+type GetProjectProductionResponseObject interface {
+	VisitGetProjectProductionResponse(w http.ResponseWriter) error
+}
+
+type GetProjectProduction200JSONResponse ProjectProductionReport
+
+func (response GetProjectProduction200JSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction400ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction401ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction403ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction404ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectProduction422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectProduction422ApplicationProblemPlusJSONResponse) VisitGetProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProductionRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Body      *ImportProjectProductionJSONRequestBody
+}
+
+type ImportProjectProductionResponseObject interface {
+	VisitImportProjectProductionResponse(w http.ResponseWriter) error
+}
+
+type ImportProjectProduction204Response struct {
+}
+
+func (response ImportProjectProduction204Response) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ImportProjectProduction400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction400ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProduction401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction401ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProduction403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction403ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProduction404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction404ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportProjectProduction422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ImportProjectProduction422ApplicationProblemPlusJSONResponse) VisitImportProjectProductionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31884,6 +33271,108 @@ func (response CompareTechnicalResults404ApplicationProblemPlusJSONResponse) Vis
 	return err
 }
 
+type GetTestHistoryRequestObject struct {
+	Params GetTestHistoryParams
+}
+
+type GetTestHistoryResponseObject interface {
+	VisitGetTestHistoryResponse(w http.ResponseWriter) error
+}
+
+type GetTestHistory200JSONResponse TestHistory
+
+func (response GetTestHistory200JSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory400ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory401ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory403ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory404ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTestHistory422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetTestHistory422ApplicationProblemPlusJSONResponse) VisitGetTestHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTestSelectionExperimentRequestObject struct {
 	ExperimentId openapi_types.UUID `json:"experiment_id"`
 }
@@ -32986,6 +34475,9 @@ type StrictServerInterface interface {
 	// GetFinding Карточка находки
 	// (GET /findings/{finding_id})
 	GetFinding(ctx context.Context, request GetFindingRequestObject) (GetFindingResponseObject, error)
+	// ConfirmFinding Подтвердить находку безопасности
+	// (POST /findings/{finding_id}/confirmation)
+	ConfirmFinding(ctx context.Context, request ConfirmFindingRequestObject) (ConfirmFindingResponseObject, error)
 	// CreateForecast Запросить прогноз срока или объёма
 	// (POST /forecasts)
 	CreateForecast(ctx context.Context, request CreateForecastRequestObject) (CreateForecastResponseObject, error)
@@ -33148,6 +34640,12 @@ type StrictServerInterface interface {
 	// GetProjectOverview Обзор проекта
 	// (GET /projects/{project_id}/overview)
 	GetProjectOverview(ctx context.Context, request GetProjectOverviewRequestObject) (GetProjectOverviewResponseObject, error)
+	// GetProjectProduction Деплои и воздействие на production
+	// (GET /projects/{project_id}/production)
+	GetProjectProduction(ctx context.Context, request GetProjectProductionRequestObject) (GetProjectProductionResponseObject, error)
+	// ImportProjectProduction Импорт подтверждённых наблюдений production
+	// (POST /projects/{project_id}/production)
+	ImportProjectProduction(ctx context.Context, request ImportProjectProductionRequestObject) (ImportProjectProductionResponseObject, error)
 	// ListSprints Спринты проекта
 	// (GET /projects/{project_id}/sprints)
 	ListSprints(ctx context.Context, request ListSprintsRequestObject) (ListSprintsResponseObject, error)
@@ -33350,6 +34848,9 @@ type StrictServerInterface interface {
 	// CompareTechnicalResults Причины изменения технического результата
 	// (GET /technical-comparisons)
 	CompareTechnicalResults(ctx context.Context, request CompareTechnicalResultsRequestObject) (CompareTechnicalResultsResponseObject, error)
+	// GetTestHistory Тесты и изменение покрытия за месяц
+	// (GET /test-history)
+	GetTestHistory(ctx context.Context, request GetTestHistoryRequestObject) (GetTestHistoryResponseObject, error)
 	// GetTestSelectionExperiment Оценка теневого отбора тестов
 	// (GET /test-selection-experiments/{experiment_id})
 	GetTestSelectionExperiment(ctx context.Context, request GetTestSelectionExperimentRequestObject) (GetTestSelectionExperimentResponseObject, error)
@@ -34798,6 +36299,51 @@ func (sh *strictHandler) GetFinding(ctx *gin.Context, findingId FindingId) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetFindingResponseObject); ok {
 		if err := validResponse.VisitGetFindingResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmFinding operation middleware
+func (sh *strictHandler) ConfirmFinding(ctx *gin.Context, findingId FindingId, params ConfirmFindingParams) {
+	var request ConfirmFindingRequestObject
+
+	request.FindingId = findingId
+	request.Params = params
+
+	var body ConfirmFindingJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmFinding(ctx, request.(ConfirmFindingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmFinding")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ConfirmFindingResponseObject); ok {
+		if err := validResponse.VisitConfirmFindingResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -36481,6 +38027,77 @@ func (sh *strictHandler) GetProjectOverview(ctx *gin.Context, projectId ProjectI
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetProjectOverviewResponseObject); ok {
 		if err := validResponse.VisitGetProjectOverviewResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectProduction operation middleware
+func (sh *strictHandler) GetProjectProduction(ctx *gin.Context, projectId ProjectId, params GetProjectProductionParams) {
+	var request GetProjectProductionRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectProduction(ctx, request.(GetProjectProductionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectProduction")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProjectProductionResponseObject); ok {
+		if err := validResponse.VisitGetProjectProductionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportProjectProduction operation middleware
+func (sh *strictHandler) ImportProjectProduction(ctx *gin.Context, projectId ProjectId) {
+	var request ImportProjectProductionRequestObject
+
+	request.ProjectId = projectId
+
+	var body ImportProjectProductionJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ImportProjectProduction(ctx, request.(ImportProjectProductionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportProjectProduction")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ImportProjectProductionResponseObject); ok {
+		if err := validResponse.VisitImportProjectProductionResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -38597,6 +40214,32 @@ func (sh *strictHandler) CompareTechnicalResults(ctx *gin.Context, params Compar
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(CompareTechnicalResultsResponseObject); ok {
 		if err := validResponse.VisitCompareTechnicalResultsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTestHistory operation middleware
+func (sh *strictHandler) GetTestHistory(ctx *gin.Context, params GetTestHistoryParams) {
+	var request GetTestHistoryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTestHistory(ctx, request.(GetTestHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTestHistory")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetTestHistoryResponseObject); ok {
+		if err := validResponse.VisitGetTestHistoryResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

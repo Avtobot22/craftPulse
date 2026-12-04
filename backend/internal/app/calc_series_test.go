@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -236,8 +235,10 @@ func TestCalcSeries_BuildsAndPublishesRevisionInParts(t *testing.T) {
 
 	stored := e.points(t, first.ID)
 	res := e.formula(t, first)
+	flowMetrics := make(map[string]bool, len(res.Series))
 	var want int
 	for _, s := range res.Series {
+		flowMetrics[s.MetricID] = true
 		for _, p := range s.Points {
 			want++
 			i := indexPoint(stored, s.MetricID, s.Estimator, p.Start)
@@ -249,9 +250,10 @@ func TestCalcSeries_BuildsAndPublishesRevisionInParts(t *testing.T) {
 			assert.Equal(t, p.End, got.End, s.MetricID)
 		}
 	}
-	flowPoints := 0
+	// A published revision also contains report signals alongside the flow formula.
+	var flowPoints int
 	for i := range stored {
-		if strings.HasPrefix(stored[i].MetricID, "T") {
+		if flowMetrics[stored[i].MetricID] {
 			flowPoints++
 		}
 	}

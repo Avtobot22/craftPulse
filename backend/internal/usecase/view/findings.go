@@ -14,6 +14,14 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
+type findingLifecycleReader interface {
+	FindingHistory(context.Context, entity.ID, []entity.FindingDetail, time.Time) (map[entity.ID]entity.FindingHistory, error)
+}
+
+type findingConfirmationWriter interface {
+	ConfirmFinding(context.Context, entity.Subject, entity.Scope, entity.FindingConfirmation) (entity.FindingConfirmation, error)
+}
+
 type FindingReader interface {
 	GetFinding(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.FindingDetail, error)
 	Findings(context.Context, entity.ID, entity.FindingSelection) ([]entity.FindingDetail, error)
@@ -118,13 +126,21 @@ func (u *UseCase) ListFindings(ctx context.Context, s entity.Subject, scope enti
 	}
 	stateCounts := make(map[string]int)
 	var breakdown *ruleBreakdown
+	var cohort []entity.FindingDetail
+	readLifecycle := q.HistoryDays > 0 && q.After == nil
 	if q.IncludeRuleBreakdown {
 		breakdown = &ruleBreakdown{groups: make(map[ruleKey]*ruleCounter)}
 	}
 	rows = slices.DeleteFunc(rows, func(f entity.FindingDetail) bool {
 		if (q.Severity != "" && q.Severity != cmp.Or(f.Observation.MappedSeverity, "unknown")) ||
 			(q.Producer != "" && q.Producer != f.Report.Producer) ||
-			(q.RuleID != "" && q.RuleID != f.Observation.RuleID) || (q.OpenOnly && !openForTriage(f.State)) {
+			(q.RuleID != "" && q.RuleID != f.Observation.RuleID) {
+			return true
+		}
+		if readLifecycle && (f.Kind == entity.FindingCode || entity.SensitiveFinding(f.Kind)) {
+			cohort = append(cohort, f)
+		}
+		if q.OpenOnly && !openForTriage(f.State) {
 			return true
 		}
 		stateCounts[f.State]++
@@ -138,6 +154,12 @@ func (u *UseCase) ListFindings(ctx context.Context, s entity.Subject, scope enti
 		return compareFindings(findingPosition(&a), findingPosition(&b), q.Sort)
 	})
 	page := entity.FindingPage{Items: rows, Notes: notes, StateCounts: stateCounts}
+	if readLifecycle {
+		page.Lifecycle, err = u.findingLifecycle(ctx, s.OrganizationID, cohort, q.HistoryDays)
+		if err != nil {
+			return entity.FindingPage{}, err
+		}
+	}
 	if breakdown != nil {
 		page.RuleBreakdown = breakdown.result()
 	}
@@ -146,6 +168,22 @@ func (u *UseCase) ListFindings(ctx context.Context, s entity.Subject, scope enti
 		page.Next = new(findingPosition(&page.Items[q.Limit-1]))
 	}
 	return page, nil
+}
+
+func (u *UseCase) findingLifecycle(ctx context.Context, org entity.ID, rows []entity.FindingDetail, days int) (*entity.FindingLifecycle, error) {
+	to := u.d.Clock.Now().UTC()
+	window := entity.Window{From: to.AddDate(0, 0, -days), To: to}
+	reader, ok := u.d.Findings.Reader.(findingLifecycleReader)
+	if !ok || u.d.Quality == nil || len(rows) == 0 {
+		return &entity.FindingLifecycle{Window: window}, nil
+	}
+	// Use a stable evidence preview across identical reads and tied event timestamps.
+	slices.SortFunc(rows, func(a, b entity.FindingDetail) int { return bytes.Compare(a.ID[:], b.ID[:]) })
+	history, err := reader.FindingHistory(ctx, org, rows, to)
+	if err != nil {
+		return nil, err
+	}
+	return new(u.d.Quality.FindingLifecycle(rows, history, window)), nil
 }
 
 func (u *UseCase) findingCandidates(ctx context.Context, s entity.Subject, scope entity.Scope, q entity.FindingQuery) (areas, components []entity.ID, err error) {
@@ -258,4 +296,13 @@ func (u *UseCase) findingProjectAreas(ctx context.Context, org entity.ID) ([]ent
 		return err
 	})
 	return links, err
+}
+
+// ConfirmFinding delegates a decision to the canonical finding workflow.
+func (u *UseCase) ConfirmFinding(ctx context.Context, s entity.Subject, scope entity.Scope, cmd entity.FindingConfirmation) (entity.FindingConfirmation, error) {
+	r, ok := u.d.Findings.Reader.(findingConfirmationWriter)
+	if !ok {
+		return entity.FindingConfirmation{}, entity.ErrNotFound
+	}
+	return r.ConfirmFinding(ctx, s, scope, cmd)
 }

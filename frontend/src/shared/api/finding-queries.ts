@@ -11,12 +11,14 @@ import {
 } from './read-fields'
 import type { OpenCodes } from './read-fields'
 import {
+  InvalidResponse,
   readArray,
   readBoolean,
   readNullableString,
   readRecord,
   readString,
 } from './response'
+import { readScopedMetric } from './scoped-metrics'
 
 type Schema = components['schemas']
 export type FindingListParams = NonNullable<
@@ -55,6 +57,9 @@ function readFindingPage(value: unknown): OpenCodes<Schema['FindingPage']> {
   return {
     ...readScopedPage(raw),
     data: readArray(raw.data, readFinding),
+    ...(raw.lifecycle === undefined
+      ? {}
+      : { lifecycle: readFindingLifecycle(raw.lifecycle) }),
     ...(raw.rule_breakdown === undefined
       ? {}
       : { rule_breakdown: readRuleBreakdown(raw.rule_breakdown) }),
@@ -68,6 +73,17 @@ function readFindingPage(value: unknown): OpenCodes<Schema['FindingPage']> {
             ]),
           ),
         }),
+  }
+}
+
+function readFindingLifecycle(
+  value: unknown,
+): OpenCodes<Schema['FindingLifecycle']> {
+  const raw = readRecord(value)
+  const period = readRecord(raw.period)
+  return {
+    period: { from: readString(period.from), to: readString(period.to) },
+    metrics: readArray(raw.metrics, readScopedMetric),
   }
 }
 
@@ -103,6 +119,9 @@ function readFindingDetail(value: unknown): FindingDetail {
   const finding = readFinding(raw)
   return {
     ...finding,
+    ...(raw.confirmation === undefined
+      ? {}
+      : { confirmation: readFindingConfirmation(raw.confirmation) }),
     ...(raw.area_id === undefined ? {} : { area_id: readString(raw.area_id) }),
     ...(raw.source_url === undefined
       ? {}
@@ -211,6 +230,17 @@ export function findingPages(api: ApiClient, params: FindingListParams) {
   })
 }
 
+export function readFindingById(
+  api: ApiClient,
+  findingId: string,
+  signal: AbortSignal,
+) {
+  return api.read('/findings/{finding_id}', readFindingDetail, {
+    pathParams: { finding_id: findingId },
+    signal,
+  })
+}
+
 export function getFinding(
   api: ApiClient,
   findingId: operations['getFinding']['parameters']['path']['finding_id'],
@@ -218,13 +248,39 @@ export function getFinding(
   return queryOptions({
     queryKey: ['findings', 'detail', findingId],
     queryFn: async ({ signal }) =>
-      (
-        await api.read('/findings/{finding_id}', readFindingDetail, {
-          pathParams: { finding_id: findingId },
-          signal,
-        })
-      ).data,
+      (await readFindingById(api, findingId, signal)).data,
   })
+}
+
+function readFindingConfirmation(
+  value: unknown,
+): Schema['FindingConfirmation'] {
+  const raw = readRecord(value)
+  return {
+    id: readString(raw.id),
+    report_id: readString(raw.report_id),
+    occurred_at: readString(raw.occurred_at),
+  }
+}
+
+export function confirmFinding(
+  api: ApiClient,
+  findingId: string,
+  reportId: string,
+  idempotencyKey: string,
+  signal: AbortSignal,
+) {
+  return api.confirmFinding(
+    findingId,
+    { report_id: reportId },
+    idempotencyKey,
+    (value) => {
+      const confirmation = readFindingConfirmation(value)
+      if (confirmation.report_id !== reportId) throw new InvalidResponse()
+      return confirmation
+    },
+    signal,
+  )
 }
 
 export function compareTechnicalResults(

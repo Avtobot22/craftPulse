@@ -1,8 +1,5 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { SourceLink } from '@/entities/activity'
-import { RestrictedResults } from '@/entities/result-access'
-import { projectDocumentsByCheck } from '@/shared/api'
+import { FilteredDocuments } from './filtered-documents'
 import type { ApiClient, components, DocumentCheckFilter } from '@/shared/api'
 
 const formats = {
@@ -20,86 +17,6 @@ const stateKeys = Object.keys(states) as (keyof typeof states)[]
 type Group = components['schemas']['DocumentCheckCounts']
 function knownFormat(value: string): value is keyof typeof formats {
   return value === 'markdown' || value === 'openapi' || value === 'confluence'
-}
-
-function CheckDocuments({
-  api,
-  project,
-  filter,
-  onClose,
-}: {
-  api: ApiClient
-  project: string
-  filter: DocumentCheckFilter
-  onClose: () => void
-}) {
-  const query = useInfiniteQuery({
-    ...projectDocumentsByCheck(api, project, filter),
-    refetchOnMount: 'always',
-  })
-  const pages =
-    query.isError || !query.isFetchedAfterMount ? [] : (query.data?.pages ?? [])
-  return (
-    <section
-      className="cp-doc-checks__detail"
-      aria-label="Выбранные документы"
-      aria-live="polite"
-    >
-      <h4>
-        {formats[filter.doc_format]} · {states[filter.check_state]}
-      </h4>
-      <button type="button" onClick={onClose}>
-        Закрыть список
-      </button>
-      {query.isError ? (
-        <p>
-          Не удалось загрузить документы.{' '}
-          <button type="button" onClick={() => void query.refetch()}>
-            Повторить
-          </button>
-        </p>
-      ) : pages.length === 0 ? (
-        <p>Загружаем документы…</p>
-      ) : (
-        <>
-          {pages[0]?.data.length === 0 && (
-            <p>В этой группе больше нет доступных документов.</p>
-          )}
-          <ul>
-            {pages
-              .flatMap((page) => page.data)
-              .map(({ document, service_name }) => (
-                <li key={document.id}>
-                  <SourceLink url={document.source_url}>
-                    {document.title ?? document.path ?? 'Документ'}
-                  </SourceLink>
-                  <small>
-                    {service_name}
-                    {document.open_violations != null &&
-                      ' · замечаний: ' + String(document.open_violations)}
-                  </small>
-                </li>
-              ))}
-          </ul>
-          {query.hasNextPage && (
-            <button
-              type="button"
-              disabled={query.isFetchingNextPage}
-              onClick={() => void query.fetchNextPage()}
-            >
-              Ещё документы
-            </button>
-          )}
-          {pages[0] && (
-            <RestrictedResults
-              access_limited={pages[0].access_limited}
-              access_notes={pages[0].access_notes}
-            />
-          )}
-        </>
-      )}
-    </section>
-  )
 }
 
 export function DocumentCheckChart({
@@ -172,7 +89,10 @@ export function DocumentCheckChart({
         )
       })}
       {picked && (
-        <CheckDocuments
+        <FilteredDocuments
+          title={
+            formats[picked.doc_format] + ' · ' + states[picked.check_state]
+          }
           api={api}
           project={project}
           filter={picked}

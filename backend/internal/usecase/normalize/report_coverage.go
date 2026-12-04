@@ -33,6 +33,7 @@ var (
 // parsedCoverage is the coverage of a file by one kind; points are its lines as [line, hits] for line coverage
 // and [line, covered, total] for branch coverage.
 type parsedCoverage struct {
+	testLines           map[string][]int
 	path                string
 	kind                string
 	covered, executable int
@@ -47,6 +48,7 @@ type branchKey struct {
 // fileCoverage gathers the records of one file: a file may come in several records of a report, so hits add up.
 // counters replace the counts of lines and branches when the format gives them per file.
 type fileCoverage struct {
+	testHits     map[string]map[int]struct{}
 	lines        map[int]int64
 	lineBranches map[int][2]int64
 	branches     map[branchKey]int64
@@ -112,6 +114,12 @@ func (s *coverageSet) report(out *parsedReport) error {
 	for _, p := range slices.Sorted(maps.Keys(s.files)) {
 		f := s.files[p]
 		line := parsedCoverage{path: p, kind: entity.CoverageLine}
+		if len(f.testHits) > 0 {
+			line.testLines = make(map[string][]int, len(f.testHits))
+			for test, hits := range f.testHits {
+				line.testLines[test] = slices.Sorted(maps.Keys(hits))
+			}
+		}
 		for _, n := range slices.Sorted(maps.Keys(f.lines)) {
 			hits := f.lines[n]
 			line.points = append(line.points, []int64{int64(n), hits})
@@ -174,8 +182,9 @@ func parseLCOV(r io.Reader, in parseInput) (*parsedReport, error) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 0, 64*1024), _maxLCOVLine)
 	var (
-		f    *fileCoverage
-		open bool
+		testName string
+		f        *fileCoverage
+		open     bool
 	)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
@@ -188,7 +197,13 @@ func parseLCOV(r io.Reader, in parseInput) (*parsedReport, error) {
 			if !open {
 				return nil, invalidReport("lcov: end_of_record without SF")
 			}
-			f, open = nil, false
+			f, open, testName = nil, false, ""
+		case key == "TN" && !open:
+			// A generic LCOV test name may denote an entire suite. Only an explicit JUnit case key is attributable.
+			testName = ""
+			if name, ok := strings.CutPrefix(value, "craftpulse:"); ok && name != "" && len(name) < _maxCaseKey {
+				testName = name
+			}
 		case key == "SF":
 			if open {
 				return nil, invalidReport("lcov: SF before end_of_record")
@@ -204,7 +219,7 @@ func parseLCOV(r io.Reader, in parseInput) (*parsedReport, error) {
 			if f == nil {
 				continue
 			}
-			if err := f.lcovRecord(key, value); err != nil {
+			if err := f.lcovRecord(key, value, testName); err != nil {
 				return nil, err
 			}
 		case !open && (key != "TN" || !hasValue):
@@ -221,7 +236,7 @@ func parseLCOV(r io.Reader, in parseInput) (*parsedReport, error) {
 	return out, s.report(out)
 }
 
-func (f *fileCoverage) lcovRecord(key, value string) error {
+func (f *fileCoverage) lcovRecord(key, value, testName string) error {
 	fields := strings.Split(value, ",")
 	switch key {
 	case "DA":
@@ -235,6 +250,15 @@ func (f *fileCoverage) lcovRecord(key, value string) error {
 		hits, err := count(fields[1])
 		if err != nil {
 			return err
+		}
+		if testName != "" && hits > 0 {
+			if f.testHits == nil {
+				f.testHits = make(map[string]map[int]struct{})
+			}
+			if f.testHits[testName] == nil {
+				f.testHits[testName] = make(map[int]struct{})
+			}
+			f.testHits[testName][n] = struct{}{}
 		}
 		f.lines[n] = addHits(f.lines[n], hits)
 	case "BRDA":

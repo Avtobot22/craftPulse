@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
@@ -41,8 +42,23 @@ func TestMigrate_AppliesOnce(t *testing.T) {
 	assert.Zero(t, min(applied[0], applied[1]), "the concurrent run waits and finds nothing to apply")
 	assert.Positive(t, max(applied[0], applied[1]))
 	assert.Zero(t, again)
-	assert.Equal(t, int(migrations.Latest()), count(t, t.Context(), owner,
-		"SELECT count(*) FROM goose_db_version WHERE is_applied AND version_id > 0"))
+
+	sqlDB := stdlib.OpenDBFromPool(owner)
+	defer func() { _ = sqlDB.Close() }()
+	provider, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.Core())
+	require.NoError(t, err)
+	sources := provider.ListSources()
+	want := make([]int64, 0, len(sources))
+	for _, source := range sources {
+		want = append(want, source.Version)
+	}
+	rows, err := owner.Query(t.Context(),
+		"SELECT version_id FROM goose_db_version WHERE is_applied AND version_id > 0 ORDER BY version_id")
+	require.NoError(t, err)
+	got, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	require.NoError(t, err)
+	assert.Equal(t, want, got, "each embedded migration is applied once")
+
 	v, err := migrations.Current(t.Context(), owner)
 	require.NoError(t, err)
 	assert.Equal(t, migrations.Latest(), v)

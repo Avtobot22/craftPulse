@@ -198,6 +198,9 @@ func sameSummaryDecisions(inputs []entity.SummaryInput, active []entity.Exceptio
 }
 
 func (u *UseCase) fetchSummaryHead(ctx context.Context, org entity.ID, mr entity.SummaryMR) (string, error) {
+	if mr.ArchiveOnly {
+		return mr.HeadSHA, nil
+	}
 	source, err := u.summaryAreaSource(ctx, org, mr)
 	if err != nil {
 		return "", err
@@ -296,8 +299,10 @@ func (u *UseCase) buildSummary(ctx context.Context, org entity.ID, mr entity.Sum
 	if !run.Run.AreaID.IsZero() && run.Run.AreaID != mr.AreaID {
 		v.CISourceAreaID = &run.Run.AreaID
 	}
-	if ciOnly {
+	if ciOnly || mr.ArchiveOnly {
 		v.Publication.Status = entity.PublicationNotRequested
+	}
+	if ciOnly {
 		if run.Run.Outcome == entity.CIRunning || run.Run.Outcome == entity.CIUnknown {
 			v.PipelineState = "running"
 		}

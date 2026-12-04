@@ -120,6 +120,17 @@ export function TargetGroupForm({
           <Button type="submit" size="xl" view="outlined">
             Открыть группу
           </Button>
+          <Button
+            type="button"
+            size="xl"
+            view="outlined"
+            onClick={() => {
+              setError(false)
+              select({ task_type: 'MR review', size_label: 'Ready' })
+            }}
+          >
+            Срок первого ревью MR
+          </Button>
         </div>
         {error && (
           <p role="alert" id="target-group-error">

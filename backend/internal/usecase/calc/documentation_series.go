@@ -94,7 +94,7 @@ func (s *documentationSource) hash(from, to time.Time) []byte {
 		d.int(int64(def.Version))
 	}
 	d.bytes(s.factsHash())
-	if len(s.findings) > 0 {
+	if len(s.findings) > 0 || slices.ContainsFunc(s.reports, func(r entity.DocsReport) bool { return r.Quality != nil }) {
 		d.time(s.asOf)
 	}
 	return d.sum()

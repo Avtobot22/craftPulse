@@ -32,7 +32,7 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 			if sp.Estimator == freshnessLagP95 && c.Value != nil {
 				lagSample = append(lagSample, *c.Value)
 			}
-			if c.ItemNo == 1 && c.Value != nil {
+			if (c.ItemNo == 1 || sp.MetricID == "T34" || sp.MetricID == "A13" || sp.MetricID == "A14") && c.Value != nil {
 				sample = append(sample, *c.Value)
 			}
 		case entity.RoleDenominator:
@@ -51,7 +51,18 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 		default:
 			return pick(t.distribution(sample, []string{EstimatorP50, EstimatorP85}), sp)
 		}
-	case "T08", "A06":
+	case "T02":
+		if sp.ReasonCode == entity.ReasonCollectionPartial {
+			return observedBacklog(t)
+		}
+		return t.count()
+	case "T03":
+		pt := pick(t.distribution(sample, definition("T03").Estimators), sp)
+		if sp.ReasonCode == entity.ReasonCollectionPartial {
+			return observedAge(pt)
+		}
+		return pt
+	case "T08", "T09", "A06", "A09", "T34", "A13", "A14":
 		return pick(t.distribution(sample, definition(sp.MetricID).Estimators), sp)
 	case "A07":
 		pt := pick(t.distribution(sample, definition(sp.MetricID).Estimators), sp)
@@ -79,8 +90,27 @@ func regather(sp *entity.SeriesPoint, cs []entity.Contribution) entity.Point {
 			return t.ratio(numSum, denSum, int(denSum), true)
 		}
 		return t.ratio(float64(numerators), float64(dens), dens, true)
-	case "T10", "T23", "T38", "T39":
+	case "T17":
+		return t.ratio(numSum, denSum, dens, true)
+	case "A12":
+		return t.ratio(numSum, denSum, dens, true)
+	case "A16":
+		t.contributions = cs
+		if kind := ownershipEstimator(sp.Estimator); kind == _ownershipReviewers || kind == _ownershipOutside {
+			return zoneReviewerPoint(t, kind == _ownershipOutside)
+		}
+		return ownershipPoint(t, ownershipEstimator(sp.Estimator))
+	case "T10", "T23", "T38", "T39", "T24":
 		return t.ratio(float64(numerators), float64(dens), dens, true)
+	case "T16", "T36", "A11", "A25":
+		pt := t.point()
+		pt.Contributions = cs
+		return sumEpisodes(pt)
+	case "A08":
+		return t.ratio(float64(numerators), float64(dens), dens, true)
+	case "A15":
+		t.contributions = cs
+		return concentrationPoint(t, sp.Estimator)
 	case "T11":
 		return overTarget(t, numerators, dens)
 	case "T18":

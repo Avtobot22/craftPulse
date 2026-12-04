@@ -3138,6 +3138,7 @@ paths:
       parameters:
         - {name: project_id, in: query, schema: {type: string, format: uuid}}
         - {name: team_id, in: query, schema: {type: string, format: uuid}}
+        - {name: epics_only, in: query, description: Отобрать эпики в доступной области до пагинации., schema: {type: boolean}}
         - {name: work_mix, in: query, description: 'На первой странице включить сводку по всем видимым задачам текущей выборки.', schema: {type: boolean}}
         - {name: work_aging, in: query, description: 'На первой странице включить возраст незавершённых задач до пагинации.', schema: {type: boolean}}
         - {name: delivery_paths, in: query, description: 'С project_id включить на первой странице выборку подтверждённых связей задачи, MR и проверки текущего коммита MR.', schema: {type: boolean}}
@@ -3446,6 +3447,30 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /test-history:
+    get:
+      operationId: getTestHistory
+      summary: Тесты и изменение покрытия за месяц
+      description: Уникальные кейсы в доступной истории CI и сопоставимые полные измерения покрытия строк. Период определяется календарным месяцем UTC, текущий состав области применяется ко всей истории.
+      tags: [changes]
+      x-craftpulse-action: ci.read
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-039, UC-29, UI-55]
+      parameters:
+        - {name: scope_kind, in: query, required: true, schema: {type: string, enum: [team, project, service]}}
+        - {name: scope_id, in: query, required: true, schema: {type: string, format: uuid}}
+        - {name: month, in: query, required: true, schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}}
+      responses:
+        '200':
+          description: Отчёт за указанный месяц.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TestHistory'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /projects/{project_id}/ci-time:
     get:
       operationId: getProjectCiTime
@@ -3470,6 +3495,55 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ProjectCITime'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /projects/{project_id}/production:
+    get:
+      operationId: getProjectProduction
+      summary: Деплои и воздействие на production
+      description: Подтверждённые наблюдения доставки и кандидаты перед инцидентами. Период UTC [from, to), максимум 93 дня. До расчёта проверяется доступ ко всем связанным репозиториям сервиса.
+      tags: [changes]
+      x-craftpulse-action: ci.read
+      x-craftpulse-delivery: M1
+      x-craftpulse-trace: [FR-039, UC-29, UI-56]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - {name: from, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: Наблюдаемые показатели по сервисам и evidence.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectProductionReport'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    post:
+      operationId: importProjectProduction
+      summary: Импорт подтверждённых наблюдений production
+      description: |
+        Атомарный импорт до 100 наблюдений доверенным пользователем с правом импорта проекта.
+        Release identity передаётся по одному разу на сервис и окружение после сведения региональных волн.
+        Связь со сбоем задаётся источником явно. Более свежая версия исходного события обновляет факты, идентичный повтор допустим.
+      tags: [changes]
+      x-craftpulse-action: imports.create
+      x-craftpulse-delivery: M1
+      x-craftpulse-trace: [FR-016, FR-039, UC-06, UI-56]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectProductionImport'}
+      responses:
+        '204': {description: Наблюдения приняты.}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -3554,6 +3628,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PipelineId'
         - {name: outcome, in: query, schema: {type: string, enum: [passed, failed, error, skipped]}}
+        - {name: case_id, in: query, schema: {type: string, format: uuid}}
+        - {name: requirement, in: query, description: Точный ключ из разметки testcase в JUnit этой сборки., schema: {type: string, maxLength: 128, pattern: '^[A-Z][A-Z0-9_]*-[1-9][0-9]*$'}}
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -3812,6 +3888,7 @@ paths:
         - {name: rule_id, in: query, schema: {type: string, minLength: 1, maxLength: 255}, description: Точный идентификатор правила выбранного наблюдения.}
         - {name: open_only, in: query, schema: {type: boolean, default: false}, description: Оставить открытые и впервые замеченные (`open` и `newly_observed`).}
         - {name: include_rule_breakdown, in: query, schema: {type: boolean, default: false}, description: Добавить распределение открытых и новых находок по анализаторам и правилам до пагинации. Требуется project_id.}
+        - {name: history_days, in: query, schema: {type: integer, minimum: 1, maximum: 365}, description: 'Длина окна показателей истории. Требуется компонент, сервис или проект. Показатели возвращаются на первой странице.'}
         - {name: severity, in: query, schema: {type: string, enum: [critical, high, medium, low, info, unknown]}}
         - {name: sort, in: query, schema: {type: string, enum: [severity, -severity, first_seen_at, -first_seen_at], default: -severity}}
         - $ref: '#/components/parameters/Limit'
@@ -3908,6 +3985,40 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /findings/{finding_id}/confirmation:
+    post:
+      operationId: confirmFinding
+      summary: Подтвердить находку безопасности
+      description: Записать решение человека об указанном наблюдении. Находка остаётся в очереди до подтверждённого устранения.
+      tags: [findings]
+      x-craftpulse-action: exceptions.manage
+      x-craftpulse-delivery: M1
+      x-craftpulse-trace: [FR-037, FR-038, FR-007, UC-27, UI-46, UI-17]
+      parameters:
+        - $ref: '#/components/parameters/FindingId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [report_id]
+              properties:
+                report_id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Зафиксированное подтверждение находки.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FindingConfirmation'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /exceptions:
     get:
       operationId: listExceptions
@@ -4193,6 +4304,10 @@ paths:
         - $ref: '#/components/parameters/ProjectId'
         - {name: doc_format, in: query, schema: {type: string, enum: [markdown, openapi, confluence]}}
         - {name: check_state, in: query, schema: {type: string, enum: [findings, clear, unchecked, incomplete]}}
+        - name: modified_before
+          in: query
+          description: Только документы с известной датой версии источника строго раньше этой границы.
+          schema: {type: string, format: date-time}
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
       responses:
@@ -6326,6 +6441,22 @@ components:
         excluded_count: {type: integer, minimum: 0}
         missing_count: {type: integer, minimum: 0}
         reason_code: {type: [string, 'null'], description: 'Причина состояния, например `history_incomplete` или `scan_missing`.'}
+    ScopedMetricEvidence:
+      type: object
+      required: [id, label]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string}
+        url: {type: string, format: uri}
+    ScopedMetric:
+      type: object
+      required: [metric_id, value, evidence]
+      properties:
+        metric_id: {type: string}
+        estimator: {type: string}
+        group: {type: string}
+        value: {$ref: '#/components/schemas/MetricValue'}
+        evidence: {type: array, items: {$ref: '#/components/schemas/ScopedMetricEvidence'}}
     Period:
       type: object
       required: [from, to]
@@ -7105,7 +7236,7 @@ components:
           report_format: {type: string}
         required: [commit_sha, report_format]
       properties:
-        file: {type: string, contentMediaType: application/octet-stream, description: 'Архив tar.gz поддерживается для `merge_requests` и `ci_runs`. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.'}
+        file: {type: string, contentMediaType: application/octet-stream, description: 'Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.'}
         schema_id: {type: string, enum: [tasks, task_events, relations, merge_requests, ci_runs, findings, junit, coverage, documents], description: '`merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.'}
         report_format:
           type: string
@@ -7280,9 +7411,9 @@ components:
         blocked_flag задаёт ID поля-флага в native_ref и его значение в native_value, при котором
         начатая задача заблокирована (T13, T15); meaning - blocked. Интервалы флага объединяются
         с интервалами статусов со смыслом blocked, перекрытия не суммируются (BR-005).
-        Правила acceptance_gate, epic_field и business_epic_value доступны с M1; на M0
-        их передача даёт 422 с not_allowed_value у rule_kind. acceptance_gate отмечает
-        ID статуса приёмки отдельно от основного смысла этого статуса; native_value пуст.
+        acceptance_gate отмечает ID статуса приёмки отдельно от основного смысла
+        этого статуса для T24. Ранг обычного статуса задаёт направление перехода.
+        Правила epic_field и business_epic_value отложены и дают 422 с not_allowed_value.
         epic_field задаёт ID поля связи с эпиком; native_value пуст. business_epic_value
         задаёт ID поля и его исходное значение, подтверждающее признак бизнес-эпика.
 
@@ -7295,8 +7426,8 @@ components:
         meaning:
           type: string
           maxLength: 200
-          description: "Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`. С M1: acceptance_gate - acceptance, epic_field - parent_epic, business_epic_value - business_epic. Эти правила не заменяют обычное правило status."
-        rank: {type: [integer, 'null'], description: Порядок размера; обязателен для `size_value`.}
+          description: "Для `status` - `intake`, `active`, `wait`, `blocked`, `done`, `cancelled`, `duplicate`, `ignored`; для `resolution` - `accepted`, `cancelled`, `duplicate`, `ignored`; для `size_value` и `issue_type` - метка; для `team_value` - ID команды; для `blocked_flag` - `blocked`; для `acceptance_gate` - `acceptance`."
+        rank: {type: [integer, 'null'], description: Порядок размера или статуса внутри процесса. Обязателен для `size_value`.}
       examples:
         - rule_kind: acceptance_gate
           instance_id: 0193a5b0-aaaa-7000-8000-000000000001
@@ -7947,10 +8078,23 @@ components:
       required: [decision]
       properties:
         decision: {type: string, enum: [confirm, reject]}
+    RequirementRun:
+      type: object
+      required: [id, sha, ref, started_at]
+      properties:
+        id: {type: string, format: uuid}
+        sha: {type: string}
+        ref: {type: string}
+        started_at: {type: [string, 'null'], format: date-time}
     TaskDetail:
       type: object
       required: [id, key, title, project_id, status, task_type, size_label, team_id, age_seconds, over_target, updated_at, source_url, target, blocked_intervals, observations, links, redactions]
       properties:
+        production_delivery: {$ref: '#/components/schemas/TaskProductionDelivery'}
+        requirement_runs:
+          description: До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit.
+          type: array
+          items: {$ref: '#/components/schemas/RequirementRun'}
         import_receipt_id: {type: string, format: uuid, description: Квитанция этой версии импортированной задачи при наличии права на её чтение.}
         id: {type: string, format: uuid}
         key: {type: [string, 'null']}
@@ -8011,6 +8155,7 @@ components:
           type: array
           description: Связи, указанные в источнике. Только задачи, которые пользователь может открыть сейчас.
           items: {$ref: '#/components/schemas/TaskRelated'}
+        epic: {$ref: '#/components/schemas/TaskEpic'}
         redactions:
           $ref: '#/components/schemas/Redactions'
           description: Имена коллекций links и observations, если из них исключены связи или основания закрытых объектов.
@@ -8021,6 +8166,112 @@ components:
         kind: {type: string, enum: [parent, issue_link]}
         label: {type: string, minLength: 1, description: Направление связи с точки зрения открытой задачи.}
         to: {$ref: '#/components/schemas/ObjectRef'}
+    TaskEpic:
+      type: object
+      required: [kind, as_of, members, access_limited]
+      properties:
+        kind: {type: string, enum: [epic, decomposition], description: Эпик с подтверждённым типом или обычная задача с доступными дочерними задачами.}
+        as_of: {type: string, format: date-time}
+        members: {type: array, items: {$ref: '#/components/schemas/TaskEpicMember'}}
+        access_limited: {type: boolean, description: Часть связей недоступна с текущими правами. Скрытые количества и идентификаторы не передаются.}
+        flow: {$ref: '#/components/schemas/TaskEpicFlow'}
+    TaskEpicMember:
+      type: object
+      required: [task, status, relation]
+      properties:
+        task: {$ref: '#/components/schemas/ObjectRef'}
+        status: {$ref: '#/components/schemas/TaskStatus'}
+        relation: {type: string, enum: [child, subtask]}
+        parent_task_id: {type: string, format: uuid, description: Доступная прямая задача для записи subtask.}
+        merge_requests:
+          type: array
+          description: Подтверждённые доступные MR на актуальной ревизии.
+          items: {$ref: '#/components/schemas/TaskEpicMergeRequest'}
+    TaskEpicMergeRequest:
+      type: object
+      required: [object, head_sha]
+      properties:
+        object: {$ref: '#/components/schemas/ObjectRef'}
+        head_sha: {type: string}
+    TaskEpicFlow:
+      type: object
+      description: Динамика прямых задач эпика по известным событиям. Подзадачи показаны в составе. Динамика использует прямые связи.
+      required: [from, to, partial, periods, weeks]
+      properties:
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        partial: {type: boolean}
+        periods: {type: array, description: Двенадцать полных месяцев UTC и текущий неполный месяц., items: {$ref: '#/components/schemas/TaskEpicFlowPeriod'}}
+        weeks: {type: array, description: Недели UTC с понедельника., items: {$ref: '#/components/schemas/TaskEpicFlowPeriod'}}
+    TaskEpicFlowPeriod:
+      type: object
+      required: [from, to, created, added, removed, closed, reopened, reopen_rate, scope, done, progress, partial, events]
+      properties:
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        created: {type: integer, minimum: 0}
+        added: {type: integer, minimum: 0}
+        removed: {type: integer, minimum: 0}
+        closed: {type: integer, minimum: 0}
+        reopened: {type: integer, minimum: 0}
+        reopen_rate: {$ref: '#/components/schemas/TaskEpicReopenRate'}
+        scope: {type: [integer, 'null'], minimum: 0}
+        done: {type: [integer, 'null'], minimum: 0}
+        progress: {type: [number, 'null'], format: double, minimum: 0, maximum: 1}
+        partial: {type: boolean}
+        events: {type: array, items: {$ref: '#/components/schemas/TaskEpicFlowEvent'}}
+        snapshot_members:
+          type: array
+          description: Видимый состав на правой границе периода при известных scope и done.
+          items: {$ref: '#/components/schemas/TaskEpicSnapshotMember'}
+    TaskEpicSnapshotMember:
+      type: object
+      required: [task, done]
+      properties:
+        task: {$ref: '#/components/schemas/ObjectRef'}
+        done: {type: boolean, description: Есть принятое завершение на дату среза.}
+        terminal_without_delivery:
+          type: boolean
+          enum: [true]
+          description: Отмена или дубликат на дату среза по настроенному процессу. Возвращается только при подтверждённом исходе и done=false.
+    TaskEpicReopenRate:
+      type: object
+      description: Доля задач эпика с повторным открытием в течение 30 дней после первого принятого завершения в периоде. В знаменателе задачи с подтверждённым полным периодом наблюдения.
+      required: [follow_up_days, numerator, denominator, immature, incomplete, value, partial]
+      properties:
+        follow_up_days: {type: integer, minimum: 1}
+        numerator: {type: integer, minimum: 0}
+        denominator: {type: integer, minimum: 0}
+        immature: {type: integer, minimum: 0}
+        incomplete: {type: integer, minimum: 0}
+        value: {type: [number, 'null'], format: double, minimum: 0, maximum: 1}
+        partial: {type: boolean}
+    TaskEpicFlowEvent:
+      type: object
+      required: [task, at, kind]
+      properties:
+        task: {$ref: '#/components/schemas/ObjectRef'}
+        at: {type: string, format: date-time}
+        kind: {type: string, enum: [created, added, removed, closed, reopened]}
+        event_id: {type: string, format: uuid, description: Точное известное событие истории этой задачи.}
+    TaskProductionDelivery:
+      type: object
+      description: Поиск подтверждённого production-выпуска по точной паре репозитория и SHA явно связанного слитого MR.
+      required: [state, from, to]
+      properties:
+        state: {type: string, enum: [confirmed, not_observed, unknown]}
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        release: {$ref: '#/components/schemas/TaskProductionRelease'}
+    TaskProductionRelease:
+      type: object
+      required: [merge_request_id, sha, environment, occurred_at, source_url]
+      properties:
+        merge_request_id: {type: string, format: uuid}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        environment: {type: string}
+        occurred_at: {type: string, format: date-time}
+        source_url: {type: string, format: uri}
     ReviewWait:
       type: [object, 'null']
       required: [kind, since, wait_seconds, fallback_open]
@@ -8029,11 +8280,14 @@ components:
         since: {type: string, format: date-time}
         wait_seconds: {type: integer, minimum: 0}
         fallback_open: {type: boolean, description: Готовность MR неизвестна; ожидание считается от открытия.}
+        event_id: {type: string, format: uuid, description: Событие готовности или запроса повторного ревью.}
+        event_kind: {type: string, enum: [ready, reviewer_assigned]}
     MergeRequest:
       type: object
       required: [id, iid, title, state, draft, area, author, head_sha, opened_at, ready_at, review_wait, source_url]
       properties:
         id: {type: string, format: uuid}
+        import_receipt_id: {type: string, format: uuid, description: Квитанция архивного MR при наличии права на её чтение.}
         iid: {type: [integer, 'null']}
         title: {type: [string, 'null']}
         state: {type: string, enum: [open, merged, closed]}
@@ -8047,11 +8301,30 @@ components:
         opened_at: {type: string, format: date-time}
         ready_at: {type: [string, 'null'], format: date-time}
         review_wait: {$ref: '#/components/schemas/ReviewWait'}
+        review_diagnostics: {$ref: '#/components/schemas/MergeRequestReviewDiagnostics'}
+        failed_required_check: {$ref: '#/components/schemas/MergeRequestRequiredCheck'}
         source_url: {type: [string, 'null'], format: uri}
         links:
           type: array
-          description: Связи MR с задачами, подтверждённые и кандидаты. В `getMergeRequest` from_object_id содержит MR, to - связанную задачу; задача без доступа у пользователя не включается. ID, тип, метод и статус связи сохраняются независимо от направления показа.
+          description: Связи MR с задачами, подтверждённые и кандидаты. Для MR без номера источника `getMergeRequest` также возвращает подтверждённые связи с запусками текущего head SHA. from_object_id содержит MR, to - связанную задачу или запуск. Каждый объект проверяется по правам пользователя. ID, тип, метод и статус связи сохраняются независимо от направления показа.
           items: {$ref: '#/components/schemas/Link'}
+    MergeRequestReviewDiagnostics:
+      type: object
+      description: Проверенные наблюдения текущей версии MR. Поля отсутствуют при отсутствии соответствующих сведений.
+      properties:
+        resolvable_discussions: {type: integer, minimum: 0}
+        unresolved_discussions: {type: integer, minimum: 0}
+        ownership_zones: {type: array, items: {type: string}}
+    MergeRequestRequiredCheck:
+      type: object
+      description: Последний неудачный запуск обязательной задачи CI на текущем SHA. Сведения доступны только с правом читать этот запуск.
+      required: [pipeline_id, attempt_id, job, config_fingerprint, finished_at]
+      properties:
+        pipeline_id: {type: string, format: uuid}
+        attempt_id: {type: string, format: uuid}
+        job: {type: string}
+        config_fingerprint: {type: string}
+        finished_at: {type: string, format: date-time}
     GitSha:
       type: string
       pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'
@@ -8171,6 +8444,7 @@ components:
       required: [id, ref_name, sha, merge_request_id, outcome, native_status, started_at, finished_at, attempts_total, retried_jobs, allowed_failures, attempt_history, reports, tests, source_url]
       properties:
         id: {type: string, format: uuid}
+        import_receipt_id: {type: string, format: uuid, description: Квитанция импортированного запуска при наличии права на её чтение.}
         ref_name: {type: string}
         sha: {$ref: '#/components/schemas/GitSha'}
         merge_request_id: {type: [string, 'null'], format: uuid}
@@ -8228,6 +8502,79 @@ components:
         finished_at: {type: [string, 'null'], format: date-time}
         duration_seconds: {type: [integer, 'null'], minimum: 0}
         source_url: {type: [string, 'null'], format: uri}
+    TestHistory:
+      type: object
+      additionalProperties: false
+      required: [junit_runs, cases_seen, new_cases, failing_cases, access_limited, coverage, months, attention, mapped_cases, case_profiles]
+      properties:
+        mapped_cases: {type: integer, format: int64, minimum: 0}
+        case_profiles: {type: array, items: {$ref: '#/components/schemas/TestCaseProfile'}}
+        attention: {type: array, items: {$ref: '#/components/schemas/TestAttention'}}
+        months: {type: array, items: {$ref: '#/components/schemas/TestHistoryMonth'}}
+        junit_runs: {type: integer, format: int64, minimum: 0}
+        cases_seen: {type: integer, format: int64, minimum: 0}
+        new_cases: {type: integer, format: int64, minimum: 0}
+        failing_cases: {type: integer, format: int64, minimum: 0}
+        access_limited: {type: boolean}
+        coverage: {type: array, items: {$ref: '#/components/schemas/CoverageChange'}}
+    TestCaseProfile:
+      type: object
+      additionalProperties: false
+      required: [case_id, name, repository, config, jobs, executions, failures, runs, timed, latest_run]
+      properties:
+        case_id: {type: string, format: uuid}
+        name: {type: string}
+        repository: {type: string}
+        config: {type: string}
+        jobs: {type: array, items: {type: string}}
+        latest_run: {type: string, format: uuid}
+        executions: {type: integer, format: int64, minimum: 0}
+        failures: {type: integer, format: int64, minimum: 0}
+        runs: {type: integer, format: int64, minimum: 0}
+        timed: {type: integer, format: int64, minimum: 0}
+        p50_ms: {type: integer, format: int64, minimum: 0}
+        p95_ms: {type: integer, format: int64, minimum: 0}
+        max_ms: {type: integer, format: int64, minimum: 0}
+    TestAttention:
+      type: object
+      required: [case_id, name, repository, failed_runs, last_failure, failed_at]
+      properties:
+        case_id: {type: string, format: uuid}
+        name: {type: string}
+        repository: {type: string}
+        failed_runs: {type: integer, format: int64, minimum: 1}
+        last_failure: {type: string, format: uuid}
+        failed_at: {type: string, format: date-time}
+        mixed_failure: {type: string, format: uuid}
+        mixed_pass: {type: string, format: uuid}
+    TestHistoryMonth:
+      type: object
+      required: [month, runs, seen, added]
+      properties:
+        month: {type: string}
+        runs: {type: integer, format: int64, minimum: 0}
+        seen: {type: integer, format: int64, minimum: 0}
+        added: {type: integer, format: int64, minimum: 0}
+    CoverageChange:
+      type: object
+      additionalProperties: false
+      required: [repository, ref, path, producer, current]
+      properties:
+        repository: {type: string}
+        ref: {type: string}
+        path: {type: string}
+        producer: {type: string}
+        current: {$ref: '#/components/schemas/CoverageSample'}
+        previous: {$ref: '#/components/schemas/CoverageSample'}
+    CoverageSample:
+      type: object
+      additionalProperties: false
+      required: [run, at, covered, total]
+      properties:
+        run: {type: string, format: uuid}
+        at: {type: string, format: date-time}
+        covered: {type: integer, format: int64, minimum: 0}
+        total: {type: integer, format: int64, minimum: 1}
     ProjectCITime:
       type: object
       additionalProperties: false
@@ -8240,6 +8587,62 @@ components:
         incomplete_history: {type: boolean}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+        diagnostics: {$ref: '#/components/schemas/ProjectCIDiagnostics'}
+    ProjectCIDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [timings, comparable_jobs, flipped_jobs, retry_flips, scheduled, scheduled_unknown]
+      properties:
+        timings: {type: array, items: {$ref: '#/components/schemas/ProjectCITiming'}}
+        comparable_jobs: {type: integer, minimum: 0}
+        flipped_jobs: {type: integer, minimum: 0}
+        retry_flips: {type: array, items: {$ref: '#/components/schemas/ProjectCIRetryFlip'}}
+        scheduled: {type: array, items: {$ref: '#/components/schemas/ProjectCIScheduled'}}
+        scheduled_unknown: {type: integer, minimum: 0}
+    ProjectCITiming:
+      type: object
+      additionalProperties: false
+      required: [metric_id, estimator, measure]
+      properties:
+        metric_id: {type: string}
+        estimator: {type: string}
+        measure: {$ref: '#/components/schemas/MetricValue'}
+        example_pipeline_id: {type: string, format: uuid}
+    ProjectCIRetryFlip:
+      type: object
+      additionalProperties: false
+      required: [pipeline_id, failed_id, passed_id, source_name, sha, job_key, config, failure_reason, failed_at, passed_at, before, after, retry_seconds]
+      properties:
+        pipeline_id: {type: string, format: uuid}
+        failed_id: {type: string, format: uuid}
+        passed_id: {type: string, format: uuid}
+        source_name: {type: string}
+        sha: {type: string}
+        job_key: {type: string}
+        config: {type: string}
+        failure_reason: {type: string}
+        failed_at: {type: string, format: date-time}
+        passed_at: {type: string, format: date-time}
+        before: {type: integer, minimum: 1}
+        after: {type: integer, minimum: 2}
+        retry_seconds: {type: [number, 'null'], format: double, minimum: 0}
+    ProjectCIScheduled:
+      type: object
+      additionalProperties: false
+      required: [area_id, example_pipeline_id, source_name, workflow, ref, config, runs, timed, outcomes, p50, p85, p95]
+      properties:
+        area_id: {type: string, format: uuid}
+        example_pipeline_id: {type: string, format: uuid}
+        source_name: {type: string}
+        workflow: {type: string}
+        ref: {type: string}
+        config: {type: string}
+        runs: {type: integer, minimum: 1}
+        timed: {type: integer, minimum: 0}
+        outcomes: {type: object, additionalProperties: {type: integer, minimum: 0}}
+        p50: {type: [number, 'null'], format: double, minimum: 0}
+        p85: {type: [number, 'null'], format: double, minimum: 0}
+        p95: {type: [number, 'null'], format: double, minimum: 0}
     ProjectCIJobTime:
       type: object
       additionalProperties: false
@@ -8256,6 +8659,112 @@ components:
         retry_seconds: {type: [integer, 'null'], format: int64, minimum: 0}
         example_pipeline_id: {type: string, format: uuid}
         example_config_fingerprint: {type: string}
+    ProjectProductionImport:
+      type: object
+      additionalProperties: false
+      required: [observations]
+      properties:
+        observations: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/ProductionObservation'}}
+    ProductionObservation:
+      type: object
+      additionalProperties: false
+      required: [source, external_id, environment, exposure, source_url, occurred_at, observed_at]
+      properties:
+        source: {type: string, maxLength: 120}
+        external_id: {type: string, maxLength: 120}
+        environment: {type: string, maxLength: 120}
+        exposure: {type: string, enum: [production]}
+        source_url: {type: string, format: uri}
+        occurred_at: {type: string, format: date-time}
+        observed_at: {type: string, format: date-time}
+        deployment: {$ref: '#/components/schemas/ProductionDeployment'}
+        incident: {$ref: '#/components/schemas/ProductionIncident'}
+    ProductionDeployment:
+      type: object
+      additionalProperties: false
+      required: [service_id, status, changes_complete, changes, incident_map_complete]
+      properties:
+        service_id: {type: string, format: uuid}
+        status: {type: string, enum: [succeeded, failed, canceled, unknown]}
+        artifact_digest: {type: string, pattern: '^sha256:[a-f0-9]{64}$'}
+        source_sha: {type: string, pattern: '^([a-f0-9]{40}|[a-f0-9]{64})$'}
+        checks_evidence_url: {type: string, format: uri}
+        checks_artifact_digest: {type: string, pattern: '^sha256:[a-f0-9]{64}$'}
+        checks_source_sha: {type: string, pattern: '^([a-f0-9]{40}|[a-f0-9]{64})$'}
+        checks_finished_at: {type: string, format: date-time}
+        changes_complete: {type: boolean}
+        changes: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/ProductionChange'}}
+        incident_map_complete: {type: boolean}
+        rolled_back: {type: boolean}
+        unplanned_rework: {type: boolean}
+        rework_incident: {$ref: '#/components/schemas/ProductionReference'}
+    ProductionChange:
+      type: object
+      additionalProperties: false
+      required: [area_id, sha]
+      properties:
+        area_id: {type: string, format: uuid}
+        sha: {type: string, pattern: '^([a-f0-9]{40}|[a-f0-9]{64})$'}
+        committed_at: {type: string, format: date-time}
+        url: {type: string, format: uri}
+    ProductionIncident:
+      type: object
+      additionalProperties: false
+      required: [title, service_ids, signal]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 400}
+        service_ids: {type: array, minItems: 1, maxItems: 25, items: {type: string, format: uuid}}
+        signal: {type: string, enum: [incident, error_spike]}
+        recovered_at: {type: string, format: date-time}
+        requires_intervention: {type: boolean, description: Источник подтвердил необходимость вмешательства.}
+        confirmed_deployment: {$ref: '#/components/schemas/ProductionReference'}
+    ProductionReference:
+      type: object
+      additionalProperties: false
+      required: [source, external_id]
+      properties:
+        source: {type: string, maxLength: 120}
+        external_id: {type: string, maxLength: 120}
+    ProjectProductionReport:
+      type: object
+      additionalProperties: false
+      required: [cohorts, incidents, access_limited]
+      properties:
+        cohorts: {type: array, items: {$ref: '#/components/schemas/ProductionCohort'}}
+        incidents: {type: array, items: {$ref: '#/components/schemas/ProductionIncidentEvidence'}}
+        access_limited: {type: boolean}
+    ProductionCohort:
+      type: object
+      additionalProperties: false
+      required: [service, environment, metrics, releases]
+      properties:
+        service: {$ref: '#/components/schemas/ProductionService'}
+        environment: {type: string}
+        metrics: {type: array, items: {$ref: '#/components/schemas/ProjectCITiming'}}
+        releases: {type: array, items: {$ref: '#/components/schemas/ProductionObservation'}}
+    ProductionService:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    ProductionCandidate:
+      type: object
+      additionalProperties: false
+      required: [observation, service]
+      properties:
+        observation: {$ref: '#/components/schemas/ProductionObservation'}
+        service: {$ref: '#/components/schemas/ProductionService'}
+    ProductionIncidentEvidence:
+      type: object
+      additionalProperties: false
+      required: [observation, services, candidates, candidate_count]
+      properties:
+        observation: {$ref: '#/components/schemas/ProductionObservation'}
+        services: {type: array, items: {$ref: '#/components/schemas/ProductionService'}}
+        candidates: {type: array, items: {$ref: '#/components/schemas/ProductionCandidate'}}
+        candidate_count: {type: integer, minimum: 0}
     AttemptPage:
       type: object
       required: [data, next_cursor, usage_seconds]
@@ -8267,6 +8776,14 @@ components:
       type: object
       required: [test_case, attempt_id, config_fingerprint, outcome, duration_ms]
       properties:
+        line_files:
+          type: array
+          description: Первые 20 файлов и 32 выполненные строки каждого из именованного LCOV того же пакета и попытки.
+          items: {$ref: '#/components/schemas/TestLineFile'}
+        requirement_keys:
+          type: array
+          description: Ключи требований, указанные автором теста в данном отчёте JUnit.
+          items: {type: string}
         test_case:
           type: object
           required: [id, key]
@@ -8277,6 +8794,13 @@ components:
         config_fingerprint: {type: string, pattern: '^[0-9a-f]{64}$'}
         outcome: {type: string, enum: [passed, failed, error, skipped]}
         duration_ms: {type: [integer, 'null'], minimum: 0}
+    TestLineFile:
+      type: object
+      required: [path, lines, total]
+      properties:
+        path: {type: string}
+        lines: {type: array, items: {type: integer, minimum: 1}}
+        total: {type: integer, minimum: 1}
     TestExecutionPage:
       type: object
       required: [data, next_cursor]
@@ -8458,6 +8982,10 @@ components:
           type: array
           description: Примеры измеренных функций из отчётов анализатора, включённых в расчёт обзора.
           items: {$ref: '#/components/schemas/MeasuredFunction'}
+        git_histories:
+          type: array
+          description: История файлов проверенного компонента и явные откаты на точной ревизии.
+          items: {$ref: "#/components/schemas/ComponentGitHistory"}
         clone_reports:
           type: array
           description: Последний доступный штатный отчёт jscpd каждого потока с примером двух мест одной группы дубликатов.
@@ -8476,6 +9004,47 @@ components:
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
         redactions: {$ref: '#/components/schemas/Redactions'}
+    ComponentGitHistory:
+      type: object
+      required: [language, sha, end, partial, rows, reverts]
+      properties:
+        language: {type: string}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        end: {type: integer, format: int64, description: Исключающая граница окна в Unix seconds.}
+        partial: {type: boolean}
+        reason: {type: string}
+        commit_url: {type: string}
+        rows: {type: array, items: {$ref: '#/components/schemas/GitHistoryMeasure'}}
+        reverts: {type: array, items: {$ref: '#/components/schemas/GitHistoryRevert'}}
+    GitHistoryMeasure:
+      type: object
+      required: [id, measure, days, value, samples, missing, evidence]
+      properties:
+        id: {type: string}
+        measure: {type: string}
+        days: {type: integer}
+        value: {type: [number, 'null'], format: double}
+        samples: {type: integer}
+        missing: {type: integer}
+        evidence: {type: array, items: {$ref: '#/components/schemas/GitHistoryEvidence'}}
+    GitHistoryEvidence:
+      type: object
+      required: [path]
+      properties:
+        path: {type: string}
+        other_path: {type: string}
+        sha: {$ref: '#/components/schemas/GitSha'}
+        related_sha: {$ref: '#/components/schemas/GitSha'}
+        detail: {type: string}
+        value: {type: number, format: double}
+    GitHistoryRevert:
+      type: object
+      required: [sha, original, path]
+      properties:
+        sha: {$ref: '#/components/schemas/GitSha'}
+        original: {$ref: '#/components/schemas/GitSha'}
+        fix: {$ref: '#/components/schemas/GitSha'}
+        path: {type: string}
     MeasuredFunction:
       type: object
       required: [name, path, line_start, line_end, ccn, nloc, producer, sha]
@@ -8554,10 +9123,17 @@ components:
           description: Количество видимых находок каждого состояния для текущих фильтров до применения отдельного фильтра state и пагинации.
           additionalProperties: {type: integer, minimum: 0}
         rule_breakdown: {$ref: '#/components/schemas/FindingRuleBreakdown'}
+        lifecycle: {$ref: '#/components/schemas/FindingLifecycle'}
         data: {type: array, items: {$ref: '#/components/schemas/Finding'}}
         next_cursor: {type: [string, 'null']}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+    FindingLifecycle:
+      type: object
+      required: [period, metrics]
+      properties:
+        period: {$ref: '#/components/schemas/Period'}
+        metrics: {type: array, items: {$ref: '#/components/schemas/ScopedMetric'}}
     FindingRuleBreakdown:
       type: object
       required: [groups, total_groups, unattributed_findings]
@@ -8638,11 +9214,19 @@ components:
               exception_id: {type: string, format: uuid}
               state: {type: string, enum: [pending, active, rejected, withdrawn, expired]}
               expires_at: {type: string, format: date-time}
+        confirmation: {$ref: '#/components/schemas/FindingConfirmation'}
         actions:
           type: array
           description: Действия, доступные субъекту.
-          items: {type: string, enum: [create_exception, review_exception, create_tech_debt_task]}
+          items: {type: string, enum: [create_exception, review_exception, create_tech_debt_task, confirm_finding]}
         redactions: {$ref: '#/components/schemas/Redactions'}
+    FindingConfirmation:
+      type: object
+      required: [id, report_id, occurred_at]
+      properties:
+        id: {type: string, format: uuid}
+        report_id: {type: string, format: uuid}
+        occurred_at: {type: string, format: date-time}
     TechnicalComparison:
       type: object
       required: [comparable, incomparable_reasons, base, head, factors, access_limited, access_notes]
@@ -8798,6 +9382,7 @@ components:
         doc_format: {type: string, enum: [markdown, openapi, confluence]}
         path: {type: [string, 'null']}
         version_ref: {type: string}
+        source_updated_at: {type: string, format: date-time, description: Дата текущей версии страницы в Confluence при наличии.}
         last_checked_at: {type: [string, 'null'], format: date-time}
         open_violations: {type: [integer, 'null'], minimum: 0}
         source_url: {type: [string, 'null'], format: uri}
@@ -8825,6 +9410,7 @@ components:
           type: array
           maxItems: 200
           items: {$ref: '#/components/schemas/ProjectDocumentEntry'}
+        matched_count: {type: integer, minimum: 0, description: Число доступных документов со всеми указанными фильтрами до пагинации.}
         check_counts: {type: array, items: {$ref: '#/components/schemas/DocumentCheckCounts'}}
         next_cursor: {type: string}
         access_limited: {type: boolean}
@@ -8834,10 +9420,40 @@ components:
       required: [documentation_state, data, next_cursor, access_limited, access_notes]
       properties:
         documentation_state: {$ref: '#/components/schemas/DataState'}
+        quality: {type: array, items: {$ref: '#/components/schemas/DocumentationQuality'}}
         data: {type: array, items: {$ref: '#/components/schemas/Document'}}
         next_cursor: {type: [string, 'null']}
         access_limited: {type: boolean}
         access_notes: {type: array, items: {$ref: '#/components/schemas/AccessNote'}}
+    DocumentationQuality:
+      type: object
+      required: [root_id, path_prefix, sha, metrics, impact]
+      properties:
+        root_id: {type: string, format: uuid}
+        path_prefix: {type: string}
+        sha: {type: string}
+        base_sha: {type: string}
+        impact_state: {type: string, enum: [compared, not_configured, base_unavailable, invalid_policy]}
+        metrics: {type: array, items: {$ref: '#/components/schemas/ScopedMetric'}}
+        impact_limited: {type: boolean}
+        impact: {type: array, items: {$ref: '#/components/schemas/DocumentationImpactEvidence'}}
+    DocumentationImpactEvidence:
+      type: object
+      required: [document_id, source_path, document_path, owner, check, state]
+      properties:
+        document_id: {type: string, format: uuid}
+        source_path: {type: string}
+        document_path: {type: string}
+        operation: {type: string}
+        owner: {type: string}
+        check: {type: string}
+        anchor: {type: string}
+        state: {type: string, enum: [needs_review, anchor_missing, reviewed, unknown]}
+        source_sha256: {type: string}
+        document_sha256: {type: string}
+        document_url: {type: string, format: uri}
+        before_url: {type: string, format: uri}
+        after_url: {type: string, format: uri}
     DocumentationCheckRequest:
       type: object
       additionalProperties: false

@@ -112,12 +112,12 @@ WITH candidates AS (
     WHERE o.organization_id = $1 AND o.area_id = $2 AND o.known_seq <= $4
 )
 SELECT latest.id, obj.id AS document_id, latest.path, latest.version_ref, latest.doc_format AS format,
-    COALESCE(latest.title, '') AS title, latest.content_hash, latest.acl_state, latest.page_native_id, latest.source_url,
+    COALESCE(latest.title, '') AS title, latest.content_hash, latest.acl_state, latest.page_native_id, latest.source_url, latest.source_updated_at,
     (obj.restricted OR latest.restriction_native IS NOT NULL) AS restricted
 FROM candidates c
 JOIN normalize.source_object obj ON obj.organization_id = $1 AND obj.id = c.document_id
 JOIN LATERAL (
-    SELECT v.id, v.path, v.version_ref, v.doc_format, v.title, v.page_native_id,
+    SELECT v.id, v.path, v.version_ref, v.doc_format, v.title, v.page_native_id, v.source_updated_at,
         o.area_id, o.ancestor_ids, o.restriction_native, o.acl_state, o.source_url, o.content_hash, o.deleted
     FROM normalize.document_version v
     JOIN normalize.wiki_page_observation o ON (o.organization_id, o.version_id) = (v.organization_id, v.id)

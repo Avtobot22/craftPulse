@@ -1,6 +1,9 @@
 package entity
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type ObjectKind string
 
@@ -104,6 +107,11 @@ type TaskVersion struct {
 	RestrictionNative string
 	RawFields         []byte
 	RelatedTasks      []byte
+}
+
+// IsTaskParentField recognizes both Jira Cloud changelog names without rewriting source event keys.
+func IsTaskParentField(field string) bool {
+	return strings.EqualFold(field, "parent") || strings.EqualFold(field, "IssueParentAssociation")
 }
 
 type TaskEventKind string

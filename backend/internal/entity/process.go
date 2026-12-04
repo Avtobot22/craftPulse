@@ -190,6 +190,11 @@ type TargetGroup struct {
 	SizeLabel string
 }
 
+// ReviewTargetGroup reserves a team target for the ready-to-first-review clock.
+func ReviewTargetGroup() TargetGroup {
+	return TargetGroup{TaskType: "MR review", SizeLabel: "Ready"}
+}
+
 // TargetDraft is the form of a target of a group; a historical p85 names the revision and the period of its
 // baseline.
 type TargetDraft struct {

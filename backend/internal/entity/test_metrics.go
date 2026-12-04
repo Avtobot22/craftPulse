@@ -1,6 +1,14 @@
 package entity
 
-import "time"
+import (
+	"regexp"
+	"time"
+)
+
+var requirementKey = regexp.MustCompile(`^[A-Z][A-Z0-9_]*-[1-9]\d*$`)
+
+// ValidRequirementKey recognizes tracker issue keys in explicit JUnit annotations.
+func ValidRequirementKey(key string) bool { return len(key) <= 128 && requirementKey.MatchString(key) }
 
 // ReportScope selects one repository and SHA. For a pipeline the caller supplies the visible runs and attempts
 // at KnownSeq. A nil Pipeline selects all reports for the repository and SHA.
@@ -40,7 +48,14 @@ func (r *ReportEvidence) Partial() bool {
 	return r.Completeness == "partial" || r.ExitClass == "partial" || r.ExitClass == "failed" || r.ExitClass == "timeout"
 }
 
+type TestLineFile struct {
+	Path  string
+	Lines []int
+	Total int
+}
+
 type ReportExecution struct {
+	Files      []TestLineFile
 	ID         ID
 	ReportID   ID
 	CaseID     ID
@@ -49,11 +64,13 @@ type ReportExecution struct {
 }
 
 type TestExecutionQuery struct {
-	Limit    int
-	Outcome  string
-	After    *ID
-	KnownSeq *int64
-	IssuedAt *time.Time
+	CaseID      *ID
+	Requirement string
+	Limit       int
+	Outcome     string
+	After       *ID
+	KnownSeq    *int64
+	IssuedAt    *time.Time
 }
 
 type TestExecutionList struct {

@@ -109,7 +109,11 @@
             "id": "10000"
           },
           "issuetype": {
-            "id": "10001"
+            "id": "10001",
+            "hierarchyLevel": 0
+          },
+          "parent": {
+            "id": "10002"
           },
           "status": {
             "id": "3"

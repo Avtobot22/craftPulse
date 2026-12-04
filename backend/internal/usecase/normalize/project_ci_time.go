@@ -35,3 +35,13 @@ func (u *UseCase) RestrictedProjectCIAttempts(ctx context.Context, scope entity.
 	})
 	return out, err
 }
+
+func (u *UseCase) ProjectCIDiagnosticFacts(ctx context.Context, scope entity.Scope, org entity.ID, areas []entity.ID, q entity.ProjectCITimeQuery) ([]entity.ProjectCIRunFacts, error) {
+	var out []entity.ProjectCIRunFacts
+	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		var err error
+		out, err = u.d.Repo.ProjectCIDiagnosticFacts(ctx, org, areas, scope.Objects(), q)
+		return err
+	})
+	return out, err
+}

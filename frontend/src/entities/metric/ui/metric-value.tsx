@@ -20,6 +20,17 @@ export interface MetricValueProps {
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
 
 const reasons: Readonly<Record<string, string>> = {
+  finding_history_unavailable: 'Нет сопоставимых полных отчётов в этом окне',
+  finding_history_partial:
+    'Для части находок нет непрерывной сопоставимой истории',
+  no_eligible_findings: 'В этом окне нет находок для расчёта',
+  documentation_quality_evidence_missing: 'Нет отчёта с этими измерениями',
+  documentation_policy_not_configured: 'Проверка не настроена',
+  documentation_report_partial: 'Отчёт охватывает часть документов',
+  no_eligible_documents: 'В этой версии нет документов для расчёта',
+  documentation_impact_base_unavailable: 'Нет базового коммита для сравнения',
+  documentation_impact_invalid_policy:
+    'Настройки пар файлов не прошли проверку',
   history_incomplete: 'История получена не полностью',
   history_window_short: 'Доступная история короче периода расчёта',
   event_order_conflict: 'Данные о порядке событий противоречат друг другу',
@@ -43,6 +54,28 @@ const reasons: Readonly<Record<string, string>> = {
   mr_unknown: 'Неизвестно, слит ли связанный запрос на слияние',
   first_external_response:
     'Первый ответ определён по комментарию другого участника',
+  review_actor_unknown: 'Не подтверждён участник ревью',
+  review_target_missing: 'Команда ещё не задала срок первого ревью',
+  review_window_not_elapsed: 'Окно наблюдения за ответом ещё не закончилось',
+  review_within_target: 'Первое ревью получено в пределах срока',
+  acceptance_gate_policy_missing: 'Укажите этапы приёмки и порядок статусов',
+  acceptance_return: 'Из приёмки в предыдущий статус',
+  team_history_policy_missing: 'Нет подтверждённого соответствия поля команды',
+  transfer_progress_not_observed:
+    'Продвижение после передачи ещё не наблюдалось',
+  transfer_progress: 'Продвижение после передачи',
+  team_transfer: 'Передача другой команде',
+  rework_episode: 'Работа возобновлена после принятого завершения',
+  ownership_zone_unavailable: 'Зоны CODEOWNERS неизвестны',
+  ownership_zone_unmatched: 'Нет соответствующей зоны CODEOWNERS',
+  ownership_at_most_one_reviewer:
+    'За период подтверждено не более одного ревьюера',
+  ownership_owner_accounts_unconfirmed:
+    'Аккаунты формальных владельцев не подтверждены',
+  ownership_no_outside_reviewer:
+    'Ревью вне группы формальных владельцев за период не наблюдалось',
+  review_discussions_unavailable: 'Источник не подтвердил состояние обсуждений',
+  no_confirmed_review: 'Нет подтверждённого ревью',
   reviewer_field_unavailable: 'Нет данных о назначении ревьюера',
   pipeline_unknown: 'Нет данных о запуске CI',
   expected_report_profile_unavailable: 'Нет настроек ожидаемых отчётов CI',

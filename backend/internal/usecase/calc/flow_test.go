@@ -416,7 +416,7 @@ func TestFlow_MissingMappingGivesNotEvaluated(t *testing.T) {
 		in.tasks = append(in.tasks, s.input())
 	}
 	r := compute(in)
-	assert.Len(t, r.Series, 25, "seventeen metrics, six of them with two or four estimators")
+	assert.Len(t, r.Series, 42, "all flow estimators are present without mapping")
 	for _, s := range r.Series {
 		require.Len(t, s.Points, 2, s.MetricID)
 		for _, p := range s.Points {
@@ -532,4 +532,18 @@ func TestPercentile_NearestRank(t *testing.T) {
 			assert.Equal(t, tt.want, percentile(tt.sample, tt.p))
 		})
 	}
+}
+
+func TestIntakeAndLeadTime(t *testing.T) {
+	tasks := append(v03(), task("not started", d(1), _intake), task("future", d(12), _intake), task("unknown", d(0), _intake).knownFrom(d(2)))
+	r := run(t, d(0), d(6), tasks...)
+	assert.Equal(t, 4.0, value(t, point(t, r, "T01", "")))
+	lead := point(t, r, "T09", EstimatorP85)
+	assert.Equal(t, 4*_day, value(t, lead))
+	age := point(t, r, "T03", EstimatorP50)
+	assert.Equal(t, 5*_day, value(t, age))
+	assert.Equal(t, entity.StateProvisional, age.State)
+	count := point(t, r, "T02", "")
+	require.NotNil(t, count.Numerator)
+	assert.Equal(t, 1.0, *count.Numerator)
 }

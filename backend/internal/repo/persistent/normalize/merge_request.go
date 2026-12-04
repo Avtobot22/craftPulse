@@ -2,6 +2,7 @@ package normalize
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -172,6 +173,13 @@ func (r *Repo) InsertMRVersions(ctx context.Context, orgID entity.ID, versions [
 		if err != nil {
 			return err
 		}
+		var diagnostics []byte
+		if v.ReviewDiagnostics != nil {
+			diagnostics, err = json.Marshal(v.ReviewDiagnostics)
+			if err != nil {
+				return fmt.Errorf("normalize: encode MR review diagnostics: %w", err)
+			}
+		}
 		params[i] = InsertMRVersionsParams{
 			OrganizationID:     uuid.UUID(orgID),
 			MrID:               uuid.UUID(v.MRID),
@@ -193,6 +201,7 @@ func (r *Repo) InsertMRVersions(ctx context.Context, orgID entity.ID, versions [
 			ReadyAt:            tstz(v.ReadyAt),
 			MergedAt:           tstz(v.MergedAt),
 			ClosedAt:           tstz(v.ClosedAt),
+			ReviewDiagnostics:  diagnostics,
 			KnownSeq:           v.KnownSeq,
 			ReceiptID:          uuid.UUID(v.Record.ReceiptID),
 			RecordNo:           no,
@@ -213,6 +222,8 @@ func mapMRVersions(rows []NormalizeMrVersion) []entity.MRVersion {
 	out := make([]entity.MRVersion, len(rows))
 	for i := range rows {
 		row := &rows[i]
+		var diagnostics *entity.MRReviewDiagnostics
+		_ = json.Unmarshal(row.ReviewDiagnostics, &diagnostics) // Version rows are written from a typed payload.
 		out[i] = entity.MRVersion{
 			ID:        entity.ID(row.ID),
 			Knowledge: knowledge(row.KnownSeq, row.SupersededSeq, row.SupersededAt),
@@ -244,6 +255,7 @@ func mapMRVersions(rows []NormalizeMrVersion) []entity.MRVersion {
 			ReadyAt:            timePtr(row.ReadyAt),
 			MergedAt:           timePtr(row.MergedAt),
 			ClosedAt:           timePtr(row.ClosedAt),
+			ReviewDiagnostics:  diagnostics,
 		}
 	}
 	return out

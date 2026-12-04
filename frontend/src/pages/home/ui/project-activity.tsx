@@ -13,6 +13,7 @@ import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import './build-outcomes.css'
+import { ProjectHistory } from './project-history'
 
 const kinds = [
   { key: 'tasks', label: 'Задачи', filter: 'task' },
@@ -582,6 +583,12 @@ export function ProjectActivity({
             </p>
           )}
       </section>
+      <ProjectHistory
+        api={api}
+        project={project}
+        link={link}
+        canReadCI={canReadCI}
+      />
       {data && canReadCI && (
         <RunOutcomes data={data} link={link} period={period} />
       )}

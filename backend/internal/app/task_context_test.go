@@ -52,7 +52,8 @@ func TestTaskViews_DescriptionAndSourceRelationsRespectPersonalAccess(t *testing
 	}
 	e.collect(t, manifestOf(envelope.ManifestSchemaIdTaskEvents, envelope.SourceProviderJiraCloud, _jiraInstance, "10000"),
 		event(envelope.TaskEventV1EventKindFieldChange, "description", oldText),
-		event(envelope.TaskEventV1EventKindLinkChange, "issuelinks", "PA-36012"))
+		event(envelope.TaskEventV1EventKindLinkChange, "issuelinks", "PA-36012"),
+		event(envelope.TaskEventV1EventKindFieldChange, "IssueParentAssociation", private))
 	var taskID, relatedID uuid.UUID
 	for native, id := range map[string]*uuid.UUID{public: &taskID, private: &relatedID} {
 		require.NoError(t, e.owner.QueryRow(t.Context(), `SELECT id FROM normalize.source_object
@@ -90,6 +91,9 @@ func TestTaskViews_DescriptionAndSourceRelationsRespectPersonalAccess(t *testing
 	events := decode[openapi.TimelinePage](t, history).Data
 	assert.True(t, slices.ContainsFunc(events, func(event openapi.TimelineEvent) bool {
 		return event.Field != nil && *event.Field == "description" && event.BeforeValue == nil && event.AfterValue == nil
+	}))
+	assert.True(t, slices.ContainsFunc(events, func(event openapi.TimelineEvent) bool {
+		return event.Field != nil && *event.Field == "IssueParentAssociation" && event.BeforeValue == nil && event.AfterValue == nil
 	}))
 	assert.True(t, slices.ContainsFunc(events, func(event openapi.TimelineEvent) bool {
 		return event.EventKind == "link_change" && event.BeforeValue == nil && event.AfterValue == nil

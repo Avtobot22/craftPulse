@@ -3,15 +3,15 @@ package entity
 import "time"
 
 type TaskViewQuery struct {
-	WorkMix, WorkAging, Untyped, DeliveryPaths bool
-	Type                                       *string
-	Project, Team                              *ID
-	Meaning, Sort                              string
-	OverTarget                                 *bool
-	Limit                                      int
-	After                                      *TaskViewCursor
-	AgingStage, AgeBand                        string
-	AgingSnapshot                              *TaskAgingSnapshot
+	WorkMix, WorkAging, Untyped, DeliveryPaths, EpicsOnly bool
+	Type                                                  *string
+	Project, Team                                         *ID
+	Meaning, Sort                                         string
+	OverTarget                                            *bool
+	Limit                                                 int
+	After                                                 *TaskViewCursor
+	AgingStage, AgeBand                                   string
+	AgingSnapshot                                         *TaskAgingSnapshot
 }
 
 type TaskAgingSnapshot struct {
@@ -79,13 +79,38 @@ type TaskBlock struct {
 	To   *time.Time
 }
 
+type RequirementRun struct {
+	ID        ID
+	SHA, Ref  string
+	StartedAt *time.Time
+}
+
 type TaskDetail struct {
-	ImportReceiptID *ID
+	ProductionDelivery *TaskProductionDelivery
+	RequirementRuns    []RequirementRun
+	ImportReceiptID    *ID
 	TaskSummary
+	Epic         *TaskEpic
 	Links        []TaskViewLink
 	RelatedTasks []TaskRelated
 	Observations []TaskObservation
 	Redactions   []string
+}
+
+type TaskEpic struct {
+	Kind          string
+	AsOf          time.Time
+	Members       []TaskEpicMember
+	Flow          *EpicFlow
+	AccessLimited bool
+}
+
+type TaskEpicMember struct {
+	Task                                ObjectRef
+	StatusID, StatusName, StatusMeaning string
+	Relation                            string
+	ParentTaskID                        *ID
+	MergeRequests                       []TaskDeliveryMR
 }
 
 type TaskRelated struct {

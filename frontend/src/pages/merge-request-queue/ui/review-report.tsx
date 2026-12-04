@@ -7,13 +7,35 @@ import type { ApiClient, ReportQuery, TeamReport } from '@/shared/api'
 import { EmptyState, ErrorState, LoadingState, StaleState } from '@/shared/ui'
 
 const metrics = [
+  ['wait_p50', 'Открытые MR без первого ответа · медиана ожидания'],
+  ['wait_p85', 'Открытые MR без первого ответа · 85-й процентиль ожидания'],
   ['p50', 'Половина ответов получена за'],
   ['p85', '85 % ответов получены за'],
+  ['merge_p50', 'После первого ревью до слияния · медиана'],
+  ['merge_p85', 'После первого ревью до слияния · 85-й процентиль'],
   ['A05', 'Запросы в очереди ревью'],
   ['A10', 'Доля MR без ревьюера'],
 ] as const
 type Metric = (typeof metrics)[number][0]
 type Value = TeamReport['metrics'][number]['points'][number]['value']
+
+function reviewMetric(
+  id: string,
+  estimator: string | undefined,
+): Metric | undefined {
+  if (id === 'A05' || id === 'A10') return id
+  if (estimator !== 'p50' && estimator !== 'p85') return undefined
+  switch (id) {
+    case 'A06':
+      return `wait_${estimator}`
+    case 'A07':
+      return estimator
+    case 'A09':
+      return `merge_${estimator}`
+    default:
+      return undefined
+  }
+}
 
 function reviewPoints(report: TeamReport) {
   const points = new Map<string, Partial<Record<Metric, Value>>>()
@@ -24,13 +46,8 @@ function reviewPoints(report: TeamReport) {
     group,
   } of report.metrics) {
     if (group) continue
-    const metric = metric_id === 'A07' ? estimator : metric_id
-    if (
-      metric !== 'A05' &&
-      metric !== 'A10' &&
-      !(metric_id === 'A07' && (metric === 'p50' || metric === 'p85'))
-    )
-      continue
+    const metric = reviewMetric(metric_id, estimator)
+    if (!metric) continue
     for (const { point_start, value } of series) {
       const values = points.get(point_start) ?? {}
       values[metric] = value
@@ -93,6 +110,13 @@ function ReportValues({ report }: { report: TeamReport }) {
           ответа. Открытые запросы остаются в очереди выше.
         </p>
       )}
+      {all.some(([, values]) => values.merge_p50 ?? values.merge_p85) && (
+        <p>
+          Интервал после ревью считаем по слитым MR с подтверждённым ревью
+          человека. MR без такого события и неполные истории вынесены из
+          выборки.
+        </p>
+      )}
       {points.map(({ start, values, observed }) => (
         <section className="cp-mr-queue__report-point" key={start}>
           <h3>
@@ -108,7 +132,9 @@ function ReportValues({ report }: { report: TeamReport }) {
                 <h4>{label}</h4>
                 <MetricValue
                   value={value}
-                  showBreakdown={id === 'A05' || id === 'A10'}
+                  showBreakdown={
+                    id === 'A05' || id === 'A10' || id.startsWith('merge_')
+                  }
                 />
               </div>
             ))}

@@ -32,14 +32,31 @@ function readReviewWait(value: unknown): ReviewWait {
     since: readString(raw.since),
     wait_seconds: readNumber(raw.wait_seconds),
     fallback_open: readBoolean(raw.fallback_open),
+    ...(raw.event_id === undefined
+      ? {}
+      : { event_id: readString(raw.event_id) }),
+    ...(raw.event_kind === undefined
+      ? {}
+      : { event_kind: readString(raw.event_kind) }),
   }
 }
 
 function readMergeRequest(value: unknown): OpenCodes<Schema['MergeRequest']> {
   const raw = readRecord(value)
   const area = readRecord(raw.area)
+  const diagnostics =
+    raw.review_diagnostics === undefined
+      ? undefined
+      : readRecord(raw.review_diagnostics)
+  const check =
+    raw.failed_required_check === undefined
+      ? undefined
+      : readRecord(raw.failed_required_check)
   return {
     id: readString(raw.id),
+    ...(raw.import_receipt_id === undefined
+      ? {}
+      : { import_receipt_id: readString(raw.import_receipt_id) }),
     iid: readNullableNumber(raw.iid),
     title: readNullableString(raw.title),
     state: readString(raw.state),
@@ -64,6 +81,41 @@ function readMergeRequest(value: unknown): OpenCodes<Schema['MergeRequest']> {
     opened_at: readString(raw.opened_at),
     ready_at: readNullableString(raw.ready_at),
     review_wait: readReviewWait(raw.review_wait),
+    ...(diagnostics && {
+      review_diagnostics: {
+        ...(diagnostics.resolvable_discussions === undefined
+          ? {}
+          : {
+              resolvable_discussions: readNumber(
+                diagnostics.resolvable_discussions,
+              ),
+            }),
+        ...(diagnostics.unresolved_discussions === undefined
+          ? {}
+          : {
+              unresolved_discussions: readNumber(
+                diagnostics.unresolved_discussions,
+              ),
+            }),
+        ...(diagnostics.ownership_zones === undefined
+          ? {}
+          : {
+              ownership_zones: readArray(
+                diagnostics.ownership_zones,
+                readString,
+              ),
+            }),
+      },
+    }),
+    ...(check && {
+      failed_required_check: {
+        pipeline_id: readString(check.pipeline_id),
+        attempt_id: readString(check.attempt_id),
+        job: readString(check.job),
+        config_fingerprint: readString(check.config_fingerprint),
+        finished_at: readString(check.finished_at),
+      },
+    }),
     source_url: readNullableString(raw.source_url),
     ...(raw.links === undefined
       ? {}

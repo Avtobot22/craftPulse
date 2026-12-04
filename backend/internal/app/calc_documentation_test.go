@@ -68,6 +68,8 @@ func TestCalcDocumentation_ProfileReceiptsPublishCommitRevisions(t *testing.T) {
 				assert.NotEqual(t, firstID, rev.ID)
 			}
 			checkDocsMetrics(t, e, rev, i)
+			codeValue(t, e, rev, "D02", "", 1, entity.StateAssessed)
+			codeValue(t, e, rev, "D04", "", 0, entity.StateAssessed)
 			analysis, err := e.calc.AnalysisSeries(t.Context(), e.orgID, entity.AnalysisScope{RepositoryID: scope.RepositoryID, SHA: scope.SHA})
 			require.NoError(t, err)
 			analysisRev, err := e.calc.Revision(t.Context(), e.orgID, analysis.ID, nil)
@@ -137,7 +139,7 @@ func TestCalcDocumentation_ProfileReceiptsPublishCommitRevisions(t *testing.T) {
 	require.NoError(t, err)
 	points, err := e.calc.RevisionPoints(t.Context(), e.orgID, rev.ID)
 	require.NoError(t, err)
-	require.Len(t, points, 9)
+	require.Len(t, points, 23)
 	for _, point := range points {
 		assert.Equal(t, entity.StateUnknown, point.State)
 		assert.Equal(t, "documentation_root_missing", point.ReasonCode)

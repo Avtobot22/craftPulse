@@ -360,6 +360,11 @@ func TestReport_V03ValuesCohortFiltersAndPassport(t *testing.T) {
 	require.NotNil(t, cycle.Data[0].Interval.To)
 	assert.Equal(t, e.day(3), *cycle.Data[0].Interval.To)
 
+	lead := e.cohort(t, e.admin, r.Revision.ID, url.Values{"metric_id": {"T09"}, "estimator": {"p50"}, "point_start": {e.week.Format(time.RFC3339)}, "role": {"numerator"}})
+	assert.Equal(t, []string{"R-A:numerator"}, lead.keys())
+	require.NotNil(t, lead.Data[0].Interval)
+	assert.True(t, lead.Data[0].Interval.From.Before(cycle.Data[0].Interval.From))
+	assert.Equal(t, 3.0, *r.value(t, "T01", "", e.week).Value)
 	t05 := r.value(t, "T05", "", e.week)
 	assert.Equal(t, "ASSESSED", t05.State)
 	assert.Equal(t, 1.0, *t05.Value, "A completes, B is cancelled")

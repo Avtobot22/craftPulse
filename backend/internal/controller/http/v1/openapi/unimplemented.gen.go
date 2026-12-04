@@ -176,6 +176,10 @@ func (Unimplemented) GetFinding(context.Context, GetFindingRequestObject) (GetFi
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) ConfirmFinding(context.Context, ConfirmFindingRequestObject) (ConfirmFindingResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) CreateForecast(context.Context, CreateForecastRequestObject) (CreateForecastResponseObject, error) {
 	return nil, ErrNotImplemented
 }
@@ -389,6 +393,14 @@ func (Unimplemented) ListMirrorCandidates(context.Context, ListMirrorCandidatesR
 }
 
 func (Unimplemented) GetProjectOverview(context.Context, GetProjectOverviewRequestObject) (GetProjectOverviewResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) GetProjectProduction(context.Context, GetProjectProductionRequestObject) (GetProjectProductionResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) ImportProjectProduction(context.Context, ImportProjectProductionRequestObject) (ImportProjectProductionResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -653,6 +665,10 @@ func (Unimplemented) ConfirmTechDebtDraft(context.Context, ConfirmTechDebtDraftR
 }
 
 func (Unimplemented) CompareTechnicalResults(context.Context, CompareTechnicalResultsRequestObject) (CompareTechnicalResultsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) GetTestHistory(context.Context, GetTestHistoryRequestObject) (GetTestHistoryResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
