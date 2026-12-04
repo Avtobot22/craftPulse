@@ -5598,6 +5598,8 @@ export interface components {
             source_url: string | null;
         };
         TestHistory: {
+            attention: components["schemas"]["TestAttention"][];
+            months: components["schemas"]["TestHistoryMonth"][];
             /** Format: int64 */
             junit_runs: number;
             /** Format: int64 */
@@ -5608,6 +5610,31 @@ export interface components {
             failing_cases: number;
             access_limited: boolean;
             coverage: components["schemas"]["CoverageChange"][];
+        };
+        TestAttention: {
+            /** Format: uuid */
+            case_id: string;
+            name: string;
+            repository: string;
+            /** Format: int64 */
+            failed_runs: number;
+            /** Format: uuid */
+            last_failure: string;
+            /** Format: date-time */
+            failed_at: string;
+            /** Format: uuid */
+            mixed_failure?: string;
+            /** Format: uuid */
+            mixed_pass?: string;
+        };
+        TestHistoryMonth: {
+            month: string;
+            /** Format: int64 */
+            runs: number;
+            /** Format: int64 */
+            seen: number;
+            /** Format: int64 */
+            added: number;
         };
         CoverageChange: {
             repository: string;
@@ -12781,6 +12808,7 @@ export interface operations {
         parameters: {
             query?: {
                 outcome?: "passed" | "failed" | "error" | "skipped";
+                case_id?: string;
                 /** @description Точный ключ из разметки testcase в JUnit этой сборки. */
                 requirement?: string;
                 /** @description Размер страницы. */

@@ -9306,6 +9306,18 @@ type TechnicalComparisonFactorsFactor string
 // TechnicalComparisonIncomparableReasons defines model for TechnicalComparison.IncomparableReasons.
 type TechnicalComparisonIncomparableReasons string
 
+// TestAttention defines model for TestAttention.
+type TestAttention struct {
+	CaseId       openapi_types.UUID  `json:"case_id"`
+	FailedAt     time.Time           `json:"failed_at"`
+	FailedRuns   int64               `json:"failed_runs"`
+	LastFailure  openapi_types.UUID  `json:"last_failure"`
+	MixedFailure *openapi_types.UUID `json:"mixed_failure,omitempty"`
+	MixedPass    *openapi_types.UUID `json:"mixed_pass,omitempty"`
+	Name         string              `json:"name"`
+	Repository   string              `json:"repository"`
+}
+
 // TestExecution defines model for TestExecution.
 type TestExecution struct {
 	AttemptId         *openapi_types.UUID `json:"attempt_id"`
@@ -9335,12 +9347,22 @@ type TestExecutionPage struct {
 
 // TestHistory defines model for TestHistory.
 type TestHistory struct {
-	AccessLimited bool             `json:"access_limited"`
-	CasesSeen     int64            `json:"cases_seen"`
-	Coverage      []CoverageChange `json:"coverage"`
-	FailingCases  int64            `json:"failing_cases"`
-	JunitRuns     int64            `json:"junit_runs"`
-	NewCases      int64            `json:"new_cases"`
+	AccessLimited bool               `json:"access_limited"`
+	Attention     []TestAttention    `json:"attention"`
+	CasesSeen     int64              `json:"cases_seen"`
+	Coverage      []CoverageChange   `json:"coverage"`
+	FailingCases  int64              `json:"failing_cases"`
+	JunitRuns     int64              `json:"junit_runs"`
+	Months        []TestHistoryMonth `json:"months"`
+	NewCases      int64              `json:"new_cases"`
+}
+
+// TestHistoryMonth defines model for TestHistoryMonth.
+type TestHistoryMonth struct {
+	Added int64  `json:"added"`
+	Month string `json:"month"`
+	Runs  int64  `json:"runs"`
+	Seen  int64  `json:"seen"`
 }
 
 // TestLineFile defines model for TestLineFile.
@@ -10141,6 +10163,7 @@ type ListPipelineAttemptsParamsOutcome string
 // ListTestExecutionsParams defines parameters for ListTestExecutions.
 type ListTestExecutionsParams struct {
 	Outcome *ListTestExecutionsParamsOutcome `form:"outcome,omitempty" json:"outcome,omitempty"`
+	CaseId  *openapi_types.UUID              `form:"case_id,omitempty" json:"case_id,omitempty"`
 
 	// Requirement Точный ключ из разметки testcase в JUnit этой сборки.
 	Requirement *string `form:"requirement,omitempty" json:"requirement,omitempty"`
@@ -14354,6 +14377,14 @@ func (siw *ServerInterfaceWrapper) ListTestExecutions(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "outcome", c.Request.URL.Query(), &params.Outcome, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter outcome: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "case_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "case_id", c.Request.URL.Query(), &params.CaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter case_id: %w", err), http.StatusBadRequest)
 		return
 	}
 

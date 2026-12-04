@@ -4,6 +4,7 @@ import { generatePath, Link, useSearchParams } from 'react-router'
 import { testHistory } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { TestAttention } from './test-attention'
 
 type Sample = components['schemas']['CoverageSample']
 const percent = new Intl.NumberFormat('ru-RU', {
@@ -41,9 +42,13 @@ export function TestHistoryPanel({
   api,
   id,
   kind,
+  canMR,
+  canTasks,
 }: {
   api: ApiClient
   id: string
+  canMR: boolean
+  canTasks: boolean
   kind: 'service' | 'team' | 'project'
 }) {
   const current = new Date().toISOString().slice(0, 7)
@@ -123,6 +128,49 @@ export function TestHistoryPanel({
           ) : (
             <p>За месяц нет доступных сборок с JUnit.</p>
           )}
+          <TestAttention
+            key={id + month}
+            api={api}
+            items={result.attention}
+            canMR={canMR}
+            canTasks={canTasks}
+          />
+          {result.months.some((m) => m.runs > 0) && (
+            <details>
+              <summary>Появление тестов за полгода</summary>
+              <p>Выберите месяц для просмотра его сборок и покрытия.</p>
+              <ul>
+                {result.months.map((m) => (
+                  <li key={m.month}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMonth(m.month)
+                      }}
+                    >
+                      {m.month}
+                    </button>{' '}
+                    {m.runs ? (
+                      <>
+                        <meter
+                          aria-label={'Новые тест-кейсы за ' + m.month}
+                          min={0}
+                          max={Math.max(
+                            1,
+                            ...result.months.map((v) => v.added),
+                          )}
+                          value={m.added}
+                        />{' '}
+                        {m.added} новых · {m.seen} уникальных
+                      </>
+                    ) : (
+                      'Нет отчёта JUnit'
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <h3>Как изменилось покрытие строк</h3>
           {result.coverage.length === 0 ? (
             <p>
@@ -178,7 +226,12 @@ export function TestHistoryPanel({
                 </table>
               </div>
               {result.coverage.length > limit && (
-                <button type="button" onClick={() => setLimit((n) => n + 20)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLimit((n) => n + 20)
+                  }}
+                >
                   Ещё измерения ({result.coverage.length - limit})
                 </button>
               )}

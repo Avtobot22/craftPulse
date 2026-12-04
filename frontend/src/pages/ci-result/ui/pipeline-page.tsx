@@ -68,6 +68,7 @@ function PipelineContent({
           pipeline.id,
           outcome,
           params.get('requirement') ?? undefined,
+          params.get('case_id') ?? undefined,
         ).queryKey,
         exact: true,
       })

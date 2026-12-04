@@ -18,6 +18,32 @@ function sample(value: unknown) {
 function readHistory(value: unknown): History {
   const row = readRecord(value)
   return {
+    attention: readArray(row.attention, (v) => {
+      const r = readRecord(v)
+      return {
+        case_id: readString(r.case_id),
+        name: readString(r.name),
+        repository: readString(r.repository),
+        failed_runs: readNumber(r.failed_runs),
+        last_failure: readString(r.last_failure),
+        failed_at: readString(r.failed_at),
+        ...(r.mixed_failure == null
+          ? {}
+          : { mixed_failure: readString(r.mixed_failure) }),
+        ...(r.mixed_pass == null
+          ? {}
+          : { mixed_pass: readString(r.mixed_pass) }),
+      }
+    }),
+    months: readArray(row.months, (m) => {
+      const v = readRecord(m)
+      return {
+        month: readString(v.month),
+        runs: readNumber(v.runs),
+        seen: readNumber(v.seen),
+        added: readNumber(v.added),
+      }
+    }),
     junit_runs: readNumber(row.junit_runs),
     cases_seen: readNumber(row.cases_seen),
     new_cases: readNumber(row.new_cases),

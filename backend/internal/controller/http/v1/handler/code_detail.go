@@ -126,6 +126,10 @@ func (h *codeDetails) ListTestExecutions(ctx context.Context, req openapi.ListTe
 		}
 		filter += ":" + q.Requirement
 	}
+	if req.Params.CaseId != nil {
+		q.CaseID = new(entity.ID(*req.Params.CaseId))
+		filter += ":case:" + q.CaseID.String()
+	}
 	if req.Params.Cursor != nil {
 		c, ok := decodeCursor(*req.Params.Cursor)
 		if !ok || c.Kind != "test_execution" || c.Name != filter || c.ID == uuid.Nil || c.Seq == nil || c.At.IsZero() {

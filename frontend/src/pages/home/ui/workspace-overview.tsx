@@ -256,7 +256,12 @@ export function WorkspaceOverview({
         </nav>
       )}
       {canCI && show('test-history') && testScope && (
-        <TestHistoryPanel api={api} {...testScope} />
+        <TestHistoryPanel
+          api={api}
+          canMR={canMR}
+          canTasks={canTasks}
+          {...testScope}
+        />
       )}
       {(project ?? team) && (
         <div className="cp-ops">

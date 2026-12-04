@@ -64,6 +64,7 @@ type ReportExecution struct {
 }
 
 type TestExecutionQuery struct {
+	CaseID      *ID
 	Requirement string
 	Limit       int
 	Outcome     string

@@ -8,7 +8,26 @@ type TestHistoryQuery struct {
 	Month time.Time
 }
 
+type TestHistoryMonth struct {
+	Month string `json:"month"`
+	Runs  int64  `json:"runs"`
+	Seen  int64  `json:"seen"`
+	Added int64  `json:"added"`
+}
+
+type TestAttention struct {
+	CaseID       ID        `json:"case_id"`
+	Name         string    `json:"name"`
+	Repository   string    `json:"repository"`
+	FailedRuns   int64     `json:"failed_runs"`
+	LastFailure  ID        `json:"last_failure"`
+	FailedAt     time.Time `json:"failed_at"`
+	MixedFailure *ID       `json:"mixed_failure"`
+	MixedPass    *ID       `json:"mixed_pass"`
+}
 type TestHistory struct {
+	Attention                              []TestAttention
+	Months                                 []TestHistoryMonth
 	Reports, Cases, NewCases, FailingCases int64
 	Limited                                bool
 	Coverage                               []CoverageChange

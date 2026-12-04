@@ -22,6 +22,14 @@ func (h *codeDetails) GetTestHistory(ctx context.Context, req openapi.GetTestHis
 		return nil, err
 	}
 	out := openapi.TestHistory{JunitRuns: history.Reports, CasesSeen: history.Cases, NewCases: history.NewCases, FailingCases: history.FailingCases, AccessLimited: history.Limited, Coverage: make([]openapi.CoverageChange, 0, len(history.Coverage))}
+	out.Attention = make([]openapi.TestAttention, 0, len(history.Attention))
+	for _, f := range history.Attention {
+		out.Attention = append(out.Attention, openapi.TestAttention{CaseId: uuid.UUID(f.CaseID), Name: f.Name, Repository: f.Repository, FailedRuns: f.FailedRuns, LastFailure: uuid.UUID(f.LastFailure), FailedAt: f.FailedAt, MixedFailure: uuidPtr(f.MixedFailure), MixedPass: uuidPtr(f.MixedPass)})
+	}
+	out.Months = make([]openapi.TestHistoryMonth, 0, len(history.Months))
+	for _, m := range history.Months {
+		out.Months = append(out.Months, openapi.TestHistoryMonth{Month: m.Month, Runs: m.Runs, Seen: m.Seen, Added: m.Added})
+	}
 	for _, row := range history.Coverage {
 		item := openapi.CoverageChange{Repository: row.Repository, Ref: row.Ref, Path: row.Path, Producer: row.Producer, Current: coverageSample(row.Current)}
 		if row.Previous != nil {

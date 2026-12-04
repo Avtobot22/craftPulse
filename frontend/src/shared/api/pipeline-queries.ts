@@ -241,6 +241,7 @@ export function testExecutionPages(
   pipelineId: string,
   outcome: TestExecutionListParams['outcome'],
   requirement?: string,
+  caseId?: string,
 ) {
   return infiniteQueryOptions({
     queryKey: [
@@ -249,6 +250,7 @@ export function testExecutionPages(
       pipelineId,
       outcome,
       requirement,
+      caseId,
     ],
     initialPageParam: '',
     queryFn: ({ signal, pageParam }) =>
@@ -259,6 +261,7 @@ export function testExecutionPages(
           limit: 100,
           ...(outcome ? { outcome } : {}),
           ...(requirement ? { requirement } : {}),
+          ...(caseId ? { case_id: caseId } : {}),
           ...(pageParam ? { cursor: pageParam } : {}),
         },
         signal,

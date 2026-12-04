@@ -27,7 +27,7 @@ func (r *Repo) TestHistoryRestrictions(ctx context.Context, org entity.ID, areas
 }
 
 func (r *Repo) MonthlyTestHistory(ctx context.Context, org entity.ID, areas, allowed []entity.ID, q entity.TestHistoryQuery, until time.Time) (entity.TestHistory, error) {
-	args := MonthlyTestHistoryParams{OrganizationID: uuid.UUID(org), Areas: ids(areas), Allowed: ids(allowed), Since: q.Month, PriorMonth: q.Month.AddDate(0, -1, 0), Until: until}
+	args := MonthlyTestHistoryParams{OrganizationID: uuid.UUID(org), Areas: ids(areas), Allowed: ids(allowed), Since: q.Month, PriorMonth: q.Month.AddDate(0, -1, 0), HistoryStart: q.Month.AddDate(0, -5, 0), Until: until}
 	if q.Kind == "service" {
 		args.ServiceID = nullID(&q.ID)
 	}
@@ -36,6 +36,12 @@ func (r *Repo) MonthlyTestHistory(ctx context.Context, org entity.ID, areas, all
 		return entity.TestHistory{}, err
 	}
 	out := entity.TestHistory{Reports: row.Runs, Cases: row.CasesSeen, NewCases: row.NewCases, FailingCases: row.FailedCases}
+	if err = json.Unmarshal(row.Attention, &out.Attention); err != nil {
+		return entity.TestHistory{}, err
+	}
+	if err = json.Unmarshal(row.Months, &out.Months); err != nil {
+		return entity.TestHistory{}, err
+	}
 	err = json.Unmarshal(row.Coverage, &out.Coverage)
 	return out, err
 }

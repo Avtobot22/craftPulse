@@ -69,7 +69,7 @@ func (r *Repo) ReadReportEvidence(ctx context.Context, org entity.ID, scope enti
 
 func (r *Repo) ReadTestExecutions(ctx context.Context, org entity.ID, reports []entity.ID, q entity.TestExecutionQuery) ([]entity.ReportExecution, error) {
 	rows, err := r.q(ctx).ReadTestExecutions(ctx, ReadTestExecutionsParams{
-		OrganizationID: uuid.UUID(org), ReportIds: ids(reports), Outcome: q.Outcome, Requirement: q.Requirement, AfterID: nullID(q.After),
+		OrganizationID: uuid.UUID(org), ReportIds: ids(reports), Outcome: q.Outcome, Requirement: q.Requirement, CaseID: nullID(q.CaseID), AfterID: nullID(q.After),
 		CurrentOnly: q.Limit > 0, PageSize: int32(q.Limit), //nolint:gosec // page size is bounded by the use case
 	})
 	if err != nil {

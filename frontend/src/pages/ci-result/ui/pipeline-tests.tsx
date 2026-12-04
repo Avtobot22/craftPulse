@@ -175,9 +175,10 @@ export function PipelineTestExecutions({
   const [params, setParams] = useSearchParams()
   const state: unknown = useLocation().state
   const filter = testOutcome(params.get(testOutcomeParam))
+  const caseId = params.get('case_id') ?? undefined
   const requirement = params.get('requirement') ?? undefined
   const query = useInfiniteQuery(
-    testExecutionPages(api, pipelineId, filter, requirement),
+    testExecutionPages(api, pipelineId, filter, requirement, caseId),
   )
   function selectRequirement(key?: string) {
     const next = new URLSearchParams(params)
@@ -278,6 +279,18 @@ export function PipelineTestExecutions({
       <h2 id="test-executions" tabIndex={-1}>
         Выполнения тестов
       </h2>
+      {caseId && (
+        <button
+          type="button"
+          onClick={() => {
+            const next = new URLSearchParams(params)
+            next.delete('case_id')
+            setParams(next, { replace: true, state })
+          }}
+        >
+          Все тест-кейсы сборки
+        </button>
+      )}
       {requirement && (
         <p>
           Требование из разметки JUnit: <strong>{requirement}</strong>{' '}

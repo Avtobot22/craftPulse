@@ -3579,6 +3579,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PipelineId'
         - {name: outcome, in: query, schema: {type: string, enum: [passed, failed, error, skipped]}}
+        - {name: case_id, in: query, schema: {type: string, format: uuid}}
         - {name: requirement, in: query, description: Точный ключ из разметки testcase в JUnit этой сборки., schema: {type: string, maxLength: 128, pattern: '^[A-Z][A-Z0-9_]*-[1-9][0-9]*$'}}
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -8364,14 +8365,36 @@ components:
     TestHistory:
       type: object
       additionalProperties: false
-      required: [junit_runs, cases_seen, new_cases, failing_cases, access_limited, coverage]
+      required: [junit_runs, cases_seen, new_cases, failing_cases, access_limited, coverage, months, attention]
       properties:
+        attention: {type: array, items: {$ref: '#/components/schemas/TestAttention'}}
+        months: {type: array, items: {$ref: '#/components/schemas/TestHistoryMonth'}}
         junit_runs: {type: integer, format: int64, minimum: 0}
         cases_seen: {type: integer, format: int64, minimum: 0}
         new_cases: {type: integer, format: int64, minimum: 0}
         failing_cases: {type: integer, format: int64, minimum: 0}
         access_limited: {type: boolean}
         coverage: {type: array, items: {$ref: '#/components/schemas/CoverageChange'}}
+    TestAttention:
+      type: object
+      required: [case_id, name, repository, failed_runs, last_failure, failed_at]
+      properties:
+        case_id: {type: string, format: uuid}
+        name: {type: string}
+        repository: {type: string}
+        failed_runs: {type: integer, format: int64, minimum: 1}
+        last_failure: {type: string, format: uuid}
+        failed_at: {type: string, format: date-time}
+        mixed_failure: {type: string, format: uuid}
+        mixed_pass: {type: string, format: uuid}
+    TestHistoryMonth:
+      type: object
+      required: [month, runs, seen, added]
+      properties:
+        month: {type: string}
+        runs: {type: integer, format: int64, minimum: 0}
+        seen: {type: integer, format: int64, minimum: 0}
+        added: {type: integer, format: int64, minimum: 0}
     CoverageChange:
       type: object
       additionalProperties: false

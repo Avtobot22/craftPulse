@@ -889,6 +889,7 @@ SELECT id, report_id, test_case_id, attempt_id, suite, config_fingerprint, ordin
     case_key, requirement_keys, (position > 1)::boolean AS superseded
 FROM ranked
 WHERE (NOT sqlc.arg(current_only)::boolean OR position = 1)
+    AND (sqlc.narg(case_id)::uuid IS NULL OR test_case_id=sqlc.narg(case_id))
     AND (sqlc.arg(requirement)::text = '' OR sqlc.arg(requirement) = ANY(requirement_keys))
     AND (sqlc.arg(outcome)::text = '' OR outcome = sqlc.arg(outcome))
     AND (sqlc.narg(after_id)::uuid IS NULL OR id > sqlc.narg(after_id)::uuid)
@@ -1116,7 +1117,7 @@ WITH components AS (
             AND NOT EXISTS (SELECT 1 FROM components c WHERE c.repository_area_id=r.area_id AND c.service_id<>sqlc.narg(service_id))))))
 ), observations AS (
     SELECT DISTINCT ON (r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal)
-        x.test_case_id,x.outcome,r.measured_at
+        x.test_case_id,x.outcome,r.measured_at,r.run_id,r.repository,r.sha,x.attempt_id,x.config_fingerprint,r.known_seq,x.id
     FROM visible r JOIN normalize.test_execution x ON (x.organization_id,x.report_id)=(r.organization_id,r.id)
     WHERE r.report_kind='junit'
     ORDER BY r.run_id,x.attempt_id,x.test_case_id,x.config_fingerprint,x.ordinal,r.known_seq DESC,r.id DESC
@@ -1124,6 +1125,39 @@ WITH components AS (
     SELECT test_case_id,min(measured_at) AS first_at,max(measured_at) AS last_at,
         bool_or(measured_at>=sqlc.arg(since)::timestamptz AND outcome IN ('failed','error')) AS failed
     FROM observations GROUP BY test_case_id
+), this_month AS (
+    SELECT * FROM observations WHERE measured_at>=sqlc.arg(since)::timestamptz
+), failures AS (
+    SELECT test_case_id,count(DISTINCT run_id) AS failed_runs,
+        (array_agg(run_id ORDER BY measured_at DESC,known_seq DESC,id DESC))[1] AS last_failure,
+        max(measured_at) AS failed_at,min(repository) AS repository
+    FROM this_month WHERE outcome IN ('failed','error') GROUP BY test_case_id
+), mixed AS (
+    SELECT DISTINCT ON (test_case_id) test_case_id,
+        (array_agg(run_id ORDER BY measured_at DESC,id DESC) FILTER (WHERE outcome IN ('failed','error')))[1] AS failed_run,
+        (array_agg(run_id ORDER BY measured_at DESC,id DESC) FILTER (WHERE outcome='passed'))[1] AS passed_run
+    FROM this_month WHERE attempt_id IS NOT NULL AND outcome IN ('passed','failed','error')
+    GROUP BY test_case_id,sha,config_fingerprint
+    HAVING bool_or(outcome IN ('failed','error')) AND bool_or(outcome='passed')
+    ORDER BY test_case_id,max(measured_at) DESC,sha,config_fingerprint
+), attention AS (
+    SELECT f.*,c.case_key,m.failed_run,m.passed_run
+    FROM failures f JOIN normalize.test_case c ON c.organization_id=sqlc.arg(organization_id) AND c.id=f.test_case_id
+    LEFT JOIN mixed m USING(test_case_id)
+    ORDER BY f.failed_runs DESC,(m.passed_run IS NOT NULL) DESC,f.failed_at DESC,c.case_key,f.test_case_id LIMIT 10
+), months AS (
+    SELECT generate_series(sqlc.arg(history_start)::timestamptz AT TIME ZONE 'UTC',
+        sqlc.arg(since)::timestamptz AT TIME ZONE 'UTC', interval '1 month') AS month
+), monthly_cases AS (
+    SELECT date_trunc('month',o.measured_at AT TIME ZONE 'UTC') AS month,
+        count(DISTINCT o.test_case_id) AS seen,
+        count(DISTINCT o.test_case_id) FILTER (WHERE date_trunc('month',c.first_at AT TIME ZONE 'UTC')=date_trunc('month',o.measured_at AT TIME ZONE 'UTC')) AS added
+    FROM observations o JOIN cases c USING(test_case_id)
+    WHERE o.measured_at >= sqlc.arg(history_start)::timestamptz
+    GROUP BY 1
+), monthly_runs AS (
+    SELECT date_trunc('month',measured_at AT TIME ZONE 'UTC') AS month,count(DISTINCT run_id) AS runs
+    FROM visible WHERE report_kind='junit' AND measured_at >= sqlc.arg(history_start)::timestamptz GROUP BY 1
 ), samples AS (
     SELECT r.id,r.run_id,r.repository,r.component_path,r.branch,r.producer,r.measured_at,r.known_seq,
         -- Distinct profiles, instrumentation, configurations, refs and components produce independent comparisons.
@@ -1150,6 +1184,11 @@ SELECT (SELECT count(DISTINCT run_id) FROM visible WHERE report_kind='junit' AND
     count(*) FILTER (WHERE last_at>=sqlc.arg(since)::timestamptz)::bigint AS cases_seen,
     count(*) FILTER (WHERE first_at>=sqlc.arg(since)::timestamptz)::bigint AS new_cases,
     count(*) FILTER (WHERE failed)::bigint AS failed_cases,
+    COALESCE((SELECT jsonb_agg(jsonb_build_object('case_id',test_case_id,'name',case_key,'repository',repository,'failed_runs',failed_runs,
+            'last_failure',last_failure,'failed_at',failed_at,'mixed_failure',failed_run,'mixed_pass',passed_run)
+        ORDER BY failed_runs DESC,(passed_run IS NOT NULL) DESC,failed_at DESC,case_key,test_case_id) FROM attention),'[]'::jsonb)::jsonb AS attention,
+    (SELECT jsonb_agg(jsonb_build_object('month',to_char(m.month,'YYYY-MM'),'runs',COALESCE(mr.runs,0),'seen',COALESCE(mc.seen,0),'added',COALESCE(mc.added,0)) ORDER BY m.month)
+        FROM months m LEFT JOIN monthly_cases mc USING(month) LEFT JOIN monthly_runs mr USING(month))::jsonb AS months,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('repository',n.repository,'ref',n.branch,'path',n.component_path,
         'producer',COALESCE(n.producer,''),'current',n.point,'previous',b.point) ORDER BY n.repository,n.branch,n.series)
         FROM latest n LEFT JOIN latest b ON n.series=b.series AND NOT b.in_month AND n.comparable WHERE n.in_month),'[]'::jsonb)::jsonb AS coverage
