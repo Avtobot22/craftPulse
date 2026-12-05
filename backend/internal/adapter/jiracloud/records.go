@@ -23,6 +23,10 @@ type reference struct {
 	ID string `json:"id"`
 }
 
+type issuePriority struct {
+	Name string `json:"name"`
+}
+
 type issueType struct {
 	ID             string `json:"id"`
 	HierarchyLevel *int   `json:"hierarchyLevel"` //nolint:tagliatelle // Jira Cloud field name.
@@ -40,17 +44,18 @@ type jiraLink struct {
 }
 
 type issueFields struct {
-	Created    jiraTime    `json:"created"`
-	Updated    jiraTime    `json:"updated"`
-	Summary    string      `json:"summary"`
-	Project    reference   `json:"project"`
-	Type       issueType   `json:"issuetype"`
-	Status     reference   `json:"status"`
-	Resolution reference   `json:"resolution"`
-	Security   reference   `json:"security"`
-	Parent     reference   `json:"parent"`
-	Assignee   jiraAccount `json:"assignee"`
-	Links      *[]jiraLink `json:"issuelinks"`
+	Created    jiraTime      `json:"created"`
+	Updated    jiraTime      `json:"updated"`
+	Summary    string        `json:"summary"`
+	Project    reference     `json:"project"`
+	Type       issueType     `json:"issuetype"`
+	Status     reference     `json:"status"`
+	Resolution reference     `json:"resolution"`
+	Security   reference     `json:"security"`
+	Parent     reference     `json:"parent"`
+	Assignee   jiraAccount   `json:"assignee"`
+	Links      *[]jiraLink   `json:"issuelinks"`
+	Priority   issuePriority `json:"priority"`
 }
 
 type jiraFields struct {
@@ -79,6 +84,9 @@ func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID st
 		return invalidResponse("Jira issue fields are incomplete or refer to another project")
 	}
 	raw := make(map[string]*string)
+	if priority := trimCharacters(strings.TrimSpace(f.Priority.Name), 255); priority != "" {
+		raw["priority.name"] = &priority
+	}
 	if f.Type.HierarchyLevel != nil {
 		raw["issuetype.hierarchyLevel"] = new(strconv.Itoa(*f.Type.HierarchyLevel))
 	}
