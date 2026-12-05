@@ -11,7 +11,7 @@ import {
   Shield,
   SquareListUl,
 } from '@gravity-ui/icons'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { generatePath, Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
@@ -32,6 +32,10 @@ import { ProjectEpics } from './project-epics'
 import { ProjectFindingRules } from './project-finding-rules'
 import { ReviewAttention } from './review-attention'
 import './operations.css'
+
+const ProjectPlanning = lazy(async () => ({
+  default: (await import('@/features/project-planning')).ProjectPlanning,
+}))
 
 const directories = [
   { key: 'teams', title: 'Команды', icon: Persons },
@@ -96,6 +100,7 @@ export function WorkspaceOverview({
       label: canCI ? 'Активность и сборки' : 'Активность',
       visible: canTasks,
     },
+    { id: 'project-decisions', label: 'Очередь решений', visible: canTasks },
     { id: 'test-history', label: 'Тесты и покрытие', visible: canCI },
     { id: 'project-epics', label: 'Эпики', visible: canTasks },
     { id: 'project-task-aging', label: 'Возраст задач', visible: canTasks },
@@ -241,7 +246,22 @@ export function WorkspaceOverview({
             Все графики
           </Link>
           {canTasks && (
-            <Link to={goTo(routePaths.projectSprints)}>Спринты</Link>
+            <>
+              <Link to={goTo(routePaths.projectSprints)}>Спринты</Link>
+
+              <Link
+                to={{
+                  pathname: routePaths.projectTimeline,
+                  search: new URLSearchParams({
+                    project_id: project.id,
+                    daily: 'true',
+                    ...(team ? { team_id: team.id } : {}),
+                  }).toString(),
+                }}
+              >
+                Что обсудить на дейли
+              </Link>
+            </>
           )}
           {sections.map(({ id, label }) => (
             <Link
@@ -268,6 +288,19 @@ export function WorkspaceOverview({
       )}
       {(project ?? team) && (
         <div className="cp-ops">
+          {project && selectedSection === 'project-decisions' && (
+            <div className="cp-ops__wide" id="project-decisions">
+              <Suspense
+                fallback={<p role="status">Загружаем решения проекта…</p>}
+              >
+                <ProjectPlanning
+                  api={api}
+                  projectId={project.id}
+                  mode="decisions"
+                />
+              </Suspense>
+            </div>
+          )}
           {project && selectedSection === 'project-brief' && (
             <div className="cp-ops__wide cp-project-brief" id="project-brief">
               <h2>Рабочая сводка проекта</h2>

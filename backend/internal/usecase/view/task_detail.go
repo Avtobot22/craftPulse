@@ -69,7 +69,7 @@ func (u *UseCase) GetTask(ctx context.Context, s entity.Subject, scope entity.Sc
 	if err := u.taskObservations(ctx, s, scope, facts, &out); err != nil {
 		return entity.TaskDetail{}, err
 	}
-	out.RequirementRuns, err = u.requirementRuns(ctx, s, summary, cut)
+	out.RequirementRuns, err = u.requirementRuns(ctx, s, summary, cut, nil)
 	return out, err
 }
 
@@ -324,11 +324,15 @@ func (r *taskRead) linkedRuns(ctx context.Context, s entity.Subject, scope entit
 }
 
 // requirementRuns verifies current visibility of the pipeline and its attempts before exposing a match.
-func (u *UseCase) requirementRuns(ctx context.Context, s entity.Subject, task entity.TaskSummary, cut taskCut) ([]entity.RequirementRun, error) {
+func (u *UseCase) requirementRuns(ctx context.Context, s entity.Subject, task entity.TaskSummary, cut taskCut, deployment *entity.TaskReadinessDeployment) ([]entity.RequirementRun, error) {
 	if task.ProjectID == nil || !entity.ValidRequirementKey(task.Version.TaskKey) {
 		return nil, nil
 	}
-	ids, err := u.d.Code.RequirementRunIDsForTask(ctx, s.OrganizationID, *task.ProjectID, task.Version, cut.asOf, cut.seq)
+	var revision string
+	if deployment != nil {
+		revision = deployment.Revision
+	}
+	ids, err := u.d.Code.RequirementRunIDsForTask(ctx, s.OrganizationID, *task.ProjectID, task.Version, cut.asOf, cut.seq, revision)
 	if err != nil || len(ids) == 0 {
 		return nil, err
 	}
@@ -348,12 +352,15 @@ func (u *UseCase) requirementRuns(ctx context.Context, s entity.Subject, task en
 		if err != nil {
 			return nil, err
 		}
+		run := detail.Run.Run
+		if deployment != nil && (run.SHA != deployment.Revision || run.AreaID != deployment.AreaID) {
+			continue
+		}
 		page, err := u.d.Code.PipelineTestExecutions(ctx, s.OrganizationID, pipelineReportScope(&detail.Run, cut.seq), entity.TestExecutionQuery{Requirement: task.Version.TaskKey, Limit: 1})
 		if err != nil {
 			return nil, err
 		}
 		if len(page.Items) > 0 {
-			run := detail.Run.Run
 			matches = append(matches, entity.RequirementRun{ID: id, SHA: run.SHA, Ref: run.RefName, StartedAt: run.StartedAt})
 			if len(matches) == 20 {
 				break

@@ -1,4 +1,5 @@
 import { CodePullRequest } from '@gravity-ui/icons'
+import { useState } from 'react'
 import { useLocation, useOutletContext, useSearchParams } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
@@ -18,6 +19,8 @@ import {
 import type { WaitGroup } from '../model/queue-search'
 import { QueueGroup } from './queue-group'
 import { ReviewReport } from './review-report'
+import { RetroExperiments } from './retro-experiments'
+import type { RetroEvidenceSelection } from './retro-create'
 import './merge-request-queue.css'
 
 const groups: readonly WaitGroup[] = ['no_reviewer', 'awaiting_first_response']
@@ -27,6 +30,10 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
     TeamReportScope & CurrentUser
   >()
   const [search, setSearch] = useSearchParams()
+  const [retro, setRetro] = useState<
+    RetroEvidenceSelection & { project: string }
+  >()
+  const canManageRetro = actions.includes('retro.manage')
   const state: unknown = useLocation().state
   const group = readGroup(search.get('review_wait'))
   const sort = readSort(search.get('sort'))
@@ -129,6 +136,11 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
                     ...(cursor ? { cursor } : {}),
                   }}
                   previous={cursor ? queueHistory[kind] : []}
+                  {...(canManageRetro && {
+                    startRetro: (evidence: RetroEvidenceSelection) => {
+                      setRetro({ ...evidence, project: project.id })
+                    },
+                  })}
                   goTo={(nextCursor, previous, nextLimit) => {
                     const next = queueSearchForUpdate(search)
                     writeQueuePage(next, kind, nextCursor, nextLimit)
@@ -143,6 +155,15 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
                 />
               )
             })}
+          <RetroExperiments
+            key={project.id}
+            api={api}
+            project={project.id}
+            evidence={retro?.project === project.id ? retro : undefined}
+            onClearEvidence={() => {
+              setRetro(undefined)
+            }}
+          />
           <section
             className="cp-mr-queue__group"
             aria-labelledby="mr-review-report"

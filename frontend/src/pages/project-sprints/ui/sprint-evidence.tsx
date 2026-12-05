@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { SprintMetrics, SprintRow } from '@/shared/api'
 import { adminLinks } from '@/shared/config'
 import { TaskDetailLink } from '@/shared/ui'
+import { SprintDaily } from './sprint-daily'
 
 const outcomes: Record<string, string> = {
   completed: 'Готова',
@@ -240,6 +241,7 @@ export function SprintEvidence({
         {s.name} · {s.teamName ?? 'Без команды'}
       </h3>
       {s.goal && <p>{s.goal}</p>}
+      <SprintDaily sprint={s} project={project} />
       <dl className="cp-sprints__dates">
         <div>
           <dt>Старт</dt>

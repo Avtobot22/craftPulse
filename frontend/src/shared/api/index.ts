@@ -230,3 +230,10 @@ export { projectProduction } from './project-production'
 export type { ProjectProductionReport } from './project-production'
 export { projectSprints } from './project-sprints'
 export type { SprintMetrics, SprintRow } from './project-sprints'
+export { readRetroExperiment, retroExperiments } from './retro-experiments'
+export type {
+  RetroDecisionInput,
+  RetroExperiment,
+  RetroExperimentInput,
+  RetroPeriodInput,
+} from './retro-experiments'

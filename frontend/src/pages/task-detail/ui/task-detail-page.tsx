@@ -28,6 +28,7 @@ import { TaskEpic } from './task-epic'
 import { TaskHeader } from './task-header'
 import { TaskHistory } from './task-history'
 import { TaskObservations } from './task-observations'
+import { TaskReleaseReadiness } from './task-release-readiness'
 import { TaskBlocks, TaskTiming } from './task-timing'
 import './task-detail-page.css'
 
@@ -126,6 +127,14 @@ function TaskDetailContent({
     <>
       <RestrictedResults redactions={detail.redactions} />
       <TaskContext task={detail} />
+      {detail.project_id && context?.actions.includes('ci.read') && (
+        <TaskReleaseReadiness
+          api={api}
+          project={detail.project_id}
+          task={detail.id}
+          taskKey={detail.key}
+        />
+      )}
       {detail.key && context?.actions.includes('ci.read') && (
         <RequirementTests
           taskKey={detail.key}

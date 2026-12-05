@@ -76,6 +76,7 @@ type Profile struct {
 	// LeadProjects are the projects of the tech lead roles: the matrix of checks (check_profiles.manage).
 	LeadProjects      []ID
 	ExceptionProjects []ID
+	RetroProjects     []ID
 	SecurityProjects  []ID
 	User              User
 	Organization      Organization

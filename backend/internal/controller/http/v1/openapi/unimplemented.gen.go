@@ -396,6 +396,22 @@ func (Unimplemented) GetProjectOverview(context.Context, GetProjectOverviewReque
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) GetProjectPlanning(context.Context, GetProjectPlanningRequestObject) (GetProjectPlanningResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) PreviewProjectPlanning(context.Context, PreviewProjectPlanningRequestObject) (PreviewProjectPlanningResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) PutProjectPlanning(context.Context, PutProjectPlanningRequestObject) (PutProjectPlanningResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) PutProjectPlanningDecision(context.Context, PutProjectPlanningDecisionRequestObject) (PutProjectPlanningDecisionResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) GetProjectProduction(context.Context, GetProjectProductionRequestObject) (GetProjectProductionResponseObject, error) {
 	return nil, ErrNotImplemented
 }
@@ -404,7 +420,27 @@ func (Unimplemented) ImportProjectProduction(context.Context, ImportProjectProdu
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) ListRetroExperiments(context.Context, ListRetroExperimentsRequestObject) (ListRetroExperimentsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) CreateRetroExperiment(context.Context, CreateRetroExperimentRequestObject) (CreateRetroExperimentResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) DecideRetroExperiment(context.Context, DecideRetroExperimentRequestObject) (DecideRetroExperimentResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) ListSprints(context.Context, ListSprintsRequestObject) (ListSprintsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) GetTaskReleaseReadiness(context.Context, GetTaskReleaseReadinessRequestObject) (GetTaskReleaseReadinessResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) CreateTaskDemoFeedback(context.Context, CreateTaskDemoFeedbackRequestObject) (CreateTaskDemoFeedbackResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

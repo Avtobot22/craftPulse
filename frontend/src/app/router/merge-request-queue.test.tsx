@@ -162,21 +162,32 @@ function mount({
   path = queuePath,
   list = readQueue,
   readReport = () => jsonResponse(report),
+  retrospective,
 }: {
   path?: string
   list?: (url: URL) => Response
   readReport?: () => Response
+  retrospective?: (init: RequestInit | undefined) => Response
 } = {}) {
   const requests: URL[] = []
-  function respond(input: RequestInfo | URL) {
+  function respond(input: RequestInfo | URL, init?: RequestInit) {
     if (typeof input !== 'string') throw new Error('Expected a request URL')
     const url = new URL(input, 'https://craftpulse.test')
     requests.push(url)
+    if (
+      retrospective &&
+      url.pathname.startsWith(`/api/v1/projects/${projectId}/retro-experiments`)
+    )
+      return retrospective(init)
     switch (url.pathname) {
       case '/api/v1/me':
         return jsonResponse({
           ...currentUser,
-          actions: [...currentUser.actions, 'mr.read'],
+          actions: [
+            ...currentUser.actions,
+            'mr.read',
+            ...(retrospective ? ['retro.manage'] : []),
+          ],
         })
       case '/api/v1/teams':
         return jsonResponse(teams)
@@ -196,7 +207,9 @@ function mount({
         throw new Error(`Unexpected URL ${url.pathname}`)
     }
   }
-  const runtime = createAppRuntime((input) => Promise.resolve(respond(input)))
+  const runtime = createAppRuntime((input, init) =>
+    Promise.resolve(respond(input, init)),
+  )
   const router = createMemoryRouter(createAppRoutes(runtime), {
     initialEntries: [path],
   })
@@ -489,4 +502,153 @@ it('returns from the task project queue to the original card and restores focus 
     expect(restoredLink).toHaveFocus()
   })
   expect(scrollTo).toHaveBeenCalled()
+})
+
+it('records a review experiment from a queue row and publishes its decision in the project', async () => {
+  const cutoff = '2026-11-05T00:00:00Z'
+  const baseline = { from: period.from, to: '2026-10-10T00:00:00Z' }
+  const follow_up = { from: '2026-10-20T00:00:00Z', to: period.to }
+  const sample: Schema['RetroReviewSample'] = {
+    coverage: 'available',
+    eligible: 5,
+    measured: 5,
+    responded: 4,
+    missing: 0,
+    pending: 0,
+  }
+  const comparison: Schema['RetroComparison'] = {
+    method: 'first_human_response_v1',
+    response_kind: 'review',
+    observation_seconds: 172800,
+    measured_at: cutoff,
+    observation_ends_at: cutoff,
+    knowledge_sequence: 123,
+    baseline: { ...sample, response_rate: 0.8, median_seconds: 7200 },
+    follow_up: { ...sample, response_rate: 1, median_seconds: 3600 },
+    low_sample: false,
+    response_rate_delta: 0.2,
+    median_seconds_delta: -3600,
+  }
+  let current: Schema['RetroExperiment'] | undefined
+  const send = vi.fn<(init: RequestInit | undefined) => Response>((init) => {
+    if (init?.method === 'POST') {
+      expect(new Headers(init.headers).get('Idempotency-Key')).toBeTruthy()
+      if (typeof init.body !== 'string') throw new Error('Expected JSON')
+      expect(JSON.parse(init.body)).toEqual({
+        evidence_mr_id: withoutReviewer.id,
+        change: 'Назначать дежурного по ревью',
+        hypothesis: 'Ожидание станет короче',
+        baseline: {
+          from: '2026-10-01T00:00:00.000Z',
+          to: '2026-10-10T00:00:00.000Z',
+        },
+        follow_up: {
+          from: '2026-10-20T00:00:00.000Z',
+          to: '2026-11-01T00:00:00.000Z',
+        },
+      })
+      current = {
+        project_id: projectId,
+        id: '0193a5b0-1111-7000-8000-000000000033',
+        change: 'Назначать дежурного по ревью',
+        hypothesis: 'Ожидание станет короче',
+        created_at: cutoff,
+        created_by: currentUser.user.id,
+        evidence: {
+          mr_id: withoutReviewer.id,
+          area_id: withoutReviewer.area.id,
+          title: withoutReviewer.title,
+          head_sha: withoutReviewer.head_sha,
+          wait_kind: 'no_reviewer',
+          since: period.from,
+          wait_seconds: 3600,
+          fallback_open: false,
+          observed_at: cutoff,
+        },
+        baseline,
+        follow_up,
+        comparison,
+      }
+      return jsonResponse(current, 201)
+    }
+    if (init?.method === 'PUT' && current) {
+      if (typeof init.body !== 'string') throw new Error('Expected JSON')
+      expect(JSON.parse(init.body)).toEqual({
+        outcome: 'keep',
+        reason: 'Первый ответ вдвое быстрее',
+      })
+      current = {
+        ...current,
+        decision: {
+          outcome: 'keep',
+          reason: 'Первый ответ вдвое быстрее',
+          decided_at: cutoff,
+          decided_by: currentUser.user.id,
+        },
+      }
+      return jsonResponse(current)
+    }
+    return jsonResponse({
+      data: current ? [current] : [],
+      access_limited: false,
+      can_manage: true,
+    })
+  })
+  mount({ retrospective: send })
+  await screen.findByRole('region', { name: 'Нет ревьюера' })
+  fireEvent.click(
+    await noReviewerGroup().findByRole('button', {
+      name: /Создать эксперимент по MR/,
+    }),
+  )
+  await screen.findByRole('heading', { name: 'Новый эксперимент' })
+  fireEvent.change(screen.getByLabelText('Что меняем в процессе ревью'), {
+    target: { value: 'Назначать дежурного по ревью' },
+  })
+  fireEvent.change(screen.getByLabelText('Какой результат ожидаем'), {
+    target: { value: 'Ожидание станет короче' },
+  })
+  const baselineForm = within(
+    screen.getByRole('group', { name: 'Базовый период' }),
+  )
+  const followUpForm = within(
+    screen.getByRole('group', { name: 'Период проверки' }),
+  )
+  fireEvent.change(baselineForm.getByLabelText('Начало (UTC)'), {
+    target: { value: '2026-10-01T00:00' },
+  })
+  fireEvent.change(baselineForm.getByLabelText('Окончание (UTC)'), {
+    target: { value: '2026-10-10T00:00' },
+  })
+  fireEvent.change(followUpForm.getByLabelText('Начало (UTC)'), {
+    target: { value: '2026-10-20T00:00' },
+  })
+  fireEvent.change(followUpForm.getByLabelText('Окончание (UTC)'), {
+    target: { value: '2026-11-01T00:00' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Создать эксперимент' }))
+
+  const card = within(
+    await screen.findByRole('article', {
+      name: 'Назначать дежурного по ревью',
+    }),
+  )
+  expect(
+    card.getAllByText('Достаточная история · измерено 5 из 5', {
+      selector: 'td',
+    }),
+  ).toHaveLength(2)
+  expect(card.getByText('+20 п. п.')).toBeVisible()
+  expect(card.getByText('−1 ч')).toBeVisible()
+  fireEvent.change(card.getByLabelText('Что делаем дальше'), {
+    target: { value: 'keep' },
+  })
+  fireEvent.change(card.getByLabelText('Причина решения'), {
+    target: { value: 'Первый ответ вдвое быстрее' },
+  })
+  fireEvent.click(card.getByRole('button', { name: 'Зафиксировать решение' }))
+  expect(await card.findByRole('heading', { name: 'Решение' })).toBeVisible()
+  expect(
+    card.getByText('Первый ответ вдвое быстрее', { selector: 'p' }),
+  ).toBeVisible()
 })

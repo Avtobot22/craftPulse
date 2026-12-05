@@ -185,6 +185,7 @@ func (h *tasks) ListProjectTimeline(ctx context.Context, req openapi.ListProject
 		return nil, err
 	}
 	q := entity.ProjectTimelineQuery{
+		Daily:          p.Daily != nil && *p.Daily,
 		Activity:       p.Activity != nil && *p.Activity,
 		TaskEventQuery: entity.TaskEventQuery{Limit: limit},
 		From:           p.From, To: p.To, RevisionID: (*entity.ID)(p.RevisionId),
@@ -216,6 +217,9 @@ func (h *tasks) ListProjectTimeline(ctx context.Context, req openapi.ListProject
 		s.OrganizationID.String(), s.UserID.String(), s.APIKeyID.String(), req.ProjectId.String(),
 		q.From.UTC().Format(time.RFC3339Nano), q.To.UTC().Format(time.RFC3339Nano), queueID(q.RevisionID), string(q.ActorKind), string(q.ObjectKind),
 	}, ":")
+	if q.Daily {
+		binding += ":daily"
+	}
 	if q.PipelineOutcome != "" {
 		binding += ":" + string(q.PipelineOutcome)
 	}

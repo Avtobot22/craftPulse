@@ -109,6 +109,76 @@ func TestTaskProduction_ExactReleaseAndRepositoryRights(t *testing.T) {
 	assert.Equal(t, sha, with.ProductionDelivery.Release.Sha)
 	assert.Equal(t, "https://source.example/releases/correct", with.ProductionDelivery.Release.SourceUrl)
 
+	readinessPath := "/api/v1/projects/" + e.project.String() + "/tasks/" + task.String() + "/release-readiness"
+	readReadiness := func(b *browser, query string) openapi.TaskReleaseReadiness {
+		t.Helper()
+		res := e.do(t, b, http.MethodGet, readinessPath+query, nil)
+		require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+		return decode[openapi.TaskReleaseReadiness](t, res)
+	}
+	observeVersion := func(exposure, external, version string, when time.Time) {
+		t.Helper()
+		fact := entity.ProductionObservation{
+			ProductionReference: entity.ProductionReference{Source: "deployment-feed", ExternalID: external},
+			Exposure:            exposure, Environment: exposure + "-eu", SourceURL: "https://source.example/releases/" + external,
+			OccurredAt: when, ObservedAt: now,
+			Deployment: &entity.ProductionDeployment{ServiceID: service, Status: "succeeded", SourceSHA: version, ChangesComplete: true, Changes: []entity.ProductionChange{{AreaID: area, SHA: sha}}},
+		}
+		res := e.json(t, e.member, http.MethodPost, productionPath, nil, map[string][]entity.ProductionObservation{"observations": {fact}})
+		require.Equal(t, http.StatusNoContent, res.Code, res.Body.String())
+	}
+	withoutDemo := readReadiness(e.member, "")
+	assert.Nil(t, withoutDemo.Demo)
+	require.NotNil(t, withoutDemo.Production)
+	assert.False(t, withoutDemo.CanSubmitFeedback)
+
+	observeVersion("demo", "demo-1", _headA, e.day(4))
+	demo := readReadiness(e.member, "")
+	require.NotNil(t, demo.Demo)
+	assert.Equal(t, _headA, demo.Demo.Revision)
+	assert.Equal(t, "demo-eu", demo.Demo.Environment)
+	assert.Nil(t, demo.Production, "production containing the task's change does not confirm the selected demo revision")
+	assert.True(t, demo.CanSubmitFeedback)
+	assert.Empty(t, demo.Tests)
+
+	input := openapi.TaskDemoFeedbackInput{ServiceId: uuid.UUID(service), Environment: "demo-eu", Revision: _headA, Body: "Проверен сценарий возврата."}
+	headers := http.Header{"Idempotency-Key": {uuid.NewString()}}
+	postFeedback := func(want int) *openapi.TaskDemoFeedback {
+		t.Helper()
+		res := e.json(t, e.member, http.MethodPost, readinessPath, headers, input)
+		require.Equal(t, want, res.Code, res.Body.String())
+		if want != http.StatusCreated {
+			return nil
+		}
+		return new(decode[openapi.TaskDemoFeedback](t, res))
+	}
+	created := postFeedback(http.StatusCreated)
+	require.NotNil(t, created)
+	require.Equal(t, created, postFeedback(http.StatusCreated))
+	assert.Equal(t, e.memberID, created.AuthorId)
+	input.Body = "Другой текст с тем же ключом"
+	postFeedback(http.StatusConflict)
+	input.Body = created.Body
+
+	observeVersion("production", "production-1", _headA, e.day(5))
+	demo = readReadiness(e.admin, "")
+	require.NotNil(t, demo.Production)
+	assert.Equal(t, _headA, demo.Production.Revision)
+	require.Len(t, demo.Feedback, 1, "another project participant sees the saved feedback")
+	assert.Equal(t, created.Id, demo.Feedback[0].Id)
+
+	observeVersion("demo", "demo-2", _headB, e.day(6))
+	latest := readReadiness(e.member, "")
+	require.NotNil(t, latest.Demo)
+	assert.Equal(t, _headB, latest.Demo.Revision)
+	require.Len(t, latest.DemoVersions, 2)
+	assert.Empty(t, latest.Feedback, "feedback on the earlier SHA must stay on that version")
+	assert.Nil(t, latest.Production)
+	priorVersion := "?service_id=" + service.String() + "&environment=demo-eu&revision=" + _headA
+	prior := readReadiness(e.member, priorVersion)
+	require.Len(t, prior.Feedback, 1)
+	assert.Equal(t, created.Id, prior.Feedback[0].Id)
+
 	_, err := e.owner.Exec(ctx, `INSERT INTO connect.connection_scope
  (organization_id,connection_id,instance_id,scope_kind,native_scope_id,display_name,area_id,status,added_at)
  VALUES ($1,$2,$3,'repository','42','Restricted repository',$4,'active',$5)`, uuid.UUID(e.orgID), e.conn, e.instance, uuid.UUID(area), now)
@@ -120,4 +190,11 @@ func TestTaskProduction_ExactReleaseAndRepositoryRights(t *testing.T) {
 	hidden := read(e.member)
 	assert.Nil(t, hidden.ProductionDelivery, "the hidden link cannot disclose the release or its scope")
 	assert.Empty(t, hidden.Links)
+	denied := readReadiness(e.member, "")
+	assert.Empty(t, denied.DemoVersions)
+	assert.Empty(t, denied.Feedback)
+	assert.False(t, denied.CanSubmitFeedback)
+	res := e.do(t, e.member, http.MethodGet, readinessPath+priorVersion, nil)
+	assert.Equal(t, http.StatusNotFound, res.Code)
+	postFeedback(http.StatusNotFound)
 }

@@ -73,7 +73,7 @@ UPDATE connect.connection SET
     adapter_key_enc = sqlc.narg(adapter_key_enc), key_version = sqlc.narg(key_version),
     contract_version = sqlc.arg(contract_version), access_mode = sqlc.arg(access_mode), status = sqlc.arg(status),
     access_lost_at = sqlc.narg(access_lost_at), credentials_set_at = sqlc.narg(credentials_set_at),
-    sync_paused = sqlc.arg(sync_paused), row_version = sqlc.arg(row_version),
+    credential_expires_at = sqlc.narg(credential_expires_at), sync_paused = sqlc.arg(sync_paused), row_version = sqlc.arg(row_version),
     activated_probe_id = sqlc.narg(activated_probe_id), activated_row_version = sqlc.narg(activated_row_version),
     deleted_at = sqlc.narg(deleted_at)
 WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id);

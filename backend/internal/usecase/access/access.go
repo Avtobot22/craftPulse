@@ -38,6 +38,8 @@ const (
 	// ruleTechLead is a tech lead of the project; an administrator does not stand in for it.
 	ruleTechLead
 	ruleExceptionManage
+	ruleRetroManage
+	rulePlanningManage
 )
 
 // _rules is table 5.3 for the actions served so far; an action missing here is granted to nobody.
@@ -47,6 +49,7 @@ var _rules = map[string]rule{
 	"session.manage":        ruleSession,
 	"org.read":              ruleAreaRead,
 	"report.read":           ruleAreaRead,
+	"planning.manage":       rulePlanningManage,
 	"tasks.read":            ruleAreaRead,
 	"mr.read":               ruleAreaRead,
 	"org.manage":            ruleAdministrator,
@@ -66,6 +69,7 @@ var _rules = map[string]rule{
 	"links.decide":          ruleProjectManager,
 	"check_profiles.manage": ruleTechLead,
 	"exceptions.manage":     ruleExceptionManage,
+	"retro.manage":          ruleRetroManage,
 	"exceptions.review":     ruleTechLead,
 	"findings.read":         ruleAreaRead,
 }
@@ -246,7 +250,16 @@ func decide(p entity.Profile, r entity.AccessRequest) (string, error) {
 	if _rules[r.Action] == ruleExceptionManage && !r.Area.ID.IsZero() && !slices.Contains(p.ExceptionProjects, r.Area.ID) {
 		return ReasonNoPermission, entity.ErrForbidden
 	}
+	if _rules[r.Action] == ruleRetroManage && !r.Area.ID.IsZero() && (r.Area.Kind != entity.AreaProject || !slices.Contains(p.RetroProjects, r.Area.ID)) {
+		return ReasonNoPermission, entity.ErrForbidden
+	}
 	if _rules[r.Action] == ruleProcessOwner && !ownsProcess(p, r.Area) {
+		return ReasonNoPermission, entity.ErrForbidden
+	}
+	if _rules[r.Action] == rulePlanningManage && !r.Area.ID.IsZero() && (r.Area.Kind != entity.AreaProject ||
+		!slices.ContainsFunc(p.Roles, func(role entity.RoleAssignment) bool {
+			return planningManager(role) && (role.ProjectID.IsZero() || role.ProjectID == r.Area.ID)
+		})) {
 		return ReasonNoPermission, entity.ErrForbidden
 	}
 	if _rules[r.Action] == ruleProjectManager && !r.Area.ID.IsZero() && !managesProject(p, r.Area) {
@@ -304,6 +317,11 @@ func managedScope(p entity.Profile) entity.Scope {
 	return entity.GrantScope(entity.ScopeGrant{Projects: projects})
 }
 
+func planningManager(role entity.RoleAssignment) bool {
+	return role.TeamID.IsZero() && role.ServiceID.IsZero() &&
+		(role.Role == entity.RoleAdministrator || role.Role == entity.RoleProjectManager || role.Role == entity.RoleDevLead)
+}
+
 func granted(p entity.Profile, action string) bool {
 	switch _rules[action] {
 	case ruleProjectLead:
@@ -312,6 +330,8 @@ func granted(p entity.Profile, action string) bool {
 		return len(p.LeadProjects) > 0
 	case ruleExceptionManage:
 		return len(p.ExceptionProjects) > 0
+	case ruleRetroManage:
+		return len(p.RetroProjects) > 0
 	case ruleReceipts:
 		return len(p.UploadProjects) > 0 || slices.ContainsFunc(p.Roles, func(r entity.RoleAssignment) bool { return r.Role == entity.RoleAdministrator })
 	case ruleSession:
@@ -324,6 +344,8 @@ func granted(p entity.Profile, action string) bool {
 		return slices.ContainsFunc(p.Roles, func(r entity.RoleAssignment) bool { return r.Role == entity.RoleServiceOwner })
 	case ruleProcessOwner:
 		return slices.ContainsFunc(p.Roles, func(r entity.RoleAssignment) bool { return r.Role == entity.RoleProcessOwner })
+	case rulePlanningManage:
+		return slices.ContainsFunc(p.Roles, planningManager)
 	case ruleProjectManager:
 		return slices.ContainsFunc(p.Roles, func(r entity.RoleAssignment) bool { return r.Role == entity.RoleProjectManager })
 	}

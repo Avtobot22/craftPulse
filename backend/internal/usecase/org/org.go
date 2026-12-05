@@ -190,6 +190,10 @@ func (u *UseCase) Profile(ctx context.Context, orgID, userID entity.ID, at time.
 	if p.ExceptionProjects, err = u.roleProjects(ctx, orgID, roles, at, entity.RoleTechLead, entity.RoleDeveloper); err != nil {
 		return entity.Profile{}, err
 	}
+	if p.RetroProjects, err = u.roleProjects(ctx, orgID, roles, at,
+		entity.RoleAdministrator, entity.RoleDevLead, entity.RoleTechLead, entity.RoleProjectManager, entity.RoleProcessOwner); err != nil {
+		return entity.Profile{}, err
+	}
 	if p.SecurityProjects, err = u.roleProjects(ctx, orgID, roles, at, entity.RoleSecurityAccess); err != nil {
 		return entity.Profile{}, err
 	}

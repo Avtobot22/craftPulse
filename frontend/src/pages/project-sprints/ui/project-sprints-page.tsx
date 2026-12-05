@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Navigate, useOutletContext, useSearchParams } from 'react-router'
+import { Link, Navigate, useOutletContext, useSearchParams } from 'react-router'
+import { lazy, Suspense } from 'react'
+import { routePaths } from '@/shared/config'
 import { projectSprints } from '@/shared/api'
 import type { ApiClient, SprintRow, Team } from '@/shared/api'
 import {
@@ -13,6 +15,10 @@ import {
 import type { Cohort } from './sprint-evidence'
 import { EpicContributions } from './epic-contributions'
 import './sprints.css'
+
+const ProjectPlanning = lazy(async () => ({
+  default: (await import('@/features/project-planning')).ProjectPlanning,
+}))
 
 function periodOf(s?: SprintRow) {
   return s?.start && s.end && Date.parse(s.start) < Date.parse(s.end)
@@ -374,10 +380,67 @@ export function ProjectSprintsPage({ api }: { api: ApiClient }) {
     project?: Team
     actions: string[]
   }>()
+  const [params] = useSearchParams()
+  const mode = params.get('work')
+  const sprintId = params.get('sprint_id')
+  function section(work: string) {
+    const next = new URLSearchParams(params)
+    if (work) next.set('work', work)
+    else next.delete('work')
+    return { search: next.toString() }
+  }
   return (
     <section className="cp-sprints">
       <h1>Спринты проекта</h1>
-      {project ? (
+      {project && (
+        <nav aria-label="Работа со спринтом">
+          <Link to={section('')} aria-current={!mode ? 'page' : undefined}>
+            Отчёт
+          </Link>
+          {' · '}
+          <Link
+            to={section('plans')}
+            aria-current={mode === 'plans' ? 'page' : undefined}
+          >
+            Сравнить планы
+          </Link>
+          {' · '}
+          <Link
+            to={section('decisions')}
+            aria-current={mode === 'decisions' ? 'page' : undefined}
+          >
+            Очередь решений
+          </Link>
+          {actions.includes('mr.read') && (
+            <>
+              {' '}
+              ·{' '}
+              <Link
+                to={{
+                  pathname: routePaths.mergeRequestQueue,
+                  search: new URLSearchParams({
+                    project_id: project.id,
+                  }).toString(),
+                  hash: '#retro-experiments',
+                }}
+              >
+                Эксперименты ретро
+              </Link>
+            </>
+          )}
+        </nav>
+      )}
+      {project && (mode === 'plans' || mode === 'decisions') ? (
+        <Suspense fallback={<p role="status">Загружаем варианты и решения…</p>}>
+          <ProjectPlanning
+            key={project.id + mode}
+            api={api}
+            projectId={project.id}
+            mode={mode}
+            {...(sprintId && mode === 'plans' ? { sprintId } : {})}
+          />
+        </Suspense>
+      ) : project ? (
         <Report
           key={project.id}
           project={project}

@@ -110,8 +110,8 @@ func (r *Repo) ReadReportCoverage(ctx context.Context, org entity.ID, reports []
 	return out, nil
 }
 
-func (r *Repo) RequirementRunIDsForTask(ctx context.Context, org, project entity.ID, task entity.TaskVersion, at time.Time, seq int64) ([]entity.ID, error) {
-	rows, err := r.q(ctx).RequirementRunIDs(ctx, RequirementRunIDsParams{OrganizationID: uuid.UUID(org), ProjectID: uuid.UUID(project), TaskID: uuid.UUID(task.TaskID), TaskKey: task.TaskKey, At: at, KnownSeq: seq})
+func (r *Repo) RequirementRunIDsForTask(ctx context.Context, org, project entity.ID, task entity.TaskVersion, at time.Time, seq int64, revision string) ([]entity.ID, error) {
+	rows, err := r.q(ctx).RequirementRunIDs(ctx, RequirementRunIDsParams{OrganizationID: uuid.UUID(org), ProjectID: uuid.UUID(project), TaskID: uuid.UUID(task.TaskID), TaskKey: task.TaskKey, At: at, KnownSeq: seq, Revision: revision})
 	if err != nil {
 		return nil, fmt.Errorf("normalize: find requirement runs: %w", err)
 	}

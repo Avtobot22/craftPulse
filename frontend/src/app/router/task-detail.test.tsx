@@ -79,6 +79,14 @@ function mount({
   loadHistory = () => jsonResponse(taskHistory),
   linkedTask,
   loadLinkedHistory = () => jsonResponse(taskHistory),
+  loadReadiness = () =>
+    jsonResponse({
+      demo_versions: [],
+      tests: [],
+      feedback: [],
+      can_submit_feedback: false,
+      feedback_has_more: false,
+    } satisfies Schema['TaskReleaseReadiness']),
   user = currentUser,
 }: {
   path?: string
@@ -89,9 +97,10 @@ function mount({
   loadHistory?: (url: URL) => Response
   linkedTask?: Task
   loadLinkedHistory?: (url: URL) => Response
+  loadReadiness?: (url: URL, init?: RequestInit) => Response
   user?: Schema['CurrentUser']
 } = {}) {
-  const fetcher = vi.fn<typeof fetch>().mockImplementation((input) => {
+  const fetcher = vi.fn<typeof fetch>().mockImplementation((input, init) => {
     if (typeof input !== 'string') throw new Error('Expected a request URL')
     const url = new URL(input, 'https://craftpulse.test')
     switch (url.pathname) {
@@ -110,6 +119,9 @@ function mount({
       case `/api/v1/tasks/${taskId}/events`:
         return Promise.resolve(loadHistory(url))
       default:
+        if (url.pathname.endsWith('/release-readiness')) {
+          return Promise.resolve(loadReadiness(url, init))
+        }
         if (linkedTask && url.pathname === `/api/v1/tasks/${linkedTask.id}`) {
           return Promise.resolve(jsonResponse(linkedTask))
         }
@@ -144,6 +156,117 @@ function mount({
 
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
+})
+
+it('keeps demo and production separate and saves project feedback to the selected task revision', async () => {
+  const project = taskDetail.project_id
+  if (!project) throw new Error('Expected the task fixture to have a project')
+  const service = '0193a5b0-aaaa-7000-8000-000000000001'
+  const currentSHA = 'a'.repeat(40)
+  const priorSHA = 'b'.repeat(40)
+  const deployment = {
+    service_id: service,
+    environment: 'demo-eu',
+    revision: currentSHA,
+    occurred_at: readyAt,
+    merge_request_id: mrReference.id,
+    source_url: 'https://sources.example/releases/new',
+  } satisfies Schema['TaskReadinessDeployment']
+  const previous = {
+    ...deployment,
+    revision: priorSHA,
+    source_url: 'https://sources.example/releases/prior',
+  }
+  const feedback: Schema['TaskDemoFeedback'][] = []
+  const { fetcher } = mount({
+    user: { ...currentUser, actions: [...currentUser.actions, 'ci.read'] },
+    loadReadiness: (url, init) => {
+      const demo =
+        url.searchParams.get('revision') === priorSHA ? previous : deployment
+      if (init?.method === 'POST') {
+        expect(url.pathname).toBe(
+          `/api/v1/projects/${project}/tasks/${taskId}/release-readiness`,
+        )
+        if (typeof init.body !== 'string')
+          throw new Error('Expected feedback JSON')
+        const body = JSON.parse(init.body) as Schema['TaskDemoFeedbackInput']
+        expect(body).toEqual({
+          service_id: service,
+          environment: 'demo-eu',
+          revision: priorSHA,
+          body: 'Проверили возврат',
+        })
+        expect(new Headers(init.headers).get('Idempotency-Key')).toMatch(
+          /^[a-f0-9-]{36}$/u,
+        )
+        feedback.push({
+          ...body,
+          id: taskId,
+          author_id: currentUser.user.id,
+          author_name: 'Анна Смирнова',
+          created_at: readyAt,
+        })
+        return jsonResponse(feedback[0], 201)
+      }
+      return jsonResponse({
+        demo,
+        demo_versions: [deployment, previous],
+        tests:
+          demo === deployment
+            ? [
+                {
+                  id: pipelineReference.id,
+                  ref: 'main',
+                  sha: currentSHA,
+                  started_at: null,
+                },
+              ]
+            : [],
+        feedback: feedback.filter((entry) => entry.revision === demo.revision),
+        can_submit_feedback: true,
+        feedback_has_more: false,
+      } satisfies Schema['TaskReleaseReadiness'])
+    },
+  })
+  const readiness = await screen.findByRole(
+    'region',
+    { name: 'Готовность к выпуску' },
+    { timeout: 10_000 },
+  )
+  const card = within(readiness)
+  expect(await card.findByText(currentSHA)).toBeInTheDocument()
+  expect(
+    card.getByText(
+      'Доступных подтверждений выпуска этой версии в production пока нет.',
+    ),
+  ).toBeInTheDocument()
+  expect(
+    card.getByRole('link', { name: 'Результаты тестов · main' }),
+  ).toHaveAttribute('href', expect.stringContaining('#test-executions'))
+  expect(
+    card.getByRole('link', { name: 'Открыть запись развёртывания' }),
+  ).toHaveAttribute('href', deployment.source_url)
+  fireEvent.change(card.getByLabelText('Демо-версия'), {
+    target: { value: `${service}/demo-eu/${priorSHA}` },
+  })
+  expect(await card.findByText(priorSHA)).toBeInTheDocument()
+  expect(
+    card.queryByRole('link', { name: 'Результаты тестов · main' }),
+  ).not.toBeInTheDocument()
+  fireEvent.change(
+    card.getByRole('textbox', { name: 'Отзыв для участников проекта' }),
+    { target: { value: 'Проверили возврат' } },
+  )
+  fireEvent.click(card.getByRole('button', { name: 'Сохранить отзыв' }))
+  expect(await card.findByText('Проверили возврат')).toBeInTheDocument()
+  expect(fetcher.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(
+    true,
+  )
+  fireEvent.change(card.getByLabelText('Демо-версия'), {
+    target: { value: '' },
+  })
+  expect(await card.findByText(currentSHA)).toBeInTheDocument()
+  expect(card.queryByText('Проверили возврат')).not.toBeInTheDocument()
 })
 
 it('opens an epic period count, loads the exact member history event, and returns to the selected count', async () => {

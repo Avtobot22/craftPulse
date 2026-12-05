@@ -2826,12 +2826,15 @@ func (e ProductionIncidentSignal) Valid() bool {
 
 // Defines values for ProductionObservationExposure.
 const (
+	Demo       ProductionObservationExposure = "demo"
 	Production ProductionObservationExposure = "production"
 )
 
 // Valid indicates whether the value is a known member of the ProductionObservationExposure enum.
 func (e ProductionObservationExposure) Valid() bool {
 	switch e {
+	case Demo:
+		return true
 	case Production:
 		return true
 	default:
@@ -2872,6 +2875,138 @@ func (e ProjectOverviewSourcesCompleteness) Valid() bool {
 	case ProjectOverviewSourcesCompletenessPartial:
 		return true
 	case ProjectOverviewSourcesCompletenessUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectPlanningDecisionInputOption.
+const (
+	ProjectPlanningDecisionInputOptionGoalFirst    ProjectPlanningDecisionInputOption = "goal_first"
+	ProjectPlanningDecisionInputOptionUnblockFirst ProjectPlanningDecisionInputOption = "unblock_first"
+)
+
+// Valid indicates whether the value is a known member of the ProjectPlanningDecisionInputOption enum.
+func (e ProjectPlanningDecisionInputOption) Valid() bool {
+	switch e {
+	case ProjectPlanningDecisionInputOptionGoalFirst:
+		return true
+	case ProjectPlanningDecisionInputOptionUnblockFirst:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectPlanningDependencySource.
+const (
+	ProjectPlanningDependencySourceManual ProjectPlanningDependencySource = "manual"
+	ProjectPlanningDependencySourceSource ProjectPlanningDependencySource = "source"
+)
+
+// Valid indicates whether the value is a known member of the ProjectPlanningDependencySource enum.
+func (e ProjectPlanningDependencySource) Valid() bool {
+	switch e {
+	case ProjectPlanningDependencySourceManual:
+		return true
+	case ProjectPlanningDependencySourceSource:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectPlanningItemChosenOption.
+const (
+	ProjectPlanningItemChosenOptionGoalFirst    ProjectPlanningItemChosenOption = "goal_first"
+	ProjectPlanningItemChosenOptionUnblockFirst ProjectPlanningItemChosenOption = "unblock_first"
+)
+
+// Valid indicates whether the value is a known member of the ProjectPlanningItemChosenOption enum.
+func (e ProjectPlanningItemChosenOption) Valid() bool {
+	switch e {
+	case ProjectPlanningItemChosenOptionGoalFirst:
+		return true
+	case ProjectPlanningItemChosenOptionUnblockFirst:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectPlanningItemState.
+const (
+	ProjectPlanningItemStateDecided ProjectPlanningItemState = "decided"
+	ProjectPlanningItemStateDraft   ProjectPlanningItemState = "draft"
+	ProjectPlanningItemStateOpen    ProjectPlanningItemState = "open"
+)
+
+// Valid indicates whether the value is a known member of the ProjectPlanningItemState enum.
+func (e ProjectPlanningItemState) Valid() bool {
+	switch e {
+	case ProjectPlanningItemStateDecided:
+		return true
+	case ProjectPlanningItemStateDraft:
+		return true
+	case ProjectPlanningItemStateOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectPlanningOptionKey.
+const (
+	ProjectPlanningOptionKeyGoalFirst    ProjectPlanningOptionKey = "goal_first"
+	ProjectPlanningOptionKeyUnblockFirst ProjectPlanningOptionKey = "unblock_first"
+)
+
+// Valid indicates whether the value is a known member of the ProjectPlanningOptionKey enum.
+func (e ProjectPlanningOptionKey) Valid() bool {
+	switch e {
+	case ProjectPlanningOptionKeyGoalFirst:
+		return true
+	case ProjectPlanningOptionKeyUnblockFirst:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectPlanningTaskPrioritySource.
+const (
+	ProjectPlanningTaskPrioritySourceManual ProjectPlanningTaskPrioritySource = "manual"
+	ProjectPlanningTaskPrioritySourceSource ProjectPlanningTaskPrioritySource = "source"
+)
+
+// Valid indicates whether the value is a known member of the ProjectPlanningTaskPrioritySource enum.
+func (e ProjectPlanningTaskPrioritySource) Valid() bool {
+	switch e {
+	case ProjectPlanningTaskPrioritySourceManual:
+		return true
+	case ProjectPlanningTaskPrioritySourceSource:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectPlanningTaskInputPriority.
+const (
+	ProjectPlanningTaskInputPriorityHigh   ProjectPlanningTaskInputPriority = "high"
+	ProjectPlanningTaskInputPriorityLow    ProjectPlanningTaskInputPriority = "low"
+	ProjectPlanningTaskInputPriorityNormal ProjectPlanningTaskInputPriority = "normal"
+)
+
+// Valid indicates whether the value is a known member of the ProjectPlanningTaskInputPriority enum.
+func (e ProjectPlanningTaskInputPriority) Valid() bool {
+	switch e {
+	case ProjectPlanningTaskInputPriorityHigh:
+		return true
+	case ProjectPlanningTaskInputPriorityLow:
+		return true
+	case ProjectPlanningTaskInputPriorityNormal:
 		return true
 	default:
 		return false
@@ -3076,6 +3211,87 @@ func (e RecommendationFeedbackInputVerdict) Valid() bool {
 	case RecommendationFeedbackInputVerdictAccepted:
 		return true
 	case RecommendationFeedbackInputVerdictRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RetroComparisonResponseKind.
+const (
+	ExternalComment RetroComparisonResponseKind = "external_comment"
+	Review          RetroComparisonResponseKind = "review"
+)
+
+// Valid indicates whether the value is a known member of the RetroComparisonResponseKind enum.
+func (e RetroComparisonResponseKind) Valid() bool {
+	switch e {
+	case ExternalComment:
+		return true
+	case Review:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RetroCoverage.
+const (
+	RetroCoverageAvailable RetroCoverage = "available"
+	RetroCoverageMissing   RetroCoverage = "missing"
+	RetroCoveragePartial   RetroCoverage = "partial"
+	RetroCoveragePending   RetroCoverage = "pending"
+)
+
+// Valid indicates whether the value is a known member of the RetroCoverage enum.
+func (e RetroCoverage) Valid() bool {
+	switch e {
+	case RetroCoverageAvailable:
+		return true
+	case RetroCoverageMissing:
+		return true
+	case RetroCoveragePartial:
+		return true
+	case RetroCoveragePending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RetroDecisionOutcome.
+const (
+	Change RetroDecisionOutcome = "change"
+	Keep   RetroDecisionOutcome = "keep"
+	Stop   RetroDecisionOutcome = "stop"
+)
+
+// Valid indicates whether the value is a known member of the RetroDecisionOutcome enum.
+func (e RetroDecisionOutcome) Valid() bool {
+	switch e {
+	case Change:
+		return true
+	case Keep:
+		return true
+	case Stop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RetroEvidenceWaitKind.
+const (
+	RetroEvidenceWaitKindAwaitingFirstResponse RetroEvidenceWaitKind = "awaiting_first_response"
+	RetroEvidenceWaitKindNoReviewer            RetroEvidenceWaitKind = "no_reviewer"
+)
+
+// Valid indicates whether the value is a known member of the RetroEvidenceWaitKind enum.
+func (e RetroEvidenceWaitKind) Valid() bool {
+	switch e {
+	case RetroEvidenceWaitKindAwaitingFirstResponse:
+		return true
+	case RetroEvidenceWaitKindNoReviewer:
 		return true
 	default:
 		return false
@@ -5266,6 +5482,24 @@ func (e ListProjectDocumentsParamsCheckState) Valid() bool {
 	}
 }
 
+// Defines values for GetProjectPlanningParamsMode.
+const (
+	Decisions GetProjectPlanningParamsMode = "decisions"
+	Plans     GetProjectPlanningParamsMode = "plans"
+)
+
+// Valid indicates whether the value is a known member of the GetProjectPlanningParamsMode enum.
+func (e GetProjectPlanningParamsMode) Valid() bool {
+	switch e {
+	case Decisions:
+		return true
+	case Plans:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSprintsParamsAlignment.
 const (
 	PlannedMidpoint ListSprintsParamsAlignment = "planned_midpoint"
@@ -6635,6 +6869,9 @@ type Connection struct {
 	AdapterKind  ConnectionAdapterKind `json:"adapter_kind"`
 	Capabilities []Capability          `json:"capabilities"`
 
+	// CredentialExpiresAt Срок действия учётных данных по сведениям администратора.
+	CredentialExpiresAt *time.Time `json:"credential_expires_at,omitempty"`
+
 	// CredentialsSetAt Учётные данные заданы; их значение не возвращается.
 	CredentialsSetAt *time.Time         `json:"credentials_set_at"`
 	Id               openapi_types.UUID `json:"id"`
@@ -6708,9 +6945,13 @@ type ConnectionPage struct {
 
 // ConnectionPatch JSON Merge Patch. Отсутствующее поле не меняется.
 type ConnectionPatch struct {
-	AdapterKey *string `json:"adapter_key,omitempty"`
-	AdapterUrl *string `json:"adapter_url,omitempty"`
-	BaseUrl    *string `json:"base_url,omitempty"`
+	AdapterKey         *string `json:"adapter_key,omitempty"`
+	AdapterUrl         *string `json:"adapter_url,omitempty"`
+	BaseUrl            *string `json:"base_url,omitempty"`
+	CredentialValidity *struct {
+		// ExpiresAt Укажите null для удаления срока.
+		ExpiresAt *time.Time `json:"expires_at"`
+	} `json:"credential_validity,omitempty"`
 
 	// Credentials Учётные данные в формате адаптера. Передаются адаптеру и не сохраняются ядром; в ответах отсутствуют.
 	Credentials *Credentials            `json:"credentials,omitempty"`
@@ -8677,6 +8918,129 @@ type ProjectPage struct {
 	NextCursor    *string      `json:"next_cursor"`
 }
 
+// ProjectPlanComparison defines model for ProjectPlanComparison.
+type ProjectPlanComparison struct {
+	Dependencies []ProjectPlanningDependency `json:"dependencies"`
+	Goal         *string                     `json:"goal,omitempty"`
+	Options      []ProjectPlanningOption     `json:"options"`
+	Slots        int                         `json:"slots"`
+	Sprint       *ProjectPlanningSprint      `json:"sprint,omitempty"`
+	Unavailable  *[]ProjectPlanningTask      `json:"unavailable,omitempty"`
+}
+
+// ProjectPlanInput defines model for ProjectPlanInput.
+type ProjectPlanInput struct {
+	Dependencies *[]ProjectPlanningEdge     `json:"dependencies,omitempty"`
+	Goal         *string                    `json:"goal,omitempty"`
+	Slots        int                        `json:"slots"`
+	SprintId     *openapi_types.UUID        `json:"sprint_id,omitempty"`
+	Tasks        []ProjectPlanningTaskInput `json:"tasks"`
+	Title        string                     `json:"title"`
+}
+
+// ProjectPlanning defines model for ProjectPlanning.
+type ProjectPlanning struct {
+	CanManage      bool                   `json:"can_manage"`
+	Items          []ProjectPlanningItem  `json:"items"`
+	Owners         []ProjectPlanningOwner `json:"owners"`
+	Sprint         *ProjectPlanningSprint `json:"sprint,omitempty"`
+	Tasks          []ProjectPlanningTask  `json:"tasks"`
+	TasksTruncated bool                   `json:"tasks_truncated"`
+}
+
+// ProjectPlanningDecisionInput defines model for ProjectPlanningDecisionInput.
+type ProjectPlanningDecisionInput struct {
+	Deadline *time.Time                          `json:"deadline,omitempty"`
+	Option   *ProjectPlanningDecisionInputOption `json:"option,omitempty"`
+	OwnerId  *openapi_types.UUID                 `json:"owner_id,omitempty"`
+}
+
+// ProjectPlanningDecisionInputOption defines model for ProjectPlanningDecisionInput.Option.
+type ProjectPlanningDecisionInputOption string
+
+// ProjectPlanningDependency defines model for ProjectPlanningDependency.
+type ProjectPlanningDependency struct {
+	Prerequisite ProjectPlanningTask             `json:"prerequisite"`
+	Satisfied    bool                            `json:"satisfied"`
+	Source       ProjectPlanningDependencySource `json:"source"`
+	Task         ProjectPlanningTask             `json:"task"`
+}
+
+// ProjectPlanningDependencySource defines model for ProjectPlanningDependency.Source.
+type ProjectPlanningDependencySource string
+
+// ProjectPlanningEdge defines model for ProjectPlanningEdge.
+type ProjectPlanningEdge struct {
+	PrerequisiteId openapi_types.UUID `json:"prerequisite_id"`
+	TaskId         openapi_types.UUID `json:"task_id"`
+}
+
+// ProjectPlanningItem defines model for ProjectPlanningItem.
+type ProjectPlanningItem struct {
+	CanDecide    *bool                            `json:"can_decide,omitempty"`
+	ChosenOption *ProjectPlanningItemChosenOption `json:"chosen_option,omitempty"`
+	Comparison   ProjectPlanComparison            `json:"comparison"`
+	CreatedAt    time.Time                        `json:"created_at"`
+	Deadline     *time.Time                       `json:"deadline,omitempty"`
+	DecidedAt    *time.Time                       `json:"decided_at,omitempty"`
+	Id           openapi_types.UUID               `json:"id"`
+	Owner        *ProjectPlanningOwner            `json:"owner,omitempty"`
+	State        ProjectPlanningItemState         `json:"state"`
+	Title        string                           `json:"title"`
+}
+
+// ProjectPlanningItemChosenOption defines model for ProjectPlanningItem.ChosenOption.
+type ProjectPlanningItemChosenOption string
+
+// ProjectPlanningItemState defines model for ProjectPlanningItem.State.
+type ProjectPlanningItemState string
+
+// ProjectPlanningOption defines model for ProjectPlanningOption.
+type ProjectPlanningOption struct {
+	Deferred  []ProjectPlanningTask    `json:"deferred"`
+	GoalCount int                      `json:"goal_count"`
+	Key       ProjectPlanningOptionKey `json:"key"`
+	Tasks     []ProjectPlanningTask    `json:"tasks"`
+}
+
+// ProjectPlanningOptionKey defines model for ProjectPlanningOption.Key.
+type ProjectPlanningOptionKey string
+
+// ProjectPlanningOwner defines model for ProjectPlanningOwner.
+type ProjectPlanningOwner struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
+// ProjectPlanningSprint defines model for ProjectPlanningSprint.
+type ProjectPlanningSprint struct {
+	Goal *string            `json:"goal,omitempty"`
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
+// ProjectPlanningTask defines model for ProjectPlanningTask.
+type ProjectPlanningTask struct {
+	Id             openapi_types.UUID                 `json:"id"`
+	Key            string                             `json:"key"`
+	Priority       *string                            `json:"priority,omitempty"`
+	PrioritySource *ProjectPlanningTaskPrioritySource `json:"priority_source,omitempty"`
+	Title          string                             `json:"title"`
+}
+
+// ProjectPlanningTaskPrioritySource defines model for ProjectPlanningTask.PrioritySource.
+type ProjectPlanningTaskPrioritySource string
+
+// ProjectPlanningTaskInput defines model for ProjectPlanningTaskInput.
+type ProjectPlanningTaskInput struct {
+	GoalAligned bool                              `json:"goal_aligned"`
+	Priority    *ProjectPlanningTaskInputPriority `json:"priority,omitempty"`
+	TaskId      openapi_types.UUID                `json:"task_id"`
+}
+
+// ProjectPlanningTaskInputPriority defines model for ProjectPlanningTaskInput.Priority.
+type ProjectPlanningTaskInputPriority string
+
 // ProjectProductionImport defines model for ProjectProductionImport.
 type ProjectProductionImport struct {
 	Observations []ProductionObservation `json:"observations"`
@@ -8819,6 +9183,124 @@ type RequirementRun struct {
 	Ref       string             `json:"ref"`
 	Sha       string             `json:"sha"`
 	StartedAt *time.Time         `json:"started_at"`
+}
+
+// RetroComparison defines model for RetroComparison.
+type RetroComparison struct {
+	Baseline           RetroReviewSample           `json:"baseline"`
+	FollowUp           RetroReviewSample           `json:"follow_up"`
+	KnowledgeSequence  int64                       `json:"knowledge_sequence"`
+	LowSample          bool                        `json:"low_sample"`
+	MeasuredAt         time.Time                   `json:"measured_at"`
+	MedianSecondsDelta *float64                    `json:"median_seconds_delta,omitempty"`
+	Method             string                      `json:"method"`
+	ObservationEndsAt  time.Time                   `json:"observation_ends_at"`
+	ObservationSeconds int64                       `json:"observation_seconds"`
+	ResponseKind       RetroComparisonResponseKind `json:"response_kind"`
+	ResponseRateDelta  *float64                    `json:"response_rate_delta,omitempty"`
+}
+
+// RetroComparisonResponseKind defines model for RetroComparison.ResponseKind.
+type RetroComparisonResponseKind string
+
+// RetroCoverage defines model for RetroCoverage.
+type RetroCoverage string
+
+// RetroDecision defines model for RetroDecision.
+type RetroDecision struct {
+	DecidedAt time.Time            `json:"decided_at"`
+	DecidedBy openapi_types.UUID   `json:"decided_by"`
+	Outcome   RetroDecisionOutcome `json:"outcome"`
+	Reason    string               `json:"reason"`
+}
+
+// RetroDecisionInput defines model for RetroDecisionInput.
+type RetroDecisionInput struct {
+	Outcome RetroDecisionOutcome `json:"outcome"`
+	Reason  string               `json:"reason"`
+}
+
+// RetroDecisionOutcome defines model for RetroDecisionOutcome.
+type RetroDecisionOutcome string
+
+// RetroEvidence defines model for RetroEvidence.
+type RetroEvidence struct {
+	AreaId       openapi_types.UUID    `json:"area_id"`
+	EventId      *openapi_types.UUID   `json:"event_id,omitempty"`
+	FallbackOpen bool                  `json:"fallback_open"`
+	HeadSha      string                `json:"head_sha"`
+	MrId         openapi_types.UUID    `json:"mr_id"`
+	ObservedAt   time.Time             `json:"observed_at"`
+	Since        time.Time             `json:"since"`
+	Title        string                `json:"title"`
+	WaitKind     RetroEvidenceWaitKind `json:"wait_kind"`
+	WaitSeconds  int64                 `json:"wait_seconds"`
+}
+
+// RetroEvidenceWaitKind defines model for RetroEvidence.WaitKind.
+type RetroEvidenceWaitKind string
+
+// RetroExperiment defines model for RetroExperiment.
+type RetroExperiment struct {
+	Baseline   RetroPeriod        `json:"baseline"`
+	Change     string             `json:"change"`
+	Comparison *RetroComparison   `json:"comparison,omitempty"`
+	CreatedAt  time.Time          `json:"created_at"`
+	CreatedBy  openapi_types.UUID `json:"created_by"`
+	Decision   *RetroDecision     `json:"decision,omitempty"`
+	Evidence   RetroEvidence      `json:"evidence"`
+	FollowUp   RetroPeriod        `json:"follow_up"`
+	Hypothesis string             `json:"hypothesis"`
+	Id         openapi_types.UUID `json:"id"`
+	ProjectId  openapi_types.UUID `json:"project_id"`
+}
+
+// RetroExperimentInput defines model for RetroExperimentInput.
+type RetroExperimentInput struct {
+	// Baseline Идентификатор спринта или обе явные границы периода в UTC.
+	Baseline     RetroPeriodInput   `json:"baseline"`
+	Change       string             `json:"change"`
+	EvidenceMrId openapi_types.UUID `json:"evidence_mr_id"`
+
+	// FollowUp Идентификатор спринта или обе явные границы периода в UTC.
+	FollowUp   RetroPeriodInput `json:"follow_up"`
+	Hypothesis string           `json:"hypothesis"`
+}
+
+// RetroExperimentPage defines model for RetroExperimentPage.
+type RetroExperimentPage struct {
+	AccessLimited bool              `json:"access_limited"`
+	CanManage     bool              `json:"can_manage"`
+	Data          []RetroExperiment `json:"data"`
+	NextCursor    *string           `json:"next_cursor,omitempty"`
+}
+
+// RetroPeriod defines model for RetroPeriod.
+type RetroPeriod struct {
+	From       time.Time           `json:"from"`
+	SprintId   *openapi_types.UUID `json:"sprint_id,omitempty"`
+	SprintName *string             `json:"sprint_name,omitempty"`
+	To         time.Time           `json:"to"`
+}
+
+// RetroPeriodInput Идентификатор спринта или обе явные границы периода в UTC.
+type RetroPeriodInput struct {
+	From     *time.Time          `json:"from,omitempty"`
+	SprintId *openapi_types.UUID `json:"sprint_id,omitempty"`
+	To       *time.Time          `json:"to,omitempty"`
+}
+
+// RetroReviewSample defines model for RetroReviewSample.
+type RetroReviewSample struct {
+	Coverage          RetroCoverage `json:"coverage"`
+	Eligible          int           `json:"eligible"`
+	HistoryIncomplete *bool         `json:"history_incomplete,omitempty"`
+	Measured          int           `json:"measured"`
+	MedianSeconds     *float64      `json:"median_seconds,omitempty"`
+	Missing           int           `json:"missing"`
+	Pending           int           `json:"pending"`
+	Responded         int           `json:"responded"`
+	ResponseRate      *float64      `json:"response_rate,omitempty"`
 }
 
 // ReviewParticipation defines model for ReviewParticipation.
@@ -9592,6 +10074,26 @@ type TaskDeliveryRow struct {
 	Task ObjectRef `json:"task"`
 }
 
+// TaskDemoFeedback defines model for TaskDemoFeedback.
+type TaskDemoFeedback struct {
+	AuthorId    openapi_types.UUID `json:"author_id"`
+	AuthorName  *string            `json:"author_name,omitempty"`
+	Body        string             `json:"body"`
+	CreatedAt   time.Time          `json:"created_at"`
+	Environment string             `json:"environment"`
+	Id          openapi_types.UUID `json:"id"`
+	Revision    string             `json:"revision"`
+	ServiceId   openapi_types.UUID `json:"service_id"`
+}
+
+// TaskDemoFeedbackInput defines model for TaskDemoFeedbackInput.
+type TaskDemoFeedbackInput struct {
+	Body        string             `json:"body"`
+	Environment string             `json:"environment"`
+	Revision    string             `json:"revision"`
+	ServiceId   openapi_types.UUID `json:"service_id"`
+}
+
 // TaskDetail defines model for TaskDetail.
 type TaskDetail struct {
 	AgeSeconds       *int `json:"age_seconds"`
@@ -9841,6 +10343,16 @@ type TaskProductionRelease struct {
 	SourceUrl      string             `json:"source_url"`
 }
 
+// TaskReadinessDeployment defines model for TaskReadinessDeployment.
+type TaskReadinessDeployment struct {
+	Environment    string             `json:"environment"`
+	MergeRequestId openapi_types.UUID `json:"merge_request_id"`
+	OccurredAt     time.Time          `json:"occurred_at"`
+	Revision       string             `json:"revision"`
+	ServiceId      openapi_types.UUID `json:"service_id"`
+	SourceUrl      string             `json:"source_url"`
+}
+
 // TaskRelated defines model for TaskRelated.
 type TaskRelated struct {
 	Kind TaskRelatedKind `json:"kind"`
@@ -9854,6 +10366,17 @@ type TaskRelated struct {
 
 // TaskRelatedKind defines model for TaskRelated.Kind.
 type TaskRelatedKind string
+
+// TaskReleaseReadiness defines model for TaskReleaseReadiness.
+type TaskReleaseReadiness struct {
+	CanSubmitFeedback bool                      `json:"can_submit_feedback"`
+	Demo              *TaskReadinessDeployment  `json:"demo,omitempty"`
+	DemoVersions      []TaskReadinessDeployment `json:"demo_versions"`
+	Feedback          []TaskDemoFeedback        `json:"feedback"`
+	FeedbackHasMore   bool                      `json:"feedback_has_more"`
+	Production        *TaskReadinessDeployment  `json:"production,omitempty"`
+	Tests             []RequirementRun          `json:"tests"`
+}
 
 // TaskStatus defines model for TaskStatus.
 type TaskStatus struct {
@@ -11049,10 +11572,34 @@ type GetProjectOverviewParams struct {
 	AsOf *AsOf `form:"as_of,omitempty" json:"as_of,omitempty"`
 }
 
+// GetProjectPlanningParams defines parameters for GetProjectPlanning.
+type GetProjectPlanningParams struct {
+	SprintId *openapi_types.UUID           `form:"sprint_id,omitempty" json:"sprint_id,omitempty"`
+	Mode     *GetProjectPlanningParamsMode `form:"mode,omitempty" json:"mode,omitempty"`
+}
+
+// GetProjectPlanningParamsMode defines parameters for GetProjectPlanning.
+type GetProjectPlanningParamsMode string
+
 // GetProjectProductionParams defines parameters for GetProjectProduction.
 type GetProjectProductionParams struct {
 	From time.Time `form:"from" json:"from"`
 	To   time.Time `form:"to" json:"to"`
+}
+
+// ListRetroExperimentsParams defines parameters for ListRetroExperiments.
+type ListRetroExperimentsParams struct {
+	// Limit Размер страницы.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// CreateRetroExperimentParams defines parameters for CreateRetroExperiment.
+type CreateRetroExperimentParams struct {
+	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ListSprintsParams defines parameters for ListSprints.
@@ -11072,6 +11619,19 @@ type ListSprintsParams struct {
 // ListSprintsParamsAlignment defines parameters for ListSprints.
 type ListSprintsParamsAlignment string
 
+// GetTaskReleaseReadinessParams defines parameters for GetTaskReleaseReadiness.
+type GetTaskReleaseReadinessParams struct {
+	ServiceId   *openapi_types.UUID `form:"service_id,omitempty" json:"service_id,omitempty"`
+	Environment *string             `form:"environment,omitempty" json:"environment,omitempty"`
+	Revision    *string             `form:"revision,omitempty" json:"revision,omitempty"`
+}
+
+// CreateTaskDemoFeedbackParams defines parameters for CreateTaskDemoFeedback.
+type CreateTaskDemoFeedbackParams struct {
+	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // CreateTestSelectionExperimentParams defines parameters for CreateTestSelectionExperiment.
 type CreateTestSelectionExperimentParams struct {
 	// IdempotencyKey UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат.
@@ -11080,6 +11640,9 @@ type CreateTestSelectionExperimentParams struct {
 
 // ListProjectTimelineParams defines parameters for ListProjectTimeline.
 type ListProjectTimelineParams struct {
+	// Daily До трёх значимых событий по разным объектам за интервал не более суток после проверки доступа.
+	Daily *bool `form:"daily,omitempty" json:"daily,omitempty"`
+
 	// Activity Включить динамику событий по неделям UTC за весь выбранный период (до 13 недель) и последний видимый запуск CI.
 	Activity *bool `form:"activity,omitempty" json:"activity,omitempty"`
 
@@ -11658,8 +12221,26 @@ type CreateCheckProfileVersionJSONRequestBody = CheckProfileDraft
 // DecideHandoverJSONRequestBody defines body for DecideHandover for application/json ContentType.
 type DecideHandoverJSONRequestBody = HandoverDecisionInput
 
+// PreviewProjectPlanningJSONRequestBody defines body for PreviewProjectPlanning for application/json ContentType.
+type PreviewProjectPlanningJSONRequestBody = ProjectPlanInput
+
+// PutProjectPlanningJSONRequestBody defines body for PutProjectPlanning for application/json ContentType.
+type PutProjectPlanningJSONRequestBody = ProjectPlanInput
+
+// PutProjectPlanningDecisionJSONRequestBody defines body for PutProjectPlanningDecision for application/json ContentType.
+type PutProjectPlanningDecisionJSONRequestBody = ProjectPlanningDecisionInput
+
 // ImportProjectProductionJSONRequestBody defines body for ImportProjectProduction for application/json ContentType.
 type ImportProjectProductionJSONRequestBody = ProjectProductionImport
+
+// CreateRetroExperimentJSONRequestBody defines body for CreateRetroExperiment for application/json ContentType.
+type CreateRetroExperimentJSONRequestBody = RetroExperimentInput
+
+// DecideRetroExperimentJSONRequestBody defines body for DecideRetroExperiment for application/json ContentType.
+type DecideRetroExperimentJSONRequestBody = RetroDecisionInput
+
+// CreateTaskDemoFeedbackJSONRequestBody defines body for CreateTaskDemoFeedback for application/json ContentType.
+type CreateTaskDemoFeedbackJSONRequestBody = TaskDemoFeedbackInput
 
 // CreateTestSelectionExperimentJSONRequestBody defines body for CreateTestSelectionExperiment for application/json ContentType.
 type CreateTestSelectionExperimentJSONRequestBody = TestSelectionExperimentCreate
@@ -12036,15 +12617,42 @@ type ServerInterface interface {
 	// GetProjectOverview Обзор проекта
 	// (GET /projects/{project_id}/overview)
 	GetProjectOverview(c *gin.Context, projectId ProjectId, params GetProjectOverviewParams)
+	// GetProjectPlanning Варианты плана и очередь решений проекта
+	// (GET /projects/{project_id}/planning)
+	GetProjectPlanning(c *gin.Context, projectId ProjectId, params GetProjectPlanningParams)
+	// PreviewProjectPlanning Рассчитать два варианта плана
+	// (POST /projects/{project_id}/planning/preview)
+	PreviewProjectPlanning(c *gin.Context, projectId ProjectId)
+	// PutProjectPlanning Сохранить варианты плана
+	// (PUT /projects/{project_id}/planning/{planning_id})
+	PutProjectPlanning(c *gin.Context, projectId ProjectId, planningId openapi_types.UUID)
+	// PutProjectPlanningDecision Поставить вопрос в очередь или зафиксировать выбранный вариант
+	// (PUT /projects/{project_id}/planning/{planning_id}/decision)
+	PutProjectPlanningDecision(c *gin.Context, projectId ProjectId, planningId openapi_types.UUID)
 	// GetProjectProduction Деплои и воздействие на production
 	// (GET /projects/{project_id}/production)
 	GetProjectProduction(c *gin.Context, projectId ProjectId, params GetProjectProductionParams)
-	// ImportProjectProduction Импорт подтверждённых наблюдений production
+	// ImportProjectProduction Импорт наблюдений поставки на демо и в production
 	// (POST /projects/{project_id}/production)
 	ImportProjectProduction(c *gin.Context, projectId ProjectId)
+	// ListRetroExperiments Эксперименты ретроспективы по ожиданию ревью
+	// (GET /projects/{project_id}/retro-experiments)
+	ListRetroExperiments(c *gin.Context, projectId ProjectId, params ListRetroExperimentsParams)
+	// CreateRetroExperiment Создать эксперимент по ожиданию ревью
+	// (POST /projects/{project_id}/retro-experiments)
+	CreateRetroExperiment(c *gin.Context, projectId ProjectId, params CreateRetroExperimentParams)
+	// DecideRetroExperiment Принять решение после эксперимента
+	// (PUT /projects/{project_id}/retro-experiments/{experiment_id}/decision)
+	DecideRetroExperiment(c *gin.Context, projectId ProjectId, experimentId openapi_types.UUID)
 	// ListSprints Спринты проекта
 	// (GET /projects/{project_id}/sprints)
 	ListSprints(c *gin.Context, projectId ProjectId, params ListSprintsParams)
+	// GetTaskReleaseReadiness Демо, автотесты и production по версии задачи
+	// (GET /projects/{project_id}/tasks/{task_id}/release-readiness)
+	GetTaskReleaseReadiness(c *gin.Context, projectId ProjectId, taskId TaskId, params GetTaskReleaseReadinessParams)
+	// CreateTaskDemoFeedback Сохранить отзыв о демо-версии задачи для участников проекта
+	// (POST /projects/{project_id}/tasks/{task_id}/release-readiness)
+	CreateTaskDemoFeedback(c *gin.Context, projectId ProjectId, taskId TaskId, params CreateTaskDemoFeedbackParams)
 	// CreateTestSelectionExperiment Включить теневой эксперимент отбора тестов
 	// (POST /projects/{project_id}/test-selection-experiments)
 	CreateTestSelectionExperiment(c *gin.Context, projectId ProjectId, params CreateTestSelectionExperimentParams)
@@ -15986,6 +16594,143 @@ func (siw *ServerInterfaceWrapper) GetProjectOverview(c *gin.Context) {
 	siw.Handler.GetProjectOverview(c, projectId, params)
 }
 
+// GetProjectPlanning operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectPlanning(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectPlanningParams
+
+	// ------------- Optional query parameter "sprint_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sprint_id", c.Request.URL.Query(), &params.SprintId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter sprint_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "mode" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "mode", c.Request.URL.Query(), &params.Mode, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter mode: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProjectPlanning(c, projectId, params)
+}
+
+// PreviewProjectPlanning operation middleware
+func (siw *ServerInterfaceWrapper) PreviewProjectPlanning(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PreviewProjectPlanning(c, projectId)
+}
+
+// PutProjectPlanning operation middleware
+func (siw *ServerInterfaceWrapper) PutProjectPlanning(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "planning_id" -------------
+	var planningId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planning_id", c.Param("planning_id"), &planningId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter planning_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PutProjectPlanning(c, projectId, planningId)
+}
+
+// PutProjectPlanningDecision operation middleware
+func (siw *ServerInterfaceWrapper) PutProjectPlanningDecision(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "planning_id" -------------
+	var planningId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planning_id", c.Param("planning_id"), &planningId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter planning_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PutProjectPlanningDecision(c, projectId, planningId)
+}
+
 // GetProjectProduction operation middleware
 func (siw *ServerInterfaceWrapper) GetProjectProduction(c *gin.Context) {
 
@@ -16053,6 +16798,136 @@ func (siw *ServerInterfaceWrapper) ImportProjectProduction(c *gin.Context) {
 	}
 
 	siw.Handler.ImportProjectProduction(c, projectId)
+}
+
+// ListRetroExperiments operation middleware
+func (siw *ServerInterfaceWrapper) ListRetroExperiments(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListRetroExperimentsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", c.Request.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListRetroExperiments(c, projectId, params)
+}
+
+// CreateRetroExperiment operation middleware
+func (siw *ServerInterfaceWrapper) CreateRetroExperiment(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateRetroExperimentParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateRetroExperiment(c, projectId, params)
+}
+
+// DecideRetroExperiment operation middleware
+func (siw *ServerInterfaceWrapper) DecideRetroExperiment(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "experiment_id" -------------
+	var experimentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "experiment_id", c.Param("experiment_id"), &experimentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter experiment_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DecideRetroExperiment(c, projectId, experimentId)
 }
 
 // ListSprints operation middleware
@@ -16139,6 +17014,128 @@ func (siw *ServerInterfaceWrapper) ListSprints(c *gin.Context) {
 	siw.Handler.ListSprints(c, projectId, params)
 }
 
+// GetTaskReleaseReadiness operation middleware
+func (siw *ServerInterfaceWrapper) GetTaskReleaseReadiness(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "task_id" -------------
+	var taskId TaskId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task_id", c.Param("task_id"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter task_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTaskReleaseReadinessParams
+
+	// ------------- Optional query parameter "service_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "service_id", c.Request.URL.Query(), &params.ServiceId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter service_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "environment" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environment", c.Request.URL.Query(), &params.Environment, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter environment: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "revision", c.Request.URL.Query(), &params.Revision, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter revision: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetTaskReleaseReadiness(c, projectId, taskId, params)
+}
+
+// CreateTaskDemoFeedback operation middleware
+func (siw *ServerInterfaceWrapper) CreateTaskDemoFeedback(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "task_id" -------------
+	var taskId TaskId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task_id", c.Param("task_id"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter task_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateTaskDemoFeedbackParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateTaskDemoFeedback(c, projectId, taskId, params)
+}
+
 // CreateTestSelectionExperiment operation middleware
 func (siw *ServerInterfaceWrapper) CreateTestSelectionExperiment(c *gin.Context) {
 
@@ -16208,6 +17205,14 @@ func (siw *ServerInterfaceWrapper) ListProjectTimeline(c *gin.Context) {
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListProjectTimelineParams
+
+	// ------------- Optional query parameter "daily" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "daily", c.Request.URL.Query(), &params.Daily, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter daily: %w", err), http.StatusBadRequest)
+		return
+	}
 
 	// ------------- Optional query parameter "activity" -------------
 
@@ -19308,6 +20313,15 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/teams/:team_id/transfers", wrapper.ListTeamTransfers)
 	router.POST(options.BaseURL+"/ci-invoices", wrapper.CreateCiInvoice)
 	router.GET(options.BaseURL+"/operations/:operation_id", wrapper.GetBackgroundOperation)
+	router.GET(options.BaseURL+"/projects/:project_id/retro-experiments", wrapper.ListRetroExperiments)
+	router.POST(options.BaseURL+"/projects/:project_id/retro-experiments", wrapper.CreateRetroExperiment)
+	router.PUT(options.BaseURL+"/projects/:project_id/retro-experiments/:experiment_id/decision", wrapper.DecideRetroExperiment)
+	router.GET(options.BaseURL+"/projects/:project_id/planning", wrapper.GetProjectPlanning)
+	router.POST(options.BaseURL+"/projects/:project_id/planning/preview", wrapper.PreviewProjectPlanning)
+	router.PUT(options.BaseURL+"/projects/:project_id/planning/:planning_id", wrapper.PutProjectPlanning)
+	router.PUT(options.BaseURL+"/projects/:project_id/planning/:planning_id/decision", wrapper.PutProjectPlanningDecision)
+	router.GET(options.BaseURL+"/projects/:project_id/tasks/:task_id/release-readiness", wrapper.GetTaskReleaseReadiness)
+	router.POST(options.BaseURL+"/projects/:project_id/tasks/:task_id/release-readiness", wrapper.CreateTaskDemoFeedback)
 }
 
 type BadRequestApplicationProblemPlusJSONResponse Problem
@@ -27521,6 +28535,420 @@ func (response GetProjectOverview404ApplicationProblemPlusJSONResponse) VisitGet
 	return err
 }
 
+type GetProjectPlanningRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Params    GetProjectPlanningParams
+}
+
+type GetProjectPlanningResponseObject interface {
+	VisitGetProjectPlanningResponse(w http.ResponseWriter) error
+}
+
+type GetProjectPlanning200JSONResponse ProjectPlanning
+
+func (response GetProjectPlanning200JSONResponse) VisitGetProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectPlanning401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectPlanning401ApplicationProblemPlusJSONResponse) VisitGetProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectPlanning403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectPlanning403ApplicationProblemPlusJSONResponse) VisitGetProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectPlanning404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectPlanning404ApplicationProblemPlusJSONResponse) VisitGetProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectPlanningRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Body      *PreviewProjectPlanningJSONRequestBody
+}
+
+type PreviewProjectPlanningResponseObject interface {
+	VisitPreviewProjectPlanningResponse(w http.ResponseWriter) error
+}
+
+type PreviewProjectPlanning200JSONResponse ProjectPlanComparison
+
+func (response PreviewProjectPlanning200JSONResponse) VisitPreviewProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectPlanning400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectPlanning400ApplicationProblemPlusJSONResponse) VisitPreviewProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectPlanning401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectPlanning401ApplicationProblemPlusJSONResponse) VisitPreviewProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectPlanning403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectPlanning403ApplicationProblemPlusJSONResponse) VisitPreviewProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectPlanning404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectPlanning404ApplicationProblemPlusJSONResponse) VisitPreviewProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewProjectPlanning422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewProjectPlanning422ApplicationProblemPlusJSONResponse) VisitPreviewProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanningRequestObject struct {
+	ProjectId  ProjectId          `json:"project_id"`
+	PlanningId openapi_types.UUID `json:"planning_id"`
+	Body       *PutProjectPlanningJSONRequestBody
+}
+
+type PutProjectPlanningResponseObject interface {
+	VisitPutProjectPlanningResponse(w http.ResponseWriter) error
+}
+
+type PutProjectPlanning200JSONResponse ProjectPlanningItem
+
+func (response PutProjectPlanning200JSONResponse) VisitPutProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanning400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanning400ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanning401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanning401ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanning403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanning403ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanning404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanning404ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanning409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanning409ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanning422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanning422ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanningDecisionRequestObject struct {
+	ProjectId  ProjectId          `json:"project_id"`
+	PlanningId openapi_types.UUID `json:"planning_id"`
+	Body       *PutProjectPlanningDecisionJSONRequestBody
+}
+
+type PutProjectPlanningDecisionResponseObject interface {
+	VisitPutProjectPlanningDecisionResponse(w http.ResponseWriter) error
+}
+
+type PutProjectPlanningDecision200JSONResponse ProjectPlanningItem
+
+func (response PutProjectPlanningDecision200JSONResponse) VisitPutProjectPlanningDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanningDecision400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanningDecision400ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanningDecision401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanningDecision401ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanningDecision403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanningDecision403ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanningDecision404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanningDecision404ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanningDecision409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanningDecision409ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProjectPlanningDecision422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response PutProjectPlanningDecision422ApplicationProblemPlusJSONResponse) VisitPutProjectPlanningDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProjectProductionRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
 	Params    GetProjectProductionParams
@@ -27721,6 +29149,333 @@ func (response ImportProjectProduction422ApplicationProblemPlusJSONResponse) Vis
 	return err
 }
 
+type ListRetroExperimentsRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Params    ListRetroExperimentsParams
+}
+
+type ListRetroExperimentsResponseObject interface {
+	VisitListRetroExperimentsResponse(w http.ResponseWriter) error
+}
+
+type ListRetroExperiments200JSONResponse RetroExperimentPage
+
+func (response ListRetroExperiments200JSONResponse) VisitListRetroExperimentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRetroExperiments400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListRetroExperiments400ApplicationProblemPlusJSONResponse) VisitListRetroExperimentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRetroExperiments401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListRetroExperiments401ApplicationProblemPlusJSONResponse) VisitListRetroExperimentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRetroExperiments403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListRetroExperiments403ApplicationProblemPlusJSONResponse) VisitListRetroExperimentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRetroExperiments404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListRetroExperiments404ApplicationProblemPlusJSONResponse) VisitListRetroExperimentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRetroExperimentRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Params    CreateRetroExperimentParams
+	Body      *CreateRetroExperimentJSONRequestBody
+}
+
+type CreateRetroExperimentResponseObject interface {
+	VisitCreateRetroExperimentResponse(w http.ResponseWriter) error
+}
+
+type CreateRetroExperiment201JSONResponse RetroExperiment
+
+func (response CreateRetroExperiment201JSONResponse) VisitCreateRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRetroExperiment400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateRetroExperiment400ApplicationProblemPlusJSONResponse) VisitCreateRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRetroExperiment401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateRetroExperiment401ApplicationProblemPlusJSONResponse) VisitCreateRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRetroExperiment403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateRetroExperiment403ApplicationProblemPlusJSONResponse) VisitCreateRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRetroExperiment404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateRetroExperiment404ApplicationProblemPlusJSONResponse) VisitCreateRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRetroExperiment409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateRetroExperiment409ApplicationProblemPlusJSONResponse) VisitCreateRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRetroExperiment422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateRetroExperiment422ApplicationProblemPlusJSONResponse) VisitCreateRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideRetroExperimentRequestObject struct {
+	ProjectId    ProjectId          `json:"project_id"`
+	ExperimentId openapi_types.UUID `json:"experiment_id"`
+	Body         *DecideRetroExperimentJSONRequestBody
+}
+
+type DecideRetroExperimentResponseObject interface {
+	VisitDecideRetroExperimentResponse(w http.ResponseWriter) error
+}
+
+type DecideRetroExperiment200JSONResponse RetroExperiment
+
+func (response DecideRetroExperiment200JSONResponse) VisitDecideRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideRetroExperiment400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DecideRetroExperiment400ApplicationProblemPlusJSONResponse) VisitDecideRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideRetroExperiment401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DecideRetroExperiment401ApplicationProblemPlusJSONResponse) VisitDecideRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideRetroExperiment403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DecideRetroExperiment403ApplicationProblemPlusJSONResponse) VisitDecideRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideRetroExperiment404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DecideRetroExperiment404ApplicationProblemPlusJSONResponse) VisitDecideRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideRetroExperiment409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DecideRetroExperiment409ApplicationProblemPlusJSONResponse) VisitDecideRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DecideRetroExperiment422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response DecideRetroExperiment422ApplicationProblemPlusJSONResponse) VisitDecideRetroExperimentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSprintsRequestObject struct {
 	ProjectId ProjectId `json:"project_id"`
 	Params    ListSprintsParams
@@ -27804,6 +29559,231 @@ func (response ListSprints404ApplicationProblemPlusJSONResponse) VisitListSprint
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskReleaseReadinessRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	TaskId    TaskId    `json:"task_id"`
+	Params    GetTaskReleaseReadinessParams
+}
+
+type GetTaskReleaseReadinessResponseObject interface {
+	VisitGetTaskReleaseReadinessResponse(w http.ResponseWriter) error
+}
+
+type GetTaskReleaseReadiness200JSONResponse TaskReleaseReadiness
+
+func (response GetTaskReleaseReadiness200JSONResponse) VisitGetTaskReleaseReadinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskReleaseReadiness400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetTaskReleaseReadiness400ApplicationProblemPlusJSONResponse) VisitGetTaskReleaseReadinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskReleaseReadiness401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetTaskReleaseReadiness401ApplicationProblemPlusJSONResponse) VisitGetTaskReleaseReadinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskReleaseReadiness403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetTaskReleaseReadiness403ApplicationProblemPlusJSONResponse) VisitGetTaskReleaseReadinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskReleaseReadiness404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetTaskReleaseReadiness404ApplicationProblemPlusJSONResponse) VisitGetTaskReleaseReadinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskReleaseReadiness422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetTaskReleaseReadiness422ApplicationProblemPlusJSONResponse) VisitGetTaskReleaseReadinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaskDemoFeedbackRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	TaskId    TaskId    `json:"task_id"`
+	Params    CreateTaskDemoFeedbackParams
+	Body      *CreateTaskDemoFeedbackJSONRequestBody
+}
+
+type CreateTaskDemoFeedbackResponseObject interface {
+	VisitCreateTaskDemoFeedbackResponse(w http.ResponseWriter) error
+}
+
+type CreateTaskDemoFeedback201JSONResponse TaskDemoFeedback
+
+func (response CreateTaskDemoFeedback201JSONResponse) VisitCreateTaskDemoFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaskDemoFeedback400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTaskDemoFeedback400ApplicationProblemPlusJSONResponse) VisitCreateTaskDemoFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaskDemoFeedback401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTaskDemoFeedback401ApplicationProblemPlusJSONResponse) VisitCreateTaskDemoFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaskDemoFeedback403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTaskDemoFeedback403ApplicationProblemPlusJSONResponse) VisitCreateTaskDemoFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaskDemoFeedback404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTaskDemoFeedback404ApplicationProblemPlusJSONResponse) VisitCreateTaskDemoFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaskDemoFeedback409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTaskDemoFeedback409ApplicationProblemPlusJSONResponse) VisitCreateTaskDemoFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaskDemoFeedback422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTaskDemoFeedback422ApplicationProblemPlusJSONResponse) VisitCreateTaskDemoFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34956,15 +36936,42 @@ type StrictServerInterface interface {
 	// GetProjectOverview Обзор проекта
 	// (GET /projects/{project_id}/overview)
 	GetProjectOverview(ctx context.Context, request GetProjectOverviewRequestObject) (GetProjectOverviewResponseObject, error)
+	// GetProjectPlanning Варианты плана и очередь решений проекта
+	// (GET /projects/{project_id}/planning)
+	GetProjectPlanning(ctx context.Context, request GetProjectPlanningRequestObject) (GetProjectPlanningResponseObject, error)
+	// PreviewProjectPlanning Рассчитать два варианта плана
+	// (POST /projects/{project_id}/planning/preview)
+	PreviewProjectPlanning(ctx context.Context, request PreviewProjectPlanningRequestObject) (PreviewProjectPlanningResponseObject, error)
+	// PutProjectPlanning Сохранить варианты плана
+	// (PUT /projects/{project_id}/planning/{planning_id})
+	PutProjectPlanning(ctx context.Context, request PutProjectPlanningRequestObject) (PutProjectPlanningResponseObject, error)
+	// PutProjectPlanningDecision Поставить вопрос в очередь или зафиксировать выбранный вариант
+	// (PUT /projects/{project_id}/planning/{planning_id}/decision)
+	PutProjectPlanningDecision(ctx context.Context, request PutProjectPlanningDecisionRequestObject) (PutProjectPlanningDecisionResponseObject, error)
 	// GetProjectProduction Деплои и воздействие на production
 	// (GET /projects/{project_id}/production)
 	GetProjectProduction(ctx context.Context, request GetProjectProductionRequestObject) (GetProjectProductionResponseObject, error)
-	// ImportProjectProduction Импорт подтверждённых наблюдений production
+	// ImportProjectProduction Импорт наблюдений поставки на демо и в production
 	// (POST /projects/{project_id}/production)
 	ImportProjectProduction(ctx context.Context, request ImportProjectProductionRequestObject) (ImportProjectProductionResponseObject, error)
+	// ListRetroExperiments Эксперименты ретроспективы по ожиданию ревью
+	// (GET /projects/{project_id}/retro-experiments)
+	ListRetroExperiments(ctx context.Context, request ListRetroExperimentsRequestObject) (ListRetroExperimentsResponseObject, error)
+	// CreateRetroExperiment Создать эксперимент по ожиданию ревью
+	// (POST /projects/{project_id}/retro-experiments)
+	CreateRetroExperiment(ctx context.Context, request CreateRetroExperimentRequestObject) (CreateRetroExperimentResponseObject, error)
+	// DecideRetroExperiment Принять решение после эксперимента
+	// (PUT /projects/{project_id}/retro-experiments/{experiment_id}/decision)
+	DecideRetroExperiment(ctx context.Context, request DecideRetroExperimentRequestObject) (DecideRetroExperimentResponseObject, error)
 	// ListSprints Спринты проекта
 	// (GET /projects/{project_id}/sprints)
 	ListSprints(ctx context.Context, request ListSprintsRequestObject) (ListSprintsResponseObject, error)
+	// GetTaskReleaseReadiness Демо, автотесты и production по версии задачи
+	// (GET /projects/{project_id}/tasks/{task_id}/release-readiness)
+	GetTaskReleaseReadiness(ctx context.Context, request GetTaskReleaseReadinessRequestObject) (GetTaskReleaseReadinessResponseObject, error)
+	// CreateTaskDemoFeedback Сохранить отзыв о демо-версии задачи для участников проекта
+	// (POST /projects/{project_id}/tasks/{task_id}/release-readiness)
+	CreateTaskDemoFeedback(ctx context.Context, request CreateTaskDemoFeedbackRequestObject) (CreateTaskDemoFeedbackResponseObject, error)
 	// CreateTestSelectionExperiment Включить теневой эксперимент отбора тестов
 	// (POST /projects/{project_id}/test-selection-experiments)
 	CreateTestSelectionExperiment(ctx context.Context, request CreateTestSelectionExperimentRequestObject) (CreateTestSelectionExperimentResponseObject, error)
@@ -38350,6 +40357,167 @@ func (sh *strictHandler) GetProjectOverview(ctx *gin.Context, projectId ProjectI
 	}
 }
 
+// GetProjectPlanning operation middleware
+func (sh *strictHandler) GetProjectPlanning(ctx *gin.Context, projectId ProjectId, params GetProjectPlanningParams) {
+	var request GetProjectPlanningRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectPlanning(ctx, request.(GetProjectPlanningRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectPlanning")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProjectPlanningResponseObject); ok {
+		if err := validResponse.VisitGetProjectPlanningResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewProjectPlanning operation middleware
+func (sh *strictHandler) PreviewProjectPlanning(ctx *gin.Context, projectId ProjectId) {
+	var request PreviewProjectPlanningRequestObject
+
+	request.ProjectId = projectId
+
+	var body PreviewProjectPlanningJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PreviewProjectPlanning(ctx, request.(PreviewProjectPlanningRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewProjectPlanning")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PreviewProjectPlanningResponseObject); ok {
+		if err := validResponse.VisitPreviewProjectPlanningResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutProjectPlanning operation middleware
+func (sh *strictHandler) PutProjectPlanning(ctx *gin.Context, projectId ProjectId, planningId openapi_types.UUID) {
+	var request PutProjectPlanningRequestObject
+
+	request.ProjectId = projectId
+	request.PlanningId = planningId
+
+	var body PutProjectPlanningJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PutProjectPlanning(ctx, request.(PutProjectPlanningRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutProjectPlanning")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PutProjectPlanningResponseObject); ok {
+		if err := validResponse.VisitPutProjectPlanningResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutProjectPlanningDecision operation middleware
+func (sh *strictHandler) PutProjectPlanningDecision(ctx *gin.Context, projectId ProjectId, planningId openapi_types.UUID) {
+	var request PutProjectPlanningDecisionRequestObject
+
+	request.ProjectId = projectId
+	request.PlanningId = planningId
+
+	var body PutProjectPlanningDecisionJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PutProjectPlanningDecision(ctx, request.(PutProjectPlanningDecisionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutProjectPlanningDecision")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PutProjectPlanningDecisionResponseObject); ok {
+		if err := validResponse.VisitPutProjectPlanningDecisionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetProjectProduction operation middleware
 func (sh *strictHandler) GetProjectProduction(ctx *gin.Context, projectId ProjectId, params GetProjectProductionParams) {
 	var request GetProjectProductionRequestObject
@@ -38421,6 +40589,123 @@ func (sh *strictHandler) ImportProjectProduction(ctx *gin.Context, projectId Pro
 	}
 }
 
+// ListRetroExperiments operation middleware
+func (sh *strictHandler) ListRetroExperiments(ctx *gin.Context, projectId ProjectId, params ListRetroExperimentsParams) {
+	var request ListRetroExperimentsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListRetroExperiments(ctx, request.(ListRetroExperimentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRetroExperiments")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListRetroExperimentsResponseObject); ok {
+		if err := validResponse.VisitListRetroExperimentsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRetroExperiment operation middleware
+func (sh *strictHandler) CreateRetroExperiment(ctx *gin.Context, projectId ProjectId, params CreateRetroExperimentParams) {
+	var request CreateRetroExperimentRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body CreateRetroExperimentJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateRetroExperiment(ctx, request.(CreateRetroExperimentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRetroExperiment")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateRetroExperimentResponseObject); ok {
+		if err := validResponse.VisitCreateRetroExperimentResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DecideRetroExperiment operation middleware
+func (sh *strictHandler) DecideRetroExperiment(ctx *gin.Context, projectId ProjectId, experimentId openapi_types.UUID) {
+	var request DecideRetroExperimentRequestObject
+
+	request.ProjectId = projectId
+	request.ExperimentId = experimentId
+
+	var body DecideRetroExperimentJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DecideRetroExperiment(ctx, request.(DecideRetroExperimentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DecideRetroExperiment")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DecideRetroExperimentResponseObject); ok {
+		if err := validResponse.VisitDecideRetroExperimentResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListSprints operation middleware
 func (sh *strictHandler) ListSprints(ctx *gin.Context, projectId ProjectId, params ListSprintsParams) {
 	var request ListSprintsRequestObject
@@ -38441,6 +40726,80 @@ func (sh *strictHandler) ListSprints(ctx *gin.Context, projectId ProjectId, para
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ListSprintsResponseObject); ok {
 		if err := validResponse.VisitListSprintsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTaskReleaseReadiness operation middleware
+func (sh *strictHandler) GetTaskReleaseReadiness(ctx *gin.Context, projectId ProjectId, taskId TaskId, params GetTaskReleaseReadinessParams) {
+	var request GetTaskReleaseReadinessRequestObject
+
+	request.ProjectId = projectId
+	request.TaskId = taskId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTaskReleaseReadiness(ctx, request.(GetTaskReleaseReadinessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTaskReleaseReadiness")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetTaskReleaseReadinessResponseObject); ok {
+		if err := validResponse.VisitGetTaskReleaseReadinessResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTaskDemoFeedback operation middleware
+func (sh *strictHandler) CreateTaskDemoFeedback(ctx *gin.Context, projectId ProjectId, taskId TaskId, params CreateTaskDemoFeedbackParams) {
+	var request CreateTaskDemoFeedbackRequestObject
+
+	request.ProjectId = projectId
+	request.TaskId = taskId
+	request.Params = params
+
+	var body CreateTaskDemoFeedbackJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateTaskDemoFeedback(ctx, request.(CreateTaskDemoFeedbackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTaskDemoFeedback")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateTaskDemoFeedbackResponseObject); ok {
+		if err := validResponse.VisitCreateTaskDemoFeedbackResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

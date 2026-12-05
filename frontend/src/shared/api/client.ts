@@ -172,6 +172,56 @@ export class ApiClient {
     )
   }
 
+  previewProjectPlanning<T>(
+    projectId: string,
+    body: MutationBody<'/projects/{project_id}/planning/preview', 'POST'>,
+    decode: Decoder<T>,
+  ) {
+    return this.request(
+      'POST',
+      '/projects/{project_id}/planning/preview',
+      body,
+      decode,
+      { pathParams: { project_id: projectId } },
+      false,
+    )
+  }
+
+  saveProjectPlanning<T>(
+    projectId: string,
+    planningId: string,
+    body: MutationBody<'/projects/{project_id}/planning/{planning_id}', 'PUT'>,
+    decode: Decoder<T>,
+  ) {
+    return this.request(
+      'PUT',
+      '/projects/{project_id}/planning/{planning_id}',
+      body,
+      decode,
+      { pathParams: { project_id: projectId, planning_id: planningId } },
+      false,
+    )
+  }
+
+  setProjectPlanningDecision<T>(
+    projectId: string,
+    planningId: string,
+    body: MutationBody<
+      '/projects/{project_id}/planning/{planning_id}/decision',
+      'PUT'
+    >,
+    decode: Decoder<T>,
+  ) {
+    return this.request(
+      'PUT',
+      '/projects/{project_id}/planning/{planning_id}/decision',
+      body,
+      decode,
+      { pathParams: { project_id: projectId, planning_id: planningId } },
+      false,
+    )
+  }
+
   startSourceLink(
     connectionId: operations['startSourceLink']['parameters']['path']['connection_id'],
     returnTo: string,
@@ -293,6 +343,22 @@ export class ApiClient {
     )
   }
 
+  createTaskDemoFeedback<T>(
+    pathParams: operations['createTaskDemoFeedback']['parameters']['path'],
+    body: operations['createTaskDemoFeedback']['requestBody']['content']['application/json'],
+    idempotencyKey: string,
+    decode: Decoder<T>,
+  ): Promise<ApiResponse<T>> {
+    return this.request(
+      'POST',
+      '/projects/{project_id}/tasks/{task_id}/release-readiness',
+      body,
+      decode,
+      { pathParams, idempotencyKey },
+      false,
+    )
+  }
+
   confirmFinding<T>(
     findingId: operations['confirmFinding']['parameters']['path']['finding_id'],
     body: operations['confirmFinding']['requestBody']['content']['application/json'],
@@ -316,6 +382,41 @@ export class ApiClient {
     options: { idempotencyKey: string; signal: AbortSignal },
   ): Promise<ApiResponse<T>> {
     return this.request('POST', '/exceptions', body, decode, options, false)
+  }
+
+  createRetroExperiment<T>(
+    projectId: string,
+    body: MutationBody<'/projects/{project_id}/retro-experiments', 'POST'>,
+    decode: Decoder<T>,
+    idempotencyKey: string,
+  ): Promise<ApiResponse<T>> {
+    return this.request(
+      'POST',
+      '/projects/{project_id}/retro-experiments',
+      body,
+      decode,
+      { pathParams: { project_id: projectId }, idempotencyKey },
+      false,
+    )
+  }
+
+  decideRetroExperiment<T>(
+    projectId: string,
+    experimentId: string,
+    body: MutationBody<
+      '/projects/{project_id}/retro-experiments/{experiment_id}/decision',
+      'PUT'
+    >,
+    decode: Decoder<T>,
+  ): Promise<ApiResponse<T>> {
+    return this.request(
+      'PUT',
+      '/projects/{project_id}/retro-experiments/{experiment_id}/decision',
+      body,
+      decode,
+      { pathParams: { project_id: projectId, experiment_id: experimentId } },
+      false,
+    )
   }
 
   createImport<T>(

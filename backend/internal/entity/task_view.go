@@ -167,6 +167,7 @@ type TaskHistoryEvent struct {
 }
 
 type ProjectTimelineQuery struct {
+	Daily    bool
 	Activity bool
 	TaskEventQuery
 	From, To        time.Time

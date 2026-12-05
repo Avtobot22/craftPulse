@@ -613,3 +613,42 @@ it('rereads the ETag on 412 and waits for a new confirmation', async () => {
     '"v2"',
   )
 })
+
+it('shows which reports depend on the connection and updates the administrator supplied deadline', async () => {
+  let expires: string | null = '2020-04-03T08:30:00Z'
+  const detail = () =>
+    jsonResponse(
+      { ...connectionExample, credential_expires_at: expires },
+      200,
+      { ETag: '"v1"' },
+    )
+  const writes = vi.fn((init: RequestInit) => {
+    expect(init.method).toBe('PATCH')
+    expect(new Headers(init.headers).get('If-Match')).toBe('"v1"')
+    expect(init.body).toBe(
+      JSON.stringify({
+        credential_validity: { expires_at: '2028-05-04T10:00:00.000Z' },
+      }),
+    )
+    expires = '2028-05-04T10:00:00.000Z'
+    return detail()
+  })
+  mount({ detail, writes })
+  const section = within(
+    await screen.findByRole('region', { name: 'Свежесть отчётов' }),
+  )
+  expect(section.getByText('Указанный срок ключа истёк')).toBeVisible()
+  expect(section.getByText('Поток задач и динамика эпиков')).toBeVisible()
+  fireEvent.change(section.getByLabelText('Срок действия ключа (UTC)'), {
+    target: { value: '2028-05-04T10:00' },
+  })
+  fireEvent.click(section.getByRole('button', { name: 'Сохранить срок' }))
+  await waitFor(() => {
+    expect(writes).toHaveBeenCalledTimes(1)
+  })
+  await waitFor(() => {
+    expect(
+      screen.queryByText('Указанный срок ключа истёк'),
+    ).not.toBeInTheDocument()
+  })
+})

@@ -189,3 +189,80 @@
   display: block;
   color: var(--g-color-text-secondary);
 }
+
+.cp-retro {
+  scroll-margin-block-start: 1rem;
+}
+
+.cp-retro__row-action {
+  margin-block-end: 0.3rem;
+}
+
+.cp-retro__content,
+.cp-retro__card,
+.cp-retro__form,
+.cp-retro__comparison,
+.cp-retro__decision,
+.cp-retro__period,
+.cp-retro__result {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.cp-retro__card,
+.cp-retro__form,
+.cp-retro__period {
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: var(--g-border-radius-m);
+}
+
+.cp-retro__periods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+
+.cp-retro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cp-retro__table {
+  overflow: auto;
+}
+
+.cp-retro__table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cp-retro__table :is(th, td) {
+  padding: 0.5rem;
+  border-block-end: 1px solid var(--g-color-line-generic);
+  text-align: start;
+  vertical-align: top;
+}
+
+.cp-retro :is(input, textarea) {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--g-color-line-generic-solid);
+  border-radius: var(--g-border-radius-m);
+  background: var(--g-color-base-background);
+  color: var(--g-color-text-primary);
+  font: inherit;
+}
+
+.cp-retro textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.cp-retro__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

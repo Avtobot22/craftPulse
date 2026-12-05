@@ -18,6 +18,7 @@ import {
   StatusTime,
   UnavailableRedirect,
 } from '@/shared/ui'
+import { CredentialValidity } from './credential-validity'
 import { ConnectionActions } from './connection-actions'
 import { ConnectionHeader } from './connection-header'
 import { ReconcileSummary } from './reconcile-summary'
@@ -205,6 +206,19 @@ function SyncStatusContent({
           Сбор приостановлен. Уже загруженные данные сохранены.
         </p>
       )}
+      {resource &&
+        !connection.isError &&
+        effectiveStatus !== 'disconnected' &&
+        effectiveStatus !== 'deleted' && (
+          <CredentialValidity
+            key={resource.data.id + (resource.data.credential_expires_at ?? '')}
+            api={api}
+            resource={resource}
+            refresh={refresh}
+            status={effectiveStatus}
+            collected={data?.data_kinds.map((k) => k.data_kind) ?? []}
+          />
+        )}
       {resource && !connection.isError && (
         <ConnectionActions
           api={api}

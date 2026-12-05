@@ -4886,7 +4886,7 @@ func (q *Queries) RepositoryAreas(ctx context.Context, arg RepositoryAreasParams
 const requirementRunIDs = `-- name: RequirementRunIDs :many
 WITH bindings AS (
     SELECT project_id, area_id FROM org.project_area
-    WHERE organization_id = $1 AND superseded_seq IS NULL AND valid @> $6::timestamptz
+    WHERE organization_id = $1 AND superseded_seq IS NULL AND valid @> $7::timestamptz
 )
 SELECT r.run_id::uuid AS run_id
 FROM normalize.test_execution x
@@ -4894,13 +4894,14 @@ JOIN normalize.report r ON (r.organization_id, r.id) = (x.organization_id, x.rep
 JOIN normalize.ci_run_version v ON (v.organization_id, v.run_id, v.area_id, v.sha) = (r.organization_id, r.run_id, r.area_id, r.sha)
 WHERE x.organization_id = $1 AND x.known_seq <= $2
     AND cardinality(x.requirement_keys) > 0 AND x.requirement_keys @> ARRAY[$3::text]
+    AND ($4::text = '' OR r.sha = $4)
     AND v.known_seq <= $2 AND (v.superseded_seq IS NULL OR v.superseded_seq > $2)
-    AND EXISTS (SELECT 1 FROM bindings b WHERE b.area_id = r.area_id AND b.project_id = $4::uuid)
+    AND EXISTS (SELECT 1 FROM bindings b WHERE b.area_id = r.area_id AND b.project_id = $5::uuid)
     AND NOT EXISTS (
         SELECT 1 FROM bindings repo JOIN bindings tracker USING (project_id)
         JOIN normalize.task_version other ON other.organization_id = x.organization_id AND other.area_id = tracker.area_id
         JOIN normalize.source_object obj ON (obj.organization_id, obj.id) = (other.organization_id, other.task_id)
-        WHERE repo.area_id = r.area_id AND other.task_key = $3 AND other.task_id <> $5::uuid
+        WHERE repo.area_id = r.area_id AND other.task_key = $3 AND other.task_id <> $6::uuid
             AND other.superseded_seq IS NULL AND obj.deleted_at IS NULL
     )
 GROUP BY r.run_id ORDER BY max(x.run_started_at) DESC, r.run_id
@@ -4910,6 +4911,7 @@ type RequirementRunIDsParams struct {
 	OrganizationID uuid.UUID
 	KnownSeq       int64
 	TaskKey        string
+	Revision       string
 	ProjectID      uuid.UUID
 	TaskID         uuid.UUID
 	At             time.Time
@@ -4921,6 +4923,7 @@ func (q *Queries) RequirementRunIDs(ctx context.Context, arg RequirementRunIDsPa
 		arg.OrganizationID,
 		arg.KnownSeq,
 		arg.TaskKey,
+		arg.Revision,
 		arg.ProjectID,
 		arg.TaskID,
 		arg.At,

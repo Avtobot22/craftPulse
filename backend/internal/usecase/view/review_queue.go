@@ -12,6 +12,7 @@ import (
 )
 
 type ReviewCalculator interface {
+	RetroCompare(context.Context, entity.Scope, entity.ID, entity.ID, int64, entity.RetroPeriod, entity.RetroPeriod, time.Time) (entity.RetroComparison, error)
 	MRReviewsAt(context.Context, entity.Scope, entity.ID, entity.ID, int64, time.Time) ([]entity.MRReview, error)
 }
 

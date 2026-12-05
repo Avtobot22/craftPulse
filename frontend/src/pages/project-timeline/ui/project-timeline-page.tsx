@@ -1,6 +1,7 @@
 import { Text } from '@gravity-ui/uikit'
 import { useRef, useState } from 'react'
 import {
+  Link,
   Navigate,
   useLocation,
   useOutletContext,
@@ -26,6 +27,16 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
   }>()
   const [today] = useState(() => new Date().toISOString().slice(0, 10))
   const { params, draft, issue } = readTimelineSearch(search, today)
+  const daily =
+    search.get('daily') === 'true' && draft.mode === 'day' && !draft.outcome
+  const toggle = new URLSearchParams(search)
+  toggle.delete('cursor')
+  if (daily) toggle.delete('daily')
+  else {
+    for (const key of ['from', 'to', 'pipeline_outcome']) toggle.delete(key)
+    toggle.set('date', draft.mode === 'day' && draft.date ? draft.date : today)
+    toggle.set('daily', 'true')
+  }
   const project = scope.project
 
   if (project && !['date', 'from', 'to'].some((key) => search.has(key))) {
@@ -64,10 +75,19 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
         ref={heading}
         tabIndex={-1}
       >
-        Таймлайн проекта
+        {daily ? 'Что обсудить на дейли' : 'Таймлайн проекта'}
       </Text>
       {project ? (
         <>
+          <Link to={{ pathname, search: toggle.toString() }}>
+            {daily ? 'Все события периода' : 'Что обсудить на дейли'}
+          </Link>
+          {daily && (
+            <p>
+              До трёх изменений за выбранный день UTC. В первую очередь показаны
+              сбои проверок, изменения связей, сроков и ответственных за ревью.
+            </p>
+          )}
           <TimelineForm
             key={search.toString()}
             draft={draft}
@@ -76,10 +96,10 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
           />
           {params && (
             <TimelineResults
-              key={JSON.stringify([project.id, params])}
+              key={JSON.stringify([project.id, params, daily])}
               api={api}
               projectId={project.id}
-              params={params}
+              params={daily ? { ...params, daily: true } : params}
               canReadRevision={scope.actions.includes('report.read')}
               canReadCI={scope.actions.includes('ci.read')}
             />
