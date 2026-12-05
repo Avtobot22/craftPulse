@@ -16,17 +16,20 @@ import {
 import { waitGroups } from '../model/queue-search'
 import type { WaitGroup } from '../model/queue-search'
 import { QueueRows } from './queue-rows'
+import type { RetroEvidenceSelection } from './retro-create'
 
 export function QueueGroup({
   api,
   params,
   previous,
   goTo,
+  startRetro,
 }: {
   api: ApiClient
   params: MergeRequestListParams & { review_wait: WaitGroup; limit: number }
   previous: string[]
   goTo: (cursor: string, previous: string[], limit: string) => void
+  startRetro?: (evidence: RetroEvidenceSelection) => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const { review_wait: kind, cursor = '', limit } = params
@@ -74,7 +77,12 @@ export function QueueGroup({
         <p role="status">Подключение к источнику потеряло доступ.</p>
       )}
       {page.data.length > 0 ? (
-        <QueueRows requests={page.data} labelledBy={id} sort={params.sort} />
+        <QueueRows
+          requests={page.data}
+          labelledBy={id}
+          sort={params.sort}
+          {...(startRetro && !stale && { startRetro })}
+        />
       ) : limited ? (
         <p role="status">На странице нет доступных MR.</p>
       ) : (

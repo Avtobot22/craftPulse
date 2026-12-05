@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime, ActorKindBadge, SourceLink } from '@/entities/activity'
 import { ReviewWaitDetails } from '@/entities/merge-request'
@@ -8,6 +9,7 @@ import type {
 } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
 import { InspectionLink } from '@/shared/ui'
+import type { RetroEvidenceSelection } from './retro-create'
 
 type MergeRequest = OpenCodes<components['schemas']['MergeRequest']>
 
@@ -15,10 +17,12 @@ export function QueueRows({
   requests,
   labelledBy,
   sort,
+  startRetro,
 }: {
   requests: MergeRequest[]
   labelledBy: string
   sort: MergeRequestListParams['sort']
+  startRetro?: (evidence: RetroEvidenceSelection) => void
 }) {
   const [params] = useSearchParams()
   const scope = technicalScope(params)
@@ -130,6 +134,23 @@ export function QueueRows({
                   ) : (
                     'Ссылка на источник недоступна'
                   )}
+                  {startRetro &&
+                    (mr.review_wait?.kind === 'no_reviewer' ||
+                      mr.review_wait?.kind === 'awaiting_first_response') && (
+                      <div className="cp-retro__row-action">
+                        <Button
+                          onClick={() => {
+                            startRetro({
+                              id: mr.id,
+                              title: mr.title ?? 'Запрос на слияние',
+                            })
+                          }}
+                          aria-label={`Создать эксперимент по MR «${mr.title ?? 'Запрос на слияние'}»`}
+                        >
+                          Создать эксперимент
+                        </Button>
+                      </div>
+                    )}
                 </td>
               </tr>
             )
