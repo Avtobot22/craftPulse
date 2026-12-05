@@ -191,6 +191,7 @@ func (u *UseCase) Update(ctx context.Context, s entity.Subject, id entity.ID, ba
 				return err
 			}
 			next.CredentialsSetAt = &now
+			next.CredentialExpiresAt = nil
 		}
 		next.PausedUntil, next.AccessLostAt, next.Status = locked.PausedUntil, locked.AccessLostAt, locked.Status
 		return u.applyPatch(ctx, s, cur, next, p, now)
@@ -205,6 +206,9 @@ func (u *UseCase) applyPatch(ctx context.Context, s entity.Subject, cur, next en
 	reconfigured := p.AdapterURL != nil || p.AdapterKey != nil
 	if p.Name != nil {
 		next.Name = *p.Name
+	}
+	if p.CredentialValidity != nil {
+		next.CredentialExpiresAt = p.CredentialValidity.ExpiresAt
 	}
 	if p.SyncPaused != nil {
 		next.SyncPaused = *p.SyncPaused
@@ -240,7 +244,7 @@ func (u *UseCase) applyPatch(ctx context.Context, s entity.Subject, cur, next en
 	if reconfigured && (next.Status == entity.ConnectionActive || next.Status == entity.ConnectionAccessLost) {
 		next.Status, next.AccessLostAt = entity.ConnectionDraft, nil
 	}
-	if reconfigured || len(p.Credentials) > 0 || next.Name != cur.Name {
+	if reconfigured || len(p.Credentials) > 0 || next.Name != cur.Name || p.CredentialValidity != nil {
 		next.RowVersion++
 	}
 	if err := u.d.Repo.SaveConnection(ctx, next); err != nil {

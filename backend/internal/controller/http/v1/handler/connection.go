@@ -153,6 +153,9 @@ func (h *connections) UpdateConnection(ctx context.Context, req openapi.UpdateCo
 	var p entity.ConnectionPatch
 	if b := req.Body; b != nil {
 		p.Name, p.BaseURL, p.AdapterURL, p.SyncPaused = b.Name, b.BaseUrl, b.AdapterUrl, b.SyncPaused
+		if b.CredentialValidity != nil {
+			p.CredentialValidity = &entity.CredentialValidity{ExpiresAt: b.CredentialValidity.ExpiresAt}
+		}
 		if b.AdapterKey != nil {
 			key := entity.Secret(*b.AdapterKey)
 			p.AdapterKey = &key
@@ -277,7 +280,7 @@ func (h *connections) connectionBody(st entity.ConnectionState) openapi.Connecti
 	out := openapi.Connection{
 		Id: uuid.UUID(c.ID), Name: c.Name, Provider: openapi.Provider(c.Provider), Status: openapi.ConnectionStatus(c.Status),
 		AdapterKind: openapi.ConnectionAdapterKind(c.AdapterKind), AccessMode: openapi.ConnectionAccessMode(c.AccessMode),
-		CredentialsSetAt: c.CredentialsSetAt, AccessLostAt: c.AccessLostAt, SyncPaused: c.SyncPaused, PausedUntil: c.PausedUntil,
+		CredentialExpiresAt: c.CredentialExpiresAt, CredentialsSetAt: c.CredentialsSetAt, AccessLostAt: c.AccessLostAt, SyncPaused: c.SyncPaused, PausedUntil: c.PausedUntil,
 		Scopes: make([]openapi.ConnectionScope, 0, len(st.Scopes)), Capabilities: make([]openapi.Capability, 0, len(st.Capabilities)),
 	}
 	if st.WebhookRouteID != nil {

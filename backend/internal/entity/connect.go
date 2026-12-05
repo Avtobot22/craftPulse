@@ -100,6 +100,7 @@ type Connection struct {
 	AccessLostAt    *time.Time
 	// CredentialsSetAt is when the adapter last accepted credentials; their value never reaches the core.
 	CredentialsSetAt    *time.Time
+	CredentialExpiresAt *time.Time
 	SyncPaused          bool
 	RowVersion          int
 	ActivatedProbeID    *ID
@@ -132,6 +133,12 @@ type ConnectionPatch struct {
 	Credentials map[string]Secret
 	Scopes      *[]NewScope
 	SyncPaused  *bool
+	// CredentialValidity, when supplied, sets or clears the administrator-reported expiry.
+	CredentialValidity *CredentialValidity
+}
+
+type CredentialValidity struct {
+	ExpiresAt *time.Time
 }
 
 type ConnectionFilter struct {

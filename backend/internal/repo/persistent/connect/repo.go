@@ -124,7 +124,7 @@ func (r *Repo) SaveConnection(ctx context.Context, c entity.Connection) error {
 	p := SaveConnectionParams{
 		OrganizationID: uuid.UUID(c.OrganizationID), ID: uuid.UUID(c.ID), InstanceID: uuid.UUID(c.InstanceID), Name: c.Name,
 		AdapterKeyEnc: c.AdapterKeyEnc, ContractVersion: c.ContractVersion, AccessMode: string(c.AccessMode), Status: string(c.Status),
-		AccessLostAt: tstz(c.AccessLostAt), CredentialsSetAt: tstz(c.CredentialsSetAt), SyncPaused: c.SyncPaused,
+		CredentialExpiresAt: tstz(c.CredentialExpiresAt), AccessLostAt: tstz(c.AccessLostAt), CredentialsSetAt: tstz(c.CredentialsSetAt), SyncPaused: c.SyncPaused,
 		RowVersion: int32(c.RowVersion), DeletedAt: tstz(c.DeletedAt), //nolint:gosec // bounded by the check above
 	}
 	if c.AdapterKind == entity.AdapterClient {
@@ -341,7 +341,7 @@ func connection(row GetConnectionRow) entity.Connection {
 		AdapterURL: row.AdapterUrl.String, AdapterKeyEnc: row.AdapterKeyEnc,
 		ContractVersion: row.ContractVersion, AccessMode: entity.AccessMode(row.AccessMode),
 		Status: entity.ConnectionStatus(row.Status), PausedUntil: timePtr(row.PausedUntil),
-		AccessLostAt: timePtr(row.AccessLostAt), CredentialsSetAt: timePtr(row.CredentialsSetAt), SyncPaused: row.SyncPaused,
+		CredentialExpiresAt: timePtr(row.CredentialExpiresAt), AccessLostAt: timePtr(row.AccessLostAt), CredentialsSetAt: timePtr(row.CredentialsSetAt), SyncPaused: row.SyncPaused,
 		RowVersion: int(row.RowVersion), ActivatedProbeID: idPtr(row.ActivatedProbeID), ActivatedRowVersion: int(row.ActivatedRowVersion.Int32),
 		CreatedBy: entity.ID(row.CreatedBy), CreatedAt: row.CreatedAt, DeletedAt: timePtr(row.DeletedAt),
 	}

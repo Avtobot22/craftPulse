@@ -445,3 +445,21 @@ func TestConnections_DeleteRemovesCredentials(t *testing.T) {
 	require.Equal(t, http.StatusOK, list.Code, list.Body.String())
 	assert.True(t, strings.Contains(list.Body.String(), c.ID.String()))
 }
+
+func TestConnections_ManualExpiryPersistsAndClears(t *testing.T) {
+	t.Parallel()
+	e := newConnectionsEnv(t, testadapter.Config{})
+	c, tag := e.create(t, jiraConnection("https://jira.example.org", "10000"))
+	set := func(tag string, value any) *httptest.ResponseRecorder {
+		return e.patch(t, c.ID, tag, map[string]any{"credential_validity": map[string]any{"expires_at": value}})
+	}
+	deadline := "2027-01-15T08:30:00Z"
+	changed := set(tag, deadline)
+	require.Equal(t, http.StatusOK, changed.Code, changed.Body.String())
+	current := e.do(t, e.admin, http.MethodGet, "/api/v1/connections/"+c.ID.String(), nil)
+	require.Equal(t, deadline, decode[map[string]any](t, current)["credential_expires_at"])
+	require.Equal(t, http.StatusPreconditionFailed, set(tag, nil).Code)
+	cleared := set(current.Header().Get("ETag"), nil)
+	require.Equal(t, http.StatusOK, cleared.Code, cleared.Body.String())
+	require.Nil(t, decode[map[string]any](t, cleared)["credential_expires_at"])
+}

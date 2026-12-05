@@ -219,7 +219,7 @@ func (q *Queries) FinishProbe(ctx context.Context, arg FinishProbeParams) error 
 }
 
 const getConnection = `-- name: GetConnection :one
-SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, i.provider
+SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, i.provider
 FROM connect.connection c
 JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
 WHERE c.organization_id = $1 AND c.id = $2
@@ -252,6 +252,7 @@ type GetConnectionRow struct {
 	DeletedAt           pgtype.Timestamptz
 	CredentialsSetAt    pgtype.Timestamptz
 	SyncPaused          bool
+	CredentialExpiresAt pgtype.Timestamptz
 	Provider            string
 }
 
@@ -280,6 +281,7 @@ func (q *Queries) GetConnection(ctx context.Context, arg GetConnectionParams) (G
 		&i.DeletedAt,
 		&i.CredentialsSetAt,
 		&i.SyncPaused,
+		&i.CredentialExpiresAt,
 		&i.Provider,
 	)
 	return i, err
@@ -646,7 +648,7 @@ func (q *Queries) ListScopes(ctx context.Context, arg ListScopesParams) ([]Conne
 }
 
 const lockConnection = `-- name: LockConnection :one
-SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, i.provider
+SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, i.provider
 FROM connect.connection c
 JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
 WHERE c.organization_id = $1 AND c.id = $2
@@ -680,6 +682,7 @@ type LockConnectionRow struct {
 	DeletedAt           pgtype.Timestamptz
 	CredentialsSetAt    pgtype.Timestamptz
 	SyncPaused          bool
+	CredentialExpiresAt pgtype.Timestamptz
 	Provider            string
 }
 
@@ -708,6 +711,7 @@ func (q *Queries) LockConnection(ctx context.Context, arg LockConnectionParams) 
 		&i.DeletedAt,
 		&i.CredentialsSetAt,
 		&i.SyncPaused,
+		&i.CredentialExpiresAt,
 		&i.Provider,
 	)
 	return i, err
@@ -733,7 +737,7 @@ func (q *Queries) MarkAccessLost(ctx context.Context, arg MarkAccessLostParams) 
 }
 
 const pageConnections = `-- name: PageConnections :many
-SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, i.provider
+SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, i.provider
 FROM connect.connection c
 JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
 WHERE c.organization_id = $1
@@ -774,6 +778,7 @@ type PageConnectionsRow struct {
 	DeletedAt           pgtype.Timestamptz
 	CredentialsSetAt    pgtype.Timestamptz
 	SyncPaused          bool
+	CredentialExpiresAt pgtype.Timestamptz
 	Provider            string
 }
 
@@ -815,6 +820,7 @@ func (q *Queries) PageConnections(ctx context.Context, arg PageConnectionsParams
 			&i.DeletedAt,
 			&i.CredentialsSetAt,
 			&i.SyncPaused,
+			&i.CredentialExpiresAt,
 			&i.Provider,
 		); err != nil {
 			return nil, err
@@ -1019,10 +1025,10 @@ UPDATE connect.connection SET
     adapter_key_enc = $4, key_version = $5,
     contract_version = $6, access_mode = $7, status = $8,
     access_lost_at = $9, credentials_set_at = $10,
-    sync_paused = $11, row_version = $12,
-    activated_probe_id = $13, activated_row_version = $14,
-    deleted_at = $15
-WHERE organization_id = $16 AND id = $17
+    credential_expires_at = $11, sync_paused = $12, row_version = $13,
+    activated_probe_id = $14, activated_row_version = $15,
+    deleted_at = $16
+WHERE organization_id = $17 AND id = $18
 `
 
 type SaveConnectionParams struct {
@@ -1036,6 +1042,7 @@ type SaveConnectionParams struct {
 	Status              string
 	AccessLostAt        pgtype.Timestamptz
 	CredentialsSetAt    pgtype.Timestamptz
+	CredentialExpiresAt pgtype.Timestamptz
 	SyncPaused          bool
 	RowVersion          int32
 	ActivatedProbeID    uuid.NullUUID
@@ -1057,6 +1064,7 @@ func (q *Queries) SaveConnection(ctx context.Context, arg SaveConnectionParams) 
 		arg.Status,
 		arg.AccessLostAt,
 		arg.CredentialsSetAt,
+		arg.CredentialExpiresAt,
 		arg.SyncPaused,
 		arg.RowVersion,
 		arg.ActivatedProbeID,
