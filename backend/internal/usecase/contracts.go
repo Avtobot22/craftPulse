@@ -269,6 +269,8 @@ type TaskViews interface {
 	ListProjectTimeline(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ProjectTimelineQuery) (entity.TaskEventPage, error)
 	ListTasks(context.Context, entity.Subject, entity.Scope, entity.TaskViewQuery) (entity.TaskViewPage, error)
 	GetTask(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.TaskDetail, error)
+	TaskReleaseReadiness(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ID, *entity.DemoVersion) (entity.TaskReleaseReadiness, error)
+	CreateTaskDemoFeedback(context.Context, entity.Subject, entity.Scope, entity.ID, entity.ID, entity.ID, entity.TaskDemoFeedback) (entity.TaskDemoFeedback, error)
 	ListTaskEvents(context.Context, entity.Subject, entity.Scope, entity.ID, entity.TaskEventQuery) (entity.TaskEventPage, error)
 }
 

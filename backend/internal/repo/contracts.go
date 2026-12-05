@@ -360,7 +360,7 @@ type NormalizeRepo interface {
 	SonarMeasures(ctx context.Context, org, report entity.ID) (map[string]string, error)
 	InsertRejectedReport(ctx context.Context, orgID entity.ID, report entity.ScanReport, reason string) error
 	ReadReportEvidence(ctx context.Context, orgID entity.ID, scope entity.ReportScope) ([]entity.ReportEvidence, error)
-	RequirementRunIDsForTask(context.Context, entity.ID, entity.ID, entity.TaskVersion, time.Time, int64) ([]entity.ID, error)
+	RequirementRunIDsForTask(context.Context, entity.ID, entity.ID, entity.TaskVersion, time.Time, int64, string) ([]entity.ID, error)
 	TestHistoryAreas(context.Context, entity.ID, []entity.ID, entity.TestHistoryQuery, time.Time) ([]entity.ID, error)
 	TestHistoryRestrictions(context.Context, entity.ID, []entity.ID) ([]entity.RestrictedObject, error)
 	MonthlyTestHistory(context.Context, entity.ID, []entity.ID, []entity.ID, entity.TestHistoryQuery, time.Time) (entity.TestHistory, error)
@@ -552,6 +552,9 @@ type ViewRepo interface {
 	ProductionServices(context.Context, entity.ID, entity.ID, time.Time) ([]entity.ProductionService, error)
 	ImportProduction(context.Context, entity.ID, entity.ID, entity.ID, time.Time, []entity.ProductionWrite) error
 	ProductionObservations(context.Context, entity.ID, entity.ID, []entity.ID, entity.ProjectCITimeQuery) ([]entity.ProductionObservation, error)
+	TaskReadinessDeployments(context.Context, entity.ID, entity.ID, []entity.ID, []entity.TaskReadinessChange, time.Time, string, *entity.DemoVersion, int) ([]entity.TaskReadinessDeployment, error)
+	TaskDemoFeedback(context.Context, entity.ID, entity.ID, entity.ID, entity.DemoVersion, int) ([]entity.TaskDemoFeedback, error)
+	InsertTaskDemoFeedback(context.Context, entity.ID, entity.ID, entity.ID, entity.ID, entity.TaskDemoFeedback) (entity.TaskDemoFeedback, error)
 	TaskProductionRelease(context.Context, entity.ID, entity.ID, []entity.ID, []entity.TaskProductionKey, entity.ProjectCITimeQuery) (*entity.TaskProductionRelease, error)
 	// CreateOperation writes a queued descriptor; false when the same user has an active one of the resource.
 	CreateOperation(ctx context.Context, op entity.Operation) (bool, error)

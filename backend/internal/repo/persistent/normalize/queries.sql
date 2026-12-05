@@ -861,6 +861,7 @@ JOIN normalize.report r ON (r.organization_id, r.id) = (x.organization_id, x.rep
 JOIN normalize.ci_run_version v ON (v.organization_id, v.run_id, v.area_id, v.sha) = (r.organization_id, r.run_id, r.area_id, r.sha)
 WHERE x.organization_id = sqlc.arg(organization_id) AND x.known_seq <= sqlc.arg(known_seq)
     AND cardinality(x.requirement_keys) > 0 AND x.requirement_keys @> ARRAY[sqlc.arg(task_key)::text]
+    AND (sqlc.arg(revision)::text = '' OR r.sha = sqlc.arg(revision))
     AND v.known_seq <= sqlc.arg(known_seq) AND (v.superseded_seq IS NULL OR v.superseded_seq > sqlc.arg(known_seq))
     AND EXISTS (SELECT 1 FROM bindings b WHERE b.area_id = r.area_id AND b.project_id = sqlc.arg(project_id)::uuid)
     AND NOT EXISTS (

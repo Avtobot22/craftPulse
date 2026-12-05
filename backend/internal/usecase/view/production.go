@@ -161,8 +161,11 @@ func (u *UseCase) productionServices(ctx context.Context, org, project entity.ID
 func compareProductionIDs(a, b entity.ID) int { return strings.Compare(a.String(), b.String()) }
 
 func validateProductionFact(path string, fact *entity.ProductionObservation, now time.Time) error {
-	if !productionReferenceValid(&fact.ProductionReference) || !productionKey.MatchString(fact.Environment) || fact.Exposure != "production" {
-		return productionError(path, "source, external identity and explicit production environment are required")
+	if !productionReferenceValid(&fact.ProductionReference) || !productionKey.MatchString(fact.Environment) || !slices.Contains([]string{"production", "demo"}, fact.Exposure) {
+		return productionError(path, "source, external identity and explicit production or demo environment are required")
+	}
+	if fact.Exposure == "demo" && (fact.Deployment == nil || !sourceSHA.MatchString(fact.Deployment.SourceSHA) || len(fact.Deployment.Changes) == 0) {
+		return productionError(path+"/deployment", "demo observations require a deployment, its source SHA and at least one repository change")
 	}
 	if !productionURL(fact.SourceURL) {
 		return productionError(path+"/source_url", "use a stable HTTPS evidence link without credentials or query parameters")

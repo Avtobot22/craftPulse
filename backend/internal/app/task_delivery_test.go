@@ -126,7 +126,43 @@ func TestTaskViews_ExplicitRequirementInJUnit(t *testing.T) {
 	require.Len(t, *rows, 1)
 	assert.Equal(t, pipeline, (*rows)[0].Id)
 	assert.Equal(t, _headB, (*rows)[0].Sha)
-	_, err := e.owner.Exec(t.Context(), "DELETE FROM org.project_area WHERE area_id = $1", area)
+	initial := decode[openapi.TaskDetail](t, codeRead(t, e.loginEnv, e.admin, _tasksPath+"/"+task.String(), "TaskDetail"))
+	require.Len(t, initial.Links, 1)
+	e.grantManager(t)
+	decision := e.json(t, e.admin, http.MethodPost, "/api/v1/links/"+initial.Links[0].Id.String()+"/decisions",
+		http.Header{"Idempotency-Key": {uuid.NewString()}}, map[string]string{"decision": "confirm"})
+	require.Equal(t, http.StatusOK, decision.Code, decision.Body.String())
+	now, service := e.clock.Now(), uuid.New()
+	_, err := e.owner.Exec(t.Context(), "INSERT INTO org.service (organization_id,id,name,status,created_at) VALUES ($1,$2,'Checkout','active',$3)",
+		uuid.UUID(e.orgID), service, now)
+	require.NoError(t, err)
+	_, err = e.owner.Exec(t.Context(), "INSERT INTO org.component (organization_id,id,known_seq,service_id,repository_area_id,path_prefix,status,origin,confirmed_by,confirmed_at) VALUES ($1,uuidv7(),1,$2,$3,'','confirmed','manual',$4,$5)",
+		uuid.UUID(e.orgID), service, area, e.adminID, now)
+	require.NoError(t, err)
+	observeDemo := func(externalID, version string, when time.Time) {
+		t.Helper()
+		row := entity.ProductionObservation{
+			ProductionReference: entity.ProductionReference{Source: "deployment-feed", ExternalID: externalID},
+			Exposure:            "demo", Environment: "review", SourceURL: "https://source.example/demo/" + externalID, OccurredAt: when, ObservedAt: now,
+			Deployment: &entity.ProductionDeployment{ServiceID: entity.ID(service), Status: "succeeded", SourceSHA: version, ChangesComplete: true, Changes: []entity.ProductionChange{{AreaID: entity.ID(area), SHA: _headB}}},
+		}
+		res := e.json(t, e.admin, http.MethodPost, "/api/v1/projects/"+e.project.String()+"/production", nil, map[string][]entity.ProductionObservation{"observations": {row}})
+		require.Equal(t, http.StatusNoContent, res.Code, res.Body.String())
+	}
+	readReadiness := func() openapi.TaskReleaseReadiness {
+		t.Helper()
+		path := "/api/v1/projects/" + e.project.String() + "/tasks/" + task.String() + "/release-readiness"
+		return decode[openapi.TaskReleaseReadiness](t, codeRead(t, e.loginEnv, e.admin, path, "TaskReleaseReadiness"))
+	}
+	observeDemo("r1", _headA, now.Add(-time.Minute))
+	assert.Empty(t, readReadiness().Tests, "JUnit on the new SHA does not describe the old demo")
+	observeDemo("r2", _headB, now)
+	latest := readReadiness()
+	require.Len(t, latest.Tests, 1)
+	assert.Equal(t, pipeline, latest.Tests[0].Id)
+	assert.Equal(t, _headB, latest.Tests[0].Sha)
+
+	_, err = e.owner.Exec(t.Context(), "DELETE FROM org.project_area WHERE area_id = $1", area)
 	require.NoError(t, err)
 	assert.Empty(t, read(), "repository no longer belongs to this project")
 }

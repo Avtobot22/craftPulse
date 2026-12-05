@@ -66,6 +66,7 @@ func (r *Repo) ImportProduction(ctx context.Context, org, project, actor entity.
     imported_by=CASE WHEN current.fact=EXCLUDED.fact THEN current.imported_by ELSE EXCLUDED.imported_by END,
     area_ids=EXCLUDED.area_ids, fact=EXCLUDED.fact
  WHERE current.area_ids <@ EXCLUDED.area_ids AND current.observed_at <= EXCLUDED.observed_at
+   AND current.fact->>'exposure' = EXCLUDED.fact->>'exposure'
    AND (current.observed_at < EXCLUDED.observed_at OR current.fact=EXCLUDED.fact)`,
 			uuid.UUID(org), uuid.UUID(project), fact.Source, fact.ExternalID, fact.Kind(), fact.OccurredAt,
 			fact.ObservedAt, at, uuid.UUID(actor), areas, payload)
@@ -85,7 +86,7 @@ func (r *Repo) ProductionObservations(ctx context.Context, org, project entity.I
 		areas[i] = uuid.UUID(area)
 	}
 	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, `SELECT fact FROM normalize.production_observation
-WHERE organization_id=$1 AND project_id=$2 AND area_ids <@ $3::uuid[] AND occurred_at < $5
+WHERE organization_id=$1 AND project_id=$2 AND area_ids <@ $3::uuid[] AND occurred_at < $5 AND fact->>'exposure'='production'
 AND (kind='deployment' OR (occurred_at >= $4 OR (fact->'incident'->>'recovered_at')::timestamptz >= $4))
 ORDER BY occurred_at, source, external_id`, uuid.UUID(org), uuid.UUID(project), areas, query.From, query.To)
 	if err != nil {
