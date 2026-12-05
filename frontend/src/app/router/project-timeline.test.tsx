@@ -496,3 +496,28 @@ it('hides the already loaded events when the project access is revoked', async (
     screen.queryByRole('region', { name: 'История по источникам' }),
   ).not.toBeInTheDocument()
 })
+
+it('opens the selected daily change and preserves the day when returning to the full timeline', async () => {
+  const { router } = mount(origin, (query) =>
+    jsonResponse({
+      ...emptyPage,
+      data: query.get('daily') === 'true' ? [taskEvent] : [],
+    }),
+  )
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Что обсудить на дейли' }),
+  )
+  const list = await screen.findByRole('list', {
+    name: 'Изменения для обсуждения',
+  })
+  expect(list).toHaveTextContent(taskReference.display_key)
+  fireEvent.click(within(list).getByRole('button', { name: 'Открыть событие' }))
+  expect(
+    within(list).getByRole('link', { name: 'Открыть карточку задачи' }),
+  ).toHaveAttribute('href', expect.stringContaining(taskId))
+  fireEvent.click(screen.getByRole('link', { name: 'Все события периода' }))
+  await waitFor(() => {
+    expect(router.state.location.search).not.toContain('daily=')
+  })
+  expect(router.state.location.search).toContain('date=' + date)
+})

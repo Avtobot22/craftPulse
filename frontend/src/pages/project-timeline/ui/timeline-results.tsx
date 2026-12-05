@@ -18,6 +18,7 @@ import {
   UnavailableRedirect,
 } from '@/shared/ui'
 import { readTimelineReturn } from '../model/timeline-return'
+import { DailyBrief } from './daily-brief'
 import { TimelineCoverage, timelineCoverage } from './timeline-coverage'
 import { CompletedPipelineRows, TimelineEvents } from './timeline-events'
 
@@ -123,7 +124,9 @@ export function TimelineResults({
           ? 'Источники проекта не настроены'
           : completion
             ? 'Нет сборок с выбранным исходом за этот период'
-            : 'Нет событий за выбранный период'
+            : params.daily
+              ? 'За этот день нет изменений для дейли'
+              : 'Нет событий за выбранный период'
   const snapshot =
     canReadRevision && revision.isSuccess && revision.isFetchedAfterMount
       ? revision.data
@@ -160,10 +163,16 @@ export function TimelineResults({
           ref={heading}
           tabIndex={-1}
         >
-          {completion ? 'Завершённые сборки' : 'События'}
+          {params.daily
+            ? 'Изменения плана и проверок'
+            : completion
+              ? 'Завершённые сборки'
+              : 'События'}
         </Text>
         {events.length ? (
-          completion ? (
+          params.daily ? (
+            <DailyBrief events={events} params={params} projectId={projectId} />
+          ) : completion ? (
             <CompletedPipelineRows
               events={events}
               projectId={projectId}

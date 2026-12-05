@@ -17,6 +17,9 @@ func (u *UseCase) ListProjectTimeline(ctx context.Context, s entity.Subject, sco
 	if q.Limit < 1 || q.Limit > 200 || !q.From.Before(q.To) || (q.Activity && q.To.Sub(q.From) > 13*7*24*time.Hour) {
 		return entity.TaskEventPage{}, entity.ErrInvalidCursor
 	}
+	if q.Daily && (q.To.Sub(q.From) > 24*time.Hour || q.Activity || q.PipelineOutcome != "") {
+		return entity.TaskEventPage{}, entity.ErrInvalidCursor
+	}
 	if q.PipelineOutcome != "" {
 		if q.ObjectKind != "" && q.ObjectKind != entity.ObjectCIRun || completedPipelineOutcome(string(q.PipelineOutcome)) != q.PipelineOutcome {
 			return entity.TaskEventPage{}, entity.ErrInvalidCursor
@@ -67,6 +70,9 @@ func (u *UseCase) ListProjectTimeline(ctx context.Context, s entity.Subject, sco
 	}
 	if q.Activity {
 		summarizeActivity(&page, q.From, q.To, cut.asOf)
+	}
+	if q.Daily {
+		page.Items = dailyChanges(page.Items, cut.asOf)
 	}
 	selectTaskEvents(&page, cut, q.TaskEventQuery)
 	if err := reader.timelineSources(ctx, areas, &page); err != nil {
