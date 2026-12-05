@@ -2061,8 +2061,9 @@ export interface paths {
         get: operations["getProjectProduction"];
         put?: never;
         /**
-         * Импорт подтверждённых наблюдений production
+         * Импорт наблюдений поставки на демо и в production
          * @description Атомарный импорт до 100 наблюдений доверенным пользователем с правом импорта проекта.
+         *     Для демо обязательны SHA и связанные изменения. Демо исключается из расчётов production.
          *     Release identity передаётся по одному разу на сервис и окружение после сведения региональных волн.
          *     Связь со сбоем задаётся источником явно. Более свежая версия исходного события обновляет факты, идентичный повтор допустим.
          */
@@ -3441,10 +3442,417 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/retro-experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Эксперименты ретроспективы по ожиданию ревью
+         * @description Доступные эксперименты проекта с наблюдениями и принятыми решениями.
+         */
+        get: operations["listRetroExperiments"];
+        put?: never;
+        /**
+         * Создать эксперимент по ожиданию ревью
+         * @description Начальный факт — открытый MR в очереди ревью проекта. Границы спринта берутся из его
+         *     планового интервала. Результат оценивается по MR того же репозитория в обоих периодах.
+         */
+        post: operations["createRetroExperiment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/retro-experiments/{experiment_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Принять решение после эксперимента
+         * @description После общего окна наблюдения фиксирует доступный результат и одно решение. Повтор
+         *     того же решения с тем же пояснением от того же участника идемпотентен.
+         */
+        put: operations["decideRetroExperiment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/planning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Варианты плана и очередь решений проекта
+         * @description Возвращает доступные сценарии проекта и решения с учётом прав на их задачи.
+         */
+        get: operations["getProjectPlanning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/planning/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Рассчитать два варианта плана
+         * @description Сравнивает два состава работ по явным зависимостям и цели выбранного спринта.
+         */
+        post: operations["previewProjectPlanning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/planning/{planning_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Сохранить варианты плана
+         * @description Сохраняет оба варианта плана, их исходные задачи и версию для последующих изменений.
+         */
+        put: operations["putProjectPlanning"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/planning/{planning_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Поставить вопрос в очередь или зафиксировать выбранный вариант
+         * @description Обновляет состояние вопроса с проверкой версии и сохраняет выбранный вариант решения.
+         */
+        put: operations["putProjectPlanningDecision"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/tasks/{task_id}/release-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Демо, автотесты и production по версии задачи
+         * @description Видимые наблюдения поставки по подтверждённым связям задачи. Автотесты и production для выбранного демо сопоставляются по полному SHA. По умолчанию показано последнее наблюдаемое демо. Для выбора версии передайте service_id, environment и revision вместе.
+         */
+        get: operations["getTaskReleaseReadiness"];
+        put?: never;
+        /**
+         * Сохранить отзыв о демо-версии задачи для участников проекта
+         * @description Автор, задача и окружение с полным SHA сохраняются вместе. Чтение и запись требуют текущего доступа к проекту, задаче и свидетельству демо.
+         */
+        post: operations["createTaskDemoFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TaskReleaseReadiness: {
+            demo?: components["schemas"]["TaskReadinessDeployment"];
+            production?: components["schemas"]["TaskReadinessDeployment"];
+            demo_versions: components["schemas"]["TaskReadinessDeployment"][];
+            tests: components["schemas"]["RequirementRun"][];
+            feedback: components["schemas"]["TaskDemoFeedback"][];
+            can_submit_feedback: boolean;
+            feedback_has_more: boolean;
+        };
+        TaskReadinessDeployment: {
+            /** Format: uuid */
+            service_id: string;
+            environment: string;
+            revision: string;
+            /** Format: uuid */
+            merge_request_id: string;
+            /** Format: uri */
+            source_url: string;
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        TaskDemoFeedbackInput: {
+            /** Format: uuid */
+            service_id: string;
+            environment: string;
+            revision: string;
+            body: string;
+        };
+        TaskDemoFeedback: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            author_id: string;
+            author_name?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            service_id: string;
+            environment: string;
+            revision: string;
+            body: string;
+        };
+        ProjectPlanning: {
+            can_manage: boolean;
+            sprint?: components["schemas"]["ProjectPlanningSprint"];
+            tasks: components["schemas"]["ProjectPlanningTask"][];
+            tasks_truncated: boolean;
+            items: components["schemas"]["ProjectPlanningItem"][];
+            owners: components["schemas"]["ProjectPlanningOwner"][];
+        };
+        ProjectPlanningSprint: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            goal?: string;
+        };
+        ProjectPlanningTask: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            title: string;
+            priority?: string;
+            /** @enum {string} */
+            priority_source?: "source" | "manual";
+        };
+        ProjectPlanningTaskInput: {
+            /** Format: uuid */
+            task_id: string;
+            goal_aligned: boolean;
+            /** @enum {string} */
+            priority?: "high" | "normal" | "low";
+        };
+        ProjectPlanningEdge: {
+            /** Format: uuid */
+            task_id: string;
+            /** Format: uuid */
+            prerequisite_id: string;
+        };
+        ProjectPlanningDependency: {
+            task: components["schemas"]["ProjectPlanningTask"];
+            prerequisite: components["schemas"]["ProjectPlanningTask"];
+            /** @enum {string} */
+            source: "source" | "manual";
+            satisfied: boolean;
+        };
+        ProjectPlanInput: {
+            title: string;
+            /** Format: uuid */
+            sprint_id?: string;
+            goal?: string;
+            slots: number;
+            tasks: components["schemas"]["ProjectPlanningTaskInput"][];
+            dependencies?: components["schemas"]["ProjectPlanningEdge"][];
+        };
+        ProjectPlanningOption: {
+            /** @enum {string} */
+            key: "goal_first" | "unblock_first";
+            tasks: components["schemas"]["ProjectPlanningTask"][];
+            deferred: components["schemas"]["ProjectPlanningTask"][];
+            goal_count: number;
+        };
+        ProjectPlanComparison: {
+            sprint?: components["schemas"]["ProjectPlanningSprint"];
+            goal?: string;
+            slots: number;
+            dependencies: components["schemas"]["ProjectPlanningDependency"][];
+            unavailable?: components["schemas"]["ProjectPlanningTask"][];
+            options: components["schemas"]["ProjectPlanningOption"][];
+        };
+        ProjectPlanningOwner: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ProjectPlanningDecisionInput: {
+            /** Format: uuid */
+            owner_id?: string;
+            /** Format: date-time */
+            deadline?: string;
+            /** @enum {string} */
+            option?: "goal_first" | "unblock_first";
+        };
+        ProjectPlanningItem: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            created_at: string;
+            comparison: components["schemas"]["ProjectPlanComparison"];
+            /** @enum {string} */
+            state: "draft" | "open" | "decided";
+            owner?: components["schemas"]["ProjectPlanningOwner"];
+            /** Format: date-time */
+            deadline?: string;
+            /** @enum {string} */
+            chosen_option?: "goal_first" | "unblock_first";
+            /** Format: date-time */
+            decided_at?: string;
+            can_decide?: boolean;
+        };
+        /** @description Идентификатор спринта или обе явные границы периода в UTC. */
+        RetroPeriodInput: {
+            /** Format: uuid */
+            sprint_id?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+        };
+        RetroExperimentInput: {
+            /** Format: uuid */
+            evidence_mr_id: string;
+            change: string;
+            hypothesis: string;
+            baseline: components["schemas"]["RetroPeriodInput"];
+            follow_up: components["schemas"]["RetroPeriodInput"];
+        };
+        RetroPeriod: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** Format: uuid */
+            sprint_id?: string;
+            sprint_name?: string;
+        };
+        RetroEvidence: {
+            /** Format: uuid */
+            mr_id: string;
+            /** Format: uuid */
+            area_id: string;
+            title: string;
+            head_sha: string;
+            /** @enum {string} */
+            wait_kind: "no_reviewer" | "awaiting_first_response";
+            /** Format: date-time */
+            since: string;
+            /** Format: int64 */
+            wait_seconds: number;
+            fallback_open: boolean;
+            /** Format: date-time */
+            observed_at: string;
+            /** Format: uuid */
+            event_id?: string;
+        };
+        /** @enum {string} */
+        RetroDecisionOutcome: "keep" | "change" | "stop";
+        RetroDecisionInput: {
+            outcome: components["schemas"]["RetroDecisionOutcome"];
+            reason: string;
+        };
+        RetroDecision: {
+            outcome: components["schemas"]["RetroDecisionOutcome"];
+            reason: string;
+            /** Format: date-time */
+            decided_at: string;
+            /** Format: uuid */
+            decided_by: string;
+        };
+        /** @enum {string} */
+        RetroCoverage: "pending" | "available" | "partial" | "missing";
+        RetroReviewSample: {
+            coverage: components["schemas"]["RetroCoverage"];
+            eligible: number;
+            measured: number;
+            responded: number;
+            missing: number;
+            pending: number;
+            /** Format: double */
+            response_rate?: number;
+            /** Format: double */
+            median_seconds?: number;
+            history_incomplete?: boolean;
+        };
+        RetroComparison: {
+            method: string;
+            /** @enum {string} */
+            response_kind: "review" | "external_comment";
+            /** Format: int64 */
+            observation_seconds: number;
+            /** Format: int64 */
+            knowledge_sequence: number;
+            /** Format: date-time */
+            measured_at: string;
+            /** Format: date-time */
+            observation_ends_at: string;
+            baseline: components["schemas"]["RetroReviewSample"];
+            follow_up: components["schemas"]["RetroReviewSample"];
+            /** Format: double */
+            response_rate_delta?: number;
+            /** Format: double */
+            median_seconds_delta?: number;
+            low_sample: boolean;
+        };
+        RetroExperiment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            change: string;
+            hypothesis: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            evidence: components["schemas"]["RetroEvidence"];
+            baseline: components["schemas"]["RetroPeriod"];
+            follow_up: components["schemas"]["RetroPeriod"];
+            comparison?: components["schemas"]["RetroComparison"];
+            decision?: components["schemas"]["RetroDecision"];
+        };
+        RetroExperimentPage: {
+            data: components["schemas"]["RetroExperiment"][];
+            access_limited: boolean;
+            can_manage: boolean;
+            next_cursor?: string;
+        };
         AccountOptions: {
             email: boolean;
             github: boolean;
@@ -4234,6 +4642,11 @@ export interface components {
             webhook_url?: string | null;
             /**
              * Format: date-time
+             * @description Срок действия учётных данных по сведениям администратора.
+             */
+            credential_expires_at?: string | null;
+            /**
+             * Format: date-time
              * @description Учётные данные заданы; их значение не возвращается.
              */
             credentials_set_at: string | null;
@@ -4292,6 +4705,13 @@ export interface components {
             credentials?: components["schemas"]["Credentials"];
             scopes?: components["schemas"]["ConnectionScopeInput"][];
             sync_paused?: boolean;
+            credential_validity?: {
+                /**
+                 * Format: date-time
+                 * @description Укажите null для удаления срока.
+                 */
+                expires_at: string | null;
+            };
         };
         ConnectionProbe: {
             /** Format: uuid */
@@ -5900,7 +6320,7 @@ export interface components {
             external_id: string;
             environment: string;
             /** @enum {string} */
-            exposure: "production";
+            exposure: "production" | "demo";
             /** Format: uri */
             source_url: string;
             /** Format: date-time */
@@ -12447,6 +12867,8 @@ export interface operations {
     listProjectTimeline: {
         parameters: {
             query: {
+                /** @description До трёх значимых событий по разным объектам за интервал не более суток после проверки доступа. */
+                daily?: boolean;
                 /** @description Включить динамику событий по неделям UTC за весь выбранный период (до 13 недель) и последний видимый запуск CI. */
                 activity?: boolean;
                 /** @description Начало периода включительно, RFC 3339. */
@@ -17349,6 +17771,298 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listRetroExperiments: {
+        parameters: {
+            query?: {
+                /** @description Размер страницы. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Эксперименты проекта. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetroExperimentPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createRetroExperiment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetroExperimentInput"];
+            };
+        };
+        responses: {
+            /** @description Эксперимент создан. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetroExperiment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    decideRetroExperiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetroDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Зафиксированное решение и его наблюдения. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetroExperiment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getProjectPlanning: {
+        parameters: {
+            query?: {
+                sprint_id?: string;
+                mode?: "plans" | "decisions";
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Доступные задачи, сохранённые планы и решения. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPlanning"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    previewProjectPlanning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Сравнение вариантов по доступным данным. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPlanComparison"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    putProjectPlanning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                planning_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Сохранённое сравнение. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPlanningItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    putProjectPlanningDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                planning_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPlanningDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Состояние вопроса после записи. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPlanningItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getTaskReleaseReadiness: {
+        parameters: {
+            query?: {
+                service_id?: string;
+                environment?: string;
+                revision?: string;
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Свидетельства поставки и отзывы выбранного демо. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskReleaseReadiness"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    createTaskDemoFeedback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID одной попытки подтверждения. Повтор с тем же ключом возвращает сохранённый результат. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskDemoFeedbackInput"];
+            };
+        };
+        responses: {
+            /** @description Сохранённый отзыв. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDemoFeedback"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
 }
