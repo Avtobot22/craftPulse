@@ -2629,7 +2629,15 @@ export interface paths {
         };
         /**
          * Спринты проекта
-         * @description Спринты досок проекта с фактическими датами (FR-032, UI-32).
+         * @description Спринты доступных досок проекта и агрегат по уникальным доступным задачам (FR-032, UI-32).
+         *     Пара from/to необязательна. По умолчанию выбираются спринты, пересекающие [from,to).
+         *     Для общего календаря alignment=planned_midpoint выбирает спринты с серединой
+         *     их планового интервала [start_at,planned_end_at) в [from,to). Требуются оба параметра дат.
+         *     В расчёт входят все факты выбранных спринтов по границу результата каждого.
+         *     План включает события на точном старте. Изменения учитываются после старта по дату результата включительно.
+         *     Для событий с общим временем сначала используется sequence, затем стабильный ID события.
+         *     Закрытый спринт использует фактическое закрытие. Прогноз ограничен сроком плана и текущим временем.
+         *     Пустой знаменатель, неподтверждённое состояние или неполная история дают null вместо доли.
          */
         get: operations["listSprints"];
         put?: never;
@@ -4126,7 +4134,7 @@ export interface components {
             next_cursor: string | null;
         };
         /** @enum {string} */
-        DataKind: "tasks" | "merge_requests" | "ci" | "reports" | "documents" | "accounts" | "permissions";
+        DataKind: "tasks" | "sprints" | "merge_requests" | "ci" | "reports" | "documents" | "accounts" | "permissions";
         Adapter: {
             provider: components["schemas"]["Provider"];
             display_name: string;
@@ -4407,13 +4415,13 @@ export interface components {
         /** @enum {string} */
         AnalysisKind: "code" | "sast" | "sca" | "secrets" | "iac" | "image" | "junit" | "coverage" | "docs" | "openapi" | "sonar";
         ImportUpload: {
-            /** @description Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`. */
+            /** @description Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` и `sprints` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`. */
             file: string;
             /**
              * @description `merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.
              * @enum {string}
              */
-            schema_id: "tasks" | "task_events" | "relations" | "merge_requests" | "ci_runs" | "findings" | "junit" | "coverage" | "documents";
+            schema_id: "tasks" | "task_events" | "sprints" | "relations" | "merge_requests" | "ci_runs" | "findings" | "junit" | "coverage" | "documents";
             /**
              * @description Для `findings` укажите `envelope`, `sarif`, `gitlab_security` или `gitlab_code_quality`.
              *     Файл `envelope` содержит JSON-массив записей `Record` со схемой `finding/1` и ревизией `commit_sha`.
@@ -5701,6 +5709,11 @@ export interface components {
             /** Format: date-time */
             finished_at: string | null;
             duration_seconds: number | null;
+            /**
+             * Format: double
+             * @description Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.
+             */
+            queued_duration_seconds?: number;
             /** Format: uri */
             source_url: string | null;
         };
@@ -6647,43 +6660,121 @@ export interface components {
             data: components["schemas"]["MirrorGroup"][];
             next_cursor: string | null;
         };
-        Sprint: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** @enum {string} */
-            state: "future" | "active" | "closed";
-            /** Format: date-time */
-            started_at: string | null;
-            /** Format: date-time */
-            ended_at: string | null;
-        };
         SprintPage: {
-            data: components["schemas"]["Sprint"][];
+            data: components["schemas"]["SprintDetail"][];
             next_cursor: string | null;
+            access_limited: boolean;
+            project: components["schemas"]["SprintMetrics"];
         };
         SprintDetail: {
             /** Format: uuid */
             id: string;
+            board_id: string;
+            /** Format: uuid */
+            source_instance_id?: string;
+            source_provider?: string;
+            /** Format: date-time */
+            snapshot_at?: string;
+            native_id: string;
+            /** Format: uuid */
+            team_id?: string;
+            team_name?: string;
             name: string;
+            goal?: string;
             /** @enum {string} */
             state: "future" | "active" | "closed";
+            timezone?: string;
             /** Format: date-time */
-            started_at: string | null;
+            start_at?: string;
             /** Format: date-time */
-            ended_at: string | null;
-            plan_state: components["schemas"]["DataState"];
-            /** @description Задачи на фактический старт; снятые остаются в исходном плане. */
-            initial_plan: string[];
-            changes: {
-                /** Format: uuid */
-                task_id: string;
-                /** @enum {string} */
-                kind: "added" | "removed";
-                /** Format: date-time */
-                event_time: string;
-            }[];
-            completion: components["schemas"]["MetricValue"];
+            planned_end_at?: string;
+            /** Format: date-time */
+            closed_at?: string;
+            /** Format: date-time */
+            result_at?: string;
+            /** @enum {string} */
+            result_kind?: "forecast" | "closed";
+            /** @enum {string} */
+            provenance: "import" | "connector";
+            /** Format: uuid */
+            receipt_id: string;
+            /** @enum {string} */
+            coverage: "complete" | "incomplete";
+            coverage_reason?: string;
+            metrics: components["schemas"]["SprintMetrics"];
+            due_metrics?: components["schemas"]["SprintMetrics"];
+            tasks: components["schemas"]["SprintTask"][];
+            events: components["schemas"]["SprintEvent"][];
+            points: components["schemas"]["SprintPoint"][];
+        };
+        SprintMetrics: {
+            planned: number | null;
+            completed: number | null;
+            remaining: number | null;
+            added_tasks: number | null;
+            removed_tasks: number | null;
+            /** @description Уникальные доступные задачи с добавлением или снятием после старта. */
+            changed_tasks: number | null;
+            add_operations: number | null;
+            remove_operations: number | null;
+            added_completed: number | null;
+            /** Format: double */
+            completion_ratio: number | null;
+            /** Format: double */
+            remaining_ratio: number | null;
+            /** Format: double */
+            planned_estimate?: number;
+            estimated_tasks?: number;
+            estimate_unit?: string;
+            /** @enum {string} */
+            coverage: "complete" | "incomplete";
+            coverage_reason?: string;
+        };
+        SprintTaskRef: {
+            /** Format: uuid */
+            task_id: string;
+            key: string;
+            title: string;
+        };
+        SprintTask: {
+            /** Format: uuid */
+            task_id: string;
+            key: string;
+            title: string;
+            /** @enum {string} */
+            relation: "task" | "subtask" | "epic";
+            epic?: components["schemas"]["SprintTaskRef"];
+            planned: boolean;
+            added: boolean;
+            removed: boolean;
+            in_scope: boolean;
+            /** @enum {string} */
+            outcome: "completed" | "unfinished" | "removed" | "cancelled" | "reopened" | "unknown";
+            /** Format: double */
+            estimate_at_start?: number;
+        };
+        SprintEvent: {
+            /** Format: uuid */
+            task_id: string;
+            id: string;
+            /** Format: date-time */
+            at: string;
+            sequence: number;
+            /** @enum {string} */
+            kind: "added" | "removed" | "status" | "estimate" | "observed";
+            /** @enum {string} */
+            status?: "open" | "completed" | "cancelled";
+            /** Format: double */
+            estimate?: number;
+            /** Format: uuid */
+            receipt_id: string;
+        };
+        SprintPoint: {
+            /** Format: date-time */
+            at: string;
+            scope: number;
+            done: number;
+            planned_done: number;
         };
         DodObligationInput: {
             /** @enum {string} */
@@ -9611,6 +9702,7 @@ export interface operations {
                      *           ],
                      *           "data_kinds": [
                      *             "tasks",
+                     *             "sprints",
                      *             "accounts",
                      *             "permissions"
                      *           ],
@@ -14872,6 +14964,11 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч. */
                 cursor?: components["parameters"]["Cursor"];
+                team_id?: string;
+                sprint_id?: string;
+                from?: string;
+                to?: string;
+                alignment?: "planned_midpoint";
             };
             header?: never;
             path: {
@@ -14887,25 +14984,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "data": [
-                     *         {
-                     *           "id": "0193a5b0-e7e7-7000-8000-000000000001",
-                     *           "name": "Спринт 21",
-                     *           "state": "closed",
-                     *           "started_at": "2026-10-01T09:00:00Z",
-                     *           "ended_at": "2026-10-15T18:00:00Z"
-                     *         }
-                     *       ],
-                     *       "next_cursor": null
-                     *     }
-                     */
                     "application/json": components["schemas"]["SprintPage"];
                 };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -14926,49 +15010,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "id": "0193a5b0-e7e7-7000-8000-000000000001",
-                     *       "name": "Спринт 21",
-                     *       "state": "closed",
-                     *       "started_at": "2026-10-01T09:00:00Z",
-                     *       "ended_at": "2026-10-15T18:00:00Z",
-                     *       "plan_state": "ASSESSED",
-                     *       "initial_plan": [
-                     *         "0193a5b0-f000-7000-8000-000000000020",
-                     *         "0193a5b0-f000-7000-8000-000000000021"
-                     *       ],
-                     *       "changes": [
-                     *         {
-                     *           "task_id": "0193a5b0-f000-7000-8000-000000000022",
-                     *           "kind": "added",
-                     *           "event_time": "2026-10-02T10:00:00Z"
-                     *         },
-                     *         {
-                     *           "task_id": "0193a5b0-f000-7000-8000-000000000022",
-                     *           "kind": "removed",
-                     *           "event_time": "2026-10-03T10:00:00Z"
-                     *         }
-                     *       ],
-                     *       "completion": {
-                     *         "state": "ASSESSED",
-                     *         "value": 0.5,
-                     *         "unit": "ratio",
-                     *         "numerator": 1,
-                     *         "denominator": 2,
-                     *         "n": 2,
-                     *         "bound": null,
-                     *         "low_sample": true,
-                     *         "excluded_count": 0,
-                     *         "missing_count": 0,
-                     *         "reason_code": null
-                     *       }
-                     *     }
-                     */
                     "application/json": components["schemas"]["SprintDetail"];
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };

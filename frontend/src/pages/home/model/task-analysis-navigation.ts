@@ -5,7 +5,10 @@ const tasksSection = {
   path: routePaths.taskList,
   label: 'Задачи и история',
   action: 'tasks.read',
-  children: [{ path: routePaths.projectTimeline, label: 'Таймлайн проекта' }],
+  children: [
+    { path: routePaths.projectTimeline, label: 'Таймлайн проекта' },
+    { path: routePaths.projectSprints, label: 'Спринты' },
+  ],
 }
 
 export const taskAnalysisSections = [

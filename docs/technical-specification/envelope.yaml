@@ -48,6 +48,9 @@ x-craftpulse-schemas:
   task_events:
     versions: ['1']
     kinds: [task_event]
+  sprints:
+    versions: ['1']
+    kinds: [sprint, sprint_event]
   relations:
     versions: ['1']
     kinds: [relation]
@@ -83,7 +86,7 @@ components:
       properties:
         schema_id:
           type: string
-          enum: [tasks, task_events, relations, accounts, merge_requests, ci_runs, findings, junit, coverage, documents]
+          enum: [tasks, task_events, sprints, relations, accounts, merge_requests, ci_runs, findings, junit, coverage, documents]
           description: Вид данных пакета. Совпадает с `ImportUpload.schema_id` универсального импорта и с видом данных `Fetch`.
         schema_version: {type: string, maxLength: 16}
         source: {$ref: '#/components/schemas/Source'}
@@ -193,7 +196,7 @@ components:
         record_class: {type: string, enum: [event, object, snapshot, file]}
         record_kind:
           type: string
-          enum: [repository, task, task_event, task_status, task_resolution, task_type, task_field, relation, account, merge_request, mr_revision, mr_diff, mr_event, ci_run, ci_attempt, report_file, execution_manifest, finding, document, git_ref]
+          enum: [repository, task, task_event, task_status, task_resolution, task_type, task_field, sprint, sprint_event, relation, account, merge_request, mr_revision, mr_diff, mr_event, ci_run, ci_attempt, report_file, execution_manifest, finding, document, git_ref]
         payload_schema: {type: string, pattern: '^[a-z_]+/[0-9]+$', description: 'Вид и версия схемы тела, например `task_event/1`.'}
         native_ns: {type: string, maxLength: 255, description: 'Пространство имён исходного ID по правилу `x-craftpulse-identity` контракта адаптера; пусто, если ID уникален в экземпляре.'}
         native_id: {type: string, minLength: 1, maxLength: 1024}
@@ -351,6 +354,41 @@ components:
         value_type: {type: string, maxLength: 64, description: 'Тип значения у источника, например `option` или `user`.'}
         custom: {type: boolean}
       example: {name: Flagged, value_type: array, custom: true}
+    SprintV1:
+      type: object
+      description: Метаданные. native_ns — ID доски, native_id — ID спринта на доске.
+      x-craftpulse-record: {kind: sprint, version: '1', classes: [object]}
+      required: [name, state, plan_complete]
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 255}
+        goal: {type: string, maxLength: 4000}
+        state: {type: string, enum: [future, active, closed]}
+        timezone: {type: string, maxLength: 80}
+        start_at: {type: string, format: date-time}
+        planned_end_at: {type: string, format: date-time}
+        closed_at: {type: string, format: date-time}
+        team_id: {type: string, format: uuid}
+        snapshot_at: {type: string, format: date-time, description: Время полностью собранного текущего состава.}
+        snapshot_members: {type: integer, minimum: 0, maximum: 2147483647, description: Число прочитанных источником участников во всех страницах снимка.}
+        plan_complete: {type: boolean, description: Источник подтверждает полный состав на точном старте.}
+        history_through: {type: string, format: date-time, description: Включительная граница подтверждённой истории состава и состояний.}
+        estimate_unit: {type: string, maxLength: 80, description: Локальная шкала спринта.}
+      example: {name: Спринт 21, state: closed, timezone: Europe/Moscow, start_at: '2026-10-01T10:00:00+03:00', planned_end_at: '2026-10-15T10:00:00+03:00', closed_at: '2026-10-15T11:00:00+03:00', plan_complete: true, history_through: '2026-10-15T11:00:00+03:00'}
+    SprintEventV1:
+      type: object
+      description: Событие состава, состояния или оценки. native_ns — ID доски, native_id — стабильный ID события на доске. observed — текущее наблюдение состава.
+      x-craftpulse-record: {kind: sprint_event, version: '1', classes: [event]}
+      required: [sprint_id, task_native_id, sequence, kind]
+      additionalProperties: false
+      properties:
+        sprint_id: {type: string, minLength: 1, maxLength: 255}
+        task_native_id: {type: string, minLength: 1, maxLength: 1024}
+        sequence: {type: integer, minimum: 0, maximum: 2147483647}
+        kind: {type: string, enum: [added, removed, status, estimate, observed]}
+        status: {type: string, enum: [open, completed, cancelled]}
+        estimate: {type: [number, 'null'], minimum: 0, format: double}
+      example: {sprint_id: '21', task_native_id: '50011', sequence: 0, kind: added, status: open, estimate: 3}
     ObjectRef:
       type: object
       description: Ссылка на объект источника; без `instance_key` - тот же экземпляр, что в манифесте.

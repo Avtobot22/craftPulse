@@ -28,6 +28,8 @@ var _dictionaries = map[envelope.RecordRecordKind]entity.DictionaryKind{
 // against the current versions are left for the time the knowledge counter is locked.
 type input struct {
 	receipt       entity.ID
+	sprints       []entity.Sprint
+	sprintEvents  []entity.SprintEvent
 	scopeID       *entity.ID
 	sonarRuns     bool
 	ciResult      *ciReceiptTarget
@@ -130,6 +132,10 @@ func prepare(rc entity.Receipt, pkg *envelope.Package, part []entity.IngestRecor
 			observed: rc.ReceivedAt, via: via,
 		}
 		switch kind := rec.RecordKind; {
+		case kind == "sprint" || kind == "sprint_event":
+			if err := in.prepareSprint(rc, rec, r.No); err != nil {
+				return nil, err
+			}
 		case kind == "repository":
 			c, err := in.repository(rec, base)
 			if err != nil {

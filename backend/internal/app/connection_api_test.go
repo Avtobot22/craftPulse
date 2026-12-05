@@ -273,12 +273,12 @@ func TestConnections_ConnectProbeAndActivate(t *testing.T) {
 	var key string
 	require.NoError(t, e.owner.QueryRow(t.Context(), "SELECT instance_key FROM connect.source_instance WHERE id = $1", active.Instance.ID).Scan(&key))
 	assert.Equal(t, _jiraInstance, key, "the connection moved to the instance the probe named")
-	assert.Equal(t, 3, e.jobs(t, entity.KindSyncPage), "one first load per data kind of the adapter")
+	assert.Equal(t, 4, e.jobs(t, entity.KindSyncPage), "one first load per data kind of the adapter")
 
 	repeat := e.activate(t, c.ID, newer.ID, tag)
 	require.Equal(t, http.StatusOK, repeat.Code, "a repeat with the former ETag returns the current state")
 	assert.Equal(t, `"2"`, repeat.Header().Get("ETag"))
-	assert.Equal(t, 3, e.jobs(t, entity.KindSyncPage), "a repeat queues no second load")
+	assert.Equal(t, 4, e.jobs(t, entity.KindSyncPage), "a repeat queues no second load")
 
 	e.clock.Advance(10 * time.Minute)
 	replaced := e.patch(t, c.ID, `"2"`, map[string]any{"credentials": map[string]string{"email": "svc-craftpulse@example.org", "token": _jiraToken + "-new"}})

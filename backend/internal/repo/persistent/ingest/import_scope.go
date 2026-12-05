@@ -73,3 +73,31 @@ func (r *Repo) FactImportInScope(ctx context.Context, orgID, projectID entity.ID
 	}
 	return allowed, nil
 }
+
+func (r *Repo) SprintImportInScope(ctx context.Context, org, project entity.ID, instance string, teams []entity.ID, at time.Time) (bool, error) {
+	const query = `
+SELECT EXISTS (
+    SELECT 1 FROM org.project_area p
+    JOIN normalize.source_object a ON a.organization_id = p.organization_id AND a.id = p.area_id
+    JOIN connect.source_instance i ON i.organization_id = a.organization_id AND i.id = a.instance_id
+    WHERE p.organization_id = $1 AND p.project_id = $2 AND p.superseded_seq IS NULL AND p.valid @> $5::timestamptz
+      AND a.object_kind = 'tracker_project' AND a.native_id = $2::uuid::text
+      AND i.provider = 'universal' AND i.instance_key = $3
+) AND NOT EXISTS (
+    SELECT 1 FROM unnest($4::uuid[]) AS wanted(team_id)
+    WHERE NOT EXISTS (
+        SELECT 1 FROM org.team_project p WHERE p.organization_id = $1 AND p.project_id = $2
+          AND p.team_id = wanted.team_id AND p.superseded_seq IS NULL AND p.valid @> $5::timestamptz
+    )
+)`
+	ids := make([]uuid.UUID, len(teams))
+	for i, team := range teams {
+		ids[i] = uuid.UUID(team)
+	}
+	var allowed bool
+	err := postgres.Conn(ctx, r.pool).QueryRow(ctx, query, uuid.UUID(org), uuid.UUID(project), instance, ids, at).Scan(&allowed)
+	if err != nil {
+		return false, fmt.Errorf("ingest: check sprint import scope: %w", err)
+	}
+	return allowed, nil
+}

@@ -10,6 +10,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
 	changerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/change"
 	linkrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/link"
+	normalizerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/normalize"
 	orgrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/org"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
 	syncrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/sync"
@@ -132,6 +133,7 @@ func newView(pool *pgxpool.Pool, m viewModules, c clock.Clock) *view.UseCase {
 	return view.New(view.Deps{
 		Summaries: changeRepo,
 		Tasks:     m.tasks,
+		Sprints:   normalizerepo.NewRepo(pool),
 		Code:      m.code, ReviewCalculator: m.reviewCalculator, ProjectAreas: m.projectAreas, RunCalculator: m.runCalculator, SourceRights: m.rights,
 		ReviewAccounts: orgrepo.NewRepo(pool),
 		PipelineChecks: changes, SummaryFindingRights: m.rights,

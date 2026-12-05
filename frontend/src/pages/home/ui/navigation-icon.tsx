@@ -27,6 +27,7 @@ import { routePaths } from '@/shared/config'
 const icons: Readonly<Record<string, typeof Folder>> = {
   [routePaths.taskList]: ListUl,
   [routePaths.projectTimeline]: Timeline,
+  [routePaths.projectSprints]: Target,
   [routePaths.mergeRequestQueue]: CodePullRequest,
   [routePaths.findings]: Bug,
   [routePaths.exceptions]: Clock,

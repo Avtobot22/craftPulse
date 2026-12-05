@@ -38,6 +38,11 @@ func (u *UseCase) write(ctx context.Context, org entity.ID, seq int64, in *input
 			return nil, err
 		}
 	}
+	if len(in.sprints)+len(in.sprintEvents) > 0 {
+		if err := u.d.Repo.SaveSprintFacts(ctx, org, objects[in.area].ID, seq, in.sprints, in.sprintEvents); err != nil {
+			return nil, err
+		}
+	}
 	w := &writer{u: u, org: org, seq: seq, now: now, resolved: resolved, objects: objects, accounts: accounts, changes: changes{}}
 	if err := w.writeMRFacts(ctx, in); err != nil {
 		return nil, err
@@ -175,7 +180,7 @@ func (u *UseCase) placeAreas(ctx context.Context, org entity.ID, in *input, obje
 		case entity.ObjectFinding:
 			// A finding reference in a task observation does not define a source area.
 			continue
-		case entity.ObjectTask, entity.ObjectCIAttempt, entity.ObjectCIJob,
+		case entity.ObjectSprintBoard, entity.ObjectTask, entity.ObjectCIAttempt, entity.ObjectCIJob,
 			entity.ObjectCodeFile, entity.ObjectCodeFunction, entity.ObjectCloneGroup, entity.ObjectCodeReport,
 			entity.ObjectSecurityFinding, entity.ObjectAffectedPackage, entity.ObjectSecurityAdvisory,
 			entity.ObjectDocumentationRoot, entity.ObjectDocumentationFinding, entity.ObjectDocumentationReport, entity.ObjectAnalysisRun:

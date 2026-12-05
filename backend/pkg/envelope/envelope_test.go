@@ -18,7 +18,7 @@ var _schemaIDs = []envelope.ManifestSchemaId{
 	envelope.ManifestSchemaIdTasks, envelope.ManifestSchemaIdTaskEvents, envelope.ManifestSchemaIdRelations,
 	envelope.ManifestSchemaIdAccounts, envelope.ManifestSchemaIdMergeRequests, envelope.ManifestSchemaIdCiRuns,
 	envelope.ManifestSchemaIdFindings, envelope.ManifestSchemaIdJunit, envelope.ManifestSchemaIdCoverage,
-	envelope.ManifestSchemaIdDocuments,
+	envelope.ManifestSchemaIdDocuments, envelope.ManifestSchemaIdSprints,
 }
 
 func manifest(schemaID envelope.ManifestSchemaId, snapshot bool) *envelope.Manifest {
@@ -41,6 +41,9 @@ func exampleRecord(t *testing.T, w *envelope.Writer, schema envelope.RecordSchem
 	rec := &envelope.Record{
 		RecordClass: envelope.RecordRecordClass(schema.Classes[0]), RecordKind: envelope.RecordRecordKind(schema.Kind),
 		PayloadSchema: schema.Kind + "/" + schema.Version, NativeId: "id-" + schema.Kind, Payload: schema.Example,
+	}
+	if schema.Kind == "sprint" || schema.Kind == "sprint_event" {
+		rec.NativeNs, rec.SourceRevision = "21", new("revision")
 	}
 	if schema.Kind == "mr_diff" {
 		var payload envelope.MrDiffV1

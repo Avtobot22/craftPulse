@@ -1194,6 +1194,7 @@ const (
 	DataKindMergeRequests DataKind = "merge_requests"
 	DataKindPermissions   DataKind = "permissions"
 	DataKindReports       DataKind = "reports"
+	DataKindSprints       DataKind = "sprints"
 	DataKindTasks         DataKind = "tasks"
 )
 
@@ -1211,6 +1212,8 @@ func (e DataKind) Valid() bool {
 	case DataKindPermissions:
 		return true
 	case DataKindReports:
+		return true
+	case DataKindSprints:
 		return true
 	case DataKindTasks:
 		return true
@@ -2068,6 +2071,7 @@ const (
 	ImportUploadSchemaIdJunit         ImportUploadSchemaId = "junit"
 	ImportUploadSchemaIdMergeRequests ImportUploadSchemaId = "merge_requests"
 	ImportUploadSchemaIdRelations     ImportUploadSchemaId = "relations"
+	ImportUploadSchemaIdSprints       ImportUploadSchemaId = "sprints"
 	ImportUploadSchemaIdTaskEvents    ImportUploadSchemaId = "task_events"
 	ImportUploadSchemaIdTasks         ImportUploadSchemaId = "tasks"
 )
@@ -2088,6 +2092,8 @@ func (e ImportUploadSchemaId) Valid() bool {
 	case ImportUploadSchemaIdMergeRequests:
 		return true
 	case ImportUploadSchemaIdRelations:
+		return true
+	case ImportUploadSchemaIdSprints:
 		return true
 	case ImportUploadSchemaIdTaskEvents:
 		return true
@@ -2376,46 +2382,46 @@ func (e MappingPreviewTasksOutcome) Valid() bool {
 
 // Defines values for MappingRuleRuleKind.
 const (
-	AcceptanceGate    MappingRuleRuleKind = "acceptance_gate"
-	BlockedFlag       MappingRuleRuleKind = "blocked_flag"
-	BusinessEpicValue MappingRuleRuleKind = "business_epic_value"
-	CodeRequiredType  MappingRuleRuleKind = "code_required_type"
-	EpicField         MappingRuleRuleKind = "epic_field"
-	IssueType         MappingRuleRuleKind = "issue_type"
-	Resolution        MappingRuleRuleKind = "resolution"
-	SizeField         MappingRuleRuleKind = "size_field"
-	SizeValue         MappingRuleRuleKind = "size_value"
-	Status            MappingRuleRuleKind = "status"
-	TeamField         MappingRuleRuleKind = "team_field"
-	TeamValue         MappingRuleRuleKind = "team_value"
+	MappingRuleRuleKindAcceptanceGate    MappingRuleRuleKind = "acceptance_gate"
+	MappingRuleRuleKindBlockedFlag       MappingRuleRuleKind = "blocked_flag"
+	MappingRuleRuleKindBusinessEpicValue MappingRuleRuleKind = "business_epic_value"
+	MappingRuleRuleKindCodeRequiredType  MappingRuleRuleKind = "code_required_type"
+	MappingRuleRuleKindEpicField         MappingRuleRuleKind = "epic_field"
+	MappingRuleRuleKindIssueType         MappingRuleRuleKind = "issue_type"
+	MappingRuleRuleKindResolution        MappingRuleRuleKind = "resolution"
+	MappingRuleRuleKindSizeField         MappingRuleRuleKind = "size_field"
+	MappingRuleRuleKindSizeValue         MappingRuleRuleKind = "size_value"
+	MappingRuleRuleKindStatus            MappingRuleRuleKind = "status"
+	MappingRuleRuleKindTeamField         MappingRuleRuleKind = "team_field"
+	MappingRuleRuleKindTeamValue         MappingRuleRuleKind = "team_value"
 )
 
 // Valid indicates whether the value is a known member of the MappingRuleRuleKind enum.
 func (e MappingRuleRuleKind) Valid() bool {
 	switch e {
-	case AcceptanceGate:
+	case MappingRuleRuleKindAcceptanceGate:
 		return true
-	case BlockedFlag:
+	case MappingRuleRuleKindBlockedFlag:
 		return true
-	case BusinessEpicValue:
+	case MappingRuleRuleKindBusinessEpicValue:
 		return true
-	case CodeRequiredType:
+	case MappingRuleRuleKindCodeRequiredType:
 		return true
-	case EpicField:
+	case MappingRuleRuleKindEpicField:
 		return true
-	case IssueType:
+	case MappingRuleRuleKindIssueType:
 		return true
-	case Resolution:
+	case MappingRuleRuleKindResolution:
 		return true
-	case SizeField:
+	case MappingRuleRuleKindSizeField:
 		return true
-	case SizeValue:
+	case MappingRuleRuleKindSizeValue:
 		return true
-	case Status:
+	case MappingRuleRuleKindStatus:
 		return true
-	case TeamField:
+	case MappingRuleRuleKindTeamField:
 		return true
-	case TeamValue:
+	case MappingRuleRuleKindTeamValue:
 		return true
 	default:
 		return false
@@ -3490,39 +3496,54 @@ func (e SourceLinkState) Valid() bool {
 	}
 }
 
-// Defines values for SprintState.
+// Defines values for SprintDetailCoverage.
 const (
-	SprintStateActive SprintState = "active"
-	SprintStateClosed SprintState = "closed"
-	SprintStateFuture SprintState = "future"
+	SprintDetailCoverageComplete   SprintDetailCoverage = "complete"
+	SprintDetailCoverageIncomplete SprintDetailCoverage = "incomplete"
 )
 
-// Valid indicates whether the value is a known member of the SprintState enum.
-func (e SprintState) Valid() bool {
+// Valid indicates whether the value is a known member of the SprintDetailCoverage enum.
+func (e SprintDetailCoverage) Valid() bool {
 	switch e {
-	case SprintStateActive:
+	case SprintDetailCoverageComplete:
 		return true
-	case SprintStateClosed:
-		return true
-	case SprintStateFuture:
+	case SprintDetailCoverageIncomplete:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for SprintDetailChangesKind.
+// Defines values for SprintDetailProvenance.
 const (
-	SprintDetailChangesKindAdded   SprintDetailChangesKind = "added"
-	SprintDetailChangesKindRemoved SprintDetailChangesKind = "removed"
+	SprintDetailProvenanceConnector SprintDetailProvenance = "connector"
+	SprintDetailProvenanceImport    SprintDetailProvenance = "import"
 )
 
-// Valid indicates whether the value is a known member of the SprintDetailChangesKind enum.
-func (e SprintDetailChangesKind) Valid() bool {
+// Valid indicates whether the value is a known member of the SprintDetailProvenance enum.
+func (e SprintDetailProvenance) Valid() bool {
 	switch e {
-	case SprintDetailChangesKindAdded:
+	case SprintDetailProvenanceConnector:
 		return true
-	case SprintDetailChangesKindRemoved:
+	case SprintDetailProvenanceImport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintDetailResultKind.
+const (
+	SprintDetailResultKindClosed   SprintDetailResultKind = "closed"
+	SprintDetailResultKindForecast SprintDetailResultKind = "forecast"
+)
+
+// Valid indicates whether the value is a known member of the SprintDetailResultKind enum.
+func (e SprintDetailResultKind) Valid() bool {
+	switch e {
+	case SprintDetailResultKindClosed:
+		return true
+	case SprintDetailResultKindForecast:
 		return true
 	default:
 		return false
@@ -3544,6 +3565,123 @@ func (e SprintDetailState) Valid() bool {
 	case SprintDetailStateClosed:
 		return true
 	case SprintDetailStateFuture:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintEventKind.
+const (
+	SprintEventKindAdded    SprintEventKind = "added"
+	SprintEventKindEstimate SprintEventKind = "estimate"
+	SprintEventKindObserved SprintEventKind = "observed"
+	SprintEventKindRemoved  SprintEventKind = "removed"
+	SprintEventKindStatus   SprintEventKind = "status"
+)
+
+// Valid indicates whether the value is a known member of the SprintEventKind enum.
+func (e SprintEventKind) Valid() bool {
+	switch e {
+	case SprintEventKindAdded:
+		return true
+	case SprintEventKindEstimate:
+		return true
+	case SprintEventKindObserved:
+		return true
+	case SprintEventKindRemoved:
+		return true
+	case SprintEventKindStatus:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintEventStatus.
+const (
+	SprintEventStatusCancelled SprintEventStatus = "cancelled"
+	SprintEventStatusCompleted SprintEventStatus = "completed"
+	SprintEventStatusOpen      SprintEventStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the SprintEventStatus enum.
+func (e SprintEventStatus) Valid() bool {
+	switch e {
+	case SprintEventStatusCancelled:
+		return true
+	case SprintEventStatusCompleted:
+		return true
+	case SprintEventStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintMetricsCoverage.
+const (
+	SprintMetricsCoverageComplete   SprintMetricsCoverage = "complete"
+	SprintMetricsCoverageIncomplete SprintMetricsCoverage = "incomplete"
+)
+
+// Valid indicates whether the value is a known member of the SprintMetricsCoverage enum.
+func (e SprintMetricsCoverage) Valid() bool {
+	switch e {
+	case SprintMetricsCoverageComplete:
+		return true
+	case SprintMetricsCoverageIncomplete:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintTaskOutcome.
+const (
+	SprintTaskOutcomeCancelled  SprintTaskOutcome = "cancelled"
+	SprintTaskOutcomeCompleted  SprintTaskOutcome = "completed"
+	SprintTaskOutcomeRemoved    SprintTaskOutcome = "removed"
+	SprintTaskOutcomeReopened   SprintTaskOutcome = "reopened"
+	SprintTaskOutcomeUnfinished SprintTaskOutcome = "unfinished"
+	SprintTaskOutcomeUnknown    SprintTaskOutcome = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SprintTaskOutcome enum.
+func (e SprintTaskOutcome) Valid() bool {
+	switch e {
+	case SprintTaskOutcomeCancelled:
+		return true
+	case SprintTaskOutcomeCompleted:
+		return true
+	case SprintTaskOutcomeRemoved:
+		return true
+	case SprintTaskOutcomeReopened:
+		return true
+	case SprintTaskOutcomeUnfinished:
+		return true
+	case SprintTaskOutcomeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SprintTaskRelation.
+const (
+	SprintTaskRelationEpic    SprintTaskRelation = "epic"
+	SprintTaskRelationSubtask SprintTaskRelation = "subtask"
+	SprintTaskRelationTask    SprintTaskRelation = "task"
+)
+
+// Valid indicates whether the value is a known member of the SprintTaskRelation enum.
+func (e SprintTaskRelation) Valid() bool {
+	switch e {
+	case SprintTaskRelationEpic:
+		return true
+	case SprintTaskRelationSubtask:
+		return true
+	case SprintTaskRelationTask:
 		return true
 	default:
 		return false
@@ -4005,16 +4143,16 @@ func (e TaskDodObligationsState) Valid() bool {
 
 // Defines values for TaskEpicKind.
 const (
-	Decomposition TaskEpicKind = "decomposition"
-	Epic          TaskEpicKind = "epic"
+	TaskEpicKindDecomposition TaskEpicKind = "decomposition"
+	TaskEpicKindEpic          TaskEpicKind = "epic"
 )
 
 // Valid indicates whether the value is a known member of the TaskEpicKind enum.
 func (e TaskEpicKind) Valid() bool {
 	switch e {
-	case Decomposition:
+	case TaskEpicKindDecomposition:
 		return true
-	case Epic:
+	case TaskEpicKindEpic:
 		return true
 	default:
 		return false
@@ -4050,16 +4188,16 @@ func (e TaskEpicFlowEventKind) Valid() bool {
 
 // Defines values for TaskEpicMemberRelation.
 const (
-	Child   TaskEpicMemberRelation = "child"
-	Subtask TaskEpicMemberRelation = "subtask"
+	TaskEpicMemberRelationChild   TaskEpicMemberRelation = "child"
+	TaskEpicMemberRelationSubtask TaskEpicMemberRelation = "subtask"
 )
 
 // Valid indicates whether the value is a known member of the TaskEpicMemberRelation enum.
 func (e TaskEpicMemberRelation) Valid() bool {
 	switch e {
-	case Child:
+	case TaskEpicMemberRelationChild:
 		return true
-	case Subtask:
+	case TaskEpicMemberRelationSubtask:
 		return true
 	default:
 		return false
@@ -5128,6 +5266,21 @@ func (e ListProjectDocumentsParamsCheckState) Valid() bool {
 	}
 }
 
+// Defines values for ListSprintsParamsAlignment.
+const (
+	PlannedMidpoint ListSprintsParamsAlignment = "planned_midpoint"
+)
+
+// Valid indicates whether the value is a known member of the ListSprintsParamsAlignment enum.
+func (e ListSprintsParamsAlignment) Valid() bool {
+	switch e {
+	case PlannedMidpoint:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListProjectTimelineParamsObjectKind.
 const (
 	ListProjectTimelineParamsObjectKindDocument     ListProjectTimelineParamsObjectKind = "document"
@@ -5847,10 +6000,13 @@ type Attempt struct {
 	Outcome      AttemptOutcome     `json:"outcome"`
 
 	// PipelineId ID запуска задания. Для попытки дочернего запуска отличается от ID в пути запроса.
-	PipelineId  *openapi_types.UUID `json:"pipeline_id,omitempty"`
-	RunnerClass *string             `json:"runner_class"`
-	SourceUrl   *string             `json:"source_url"`
-	StartedAt   *time.Time          `json:"started_at"`
+	PipelineId *openapi_types.UUID `json:"pipeline_id,omitempty"`
+
+	// QueuedDurationSeconds Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.
+	QueuedDurationSeconds *float64   `json:"queued_duration_seconds,omitempty"`
+	RunnerClass           *string    `json:"runner_class"`
+	SourceUrl             *string    `json:"source_url"`
+	StartedAt             *time.Time `json:"started_at"`
 }
 
 // AttemptOutcome defines model for Attempt.Outcome.
@@ -7376,7 +7532,7 @@ type ImportUpload struct {
 	// CommitSha Ревизия, к которой относится отчёт; обязательна для `findings`, `junit` и `coverage`. Без неё отчёт отклоняется: результат не привязывается к head по догадке.
 	CommitSha *string `json:"commit_sha,omitempty"`
 
-	// File Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.
+	// File Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` и `sprints` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.
 	File      openapi_types.File `json:"file"`
 	ProjectId openapi_types.UUID `json:"project_id"`
 
@@ -9027,53 +9183,133 @@ type SourceLinkList struct {
 	Data []SourceLink `json:"data"`
 }
 
-// Sprint defines model for Sprint.
-type Sprint struct {
-	EndedAt   *time.Time         `json:"ended_at"`
-	Id        openapi_types.UUID `json:"id"`
-	Name      string             `json:"name"`
-	StartedAt *time.Time         `json:"started_at"`
-	State     SprintState        `json:"state"`
-}
-
-// SprintState defines model for Sprint.State.
-type SprintState string
-
 // SprintDetail defines model for SprintDetail.
 type SprintDetail struct {
-	Changes []struct {
-		EventTime time.Time               `json:"event_time"`
-		Kind      SprintDetailChangesKind `json:"kind"`
-		TaskId    openapi_types.UUID      `json:"task_id"`
-	} `json:"changes"`
-
-	// Completion Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
-	// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
-	// выдаётся (FR-003).
-	Completion MetricValue        `json:"completion"`
-	EndedAt    *time.Time         `json:"ended_at"`
-	Id         openapi_types.UUID `json:"id"`
-
-	// InitialPlan Задачи на фактический старт; снятые остаются в исходном плане.
-	InitialPlan []openapi_types.UUID `json:"initial_plan"`
-	Name        string               `json:"name"`
-
-	// PlanState Состояние данных показателя по модели метрик (раздел 4.3 ТЗ).
-	PlanState DataState         `json:"plan_state"`
-	StartedAt *time.Time        `json:"started_at"`
-	State     SprintDetailState `json:"state"`
+	BoardId          string                  `json:"board_id"`
+	ClosedAt         *time.Time              `json:"closed_at,omitempty"`
+	Coverage         SprintDetailCoverage    `json:"coverage"`
+	CoverageReason   *string                 `json:"coverage_reason,omitempty"`
+	DueMetrics       *SprintMetrics          `json:"due_metrics,omitempty"`
+	Events           []SprintEvent           `json:"events"`
+	Goal             *string                 `json:"goal,omitempty"`
+	Id               openapi_types.UUID      `json:"id"`
+	Metrics          SprintMetrics           `json:"metrics"`
+	Name             string                  `json:"name"`
+	NativeId         string                  `json:"native_id"`
+	PlannedEndAt     *time.Time              `json:"planned_end_at,omitempty"`
+	Points           []SprintPoint           `json:"points"`
+	Provenance       SprintDetailProvenance  `json:"provenance"`
+	ReceiptId        openapi_types.UUID      `json:"receipt_id"`
+	ResultAt         *time.Time              `json:"result_at,omitempty"`
+	ResultKind       *SprintDetailResultKind `json:"result_kind,omitempty"`
+	SnapshotAt       *time.Time              `json:"snapshot_at,omitempty"`
+	SourceInstanceId *openapi_types.UUID     `json:"source_instance_id,omitempty"`
+	SourceProvider   *string                 `json:"source_provider,omitempty"`
+	StartAt          *time.Time              `json:"start_at,omitempty"`
+	State            SprintDetailState       `json:"state"`
+	Tasks            []SprintTask            `json:"tasks"`
+	TeamId           *openapi_types.UUID     `json:"team_id,omitempty"`
+	TeamName         *string                 `json:"team_name,omitempty"`
+	Timezone         *string                 `json:"timezone,omitempty"`
 }
 
-// SprintDetailChangesKind defines model for SprintDetail.Changes.Kind.
-type SprintDetailChangesKind string
+// SprintDetailCoverage defines model for SprintDetail.Coverage.
+type SprintDetailCoverage string
+
+// SprintDetailProvenance defines model for SprintDetail.Provenance.
+type SprintDetailProvenance string
+
+// SprintDetailResultKind defines model for SprintDetail.ResultKind.
+type SprintDetailResultKind string
 
 // SprintDetailState defines model for SprintDetail.State.
 type SprintDetailState string
 
+// SprintEvent defines model for SprintEvent.
+type SprintEvent struct {
+	At        time.Time          `json:"at"`
+	Estimate  *float64           `json:"estimate,omitempty"`
+	Id        string             `json:"id"`
+	Kind      SprintEventKind    `json:"kind"`
+	ReceiptId openapi_types.UUID `json:"receipt_id"`
+	Sequence  int                `json:"sequence"`
+	Status    *SprintEventStatus `json:"status,omitempty"`
+	TaskId    openapi_types.UUID `json:"task_id"`
+}
+
+// SprintEventKind defines model for SprintEvent.Kind.
+type SprintEventKind string
+
+// SprintEventStatus defines model for SprintEvent.Status.
+type SprintEventStatus string
+
+// SprintMetrics defines model for SprintMetrics.
+type SprintMetrics struct {
+	AddOperations  *int `json:"add_operations"`
+	AddedCompleted *int `json:"added_completed"`
+	AddedTasks     *int `json:"added_tasks"`
+
+	// ChangedTasks Уникальные доступные задачи с добавлением или снятием после старта.
+	ChangedTasks     *int                  `json:"changed_tasks"`
+	Completed        *int                  `json:"completed"`
+	CompletionRatio  *float64              `json:"completion_ratio"`
+	Coverage         SprintMetricsCoverage `json:"coverage"`
+	CoverageReason   *string               `json:"coverage_reason,omitempty"`
+	EstimateUnit     *string               `json:"estimate_unit,omitempty"`
+	EstimatedTasks   *int                  `json:"estimated_tasks,omitempty"`
+	Planned          *int                  `json:"planned"`
+	PlannedEstimate  *float64              `json:"planned_estimate,omitempty"`
+	Remaining        *int                  `json:"remaining"`
+	RemainingRatio   *float64              `json:"remaining_ratio"`
+	RemoveOperations *int                  `json:"remove_operations"`
+	RemovedTasks     *int                  `json:"removed_tasks"`
+}
+
+// SprintMetricsCoverage defines model for SprintMetrics.Coverage.
+type SprintMetricsCoverage string
+
 // SprintPage defines model for SprintPage.
 type SprintPage struct {
-	Data       []Sprint `json:"data"`
-	NextCursor *string  `json:"next_cursor"`
+	AccessLimited bool           `json:"access_limited"`
+	Data          []SprintDetail `json:"data"`
+	NextCursor    *string        `json:"next_cursor"`
+	Project       SprintMetrics  `json:"project"`
+}
+
+// SprintPoint defines model for SprintPoint.
+type SprintPoint struct {
+	At          time.Time `json:"at"`
+	Done        int       `json:"done"`
+	PlannedDone int       `json:"planned_done"`
+	Scope       int       `json:"scope"`
+}
+
+// SprintTask defines model for SprintTask.
+type SprintTask struct {
+	Added           bool               `json:"added"`
+	Epic            *SprintTaskRef     `json:"epic,omitempty"`
+	EstimateAtStart *float64           `json:"estimate_at_start,omitempty"`
+	InScope         bool               `json:"in_scope"`
+	Key             string             `json:"key"`
+	Outcome         SprintTaskOutcome  `json:"outcome"`
+	Planned         bool               `json:"planned"`
+	Relation        SprintTaskRelation `json:"relation"`
+	Removed         bool               `json:"removed"`
+	TaskId          openapi_types.UUID `json:"task_id"`
+	Title           string             `json:"title"`
+}
+
+// SprintTaskOutcome defines model for SprintTask.Outcome.
+type SprintTaskOutcome string
+
+// SprintTaskRelation defines model for SprintTask.Relation.
+type SprintTaskRelation string
+
+// SprintTaskRef defines model for SprintTaskRef.
+type SprintTaskRef struct {
+	Key    string             `json:"key"`
+	TaskId openapi_types.UUID `json:"task_id"`
+	Title  string             `json:"title"`
 }
 
 // SummaryItem defines model for SummaryItem.
@@ -10825,8 +11061,16 @@ type ListSprintsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor Непрозрачный курсор из `next_cursor` предыдущей страницы. Содержимое курсора не разбирается клиентом; курсор действует 24 ч.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Cursor    *Cursor                     `form:"cursor,omitempty" json:"cursor,omitempty"`
+	TeamId    *openapi_types.UUID         `form:"team_id,omitempty" json:"team_id,omitempty"`
+	SprintId  *openapi_types.UUID         `form:"sprint_id,omitempty" json:"sprint_id,omitempty"`
+	From      *time.Time                  `form:"from,omitempty" json:"from,omitempty"`
+	To        *time.Time                  `form:"to,omitempty" json:"to,omitempty"`
+	Alignment *ListSprintsParamsAlignment `form:"alignment,omitempty" json:"alignment,omitempty"`
 }
+
+// ListSprintsParamsAlignment defines parameters for ListSprints.
+type ListSprintsParamsAlignment string
 
 // CreateTestSelectionExperimentParams defines parameters for CreateTestSelectionExperiment.
 type CreateTestSelectionExperimentParams struct {
@@ -15842,6 +16086,46 @@ func (siw *ServerInterfaceWrapper) ListSprints(c *gin.Context) {
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "team_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "team_id", c.Request.URL.Query(), &params.TeamId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter team_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "sprint_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sprint_id", c.Request.URL.Query(), &params.SprintId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter sprint_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", c.Request.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", c.Request.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "alignment" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "alignment", c.Request.URL.Query(), &params.Alignment, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter alignment: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -27492,6 +27776,22 @@ func (response ListSprints401ApplicationProblemPlusJSONResponse) VisitListSprint
 	return err
 }
 
+type ListSprints403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListSprints403ApplicationProblemPlusJSONResponse) VisitListSprintsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSprints404ApplicationProblemPlusJSONResponse struct {
 	NotFoundApplicationProblemPlusJSONResponse
 }
@@ -30767,6 +31067,22 @@ func (response GetSprint401ApplicationProblemPlusJSONResponse) VisitGetSprintRes
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSprint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSprint403ApplicationProblemPlusJSONResponse) VisitGetSprintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }

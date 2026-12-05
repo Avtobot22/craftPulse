@@ -1,0 +1,392 @@
+import { useQuery } from '@tanstack/react-query'
+import { Navigate, useOutletContext, useSearchParams } from 'react-router'
+import { projectSprints } from '@/shared/api'
+import type { ApiClient, SprintRow, Team } from '@/shared/api'
+import {
+  cohorts,
+  coverageReason,
+  percent,
+  Scorecard,
+  SprintEvidence,
+  when,
+} from './sprint-evidence'
+import type { Cohort } from './sprint-evidence'
+import { EpicContributions } from './epic-contributions'
+import './sprints.css'
+
+function periodOf(s?: SprintRow) {
+  return s?.start && s.end && Date.parse(s.start) < Date.parse(s.end)
+    ? { from: s.start, to: s.end }
+    : null
+}
+function calendars(sprints: SprintRow[]) {
+  const boards = new Map<string, SprintRow[]>()
+  for (const row of sprints) {
+    if (!periodOf(row)) continue
+    const key = JSON.stringify([row.instance, row.board])
+    const rows = boards.get(key) ?? []
+    rows.push(row)
+    boards.set(key, rows)
+  }
+  // Prefer the board covering the most cycles. For ties use the earlier planned
+  // boundaries, then the stable source identity. The manager can pick another board.
+  const signature = (rows: SprintRow[]) =>
+    rows
+      .map((s) => s.start)
+      .sort()
+      .join(',')
+  return [...boards].sort(
+    ([key, a], [other, b]) =>
+      b.length - a.length ||
+      signature(a).localeCompare(signature(b)) ||
+      key.localeCompare(other),
+  )
+}
+function sameTime(a: string, b: string) {
+  return Date.parse(a) === Date.parse(b)
+}
+function periodName(from: string, to: string) {
+  return (
+    when(from, 'UTC', true) +
+    ' – ' +
+    when(to, 'UTC', true) +
+    ' ' +
+    String(new Date(to).getUTCFullYear())
+  )
+}
+function Report({
+  api,
+  project,
+  receipts,
+}: {
+  api: ApiClient
+  project: Team
+  receipts: boolean
+}) {
+  const [params, setParams] = useSearchParams()
+  const index = useQuery(projectSprints(api, project.id, {}))
+  const all =
+    index.isFetchedAfterMount && !index.isError ? (index.data?.data ?? []) : []
+  const ordered = [...all].sort(
+    (a, b) =>
+      (b.start ?? '').localeCompare(a.start ?? '') ||
+      a.name.localeCompare(b.name),
+  )
+  const teams = new Map<string, string>()
+  for (const s of ordered)
+    if (s.team && s.teamName) teams.set(s.team, s.teamName)
+  const team = params.get('sprint_team') ?? ''
+  const sprints = ordered.filter((s) => !team || s.team === team)
+  const boards = calendars(ordered)
+  const calendar =
+    boards.find(([id]) => id === params.get('calendar')) ?? boards[0]
+  const calendarRows = calendar?.[1] ?? []
+  const periods = new Map<string, { from: string; to: string }>()
+  for (const sprint of calendarRows) {
+    const p = periodOf(sprint)
+    if (p)
+      periods.set(
+        new Date(p.from).toISOString() + '/' + new Date(p.to).toISOString(),
+        p,
+      )
+  }
+  const available = [...periods.values()]
+  if (available.length > 1) {
+    const from = new Date(
+      Math.min(...available.map((p) => Date.parse(p.from))),
+    ).toISOString()
+    const to = new Date(
+      Math.max(...available.map((p) => Date.parse(p.to))),
+    ).toISOString()
+    periods.set('all', { from, to })
+  }
+  const exact = params.get('sprint_id') ?? ''
+  const from = params.get('from') ?? '',
+    to = params.get('to') ?? ''
+  const valid =
+    Number.isFinite(Date.parse(from)) && Date.parse(from) < Date.parse(to)
+  const defaultPeriod = periodOf(
+    calendarRows.find((s) => s.state !== 'future') ?? calendarRows[0],
+  )
+  const filters: Record<string, string> = {}
+  if (exact) filters.sprint_id = exact
+  if (valid) {
+    filters.from = from
+    filters.to = to
+    if (!exact) filters.alignment = 'planned_midpoint'
+  }
+  if (team) filters.team_id = team
+  const result = useQuery(
+    projectSprints(api, project.id, filters, Boolean(valid || exact)),
+  )
+  const data =
+    result.isFetchedAfterMount && !result.isError ? result.data : undefined
+  const cohortValue = params.get('cohort') ?? 'all'
+  const cohort: Cohort = Object.hasOwn(cohorts, cohortValue)
+    ? (cohortValue as Cohort)
+    : 'all'
+  const exclude = new Set<string>()
+  if (cohort === 'remaining' || cohort === 'extra') {
+    for (const board of data?.data ?? [])
+      for (const task of board.tasks)
+        if (
+          task.planned &&
+          (cohort === 'extra' || task.outcome === 'completed')
+        )
+          exclude.add(task.id)
+  }
+  function updated(changes: Record<string, string>) {
+    const next = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    return next
+  }
+  const apply = (changes: Record<string, string>) => {
+    setParams(updated(changes))
+  }
+  if (!from && !to && !exact && defaultPeriod)
+    return (
+      <Navigate
+        replace
+        to={{
+          search: updated(defaultPeriod).toString(),
+        }}
+      />
+    )
+  const selectedPeriod = [...periods].find(
+    ([, p]) => sameTime(p.from, from) && sameTime(p.to, to),
+  )?.[0]
+  return (
+    <>
+      <p>{project.name}</p>
+      <div className="cp-sprints__filters">
+        <label>
+          Команда спринта
+          <select
+            value={team}
+            onChange={(e) => {
+              apply({ sprint_team: e.target.value, sprint_id: '', cohort: '' })
+            }}
+          >
+            <option value="">Весь проект</option>
+            {[...teams].map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {boards.length > 1 && (
+          <label>
+            Календарь доски
+            <select
+              value={calendar?.[0] ?? ''}
+              onChange={(e) => {
+                apply({
+                  calendar: e.target.value,
+                  from: '',
+                  to: '',
+                  sprint_id: '',
+                  cohort: '',
+                })
+              }}
+            >
+              {boards.map(([id, rows]) => (
+                <option key={id} value={id}>
+                  {rows[0]?.teamName ?? rows[0]?.board} · {rows[0]?.board}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          Интервал проекта (UTC)
+          <select
+            value={selectedPeriod ?? ''}
+            onChange={(e) => {
+              const p = periods.get(e.target.value)
+              if (p) apply({ ...p, sprint_id: '', cohort: '' })
+            }}
+          >
+            <option value="" disabled>
+              {valid ? periodName(from, to) : 'Выберите интервал'}
+            </option>
+            {[...periods].map(([key, p]) => (
+              <option key={key} value={key}>
+                {key === 'all'
+                  ? 'Весь период · ' + periodName(p.from, p.to)
+                  : periodName(p.from, p.to)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Спринт доски
+          <select
+            value={exact}
+            onChange={(e) => {
+              const s = sprints.find((row) => row.id === e.target.value)
+              apply({
+                ...(s && periodOf(s)),
+                sprint_id: e.target.value,
+                cohort: '',
+              })
+            }}
+          >
+            <option value="">Все спринты интервала</option>
+            {sprints.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} · {s.teamName ?? s.board}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {calendar && !exact && (
+        <p>
+          Интервалы по календарю доски {calendarRows[0]?.board}. Спринт
+          относится к интервалу по середине срока между стартом и плановым
+          концом.
+        </p>
+      )}
+      {index.isError && (
+        <p role="alert">
+          Не удалось загрузить доступные спринты.{' '}
+          <button onClick={() => void index.refetch()}>Повторить</button>
+        </p>
+      )}
+      {index.isPending && <p role="status">Загружаем спринты…</p>}
+      {index.data && !all.length && !index.isFetching && (
+        <p role="status">Для проекта нет доступной истории спринтов.</p>
+      )}
+      {(index.data?.limited === true || data?.limited === true) && (
+        <p role="status">Показаны данные доступных источников.</p>
+      )}
+      {(from || to) && !valid && (
+        <p role="alert">
+          Проверьте границы интервала в адресе или выберите интервал из списка.
+        </p>
+      )}
+      {(valid || exact) && result.isError && (
+        <p role="alert">
+          Не удалось загрузить расчёт.{' '}
+          <button onClick={() => void result.refetch()}>Повторить</button>
+        </p>
+      )}
+      {(valid || exact) && result.isPending && (
+        <p role="status">Рассчитываем план…</p>
+      )}
+      {data && (
+        <>
+          <section>
+            <h2>
+              {exact ? 'Результат спринта' : 'Результат за выбранные спринты'}
+            </h2>
+            <p>
+              Уникальные задачи по исходным планам. Закрытые спринты учитываются
+              на момент закрытия, активные показывают прогноз.
+            </p>
+            {data.project.coverage !== 'complete' && (
+              <p role="status">
+                Покрытие ограничено. {coverageReason(data.project.reason)}
+              </p>
+            )}
+            <Scorecard
+              summary={data.project}
+              selected={cohort}
+              select={(key) => {
+                apply({ cohort: key === cohort ? '' : key })
+              }}
+            />
+            {!data.data.length && (
+              <p>
+                В этом интервале нет доступных спринтов для выбранной команды.
+              </p>
+            )}
+          </section>
+          <EpicContributions sprints={data.data} project={project.id} />
+          {data.data.map((sprint) => (
+            <SprintEvidence
+              key={sprint.id}
+              sprint={sprint}
+              project={project.id}
+              cohort={cohort}
+              receipts={receipts}
+              exclude={exclude}
+            />
+          ))}
+        </>
+      )}
+      {sprints.length > 0 && (
+        <section>
+          <h2>Выполнение исходного плана по спринтам</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Спринт</th>
+                <th>Команда</th>
+                <th>Готово / план</th>
+                <th>Доля</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...sprints].reverse().map((s) => (
+                <tr key={s.id}>
+                  <th>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        apply({ ...periodOf(s), sprint_id: s.id, cohort: '' })
+                      }}
+                    >
+                      {s.name}
+                    </button>
+                  </th>
+                  <td>{s.teamName ?? '—'}</td>
+                  <td>
+                    {s.metrics.completed ?? '—'} / {s.metrics.planned ?? '—'}
+                  </td>
+                  <td>
+                    {s.metrics.ratio !== null && (
+                      <meter
+                        min={0}
+                        max={1}
+                        value={s.metrics.ratio}
+                        aria-label="Доля исходного плана"
+                      />
+                    )}{' '}
+                    {percent(s.metrics.ratio)}{' '}
+                    {s.resultKind === 'forecast' ? '(прогноз)' : ''}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </>
+  )
+}
+export function ProjectSprintsPage({ api }: { api: ApiClient }) {
+  const { project, actions } = useOutletContext<{
+    project?: Team
+    actions: string[]
+  }>()
+  return (
+    <section className="cp-sprints">
+      <h1>Спринты проекта</h1>
+      {project ? (
+        <Report
+          key={project.id}
+          project={project}
+          api={api}
+          receipts={actions.includes('receipts.read')}
+        />
+      ) : (
+        <p>Выберите проект в верхней панели.</p>
+      )}
+    </section>
+  )
+}

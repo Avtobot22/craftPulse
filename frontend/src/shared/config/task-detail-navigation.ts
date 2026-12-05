@@ -38,6 +38,7 @@ export function readTaskOrigin(state: unknown): TaskOrigin | null {
       routePaths.teamReport,
       routePaths.metricCohort,
       routePaths.projectTimeline,
+      routePaths.projectSprints,
     ].some((path) => matchPath(path, pathname)) ||
     Boolean(readTechnicalId(taskId))
   return isSource && pathname.startsWith('/') && !/[\\?#]/u.test(pathname)

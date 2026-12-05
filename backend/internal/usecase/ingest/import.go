@@ -20,7 +20,7 @@ const (
 // _importAreas are the kinds of area a schema of the import describes; the project of the form names it.
 var _importAreas = map[string]envelope.AreaRefKind{
 	"tasks": envelope.AreaRefKindTrackerProject, "task_events": envelope.AreaRefKindTrackerProject,
-	"relations": envelope.AreaRefKindTrackerProject, "merge_requests": envelope.AreaRefKindRepository,
+	"relations": envelope.AreaRefKindTrackerProject, "sprints": envelope.AreaRefKindTrackerProject, "merge_requests": envelope.AreaRefKindRepository,
 	"ci_runs": envelope.AreaRefKindCiProject, "documents": envelope.AreaRefKindWikiSpace,
 }
 
@@ -93,6 +93,10 @@ func isMRorCIImport(schema string) bool {
 	return schema == string(envelope.ManifestSchemaIdMergeRequests) || schema == string(envelope.ManifestSchemaIdCiRuns)
 }
 
+func scopedFactImport(schema string) bool {
+	return isMRorCIImport(schema) || schema == "sprints"
+}
+
 func validateImportManifest(f *entity.ImportFile, m *envelope.Manifest) error {
 	v := &entity.ValidationError{}
 	for _, field := range []struct {
@@ -107,7 +111,7 @@ func validateImportManifest(f *entity.ImportFile, m *envelope.Manifest) error {
 			v.Add(field.name, entity.FieldNotAllowedValue, "must match the archive manifest")
 		}
 	}
-	if f.Format == entity.ImportArchive && m.SchemaId == envelope.ManifestSchemaIdTaskEvents &&
+	if f.Format == entity.ImportArchive && (m.SchemaId == envelope.ManifestSchemaIdTaskEvents || m.SchemaId == envelope.ManifestSchemaIdSprints) &&
 		(m.Area.Kind != envelope.AreaRefKindTrackerProject || m.Area.NativeId != f.ProjectID.String()) {
 		v.Add("/project_id", entity.FieldNotAllowedValue, "task history must belong to the selected tracker project")
 	}
@@ -150,10 +154,13 @@ func validateImport(f entity.ImportFile) error {
 		}
 	}
 	validateImportPaths(f, v)
+	if f.SchemaID == "sprints" && (f.Provider != entity.ProviderUniversal || f.Snapshot) {
+		v.Add("/schema_id", entity.FieldNotAllowedValue, "sprints require a universal history import")
+	}
 	if f.Format == entity.ImportArchive {
-		universalTaskHistory := f.SchemaID == string(envelope.ManifestSchemaIdTaskEvents) && f.Provider == entity.ProviderUniversal
+		universalTaskHistory := (f.SchemaID == "task_events" || f.SchemaID == "sprints") && f.Provider == entity.ProviderUniversal
 		if !isMRorCIImport(f.SchemaID) && !universalTaskHistory {
-			v.Add("/file", entity.FieldNotAllowedValue, "expected a merge request, CI, or universal task history archive")
+			v.Add("/file", entity.FieldNotAllowedValue, "expected a merge request, CI, or universal task or sprint history archive")
 		}
 		if f.Snapshot {
 			v.Add("/snapshot", entity.FieldNotAllowedValue, "the archive manifest declares snapshots")

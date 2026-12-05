@@ -57,6 +57,7 @@ type Deps struct {
 	Findings         FindingDeps
 	Summaries        Summaries
 	Tasks            TaskDeps
+	Sprints          SprintStore
 	ReviewCalculator ReviewCalculator
 	ReviewAccounts   ReviewAccounts
 	ProjectAreas     ProjectAreas

@@ -132,6 +132,9 @@ function PipelineJobTable({
             <span className="cp-ci-runner">{last.runner_class}</span>
           )}
         </div>,
+        last.queued_duration_seconds == null
+          ? 'Очередь неизвестна'
+          : secondsText(last.queued_duration_seconds),
         <>
           {passedAfterFailure && <div>Сбой → успех после повтора</div>}
           {allowedFailure && <div>Разрешённое падение</div>}
@@ -159,7 +162,8 @@ function PipelineJobTable({
         'Конфигурация',
         'Первый исход',
         partial ? 'Последний известный исход' : 'Итоговый исход',
-        'Время последней попытки',
+        'Исполнение последней попытки',
+        'Очередь последней попытки',
         'Оговорки',
         'Pipeline',
       ]}

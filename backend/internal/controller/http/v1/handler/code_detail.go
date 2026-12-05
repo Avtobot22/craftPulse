@@ -228,7 +228,7 @@ func (h *codeDetails) ListPipelineAttempts(ctx context.Context, req openapi.List
 			JobKey: a.JobKey, ConfigFingerprint: hex.EncodeToString(a.ConfigFingerprint), AttemptNo: a.AttemptNo,
 			Outcome: openapi.AttemptOutcome(a.Outcome), NativeStatus: a.NativeStatus, AllowFailure: a.AllowFailure,
 			FailureKind: optional(a.FailureKind), RunnerClass: optional(a.RunnerClass), StartedAt: a.StartedAt, FinishedAt: a.FinishedAt, DurationSeconds: duration,
-			SourceUrl: optional(page.SourceURLs[a.AttemptID]),
+			QueuedDurationSeconds: a.QueuedDurationSeconds, SourceUrl: optional(page.SourceURLs[a.AttemptID]),
 		}
 	}
 	if page.Next != nil {

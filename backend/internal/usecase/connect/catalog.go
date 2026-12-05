@@ -11,7 +11,7 @@ import (
 var _catalog = []entity.AdapterInfo{
 	{
 		Provider: entity.ProviderJiraCloud, DisplayName: "Jira Cloud", Editions: []string{"cloud"},
-		DataKinds:  []string{"tasks", "accounts", "permissions"},
+		DataKinds:  []string{"tasks", "accounts", "permissions", "sprints"},
 		ScopeKinds: []entity.ScopeKind{entity.ScopeTrackerProject},
 		CredentialFields: []entity.CredentialField{
 			{Name: "email", Label: "Email служебной учётной записи Atlassian", Required: true},

@@ -1403,7 +1403,7 @@ paths:
               schema: {$ref: '#/components/schemas/AdapterList'}
               example:
                 data:
-                  - {provider: jira_cloud, display_name: Jira Cloud, editions: [cloud], contract_versions: ['1'], data_kinds: [tasks, accounts, permissions], scope_kinds: [tracker_project], credential_fields: [{name: email, label: Email служебной учётной записи Atlassian, required: true, secret: false}, {name: token, label: API token служебной учётной записи Atlassian, required: true, secret: true}]}
+                  - {provider: jira_cloud, display_name: Jira Cloud, editions: [cloud], contract_versions: ['1'], data_kinds: [tasks, sprints, accounts, permissions], scope_kinds: [tracker_project], credential_fields: [{name: email, label: Email служебной учётной записи Atlassian, required: true, secret: false}, {name: token, label: API token служебной учётной записи Atlassian, required: true, secret: true}]}
                   - {provider: gitlab, display_name: GitLab self-managed, editions: [ce, ee], contract_versions: ['1'], data_kinds: [merge_requests, ci, reports, accounts, permissions], scope_kinds: [repository], credential_fields: [{name: read_token, label: Токен чтения API и репозитория, required: true, secret: true}, {name: write_token, label: Токен бота для комментария MR, required: false, secret: true}, {name: webhook_secret, label: Секрет подписи webhook, required: false, secret: true}]}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -4534,7 +4534,16 @@ paths:
     get:
       operationId: listSprints
       summary: Спринты проекта
-      description: Спринты досок проекта с фактическими датами (FR-032, UI-32).
+      description: |
+        Спринты доступных досок проекта и агрегат по уникальным доступным задачам (FR-032, UI-32).
+        Пара from/to необязательна. По умолчанию выбираются спринты, пересекающие [from,to).
+        Для общего календаря alignment=planned_midpoint выбирает спринты с серединой
+        их планового интервала [start_at,planned_end_at) в [from,to). Требуются оба параметра дат.
+        В расчёт входят все факты выбранных спринтов по границу результата каждого.
+        План включает события на точном старте. Изменения учитываются после старта по дату результата включительно.
+        Для событий с общим временем сначала используется sequence, затем стабильный ID события.
+        Закрытый спринт использует фактическое закрытие. Прогноз ограничен сроком плана и текущим временем.
+        Пустой знаменатель, неподтверждённое состояние или неполная история дают null вместо доли.
       tags: [m1]
       x-craftpulse-action: tasks.read
       x-craftpulse-delivery: M1
@@ -4543,17 +4552,20 @@ paths:
         - $ref: '#/components/parameters/ProjectId'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
+        - {name: team_id, in: query, schema: {type: string, format: uuid}}
+        - {name: sprint_id, in: query, schema: {type: string, format: uuid}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: alignment, in: query, schema: {type: string, enum: [planned_midpoint]}}
       responses:
         '200':
           description: Страница спринтов.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SprintPage'}
-              example:
-                data: [{id: 0193a5b0-e7e7-7000-8000-000000000001, name: Спринт 21, state: closed, started_at: '2026-10-01T09:00:00Z', ended_at: '2026-10-15T18:00:00Z'}]
-                next_cursor: null
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
   /sprints/{sprint_id}:
     get:
@@ -4572,18 +4584,10 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SprintDetail'}
-              example:
-                id: 0193a5b0-e7e7-7000-8000-000000000001
-                name: Спринт 21
-                state: closed
-                started_at: '2026-10-01T09:00:00Z'
-                ended_at: '2026-10-15T18:00:00Z'
-                plan_state: ASSESSED
-                initial_plan: [0193a5b0-f000-7000-8000-000000000020, 0193a5b0-f000-7000-8000-000000000021]
-                changes: [{task_id: 0193a5b0-f000-7000-8000-000000000022, kind: added, event_time: '2026-10-02T10:00:00Z'}, {task_id: 0193a5b0-f000-7000-8000-000000000022, kind: removed, event_time: '2026-10-03T10:00:00Z'}]
-                completion: {state: ASSESSED, value: 0.5, unit: ratio, numerator: 1, denominator: 2, n: 2, bound: null, low_sample: true, excluded_count: 0, missing_count: 0, reason_code: null}
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+
   /teams/{team_id}/dod-versions:
     get:
       operationId: listDodVersions
@@ -6971,7 +6975,7 @@ components:
         next_cursor: {type: [string, 'null']}
     DataKind:
       type: string
-      enum: [tasks, merge_requests, ci, reports, documents, accounts, permissions]
+      enum: [tasks, sprints, merge_requests, ci, reports, documents, accounts, permissions]
     Adapter:
       type: object
       required: [provider, display_name, editions, contract_versions, data_kinds, scope_kinds, credential_fields]
@@ -7236,8 +7240,8 @@ components:
           report_format: {type: string}
         required: [commit_sha, report_format]
       properties:
-        file: {type: string, contentMediaType: application/octet-stream, description: 'Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.'}
-        schema_id: {type: string, enum: [tasks, task_events, relations, merge_requests, ci_runs, findings, junit, coverage, documents], description: '`merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.'}
+        file: {type: string, contentMediaType: application/octet-stream, description: 'Архив tar.gz поддерживается для `merge_requests`, `ci_runs` и истории `task_events` и `sprints` провайдера `universal`. Для истории область манифеста — tracker_project с native_id выбранного проекта. JSON для фактов содержит массив записей `Record` из `envelope.yaml`. CSV содержит снимок задач по `TaskCsvRow`. Формат отчёта задаёт `report_format`.'}
+        schema_id: {type: string, enum: [tasks, task_events, sprints, relations, merge_requests, ci_runs, findings, junit, coverage, documents], description: '`merge_requests` и `ci_runs` несут те же факты MR, запусков, jobs и попыток, что отдают адаптеры Git и CI.'}
         report_format:
           type: string
           enum: [envelope, sarif, gitlab_security, gitlab_code_quality, junit_xml, lcov, cobertura, jacoco]
@@ -8501,6 +8505,7 @@ components:
         started_at: {type: [string, 'null'], format: date-time}
         finished_at: {type: [string, 'null'], format: date-time}
         duration_seconds: {type: [integer, 'null'], minimum: 0}
+        queued_duration_seconds: {type: number, format: double, minimum: 0, description: Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.}
         source_url: {type: [string, 'null'], format: uri}
     TestHistory:
       type: object
@@ -9526,42 +9531,106 @@ components:
       properties:
         data: {type: array, items: {$ref: '#/components/schemas/MirrorGroup'}}
         next_cursor: {type: [string, 'null']}
-    Sprint:
-      type: object
-      required: [id, name, state, started_at, ended_at]
-      properties:
-        id: {type: string, format: uuid}
-        name: {type: string}
-        state: {type: string, enum: [future, active, closed]}
-        started_at: {type: [string, 'null'], format: date-time}
-        ended_at: {type: [string, 'null'], format: date-time}
     SprintPage:
       type: object
-      required: [data, next_cursor]
+      required: [data, next_cursor, access_limited, project]
       properties:
-        data: {type: array, items: {$ref: '#/components/schemas/Sprint'}}
+        data: {type: array, items: {$ref: '#/components/schemas/SprintDetail'}}
         next_cursor: {type: [string, 'null']}
+        access_limited: {type: boolean}
+        project: {$ref: '#/components/schemas/SprintMetrics'}
     SprintDetail:
       type: object
-      required: [id, name, state, started_at, ended_at, plan_state, initial_plan, changes, completion]
+      required: [id, board_id, native_id, name, state, provenance, receipt_id, coverage, metrics, tasks, events, points]
       properties:
         id: {type: string, format: uuid}
+        board_id: {type: string}
+        source_instance_id: {type: string, format: uuid}
+        source_provider: {type: string}
+        snapshot_at: {type: string, format: date-time}
+        native_id: {type: string}
+        team_id: {type: string, format: uuid}
+        team_name: {type: string}
         name: {type: string}
+        goal: {type: string}
         state: {type: string, enum: [future, active, closed]}
-        started_at: {type: [string, 'null'], format: date-time}
-        ended_at: {type: [string, 'null'], format: date-time}
-        plan_state: {$ref: '#/components/schemas/DataState'}
-        initial_plan: {type: array, items: {type: string, format: uuid}, description: Задачи на фактический старт; снятые остаются в исходном плане.}
-        changes:
-          type: array
-          items:
-            type: object
-            required: [task_id, kind, event_time]
-            properties:
-              task_id: {type: string, format: uuid}
-              kind: {type: string, enum: [added, removed]}
-              event_time: {type: string, format: date-time}
-        completion: {$ref: '#/components/schemas/MetricValue'}
+        timezone: {type: string}
+        start_at: {type: string, format: date-time}
+        planned_end_at: {type: string, format: date-time}
+        closed_at: {type: string, format: date-time}
+        result_at: {type: string, format: date-time}
+        result_kind: {type: string, enum: [forecast, closed]}
+        provenance: {type: string, enum: [import, connector]}
+        receipt_id: {type: string, format: uuid}
+        coverage: {type: string, enum: [complete, incomplete]}
+        coverage_reason: {type: string}
+        metrics: {$ref: '#/components/schemas/SprintMetrics'}
+        due_metrics: {$ref: '#/components/schemas/SprintMetrics'}
+        tasks: {type: array, items: {$ref: '#/components/schemas/SprintTask'}}
+        events: {type: array, items: {$ref: '#/components/schemas/SprintEvent'}}
+        points: {type: array, items: {$ref: '#/components/schemas/SprintPoint'}}
+    SprintMetrics:
+      type: object
+      required: [planned, completed, remaining, added_tasks, removed_tasks, changed_tasks, add_operations, remove_operations, added_completed, completion_ratio, remaining_ratio, coverage]
+      properties:
+        planned: {type: [integer, 'null']}
+        completed: {type: [integer, 'null']}
+        remaining: {type: [integer, 'null']}
+        added_tasks: {type: [integer, 'null']}
+        removed_tasks: {type: [integer, 'null']}
+        changed_tasks: {type: [integer, 'null'], description: Уникальные доступные задачи с добавлением или снятием после старта.}
+        add_operations: {type: [integer, 'null']}
+        remove_operations: {type: [integer, 'null']}
+        added_completed: {type: [integer, 'null']}
+        completion_ratio: {type: [number, 'null'], format: double}
+        remaining_ratio: {type: [number, 'null'], format: double}
+        planned_estimate: {type: number, format: double}
+        estimated_tasks: {type: integer}
+        estimate_unit: {type: string}
+        coverage: {type: string, enum: [complete, incomplete]}
+        coverage_reason: {type: string}
+    SprintTaskRef:
+      type: object
+      required: [task_id, key, title]
+      properties:
+        task_id: {type: string, format: uuid}
+        key: {type: string}
+        title: {type: string}
+    SprintTask:
+      type: object
+      required: [task_id, key, title, relation, planned, added, removed, in_scope, outcome]
+      properties:
+        task_id: {type: string, format: uuid}
+        key: {type: string}
+        title: {type: string}
+        relation: {type: string, enum: [task, subtask, epic]}
+        epic: {$ref: '#/components/schemas/SprintTaskRef'}
+        planned: {type: boolean}
+        added: {type: boolean}
+        removed: {type: boolean}
+        in_scope: {type: boolean}
+        outcome: {type: string, enum: [completed, unfinished, removed, cancelled, reopened, unknown]}
+        estimate_at_start: {type: number, format: double}
+    SprintEvent:
+      type: object
+      required: [task_id, id, at, sequence, kind, receipt_id]
+      properties:
+        task_id: {type: string, format: uuid}
+        id: {type: string}
+        at: {type: string, format: date-time}
+        sequence: {type: integer}
+        kind: {type: string, enum: [added, removed, status, estimate, observed]}
+        status: {type: string, enum: [open, completed, cancelled]}
+        estimate: {type: number, format: double}
+        receipt_id: {type: string, format: uuid}
+    SprintPoint:
+      type: object
+      required: [at, scope, done, planned_done]
+      properties:
+        at: {type: string, format: date-time}
+        scope: {type: integer}
+        done: {type: integer}
+        planned_done: {type: integer}
     DodObligationInput:
       type: object
       additionalProperties: false

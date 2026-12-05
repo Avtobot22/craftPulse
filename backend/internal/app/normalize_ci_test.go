@@ -55,6 +55,7 @@ type attemptSpec struct {
 	id, run, job, fingerprint, status string
 	no, seconds                       int
 	failure                           string
+	queued                            *float64
 }
 
 func ciAttempt(t *testing.T, s attemptSpec) *envelope.Record {
@@ -66,6 +67,12 @@ func ciAttempt(t *testing.T, s attemptSpec) *envelope.Record {
 	}
 	if s.failure != "" {
 		p["failure_kind"] = s.failure
+	}
+	if s.queued != nil {
+		p["queued_duration_seconds"] = *s.queued
+		record := mrRecord(t, "ci_attempt", s.id, "", "r1", p)
+		record.PayloadSchema = "ci_attempt/2"
+		return record
 	}
 	return mrRecord(t, "ci_attempt", s.id, "", "r1", p)
 }
@@ -82,8 +89,8 @@ func v28(t *testing.T) []*envelope.Record {
 	t.Helper()
 	return []*envelope.Record{
 		ciRun(t, runSpec{id: "5001", project: "42", sha: _headA, status: "success", revision: "p1", updated: _t1}),
-		ciAttempt(t, attemptSpec{id: "7001", run: "5001", job: "test", fingerprint: _linux, status: "failed", no: 1, seconds: 60, failure: "script_failure"}),
-		ciAttempt(t, attemptSpec{id: "7002", run: "5001", job: "test", fingerprint: _linux, status: "success", no: 2, seconds: 30}),
+		ciAttempt(t, attemptSpec{id: "7001", run: "5001", job: "test", fingerprint: _linux, status: "failed", no: 1, seconds: 60, failure: "script_failure", queued: new(93.25)}),
+		ciAttempt(t, attemptSpec{id: "7002", run: "5001", job: "test", fingerprint: _linux, status: "success", no: 2, seconds: 30, queued: new(0.0)}),
 		ciAttempt(t, attemptSpec{id: "7003", run: "5001", job: "test", fingerprint: _windows, status: "success", no: 1, seconds: 40}),
 	}
 }

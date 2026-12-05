@@ -2,6 +2,7 @@ package jiracloud
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -130,7 +131,7 @@ func (a *Adapter) accessUser(ctx context.Context, call adaptersdk.Call, gate *ac
 	}
 	user = accessUser{client: a.client, gate: gate, base: _oauthGateway + binding.InstanceKey, token: token.Access}
 	var actor jiraAccount
-	if err := user.get(ctx, "access_account", "myself", &actor); err != nil {
+	if err := user.get(ctx, "access_account", _api+"myself", &actor); err != nil {
 		return accessUser{}, accessFailure(ctx, err, "jira_account_unverified")
 	}
 	if actor.AccountID == "" || !actor.Active ||
@@ -147,7 +148,7 @@ func (u accessUser) check(ctx context.Context, item adaptersdk.AccessItem) adapt
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, "jira_access_item_unsupported")
 	}
 	var obj struct {
-		ID string `json:"id"`
+		ID json.Number `json:"id"`
 	}
 	err := u.get(ctx, "access_read", path, &obj)
 	if ctx.Err() != nil {
@@ -159,7 +160,7 @@ func (u accessUser) check(ctx context.Context, item adaptersdk.AccessItem) adapt
 			return accessDecision(adaptersdk.AccessDecisionDecisionDenied, "jira_read_denied")
 		}
 	}
-	if err != nil || obj.ID != item.NativeId {
+	if err != nil || string(obj.ID) != item.NativeId {
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, accessFailure(ctx, err, "jira_read_unverified"))
 	}
 	// Jira can return 200 after revocation. An independent rights check is required.
@@ -173,11 +174,14 @@ func accessPath(item adaptersdk.AccessItem) (string, bool) {
 	switch item.ItemKind {
 	case adaptersdk.AccessItemItemKindArea:
 		if item.AreaKind != nil && *item.AreaKind == adaptersdk.AccessItemAreaKindTrackerProject && item.ObjectKind == nil {
-			return "project/" + item.NativeId, true
+			return _api + "project/" + item.NativeId, true
 		}
 	case adaptersdk.AccessItemItemKindObject:
+		if item.ObjectKind != nil && *item.ObjectKind == adaptersdk.AccessItemObjectKindSprintBoard && item.AreaKind == nil {
+			return "/rest/agile/1.0/board/" + item.NativeId, true
+		}
 		if item.ObjectKind != nil && *item.ObjectKind == adaptersdk.AccessItemObjectKindTask && item.AreaKind == nil {
-			return "issue/" + item.NativeId + "?fields=id", true
+			return _api + "issue/" + item.NativeId + "?fields=id", true
 		}
 	}
 	return "", false
@@ -193,7 +197,7 @@ func (u accessUser) get(ctx context.Context, operation, path string, out any) er
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.base+_api+path, http.NoBody)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.base+path, http.NoBody)
 	if err != nil {
 		return invalidRequest("cannot construct Jira access request")
 	}

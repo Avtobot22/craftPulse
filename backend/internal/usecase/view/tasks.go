@@ -49,6 +49,8 @@ type TaskCollection interface {
 }
 
 type TaskCalculator interface {
+	SummarizeSprint(entity.Sprint, []entity.SprintEvent, map[entity.ID]entity.SprintTask, time.Time, bool) entity.SprintDetail
+	SummarizeProjectSprints([]entity.SprintDetail, bool) entity.SprintMetrics
 	TaskBelongsToTeam(*entity.TaskObservationFacts, entity.ID) bool
 	TaskWorkflow(*entity.TaskObservationFacts) entity.TaskWorkflow
 	SortTaskObservations([]entity.TaskObservation)

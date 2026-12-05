@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"time"
 )
 
 const (
@@ -115,6 +116,9 @@ func (c *checker) recordRule(record map[string]any) (recordRule, *Rejection) {
 	if problem := semantic(kind, payload); problem != "" {
 		return recordRule{}, &Rejection{ReasonSchemaViolation, problem}
 	}
+	if (kind == "sprint" || kind == "sprint_event") && (text(record, "native_ns") == "" || text(record, "source_revision") == "") {
+		return recordRule{}, &Rejection{ReasonSchemaViolation, "sprints require a board ID and a source revision"}
+	}
 	if kind == "mr_diff" {
 		if problem := validateMRDiff(record, payload); problem != "" {
 			return recordRule{}, &Rejection{ReasonSchemaViolation, problem}
@@ -134,6 +138,29 @@ func semantic(kind string, payload map[string]any) string {
 		if payload["event_kind"] == "head_pushed" && payload["head_sha"] == nil {
 			return "payload.head_sha: required for head_pushed"
 		}
+	case "sprint":
+		start := sprintTime(payload, "start_at")
+		planned, closed := sprintTime(payload, "planned_end_at"), sprintTime(payload, "closed_at")
+		through := sprintTime(payload, "history_through")
+		if payload["snapshot_members"] != nil && sprintTime(payload, "snapshot_at").IsZero() {
+			return "payload.snapshot_at: required for a member count"
+		}
+		if !start.IsZero() && ((!planned.IsZero() && !planned.After(start)) || (!closed.IsZero() && closed.Before(start))) {
+			return "payload: sprint end and close must follow its start"
+		}
+		if payload["state"] != "closed" && !closed.IsZero() {
+			return "payload.closed_at: only closed sprints have a close"
+		}
+		if payload["plan_complete"] == true && start.IsZero() {
+			return "payload.start_at: required for a confirmed plan"
+		}
+		if !through.IsZero() && (start.IsZero() || through.Before(start)) {
+			return "payload.history_through: must include the sprint start"
+		}
+	case "sprint_event":
+		if payload["kind"] == "status" && payload["status"] == nil {
+			return "payload.status: required for a state change"
+		}
 	case "task_event":
 		if payload["event_kind"] == "field_change" && payload["field_native_id"] == nil {
 			return "payload.field_native_id: required for field_change"
@@ -148,6 +175,11 @@ func semantic(kind string, payload map[string]any) string {
 		}
 	}
 	return ""
+}
+
+func sprintTime(payload map[string]any, key string) time.Time {
+	value, _ := time.Parse(time.RFC3339Nano, text(payload, key))
+	return value
 }
 
 func recordHash(record map[string]any, rule recordRule) (string, *Rejection) {
