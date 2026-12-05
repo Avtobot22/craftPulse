@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { generatePath, Link } from 'react-router'
+import { expiryWarning } from '@/entities/connection'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import { contractLabel, providerLabel, routePaths } from '@/shared/config'
 import { StatusTime } from '@/shared/ui'
@@ -16,6 +18,7 @@ export function ConnectionsTable({
   connections: readonly Connection[]
   canReadSync: boolean
 }) {
+  const [now] = useState(Date.now)
   return (
     <div
       className="cp-surface cp-connections__scroll"
@@ -44,6 +47,10 @@ export function ConnectionsTable({
               scopes,
               last_success_at,
             } = connection
+            const warning =
+              status === 'active'
+                ? expiryWarning(connection.credential_expires_at, now)
+                : undefined
             const path =
               status === 'draft'
                 ? routePaths.connectionDetail
@@ -66,6 +73,7 @@ export function ConnectionsTable({
                   <span className="cp-connections__status" data-status={status}>
                     {contractLabel(connectionStatusLabels, status)}
                   </span>
+                  {warning && <p>{warning}</p>}
                 </td>
                 <td>
                   <StatusTime value={last_success_at} />

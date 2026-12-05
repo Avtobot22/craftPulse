@@ -105,6 +105,9 @@ export function readConnection(
     adapter_kind: readString(raw.adapter_kind),
     access_mode: readString(raw.access_mode),
     credentials_set_at: readNullableString(raw.credentials_set_at),
+    ...(raw.credential_expires_at == null
+      ? {}
+      : { credential_expires_at: readString(raw.credential_expires_at) }),
     ...(raw.access_lost_at === undefined
       ? {}
       : { access_lost_at: readString(raw.access_lost_at) }),
