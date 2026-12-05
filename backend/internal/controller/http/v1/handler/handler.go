@@ -15,10 +15,12 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/auth"
+	retrouc "github.com/Avtobot22/craftPulse/backend/internal/usecase/retro"
 )
 
 // Domain handlers are embedded here; the fallback is one level deeper, so their methods win.
 type Handler struct {
+	retros
 	globalAccounts
 	localAccounts
 	webhooks usecase.Webhooks
@@ -37,6 +39,7 @@ type Handler struct {
 	reports
 	codeDetails
 	tasks
+	projectPlanning
 	fallback
 	session
 	organization
@@ -48,6 +51,7 @@ type fallback struct {
 }
 
 type Deps struct {
+	Retro           *retrouc.UseCase
 	GlobalAccounts  *auth.Accounts
 	LocalAccounts   localAccountService
 	Webhooks        usecase.Webhooks
@@ -71,6 +75,7 @@ type Deps struct {
 	Reports         usecase.TeamReports
 	Code            usecase.CodeDetails
 	Tasks           usecase.TaskViews
+	Planning        planningService
 	Process         usecase.Process
 	Previews        usecase.MappingPreviews
 	Targets         usecase.Targets
@@ -84,27 +89,29 @@ type Deps struct {
 
 func New(d Deps) *Handler {
 	return &Handler{
-		globalAccounts: globalAccounts{service: d.GlobalAccounts},
-		localAccounts:  localAccounts{uc: d.LocalAccounts},
-		webhooks:       d.Webhooks,
-		sourceLinks:    sourceLinks{uc: d.SourceLinks, callbackURL: d.SiteURL + "/source-links/callback"},
-		documentation:  documentation{uc: d.Documentation, documents: d.Documents},
-		links:          links{uc: d.Links},
-		uploads:        uploads{tokens: d.UploadTokens},
-		connections:    connections{uc: d.Connections, sync: d.Sync, operations: d.Operations, siteURL: d.SiteURL},
-		accounts:       accounts{uc: d.Accounts, connections: d.Connections},
-		intake:         intake{uc: d.Intake},
-		process:        process{uc: d.Process, previews: d.Previews, targets: d.Targets, connections: d.Connections},
-		checks:         checks{uc: d.Checks, access: d.Access},
-		exceptions:     exceptions{uc: d.Exceptions, drafts: d.ExceptionDrafts},
-		comparisons:    comparisons{uc: d.Comparisons},
-		findings:       findings{uc: d.Findings, code: d.Code, access: d.Access},
-		codeDetails:    codeDetails{uc: d.Code},
-		tasks:          tasks{uc: d.Tasks},
-		reports:        reports{operations: d.Operations, views: d.Reports},
-		session:        newSession(d.Logins, d.Access, d.Operations, d.Registerer),
-		organization:   organization{structure: d.Structure, access: d.Access, connections: d.Connections},
-		administration: administration{users: d.Users, audit: d.Audit, protocols: d.Protocols},
+		globalAccounts:  globalAccounts{service: d.GlobalAccounts},
+		localAccounts:   localAccounts{uc: d.LocalAccounts},
+		webhooks:        d.Webhooks,
+		retros:          retros{uc: d.Retro},
+		sourceLinks:     sourceLinks{uc: d.SourceLinks, callbackURL: d.SiteURL + "/source-links/callback"},
+		documentation:   documentation{uc: d.Documentation, documents: d.Documents},
+		links:           links{uc: d.Links},
+		uploads:         uploads{tokens: d.UploadTokens},
+		connections:     connections{uc: d.Connections, sync: d.Sync, operations: d.Operations, siteURL: d.SiteURL},
+		accounts:        accounts{uc: d.Accounts, connections: d.Connections},
+		intake:          intake{uc: d.Intake},
+		process:         process{uc: d.Process, previews: d.Previews, targets: d.Targets, connections: d.Connections},
+		checks:          checks{uc: d.Checks, access: d.Access},
+		exceptions:      exceptions{uc: d.Exceptions, drafts: d.ExceptionDrafts},
+		comparisons:     comparisons{uc: d.Comparisons},
+		findings:        findings{uc: d.Findings, code: d.Code, access: d.Access},
+		codeDetails:     codeDetails{uc: d.Code},
+		tasks:           tasks{uc: d.Tasks},
+		projectPlanning: projectPlanning{uc: d.Planning},
+		reports:         reports{operations: d.Operations, views: d.Reports},
+		session:         newSession(d.Logins, d.Access, d.Operations, d.Registerer),
+		organization:    organization{structure: d.Structure, access: d.Access, connections: d.Connections},
+		administration:  administration{users: d.Users, audit: d.Audit, protocols: d.Protocols},
 	}
 }
 

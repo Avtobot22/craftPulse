@@ -18,6 +18,7 @@ import (
 	normalizerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/normalize"
 	orgrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/org"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
+	retrorepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/retro"
 	viewrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/view"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/access"
@@ -28,6 +29,8 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/docs"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/install"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/org"
+	"github.com/Avtobot22/craftPulse/backend/internal/usecase/planning"
+	retrouc "github.com/Avtobot22/craftPulse/backend/internal/usecase/retro"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/view"
 	"github.com/Avtobot22/craftPulse/backend/pkg/clock"
 	"github.com/Avtobot22/craftPulse/backend/pkg/crypto"
@@ -35,19 +38,22 @@ import (
 
 // apiModules are the modules the api process builds before its handlers.
 type apiModules struct {
-	accountSender      auth.CodeSender
-	githubProvider     auth.GitHubProvider
-	orgs               *org.UseCase
-	access             *access.UseCase
-	connections        usecase.Connections
-	webhooks           usecase.Webhooks
-	intake             usecase.Intake
-	sync               usecase.SyncStatus
-	collection         view.Sync
-	series             view.Series
-	reports            usecase.TeamReports
-	code               usecase.CodeDetails
-	tasks              usecase.TaskViews
+	accountSender  auth.CodeSender
+	githubProvider auth.GitHubProvider
+	orgs           *org.UseCase
+	access         *access.UseCase
+	connections    usecase.Connections
+	webhooks       usecase.Webhooks
+	intake         usecase.Intake
+	sync           usecase.SyncStatus
+	collection     view.Sync
+	series         view.Series
+	reports        usecase.TeamReports
+	code           usecase.CodeDetails
+	tasks          interface {
+		usecase.TaskViews
+		planning.Tasks
+	}
 	process            usecase.Process
 	previews           usecase.MappingPreviews
 	targets            usecase.Targets
@@ -103,18 +109,21 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 			Roots: documentation, Reports: docReports, Findings: checks, Access: decisions, Tenants: platform.NewRepo(pool),
 		},
 	})
+	reviews, _ := m.code.(retrouc.Reviews)
+	retroFlow := retrouc.New(retrouc.Deps{Store: retrorepo.New(pool), Tx: tx, Rights: decisions, Reviews: reviews, Audit: auditor, Clock: c, NewID: newID})
 	local := auth.NewLocalAccounts(logins, sessions, orgs, orgrepo.NewRepo(pool), newID, connectrepo.NewRepo(pool), m.githubProvider != nil)
 	accounts := auth.NewAccounts(local, sessions, m.accountSender)
 	return v1.Deps{
 		GitHub: auth.NewGitHub(sessions, accounts, logins, m.githubProvider, c),
 		Handler: handler.New(handler.Deps{
-			LocalAccounts: local, GlobalAccounts: accounts,
+			LocalAccounts: local, GlobalAccounts: accounts, Retro: retroFlow,
 			SourceLinks: decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
 			Links: m.links, Exceptions: m.decisions, ExceptionDrafts: checks, Comparisons: checks, Findings: findingViews,
 			UploadTokens: logins, Logins: logins, Access: decisions, Structure: orgs, Users: orgs, Audit: auditor,
 			Protocols: install.New(install.Deps{Repo: installrepo.NewRepo(pool)}), Registerer: reg, Connections: m.connections,
-			Intake: withReceiptResults(m.intake, pool, tx),
-			Sync:   m.sync, Operations: operations, Reports: m.reports, Code: m.code, Tasks: m.tasks, Accounts: orgs, Process: m.process, Previews: m.previews, Targets: m.targets,
+			Intake:   withReceiptResults(m.intake, pool, tx),
+			Planning: planning.New(m.tasks, viewrepo.NewRepo(pool), decisions, tx, c, auditor),
+			Sync:     m.sync, Operations: operations, Reports: m.reports, Code: m.code, Tasks: m.tasks, Accounts: orgs, Process: m.process, Previews: m.previews, Targets: m.targets,
 		}),
 		UploadTokens: logins,
 		APIKeys:      logins,
