@@ -13,7 +13,7 @@ PostgreSQL, API, worker, nginx и записанным набором задач
 фиксированную подсеть. Подготовь тестовую организацию `ac11` и отдельное приложение
 OIDC с callback `https://localhost:18443/o/ac11/callback`.
 
-1. Возьми один [OCI-выпуск](../../docs/oci-release.md) для API, worker и frontend.
+1. Возьми один [OCI-выпуск](../profile-d/README.md#получение-и-повторный-запуск) для API, worker и frontend.
    Для проверки изменений до выпуска собери оба образа из одной ревизии
    с `COMMIT_SHA` в аргументах сборки. Задай ссылки образов в
    `CRAFTPULSE_SERVER_IMAGE` и `CRAFTPULSE_FRONTEND_IMAGE`, каталог проверок
@@ -90,7 +90,7 @@ OIDC с callback `https://localhost:18443/o/ac11/callback`.
 ## Прогон
 
 1. Установи Chromium и Firefox из закреплённого Playwright, как описано в
-   [матрице AC-01](../stand/ac01-browser.md#матрица-окружения). Запиши полные
+   [матрице AC-01](../stand/browser-testing.md#матрица-окружения). Запиши полные
    версии из команды запуска движков в `AC11_CHROMIUM_VERSION` и
    `AC11_FIREFOX_VERSION`.
 2. Для `AC11_STORAGE_STATE` задай абсолютный путь к закрытому файлу сессии вне

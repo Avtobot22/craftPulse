@@ -3,8 +3,8 @@ import {fileURLToPath} from 'node:url';
 import YAML from 'yaml';
 
 export const root = new URL('../../', import.meta.url);
-export const contractUrl = new URL('docs/technical-specification/openapi.yaml', root);
-export const srsUrl = new URL('docs/technical-specification/technical-specification.md', root);
+export const contractUrl = new URL('api/openapi.yaml', root);
+export const srsUrl = new URL('docs/srs.md', root);
 export const contractPath = fileURLToPath(contractUrl);
 export const contract = YAML.parse(readFileSync(contractUrl, 'utf8'));
 export const srs = readFileSync(srsUrl, 'utf8');

@@ -1,10 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import openapiTS, { astToString } from 'openapi-typescript'
 
-const schema = new URL(
-  '../../../docs/technical-specification/openapi.yaml',
-  import.meta.url,
-)
+const schema = new URL('../../../api/openapi.yaml', import.meta.url)
 const output = new URL(
   '../../src/shared/api/generated/schema.d.ts',
   import.meta.url,

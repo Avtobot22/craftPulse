@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Export part I of the technical specification with its appendices as a standalone SRS.
+"""Export the technical specification as standalone Markdown, DOCX and PDF.
 
-The DOCX and PDF are built from the current commit: part I of
-docs/technical-specification/technical-specification.md plus the requirement
-sources of its section 1.5. Links between included documents become internal
-links; links to other repository files point to the same commit on GitHub.
-Requires pandoc; the PDF also needs LibreOffice (soffice).
+Internal headings become Word bookmarks. Repository links use the source commit.
+Requires Pandoc and, for PDF, LibreOffice.
 """
 
 import argparse
@@ -23,27 +20,11 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_URL = "https://github.com/Avtobot22/craftPulse/blob"
-SPEC = "docs/technical-specification/technical-specification.md"
-APPENDICES = [
-    "docs/requirements/use-cases.md",
-    "docs/requirements/features.md",
-    "docs/technical-specification/mvp-scope.md",
-    "docs/product/metrics.md",
-    "docs/product/metrics/model.md",
-    "docs/product/metrics/tasks.md",
-    "docs/product/metrics/activity.md",
-    "docs/product/metrics/code.md",
-    "docs/product/metrics/security.md",
-    "docs/product/metrics/ci-cd.md",
-    "docs/product/metrics/documentation.md",
-    "docs/product/connectors.md",
-    "docs/product/scenarios.md",
-    "docs/product/vision.md",
-]
-LETTERS = "АБВГДЕЖИКЛМНПРСТУФХЦШЭЮЯ"
+SPEC = "docs/srs.md"
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 LINK = re.compile(r"(\]\()(<[^>]+>|[^)\s]+)(\))")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
+HTML_ANCHOR = re.compile(r'<a id="([^"]+)"></a>')
 
 
 def git(*args):
@@ -91,100 +72,80 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "build" / "srs")
     parser.add_argument("--no-pdf", action="store_true", help="build only DOCX")
     args = parser.parse_args()
+    stem = Path(SPEC).stem
+    markdown = args.out / f"{stem}.md"
+    if markdown.resolve() == (ROOT / SPEC).resolve():
+        sys.exit("Каталог экспорта должен отличаться от каталога исходного SRS")
     if not shutil.which("pandoc"):
         sys.exit("pandoc не найден")
 
     sha = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--", "docs"))
     revision = sha[:12] + (" с незафиксированными изменениями docs/" if dirty else "")
+    link_revision = "main" if dirty else sha
     spec_text = (ROOT / SPEC).read_text(encoding="utf-8")
     version = re.search(r"Версия требований - \*\*([\d.]+)\*\* от \*\*([^*]+)\*\*", spec_text)
     if not version:
         sys.exit("В разделе 1.1 не найдена версия требований")
 
-    # Документы экспорта: часть I и приложения в порядке раздела 1.5.
-    documents = []
-    part_two = spec_text.index("\n## Часть II.")
-    documents.append((SPEC, spec_text[:part_two].splitlines(), None))
-    for letter, name in zip(LETTERS, APPENDICES):
-        documents.append((name, (ROOT / name).read_text(encoding="utf-8").splitlines(), letter))
+    lines = spec_text.splitlines()
+    document_headings = list(headings(lines))
+    anchors = {github: f"h{counter}" for counter, (_, _, _, github) in enumerate(document_headings, 1)}
+    for _, line in outside_code(lines):
+        for marker in HTML_ANCHOR.finditer(line):
+            if marker.group(1) not in anchors:
+                anchors[marker.group(1)] = f"h{len(anchors) + 1}"
+    title_ids = {index: (level, title, anchors[github]) for index, level, title, github in document_headings}
 
-    # Короткие ASCII-идентификаторы: Word ограничивает имена закладок.
-    # Часть I - начало файла ТЗ, поэтому её якоря совпадают с якорями полного файла.
-    anchors, tops, counter = {}, {}, 0
-    for name, lines, _ in documents:
-        for _, _, _, github in headings(lines):
-            counter += 1
-            anchors[(name, github)] = f"h{counter}"
-            tops.setdefault(name, f"h{counter}")
-
-    def resolve(source, destination):
+    def resolve(destination):
         destination = destination.strip("<>")
         if re.match(r"[a-z][a-z0-9+.-]*:", destination) or destination.startswith("//"):
             return destination
         path, _, fragment = destination.partition("#")
         fragment = unquote(fragment)
-        target = posixpath.normpath(posixpath.join(posixpath.dirname(source), unquote(path))) if path else source
-        if target in tops:
-            anchor = anchors.get((target, fragment)) if fragment else tops[target]
-            if anchor:
-                return "#" + anchor
-        url = f"{REPO_URL}/{sha}/{target}"
-        return url + ("#" + fragment if fragment else "")
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(SPEC), unquote(path))) if path else SPEC
+        if target == SPEC and fragment in anchors:
+            return "#" + anchors[fragment]
+        if target == SPEC and not fragment:
+            return "#" + next(iter(anchors.values()))
+        return f"{REPO_URL}/{link_revision}/{target}" + ("#" + fragment if fragment else "")
 
-    parts = [
+    toc = []
+    for index, line in outside_code(lines):
+        if index in title_ids:
+            level, title, anchor = title_ids[index]
+            level = max(1, level - 1)
+            if index == 0:
+                lines[index] = f"[]{{#{anchor}}}"
+                continue
+            if level <= 2 and not title.startswith("UC-"):
+                toc.append(f"{'  ' * (level - 1)}- [{title}](#{anchor})")
+            lines[index] = f"{'#' * level} {title} {{#{anchor}}}"
+        else:
+            pieces = re.split(r"(`+[^`]*`+)", line)
+            lines[index] = "".join(
+                piece if piece.startswith("`") else
+                LINK.sub(lambda m: m.group(1) + resolve(m.group(2)) + m.group(3), piece)
+                for piece in pieces
+            )
+            lines[index] = HTML_ANCHOR.sub(lambda marker: f"[]{{#{anchors[marker.group(1)]}}}", lines[index])
+
+    body = "\n".join([
         "---",
-        f"title: \"Спецификация требований к ПО craftPulse (SRS)\"",
-        f"subtitle: \"Часть I технического задания, версия {version.group(1)} от {version.group(2)}\"",
-        f"date: \"Коммит {revision}\"",
+        'title: "Спецификация требований к ПО craftPulse (SRS)"',
+        f'subtitle: "Версия {version.group(1)} от {version.group(2)}"',
+        f'date: "Коммит {revision}"',
         "lang: ru-RU",
         "---",
         "",
-        f"Документ собран из файла `{SPEC}` и приложений раздела 1.5 на коммите `{sha}`. "
-        "Часть II технического задания (проектирование) и контракт `openapi.yaml` находятся в репозитории на том же коммите; "
-        "ссылки на них ведут туда.",
+        "**Содержание**",
         "",
-        "TOC-PLACEHOLDER",
+        *toc,
         "",
-    ]
-    toc = []
-    for name, lines, letter in documents:
-        lines = list(lines)
-        ids = {index: github for index, _, _, github in headings(lines)}
-        first = True
-        for index, line in outside_code(lines):
-            if index in ids:
-                match = HEADING.match(line)
-                level, title = match.group(1), match.group(2)
-                anchor = anchors[(name, ids[index])]
-                if letter and first:
-                    level, title = "#", f"Приложение {letter}. {title}"
-                elif letter and len(level) == 1:
-                    level = "##"
-                elif not letter and len(level) == 1:
-                    lines[index] = ""
-                    continue
-                elif not letter:
-                    level = level[1:]
-                first = False
-                plain = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title)
-                if len(level) <= (3 if not letter else 1):
-                    toc.append(f"{'  ' * (len(level) - 1)}- [{plain}](#{anchor})")
-                lines[index] = f"{level} {title} {{#{anchor}}}"
-            else:
-                pieces = re.split(r"(`+[^`]*`+)", line)
-                pieces = [piece if piece.startswith("`") else LINK.sub(lambda m: m.group(1) + resolve(name, m.group(2)) + m.group(3), piece)
-                          for piece in pieces]
-                lines[index] = "".join(pieces)
-        text = "\n".join(lines)
-        text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
-        parts.append(text)
-        parts.append("")
-
-    body = "\n".join(parts).replace("TOC-PLACEHOLDER", "**Содержание**\n\n" + "\n".join(toc))
+        *lines,
+        "",
+    ])
     args.out.mkdir(parents=True, exist_ok=True)
-    stem = f"craftpulse-srs-{version.group(1)}"
-    markdown = args.out / f"{stem}.md"
     markdown.write_text(body, encoding="utf-8")
 
     with tempfile.TemporaryDirectory() as temp:
@@ -193,7 +154,7 @@ def main():
         docx = args.out / f"{stem}.docx"
         # Дата коммита вместо текущей делает DOCX воспроизводимым.
         environment = {**os.environ, "SOURCE_DATE_EPOCH": git("log", "-1", "--format=%ct")}
-        subprocess.run(["pandoc", str(markdown), "-f", "gfm+attributes+yaml_metadata_block", "-t", "docx",
+        subprocess.run(["pandoc", str(markdown), "-f", "gfm+attributes+bracketed_spans+yaml_metadata_block", "-t", "docx",
                         "--reference-doc", str(reference), "-o", str(docx)], check=True, env=environment)
         full_width(docx, column_weights(body))
     outputs = [markdown, docx]

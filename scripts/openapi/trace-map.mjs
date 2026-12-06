@@ -1,10 +1,8 @@
-// Сквозная трассировка ТЗ: проверка связей и генерация раздела 9.4 и связей в каталоге UC.
-// npm --prefix scripts/openapi run trace - обновить; без --write - проверить.
-import {readFileSync, writeFileSync} from 'node:fs';
-import {root, srs, srsUrl} from './contract.mjs';
+// Проверяет связи ТЗ. С --report выводит матрицу для приёмки.
+import {srs} from './contract.mjs';
 import {
-  backticked, featureRows, frCards, ids, operationIds, operationTrace, productFeatures,
-  sharedScenarios, ucCatalog, ucIndex, uiCards, uiRegistry, useCases, useCasesUrl,
+  backticked, featureRows, frCards, ids, operationIds, operationTrace,
+  sharedScenarios, ucCatalog, ucIndex, uiRegistry, useCases,
 } from './trace.mjs';
 
 const errors = [];
@@ -16,8 +14,6 @@ const general = id => Number(id.slice(3)) <= 10;
 const stage = text => text.match(/\bM[012]\b/)?.[0] ?? '';
 
 // 1. Функции и UC.
-for (const id of productFeatures) if (!featureRows.has(id)) fail(`${id} нет в разделе 3.1`);
-for (const id of featureRows.keys()) if (!productFeatures.has(id)) fail(`${id} из раздела 3.1 нет в каталоге функций`);
 const featureByUc = new Map();
 for (const row of featureRows.values()) for (const uc of row.uc) {
   if (!ucCatalog.has(uc)) fail(`${row.id}: нет ${uc}`);
@@ -28,8 +24,8 @@ for (const uc of ucCatalog.keys()) if (!featureByUc.has(uc) && !sharedScenarios.
 for (const [id, uc] of ucCatalog) {
   const row = ucIndex.get(id);
   if (!row) { fail(`${id} нет в таблице 3.3`); continue; }
+  for (const transition of row.transitions) if (!ucCatalog.has(transition)) fail(`${id}: нет сценария перехода ${transition}`);
   const alternatives = uc.alternatives.join(',');
-  if (alternatives !== row.alternatives.join(',')) fail(`${id}: альтернативы каталога ${alternatives} и 3.3 ${row.alternatives} различаются`);
   const mapped = [...row.branches.keys()];
   if (alternatives !== mapped.filter(key => key.startsWith('A')).join(',')) fail(`${id}: не у всех альтернатив есть FR в 3.3`);
   if (uc.shared.join(',') !== list(mapped.filter(key => key.startsWith('ОВ'))).join(',')) fail(`${id}: общие ветки каталога ${uc.shared} и 3.3 различаются`);
@@ -49,7 +45,7 @@ for (const card of frCards.values()) {
   if (!card.f.length) fail(`${card.id}: нет F в основании`);
   for (const f of card.f) if (!featureRows.has(f)) fail(`${card.id}: нет ${f}`);
   for (const uc of card.uc) if (!frUc.get(card.id)?.has(uc)) fail(`${card.id}: ${uc} из карточки нет в 3.3`);
-  if (!card.ui.length && !/отдельного экрана нет/.test(card.fields['Связи'])) fail(`${card.id}: нет UI и причины его отсутствия`);
+  if (!card.ui.length && !/отдельного экрана нет/.test(card.links)) fail(`${card.id}: нет UI и причины его отсутствия`);
   for (const ui of card.ui) {
     if (!uiRegistry.get(ui)?.fr.includes(card.id)) fail(`${card.id} → ${ui}: реестр 6.1 не связывает экран с FR`);
   }
@@ -57,21 +53,11 @@ for (const card of frCards.values()) {
 
 // 3. UI.
 for (const [id, row] of uiRegistry) {
-  if (!uiCards.has(id)) fail(`${id}: нет карточки 6.2`);
-  for (const fr of row.fr) if (!frCards.get(fr)?.ui.includes(id)) fail(`${id} → ${fr}: карточка FR не называет экран`);
+  for (const fr of row.fr) if (!frCards.get(fr)?.ui.includes(id)) fail(`${id} → ${fr}: строка FR не называет экран`);
   for (const uc of row.uc) if (!ucCatalog.has(uc)) fail(`${id}: нет ${uc}`);
-}
-for (const [id, card] of uiCards) {
-  if (!uiRegistry.has(id)) fail(`${id}: карточки нет в реестре 6.1`);
-  if (!/https:\/\/www\.figma\.com\/design\//.test(card.fields['Figma'] ?? '')) fail(`${id}: нет ссылки на макет`);
-  const links = card.fields['Связи'] ?? '';
-  const registry = uiRegistry.get(id);
-  if (registry) {
-    if (ids(links, 'UC').join() !== registry.uc.join()) fail(`${id}: UC карточки ${ids(links, 'UC')} и реестра ${registry.uc} различаются`);
-    for (const fr of registry.fr) if (!ids(links, 'FR').includes(fr)) fail(`${id}: ${fr} из реестра не указан в карточке`);
-  }
-  const named = backticked(links);
-  for (const name of named) {
+  for (const uc of ids(row.links, 'UC')) if (!row.uc.includes(uc)) fail(`${id}: связанный ${uc} отсутствует в требованиях экрана`);
+  for (const fr of ids(row.links, 'FR')) if (!frCards.has(fr)) fail(`${id}: нет связанного ${fr}`);
+  for (const name of backticked(row.links)) {
     if (!operationIds.has(name)) fail(`${id}: операции ${name} нет в контракте`);
     else if (!operationTrace.get(name).ui.includes(id)) fail(`${id} → ${name}: x-craftpulse-trace не называет экран`);
   }
@@ -83,16 +69,14 @@ for (const [id, operation] of operationTrace) {
   if (!operation.uc.length) fail(`${id}: нет UC в x-craftpulse-trace`);
   for (const fr of operation.fr) if (!frCards.has(fr)) fail(`${id}: нет ${fr}`);
   for (const uc of operation.uc) if (!ucCatalog.has(uc)) fail(`${id}: нет ${uc}`);
-  for (const ui of operation.ui) if (!backticked(uiCards.get(ui)?.fields['Связи'] ?? '').includes(id)) fail(`${id} → ${ui}: карточка UI не называет операцию`);
+  for (const ui of operation.ui) if (!backticked(uiRegistry.get(ui)?.links ?? '').includes(id)) fail(`${id} → ${ui}: карточка UI не называет операцию`);
 }
 
 // 5. Определения идентификаторов: каждая ссылка ведёт на строку или карточку с этим ID.
-const mvp = readFileSync(new URL('docs/technical-specification/mvp-scope.md', root), 'utf8');
 const defined = new Set([
   ...[...srs.matchAll(/^\| ((?:BR|DR|SEC|NFR|DS|Q|V|EV|ST|S)-\d+)(?: \||;| и|\. )/gm)].map(match => match[1]),
-  ...[...srs.matchAll(/^##### ((?:FR|UI)-\d+)\./gm)].map(match => match[1]),
   ...[...srs.matchAll(/^\| Набор (V-[\d/V-]+) \|/gm)].flatMap(match => ids(match[1], 'V')),
-  ...[...mvp.matchAll(/^\| ((?:AC|NFR)-\d+)[ ;]/gm)].map(match => match[1]),
+  ...[...srs.matchAll(/^\| ((?:AC|NFR)-\d+)[ ;]/gm)].map(match => match[1]),
 ]);
 for (const prefix of ['BR', 'DR', 'SEC', 'NFR', 'DS', 'Q', 'EV', 'ST', 'AC', 'V', 'S']) {
   for (const id of ids(srs, prefix)) if (!defined.has(id)) fail(`${id} упоминается, но не определён`);
@@ -123,7 +107,7 @@ for (const row of uiRegistry.values()) {
 const branchTitle = (uc, branch) => {
   if (branch === 'main') return 'основной ход';
   if (branch.startsWith('ОВ')) return useCases.match(new RegExp(`\\| (${branch}\\. [^|]+) \\|`))?.[1] ?? branch;
-  return ucCatalog.get(uc).body.match(new RegExp(`^#### (${branch}\\. .+)$`, 'm'))[1];
+  return ucCatalog.get(uc).body.match(new RegExp(`^\\*\\*(${branch}\\. [^*]+)\\*\\*`, 'm'))[1];
 };
 const ucUi = uc => list([...uiRegistry.values()].filter(row => row.uc.includes(uc)).map(row => row.id));
 const ucStage = uc => stage(ucCatalog.get(uc).header);
@@ -173,7 +157,7 @@ const frText = ucs => {
   return [own, shared.length && `общие ${shared.join(', ')}`].filter(Boolean).join('; ');
 };
 const uiText = row => [row.ui.join(', '), row.uiNote].filter(Boolean).join('; ');
-const matrix = ['<!-- TRACE-MATRIX:START -->', '<!-- Матрица генерируется: npm --prefix scripts/openapi run trace -->', '',
+const matrix = [
   '**От функции к сценариям и приёмке**', '',
   '| Функция | UC | FR и критерии приёмки | UI | Поставка |', '|---|---|---|---|---|'];
 for (const row of featureRows.values()) {
@@ -192,37 +176,12 @@ for (const row of rows) {
   const accept = [row.ac.join(', '), row.mvpAc && `MVP ${row.mvpAc}`].filter(Boolean).join('; ');
   matrix.push(`| ${name} | ${row.frs.join(', ')} | ${uiText(row)} | ${row.opText} | ${row.dr.join(', ')} | ${accept} | ${row.stage} |`);
 }
-matrix.push('<!-- TRACE-MATRIX:END -->');
-
-// 8. Связи в каталоге UC: FR и UI перед блоком сценария.
-let catalog = useCases;
-for (const [id, uc] of ucCatalog) {
-  const index = ucIndex.get(id);
-  const frs = list([index.main, ...index.branches.values()].flat());
-  const own = frs.filter(fr => !general(fr));
-  const shared = frs.filter(general);
-  const links = ` **Требования ТЗ:** ${[own.join(', '), shared.length && `общие ${shared.join(', ')}`].filter(Boolean).join('; ')}; приёмка по AC тех же номеров. **Интерфейс:** ${ucUi(id).join(', ')}.`;
-  const header = uc.header.replace(/ \*\*Требования ТЗ:\*\*.*$/, '');
-  catalog = catalog.replace(uc.header, header + links);
-}
-
-const start = '<!-- TRACE-MATRIX:START -->';
-const end = '<!-- TRACE-MATRIX:END -->';
-const block = matrix.join('\n');
-let expected;
-if (srs.includes(start)) expected = srs.slice(0, srs.indexOf(start)) + block + srs.slice(srs.indexOf(end) + end.length);
-else fail('В разделе 9.4 нет маркеров матрицы');
-
 if (errors.length) {
   console.error(errors.map(error => '- ' + error).join('\n'));
   throw new Error(`Трассировка ТЗ: ${errors.length} нарушений`);
 }
-if (process.argv.includes('--write')) {
-  writeFileSync(srsUrl, expected);
-  writeFileSync(useCasesUrl, catalog);
-  console.log(`Updated trace matrix: ${featureRows.size} F, ${rows.length} branches.`);
-} else if (srs !== expected || useCases !== catalog) {
-  throw new Error('Матрица 9.4 или связи каталога UC устарели. Run npm --prefix scripts/openapi run trace.');
+if (process.argv.includes('--report')) {
+  console.log(matrix.join('\n'));
 } else {
-  console.log(`Trace matrix matches: ${featureRows.size} F, ${ucCatalog.size} UC, ${rows.length} branches, ${frCards.size} FR, ${uiCards.size} UI.`);
+  console.log(`Trace verified: ${featureRows.size} F, ${ucCatalog.size} UC, ${rows.length} branches, ${frCards.size} FR, ${uiRegistry.size} UI.`);
 }

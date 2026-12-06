@@ -2,7 +2,7 @@
 
 Приложение использует UIKit 8.1.0 и его штатные компоненты. `Provider` задаёт тему, язык, layout и defaultProps. `theme.css` генерируется официальным `@gravity-ui/uikit-themer` 2.1.0; исходные значения находятся в `tools/generate-theme.mjs`. Публичные переменные компонентов находятся в `controls.css`. Внутренние CSS-классы UIKit не переопределяются.
 
-Inter поставляется локально. Копирование выполняет ClipboardButton, всплывающие сообщения показывает Toaster, компоновку выполняют Box/Flex/Container/Grid. Общие состояния в `@/shared/ui` добавляют только подписи, безопасную диагностику и состав результата по [ТЗ](../../../../docs/technical-specification/technical-specification.md).
+Inter поставляется локально. Копирование выполняет ClipboardButton, всплывающие сообщения показывает Toaster, компоновку выполняют Box/Flex/Container/Grid. Общие состояния в `@/shared/ui` добавляют только подписи, безопасную диагностику и состав результата по [ТЗ](../../../../docs/srs.md).
 
 ```bash
 npm run generate:theme

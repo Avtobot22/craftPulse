@@ -5,10 +5,12 @@
 Docker daemon и постоянным адресом выхода к craftPulse. Docker socket доступен
 только менеджеру runner.
 
+[Профили и формат пакета](../../../backend/internal/ci/profiles/README.md).
+
 ## Подготовка выпуска
 
 1. Возьми `release-manifest.json` и `check-profiles.yaml` одного опубликованного
-   SHA по [инструкции выпуска](../../../docs/oci-release.md). На хосте runner
+   SHA по [инструкции выпуска](../../profile-d/README.md#получение-и-повторный-запуск). На хосте runner
    используй Docker daemon, к которому будет подключён менеджер.
 2. Возьми digest Linux/amd64 helper для той же версии GitLab Runner, что
    закреплена в [Compose](compose.yaml). Для 19.6.0 бери

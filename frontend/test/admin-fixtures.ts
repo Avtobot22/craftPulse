@@ -1,6 +1,6 @@
 import type { components } from '@/shared/api'
 
-// Examples of successful reads from docs/technical-specification/openapi.yaml.
+// Examples of successful reads from api/openapi.yaml.
 export const connectionExample = {
   id: '0193a5b0-5555-7000-8000-000000000001',
   name: 'Jira основной',

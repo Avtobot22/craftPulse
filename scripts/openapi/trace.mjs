@@ -1,11 +1,5 @@
 // Разбор комплекта ТЗ: каталог функций, UC, карточки FR, реестр и карточки UI, контракт.
-import {readFileSync} from 'node:fs';
-import {operations, root, srs} from './contract.mjs';
-
-export const featuresUrl = new URL('docs/requirements/features.md', root);
-export const useCasesUrl = new URL('docs/requirements/use-cases.md', root);
-export const features = readFileSync(featuresUrl, 'utf8');
-export const useCases = readFileSync(useCasesUrl, 'utf8');
+import {operations, srs} from './contract.mjs';
 
 const pad = (value, width) => String(value).padStart(width, '0');
 
@@ -39,28 +33,9 @@ export function section(text, heading) {
   return next < 0 ? rest : rest.slice(0, next);
 }
 
-export function cards(text, prefix) {
-  const out = new Map();
-  const re = new RegExp(`^##### (${prefix}-\\d+)\\. (.+)$`, 'gm');
-  const heads = [...text.matchAll(re)];
-  heads.forEach((head, index) => {
-    const end = text.slice(head.index + head[0].length).search(/\n#{2,5} /);
-    const body = end < 0 ? text.slice(head.index) : text.slice(head.index, head.index + head[0].length + end);
-    const fields = {};
-    for (const line of body.split('\n')) {
-      if (!line.startsWith('| ') || line.startsWith('| Поле') || line.startsWith('|---')) continue;
-      const [name, ...value] = cells(line);
-      fields[name] = value.join(' | ');
-    }
-    out.set(head[1], {id: head[1], title: head[2], fields, line: text.slice(0, head.index).split('\n').length});
-  });
-  return out;
-}
-
 const tableRows = (text, first) => text.split('\n').filter(line => first.test(line)).map(cells);
 
-// Каталог функций продукта и ТЗ 3.1.
-export const productFeatures = new Set(ids(features.split('\n').filter(line => /^\| F-\d\d/.test(line)).join('\n'), 'F'));
+// Каталог функций ТЗ 3.1.
 const catalog = section(srs, '#### 3.1. Каталог функций');
 export const featureRows = new Map(tableRows(catalog, /^\| F-\d\d \|/).map(([id, name, actor, result, uc, delivery, mvp]) =>
   [id, {id, name, actor, result, uc: ids(uc, 'UC'), delivery, mvp}]));
@@ -69,47 +44,52 @@ export const sharedScenarios = new Map(tableRows(catalog, /^\| UC-\d\d \|/).map(
 
 // Каталог UC.
 export const ucCatalog = new Map();
-for (const match of useCases.matchAll(/^## (UC-\d\d): (.+)$/gm)) {
-  const start = match.index;
-  const end = useCases.indexOf('\n## UC-', start + 1);
-  const body = useCases.slice(start, end < 0 ? undefined : end);
+export const useCases = section(srs, '## Сценарии');
+for (const match of useCases.matchAll(/^#### (UC-\d\d): (.+)$/gm)) {
+  const body = section(useCases, match[0]);
   ucCatalog.set(match[1], {
-    id: match[1], title: match[2], body, start,
-    alternatives: [...body.matchAll(/^#### (A\d+)\. /gm)].map(item => item[1]),
+    id: match[1], title: match[2], body,
+    alternatives: [...body.matchAll(/^\*\*(A\d+)\. /gm)].map(item => item[1]),
     shared: ids(body, 'ОВ'),
     header: body.split('\n').find(line => line.startsWith('**Поставка:**')) ?? '',
   });
 }
 
 // ТЗ 3.3: шаги и ветки UC → FR.
-export const ucIndex = new Map(tableRows(section(srs, '#### 3.3. Алгоритмы UC'), /^\| \[UC-\d\d\]/).map(row => {
-  const [link, goal, alternatives, f, result, main, branches] = row;
+export const ucIndex = new Map(tableRows(section(srs, '#### 3.3. Связи сценариев с требованиями'), /^\| \[UC-\d\d\]/).map(row => {
+  const [link, functions, transitions, main, branches] = row;
   const id = link.match(/UC-\d\d/)[0];
   const branchMap = new Map();
   for (const part of branches.split(/;\s*/)) {
     const branch = part.match(/^(A\d+|ОВ-\d)(?:\s*\([^)]*\))?:\s*(.*)$/);
     if (branch) branchMap.set(branch[1], ids(branch[2], 'FR'));
   }
-  return [id, {id, goal, alternatives: alternatives.match(/\bA\d+\b/g) ?? [], f: ids(f, 'F'), result,
-    main: ids(main, 'FR'), branches: branchMap, branchText: branches}];
+  return [id, {id, f: ids(functions, 'F'), transitions: ids(transitions, 'UC'),
+    main: ids(main, 'FR'), branches: branchMap}];
 }));
 
-// ТЗ 3.2: карточки FR.
-export const frCards = new Map([...cards(srs, 'FR')].map(([id, card]) => {
-  const links = card.fields['Связи'] ?? '';
-  return [id, {...card,
-    f: ids(card.fields['Основание'] ?? '', 'F'),
-    uc: ids(links, 'UC'), ui: ids(links, 'UI'), dr: ids(links, 'DR'),
-    rules: card.fields['Правила и права'] ?? '',
-    ac: (card.fields['Критерий приёмки'] ?? '').match(/AC-FR-\d{3}/)?.[0],
-    delivery: card.fields['Поставка и приоритет'] ?? ''}];
-}));
+// ТЗ 3.2: требования FR.
+export const frCards = new Map();
+const requirements = section(srs, '#### 3.2. Карточки функциональных требований');
+for (const match of requirements.matchAll(/^##### (FR-\d{3})\. (.+)$/gm)) {
+  const [, id, title] = match;
+  const body = section(requirements, match[0]);
+  const metadata = body.match(/^- \*\*Основание:\*\* (.+) \*\*Правила и права:\*\* (.+) \*\*Поставка:\*\* (.+)$/m);
+  const outcome = body.match(/^- \*\*Приёмка:\*\* (.+) \*\*Связи:\*\* (.+)$/m);
+  if (!metadata || !outcome) throw new Error(`${id}: нужны основание, правила, поставка, приёмка и связи`);
+  const [, basis, rules, delivery] = metadata;
+  const [, accept, links] = outcome;
+  frCards.set(id, {id, title, links, f: ids(basis, 'F'), uc: ids(links, 'UC'), ui: ids(links, 'UI'),
+    dr: ids(links, 'DR'), rules, ac: accept.match(/AC-FR-\d{3}/)?.[0], delivery});
+}
 
-// ТЗ 6.1: реестр UI; 6.2: карточки UI.
+// ТЗ 6.1: реестр интерфейсов, состояния, приёмка и связи с операциями API.
 const uiMap = section(srs, '#### 6.1. Карта интерфейса');
-export const uiRegistry = new Map(tableRows(uiMap, /^\| UI-\d\d \|/).filter(row => row.length === 7).map(([id, name, actor, goal, trace, flow, delivery]) =>
-  [id, {id, name, actor, goal, trace, fr: ids(trace, 'FR'), f: ids(trace, 'F'), uc: ids(trace, 'UC'), flow, delivery}]));
-export const uiCards = cards(section(srs, '#### 6.2. Подробные карточки UI'), 'UI');
+export const uiRegistry = new Map(tableRows(uiMap, /^\| UI-\d\d \|/).map(row => {
+  const [id, , , trace, , links] = row;
+  if (row.length !== 6 || !trace || !links) throw new Error(`${id}: неверная строка карты интерфейса 6.1`);
+  return [id, {id, trace, fr: ids(trace, 'FR'), f: ids(trace, 'F'), uc: ids(trace, 'UC'), links}];
+}));
 
 export const operationIds = new Set(operations.map(operation => operation.operationId));
 export const operationTrace = new Map(operations.map(operation => {

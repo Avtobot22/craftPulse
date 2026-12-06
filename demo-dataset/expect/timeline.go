@@ -1,7 +1,7 @@
 // Package expect calculates the expected values of the task metrics of the demo set from the task model and
 // the demo settings alone (AC-04, NFR-06). It reads neither the code nor the API of craftPulse, so its values
-// are an independent check of the calculation. Definitions: section 1 of docs/product/metrics/mvp.md,
-// docs/product/metrics/tasks.md, business rules 4.1 and control sets 4.4 of the specification.
+// are an independent check of the calculation. See the task metrics, business rules 4.1 and control sets 4.4
+// in docs/srs.md.
 package expect
 
 import (

@@ -1518,7 +1518,10 @@ describe('Раскрытие точки отчёта', () => {
     expect(screen.getByText('Europe/Moscow')).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Каталог показателей' }),
-    ).toHaveAttribute('href', expect.stringMatching(/tasks\.md#t05$/u))
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/Avtobot22/craftPulse/blob/main/docs/srs.md#t05',
+    )
     fireEvent.click(openCohort)
     const a = await screen.findByRole('row', { name: /Задача A/u })
     const b = screen.getByRole('row', { name: /Задача B/u })
