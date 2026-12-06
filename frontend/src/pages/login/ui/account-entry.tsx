@@ -1,7 +1,7 @@
 import { Key } from '@gravity-ui/icons'
 import { formValue } from '../model/form-value'
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
@@ -20,7 +20,7 @@ import {
   invitationFromLink,
   rememberAccountIntent,
 } from '@/shared/auth'
-import { AccountShell } from '@/shared/ui'
+import { AccountShell, PendingStatus } from '@/shared/ui'
 import { EmailFlow } from './email-flow'
 import { LocalAccountForm } from './local-account-form'
 
@@ -35,10 +35,13 @@ export function EmailLogin({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
+  const sending = useRef(false)
+
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (sending.current) return
     const fields = new FormData(event.currentTarget)
+    sending.current = true
     setBusy(true)
     setError('')
     try {
@@ -57,6 +60,7 @@ export function EmailLogin({
         )
       else setError(accountError(e, 'Проверьте электронную почту и пароль.'))
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
@@ -83,9 +87,10 @@ export function EmailLogin({
         />
       </label>
       {error && <p role="alert">{error}</p>}
-      <Button view="action" size="xl" type="submit" loading={busy}>
+      <Button view="contrast" size="xl" type="submit" loading={busy}>
         Войти по email
       </Button>
+      <PendingStatus pending={busy} />
     </form>
   )
 }
@@ -153,7 +158,9 @@ export function AccountEntry({
         {intent.kind === 'enter' ? (
           <div className="cp-account__alternative">
             <h2>Рабочее пространство</h2>
-            <Link to={orgLogin}>Войти по адресу организации</Link>
+            <Button component={Link} to={orgLogin} role="link" view="outlined">
+              Войти по адресу организации
+            </Button>
             <Link to="/register?create=1">Создать организацию</Link>
           </div>
         ) : (
@@ -229,7 +236,7 @@ export function AccountEntry({
           администратор.
         </p>
         <Button
-          view="action"
+          view="contrast"
           size="xl"
           onClick={() => {
             rememberAccountIntent(invitation)

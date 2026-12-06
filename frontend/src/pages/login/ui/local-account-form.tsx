@@ -1,6 +1,6 @@
 import { Key } from '@gravity-ui/icons'
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import {
@@ -8,7 +8,7 @@ import {
   createLoginPageUrl,
   safeReturnTo,
 } from '@/shared/auth'
-import { AccountShell } from '@/shared/ui'
+import { AccountShell, PendingStatus } from '@/shared/ui'
 
 type Mode = 'recover' | 'login'
 const endpoint = {
@@ -36,13 +36,16 @@ export function LocalAccountForm({
   const [code, setCode] = useState('')
   const [revealed, setRevealed] = useState(false)
   const [resultSlug, setResultSlug] = useState('')
+  const sending = useRef(false)
+
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (sending.current) return
     const values = Object.fromEntries(
       new FormData(event.currentTarget).entries(),
     )
     setError('')
+    sending.current = true
     setBusy(true)
     try {
       const response = await fetch('/api/v1/session/' + endpoint[mode], {
@@ -95,6 +98,7 @@ export function LocalAccountForm({
             : 'Не удалось сохранить данные.',
       )
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
@@ -122,7 +126,7 @@ export function LocalAccountForm({
         >
           {revealed ? 'Скрыть код' : 'Показать код'}
         </Button>
-        <Button href={createLoginPageUrl(resultSlug)} view="action" size="xl">
+        <Button href={createLoginPageUrl(resultSlug)} view="contrast" size="xl">
           Перейти ко входу
         </Button>
       </AccountShell>
@@ -185,9 +189,10 @@ export function LocalAccountForm({
       </label>
       {mode !== 'login' && <p>Используйте пароль длиной от 12 символов.</p>}
       {error && <p role="alert">{error}</p>}
-      <Button view="action" size="xl" type="submit" loading={busy}>
+      <Button view="contrast" size="xl" type="submit" loading={busy}>
         {actions[mode]}
       </Button>
+      <PendingStatus pending={busy} />
     </form>
   )
   if (mode === 'login') return form

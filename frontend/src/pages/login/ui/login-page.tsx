@@ -1,4 +1,5 @@
-import { Button, TextInput } from '@gravity-ui/uikit'
+import { LogoGitlab } from '@gravity-ui/icons'
+import { Button, Icon, TextInput } from '@gravity-ui/uikit'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
@@ -9,7 +10,7 @@ import {
 } from '@/shared/auth'
 import type { SessionController } from '@/shared/auth'
 import { loginErrorMessage } from '../model/login-errors'
-import { AccountShell } from '@/shared/ui'
+import { AccountShell, PendingStatus } from '@/shared/ui'
 import { clearAccountIntent } from '@/shared/auth'
 import { useOrganizationMethods } from '../api/account'
 import { githubError } from '../model/account-errors'
@@ -62,13 +63,22 @@ export function LoginPage({ session }: { session: SessionController }) {
           <p>{error.message}</p>
         </div>
         {error.retry && valid && (
-          <Button view="action" size="xl" loading={redirecting} onClick={begin}>
-            {error.action}
-          </Button>
+          <>
+            <Button view="contrast" loading={redirecting} onClick={begin}>
+              {error.action}
+            </Button>
+            <PendingStatus
+              pending={redirecting}
+              message="Переходим к GitLab…"
+            />
+          </>
         )}
         <Button
-          size="xl"
-          onClick={() => void navigate(choose, { replace: true })}
+          component={Link}
+          to={choose}
+          replace
+          role="link"
+          view="outlined"
         >
           Вернуться к началу
         </Button>
@@ -118,7 +128,7 @@ export function LoginPage({ session }: { session: SessionController }) {
               }}
             />
           </label>
-          <Button view="action" size="xl" type="submit">
+          <Button view="contrast" size="xl" type="submit">
             Продолжить
           </Button>
         </form>
@@ -136,7 +146,7 @@ export function LoginPage({ session }: { session: SessionController }) {
           По этой ссылке вход не настроен. Уточните адрес у администратора или
           введите другой.
         </p>
-        <Button href={choose} view="action" size="xl">
+        <Button href={choose} view="contrast" size="xl">
           Указать другой адрес
         </Button>
       </AccountShell>
@@ -198,9 +208,12 @@ export function LoginPage({ session }: { session: SessionController }) {
                 loading={redirecting}
                 onClick={begin}
               >
+                <Button.Icon>
+                  <Icon data={LogoGitlab} aria-hidden="true" />
+                </Button.Icon>
                 Войти через GitLab
               </Button>
-              <span role="status">
+              <span className="cp-pending-status" role="status">
                 {redirecting ? 'Переходим к провайдеру входа' : ''}
               </span>
             </>

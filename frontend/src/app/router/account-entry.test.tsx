@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -8,6 +9,7 @@ import {
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, it, vi } from 'vitest'
+import { deferred } from '../../../test/deferred'
 import { currentUser, jsonResponse } from '../../../test/fixtures'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
@@ -19,7 +21,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
   sessionStorage.clear()
 })
-type Handler = (path: string, method: string, body: unknown) => Response
+type Handler = (
+  path: string,
+  method: string,
+  body: unknown,
+) => Response | Promise<Response>
 function setup(
   path: string,
   handle: Handler,
@@ -100,6 +106,35 @@ it('принимает email и пароль без slug и показывает
     password: 'existing-password',
   })
   expect(requests.some((r) => r.path.endsWith('/account/select'))).toBe(false)
+})
+
+it('блокирует повторную отправку входа, пока запрос не завершён', async () => {
+  const response = deferred<Response>()
+  const { requests } = setup('/login', (path) =>
+    path === 'email/login' ? response.promise : failure(404),
+  )
+  const submit = screen.getByRole('button', { name: 'Войти по email' })
+  const form = submit.closest('form')
+  if (!form) throw new Error('Expected an email login form')
+
+  fill('Электронная почта', 'user@example.org')
+  fill('Пароль', 'existing-password')
+  act(() => {
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+  })
+
+  expect(
+    requests.filter(({ path }) => path.endsWith('/email/login')),
+  ).toHaveLength(1)
+  expect(submit).toBeDisabled()
+  expect(screen.getByText('Отправляем запрос…')).toHaveAttribute(
+    'aria-live',
+    'polite',
+  )
+  response.resolve(failure(401))
+  await screen.findByRole('alert')
+  expect(submit).toBeEnabled()
 })
 
 it('по повторной отправке использует новый challenge, проверяет код и только затем предлагает создать организацию', async () => {

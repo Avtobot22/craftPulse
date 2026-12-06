@@ -8,6 +8,7 @@ import {
   LogoGitlab,
   Terminal,
 } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { Brand } from '@/shared/brand'
 import { LandingReport } from './landing-report'
 import './public-home.css'
@@ -137,12 +138,12 @@ export function PublicHome() {
               Помощь
             </a>
           </nav>
-          <a className="cp-landing__login" href="/login">
+          <Button className="cp-landing__login" view="outlined" href="/login">
             Войти
-          </a>
+          </Button>
         </div>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <section
           className="cp-landing__hero cp-landing__wrap"
           aria-labelledby="landing-title"
@@ -164,12 +165,20 @@ export function PublicHome() {
               причине.
             </p>
             <div className="cp-landing__actions">
-              <a className="cp-landing__primary" href="/register?create=1">
+              <Button
+                className="cp-landing__primary"
+                view="contrast-dark"
+                href="/register?create=1"
+              >
                 Создать организацию
-              </a>
-              <a className="cp-landing__secondary" href="/login?choose=1">
+              </Button>
+              <Button
+                className="cp-landing__secondary"
+                view="outlined"
+                href="/login?choose=1"
+              >
                 Войти в организацию
-              </a>
+              </Button>
             </div>
           </div>
           <LandingReport />
@@ -258,9 +267,13 @@ export function PublicHome() {
                 <br />
                 Потом <em>ваша команда.</em>
               </h2>
-              <a className="cp-landing__primary" href="/register?create=1">
+              <Button
+                className="cp-landing__primary"
+                view="contrast-light"
+                href="/register?create=1"
+              >
                 Зарегистрироваться
-              </a>
+              </Button>
             </div>
             <ol>
               <li>

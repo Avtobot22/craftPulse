@@ -1,5 +1,4 @@
 import { Card, Flex, Text } from '@gravity-ui/uikit'
-import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Brand } from '@/shared/brand'
 import './account.css'
@@ -13,10 +12,6 @@ export function AccountShell({
   icon?: ReactNode
   children: ReactNode
 }) {
-  const heading = useRef<HTMLHeadingElement>(null)
-  useLayoutEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-  }, [title])
   return (
     <main className="cp-account">
       <a
@@ -33,13 +28,7 @@ export function AccountShell({
               {icon}
             </span>
           )}
-          <Text
-            ref={heading}
-            as="h1"
-            data-route-focus="true"
-            tabIndex={-1}
-            variant="header-2"
-          >
+          <Text as="h1" variant="header-1">
             {title}
           </Text>
           {children}
