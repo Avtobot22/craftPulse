@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import type { RefObject } from 'react'
-import { DialogFrame } from '@/shared/ui'
+import { DialogFrame, PendingStatus } from '@/shared/ui'
 
 export function ConnectionDialog({
   kind,
@@ -41,7 +41,7 @@ export function ConnectionDialog({
             Отмена
           </Button>
           <Button
-            view="action"
+            view={conflict ? 'contrast' : 'outlined-danger'}
             size="xl"
             onClick={accept}
             loading={busy}
@@ -52,6 +52,7 @@ export function ConnectionDialog({
         </>
       }
     >
+      <PendingStatus pending={busy} />
       {reloadFailed && (
         <p role="alert">
           Не удалось загрузить актуальную версию. Повторите загрузку.

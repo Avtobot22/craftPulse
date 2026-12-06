@@ -1,7 +1,7 @@
 import { formValue } from '../model/form-value'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { QueryClient, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
@@ -17,7 +17,7 @@ import {
   readAccountIntent,
   rememberAccountIntent,
 } from '@/shared/auth'
-import { AccountShell } from '@/shared/ui'
+import { AccountShell, PendingStatus } from '@/shared/ui'
 import './account-organizations.css'
 
 export function AccountOrganizations() {
@@ -35,6 +35,7 @@ export function AccountOrganizations() {
   const [pending, setPending] = useState(false),
     [error, setError] = useState(''),
     [expired, setExpired] = useState(false)
+  const sending = useRef(false)
   const [creating, setCreating] = useState(intent.kind === 'create')
   const requiresLogin =
     expired ||
@@ -44,8 +45,10 @@ export function AccountOrganizations() {
     clearAccountIntent()
     window.location.assign(intent.returnTo)
   }
+
   async function activate(action: () => Promise<void>, failure: string) {
-    if (pending) return
+    if (sending.current) return
+    sending.current = true
     setPending(true)
     setError('')
     try {
@@ -60,6 +63,7 @@ export function AccountOrganizations() {
         setExpired(true)
       else setError(accountError(e, failure))
     } finally {
+      sending.current = false
       setPending(false)
     }
   }
@@ -107,7 +111,7 @@ export function AccountOrganizations() {
             : 'Чтобы открыть список своих организаций, войдите по подтверждённой почте.'}
         </p>
         <Button
-          view="action"
+          view="contrast"
           size="xl"
           onClick={() => void navigate('/login?continue=1')}
         >
@@ -189,9 +193,10 @@ export function AccountOrganizations() {
             />
           </label>
           {error && <p role="alert">{error}</p>}
-          <Button view="action" size="xl" type="submit" loading={pending}>
+          <Button view="contrast" size="xl" type="submit" loading={pending}>
             {joining ? 'Принять приглашение' : 'Создать организацию'}
           </Button>
+          <PendingStatus pending={pending} />
         </form>
         <Button
           type="button"

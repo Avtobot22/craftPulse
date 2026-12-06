@@ -22,11 +22,16 @@ export function Field({
   children: (id: string, error: string | undefined) => React.ReactNode
 }) {
   const id = fieldId(path)
+  const dateField = path.endsWith('/history_from')
   const messages = issues
     .filter((issue) => issue.field === path)
     .map(({ message }) => message)
   return (
-    <div className="cp-connection__field">
+    <div
+      className="cp-connection__field"
+      id={dateField ? id + '-field' : undefined}
+      tabIndex={dateField ? -1 : undefined}
+    >
       <label htmlFor={id}>{label}</label>
       {children(id, messages.length ? id + '-error' : undefined)}
       {messages.length > 0 && (
@@ -267,6 +272,7 @@ export function CredentialFields({
           <Button
             type="button"
             size="xl"
+            view={editing ? 'outlined' : 'outlined-danger'}
             onClick={editing ? cancel : start}
             disabled={disabled}
           >

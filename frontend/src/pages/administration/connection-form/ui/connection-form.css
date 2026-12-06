@@ -2,6 +2,13 @@
   max-inline-size: 720px;
 }
 
+.cp-shell__main .cp-connection > h1 {
+  font-size: var(--g-text-header-1-font-size);
+  line-height: var(--g-text-header-1-line-height);
+  letter-spacing: var(--cp-heading-tracking);
+  overflow-wrap: anywhere;
+}
+
 .cp-connection__form {
   display: grid;
   gap: 24px;

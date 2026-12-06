@@ -27,12 +27,48 @@ td {
   font-variant-numeric: tabular-nums;
 }
 
-.g-root :where(a[href]) {
+.g-root :where(a[href]:not(.cp-account .g-button, .cp-landing .g-button)) {
   color: var(--g-color-text-link);
 }
 
-.g-root :where(a[href]):hover {
+.g-root
+  :where(a[href]:not(.cp-account .g-button, .cp-landing .g-button)):hover {
   color: var(--g-color-text-link-hover);
+}
+
+/* Pilot surfaces share UIKit controls while retaining their local layout. */
+:is(.cp-account, .cp-connection__form) a[href]:not(.g-button) {
+  text-decoration: none;
+  text-underline-offset: 0.17em;
+}
+
+:is(.cp-account, .cp-connection__form) a[href]:not(.g-button):hover {
+  text-decoration: underline;
+}
+
+:is(.cp-landing, .cp-account, .cp-connection__actions)
+  .g-button:not(.cp-account-choice) {
+  align-items: center;
+  height: auto;
+  min-height: max(44px, 2.75rem);
+  max-width: 100%;
+  line-height: var(--g-text-body-short-line-height);
+}
+
+:is(.cp-landing, .cp-account, .cp-connection__actions)
+  .g-button:not(.cp-account-choice)
+  .g-button__text {
+  padding-block: var(--g-spacing-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cp-pending-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* Include native controls and programmatic entry points outside the shell. */

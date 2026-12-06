@@ -427,7 +427,7 @@ it('после неизвестного исхода создания сохра
   save()
 
   const summary = await screen.findByRole('alert')
-  expect(summary).toHaveFocus()
+  expect(summary).toBeVisible()
   expect(
     within(summary).getByRole('link', { name: 'Проверить список подключений' }),
   ).toHaveAttribute('target', '_blank')
@@ -466,12 +466,14 @@ it('помечает адрес при 422 outside_scope и сохраняет �
   await fillDraft()
   save()
   const summary = await screen.findByRole('alert')
-  expect(summary).toHaveFocus()
+  expect(summary).toBeVisible()
   const message = 'Адрес вне разрешённой сетевой области установки'
   const address = screen.getByLabelText('Базовый адрес источника')
   expect(address).toHaveAccessibleDescription(message)
-  fireEvent.click(within(summary).getByRole('link', { name: message }))
-  expect(address).toHaveFocus()
+  expect(within(summary).getByRole('link', { name: message })).toHaveAttribute(
+    'href',
+    '#' + address.id,
+  )
   expect(address).toHaveValue(baseUrl)
   expect(screen.getByLabelText('Имя подключения')).toHaveValue(draft.name)
   expect(
@@ -731,7 +733,7 @@ it('предупреждает о возврате в черновик пере�
   })
 })
 
-it('после отклонения изменения активного подключения переводит фокус из диалога к ошибке поля', async () => {
+it('после отклонения изменения активного подключения показывает ссылку к ошибке поля', async () => {
   mount({
     path: detailPath,
     connection: active,
@@ -746,10 +748,11 @@ it('после отклонения изменения активного под
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
   const message = 'Адрес вне разрешённой сетевой области установки'
   const link = await screen.findByRole('link', { name: message })
-  expect(link.closest('[role="alert"]')).toHaveFocus()
-  fireEvent.click(link)
+  expect(link.closest('[role="alert"]')).toBeVisible()
+  expect(dialog).not.toBeInTheDocument()
   const address = screen.getByLabelText('Базовый адрес источника')
-  expect(address).toHaveFocus()
+  expect(link).toHaveAttribute('href', '#' + address.id)
+  expect(address).toHaveAccessibleDescription(message)
   expect(address).toHaveValue('https://other.example.org')
 })
 

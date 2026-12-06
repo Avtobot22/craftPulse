@@ -6,7 +6,7 @@ import { generatePath, useNavigate } from 'react-router'
 import { getConnection, isStrongETag } from '@/shared/api'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { UnsavedChangesDialog } from '@/shared/ui'
+import { PendingStatus, UnsavedChangesDialog } from '@/shared/ui'
 import {
   canActivateConnection,
   useConnectionProbe,
@@ -420,7 +420,7 @@ export function ConnectionEditor({
             type={createUncertain ? 'button' : 'submit'}
             onClick={createUncertain ? saveDraft : undefined}
             size="xl"
-            view="action"
+            view={replacing ? 'outlined-danger' : 'contrast'}
             ref={submitButton}
             loading={mutation.isPending}
             disabled={
@@ -447,6 +447,10 @@ export function ConnectionEditor({
           >
             Отмена
           </Button>
+          <PendingStatus
+            pending={mutation.isPending}
+            message="Сохраняем подключение…"
+          />
           {saved && <span role="status">Подключение сохранено</span>}
         </footer>
       </form>

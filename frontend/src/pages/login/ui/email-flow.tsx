@@ -1,10 +1,11 @@
 import { formValue } from '../model/form-value'
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { requestEmailCode, verifyEmail } from '../api/account'
 import type { EmailPurpose } from '../api/account'
 import { accountError } from '../model/account-errors'
+import { PendingStatus } from '@/shared/ui'
 
 export function EmailFlow({
   purpose,
@@ -18,13 +19,11 @@ export function EmailFlow({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [resent, setResent] = useState(false)
-  const codeField = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (challenge) codeField.current?.focus()
-  }, [challenge])
+  const sending = useRef(false)
   const reset = purpose === 'reset'
   async function send() {
-    if (busy) return
+    if (sending.current) return
+    sending.current = true
     setBusy(true)
     setError('')
     setResent(false)
@@ -40,12 +39,13 @@ export function EmailFlow({
         ),
       )
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
   async function verify(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (sending.current) return
     const fields = new FormData(event.currentTarget)
     const password = formValue(fields, 'password')
     const length = new TextEncoder().encode(password).length
@@ -55,6 +55,7 @@ export function EmailFlow({
       )
       return
     }
+    sending.current = true
     setBusy(true)
     setError('')
     try {
@@ -70,6 +71,7 @@ export function EmailFlow({
         ),
       )
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
@@ -94,9 +96,10 @@ export function EmailFlow({
           />
         </label>
         {error && <p role="alert">{error}</p>}
-        <Button view="action" size="xl" type="submit" loading={busy}>
+        <Button view="contrast" size="xl" type="submit" loading={busy}>
           Получить код на почту
         </Button>
+        <PendingStatus pending={busy} />
       </form>
     )
   return (
@@ -114,7 +117,6 @@ export function EmailFlow({
           <TextInput
             size="l"
             key={challenge}
-            controlRef={codeField}
             name="code"
             autoComplete="one-time-code"
             controlProps={{
@@ -149,16 +151,22 @@ export function EmailFlow({
           От 12 до 72 байт. Латинские буквы и цифры занимают по одному байту.
         </p>
         {error && <p role="alert">{error}</p>}
-        <Button view="action" size="xl" type="submit" loading={busy}>
+        <Button view="contrast" size="xl" type="submit" loading={busy}>
           {reset
             ? 'Сохранить новый пароль'
             : purpose === 'link'
               ? 'Подключить вход по почте'
               : 'Подтвердить почту'}
         </Button>
+        <PendingStatus pending={busy} />
       </form>
       <div className="cp-account__inline">
-        <Button type="button" disabled={busy} onClick={() => void send()}>
+        <Button
+          type="button"
+          view="outlined"
+          disabled={busy}
+          onClick={() => void send()}
+        >
           Отправить код ещё раз
         </Button>
         <Button
