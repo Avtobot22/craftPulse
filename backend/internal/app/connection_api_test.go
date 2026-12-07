@@ -124,7 +124,9 @@ func newProviderConnectionsEnv(t *testing.T, provider entity.Provider, serve fun
 	workers := river.NewWorkers()
 	workerctrl.Register(workers, workerctrl.Deps{Probes: uc})
 	jobs, err := river.NewClient(riverpgxv5.New(e.app), &river.Config{
-		Queues: map[string]river.QueueConfig{entity.QueueInteractive: {MaxWorkers: 2}}, Workers: workers,
+		// The probe client handles immediate jobs while the test runners schedule other jobs using e.clock.
+		LeaderElectionDisabled: true,
+		Queues:                 map[string]river.QueueConfig{entity.QueueInteractive: {MaxWorkers: 2}}, Workers: workers,
 		FetchCooldown: 20 * time.Millisecond, FetchPollInterval: 50 * time.Millisecond,
 	})
 	require.NoError(t, err)

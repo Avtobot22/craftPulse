@@ -471,12 +471,15 @@ func TestRecount_PartsReadCollectionOfTheStart(t *testing.T) {
 	first := e.build(t)
 
 	e.refresh(t, _seriesAsOf)
-	e.runJobs(t, 2)
+	require.Equal(t, 2, e.runJobs(t, 2))
+	building := e.building(t)
+	require.Len(t, building, 1)
 	_, err := e.owner.Exec(t.Context(), `UPDATE sync.state SET completeness = CASE completeness WHEN 'complete' THEN 'partial' ELSE 'complete' END
 		WHERE connection_id = $1`, e.conn)
 	require.NoError(t, err)
 	e.runJobs(t, 0)
 	during := e.current(t)
+	require.Equal(t, building[0], uuid.UUID(during.ID), "the chain started before the collection changed")
 	require.Greater(t, during.RevisionNo, first.RevisionNo)
 	assert.Equal(t, e.parts(t, first.ID), e.parts(t, during.ID), "every part reads the collection of the start")
 

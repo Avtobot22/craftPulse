@@ -393,7 +393,9 @@ it('остаётся на экране восстановления до пол�
   const code = 'b'.repeat(43)
   response.resolve(jsonResponse({ recovery_code: code }))
   await screen.findByRole('heading', { name: 'Пароль изменён' })
-  const continueButton = screen.getByRole('button', { name: 'Перейти ко входу' })
+  const continueButton = screen.getByRole('button', {
+    name: 'Перейти ко входу',
+  })
   expect(continueButton).toBeDisabled()
   fireEvent.click(screen.getByRole('link', { name: 'На главную' }))
   expect(router.state.location.pathname).toBe('/recover')
