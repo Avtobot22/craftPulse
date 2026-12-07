@@ -57,7 +57,7 @@ export function EmailLogin({
     } catch (e) {
       if (organization && e instanceof AccountRequestError && e.status === 403)
         setError(
-          'Нет доступа к этой организации. Откройте приглашение или запросите его у администратора.',
+          'Откройте ссылку из приглашения или попросите её у администратора.',
         )
       else setError(accountError(e, 'Проверьте электронную почту и пароль.'))
     } finally {

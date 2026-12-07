@@ -139,6 +139,8 @@ func TestConnections_SyncRunsAreBackgroundOperations(t *testing.T) {
 	e := newConnectionsEnv(t, testadapter.Config{})
 	id := e.activeConnection(t)
 
+	// The requested run starts after the last attempt made during activation.
+	e.clock.Advance(time.Second)
 	first := e.syncRun(t, e.admin, id, "resume")
 	require.Equal(t, http.StatusAccepted, first.Code)
 	location := first.Header().Get("Location")

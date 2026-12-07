@@ -132,10 +132,11 @@ type jobRunner struct {
 func (r jobRunner) next(t *testing.T) *queued {
 	t.Helper()
 	var q queued
-	// Available jobs are due immediately. Their default scheduled_at comes from
-	// PostgreSQL's wall clock and must not advance the test clock.
+	// An immediate insert uses PostgreSQL's transaction timestamp for both
+	// columns. A scheduled job retains its explicit time after River makes it available.
 	err := r.owner.QueryRow(t.Context(), `SELECT id, kind, args,
-		CASE WHEN state = 'available' THEN $1::timestamptz ELSE scheduled_at END AS due_at
+		CASE WHEN state = 'available' AND scheduled_at = created_at THEN $1::timestamptz
+			ELSE scheduled_at END AS due_at
 		FROM river_job
 		WHERE kind IN ('sync.page', 'sync.history', 'sync.reconcile', 'sync.dirty', 'sync.schedule', 'sync.webhook', 'sync.mr', 'normalize.batch')
 			AND state NOT IN ('completed', 'discarded', 'cancelled')
