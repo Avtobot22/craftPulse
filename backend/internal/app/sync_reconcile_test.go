@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -131,6 +132,11 @@ type jobRunner struct {
 
 func (r jobRunner) next(t *testing.T) *queued {
 	t.Helper()
+	return r.nextExcept(t, "")
+}
+
+func (r jobRunner) nextExcept(t *testing.T, excludedKind string) *queued {
+	t.Helper()
 	var q queued
 	// An immediate insert uses PostgreSQL's transaction timestamp for both
 	// columns. A scheduled job retains its explicit time after River makes it available.
@@ -140,10 +146,12 @@ func (r jobRunner) next(t *testing.T) *queued {
 		FROM river_job
 		WHERE kind IN ('sync.page', 'sync.history', 'sync.reconcile', 'sync.dirty', 'sync.schedule', 'sync.webhook', 'sync.mr', 'normalize.batch')
 			AND state NOT IN ('completed', 'discarded', 'cancelled')
-		ORDER BY due_at, id LIMIT 1`, r.clock.Now()).Scan(&q.id, &q.kind, &q.args, &q.scheduledAt)
-	if err != nil {
+			AND kind <> $2
+		ORDER BY due_at, id LIMIT 1`, r.clock.Now(), excludedKind).Scan(&q.id, &q.kind, &q.args, &q.scheduledAt)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
+	require.NoError(t, err)
 	return &q
 }
 
@@ -191,8 +199,13 @@ func args[T any](t *testing.T, q *queued) T {
 // settle runs jobs until none is left.
 func (r jobRunner) settle(t *testing.T) int {
 	t.Helper()
+	return r.settleExcept(t, "")
+}
+
+func (r jobRunner) settleExcept(t *testing.T, excludedKind string) int {
+	t.Helper()
 	n := 0
-	for q := r.next(t); q != nil; q = r.next(t) {
+	for q := r.nextExcept(t, excludedKind); q != nil; q = r.nextExcept(t, excludedKind) {
 		if wait := q.scheduledAt.Sub(r.clock.Now()); wait > 0 {
 			r.clock.Advance(wait)
 		}
