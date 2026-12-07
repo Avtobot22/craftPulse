@@ -248,7 +248,7 @@ it('explains rejection of the entire package and opens the import fields with th
   expect(retry).toHaveFocus()
   fireEvent.click(retry)
   const form = within(await screen.findByRole('form', { name: 'Импорт' }))
-  expect(screen.getByRole('heading', { name: 'Импорт' })).toHaveFocus()
+  expect(screen.getByRole('heading', { name: 'Импорт' })).toBeVisible()
   expect(form.getByRole('combobox', { name: 'Вид данных' })).toHaveValue(
     'tasks',
   )

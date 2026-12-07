@@ -3,7 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ActivityTime, activitySourceName, EventRow } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
 import type { TimelineEvent, components, OpenCodes } from '@/shared/api'
-import { EmptyState, ErrorState, LoadingState, StaleState } from '@/shared/ui'
+import {
+  SingleSelect,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StaleState,
+} from '@/shared/ui'
 import { ApiError } from '@/shared/api'
 import { taskHistoryFragment } from '../model/task-history-link'
 
@@ -45,23 +51,23 @@ export function TaskHistory({
 }) {
   const [actor, setActor] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
-  const lastFocus = useRef<string | null>(null)
+  const lastAnchor = useRef<string | null>(null)
   const visible =
     actor === '' ? events : events.filter((event) => event.actor.kind === actor)
   const focusEvent = visible.find(({ id }) => id === focusEventId)
-  const focusTarget = taskHistoryFragment(focusEvent?.id)
+  const targetId = taskHistoryFragment(focusEvent?.id)
   useEffect(() => {
     if (!historyAnchor) {
-      lastFocus.current = null
+      lastAnchor.current = null
       return
     }
-    if (pending || lastFocus.current === focusTarget) return
+    if (pending || lastAnchor.current === targetId) return
     const element = focusEvent
-      ? document.getElementById(focusTarget)
+      ? document.getElementById(targetId)
       : heading.current
-    element?.focus()
-    lastFocus.current = focusTarget
-  }, [focusEvent, focusTarget, historyAnchor, pending])
+    element?.scrollIntoView?.({ block: 'nearest' })
+    lastAnchor.current = targetId
+  }, [focusEvent, targetId, historyAnchor, pending])
   const correlationId =
     error instanceof ApiError ? error.problem?.correlation_id : undefined
   const failure = error && (
@@ -86,19 +92,19 @@ export function TaskHistory({
       )}
       <label className="cp-task-detail__filter">
         Вид участника
-        <select
+        <SingleSelect
           value={actor}
-          onChange={(event) => {
-            setActor(event.currentTarget.value)
+          onValueChange={(value) => {
+            setActor(value)
           }}
-        >
-          <option value="">Все участники</option>
-          {Object.entries(actorKinds).map(([kind, label]) => (
-            <option key={kind} value={kind}>
-              {label}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Все участники' },
+            ...Object.entries(actorKinds).map(([kind, label]) => ({
+              value: kind,
+              content: label,
+            })),
+          ]}
+        />
       </label>
       {visible.length > 0 ? (
         <ol className="cp-task-detail__cards">

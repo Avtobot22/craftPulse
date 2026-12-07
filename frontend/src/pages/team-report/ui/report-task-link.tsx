@@ -35,7 +35,7 @@ export function ReportTaskLink({
         revision_id: report.revision.id,
         as_of: report.revision.as_of,
       }}
-      preserveHistoryFocus
+      preserveHistoryState
       returnSearch={'?' + returnSearch.toString()}
     >
       {children}

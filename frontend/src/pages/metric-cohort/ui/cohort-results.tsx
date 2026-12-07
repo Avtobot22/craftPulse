@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useLocation } from 'react-router'
 import {
   isRevisionAccessDenied,
@@ -43,8 +43,6 @@ export function CohortResults({
     readCohortPagination(returnState),
   )
   const { limit, cursors, page } = pagination
-  const focusPage = useRef(false)
-  const heading = useRef<HTMLHeadingElement>(null)
   const role = parseRole(selection.search.get('role'))
   const projectIds = selection.project
     ? [selection.project]
@@ -99,13 +97,6 @@ export function CohortResults({
           ? 'count'
           : metricUnit
 
-  useEffect(() => {
-    if (focusPage.current && !result.isPending) {
-      heading.current?.focus()
-      focusPage.current = false
-    }
-  }, [limit, page, result.isPending])
-
   if (
     isRevisionAccessDenied(result.error) ||
     isRevisionAccessDenied(point.error)
@@ -124,7 +115,7 @@ export function CohortResults({
       : undefined
   return (
     <section aria-labelledby="cohort-results">
-      <h2 id="cohort-results" tabIndex={-1} ref={heading}>
+      <h2 id="cohort-results" tabIndex={-1}>
         Объекты точки
       </h2>
       {result.isPending ? (
@@ -141,7 +132,6 @@ export function CohortResults({
             <Button
               size="xl"
               onClick={() => {
-                focusPage.current = true
                 setPagination({ limit, page: 0, cursors: [] })
               }}
             >
@@ -228,7 +218,6 @@ export function CohortResults({
             page: history.length,
             cursors: nextCursor ? [...history.slice(1), nextCursor] : [],
           })
-          focusPage.current = true
         }}
       />
     </section>

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
 import { ActivityTime } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
 import { ApiError, listMergeRequests } from '@/shared/api'
@@ -31,7 +30,6 @@ export function QueueGroup({
   goTo: (cursor: string, previous: string[], limit: string) => void
   startRetro?: (evidence: RetroEvidenceSelection) => void
 }) {
-  const heading = useRef<HTMLHeadingElement>(null)
   const { review_wait: kind, cursor = '', limit } = params
   const title = waitGroups[kind]
   const id = `mr-queue-${kind}`
@@ -93,7 +91,7 @@ export function QueueGroup({
 
   return (
     <section aria-labelledby={id} className="cp-mr-queue__group">
-      <h2 id={id} ref={heading} tabIndex={-1}>
+      <h2 id={id} tabIndex={-1}>
         {title}
       </h2>
       <p>
@@ -118,7 +116,6 @@ export function QueueGroup({
         limit={limit}
         received={limited ? undefined : page?.data.length}
         goTo={(next, history, size) => {
-          heading.current?.focus()
           goTo(next, history, size)
         }}
       />

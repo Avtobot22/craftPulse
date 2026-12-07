@@ -341,7 +341,7 @@ it('sends Intake as intake and shows server timestamps, unknown statuses, and st
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-it('only writes after confirmation, passes If-Match and restores the opener focus', async () => {
+it('only writes after confirmation and passes If-Match', async () => {
   const { request } = mount()
   fireEvent.change(await intake(), { target: { value: 'intake' } })
   await runPreview()
@@ -353,18 +353,17 @@ it('only writes after confirmation, passes If-Match and restores the opener focu
     within(dialog).getByText('Станет: Входящие (intake)'),
   ).toBeInTheDocument()
   expect(request.mock.calls.some(([name]) => name === 'mapping')).toBe(false)
-  fireEvent.keyDown(dialog, { key: 'Tab' })
-  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus()
+  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toBeVisible()
   fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
   const confirm = within(dialog).getByRole('button', {
     name: 'Подтвердить',
   })
-  expect(confirm).toHaveFocus()
+  expect(confirm).toBeVisible()
   // jsdom does not dispatch the native button click for Enter.
   fireEvent.click(confirm)
   await screen.findByText('Соответствие подтверждено')
   await waitFor(() => {
-    expect(opener).toHaveFocus()
+    expect(opener).toBeVisible()
   })
   const sent = request.mock.calls.find(([name]) => name === 'mapping')
   expect(sent?.[1].get('If-Match')).toBe('"0"')
@@ -534,7 +533,7 @@ it('returns to the calendar draft after a manual reread recovers the same versio
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(timezone).toHaveValue('Europe/Moscow')
   await waitFor(() => {
-    expect(opener).toHaveFocus()
+    expect(opener).toBeVisible()
   })
   expect(createCalendar).toHaveBeenCalledOnce()
 })
@@ -607,7 +606,7 @@ it('associates a missing size order and invalid IANA name with fields and the su
     screen.getByRole('spinbutton', { name: 'Порядок размера 1' }),
   ).toHaveAccessibleDescription('Укажите порядок размеров')
   const errors = screen.getByRole('alert')
-  expect(errors).toHaveFocus()
+  expect(errors).toBeVisible()
   expect(within(errors).getAllByRole('link')).toHaveLength(2)
 })
 

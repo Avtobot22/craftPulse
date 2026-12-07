@@ -1,6 +1,6 @@
 import { Button, Flex } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
   ApiError,
@@ -51,14 +51,12 @@ export function ConnectionActions({
   const navigate = useNavigate()
   const [proposal, setProposal] = useState<ChangeProposal<Draft> | null>(null)
   const [error, setError] = useState(false)
-  const opener = useRef<HTMLElement | null>(null)
   const connection = resource.data
   const key = getConnection(api, connection.id).queryKey
   const paused = connection.sync_paused
   const disconnect = proposal?.draft.kind === 'disconnect'
 
-  function open(draft: Draft, trigger: HTMLElement) {
-    opener.current = trigger
+  function open(draft: Draft) {
     setError(false)
     setProposal(makeProposal(resource, draft))
   }
@@ -68,8 +66,8 @@ export function ConnectionActions({
       <Flex wrap gap="spacing-3">
         {status === 'active' && (
           <Button
-            onClick={(event) => {
-              open({ kind: 'pause', paused: !paused }, event.currentTarget)
+            onClick={() => {
+              open({ kind: 'pause', paused: !paused })
             }}
           >
             {paused ? 'Возобновить сбор' : 'Остановить загрузку'}
@@ -77,8 +75,8 @@ export function ConnectionActions({
         )}
         <Button
           view="outlined-danger"
-          onClick={(event) => {
-            open({ kind: 'disconnect' }, event.currentTarget)
+          onClick={() => {
+            open({ kind: 'disconnect' })
           }}
         >
           Отключить источник
@@ -107,9 +105,7 @@ export function ConnectionActions({
                 ? 'Загруженная часть сохранится как незавершённая загрузка. Полная история станет доступна после продолжения сбора и сверки.'
                 : 'Сбор продолжится с сохранённой точки. Полнота истории определяется после сверки.'
           }
-          dangerous={disconnect}
           initialWrite={disconnect}
-          openerRef={opener}
           proposal={proposal}
           submit={async ({ draft, etag }, signal) => {
             if (draft.kind === 'disconnect') {

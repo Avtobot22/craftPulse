@@ -33,16 +33,6 @@
   font-size: 14px;
 }
 
-.cp-connections__filter select {
-  min-height: 44px;
-  padding-inline: 12px;
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: 8px;
-  color: var(--g-color-text-primary);
-  background: var(--g-color-base-background);
-  font: inherit;
-}
-
 .cp-connections :is(a, select, [tabindex]):focus-visible {
   outline: 2px solid var(--g-color-line-focus);
   outline-offset: 2px;

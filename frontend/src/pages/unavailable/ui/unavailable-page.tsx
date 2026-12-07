@@ -1,6 +1,6 @@
 import { Flex, Text } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient } from '@/shared/api'
@@ -35,12 +35,7 @@ export function UnavailablePage({
     organization?: CurrentUser['organization']
     unavailableReturn?: UnavailableReturn
   } | null>()
-  const heading = useRef<HTMLHeadingElement>(null)
   const queries = useQueryClient()
-
-  useLayoutEffect(() => {
-    heading.current?.focus()
-  }, [location.key])
 
   useEffect(() => {
     // Retire detached detail queries and lists that could contain the denied object.
@@ -61,6 +56,15 @@ export function UnavailablePage({
       : undefined)
   const denied =
     forbidden ?? ('forbidden' in navigation && navigation.forbidden === true)
+  const areaReason = 'areaReason' in navigation ? navigation.areaReason : null
+  const reason =
+    areaReason === 'service-unavailable'
+      ? 'Выбранный сервис недоступен. Выберите другой сервис в области просмотра.'
+      : areaReason === 'project-team'
+        ? 'Выбранный проект недоступен в этой команде. Выберите другую область.'
+        : denied
+          ? 'Это действие недоступно вашей роли.'
+          : 'Не удалось открыть объект или область.'
   const sourceLinks = location.pathname === routePaths.sourceLinks
   const back = context?.unavailableReturn
   const user = currentUser ?? context
@@ -71,21 +75,17 @@ export function UnavailablePage({
   return (
     <Flex direction="column" gap="spacing-4">
       {sourceLinks ? (
-        <Text as="h1" variant="header-1" ref={heading} tabIndex={-1}>
+        <Text as="h1" variant="header-1" tabIndex={-1}>
           Доступ к источникам
         </Text>
       ) : (
         <ErrorState
           title={
-            <Text as="h1" variant="header-1" ref={heading} tabIndex={-1}>
+            <Text as="h1" variant="header-1" tabIndex={-1}>
               Объект или область недоступны
             </Text>
           }
-          reason={
-            denied
-              ? 'Это действие недоступно вашей роли.'
-              : 'Не удалось открыть объект или область.'
-          }
+          reason={reason}
           {...(code ? { correlationId: code } : {})}
           action={{
             label: back ? 'К списку' : 'К обзору',

@@ -478,7 +478,7 @@ it('догружает курсор, повторяет ошибку и восс
     name: restrictedFinding.rule_id,
   })
   await waitFor(() => {
-    expect(restored).toHaveFocus()
+    expect(restored).toBeVisible()
   })
   expect(router.state.location.search).toBe(initial.slice('/findings'.length))
   expect(screen.getByRole('combobox', { name: 'Вид' })).toHaveValue('security')
@@ -571,7 +571,7 @@ it('заменяет карточку находки с ответом 404 на 
     name: acceptedFinding.rule_id,
   })
   await waitFor(() => {
-    expect(restored).toHaveFocus()
+    expect(restored).toBeVisible()
   })
 })
 

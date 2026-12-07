@@ -58,12 +58,12 @@ export function TaskEpicFlow({
       ? rawSelection
       : epicEventKinds.find((value) => value === rawSelection)
   const evidenceHeading = useRef<HTMLHeadingElement>(null)
-  const moveFocus = useRef(false)
+  const scrollToEvidence = useRef(false)
 
   useEffect(() => {
-    if (period && moveFocus.current) {
-      evidenceHeading.current?.focus()
-      moveFocus.current = false
+    if (period && scrollToEvidence.current) {
+      evidenceHeading.current?.scrollIntoView?.({ block: 'nearest' })
+      scrollToEvidence.current = false
     }
   }, [period, kind])
 
@@ -78,14 +78,14 @@ export function TaskEpicFlow({
 
   function choosePeriod(at: string, event?: Slice) {
     if (period?.from === at && kind === event) {
-      evidenceHeading.current?.focus()
+      evidenceHeading.current?.scrollIntoView?.({ block: 'nearest' })
       return
     }
     const next = new URLSearchParams(params)
     next.set('epic_period', at)
     if (event) next.set('epic_event', event)
     else next.delete('epic_event')
-    moveFocus.current = true
+    scrollToEvidence.current = true
     setParams(next, { replace: true, preventScrollReset: true, state })
   }
 
@@ -485,7 +485,7 @@ function EpicEvidenceRow({
           taskId={task.id}
           params={scope}
           focusId={id}
-          preserveHistoryFocus
+          preserveHistoryState
         >
           {basisLabel(task) || 'Открыть задачу'}
         </TaskDetailLink>
@@ -505,7 +505,7 @@ function EpicEvidenceRow({
         params={{ ...scope, ...(event?.event_id && { history_at: event.at }) }}
         focusId={`${id}-history`}
         fragment={taskHistoryFragment(event?.event_id)}
-        preserveHistoryFocus
+        preserveHistoryState
       >
         История задачи
       </TaskDetailLink>

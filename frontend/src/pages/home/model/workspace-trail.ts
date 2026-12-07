@@ -1,5 +1,7 @@
 import { generatePath, matchPath } from 'react-router'
 import type { To } from 'react-router'
+import { safeReturnTo } from '@/shared/auth'
+import { readTaskOrigin } from '@/shared/config'
 import { routePaths as paths } from '@/shared/config'
 import { adminDetailRoutes } from './admin-navigation'
 
@@ -16,6 +18,7 @@ export interface NavigationGroup {
 export type WorkspaceCrumb = NavigationPage & {
   to?: To
   state?: unknown
+  viaHistory?: boolean
 }
 
 const pages = [
@@ -126,7 +129,25 @@ export function workspaceTrail(
   )?.params
   const trail: WorkspaceCrumb[] = [current]
   const seen = new Set([current.path])
-  let parent = match?.parent
+  const taskOrigin = readTaskOrigin(state)
+  const inspectionOrigin =
+    state &&
+    typeof state === 'object' &&
+    'fromInspection' in state &&
+    state.fromInspection === true &&
+    'inspectionFrom' in state &&
+    typeof state.inspectionFrom === 'string'
+      ? new URL(
+          safeReturnTo(state.inspectionFrom),
+          'https://craftpulse.invalid',
+        )
+      : undefined
+  let parent =
+    match?.path === paths.documentationFinding &&
+    inspectionOrigin &&
+    matchPath(paths.serviceDocuments, inspectionOrigin.pathname)
+      ? paths.serviceDocuments
+      : match?.parent
   while (parent && !seen.has(parent)) {
     seen.add(parent)
     const listed = navigation.find(
@@ -142,6 +163,14 @@ export function workspaceTrail(
         navigation.some(({ path }) => path === paths.findings))
     const page = listed ?? (inherited ? detail : undefined)
     if (page) {
+      const returnToTaskList =
+        parent === paths.taskList && taskOrigin?.pathname === paths.taskList
+          ? taskOrigin
+          : undefined
+      const returnToInspectionList =
+        inspectionOrigin && matchPath(parent, inspectionOrigin.pathname)
+          ? inspectionOrigin
+          : undefined
       const origin =
         parent === paths.receiptJournal && state && typeof state === 'object'
           ? state
@@ -158,7 +187,15 @@ export function workspaceTrail(
         to:
           parent === paths.receiptJournal
             ? { pathname: parent, search: journalSearch }
-            : goTo(generatePath(parent, params)),
+            : (returnToTaskList ??
+              (returnToInspectionList
+                ? returnToInspectionList.pathname +
+                  returnToInspectionList.search +
+                  returnToInspectionList.hash
+                : goTo(generatePath(parent, params)))),
+        viaHistory: Boolean(
+          returnToTaskList?.returnViaHistory || returnToInspectionList,
+        ),
         state:
           origin && 'journalState' in origin ? origin.journalState : undefined,
       })

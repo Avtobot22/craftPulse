@@ -14,6 +14,7 @@ import {
 import type { ImportDraft, ImportField } from '../model/import-draft'
 import { fieldLabels } from '../model/import-issues'
 import type { ImportIssue } from '../model/import-issues'
+import { SingleSelect } from '@/shared/ui'
 
 export const fieldId = (field: ImportField) => 'import-' + field
 
@@ -84,23 +85,23 @@ export function ImportFields({
     return (
       <Field field={field} issues={issues}>
         {(id, invalid, description) => (
-          <select
+          <SingleSelect
             id={id}
             required
             value={draft[field]}
             aria-invalid={invalid}
             aria-describedby={description}
-            onChange={(event) => {
-              onEdit(field, event.currentTarget.value)
+            onValueChange={(value) => {
+              onEdit(field, value)
             }}
-          >
-            <option value="">{placeholder}</option>
-            {options.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', content: placeholder },
+              ...options.map(([value, label]) => ({
+                value: value,
+                content: label,
+              })),
+            ]}
+          />
         )}
       </Field>
     )
@@ -201,10 +202,7 @@ export function ImportFields({
                   view="outlined"
                   onClick={() => {
                     const control = document.getElementById(id)
-                    if (control instanceof HTMLInputElement) {
-                      control.value = ''
-                      control.focus()
-                    }
+                    if (control instanceof HTMLInputElement) control.value = ''
                     onFile(undefined)
                   }}
                 >

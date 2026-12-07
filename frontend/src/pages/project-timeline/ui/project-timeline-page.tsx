@@ -1,5 +1,5 @@
 import { Text } from '@gravity-ui/uikit'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   Link,
   Navigate,
@@ -16,7 +16,6 @@ import { TimelineResults } from './timeline-results'
 import './project-timeline-page.css'
 
 export function ProjectTimelinePage({ api }: { api: ApiClient }) {
-  const heading = useRef<HTMLHeadingElement>(null)
   const location = useLocation()
   const { pathname, hash } = location
   const state: unknown = location.state
@@ -62,7 +61,6 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
       if (value) next.set(key, value)
       else next.delete(key)
     }
-    heading.current?.focus()
     setSearch(next)
   }
 
@@ -72,7 +70,6 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
         as="h1"
         variant="header-1"
         id="project-timeline-heading"
-        ref={heading}
         tabIndex={-1}
       >
         {daily ? 'Что обсудить на дейли' : 'Таймлайн проекта'}

@@ -74,15 +74,6 @@
 .cp-workflow select,
 .cp-workflow__pair input {
   display: block;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  padding: 0.375rem;
-  font: inherit;
-  color: var(--g-color-text-primary);
-  background-color: var(--g-color-base-background);
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: var(--g-border-radius-m);
 }
 
 .cp-workflow [aria-invalid='true'] {

@@ -1,4 +1,3 @@
-import type { RefObject } from 'react'
 import { ApiError } from '@/shared/api'
 import type { components } from '@/shared/api'
 
@@ -7,7 +6,6 @@ export interface LinkDecisionSelection {
   targetLabel: string
   body: components['schemas']['LinkDecision']
   idempotencyKey: string
-  openerRef: RefObject<HTMLElement>
 }
 
 export function decisionFailure(error: unknown) {

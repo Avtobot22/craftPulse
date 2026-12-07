@@ -1,10 +1,10 @@
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
 import { isUnavailableError, listReceiptRecords } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { adminLabels, contractLabel } from '@/shared/config'
 import {
+  SingleSelect,
   CursorPagination,
   DataTable,
   EmptyState,
@@ -29,7 +29,6 @@ export function ReceiptRecords({
   api: ApiClient
   receiptId: string
 }) {
-  const heading = useRef<HTMLHeadingElement>(null)
   const { search, filter, page } = useCursorSearch()
   const outcome = outcomes.find((code) => code === search.get('outcome'))
   const records = useQuery(
@@ -53,26 +52,25 @@ export function ReceiptRecords({
         as="h2"
         variant="header-2"
         id="receipt-records-heading"
-        ref={heading}
         tabIndex={-1}
       >
         Записи пакета
       </Text>
       <label className="cp-receipt__filter">
         Исход записи
-        <select
+        <SingleSelect
           value={outcome ?? ''}
-          onChange={(event) => {
-            filter('outcome', event.target.value)
+          onValueChange={(value) => {
+            filter('outcome', value)
           }}
-        >
-          <option value="">Все исходы</option>
-          {outcomes.map((code) => (
-            <option key={code} value={code}>
-              {adminLabels.recordOutcome[code]}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Все исходы' },
+            ...outcomes.map((code) => ({
+              value: code,
+              content: adminLabels.recordOutcome[code],
+            })),
+          ]}
+        />
       </label>
       {records.isPending && <LoadingState />}
       {records.isError && (
@@ -144,7 +142,6 @@ export function ReceiptRecords({
             next={data.next_cursor}
             received={data.data.length}
             goTo={(...args) => {
-              heading.current?.focus()
               page.goTo(...args)
             }}
           />

@@ -11,7 +11,7 @@ import {
   serviceDocumentPages,
 } from '@/shared/api'
 import type { ApiClient, DocumentationRoot, FindingDetail } from '@/shared/api'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { SingleSelect, ErrorState, LoadingState } from '@/shared/ui'
 
 function containsFinding(root: DocumentationRoot, finding: FindingDetail) {
   const path = finding.location?.path
@@ -127,20 +127,20 @@ export function DocumentationRecheck({
           {candidates.length > 1 ? (
             <label>
               Git-корень
-              <select
+              <SingleSelect
                 value={selected?.id ?? ''}
                 disabled={active || check.isPending}
-                onChange={(event) => {
-                  setRootChoice(event.target.value)
+                onValueChange={(value) => {
+                  setRootChoice(value)
                 }}
-              >
-                <option value="">Выберите корень</option>
-                {candidates.map(({ id, path_prefix, profile_id }) => (
-                  <option key={id} value={id}>
-                    {path_prefix || 'Весь репозиторий'} · {profile_id}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', content: 'Выберите корень' },
+                  ...candidates.map(({ id, path_prefix, profile_id }) => ({
+                    value: id,
+                    content: `${path_prefix || 'Весь репозиторий'} · ${profile_id}`,
+                  })),
+                ]}
+              />
             </label>
           ) : (
             selected && (

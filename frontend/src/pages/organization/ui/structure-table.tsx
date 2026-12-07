@@ -1,5 +1,5 @@
 import { Button } from '@gravity-ui/uikit'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { PaginatedContent } from '@/shared/ui'
 
@@ -31,7 +31,6 @@ export function StructureTable({
   unavailable?: string | undefined
   empty?: string
 }) {
-  const heading = useRef<HTMLHeadingElement>(null)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
   const last = Math.max(1, Math.ceil(rows.length / pageSize))
@@ -39,9 +38,7 @@ export function StructureTable({
   return (
     <section className="cp-surface cp-org__list">
       <header className="cp-org__bar">
-        <h2 ref={heading} tabIndex={-1}>
-          {title}
-        </h2>
+        <h2 tabIndex={-1}>{title}</h2>
         {onAdd && (
           <Button disabled={Boolean(unavailable)} onClick={onAdd}>
             {addLabel ?? 'Добавить'}
@@ -57,13 +54,11 @@ export function StructureTable({
           total={rows.length}
           onPageChange={(nextPage) => {
             setPage(nextPage)
-            heading.current?.focus()
           }}
           {...(rows.length > 25 && {
             onPageSizeChange: (size: 25 | 50 | 100) => {
               setPage(1)
               setPageSize(size)
-              heading.current?.focus()
             },
           })}
         >

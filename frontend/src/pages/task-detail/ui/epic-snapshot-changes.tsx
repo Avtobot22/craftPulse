@@ -71,7 +71,7 @@ export function EpicSnapshotChanges({
                       taskId={task.id}
                       params={scope}
                       focusId={'epic-diff-' + task.id}
-                      preserveHistoryFocus
+                      preserveHistoryState
                     >
                       {basisLabel(task) || 'Открыть задачу'}
                     </TaskDetailLink>

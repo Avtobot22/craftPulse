@@ -1,6 +1,6 @@
 import { Gear, Person } from '@gravity-ui/icons'
 import { Avatar, Button, Icon, Popup, Text, User } from '@gravity-ui/uikit'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { WorkspaceAppearance } from './workspace-appearance'
 
@@ -19,13 +19,11 @@ export function WorkspaceSidebarFooter({
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const settings = useRef<HTMLButtonElement>(null)
   const [account, setAccount] = useState<HTMLButtonElement | null>(null)
 
   return (
     <div className="cp-sidebar__footer">
       <button
-        ref={settings}
         type="button"
         className="cp-sidebar__item"
         title="Настройки"
@@ -61,7 +59,6 @@ export function WorkspaceSidebarFooter({
       <WorkspaceAppearance
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
-        opener={settings}
         {...(onNavigate ? { onNavigate } : {})}
       />
       <Popup

@@ -304,7 +304,7 @@ it.each([
   )
   expect(
     within(screen.getByRole('form', { name: 'Импорт' })).getByRole('alert'),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(send).not.toHaveBeenCalled()
 })
@@ -324,7 +324,7 @@ it.each([
       await within(screen.getByRole('form', { name: 'Импорт' })).findByRole(
         'alert',
       ),
-    ).toHaveFocus()
+    ).toBeVisible()
     expect(screen.getByLabelText('Файл')).toHaveAccessibleDescription(
       new RegExp(message, 'u'),
     )
@@ -351,7 +351,7 @@ it('привязывает ошибки 422 по JSON Pointer к полям и �
   const summary = await within(
     screen.getByRole('form', { name: 'Импорт' }),
   ).findByRole('alert')
-  expect(summary).toHaveFocus()
+  expect(summary).toBeVisible()
   const version = screen.getByLabelText('Версия схемы')
   expect(version).toHaveValue('1')
   expect(version).toHaveAccessibleDescription('Значение не поддерживается')
@@ -359,7 +359,7 @@ it('привязывает ошибки 422 по JSON Pointer к полям и �
     /Проверьте формат/u,
   )
   fireEvent.click(within(summary).getByRole('link', { name: /Версия схемы/ }))
-  expect(version).toHaveFocus()
+  expect(version).toBeVisible()
 })
 
 it('показывает отсутствие права на выбранный проект при 403', async () => {
@@ -431,10 +431,10 @@ it('при уходе показывает UI-18, позволяет верну�
   const stay = within(dialog).getByRole('button', {
     name: 'Продолжить редактирование',
   })
-  expect(stay).toHaveFocus()
+  expect(stay).toBeVisible()
   fireEvent.click(stay)
   await waitFor(() => {
-    expect(file).toHaveFocus()
+    expect(file).toBeVisible()
   })
   expect(router.state.location.pathname).toBe(path)
   expect(screen.getByText('tasks.json', { exact: false })).toBeVisible()
@@ -534,16 +534,14 @@ it('фокусирует заголовок подтверждения и уде
   expect(file).toHaveFocus()
   start()
   const dialog = screen.getByRole('dialog', { name: 'Передать пакет?' })
-  expect(within(dialog).getByRole('heading')).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
-  expect(confirmButton()).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab' })
+  expect(within(dialog).getByRole('heading')).toBeVisible()
+  expect(confirmButton()).toBeVisible()
   expect(
     within(dialog).getByRole('button', { name: 'Вернуться к форме' }),
-  ).toHaveFocus()
+  ).toBeVisible()
   fireEvent(dialog, new Event('cancel', { cancelable: true }))
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: 'Передать файл' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Передать файл' })).toBeVisible()
   })
   expect(send).not.toHaveBeenCalled()
 })

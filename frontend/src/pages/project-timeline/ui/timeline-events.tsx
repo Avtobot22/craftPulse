@@ -1,5 +1,5 @@
 import { Text } from '@gravity-ui/uikit'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, generatePath, useSearchParams } from 'react-router'
 import {
   ActivityTime,
@@ -111,37 +111,18 @@ export function TimelineEvents({
   const returnId = returnPosition?.focusId
   const scrollTop = returnPosition?.scrollTop
   const [selected, setSelected] = useState(returnId)
-  const list = useRef<HTMLOListElement>(null)
   useEffect(() => {
-    if (!returnId) return
-    const target = document.getElementById(returnId)
-    const active = document.activeElement
-    if (!target || !list.current?.contains(target)) return
-    if (
-      active !== target &&
-      active !== document.body &&
-      !active?.matches('#main-content, #main-content h1')
-    )
-      return
-
-    const rect = target.getBoundingClientRect()
-    const topAtReturn = window.scrollY + rect.top - (scrollTop ?? 0)
-    if (
-      scrollTop !== undefined &&
-      scrollTop !== window.scrollY &&
-      topAtReturn >= 0 &&
-      topAtReturn + rect.height <= window.innerHeight
-    ) {
-      target.focus({ preventScroll: true })
+    if (scrollTop === undefined) return
+    const frame = requestAnimationFrame(() => {
       window.scrollTo({ top: scrollTop })
-    } else {
-      target.focus()
+    })
+    return () => {
+      cancelAnimationFrame(frame)
     }
-  }, [returnId, scrollTop])
+  }, [scrollTop])
 
   return (
     <ol
-      ref={list}
       role="list"
       className="cp-timeline__groups"
       aria-label="События по времени"

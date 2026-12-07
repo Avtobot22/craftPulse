@@ -13,6 +13,7 @@ import {
 } from '../model/technical-checks'
 import { DetailPoint, StepSelect } from './detail-point'
 import { TechnicalCohort } from './technical-cohort'
+import { SingleSelect } from '@/shared/ui'
 
 interface Props {
   block: ReportBlockProps
@@ -145,18 +146,16 @@ function TechnicalMetric({
         {rows.length > 1 ? (
           <label className="cp-team-report__point-period">
             {metricId === 'X05' ? 'Шаг цепочки или проверка' : 'Признак'}
-            <select
+            <SingleSelect
               value={key}
-              onChange={(event) => {
-                select(event.currentTarget.value)
+              onValueChange={(value) => {
+                select(value)
               }}
-            >
-              {rows.map((row) => (
-                <option key={seriesKey(row)} value={seriesKey(row)}>
-                  {technicalSeriesLabel(row, block.groupBy)}
-                </option>
-              ))}
-            </select>
+              options={rows.map((row) => ({
+                value: seriesKey(row),
+                content: technicalSeriesLabel(row, block.groupBy),
+              }))}
+            />
           </label>
         ) : (
           <p>{technicalSeriesLabel(series, block.groupBy)}</p>

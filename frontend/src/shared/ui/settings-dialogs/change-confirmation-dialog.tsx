@@ -12,10 +12,8 @@ export function ChangeConfirmationDialog<Draft, Result>(
     title,
     scope,
     consequences,
-    dangerous = false,
     initialWrite = false,
     wide = false,
-    openerRef,
   } = props
   const { status, proposal, working, uncertain, confirm, cancel, retryCheck } =
     useChangeConfirmation(props)
@@ -47,9 +45,7 @@ export function ChangeConfirmationDialog<Draft, Result>(
           : 'Проверьте изменения перед сохранением.'
       }
       wide={wide}
-      focusSafeAction={dangerous}
       onCancel={cancel}
-      openerRef={openerRef}
       actions={
         outcome ? (
           <Button view="action" size="xl" onClick={cancel}>

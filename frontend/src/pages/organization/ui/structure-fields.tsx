@@ -1,5 +1,4 @@
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { Choice } from '../api/structure'
 import { fieldLabels, statuses } from '../model/structure-draft'
@@ -10,6 +9,7 @@ import type {
   Section,
 } from '../model/structure-draft'
 import type { Issue } from '../model/structure-errors'
+import { SingleSelect } from '@/shared/ui'
 
 export function fieldId(section: Section, field?: string) {
   return 'organization-' + section + (field ? '-' + field : '')
@@ -73,24 +73,21 @@ function SelectField({
     <Field issue={issues} field={field} section={section}>
       {(attributes) => (
         <>
-          <select
+          <SingleSelect
             {...attributes}
             value={value}
-            onChange={(event) => {
-              onChange(event.target.value)
+            onValueChange={(value) => {
+              onChange(value)
             }}
             disabled={Boolean(unavailable)}
-          >
-            <option value="">Выберите значение</option>
-            {value && !options.some(({ id }) => id === value) && (
-              <option value={value}>{value} (недоступно)</option>
-            )}
-            {options.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', content: 'Выберите значение' },
+              ...(value && !options.some(({ id }) => id === value)
+                ? [{ value: value, content: `${value} (недоступно)` }]
+                : []),
+              ...options.map(({ id, name }) => ({ value: id, content: name })),
+            ]}
+          />
           {unavailable && <span>{unavailable}</span>}
         </>
       )}
@@ -168,7 +165,6 @@ export function ComponentFields({
   const section = 'components'
   const statusErrors = issues.filter(({ field }) => field === 'status')
   const statusId = fieldId(section, 'status')
-  const statusRef = useRef<HTMLDivElement>(null)
   return (
     <>
       <SelectField
@@ -216,7 +212,6 @@ export function ComponentFields({
         )}
       </Field>
       <div
-        ref={statusRef}
         id={statusId}
         tabIndex={-1}
         role="group"
@@ -236,21 +231,13 @@ export function ComponentFields({
           {row.status !== 'confirmed' && (
             <Button
               disabled={Boolean(unavailable)}
-              onClick={() => {
-                statusRef.current?.focus()
-                onChange({ ...row, status: 'confirmed' })
-              }}
+              onClick={() => onChange({ ...row, status: 'confirmed' })}
             >
               Подтвердить компонент
             </Button>
           )}
           {row.status !== 'rejected' && row.id !== null && (
-            <Button
-              onClick={() => {
-                statusRef.current?.focus()
-                onChange({ ...row, status: 'rejected' })
-              }}
-            >
+            <Button onClick={() => onChange({ ...row, status: 'rejected' })}>
               Отклонить компонент
             </Button>
           )}

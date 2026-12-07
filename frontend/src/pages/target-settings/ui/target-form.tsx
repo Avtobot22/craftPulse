@@ -1,5 +1,4 @@
 import { Button } from '@gravity-ui/uikit'
-import { useLayoutEffect, useRef } from 'react'
 import type { SubmitEventHandler, RefObject } from 'react'
 import { durationInputs } from '../model/target-settings'
 import type {
@@ -7,6 +6,7 @@ import type {
   HistoricalBasis,
   TargetInput,
 } from '../model/target-settings'
+import { SingleSelect } from '@/shared/ui'
 
 interface TargetFormProps {
   formRef: RefObject<HTMLFormElement | null>
@@ -29,21 +29,12 @@ export function TargetForm({
   edit,
   refreshBaseline,
 }: TargetFormProps) {
-  const summaryRef = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    if (issues.length) summaryRef.current?.focus()
-  }, [issues])
   const durationError = issues.find(({ field }) => field === 'target-days')
   const basisError = issues.find(({ field }) => field === 'target-basis')
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate>
       {issues.length > 0 && (
-        <div
-          role="alert"
-          className="cp-targets__errors"
-          tabIndex={-1}
-          ref={summaryRef}
-        >
+        <div role="alert" className="cp-targets__errors" tabIndex={-1}>
           <strong>Проверьте срок</strong>
           <ul>
             {issues.map(({ field, message }) => (
@@ -97,24 +88,27 @@ export function TargetForm({
           </p>
         )}
         <label htmlFor="target-basis">Основание</label>
-        <select
+        <SingleSelect
           id="target-basis"
           value={input?.historical ? 'historical_p85' : 'manual'}
           aria-invalid={Boolean(basisError)}
           aria-describedby={
             basisError ? 'target-basis-error' : 'target-basis-help'
           }
-          onChange={(event) => {
-            if (event.target.value === 'manual') edit({ historical: null })
+          onValueChange={(value) => {
+            if (value === 'manual') edit({ historical: null })
             else if (historical)
               edit({ ...durationInputs(historical.seconds), historical })
           }}
-        >
-          <option value="manual">Вручную</option>
-          <option value="historical_p85" disabled={!historical}>
-            Исторический p85
-          </option>
-        </select>
+          options={[
+            { value: 'manual', content: 'Вручную' },
+            {
+              value: 'historical_p85',
+              content: 'Исторический p85',
+              disabled: !historical,
+            },
+          ]}
+        />
         <p id="target-basis-help">
           {input?.historical?.lowSample || historical?.lowSample
             ? 'Малая выборка. Проверьте выбранный срок перед сохранением.'

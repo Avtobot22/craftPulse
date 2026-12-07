@@ -26,7 +26,7 @@
   max-inline-size: 100%;
 }
 
-.cp-check-matrix__row-picker :is(input, select) {
+.cp-check-matrix__row-picker input {
   max-inline-size: 100%;
 }
 
@@ -49,8 +49,18 @@
   overflow-wrap: anywhere;
 }
 
-.cp-check-matrix__table select {
-  max-width: 100%;
+.cp-check-matrix__table th {
+  overflow-wrap: normal;
+}
+
+@media (min-width: 769px) {
+  .cp-check-matrix__table td:nth-child(4) .cp-single-select {
+    min-inline-size: 8.5rem;
+  }
+
+  .cp-check-matrix__table td:nth-child(5) .cp-single-select {
+    min-inline-size: 12rem;
+  }
 }
 
 @media (max-width: 768px) {

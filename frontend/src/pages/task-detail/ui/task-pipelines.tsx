@@ -157,7 +157,6 @@ export function TaskPipelines({
   })
   useInspectionReturn(
     mergeRequestsReady && queries.every((query) => !query.isPending),
-    'task-detail-heading',
   )
   const items = pipelines.flatMap(([id, { reference, shas }], index) => {
     const query = queries[index]

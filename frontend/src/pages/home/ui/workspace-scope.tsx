@@ -1,6 +1,5 @@
 import { ChevronRight, Layers } from '@gravity-ui/icons'
 import { Button, Icon, Select } from '@gravity-ui/uikit'
-import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { CurrentUser } from '@/shared/auth'
 import { FormField } from '@/shared/ui'
@@ -11,6 +10,7 @@ import { WorkspacePanel } from './workspace-panel'
 interface WorkspaceScopeProps {
   scope: ReturnType<typeof useScope>
   service: CurrentUser['areas']['services'][number] | undefined
+  savedService?: string
   serviceChoices: CurrentUser['areas']['services']
   organization: string
   availableViews: { value: string; label: string }[]
@@ -24,6 +24,7 @@ interface WorkspaceScopeProps {
 function ScopeFields({
   scope,
   service,
+  savedService,
   serviceChoices,
   availableViews,
   view,
@@ -121,6 +122,11 @@ function ScopeFields({
           )}
         </FormField>
       )}
+      {savedService && (
+        <p>
+          Сервис «{savedService}» сохранён для обзора, находок и документации.
+        </p>
+      )}
       {availableViews.length > 0 && (
         <FormField label="Вид панели">
           {(id) => (
@@ -160,7 +166,6 @@ export function WorkspaceScope({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const opener = useRef<HTMLButtonElement>(null)
   const names = [
     props.scope.team?.name,
     props.scope.project?.name,
@@ -173,7 +178,6 @@ export function WorkspaceScope({
     <>
       <Button
         className="cp-shell__scope-toggle"
-        ref={opener}
         view="flat"
         size="s"
         aria-haspopup="dialog"
@@ -192,7 +196,6 @@ export function WorkspaceScope({
         side="right"
         title="Выбор области"
         open={open}
-        opener={opener}
         onClose={() => {
           onOpenChange(false)
         }}

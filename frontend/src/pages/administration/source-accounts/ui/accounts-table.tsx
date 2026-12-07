@@ -1,5 +1,5 @@
 import { Button, Checkbox, Label } from '@gravity-ui/uikit'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { contractLabel, providerLabel } from '@/shared/config'
 import { StatusTime, TechnicalValue } from '@/shared/ui'
 import {
@@ -78,7 +78,6 @@ function AccountRow({
 }) {
   const { people, drafts, results, refreshing, decide } = state
   const [editing, setEditing] = useState(false)
-  const row = useRef<HTMLTableRowElement>(null)
   const draft = drafts.get(account.id)
   const result = results.get(account.id)
   const unavailable = result?.refresh === 'missing'
@@ -97,8 +96,8 @@ function AccountRow({
   }
 
   return (
-    <tr ref={row} id={accountRowId(account.id)} tabIndex={-1}>
-      <th scope="row">
+    <tr id={accountRowId(account.id)} tabIndex={-1}>
+      <th>
         <div>{account.display_name ?? 'Имя не указано'}</div>
         <div className="cp-accounts__meta">
           {providerLabel(account.provider)} ·{' '}
@@ -262,10 +261,7 @@ function AccountRow({
             <Button
               size="xl"
               disabled={refreshing}
-              onClick={() => {
-                row.current?.focus()
-                decide(account, null)
-              }}
+              onClick={() => decide(account, null)}
             >
               Убрать решение
             </Button>

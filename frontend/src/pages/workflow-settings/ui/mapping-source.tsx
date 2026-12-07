@@ -16,6 +16,7 @@ import {
   ValueRules,
 } from './mapping-fields'
 import type { SourceRules } from './mapping-fields'
+import { SingleSelect } from '@/shared/ui'
 
 export function MappingSource({
   instance,
@@ -103,26 +104,29 @@ export function MappingSource({
                 </div>
                 <div>
                   {meanings ? (
-                    <select
+                    <SingleSelect
                       {...input}
                       aria-label={`${kind === 'status' ? 'Смысл статуса' : 'Смысл исхода'} ${label}`}
                       value={current?.meaning ?? ''}
-                      onChange={(event) => {
-                        update(event.target.value)
+                      onValueChange={(value) => {
+                        update(value)
                       }}
-                    >
-                      <option value="">Без правила</option>
-                      {Object.entries(meanings).map(([code, name]) => (
-                        <option key={code} value={code}>
-                          {name}
-                        </option>
-                      ))}
-                      {current && !Object.hasOwn(meanings, current.meaning) && (
-                        <option value={current.meaning}>
-                          {current.meaning}
-                        </option>
-                      )}
-                    </select>
+                      options={[
+                        { value: '', content: 'Без правила' },
+                        ...Object.entries(meanings).map(([code, name]) => ({
+                          value: code,
+                          content: name,
+                        })),
+                        ...(current && !Object.hasOwn(meanings, current.meaning)
+                          ? [
+                              {
+                                value: current.meaning,
+                                content: current.meaning,
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
                   ) : (
                     <input
                       {...input}

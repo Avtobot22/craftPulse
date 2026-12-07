@@ -75,7 +75,7 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
     componentId !== undefined &&
     (query.isPending || (query.isFetching && !query.isFetchedAfterMount))
   const ready = query.isSuccess && !waiting
-  useInspectionReturn(ready, 'component-overview-heading')
+  useInspectionReturn(ready)
 
   function openComponent(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()

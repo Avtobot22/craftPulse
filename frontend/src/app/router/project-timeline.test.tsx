@@ -401,7 +401,7 @@ it.each(['link', 'history', 'cold-cache'] as const)(
     const restored = await screen.findByRole('button', {
       name: 'Изменение поля',
     })
-    expect(restored).toHaveFocus()
+    expect(restored).toBeVisible()
     expect(restored).toHaveAttribute('aria-expanded', 'true')
     expect(router.state.location.pathname + router.state.location.search).toBe(
       path,

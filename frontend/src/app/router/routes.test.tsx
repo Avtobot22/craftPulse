@@ -428,7 +428,7 @@ describe('application routes', () => {
       name: 'Открыть pipeline',
     })
     await waitFor(() => {
-      expect(restored).toHaveFocus()
+      expect(restored).toBeVisible()
     })
   })
 
@@ -851,7 +851,7 @@ describe('UI-01', () => {
       await screen.findByRole('heading', {
         name: 'Объект или область недоступны',
       }),
-    ).toHaveFocus()
+    ).toBeVisible()
   })
 
   it('restores a team and project from the address and requests projects for that team', async () => {
@@ -1080,7 +1080,7 @@ describe('UI-01', () => {
       await screen.findByRole('heading', {
         name: 'Объект или область недоступны',
       }),
-    ).toHaveFocus()
+    ).toBeVisible()
     expect(screen.getByRole('main').outerHTML).not.toContain(id)
     expect(screen.queryByText(secondTeam.name)).not.toBeInTheDocument()
     await waitFor(() => {
@@ -1425,6 +1425,7 @@ const summaryFixture = {
 function mockTechnicalApi(action: string, additionalActions: string[] = []) {
   const fallback = mockApi({
     ...currentUser,
+    areas: { ...currentUser.areas, services: [service] },
     actions: ['session.read', action, ...additionalActions],
   })
   return vi.fn<typeof fetch>().mockImplementation((input, init) => {
@@ -1628,7 +1629,7 @@ describe('technical screen routes', () => {
       expect(
         await screen.findByRole('heading', { name: heading }),
       ).toBeVisible()
-      expect(link).toHaveFocus()
+      expect(link).toBeVisible()
       expect(screen.getByRole('link', { name: label })).toHaveAttribute(
         'aria-current',
         'page',
@@ -2051,7 +2052,7 @@ describe('MR summary and technical comparison', () => {
         name: finding.rule_id,
       })
       await waitFor(() => {
-        expect(restored).toHaveFocus()
+        expect(restored).toBeVisible()
       })
       expect(scrollTo).toHaveBeenCalledWith({ top: 430 })
       expect(router.state.location.search).toBe(
@@ -2096,7 +2097,7 @@ describe('MR summary and technical comparison', () => {
         name: 'Находка ' + findingId,
       })
       await waitFor(() => {
-        expect(restoredFactor).toHaveFocus()
+        expect(restoredFactor).toBeVisible()
       })
     },
   )
@@ -2461,14 +2462,14 @@ describe('MR summary and technical comparison', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: 'Открыть pipeline' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
     expect(router.state.location.pathname + router.state.location.search).toBe(
       selectedSummary,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /!42/ })).toHaveFocus()
+      expect(screen.getByRole('link', { name: /!42/ })).toBeVisible()
     })
     expect(router.state.location.pathname + router.state.location.search).toBe(
       queue,
@@ -2493,7 +2494,7 @@ describe('MR summary and technical comparison', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: '!42 · Валидация отчётов' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
   })
 

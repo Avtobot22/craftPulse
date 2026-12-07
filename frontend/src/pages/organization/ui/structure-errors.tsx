@@ -1,6 +1,5 @@
 import { CircleXmark } from '@gravity-ui/icons'
 import { Icon } from '@gravity-ui/uikit'
-import { useEffect, useRef } from 'react'
 import { fieldLabels, sections } from '../model/structure-draft'
 import type { Issue } from '../model/structure-errors'
 import { fieldId } from './structure-fields'
@@ -12,19 +11,9 @@ export function StructureErrors({
   issues: Issue[]
   showIssue: (issue: Issue) => void
 }) {
-  const summary = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!issues.length) return
-    // UI-17 restores focus when it closes. Move to the summary after that.
-    const frame = requestAnimationFrame(() => summary.current?.focus())
-    return () => {
-      cancelAnimationFrame(frame)
-    }
-  }, [issues])
-
   if (!issues.length) return null
   return (
-    <div ref={summary} tabIndex={-1} role="alert" className="cp-org__error">
+    <div tabIndex={-1} role="alert" className="cp-org__error">
       <strong>
         <Icon data={CircleXmark} size={16} aria-hidden="true" /> Исправьте
         ошибки в структуре

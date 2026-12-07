@@ -3,7 +3,7 @@ import { generatePath, Link, useSearchParams } from 'react-router'
 import { ApiError, getCiConfiguration } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { SingleSelect, ErrorState, LoadingState } from '@/shared/ui'
 import { CopyButton } from './copy-button'
 import { UploadTokens } from './upload-tokens'
 import './ci-configuration.css'
@@ -67,28 +67,26 @@ export function CiConfigurationPage({
       </nav>
       <label>
         Система CI
-        <select
+        <SingleSelect
           value={knownSystem(system) ? system : ''}
-          onChange={(event) => {
-            const selected = event.currentTarget.value
+          onValueChange={(value) => {
+            const selected = value
             setParams((previous) => {
               const next = new URLSearchParams(previous)
               next.set('ci_system', selected)
               return next
             })
           }}
-        >
-          {!knownSystem(system) && (
-            <option value="" disabled>
-              Выберите систему CI
-            </option>
-          )}
-          {Object.entries(platforms).map(([id, platform]) => (
-            <option key={id} value={id}>
-              {platform.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            ...(!knownSystem(system)
+              ? [{ value: '', content: 'Выберите систему CI', disabled: true }]
+              : []),
+            ...Object.entries(platforms).map(([id, platform]) => ({
+              value: id,
+              content: platform.name,
+            })),
+          ]}
+        />
       </label>
       {knownSystem(system) ? (
         <Configuration

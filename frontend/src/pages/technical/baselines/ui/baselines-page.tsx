@@ -150,7 +150,7 @@ function BaselineContent({
   const waiting =
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
   const ready = query.isSuccess && !waiting
-  useInspectionReturn(ready, 'baselines-heading')
+  useInspectionReturn(ready)
 
   if (waiting) return <LoadingState />
   if (query.isError) {

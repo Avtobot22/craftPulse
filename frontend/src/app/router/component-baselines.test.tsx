@@ -589,7 +589,7 @@ it('сохраняет фильтры числа в UI-45 и восстанав�
     name: /7 шт.*Код · Открыта/u,
   })
   await waitFor(() => {
-    expect(returnedCount).toHaveFocus()
+    expect(returnedCount).toBeVisible()
   })
   const main = screen.getByRole('main')
   expect(

@@ -3,6 +3,7 @@ import type { CatalogInstance, MappingRule } from '../api/workflow-responses'
 import { newRule } from '../model/drafts'
 import type { FieldIssues } from '../model/validation'
 import { fieldProps, FieldMessage } from './form-errors'
+import { SingleSelect } from '@/shared/ui'
 
 export const mappingScope = 'workflow-mapping'
 
@@ -33,26 +34,17 @@ export function RuleField({
   return <FieldMessage scope={mappingScope} issues={issues} path={path} />
 }
 
-function FieldOptions({
-  instance,
-  value,
-}: {
-  instance: CatalogInstance
-  value: string
-}) {
-  return (
-    <>
-      <option value="">Не выбрано</option>
-      {value && !instance.fields.some((field) => field.native_id === value) && (
-        <option value={value}>{value} (нет в справочнике)</option>
-      )}
-      {instance.fields.map((field) => (
-        <option key={field.native_id} value={field.native_id}>
-          {field.name} ({field.native_id}, {field.value_type})
-        </option>
-      ))}
-    </>
-  )
+function fieldOptions(instance: CatalogInstance, value: string) {
+  return [
+    { value: '', content: 'Не выбрано' },
+    ...(value && !instance.fields.some((field) => field.native_id === value)
+      ? [{ value, content: value + ' (нет в справочнике)' }]
+      : []),
+    ...instance.fields.map((field) => ({
+      value: field.native_id,
+      content: `${field.name} (${field.native_id}, ${field.value_type})`,
+    })),
+  ]
 }
 
 export function ValueRules({
@@ -105,17 +97,14 @@ export function ValueRules({
       <legend>{mode === 'size' ? 'Размер' : 'Команда'}</legend>
       <label className="cp-workflow__field">
         Поле {title}
-        <select
+        <SingleSelect
           {...(fieldIndex < 0
             ? {}
             : fieldProps(mappingScope, issues, fieldPath))}
           value={fieldRef}
-          onChange={(event) => {
-            selectField(event.target.value)
-          }}
-        >
-          <FieldOptions instance={instance} value={fieldRef} />
-        </select>
+          onValueChange={selectField}
+          options={fieldOptions(instance, fieldRef)}
+        />
         <RuleField issues={issues} path={fieldPath} />
       </label>
       {!!ownValues.length && (
@@ -180,24 +169,24 @@ export function ValueRules({
                 ) : (
                   <label className="cp-workflow__field">
                     Команда для значения {row + 1}
-                    <select
+                    <SingleSelect
                       {...fieldProps(mappingScope, issues, path + '/meaning')}
                       value={rule.meaning}
-                      onChange={(event) => {
-                        change({ meaning: event.target.value })
+                      onValueChange={(value) => {
+                        change({ meaning: value })
                       }}
-                    >
-                      <option value="">Выберите команду</option>
-                      {rule.meaning &&
-                        !teams.some((team) => team.id === rule.meaning) && (
-                          <option value={rule.meaning}>{rule.meaning}</option>
-                        )}
-                      {teams.map((team) => (
-                        <option key={team.id} value={team.id}>
-                          {team.name}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: '', content: 'Выберите команду' },
+                        ...(rule.meaning &&
+                        !teams.some((team) => team.id === rule.meaning)
+                          ? [{ value: rule.meaning, content: rule.meaning }]
+                          : []),
+                        ...teams.map((team) => ({
+                          value: team.id,
+                          content: team.name,
+                        })),
+                      ]}
+                    />
                     <RuleField issues={issues} path={path + '/meaning'} />
                   </label>
                 )}
@@ -253,13 +242,12 @@ export function BlockedFlag({
       <div className="cp-workflow__row">
         <label className="cp-workflow__field">
           Поле флага блокировки
-          <select
+          <SingleSelect
             {...(current
               ? fieldProps(mappingScope, issues, path + '/native_ref')
               : {})}
             value={value}
-            onChange={(event) => {
-              const ref = event.target.value
+            onValueChange={(ref) => {
               onChange(
                 replaceRule(
                   rules,
@@ -275,9 +263,8 @@ export function BlockedFlag({
                 ),
               )
             }}
-          >
-            <FieldOptions instance={instance} value={value} />
-          </select>
+            options={fieldOptions(instance, value)}
+          />
           <RuleField issues={issues} path={path + '/native_ref'} />
         </label>
         {current && (

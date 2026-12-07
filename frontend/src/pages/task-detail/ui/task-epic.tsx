@@ -161,7 +161,7 @@ export function TaskEpic({
                         taskId={task.id}
                         params={scope}
                         focusId={`epic-member-${task.id}`}
-                        preserveHistoryFocus
+                        preserveHistoryState
                       >
                         {basisLabel(task) || 'Открыть задачу'}
                       </TaskDetailLink>

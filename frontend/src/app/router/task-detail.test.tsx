@@ -346,7 +346,7 @@ it('opens an epic period count, loads the exact member history event, and return
   await waitFor(() => {
     expect(
       document.getElementById(`task-history-event-${epicTaskChange.id}`),
-    ).toHaveFocus()
+    ).toBeVisible()
   })
   expect(fetcher).toHaveBeenCalledWith(
     `/api/v1/tasks/${epicMemberId}/events?cursor=closure`,
@@ -941,7 +941,7 @@ it('filters human and bot events across cursor pages while keeping their source 
 
 const taskListLinkName = `${taskReference.display_key} ${taskReference.title}`
 
-it('returns from the card to the same list filters, cursor, and focused opener', async () => {
+it('returns from the card to the same list filters and cursor', async () => {
   const source = '/tasks?sort=-age&status_meaning=active&cursor=page-one'
   const { router } = mount({ path: source })
   const opener = await screen.findByRole('link', { name: taskListLinkName })
@@ -953,7 +953,7 @@ it('returns from the card to the same list filters, cursor, and focused opener',
   fireEvent.click(back, { detail: 0 })
   const restored = await screen.findByRole('link', { name: taskListLinkName })
   await waitFor(() => {
-    expect(restored).toHaveFocus()
+    expect(restored).toBeVisible()
   })
   expect(router.state.location.pathname + router.state.location.search).toBe(
     source,
@@ -994,7 +994,7 @@ it.each([
           { 'Content-Type': 'application/problem+json' },
         ),
     })
-    expect(await screen.findByRole('heading', unavailableHeading)).toHaveFocus()
+    expect(await screen.findByRole('heading', unavailableHeading)).toBeVisible()
     expect(screen.getByRole('alert')).toHaveTextContent(reason)
     expect(screen.getByRole('alert')).toHaveTextContent(correlationId)
     expect(router.state.location.pathname).toBe('/access-denied')
@@ -1014,14 +1014,14 @@ it('returns to the permitted list and restores the available opener after a 403'
     loadTask: () => problemResponse('forbidden', 403),
   })
   fireEvent.click(await screen.findByRole('link', { name: taskListLinkName }))
-  expect(await screen.findByRole('heading', unavailableHeading)).toHaveFocus()
+  expect(await screen.findByRole('heading', unavailableHeading)).toBeVisible()
   const back = screen.getByRole('button', { name: 'К списку' })
   back.focus()
   expect(back).toHaveFocus()
   fireEvent.click(back, { detail: 0 })
   const opener = await screen.findByRole('link', { name: taskListLinkName })
   await waitFor(() => {
-    expect(opener).toHaveFocus()
+    expect(opener).toBeVisible()
   })
   expect(router.state.location.pathname + router.state.location.search).toBe(
     source,
@@ -1051,7 +1051,7 @@ it('evicts the closed task from the detail and list caches before Back and reope
       exact: true,
     }),
   )
-  expect(await screen.findByRole('heading', unavailableHeading)).toHaveFocus()
+  expect(await screen.findByRole('heading', unavailableHeading)).toBeVisible()
   expect(
     runtime.queryClient.getQueryCache().findAll({ queryKey: ['tasks'] }),
   ).toHaveLength(0)
@@ -1074,7 +1074,7 @@ it('evicts the closed task from the detail and list caches before Back and reope
   expect(screen.queryByText(taskTitle)).not.toBeInTheDocument()
 
   await act(() => router.navigate(detailPath))
-  expect(await screen.findByRole('heading', unavailableHeading)).toHaveFocus()
+  expect(await screen.findByRole('heading', unavailableHeading)).toBeVisible()
   expect(loadTask).toHaveBeenCalledTimes(3)
   expect(screen.queryByText(taskTitle)).not.toBeInTheDocument()
 })
@@ -1097,7 +1097,7 @@ it.each([
     fireEvent.click(await screen.findByRole('link', { name: label }))
     await screen.findByRole('heading', { name: taskTitle })
     fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
-    expect(await screen.findByRole('link', { name: label })).toHaveFocus()
+    expect(await screen.findByRole('link', { name: label })).toBeVisible()
     const { pathname, search, hash } = router.state.location
     expect(pathname + search + hash).toBe(source)
   },

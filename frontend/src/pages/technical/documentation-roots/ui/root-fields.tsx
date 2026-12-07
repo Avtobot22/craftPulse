@@ -10,6 +10,7 @@ import {
   wikiProfile,
 } from '../model/root-set'
 import type { RootFields as Fields } from '../model/root-set'
+import { SingleSelect } from '@/shared/ui'
 
 export function RootFields({
   index,
@@ -27,14 +28,21 @@ export function RootFields({
   remove: () => void
 }) {
   const wiki = fields.profile_id === wikiProfile
-  const field = (name: keyof Fields) => ({
+  const fieldProps = (name: keyof Fields) => ({
     id: rootFieldId(index, name),
     'aria-invalid': issues.has(rootFieldId(index, name)) || undefined,
     value: fields[name] ?? '',
-    onChange: (
-      event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-    ) => {
+  })
+  const field = (name: keyof Fields) => ({
+    ...fieldProps(name),
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       edit(name, event.target.value)
+    },
+  })
+  const selectField = (name: keyof Fields) => ({
+    ...fieldProps(name),
+    onValueChange: (value: string) => {
+      edit(name, value)
     },
   })
   return (
@@ -42,19 +50,26 @@ export function RootFields({
       <legend>Корень {index + 1}</legend>
       <label>
         Профиль проверки
-        <select {...field('profile_id')} required>
-          <option value="">Выберите профиль</option>
-          {fields.profile_id && !isRootProfile(fields.profile_id) && (
-            <option disabled value={fields.profile_id}>
-              {fields.profile_id}
-            </option>
-          )}
-          {[gitProfile, wikiProfile].map((profile) => (
-            <option key={profile} value={profile}>
-              {profileLabel(profile)}
-            </option>
-          ))}
-        </select>
+        <SingleSelect
+          {...selectField('profile_id')}
+          required
+          options={[
+            { value: '', content: 'Выберите профиль' },
+            ...(fields.profile_id && !isRootProfile(fields.profile_id)
+              ? [
+                  {
+                    value: fields.profile_id,
+                    content: fields.profile_id,
+                    disabled: true,
+                  },
+                ]
+              : []),
+            ...[gitProfile, wikiProfile].map((profile) => ({
+              value: profile,
+              content: profileLabel(profile),
+            })),
+          ]}
+        />
       </label>
       <label>
         {wiki ? 'Область Confluence (ID)' : 'Репозиторий (ID)'}
@@ -105,14 +120,17 @@ export function RootFields({
       </label>
       <label>
         Аудитория
-        <select {...field('audience')} required>
-          <option value="">Выберите аудиторию</option>
-          {Object.entries(audiences).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <SingleSelect
+          {...selectField('audience')}
+          required
+          options={[
+            { value: '', content: 'Выберите аудиторию' },
+            ...Object.entries(audiences).map(([value, label]) => ({
+              value: value,
+              content: label,
+            })),
+          ]}
+        />
       </label>
       <div>
         <Button

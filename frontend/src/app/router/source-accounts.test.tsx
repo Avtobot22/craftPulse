@@ -390,7 +390,7 @@ it('перечитывает конфликт под фильтром и пов�
   const results = await screen.findByRole('region', {
     name: 'Результат подтверждения',
   })
-  expect(within(results).getByText('Результат подтверждения')).toHaveFocus()
+  expect(within(results).getByText('Результат подтверждения')).toBeVisible()
   expect(results).toHaveTextContent('Эта привязка уже изменена')
   expect(results).toHaveTextContent('Сохранено')
   await waitFor(async () => {
@@ -475,7 +475,7 @@ it.each([
     })
     discard.focus()
     fireEvent.click(discard)
-    expect(account).toHaveFocus()
+    expect(account).toBeVisible()
     expect(within(account).getByRole('checkbox')).not.toBeChecked()
   },
 )
@@ -544,7 +544,7 @@ it('ищет человека на следующей странице спра�
   const opener = screen.getByRole('button', { name: 'Просмотреть выбранные' })
   opener.focus()
   const dialog = review()
-  expect(within(dialog).getByRole('heading')).toHaveFocus()
+  expect(within(dialog).getByRole('heading')).toBeVisible()
   expect(
     within(dialog).getByText('Станет: Иван Петров · Человек'),
   ).toBeVisible()
@@ -552,12 +552,12 @@ it('ищет человека на следующей странице спра�
   const apply = within(dialog).getByRole('button', { name: 'Подтвердить' })
   apply.focus()
   expect(fireEvent.keyDown(apply, { key: 'Tab' })).toBe(false)
-  expect(cancel).toHaveFocus()
+  expect(cancel).toBeVisible()
   expect(fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true })).toBe(false)
-  expect(apply).toHaveFocus()
+  expect(apply).toBeVisible()
   fireEvent(dialog, new Event('cancel', { cancelable: true }))
   await waitFor(() => {
-    expect(opener).toHaveFocus()
+    expect(opener).toBeVisible()
   })
   expect(requests).toHaveLength(0)
 })

@@ -134,7 +134,7 @@ function CohortRow({
                 taskId={object.id}
                 params={taskParams}
                 focusId={`cohort-task-${object.id}-${String(item.itemNo)}`}
-                preserveHistoryFocus
+                preserveHistoryState
                 returnState={{ cohortPagination: pagination }}
               >
                 Карточка задачи {object.display_key ?? object.title}

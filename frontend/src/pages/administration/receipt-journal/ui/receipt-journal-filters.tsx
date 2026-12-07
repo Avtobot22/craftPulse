@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { allConnections, allProjects } from '@/shared/api'
 import type { ApiClient, ReceiptListParams } from '@/shared/api'
 import { adminLabels, readTechnicalId } from '@/shared/config'
+import { SingleSelect } from '@/shared/ui'
 
 const channels = ['sync', 'ci', 'import'] as const
 const statuses = [
@@ -46,22 +47,19 @@ function ReceiptScopeOptions({
     <div>
       <label>
         {label}
-        <select
+        <SingleSelect
           value={value ?? ''}
-          onChange={(event) => {
-            onChange(event.target.value)
+          onValueChange={(value) => {
+            onChange(value)
           }}
-        >
-          <option value="">{all}</option>
-          {value && !entries.some(({ id }) => id === value) && (
-            <option value={value}>{value}</option>
-          )}
-          {entries.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: all },
+            ...(value && !entries.some(({ id }) => id === value)
+              ? [{ value: value, content: value }]
+              : []),
+            ...entries.map(({ id, name }) => ({ value: id, content: name })),
+          ]}
+        />
       </label>
       {pending && <small role="status">Загружаются варианты</small>}
       {failed && <small role="status">Варианты недоступны</small>}
@@ -97,35 +95,35 @@ export function ReceiptJournalFilters({
     <div className="cp-filter-panel cp-receipt-journal__filters">
       <label>
         Канал
-        <select
+        <SingleSelect
           value={filters.channel ?? ''}
-          onChange={(event) => {
-            onChange('channel', event.target.value)
+          onValueChange={(value) => {
+            onChange('channel', value)
           }}
-        >
-          <option value="">Все каналы</option>
-          {channels.map((code) => (
-            <option key={code} value={code}>
-              {adminLabels.receiptChannel[code]}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Все каналы' },
+            ...channels.map((code) => ({
+              value: code,
+              content: adminLabels.receiptChannel[code],
+            })),
+          ]}
+        />
       </label>
       <label>
         Статус пакета
-        <select
+        <SingleSelect
           value={filters.status ?? ''}
-          onChange={(event) => {
-            onChange('status', event.target.value)
+          onValueChange={(value) => {
+            onChange('status', value)
           }}
-        >
-          <option value="">Все статусы</option>
-          {statuses.map((code) => (
-            <option key={code} value={code}>
-              {adminLabels.receiptStatus[code]}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Все статусы' },
+            ...statuses.map((code) => ({
+              value: code,
+              content: adminLabels.receiptStatus[code],
+            })),
+          ]}
+        />
       </label>
       <ReceiptScopeOptions
         label="Подключение"

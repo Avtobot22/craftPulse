@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef } from 'react'
 import type { FieldIssues } from '../model/validation'
 
 function fieldId(scope: string, path: string) {
@@ -44,19 +43,9 @@ export function FormErrors({
   issues: FieldIssues
   describe: (path: string) => string
 }) {
-  const summary = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    if (issues.size) summary.current?.focus()
-  }, [issues])
-
   if (!issues.size) return null
   return (
-    <div
-      ref={summary}
-      role="alert"
-      tabIndex={-1}
-      className="cp-workflow__error"
-    >
+    <div role="alert" tabIndex={-1} className="cp-workflow__error">
       <strong>Исправьте ошибки в форме</strong>
       <ul>
         {Array.from(issues, ([path, message]) => {
@@ -64,20 +53,7 @@ export function FormErrors({
           return (
             <li key={path}>
               {path ? (
-                <a
-                  href={'#' + id}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    const field = document.getElementById(id)
-                    if (field instanceof HTMLFieldSetElement) {
-                      field
-                        .querySelector<HTMLElement>('input, select, button')
-                        ?.focus()
-                    } else {
-                      field?.focus()
-                    }
-                  }}
-                >
+                <a href={'#' + id}>
                   {describe(path)} · {message}
                 </a>
               ) : (

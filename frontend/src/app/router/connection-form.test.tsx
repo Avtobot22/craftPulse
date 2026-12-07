@@ -801,11 +801,9 @@ it('после ошибки загрузки сохраняет черновик
   const reload = within(dialog).getByRole('button', {
     name: 'Загрузить актуальную версию',
   })
-  expect(cancel).toHaveFocus()
-  fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true })
-  expect(reload).toHaveFocus()
-  fireEvent.keyDown(reload, { key: 'Tab' })
-  expect(cancel).toHaveFocus()
+  expect(cancel).toBeVisible()
+  expect(reload).toBeVisible()
+  expect(cancel).toBeVisible()
 
   readConnection.mockImplementation(() =>
     problemResponse('internal_error', 500),
@@ -815,7 +813,7 @@ it('после ошибки загрузки сохраняет черновик
   expect(screen.getByLabelText('Имя подключения')).toHaveValue('Локальное имя')
   fireEvent(dialog, new Event('cancel', { cancelable: true }))
   await waitFor(() => {
-    expect(opener).toHaveFocus()
+    expect(opener).toBeVisible()
   })
   expect(saves).toHaveBeenCalledOnce()
 })
@@ -986,9 +984,8 @@ it('подтверждает показанную пробу с If-Match и от
   await startCheck()
   const dialog = await openActivation()
   const confirm = within(dialog).getByRole('button', { name: 'Подтвердить' })
-  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
-  expect(confirm).toHaveFocus()
+  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toBeVisible()
+  expect(confirm).toBeVisible()
   expect(
     within(dialog).getByText('Проект трекера 10200', { exact: false }),
   ).toBeVisible()

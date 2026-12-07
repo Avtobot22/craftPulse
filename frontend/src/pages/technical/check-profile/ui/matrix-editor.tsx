@@ -1,6 +1,6 @@
 import { Alert, Button } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ApiError,
   createCheckProfileVersion,
@@ -48,16 +48,11 @@ export function MatrixEditor({
 }) {
   const client = useQueryClient()
   const queryKey = getCheckProfile(api, projectId).queryKey
-  const formRef = useRef<HTMLFormElement>(null)
-  const errorRef = useRef<HTMLDivElement>(null)
   const [edit, setEdit] = useState<Edit>()
   const [proposal, setProposal] = useState<ChangeProposal<ProfileDraft>>()
   const [messages, setMessages] = useState<string[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const submittedDraft = useRef<ProfileDraft>(null)
-  useLayoutEffect(() => {
-    if (messages.length) errorRef.current?.focus()
-  }, [messages])
 
   const base = edit ? edit.base : current
   const version = base?.data ?? null
@@ -145,7 +140,6 @@ export function MatrixEditor({
           : 'Подтвердите первую матрицу проверок проекта'}
       </p>
       <form
-        ref={formRef}
         onSubmit={(event) => {
           event.preventDefault()
           if (draft && dirty && isStrongETag(etag)) {
@@ -160,7 +154,7 @@ export function MatrixEditor({
           </p>
         )}
         {messages.length > 0 && (
-          <div role="alert" tabIndex={-1} ref={errorRef}>
+          <div role="alert" tabIndex={-1}>
             <Alert
               theme="danger"
               title="Матрица не прошла проверку"
@@ -223,7 +217,6 @@ export function MatrixEditor({
       </form>
       <UnsavedChangesDialog
         formName="Матрица проверок"
-        formRef={formRef}
         dirty={dirty}
         confirmationOpen={Boolean(proposal)}
         onDiscard={() => {

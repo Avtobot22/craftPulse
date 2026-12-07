@@ -731,7 +731,7 @@ describe('UI-20', () => {
     expect(within(flow).queryByRole('button', { name: /7 шт\./ })).toBeNull()
   })
 
-  it('opens the passport of a T05 point and restores the report and keyboard focus', async () => {
+  it('opens the passport of a T05 point and restores the report', async () => {
     const { currentSearch, router } = mount({
       path: `${reportUrl}&task_type=bug`,
     })
@@ -762,7 +762,7 @@ describe('UI-20', () => {
         within(restored).getByRole('button', {
           name: /Впервые завершённые задачи,/,
         }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
   })
 
@@ -1071,7 +1071,7 @@ describe('UI-20: длительности, возраст, целевые сро
     await waitFor(() => {
       expect(
         within(restored).getByRole('button', { name: 'n = 1' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
   })
 
@@ -1218,7 +1218,7 @@ describe('UI-20: длительности, возраст, целевые сро
     ['T10', 'Соблюдение целевых сроков'],
     ['T23', 'Переоткрытия workflow'],
   ])(
-    'shows the selected %s value and its basis and restores focus on return',
+    'shows the selected %s value and its basis on return',
     async (metricId, title) => {
       const read = vi.fn((url: URL) => {
         const series = {
@@ -1322,7 +1322,7 @@ describe('UI-20: длительности, возраст, целевые сро
       await waitFor(() => {
         expect(
           within(restored).getByRole('button', { name: /1 из 4/ }),
-        ).toHaveFocus()
+        ).toBeVisible()
       })
       expect(read.mock.calls.at(-1)?.[0].searchParams.get('revision_id')).toBe(
         revisionId,
@@ -1545,7 +1545,7 @@ describe('Раскрытие точки отчёта', () => {
       expect(
         router.state.location.pathname + router.state.location.search,
       ).toBe(reportUrl)
-      expect(document.getElementById(targetId)).toHaveFocus()
+      expect(document.getElementById(targetId)).toBeVisible()
     })
   })
 
@@ -1684,7 +1684,7 @@ describe('Раскрытие точки отчёта', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('heading', { name: 'Объекты точки' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
     expect(
       screen.getByRole('button', { name: 'Следующая страница' }),
@@ -2095,7 +2095,7 @@ describe('UI-20 cross metrics and MR queue', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('restores the selected cross point and focus after opening a task and tracks the same revision in UI-23 and UI-24', async () => {
+  it('restores the selected cross point after opening a task and tracks the same revision in UI-23 and UI-24', async () => {
     const point = reviewPoint.points[0]
     if (!point) throw new Error('Expected an X01 point')
     const { currentSearch, router } = mount({
@@ -2146,7 +2146,7 @@ describe('UI-20 cross metrics and MR queue', () => {
     expect(currentSearch().get('revision_id')).toBe(revisionId)
     fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: reportTaskTitle })).toHaveFocus()
+      expect(screen.getByRole('link', { name: reportTaskTitle })).toBeVisible()
     })
     expect(currentSearch().get('revision_id')).toBe(revisionId)
     expect(currentSearch().get('task_type')).toBe('Story')
@@ -2183,7 +2183,7 @@ describe('UI-20 cross metrics and MR queue', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: 'Карточка задачи CORE-15' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
     expect(screen.getByText(/Страница 2/u)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Роль в формуле'), {
@@ -2192,7 +2192,7 @@ describe('UI-20 cross metrics and MR queue', () => {
     expect(await screen.findByText(/Страница 1/u)).toBeInTheDocument()
   })
 
-  it('opens the task card next to Jira Cloud in the work-age table and restores focus', async () => {
+  it('opens the task card next to Jira Cloud and returns to the work-age table', async () => {
     mount({
       read: () =>
         jsonResponse({
@@ -2217,7 +2217,7 @@ describe('UI-20 cross metrics and MR queue', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: taskReference.display_key }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
   })
 
@@ -2417,7 +2417,7 @@ describe('UI-20 technical checks', () => {
         within(await technicalWarning()).getByRole('button', {
           name: /25\s*%/u,
         }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
   })
 
@@ -2661,7 +2661,7 @@ describe('UI-20 technical checks', () => {
         })
       }
       await waitFor(() => {
-        expect(screen.getByRole('link', { name })).toHaveFocus()
+        expect(screen.getByRole('link', { name })).toBeVisible()
       })
       expect(currentSearch().get('revision_id')).toBe(revisionId)
       expect(currentSearch().get('task_type')).toBe('Story')
@@ -2797,7 +2797,7 @@ describe('UI-20 technical checks', () => {
       )
       await waitFor(() => {
         const restored = within(screen.getByRole('region', { name: title }))
-        expect(restored.getByRole('button', { name: valueName })).toHaveFocus()
+        expect(restored.getByRole('button', { name: valueName })).toBeVisible()
         expect(restored.getByRole('combobox', { name: 'Признак' })).toHaveValue(
           option.value,
         )

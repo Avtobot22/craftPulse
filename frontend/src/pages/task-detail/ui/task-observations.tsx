@@ -119,18 +119,7 @@ export function TaskObservations({
                 )}
                 <p>
                   {observation.action === 'review_target' && !action.kind ? (
-                    <a
-                      href="#task-timing"
-                      onClick={(event) => {
-                        const target = document.getElementById('task-timing')
-                        if (target) {
-                          event.preventDefault()
-                          target.focus()
-                        }
-                      }}
-                    >
-                      {action.label}
-                    </a>
+                    <a href="#task-timing">{action.label}</a>
                   ) : (
                     <SourceLink url={actionUrl}>{action.label}</SourceLink>
                   )}

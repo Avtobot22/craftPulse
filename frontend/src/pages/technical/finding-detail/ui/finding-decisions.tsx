@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { confirmFinding, getFinding, readFindingById } from '@/shared/api'
@@ -99,13 +99,11 @@ function ConfirmAction({
   finding: FindingDetail
 }) {
   const client = useQueryClient()
-  const opener = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState(false)
   const [invalid, setInvalid] = useState(false)
   return (
     <>
       <Button
-        ref={opener}
         onClick={() => {
           setInvalid(false)
           setDialog(true)
@@ -122,7 +120,6 @@ function ConfirmAction({
           scope={finding.rule_id}
           consequences="Подтверждение появится в истории триажа. Находка останется открытой."
           initialWrite
-          openerRef={opener}
           proposal={{
             etag: '',
             baseline: { label: 'Отчёт', value: finding.report.id },

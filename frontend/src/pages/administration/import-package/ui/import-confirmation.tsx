@@ -1,6 +1,4 @@
 import { Button, Spin } from '@gravity-ui/uikit'
-import { useRef } from 'react'
-import type { RefObject } from 'react'
 import { DialogFrame } from '@/shared/ui'
 
 export function ImportConfirmation({
@@ -9,7 +7,6 @@ export function ImportConfirmation({
   file,
   snapshot,
   sending,
-  openerRef,
   onConfirm,
   onClose,
 }: {
@@ -18,17 +15,13 @@ export function ImportConfirmation({
   file: File
   snapshot: boolean
   sending: boolean
-  openerRef: RefObject<HTMLButtonElement | null>
   onConfirm: () => void
   onClose: () => void
 }) {
-  const submitted = useRef(false)
   return (
     <DialogFrame
       title="Передать пакет?"
       description="Проверьте параметры и файл перед отправкой."
-      openerRef={openerRef}
-      returnFocus={(opener) => (submitted.current ? false : opener)}
       onCancel={() => {
         if (!sending) onClose()
       }}
@@ -46,7 +39,6 @@ export function ImportConfirmation({
             size="xl"
             view="action"
             onClick={() => {
-              submitted.current = true
               onConfirm()
             }}
             disabled={sending}

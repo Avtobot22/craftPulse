@@ -55,8 +55,7 @@
 .cp-ops__series {
   gap: 6px;
 }
-.cp-ops__series button,
-.cp-ops__activity select {
+.cp-ops__series button {
   background: var(--ws-surface);
   color: var(--ws-ink);
   font: inherit;

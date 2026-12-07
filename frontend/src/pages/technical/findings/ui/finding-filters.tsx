@@ -11,6 +11,7 @@ import {
 import type { FindingListParams } from '@/shared/api'
 import { technicalLabels } from '@/shared/config'
 import { findingSorts } from '../model/finding-search'
+import { SingleSelect } from '@/shared/ui'
 
 const filters = [
   { name: 'finding_kind', label: 'Вид', options: technicalLabels.findingKind },
@@ -66,82 +67,95 @@ export function FindingFilters({
       {filters.map(({ name, label, options }) => (
         <label key={name}>
           {label}
-          <select
+          <SingleSelect
             name={name}
             defaultValue={params[name] ?? (name === 'sort' ? '-severity' : '')}
-          >
-            {name !== 'sort' && (
-              <option value="">
-                {name === 'state' && params.open_only
-                  ? 'Открытые и впервые замеченные'
-                  : 'Все'}
-              </option>
-            )}
-            {Object.entries(options).map(([code, title]) => (
-              <option key={code} value={code}>
-                {title}
-              </option>
-            ))}
-          </select>
+            options={[
+              ...(name !== 'sort'
+                ? [
+                    {
+                      value: '',
+                      content:
+                        name === 'state' && params.open_only
+                          ? 'Открытые и впервые замеченные'
+                          : 'Все',
+                    },
+                  ]
+                : []),
+              ...Object.entries(options).map(([code, title]) => ({
+                value: code,
+                content: title,
+              })),
+            ]}
+          />
         </label>
       ))}
       <label>
         Проект
-        <select
+        <SingleSelect
           name="project_id"
           value={project}
-          onChange={(event) => {
-            setProject(event.target.value)
+          onValueChange={(value) => {
+            setProject(value)
             setComponent('')
           }}
-        >
-          <option value="">Все доступные проекты</option>
-          {current.areas.projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Все доступные проекты' },
+            ...current.areas.projects.map((p) => ({
+              value: p.id,
+              content: p.name,
+            })),
+          ]}
+        />
       </label>
       <label>
         Сервис
-        <select name="service_id" defaultValue={params.service_id ?? ''}>
-          <option value="">Все доступные сервисы</option>
-          {current.areas.services.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        <SingleSelect
+          name="service_id"
+          defaultValue={params.service_id ?? ''}
+          options={[
+            { value: '', content: 'Все доступные сервисы' },
+            ...current.areas.services.map((s) => ({
+              value: s.id,
+              content: s.name,
+            })),
+          ]}
+        />
       </label>
       <label>
         Компонент
-        <select
+        <SingleSelect
           name="component_id"
           value={component}
-          onChange={(event) => {
-            setComponent(event.target.value)
+          onValueChange={(value) => {
+            setComponent(value)
           }}
-        >
-          <option value="">
-            {project ? 'Все компоненты проекта' : 'Все компоненты'}
-          </option>
-          {component && !choices.some((c) => c.id === component) && (
-            <option value={component}>
-              {selected.data?.component.path_prefix ?? 'Выбранный компонент'}
-            </option>
-          )}
-          {choices.map((c) => (
-            <option value={c.id} key={c.id}>
-              {[
+          options={[
+            {
+              value: '',
+              content: project ? 'Все компоненты проекта' : 'Все компоненты',
+            },
+            ...(component && !choices.some((c) => c.id === component)
+              ? [
+                  {
+                    value: component,
+                    content:
+                      selected.data?.component.path_prefix ??
+                      'Выбранный компонент',
+                  },
+                ]
+              : []),
+            ...choices.map((c) => ({
+              value: c.id,
+              content: [
                 c.path_prefix || 'Корень репозитория',
                 services.get(c.service_id),
               ]
                 .filter(Boolean)
-                .join(' · ')}
-            </option>
-          ))}
-        </select>
+                .join(' · '),
+            })),
+          ]}
+        />
       </label>
       <Button type="submit" size="xl" view="action">
         Применить

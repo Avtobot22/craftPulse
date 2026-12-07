@@ -24,13 +24,12 @@ export function LinkDecisionActions({
           key={decision}
           size="l"
           view={decision === 'reject' ? 'outlined-danger' : 'outlined'}
-          onClick={(event) => {
+          onClick={() => {
             onSelect({
               linkId,
               targetLabel,
               body: { decision },
               idempotencyKey: crypto.randomUUID(),
-              openerRef: { current: event.currentTarget },
             })
           }}
         >
@@ -82,7 +81,6 @@ export function LinkDecisionDialog({
   const [status, setStatus] = useState<Status>({ kind: 'preview' })
   const active = useRef(false)
   const locked = useRef(false)
-  const errorRef = useRef<HTMLDivElement>(null)
   const working = status.kind === 'sending' || status.kind === 'refreshing'
   const title = actionLabels[selection.body.decision]
 
@@ -95,7 +93,6 @@ export function LinkDecisionDialog({
   useLayoutEffect(() => {
     if (!working) {
       locked.current = false
-      errorRef.current?.focus()
     }
   }, [working, status])
 
@@ -170,7 +167,6 @@ export function LinkDecisionDialog({
     <DialogFrame
       title={title}
       description="Проверьте задачу и запрос на слияние перед сохранением."
-      openerRef={selection.openerRef}
       onCancel={dismiss}
       actions={
         <>
@@ -218,7 +214,7 @@ export function LinkDecisionDialog({
         </p>
       )}
       {(conflict || errorMessage) && (
-        <div role="alert" ref={errorRef} tabIndex={-1}>
+        <div role="alert" tabIndex={-1}>
           {conflict && <p>Связь уже подтверждена источником.</p>}
           {errorMessage && <p>{errorMessage}</p>}
         </div>

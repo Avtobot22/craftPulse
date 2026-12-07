@@ -1,10 +1,9 @@
 import { ShieldCheck } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
-import { useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { findingProducerTitle, findingRuleTitle } from '@/entities/finding'
 import type { ApiClient } from '@/shared/api'
-import { PageHeading, InspectionBack } from '@/shared/ui'
+import { SingleSelect, PageHeading, InspectionBack } from '@/shared/ui'
 import { readFindingSearch, scopeFilterKeys } from '../model/finding-search'
 import { FindingFilters } from './finding-filters'
 import { FindingResults } from './finding-results'
@@ -12,7 +11,6 @@ import './findings-page.css'
 
 export function FindingsPage({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
-  const heading = useRef<HTMLHeadingElement>(null)
   const params = readFindingSearch(search)
   const hasRuleScope =
     params.producer !== undefined ||
@@ -43,7 +41,6 @@ export function FindingsPage({ api }: { api: ApiClient }) {
     if (params.open_only && !values.has('state')) next.set('open_only', 'true')
     if (!scopeFilterKeys.some((key) => next.has(key)))
       next.delete('history_days')
-    heading.current?.focus()
     setSearch(next)
   }
 
@@ -51,7 +48,6 @@ export function FindingsPage({ api }: { api: ApiClient }) {
     const next = new URLSearchParams(search)
     for (const key of ['producer', 'rule_id', 'open_only', 'cursor'])
       next.delete(key)
-    heading.current?.focus()
     setSearch(next)
   }
 
@@ -62,7 +58,6 @@ export function FindingsPage({ api }: { api: ApiClient }) {
           title="Находки кода и безопасности"
           icon={ShieldCheck}
           id="findings-heading"
-          headingRef={heading}
         >
           Откройте правило, чтобы увидеть место, отчёт и доступные действия.
         </PageHeading>
@@ -89,31 +84,34 @@ export function FindingsPage({ api }: { api: ApiClient }) {
       {scopeFilterKeys.some((key) => params[key] !== undefined) && (
         <div className="cp-findings__history-select">
           <label htmlFor="findings-history-days">Период истории</label>
-          <select
+          <SingleSelect
             id="findings-history-days"
             value={params.history_days ?? ''}
-            onChange={(event) => {
+            onValueChange={(value) => {
               const next = new URLSearchParams(search)
-              const days = event.currentTarget.value
+              const days = value
               next.delete('cursor')
               if (days) next.set('history_days', days)
               else next.delete('history_days')
               setSearch(next)
             }}
-          >
-            <option value="">Выберите период</option>
-            {[30, 90, 365].map((days) => (
-              <option key={days} value={days}>
-                {days} дней
-              </option>
-            ))}
-            {params.history_days &&
-              ![30, 90, 365].includes(params.history_days) && (
-                <option value={params.history_days}>
-                  {params.history_days} дн.
-                </option>
-              )}
-          </select>
+            options={[
+              { value: '', content: 'Выберите период' },
+              ...[30, 90, 365].map((days) => ({
+                value: days,
+                content: `${days} дней`,
+              })),
+              ...(params.history_days &&
+              ![30, 90, 365].includes(params.history_days)
+                ? [
+                    {
+                      value: params.history_days,
+                      content: `${params.history_days} дн.`,
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </div>
       )}
       <FindingResults api={api} params={params} />

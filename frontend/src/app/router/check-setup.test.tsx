@@ -257,7 +257,7 @@ it('opens the project baseline matrix and preserves the inspection return', asyn
   fireEvent.click(back)
 
   await waitFor(() => {
-    expect(main.getByRole('link', { name: 'Матрица проверок' })).toHaveFocus()
+    expect(main.getByRole('link', { name: 'Матрица проверок' })).toBeVisible()
   })
 })
 
@@ -797,7 +797,7 @@ it('issues a token with an idempotency key and removes the one-time value on clo
   await waitFor(() => {
     expect(
       screen.getByRole('button', { name: 'Выпустить токен' }),
-    ).toHaveFocus()
+    ).toBeVisible()
   })
   await waitFor(() => {
     expect(client.getMutationCache().getAll()).toHaveLength(0)

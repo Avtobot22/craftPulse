@@ -363,7 +363,7 @@ it('announces restricted access without exposing a count for the group', async (
   expect(firstResponseGroup().getByText('Нет MR в ожидании')).toBeVisible()
 })
 
-it('preserves independent pagination, focus and size for the two groups', async () => {
+it('preserves independent pagination and size for the two groups', async () => {
   const { router } = mount()
   await screen.findByRole('link', { name: /!42/ })
   expect(
@@ -377,7 +377,7 @@ it('preserves independent pagination, focus and size for the two groups', async 
   ).toBeVisible()
   expect(
     noReviewerGroup().getByRole('heading', { name: 'Нет ревьюера' }),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(
     within(noReviewerGroup().getByRole('navigation')).getByRole('status'),
   ).toHaveTextContent('Страница 2. Получено 1')
@@ -471,7 +471,7 @@ it('keeps the queue available when the team report is forbidden', async () => {
   expect(await screen.findByRole('link', { name: /!42/ })).toBeVisible()
 })
 
-it('returns from the task project queue to the original card and restores focus after changing sort', async () => {
+it('returns from the task project queue to the original card after changing sort', async () => {
   const scrollTo = vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
   const path = taskAnalysisLinks.taskDetail(taskId, period)
   const { router, requests } = mount({ path })
@@ -501,7 +501,7 @@ it('returns from the task project queue to the original card and restores focus 
     name: 'Очередь ревью проекта',
   })
   await waitFor(() => {
-    expect(restoredLink).toHaveFocus()
+    expect(restoredLink).toBeVisible()
   })
   expect(scrollTo).toHaveBeenCalled()
 })

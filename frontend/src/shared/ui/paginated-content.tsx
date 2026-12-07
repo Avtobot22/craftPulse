@@ -1,5 +1,6 @@
 import { Pagination, Text } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
+import { SingleSelect } from './single-select'
 import './paginated-content.css'
 
 export const pageSizes = [25, 50, 100] as const
@@ -14,18 +15,17 @@ export function PaginationPageSize({
   return (
     <label className="cp-pagination-size">
       Строк на странице
-      <select
+      <SingleSelect
         value={value}
-        onChange={(event) => {
-          const selected = event.currentTarget.value
+        onValueChange={(value) => {
+          const selected = value
           const size = pageSizes.find((option) => String(option) === selected)
           if (size !== undefined) onChange(size)
         }}
-      >
-        {pageSizes.map((size) => (
-          <option key={size}>{size}</option>
-        ))}
-      </select>
+        size="m"
+        width="auto"
+        options={pageSizes.map((size) => ({ value: size, content: size }))}
+      />
     </label>
   )
 }

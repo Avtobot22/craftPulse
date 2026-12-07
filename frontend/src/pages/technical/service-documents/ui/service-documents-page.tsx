@@ -5,6 +5,8 @@ import {
   Link,
   Navigate,
   useOutletContext,
+  NavigationType,
+  useNavigationType,
   useParams,
   useSearchParams,
 } from 'react-router'
@@ -107,8 +109,12 @@ function ServiceCorpus({
     ...serviceDocumentPages(api, serviceId),
     refetchOnMount: 'always',
   })
+  const returning = useNavigationType() === NavigationType.Pop
   const waiting =
-    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
+    query.isPending ||
+    (query.isFetching &&
+      !query.isFetchedAfterMount &&
+      !(returning && query.data))
   const pages =
     !waiting && (query.isSuccess || query.isFetchNextPageError)
       ? query.data.pages
@@ -153,7 +159,12 @@ function ServiceCorpus({
         {current.areas.services.find(({ id }) => id === serviceId)?.name ??
           'Сервис'}
       </p>
-      {waiting && <LoadingState />}
+      {waiting && (
+        <LoadingState
+          minHeight={360}
+          blocks={[{ width: '100%', height: 360 }]}
+        />
+      )}
       {query.isError && (
         <ErrorState
           reason={

@@ -5,6 +5,7 @@ import type { ApiClient, ApiResponse } from '@/shared/api'
 import { discoverComponents } from '../api/structure'
 import type { Structure } from '../api/structure'
 import type { Catalog } from './link-tables'
+import { SingleSelect } from '@/shared/ui'
 
 export function ComponentDiscovery({
   api,
@@ -95,37 +96,31 @@ export function ComponentDiscovery({
           </p>
           <label className="cp-org__field">
             Сервис для предложений
-            <select
+            <SingleSelect
               value={service}
               disabled={pending}
-              onChange={(e) => {
-                setService(e.target.value)
+              onValueChange={(value) => {
+                setService(value)
               }}
-            >
-              <option value="">Выберите сервис</option>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', content: 'Выберите сервис' },
+                ...services.map((s) => ({ value: s.id, content: s.name })),
+              ]}
+            />
           </label>
           <label className="cp-org__field">
             Репозиторий для предложений
-            <select
+            <SingleSelect
               value={repository}
               disabled={pending}
-              onChange={(e) => {
-                setRepository(e.target.value)
+              onValueChange={(value) => {
+                setRepository(value)
               }}
-            >
-              <option value="">Выберите репозиторий</option>
-              {repositories.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', content: 'Выберите репозиторий' },
+                ...repositories.map((r) => ({ value: r.id, content: r.name })),
+              ]}
+            />
           </label>
           {error && <p role="alert">{error}</p>}
         </Dialog.Body>

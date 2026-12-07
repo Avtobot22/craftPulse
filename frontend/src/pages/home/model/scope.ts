@@ -34,16 +34,20 @@ export function readLastScope(key: string) {
 
 export function rememberScope(
   key: string,
-  team: string,
-  project: string,
-  service = '',
+  selection: { team?: string; project?: string; service?: string },
 ) {
   try {
-    if (team || service) {
-      const { params } = changeScope(new URLSearchParams(), team, project)
-      if (service) params.set(serviceParam, service)
-      localStorage.setItem(key, params.toString())
-    } else localStorage.removeItem(key)
+    const params = readLastScope(key)
+    for (const [param, value] of [
+      [teamParam, selection.team],
+      [projectParam, selection.project],
+      [serviceParam, selection.service],
+    ] as const) {
+      if (value) params.set(param, value)
+      else if (value === '') params.delete(param)
+    }
+    if (params.size) localStorage.setItem(key, params.toString())
+    else localStorage.removeItem(key)
   } catch {
     // The address remains the source of truth when browser storage is disabled.
   }

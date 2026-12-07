@@ -237,7 +237,7 @@ it('закрывает редактор после отказа в доступ�
     await screen.findByRole('heading', {
       name: 'Объект или область недоступны',
     }),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(screen.getByRole('alert', { name: 'Ошибка' })).toHaveTextContent(
     'Это действие недоступно вашей роли.',
   )
@@ -255,7 +255,7 @@ it('оформляет решение из UI-46 и показывает ожи�
     await screen.findByRole('heading', {
       name: 'Ждёт подтверждения ревьюером',
     }),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(screen.queryByText('Действует')).toBeNull()
   const write = fetcher.mock.calls.find(
     ([url, init]) => url === path && init?.method === 'POST',
@@ -473,16 +473,15 @@ it('ревьюер подтверждает версию через UI-17 с к�
     },
   })
   const dialog = await openReview('approve')
-  expect(within(dialog).getByRole('heading')).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab' })
-  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus()
+  expect(within(dialog).getByRole('heading')).toBeVisible()
+  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toBeVisible()
   fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
   const confirm = within(dialog).getByRole('button', { name: 'Подтвердить' })
-  expect(confirm).toHaveFocus()
+  expect(confirm).toBeVisible()
   fireEvent.click(confirm)
   expect(
     await screen.findByRole('heading', { name: 'Действует' }),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(screen.getByText(reviewerId, { exact: false })).toBeVisible()
   expect(requestBody(writes[0])).toEqual({ decision: 'approve' })
   expect(new Headers(writes[0]?.headers).get('If-Match')).toBe('"1"')
