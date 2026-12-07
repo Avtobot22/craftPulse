@@ -302,7 +302,7 @@ it('uses the outcome and cursor on the server, clearing the old cursor when the 
           : recordsPage([accepted], 'record-page-2'),
   })
   const next = await screen.findByRole('button', { name: 'Следующая страница' })
-  expect(screen.getByText(/получено 1/u)).toBeVisible()
+  expect(screen.getByText(/Получено 1/u)).toBeVisible()
   fireEvent.click(next)
   expect(await screen.findByText('missing_source_id')).toBeVisible()
   expect(screen.getByText(/Страница 2/u)).toBeVisible()

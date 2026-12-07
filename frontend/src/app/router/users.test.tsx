@@ -213,14 +213,26 @@ it('filters and sorts users on the server, navigates cursors and announces recei
   expect(
     screen.getByRole('heading', { name: 'Список пользователей' }),
   ).toHaveFocus()
-  expect(await screen.findByText('Страница 2 · получено 1')).toBeVisible()
+  await waitFor(() => {
+    expect(
+      within(
+        screen.getByRole('navigation', { name: 'Страницы пользователей' }),
+      ).getByRole('status'),
+    ).toHaveTextContent('Страница 2. Получено 1')
+  })
   expect(next).toBeDisabled()
   expect(fetcher).toHaveBeenCalledWith(
     '/api/v1/users?limit=25&sort=-created_at&status=blocked&cursor=next+users',
     expect.objectContaining({ method: 'GET' }),
   )
   fireEvent.click(screen.getByRole('button', { name: 'Предыдущая страница' }))
-  expect(await screen.findByText('Страница 1 · получено 1')).toBeVisible()
+  await waitFor(() => {
+    expect(
+      within(
+        screen.getByRole('navigation', { name: 'Страницы пользователей' }),
+      ).getByRole('status'),
+    ).toHaveTextContent('Страница 1. Получено 1')
+  })
 })
 
 it('replaces the full set with If-Match, keeps unknown roles and shows the server response', async () => {

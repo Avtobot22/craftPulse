@@ -2,6 +2,34 @@ import { Pagination, Text } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
 import './paginated-content.css'
 
+export const pageSizes = [25, 50, 100] as const
+
+export function PaginationPageSize({
+  value,
+  onChange,
+}: {
+  value: number
+  onChange: (size: (typeof pageSizes)[number]) => void
+}) {
+  return (
+    <label className="cp-pagination-size">
+      Строк на странице
+      <select
+        value={value}
+        onChange={(event) => {
+          const selected = event.currentTarget.value
+          const size = pageSizes.find((option) => String(option) === selected)
+          if (size !== undefined) onChange(size)
+        }}
+      >
+        {pageSizes.map((size) => (
+          <option key={size}>{size}</option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export function PaginationBar({
   label,
   summary,
@@ -27,6 +55,7 @@ export function PaginatedContent({
   pageSize,
   total,
   onPageChange,
+  onPageSizeChange,
   children,
 }: {
   label: string
@@ -34,6 +63,7 @@ export function PaginatedContent({
   pageSize: number
   total: number
   onPageChange: (page: number) => void
+  onPageSizeChange?: (size: (typeof pageSizes)[number]) => void
   children: ReactNode
 }) {
   return (
@@ -42,11 +72,14 @@ export function PaginatedContent({
         label={label}
         summary={
           <>
-            Показано {(page - 1) * pageSize + 1}–
+            Показано {total === 0 ? 0 : (page - 1) * pageSize + 1}–
             {Math.min(page * pageSize, total)} из {total}
           </>
         }
       >
+        {onPageSizeChange && (
+          <PaginationPageSize value={pageSize} onChange={onPageSizeChange} />
+        )}
         {total > pageSize && (
           <>
             <Pagination

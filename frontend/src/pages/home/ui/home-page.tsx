@@ -1,20 +1,9 @@
-import {
-  ArrowRightFromSquare,
-  Bars,
-  ChartLine,
-  ChevronDown,
-  House,
-  CircleInfo,
-  Layers,
-  Palette,
-  Person,
-} from '@gravity-ui/icons'
-import { Container, Grid, Select, Text } from '@gravity-ui/uikit'
+import { Bars, Layers } from '@gravity-ui/icons'
+import { Button, Container, Grid, Icon, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import {
   generatePath,
-  Link,
   matchPath,
   Navigate,
   useLocation,
@@ -29,20 +18,12 @@ import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser, SessionController } from '@/shared/auth'
 import {
   contentGridProps,
-  selectTheme,
-  themeNames,
-  useThemePreference,
   layoutSizes,
   readTaskReturnFocus,
   routePaths,
 } from '@/shared/config'
 import type { ReportPointFocus, TeamReportScope } from '@/shared/config'
-import {
-  Brand,
-  ErrorState,
-  LoadingState,
-  UnavailableRedirect,
-} from '@/shared/ui'
+import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
 import { organizationStructureVersion } from '../api/organization-structure'
 import { adminDetailRoutes, adminNavigation } from '../model/admin-navigation'
 import {
@@ -63,9 +44,15 @@ import {
 } from '../model/technical-navigation'
 import { useUnavailableReturn } from '../model/unavailable-return'
 import { useScope } from '../model/use-scope'
-import { NavigationIcon } from './navigation-icon'
+import { workspaceTrail } from '../model/workspace-trail'
+import type { NavigationGroup } from '../model/workspace-trail'
+import { WorkspaceBreadcrumbs } from './workspace-breadcrumbs'
+import { WorkspacePanel } from './workspace-panel'
+import { WorkspaceScope } from './workspace-scope'
+import { WorkspaceSidebar } from './workspace-sidebar'
 import { WorkspaceOverview } from './workspace-overview'
 import './home-page.css'
+import './workspace-shell.css'
 
 const report = {
   path: routePaths.teamReport,
@@ -132,13 +119,14 @@ export function HomePage({
   api: ApiClient
   session: SessionController
 }) {
-  const theme = useThemePreference()
   const current = useOutletContext<CurrentUser>()
   const location = useLocation()
   const navigate = useNavigate()
   const [reportFocus, setReportFocus] = useState<ReportPointFocus>()
   const content = useRef<HTMLElement>(null)
+  const previousPath = useRef(location.pathname)
   const navButton = useRef<HTMLButtonElement>(null)
+  const [sidebarCompact, setSidebarCompact] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [scopeOpen, setScopeOpen] = useState(false)
   const [logout, setLogout] = useState<'idle' | 'pending' | 'failed'>('idle')
@@ -198,11 +186,13 @@ export function HomePage({
         current.actions.includes(action),
       )
     : []
+  const selection = new URLSearchParams(params)
+  if (projectId) selection.set(projectParam, projectId)
   const scope = useScope(
     api,
     hasAreas,
     storageKey,
-    params,
+    selection,
     restore,
     current.areas,
     Boolean(analysisSection ?? technicalAction) ||
@@ -232,28 +222,6 @@ export function HomePage({
     ({ path }) => path === active?.path,
   )?.parent
   const parentSetting = allowed.find(({ path }) => path === parentPath)
-  const journalOrigin =
-    parentPath === routePaths.receiptJournal &&
-    state &&
-    typeof state === 'object' &&
-    'journalSearch' in state &&
-    typeof state.journalSearch === 'string' &&
-    state.journalSearch.startsWith('?')
-      ? state.journalSearch
-      : ''
-  const parentLocation =
-    parentSetting?.path === routePaths.receiptJournal
-      ? { pathname: parentSetting.path, search: journalOrigin }
-      : parentSetting
-        ? goTo(parentSetting.path)
-        : undefined
-  const parentState =
-    parentPath === routePaths.receiptJournal &&
-    state &&
-    typeof state === 'object' &&
-    'journalState' in state
-      ? state.journalState
-      : undefined
   const currentSetting = active && canOpenSetting(active) ? active : undefined
   const isProcessSetting = active?.action === 'process.manage'
   const isReport = reportPaths.some((path) =>
@@ -341,32 +309,27 @@ export function HomePage({
   )
   const focusId = readTaskReturnFocus(state)
   useEffect(() => {
-    const main = content.current
-    const heading = main?.querySelector('h1')
-    if (heading) {
-      heading.tabIndex = -1
-      heading.dataset.routeFocus = 'true'
-    }
+    const pageChanged = previousPath.current !== location.pathname
+    previousPath.current = location.pathname
     const opener = focusId ? document.getElementById(focusId) : null
-    const target = opener && main?.contains(opener) ? opener : (heading ?? main)
-    if (opener && target === opener) opener.focus()
-    else {
-      target?.focus({ preventScroll: true })
-      if (document.scrollingElement?.scrollTop)
-        document.scrollingElement.scrollTop = 0
+    if (opener && content.current?.contains(opener))
+      opener.focus({ preventScroll: true })
+    if (pageChanged && !focusId && !location.hash && document.scrollingElement)
+      document.scrollingElement.scrollTop = 0
+  }, [focusId, location.hash, location.key, location.pathname])
+
+  useEffect(() => {
+    const closeOnWide = () => {
+      if (window.innerWidth > 640) setMenuOpen(false)
     }
-  }, [
-    location.pathname,
-    focusId,
-    missing,
-    noArea,
-    restoring,
-    checkingScope,
-    checkingSetup,
-    setupError,
-  ])
+    window.addEventListener('resize', closeOnWide)
+    return () => {
+      window.removeEventListener('resize', closeOnWide)
+    }
+  }, [])
 
   function updateArea(team: string, project?: string) {
+    const settingPath = parentPath ? parentSetting?.path : active?.path
     const nextPath = analysisSection
       ? isTaskDetail
         ? routePaths.taskList
@@ -375,7 +338,7 @@ export function HomePage({
         ? docsIndex
         : isFindingsList
           ? routePaths.findings
-          : (active?.path ??
+          : (settingPath ??
             (isReport ? routePaths.teamReport : routePaths.home))
     const { params: next, reset } = changeScope(params, team, project, {
       projectOnly:
@@ -432,6 +395,36 @@ export function HomePage({
     )
   }
 
+  function updateView(value: string) {
+    const next = new URLSearchParams(params)
+    if (value) next.set('view', value)
+    else next.delete('view')
+    const inspectingReport =
+      reportHistoryDepth(state) > 0 &&
+      (matchPath(routePaths.metricPassport, location.pathname) !== null ||
+        matchPath(routePaths.metricCohort, location.pathname) !== null)
+    const keepRouteState =
+      inspectingReport ||
+      matchPath(routePaths.savedView, location.pathname) !== null
+    void navigate(
+      {
+        pathname: location.pathname,
+        search: next.toString(),
+        hash: location.hash,
+      },
+      {
+        replace: inspectingReport,
+        state: {
+          ...(keepRouteState && state && typeof state === 'object'
+            ? state
+            : {}),
+          scopeMessage: areaMessage,
+          skipScopeRestore: true,
+        },
+      },
+    )
+  }
+
   async function signOut() {
     setLogout('pending')
     try {
@@ -456,7 +449,11 @@ export function HomePage({
       params.get(projectParam) ?? '',
       {
         projectOnly: Boolean(
-          technicalRouteAction(pathname) ?? taskAnalysisSection(pathname),
+          technicalRouteAction(pathname) ??
+          taskAnalysisSection(pathname) ??
+          (pathname === routePaths.home &&
+            !params.has(teamParam) &&
+            params.has(projectParam)),
         ),
         keepDate: pathname === routePaths.projectTimeline,
       },
@@ -519,401 +516,128 @@ export function HomePage({
   const teamError = scope.teams.isError && hasAreas
   const projectError = scope.projects.isError && !!scope.team
   const overview = hasAreas && canReadReport
-  const hasNavigation =
-    overview ||
-    allowed.length > 0 ||
-    analysisNavigation.length > 0 ||
-    technicalLinks.length > 0
-  const themeControl = (
-    <label>
-      Тема
-      <select
-        value={theme}
-        onChange={(event) => {
-          selectTheme(event.target.value)
-        }}
-      >
-        {Object.entries(themeNames).map(([id, label]) => (
-          <option value={id} key={id}>
-            {label}
-          </option>
-        ))}
-      </select>
-    </label>
+  const groups: NavigationGroup[] = [
+    {
+      label: 'Рабочее пространство',
+      pages: [
+        ...(overview ? [{ path: routePaths.home, label: 'Обзор' }] : []),
+        ...(overview && scope.team ? [report] : []),
+        ...analysisNavigation.flatMap(({ path, label, children }) => [
+          { path, label },
+          ...children,
+        ]),
+      ],
+    },
+    { label: 'Инженерный контроль', pages: technicalLinks },
+    { label: 'Настройки', pages: allowed },
+  ]
+  const trail = workspaceTrail(
+    location.pathname,
+    groups.flatMap(({ pages }) => pages),
+    goTo,
+    state,
   )
-  return (
-    <div
-      className={hasNavigation ? 'cp-shell' : 'cp-shell cp-shell--without-nav'}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && menuOpen && !event.defaultPrevented) {
-          setMenuOpen(false)
-          navButton.current?.focus()
+  const sidebarActive = trail.findLast(
+    ({ path }) =>
+      path !== routePaths.home &&
+      groups.some(({ pages }) => pages.some((page) => page.path === path)),
+  )
+  const sidebar = {
+    groups,
+    active: sidebarActive?.path ?? (isHome ? routePaths.home : undefined),
+    isPage: sidebarActive ? sidebarActive === trail.at(-1) : isHome,
+    goTo: (path: string) =>
+      technicalLinks.some(
+        ({ path: target, pattern }) =>
+          target === path && matchPath(pattern, location.pathname),
+      )
+        ? location
+        : goTo(path),
+    organization: current.organization.name,
+    name: current.user.display_name ?? 'Профиль',
+    logout,
+    signOut: () => void signOut(),
+  }
+  const scopeError =
+    !isUnavailable && (teamError || projectError) ? (
+      <ErrorState
+        reason={
+          teamError
+            ? 'Не удалось загрузить команды'
+            : 'Не удалось загрузить проекты'
         }
-      }}
-    >
-      <a
-        className="cp-shell__skip"
-        href="#main-content"
-        onClick={(event) => {
-          event.preventDefault()
-          const heading = content.current?.querySelector('h1')
-          if (heading) {
-            heading.tabIndex = -1
-            delete heading.dataset.routeFocus
-          }
-          const target = heading ?? content.current
-          target?.focus()
+        retrying={scope.teams.isFetching || scope.projects.isFetching}
+        onRetry={() => {
+          const query = teamError ? scope.teams : scope.projects
+          void query.refetch()
         }}
-      >
+      />
+    ) : null
+
+  return (
+    <div className={sidebarCompact ? 'cp-shell cp-shell--compact' : 'cp-shell'}>
+      <a className="cp-shell__skip" href="#main-content">
         К содержимому
       </a>
-      <header className="cp-shell__header">
-        <div className="cp-shell__identity">
-          <Link
-            to={routePaths.home}
-            aria-label="craftPulse, рабочее пространство"
-          >
-            <Brand />
-          </Link>
-          <span className="cp-shell__org" title={current.organization.name}>
-            <Layers aria-hidden="true" />
-            {current.organization.name}
-          </span>
-        </div>
-        <Link className="cp-shell__about" to="/about">
-          <CircleInfo aria-hidden="true" />О craftPulse
-        </Link>
-        {hasNavigation && (
-          <button
-            className="cp-shell__menu"
-            ref={navButton}
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="main-navigation"
-            onClick={() => {
-              setMenuOpen(!menuOpen)
-            }}
-          >
-            <Bars aria-hidden="true" /> Разделы
-          </button>
+      <aside className="cp-shell__navigation cp-workspace-chrome">
+        <WorkspaceSidebar
+          {...sidebar}
+          compact={sidebarCompact}
+          onToggleCompact={() => {
+            setSidebarCompact(!sidebarCompact)
+          }}
+        />
+      </aside>
+      <header className="cp-shell__header cp-workspace-chrome">
+        <Button
+          className="cp-shell__menu"
+          ref={navButton}
+          view="flat"
+          size="s"
+          aria-label="Разделы"
+          title="Разделы"
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          onClick={() => {
+            setMenuOpen(true)
+          }}
+        >
+          <Icon data={Bars} size={18} />
+        </Button>
+        <WorkspaceBreadcrumbs trail={trail} />
+        {hasAreas && !isUnavailable && (
+          <WorkspaceScope
+            scope={scope}
+            service={service}
+            serviceChoices={serviceChoices}
+            organization={current.organization.name}
+            availableViews={availableViews}
+            view={params.get('view')}
+            onArea={updateArea}
+            onService={updateService}
+            onView={updateView}
+            open={scopeOpen}
+            onOpenChange={setScopeOpen}
+            error={scopeError}
+          />
         )}
-        {!hasNavigation && themeControl}
-        <div className="cp-shell__profile" role="group" aria-label="Профиль">
-          <span className="cp-shell__avatar" aria-hidden="true">
-            <Person />
-          </span>
-          <div className="cp-shell__account">
-            <span>{current.user.display_name ?? 'Профиль'}</span>
-            <Link to="/account/security">Способы входа</Link>
-          </div>
-          <button
-            type="button"
-            className="cp-shell__logout"
-            aria-label="Выход"
-            title="Выход"
-            disabled={logout === 'pending'}
-            onClick={() => void signOut()}
-          >
-            <ArrowRightFromSquare aria-hidden="true" />
-            <span>Выход</span>
-          </button>
-        </div>
       </header>
-      {hasNavigation && (
-        <div className="cp-shell__navigation">
-          <nav
-            id="main-navigation"
-            aria-label="Основная навигация"
-            data-open={menuOpen}
-          >
-            <Link className="cp-shell__mobile-about" to="/about">
-              <CircleInfo aria-hidden="true" />О craftPulse
-            </Link>
-            {(overview || analysisNavigation.length > 0) && (
-              <h2 className="cp-shell__group-title">Рабочее пространство</h2>
-            )}
-            {overview && (
-              <Link
-                aria-current={isHome ? 'page' : undefined}
-                to={goTo(routePaths.home)}
-                onClick={() => {
-                  setMenuOpen(false)
-                  if (isHome && menuOpen) navButton.current?.focus()
-                }}
-              >
-                <House aria-hidden="true" />
-                Обзор
-              </Link>
-            )}
-            {overview && scope.team && (
-              <Link
-                aria-current={
-                  location.pathname === report.path
-                    ? 'page'
-                    : isReport
-                      ? 'location'
-                      : undefined
-                }
-                to={goTo(report.path)}
-                onClick={() => {
-                  setMenuOpen(false)
-                  if (location.pathname === report.path && menuOpen)
-                    navButton.current?.focus()
-                }}
-              >
-                <ChartLine aria-hidden="true" />
-                {report.label}
-              </Link>
-            )}
-            {analysisNavigation.map(({ path, label, children }) => (
-              <div key={path}>
-                {[{ path, label }, ...children].map((item) => (
-                  <Link
-                    key={item.path}
-                    aria-current={
-                      location.pathname === item.path
-                        ? 'page'
-                        : item.path === path && analysisSection?.path === path
-                          ? 'location'
-                          : undefined
-                    }
-                    to={goTo(item.path)}
-                    onClick={() => {
-                      setMenuOpen(false)
-                      if (location.pathname === item.path && menuOpen)
-                        navButton.current?.focus()
-                    }}
-                  >
-                    <NavigationIcon path={item.path} />
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            ))}
-            {technicalLinks.length > 0 && (
-              <h2 className="cp-shell__group-title">Инженерный контроль</h2>
-            )}
-            {technicalLinks.map(({ path, pattern, label }) => {
-              const isCurrent = matchPath(pattern, location.pathname) !== null
-              return (
-                <Link
-                  key={path}
-                  aria-current={isCurrent ? 'page' : undefined}
-                  to={isCurrent ? location : goTo(path)}
-                  onClick={() => {
-                    setMenuOpen(false)
-                    if (isCurrent && menuOpen) navButton.current?.focus()
-                  }}
-                >
-                  <NavigationIcon path={pattern} />
-                  {label}
-                </Link>
-              )
-            })}
-            {allowed.length > 0 && (
-              <div role="group" aria-labelledby="settings-heading">
-                <Text
-                  className="cp-shell__group-title"
-                  id="settings-heading"
-                  as="h2"
-                  variant="subheader-1"
-                >
-                  Настройки
-                </Text>
-                {allowed.map(({ path, label }) => (
-                  <Link
-                    key={path}
-                    aria-current={
-                      active?.path === path
-                        ? 'page'
-                        : parentSetting?.path === path
-                          ? 'location'
-                          : undefined
-                    }
-                    to={goTo(path)}
-                    onClick={() => {
-                      setMenuOpen(false)
-                      if (location.pathname === path && menuOpen)
-                        navButton.current?.focus()
-                    }}
-                  >
-                    <NavigationIcon path={path} />
-                    {label}
-                  </Link>
-                ))}
-              </div>
-            )}
-            <div className="cp-shell__utility">
-              <div className="cp-shell__theme">
-                <Palette aria-hidden="true" />
-                {themeControl}
-              </div>
-            </div>
-          </nav>
-        </div>
-      )}
-      {hasAreas && !isUnavailable && (
-        <div className="cp-shell__scope">
-          <button
-            className="cp-shell__scope-toggle"
-            type="button"
-            aria-expanded={scopeOpen}
-            aria-controls="workspace-scope"
-            onClick={() => {
-              setScopeOpen(!scopeOpen)
-            }}
-          >
-            <span>Область просмотра</span>
-            <span className="cp-shell__scope-value">
-              {[
-                scope.team?.name,
-                scope.project?.name,
-                service?.name,
-                availableViews.find(({ value }) => value === params.get('view'))
-                  ?.label,
-              ]
-                .filter(Boolean)
-                .join(' · ') || current.organization.name}
-            </span>
-            <ChevronDown aria-hidden="true" />
-          </button>
-          <div
-            className="cp-shell__controls"
-            id="workspace-scope"
-            data-open={scopeOpen}
-            role="group"
-            aria-label="Выбор области"
-          >
-            <label>
-              Команда
-              <select
-                value={scope.team?.id ?? ''}
-                disabled={!scope.teams.isSuccess}
-                onChange={(event) => {
-                  updateArea(event.target.value)
-                }}
-              >
-                <option value="">
-                  {scope.teams.isPending
-                    ? 'Загрузка команд…'
-                    : 'Выберите команду'}
-                </option>
-                {!teamError &&
-                  scope.teamChoices?.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              Проект
-              <select
-                value={scope.project?.id ?? ''}
-                disabled={!scope.projectChoices}
-                onChange={(event) => {
-                  updateArea(scope.team?.id ?? '', event.target.value)
-                }}
-              >
-                <option value="">
-                  {scope.team && scope.projects.isPending
-                    ? 'Загрузка проектов…'
-                    : 'Выберите проект'}
-                </option>
-                {!projectError &&
-                  scope.projectChoices?.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            {serviceChoices.length > 0 && (
-              <div className="cp-shell__service">
-                <span id="shell-service-label">Сервис</span>
-                <Select
-                  aria-labelledby="shell-service-label"
-                  size="l"
-                  filterable
-                  hasClear
-                  placeholder="Выберите сервис"
-                  filterPlaceholder="Найти сервис"
-                  value={service ? [service.id] : []}
-                  options={serviceChoices.map(({ id, name }) => ({
-                    value: id,
-                    content: name,
-                  }))}
-                  onUpdate={([id]) => {
-                    updateService(id ?? '')
-                  }}
-                />
-              </div>
-            )}
-            {availableViews.length > 0 && (
-              <label>
-                Вид панели
-                <select
-                  disabled={
-                    hasRememberedTeam &&
-                    (scope.teams.isPending ||
-                      Boolean(scope.team && scope.projects.isPending))
-                  }
-                  value={
-                    availableViews.find(
-                      ({ value }) => value === params.get('view'),
-                    )?.value ?? ''
-                  }
-                  onChange={(event) => {
-                    const value = event.target.value
-                    if (value) params.set('view', value)
-                    else params.delete('view')
-                    const inspectingReport =
-                      reportHistoryDepth(state) > 0 &&
-                      (matchPath(
-                        routePaths.metricPassport,
-                        location.pathname,
-                      ) !== null ||
-                        matchPath(
-                          routePaths.metricCohort,
-                          location.pathname,
-                        ) !== null)
-                    const keepRouteState =
-                      inspectingReport ||
-                      matchPath(routePaths.savedView, location.pathname) !==
-                        null
-                    void navigate(
-                      {
-                        pathname: location.pathname,
-                        search: params.toString(),
-                        hash: location.hash,
-                      },
-                      {
-                        replace: inspectingReport,
-                        state: {
-                          ...(keepRouteState &&
-                          state &&
-                          typeof state === 'object'
-                            ? state
-                            : {}),
-                          scopeMessage: areaMessage,
-                          skipScopeRestore: true,
-                        },
-                      },
-                    )
-                  }}
-                >
-                  <option value="">По умолчанию</option>
-                  {availableViews.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
-        </div>
-      )}
+      <WorkspacePanel
+        title="Разделы"
+        side="left"
+        open={menuOpen}
+        onClose={() => {
+          setMenuOpen(false)
+        }}
+        opener={navButton}
+      >
+        <WorkspaceSidebar
+          {...sidebar}
+          onNavigate={() => {
+            setMenuOpen(false)
+          }}
+        />
+      </WorkspacePanel>
       <main
         id="main-content"
         ref={content}
@@ -926,45 +650,8 @@ export function HomePage({
         >
           <Grid {...contentGridProps}>
             <div className="cp-shell__content">
-              {logout === 'failed' && (
-                <p role="alert">
-                  Не удалось завершить выход. Повторите попытку.
-                </p>
-              )}
               {areaMessage && <p role="status">{areaMessage}</p>}
-              {!isUnavailable && (teamError || projectError) && (
-                <ErrorState
-                  reason={
-                    teamError
-                      ? 'Не удалось загрузить команды'
-                      : 'Не удалось загрузить проекты'
-                  }
-                  retrying={scope.teams.isFetching || scope.projects.isFetching}
-                  onRetry={() => {
-                    const query = teamError ? scope.teams : scope.projects
-                    void query.refetch()
-                  }}
-                />
-              )}
-              {(currentSetting ?? (isHome && scope.team)) && (
-                <nav aria-label="Хлебные крошки" className="cp-shell__crumbs">
-                  <ol>
-                    {scope.team && <li>{scope.team.name}</li>}
-                    {scope.project && <li>{scope.project.name}</li>}
-                    {currentSetting && <li>Настройки</li>}
-                    {parentLocation && parentSetting && (
-                      <li>
-                        <Link to={parentLocation} state={parentState}>
-                          {parentSetting.label}
-                        </Link>
-                      </li>
-                    )}
-                    <li aria-current="page">
-                      {currentSetting?.label ?? 'Обзор'}
-                    </li>
-                  </ol>
-                </nav>
-              )}
+              {!scopeOpen && scopeError}
               {checkingSetup ? (
                 <LoadingState />
               ) : setupError ? (

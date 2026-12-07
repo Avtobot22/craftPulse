@@ -276,9 +276,13 @@ it('возвращает в исходный отчёт после смены в
   await screen.findByRole('heading', { name: 'Отчёт команды', level: 1 })
   await screen.findByRole('heading', { name: view.name })
 
-  fireEvent.change(screen.getByLabelText('Вид панели'), {
-    target: { value: 'overview' },
-  })
+  fireEvent.click(screen.getByRole('button', { name: /Область просмотра/ }))
+  const scope = within(
+    await screen.findByRole('dialog', { name: 'Выбор области' }),
+  )
+  fireEvent.click(scope.getByRole('combobox', { name: 'Вид панели' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'Обзор' }))
+  fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
   expect(router.state.location.search).toBe('?view=overview')
   fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
   const backToReport = await screen.findByRole('link', {

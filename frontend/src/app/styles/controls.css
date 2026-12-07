@@ -76,8 +76,3 @@ td {
   outline: 2px solid var(--g-color-line-focus);
   outline-offset: 2px;
 }
-
-/* Navigation announces the new heading without drawing a control around it. */
-.g-root h1[tabindex='-1'][data-route-focus]:focus {
-  outline: none;
-}

@@ -1,17 +1,5 @@
-.cp-cursor-pagination {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cp-cursor-pagination select {
-  min-height: 44px;
-}
-
 .cp-cursor-pagination__controls,
-.cp-cursor-pagination__arrows,
-.cp-cursor-pagination__controls label {
+.cp-cursor-pagination__arrows {
   display: flex;
   align-items: center;
   gap: var(--g-spacing-2);
@@ -20,17 +8,4 @@
 .cp-cursor-pagination__controls {
   flex-wrap: wrap;
   margin-inline-start: auto;
-}
-
-.cp-cursor-pagination__controls label {
-  font-size: var(--g-text-caption-2-font-size);
-}
-
-.cp-cursor-pagination__controls select {
-  padding: var(--g-spacing-1) var(--g-spacing-2);
-  color: var(--g-color-text-primary);
-  background: var(--g-color-base-background);
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: var(--g-border-radius-m);
-  font: inherit;
 }

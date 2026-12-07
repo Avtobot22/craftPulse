@@ -13,6 +13,7 @@ import { listExceptions } from '@/shared/api'
 import type { ApiClient, ExceptionListParams } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import {
+  CursorPagination,
   ErrorState,
   InspectionLink,
   LoadingState,
@@ -104,30 +105,18 @@ export function ExceptionList({ api }: { api: ApiClient }) {
             ))}
           </ul>
           {Boolean(filters.cursor ?? page.data.next_cursor) && (
-            <nav
-              className="cp-exceptions__actions"
-              aria-label="Страницы истории"
-            >
-              {filters.cursor && (
-                <Button
-                  onClick={() => {
-                    goTo(null)
-                  }}
-                >
-                  К первой странице
-                </Button>
-              )}
-              {page.data.next_cursor &&
-                page.data.next_cursor !== filters.cursor && (
-                  <Button
-                    onClick={() => {
-                      goTo(page.data.next_cursor)
-                    }}
-                  >
-                    Следующая страница
-                  </Button>
-                )}
-            </nav>
+            <CursorPagination
+              label="Страницы истории"
+              cursor={filters.cursor ?? ''}
+              previous={[]}
+              next={page.data.next_cursor}
+              limit={filters.limit ?? 25}
+              received={
+                page.data.access_limited ? undefined : page.data.data.length
+              }
+              fixedSize
+              goTo={goTo}
+            />
           )}
         </>
       )}

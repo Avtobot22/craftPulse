@@ -9,6 +9,8 @@ import {
   FileText,
   Folder,
   Gear,
+  House,
+  ChartLine,
   Key,
   Layers,
   ListUl,
@@ -25,6 +27,8 @@ import {
 import { routePaths } from '@/shared/config'
 
 const icons: Readonly<Record<string, typeof Folder>> = {
+  [routePaths.home]: House,
+  [routePaths.teamReport]: ChartLine,
   [routePaths.taskList]: ListUl,
   [routePaths.projectTimeline]: Timeline,
   [routePaths.projectSprints]: Target,
