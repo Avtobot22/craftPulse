@@ -17,3 +17,137 @@
 .cp-account__alternative a {
   width: fit-content;
 }
+
+.cp-account--entry {
+  align-content: start;
+  gap: var(--g-spacing-5);
+  padding-block: clamp(24px, 7vw, 72px);
+  background-image: none;
+}
+
+.cp-account--entry .cp-account__card {
+  width: min(100%, 500px);
+  border-color: var(--g-color-line-generic);
+  border-radius: var(--g-border-radius-xl);
+  box-shadow: none;
+}
+
+.cp-account--entry .cp-account__body {
+  padding: clamp(16px, 5vw, 28px);
+}
+
+.cp-login-nav,
+.cp-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-3) var(--g-spacing-5);
+}
+
+.cp-login-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-spacing-2);
+}
+
+.cp-login-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--g-spacing-1);
+  padding: var(--g-spacing-1);
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: var(--g-border-radius-l);
+  background: var(--g-color-base-generic);
+}
+
+.cp-login-modes .g-button {
+  height: auto;
+  min-height: var(--g-button-height);
+  padding-block: var(--g-spacing-1);
+}
+
+.cp-login-modes .g-button[aria-pressed='true'] {
+  --g-button-text-color: var(--g-color-text-primary);
+  --g-button-background-color: var(--g-color-base-background);
+  --g-button-background-color-hover: var(--g-color-base-generic-hover);
+  --g-button-border-width: 1px;
+  --g-button-border-color: var(--g-color-line-generic);
+  font-weight: var(--g-text-subheader-font-weight);
+}
+
+.cp-login-modes .g-button__text {
+  margin-inline: var(--g-spacing-1);
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.cp-login-submit {
+  display: grid;
+  gap: var(--g-spacing-1);
+}
+
+.cp-login-submit > a {
+  justify-self: start;
+}
+
+.cp-login-feedback {
+  display: contents;
+}
+
+.cp-account--entry .cp-login-feedback {
+  display: grid;
+  align-content: start;
+  min-block-size: 2lh;
+  line-height: 1.5;
+}
+
+.cp-account--entry .cp-login-feedback [role='alert'] {
+  color: var(--g-color-text-danger);
+}
+
+.cp-account--entry .cp-login-feedback .cp-pending-status {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
+  color: var(--g-color-text-secondary);
+}
+
+.cp-login-hint {
+  color: var(--g-color-text-secondary);
+}
+
+@media (max-width: 420px) {
+  .cp-account--entry .cp-login-feedback {
+    min-block-size: 3lh;
+  }
+
+  .cp-account--entry .cp-login-form > .cp-login-feedback {
+    min-block-size: 2lh;
+  }
+}
+
+.cp-login-method-status {
+  min-block-size: 6rem;
+  align-content: start;
+}
+
+.cp-account label.cp-login-recovery-confirmation {
+  display: inline-flex;
+  gap: 0;
+}
+
+.cp-login-local {
+  border-block-start: 1px solid var(--g-color-line-generic);
+  padding-block-start: var(--g-spacing-4);
+}
+
+.cp-login-local summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.cp-login-local .cp-account__stack {
+  padding-block-start: var(--g-spacing-4);
+}

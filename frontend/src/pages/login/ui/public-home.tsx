@@ -1,116 +1,72 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import {
   BookOpen,
-  ChartColumn,
   CodePullRequest,
-  Layers,
-  LogoGithub,
-  LogoGitlab,
+  ListCheck,
+  ShieldCheck,
   Terminal,
 } from '@gravity-ui/icons'
-import { Button } from '@gravity-ui/uikit'
+import { Button, Icon } from '@gravity-ui/uikit'
 import { Brand } from '@/shared/brand'
 import { LandingReport } from './landing-report'
 import './public-home.css'
 
-const questions = [
+const capabilities = [
+  {
+    icon: ListCheck,
+    sources: ['Jira'],
+    title: 'Где задерживаются задачи?',
+    text: 'Сравните время на этапах и откройте историю переходов конкретной задачи.',
+  },
   {
     icon: CodePullRequest,
-    group: 'Ревью кода',
+    sources: ['GitLab', 'GitHub'],
     title: 'Какие изменения ждут ревью?',
-    text: 'Откройте очередь запросов на слияние и найдите изменения, которым нужен ревьюер. Из карточки можно перейти к обсуждению в репозитории.',
+    text: 'Откройте очередь ревью и перейдите к обсуждению в репозитории.',
   },
   {
     icon: Terminal,
-    group: 'Сборки и тесты',
-    title: 'Почему не проходит сборка?',
-    text: 'Посмотрите результаты CI, найдите упавшую проверку и откройте исходный запуск. Команда увидит, что именно требует исправления.',
+    sources: ['GitLab CI', 'GitHub Actions', 'Jenkins'],
+    title: 'Почему не прошла сборка?',
+    text: 'Найдите упавшее задание в сводке CI и откройте исходный запуск.',
   },
   {
-    icon: ChartColumn,
-    group: 'Работа над задачами',
-    title: 'Где задерживаются задачи?',
-    text: 'Посмотрите, сколько времени задачи проводят на этапах работы. Перейдите из отчёта к конкретной задаче и обсудите её с командой.',
+    icon: ShieldCheck,
+    sources: ['SonarQube'],
+    title: 'Что нашли проверки кода?',
+    text: 'Посмотрите результаты анализа и раскройте детали находки.',
+  },
+  {
+    icon: BookOpen,
+    sources: ['Confluence'],
+    title: 'Какие документы менялись?',
+    text: 'Посмотрите историю изменений документов и откройте источник.',
   },
 ]
 
-const workflows = [
+const roles = [
   {
-    role: 'Тимлиду',
-    title: 'Найти, где команда теряет время на ревью',
-    description:
-      'На командной встрече откройте показатель времени до первого ревью. Из выборки перейдите к запросу на слияние и посмотрите, на каком этапе потребовалась помощь.',
-    steps: ['Отчёт команды', 'Выборка запросов', 'Ревью в репозитории'],
+    title: 'Руководителю разработки',
+    text: 'Следить за потоком задач и динамикой выпуска.',
   },
   {
-    role: 'Менеджеру проекта',
-    title: 'Понять, какие задачи рискуют выйти за срок',
-    description:
-      'Сравните длительность этапов и отберите задачи с превышенным целевым сроком. В истории задачи видно, когда она сменила статус. Этого достаточно, чтобы обсудить следующий шаг с командой.',
-    steps: [
-      'Длительность этапа',
-      'Задачи за пределами срока',
-      'История задачи',
-    ],
+    title: 'Менеджеру проекта',
+    text: 'Видеть прогресс спринта и задачи с превышенным сроком этапа.',
   },
   {
-    role: 'Разработчику',
-    title: 'Разобраться, какая проверка остановила сборку',
-    description:
-      'Начните со сводки запроса на слияние. Откройте связанный запуск CI, выберите упавшую проверку и перейдите к исходному заданию за подробностями.',
-    steps: ['Запрос на слияние', 'Результаты CI', 'Задание сборки'],
+    title: 'Тимлиду',
+    text: 'Разбирать очередь ревью и результаты проверок кода.',
   },
-] as const
-
-function TeamWorkflows() {
-  const [selected, setSelected] = useState(0)
-  const workflow = workflows[selected] ?? workflows[0]
-  return (
-    <section
-      className="cp-landing__workflows"
-      id="teams"
-      aria-labelledby="landing-teams"
-    >
-      <div className="cp-landing__wrap">
-        <h2 id="landing-teams">Как команда использует craftPulse</h2>
-        <div className="cp-landing__workbench">
-          <div
-            className="cp-landing__roles"
-            role="group"
-            aria-label="Выберите роль"
-          >
-            {workflows.map(({ role }, index) => (
-              <button
-                key={role}
-                type="button"
-                aria-pressed={selected === index}
-                onClick={() => {
-                  setSelected(index)
-                }}
-              >
-                {role}
-              </button>
-            ))}
-          </div>
-          <div className="cp-landing__workflow" aria-live="polite">
-            <h3>{workflow.title}</h3>
-            <p>{workflow.description}</p>
-            <ol aria-label="Путь в продукте">
-              {workflow.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
+  {
+    title: 'Разработчику',
+    text: 'Открывать связанные задачи, сборки и проверки из сводки запроса на слияние.',
+  },
+]
 
 export function PublicHome() {
   useEffect(() => {
     const original = document.title
-    document.title = 'craftPulse — аналитика разработки для команд'
+    document.title = 'craftPulse - аналитика разработки для команд'
     return () => {
       document.title = original
     }
@@ -134,216 +90,139 @@ export function PublicHome() {
             <a href="#overview">Возможности</a>
             <a href="#teams">Для кого</a>
             <a href="#start">Как начать</a>
-            <a className="cp-landing__help-link" href="#help">
-              Помощь
-            </a>
+            <a href="#help">Помощь</a>
           </nav>
-          <Button className="cp-landing__login" view="outlined" href="/login">
+          <Button view="outlined" href="/login">
             Войти
           </Button>
         </div>
       </header>
-      <main id="main" tabIndex={-1}>
-        <section
-          className="cp-landing__hero cp-landing__wrap"
-          aria-labelledby="landing-title"
-        >
+      <main className="cp-landing__wrap" id="main" tabIndex={-1}>
+        <section className="cp-landing__hero" aria-labelledby="landing-title">
           <div className="cp-landing__pitch">
-            <p className="cp-landing__kicker">
-              <span aria-hidden="true" />
-              Платформа аналитики разработки
-            </p>
+            <p className="cp-landing__category">Аналитика разработки</p>
             <h1 id="landing-title">
-              От задачи
-              <br />
-              <em>до релиза.</em>
+              От задачи <em>до релиза</em>
             </h1>
             <p className="cp-landing__lead">
-              craftPulse объединяет задачи, изменения кода и сборки в одном
-              отчёте. Команда видит, где работа задерживается, и может открыть
-              конкретную задачу, ревью или проверку, чтобы разобраться в
-              причине.
+              Подключите инструменты команды, чтобы видеть задачи, ревью и
+              сборки в одном месте. Из отчёта можно перейти к исходной задаче,
+              запросу на слияние или проверке.
             </p>
             <div className="cp-landing__actions">
-              <Button
-                className="cp-landing__primary"
-                view="contrast-dark"
-                href="/register?create=1"
-              >
+              <Button view="contrast" size="l" href="/register?create=1">
                 Создать организацию
               </Button>
-              <Button
-                className="cp-landing__secondary"
-                view="outlined"
-                href="/login?choose=1"
-              >
+              <Button view="outlined" size="l" href="/login?choose=1">
                 Войти в организацию
               </Button>
             </div>
           </div>
-          <LandingReport />
-        </section>
-
-        <section
-          className="cp-landing__integrations"
-          aria-labelledby="landing-integrations"
-        >
-          <div className="cp-landing__wrap">
-            <h2 id="landing-integrations">
-              Подключите инструменты <br />
-              вашей команды
-            </h2>
-            <ul>
-              <li>
-                <span className="cp-landing__jira" aria-hidden="true" />
-                Jira
-              </li>
-              <li>
-                <LogoGitlab />
-                GitLab
-              </li>
-              <li>
-                <LogoGithub />
-                GitHub
-              </li>
-              <li>
-                <Terminal />
-                Jenkins
-              </li>
-              <li>
-                <BookOpen />
-                Confluence
-              </li>
-              <li>
-                <Layers />
-                SonarQube
-              </li>
-            </ul>
+          <div className="cp-landing__report-frame">
+            <LandingReport />
           </div>
         </section>
 
         <section
-          className="cp-landing__overview cp-landing__wrap"
+          className="cp-landing__section"
           id="overview"
           aria-labelledby="landing-overview"
         >
-          <p className="cp-landing__kicker">
-            <span aria-hidden="true" />
-            Возможности
-          </p>
-          <h2 id="landing-overview">От показателя к&nbsp;причине</h2>
-          <p className="cp-landing__intro">
-            Каждая цифра полезнее, когда можно открыть работу, из которой она
-            сложилась. Вот три вопроса для ближайшей командной встречи.
-          </p>
-          <div className="cp-landing__cards">
-            {questions.map(({ icon: Icon, group, title, text }) => (
-              <article key={group}>
+          <h2 id="landing-overview">От показателя к причине</h2>
+          <ul className="cp-landing__cards cp-landing__capabilities">
+            {capabilities.map(({ icon, sources, title, text }) => (
+              <li className="cp-landing__card" key={title}>
                 <span className="cp-landing__card-icon">
-                  <Icon width={23} height={23} />
+                  <Icon data={icon} size={22} aria-hidden="true" />
                 </span>
-                <p className="cp-landing__group">{group}</p>
                 <h3>{title}</h3>
                 <p>{text}</p>
-              </article>
+                <ul className="cp-landing__sources" aria-label="Источники">
+                  {sources.map((source) => (
+                    <li key={source}>{source}</li>
+                  ))}
+                </ul>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
-        <TeamWorkflows />
         <section
-          className="cp-landing__start"
+          className="cp-landing__section cp-landing__section--roles"
+          id="teams"
+          aria-labelledby="landing-teams"
+        >
+          <h2 id="landing-teams">Для кого</h2>
+          <ul className="cp-landing__cards cp-landing__roles-grid">
+            {roles.map(({ title, text }) => (
+              <li className="cp-landing__card" key={title}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          className="cp-landing__section cp-landing__start"
           id="start"
           aria-labelledby="landing-start"
         >
-          <div className="cp-landing__wrap">
-            <div>
-              <p className="cp-landing__kicker">
-                <span aria-hidden="true" />
-                Начало работы
-              </p>
-              <h2 id="landing-start">
-                Сначала аккаунт.
-                <br />
-                Потом <em>ваша команда.</em>
-              </h2>
-              <Button
-                className="cp-landing__primary"
-                view="contrast-light"
-                href="/register?create=1"
-              >
-                Зарегистрироваться
-              </Button>
-            </div>
-            <ol>
-              <li>
-                <div>
-                  <h3>Подтвердите почту</h3>
-                  <p>
-                    Введите email, получите код из письма и задайте пароль. Это
-                    ваш личный аккаунт craftPulse.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <div>
-                  <h3>Создайте организацию</h3>
-                  <p>
-                    Выберите название и адрес рабочего пространства. Вы станете
-                    первым администратором и сможете пригласить коллег.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <div>
-                  <h3>Подключите первый источник</h3>
-                  <p>
-                    Создайте проект и добавьте трекер, репозиторий или CI. После
-                    первого сбора откройте данные проекта.
-                  </p>
-                </div>
-              </li>
-            </ol>
+          <div className="cp-landing__start-heading">
+            <h2 id="landing-start">Как начать</h2>
+            <Button view="contrast-light" size="l" href="/register?create=1">
+              Создать организацию
+            </Button>
           </div>
+          <ol>
+            <li>
+              <h3>Подтвердите почту</h3>
+              <p>
+                Получите код из письма и задайте пароль для личного аккаунта.
+              </p>
+            </li>
+            <li>
+              <h3>Создайте организацию или примите приглашение</h3>
+              <p>
+                Укажите адрес новой организации или откройте ссылку от
+                администратора.
+              </p>
+            </li>
+            <li>
+              <h3>Подключите источники</h3>
+              <p>
+                Создайте проект и откройте отчёт после первого сбора данных.
+              </p>
+            </li>
+          </ol>
         </section>
 
         <section
-          className="cp-landing__help cp-landing__wrap"
+          className="cp-landing__section cp-landing__help"
           id="help"
           aria-labelledby="landing-help"
         >
-          <div>
-            <p className="cp-landing__kicker">
-              <span aria-hidden="true" />
-              Для участников
-            </p>
-            <h2 id="landing-help">Помощь со входом</h2>
-          </div>
+          <h2 id="landing-help">Помощь со входом</h2>
           <div className="cp-landing__faq">
             <details>
-              <summary>Как войти в существующую организацию?</summary>
+              <summary>Не помню адрес организации</summary>
               <p>
-                Введите короткий адрес своей организации. На её странице можно
-                войти по почте и паролю или через подключённый GitHub либо
-                GitLab. Если забыли адрес, войдите по почте и выберите своё
-                рабочее пространство.
+                <a href="/login">Войдите в личный аккаунт</a> и выберите
+                организацию из списка.
               </p>
-              <a href="/login?choose=1">Найти организацию</a>
             </details>
             <details>
-              <summary>Мне прислали приглашение. Что делать?</summary>
+              <summary>Мне прислали приглашение</summary>
               <p>
-                Откройте полную ссылку от администратора. Войдите в свой аккаунт
-                или зарегистрируйтесь по почте, затем нажмите «Принять
-                приглашение». Вы получите роль, которую вам назначили.
+                Откройте полную ссылку от администратора. Войдите или
+                зарегистрируйтесь, затем примите приглашение.
               </p>
             </details>
             <details>
               <summary>Как восстановить доступ?</summary>
               <p>
-                Запросите код на подтверждённую почту и задайте новый пароль.
-                Для прежнего локального логина на странице восстановления можно
-                выбрать резервный код.
+                Запросите код на подтверждённую почту. Для логина организации
+                можно воспользоваться резервным кодом.
               </p>
               <a href="/recover">Восстановить пароль</a>
             </details>
@@ -359,7 +238,7 @@ export function PublicHome() {
           >
             <Brand />
           </a>
-          <a href="/login?choose=1">Войти в организацию</a>
+          <a href="/login">Войти</a>
         </div>
       </footer>
     </div>

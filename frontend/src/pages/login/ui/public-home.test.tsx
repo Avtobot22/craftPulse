@@ -19,16 +19,14 @@ it('separates organization creation, member entry and account recovery', () => {
     screen.getByRole('link', { name: 'Восстановить пароль' }),
   ).toHaveAttribute('href', '/recover')
 })
-it('switches between clearly identified examples without reading a tenant', () => {
+it('shows the CI metric from the public demo sample', () => {
   render(<PublicHome />)
-  expect(screen.getByText('Демоданные')).toBeVisible()
+  const sample = screen.getByRole('figure')
+  expect(within(sample).getByText(/Демоданные/)).toBeVisible()
   expect(
-    screen.getByRole('img', { name: /Время до первого ревью/ }),
+    within(sample).getByRole('heading', {
+      name: 'Проверки CI, успешные с первой попытки',
+    }),
   ).toBeVisible()
-  const ci = screen.getByRole('button', { name: 'Сборки CI' })
-  fireEvent.click(ci)
-  expect(ci).toHaveAttribute('aria-pressed', 'true')
-  expect(
-    screen.getByRole('img', { name: /Доля успешных сборок/ }),
-  ).toBeVisible()
+  expect(within(sample).getByText(/8 из 14 проверок/)).toBeVisible()
 })

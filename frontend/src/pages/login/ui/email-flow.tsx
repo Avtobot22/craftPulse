@@ -1,18 +1,20 @@
 import { formValue } from '../model/form-value'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { useRef, useState } from 'react'
-import type { SubmitEvent } from 'react'
+import type { ReactNode, SubmitEvent } from 'react'
 import { requestEmailCode, verifyEmail } from '../api/account'
 import type { EmailPurpose } from '../api/account'
 import { accountError } from '../model/account-errors'
-import { PendingStatus } from '@/shared/ui'
+import { FormFeedback } from './form-feedback'
 
 export function EmailFlow({
   purpose,
   onComplete,
+  description,
 }: {
   purpose: EmailPurpose
   onComplete: () => void
+  description?: ReactNode
 }) {
   const [email, setEmail] = useState('')
   const [challenge, setChallenge] = useState('')
@@ -83,6 +85,7 @@ export function EmailFlow({
           void send()
         }}
       >
+        <FormFeedback description={description} error={error} pending={busy} />
         <label>
           Электронная почта
           <TextInput
@@ -95,22 +98,26 @@ export function EmailFlow({
             controlProps={{ required: true }}
           />
         </label>
-        {error && <p role="alert">{error}</p>}
         <Button view="contrast" size="xl" type="submit" loading={busy}>
           Получить код на почту
         </Button>
-        <PendingStatus pending={busy} />
       </form>
     )
   return (
     <div className="cp-account__stack">
-      <p role="status">
-        {resent ? 'Новый код запрошен. ' : ''}
-        {reset
-          ? 'Если для этого адреса доступно восстановление, письмо придёт на '
-          : 'Код подтверждения отправлен на '}
-        <strong>{email}</strong>.
-      </p>
+      <FormFeedback
+        error={error}
+        pending={busy}
+        description={
+          <span role="status">
+            {resent ? 'Новый код запрошен. ' : ''}
+            {reset
+              ? 'Если для этого адреса доступно восстановление, письмо придёт на '
+              : 'Код подтверждения отправлен на '}
+            <strong>{email}</strong>.
+          </span>
+        }
+      />
       <form onSubmit={(event) => void verify(event)}>
         <label>
           Код из письма
@@ -150,7 +157,6 @@ export function EmailFlow({
             'Если вы уже входите в craftPulse по этому адресу, введите действующий пароль. Для нового адреса придумайте пароль. '}
           От 12 до 72 байт. Латинские буквы и цифры занимают по одному байту.
         </p>
-        {error && <p role="alert">{error}</p>}
         <Button view="contrast" size="xl" type="submit" loading={busy}>
           {reset
             ? 'Сохранить новый пароль'
@@ -158,7 +164,6 @@ export function EmailFlow({
               ? 'Подключить вход по почте'
               : 'Подтвердить почту'}
         </Button>
-        <PendingStatus pending={busy} />
       </form>
       <div className="cp-account__inline">
         <Button

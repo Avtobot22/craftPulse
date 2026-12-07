@@ -1,14 +1,15 @@
 import { Key } from '@gravity-ui/icons'
-import { Button, TextInput } from '@gravity-ui/uikit'
-import { useRef, useState } from 'react'
+import { Button, Checkbox, TextInput } from '@gravity-ui/uikit'
+import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { useBlocker, useNavigate, useSearchParams } from 'react-router'
 import {
   clearAccountIntent,
   createLoginPageUrl,
   safeReturnTo,
 } from '@/shared/auth'
-import { AccountShell, PendingStatus } from '@/shared/ui'
+import { FormFeedback } from './form-feedback'
+import { LoginShell } from './login-shell'
 
 type Mode = 'recover' | 'login'
 const endpoint = {
@@ -24,19 +25,43 @@ export function LocalAccountForm({
   mode,
   organization,
   returnTo,
+  backTo,
 }: {
   mode: Mode
   organization?: string
   returnTo?: string
+  backTo?: string
 }) {
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const slug = organization ?? params.get('org') ?? ''
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [code, setCode] = useState('')
   const [revealed, setRevealed] = useState(false)
+  const [codeSaved, setCodeSaved] = useState(false)
   const [resultSlug, setResultSlug] = useState('')
   const sending = useRef(false)
+  const recovering = mode === 'recover' && busy
+  const codeNeedsSaving = code !== '' && !codeSaved
+  const navigationLocked = recovering || codeNeedsSaving
+  const blocker = useBlocker(navigationLocked)
+
+  useEffect(() => {
+    if (!codeNeedsSaving && blocker.state === 'blocked') blocker.reset()
+  }, [blocker, codeNeedsSaving])
+
+  useEffect(() => {
+    if (!navigationLocked) return
+
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', warnBeforeUnload)
+    }
+  }, [navigationLocked])
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -74,8 +99,8 @@ export function LocalAccountForm({
           'Не удалось связаться с craftPulse. Попробуйте ещё раз.',
         )
       }
-      clearAccountIntent()
       if (mode === 'login') {
+        clearAccountIntent()
         window.location.assign(safeReturnTo(returnTo))
         return
       }
@@ -102,12 +127,15 @@ export function LocalAccountForm({
       setBusy(false)
     }
   }
-  if (code)
+  if (code) {
+    const login = createLoginPageUrl(resultSlug, returnTo)
     return (
-      <AccountShell title="Пароль изменён">
-        <p>
-          Сохраните одноразовый резервный код в менеджере паролей. Он
-          понадобится для восстановления доступа к организации{' '}
+      <LoginShell title="Пароль изменён" backTo={login}>
+        <p aria-live="polite">
+          {blocker.state === 'blocked' && codeNeedsSaving
+            ? 'Сначала сохраните резервный код и отметьте это ниже.'
+            : 'Сохраните одноразовый резервный код в менеджере паролей.'}{' '}
+          Он понадобится для восстановления доступа к организации{' '}
           <strong>{resultSlug}</strong>.
         </p>
         <label>
@@ -126,17 +154,44 @@ export function LocalAccountForm({
         >
           {revealed ? 'Скрыть код' : 'Показать код'}
         </Button>
-        <Button href={createLoginPageUrl(resultSlug)} view="contrast" size="xl">
+        <Checkbox
+          className="cp-login-recovery-confirmation"
+          checked={codeSaved}
+          onUpdate={setCodeSaved}
+        >
+          Я сохранил резервный код
+        </Checkbox>
+        <Button
+          disabled={!codeSaved}
+          onClick={() => {
+            void navigate(login)
+          }}
+          view="contrast"
+          size="xl"
+        >
           Перейти ко входу
         </Button>
-      </AccountShell>
+      </LoginShell>
     )
+  }
   const form = (
     <form
       onSubmit={(event) => {
         void submit(event)
       }}
     >
+      <FormFeedback
+        error={error}
+        pending={busy}
+        {...(mode === 'recover'
+          ? { message: 'Меняем пароль. Дождитесь нового резервного кода.' }
+          : {})}
+        description={
+          mode === 'recover'
+            ? 'Введите код, который вы сохранили при создании учётной записи, и выберите новый пароль.'
+            : 'Используйте логин, который вы получили от администратора организации.'
+        }
+      />
       <label>
         Адрес организации
         <TextInput
@@ -188,25 +243,19 @@ export function LocalAccountForm({
         />
       </label>
       {mode !== 'login' && <p>Используйте пароль длиной от 12 символов.</p>}
-      {error && <p role="alert">{error}</p>}
       <Button view="contrast" size="xl" type="submit" loading={busy}>
         {actions[mode]}
       </Button>
-      <PendingStatus pending={busy} />
     </form>
   )
   if (mode === 'login') return form
   return (
-    <AccountShell
+    <LoginShell
       title="Восстановить доступ"
+      backTo={backTo ?? createLoginPageUrl(slug, returnTo)}
       icon={<Key width={27} height={27} />}
     >
-      <p>
-        Введите код, который вы сохранили при создании учётной записи, и
-        выберите новый пароль.
-      </p>
       {form}
-      <a href="/login">Перейти ко входу</a>
-    </AccountShell>
+    </LoginShell>
   )
 }

@@ -57,26 +57,23 @@ func TestCalcActivity_ConnectionHistoryRecoveryAndSyncStatus(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	conn := entity.ID(created.ID)
 
-	limited := false
-	for q := e.runner.next(t); q != nil; q = e.runner.next(t) {
-		if q.kind == entity.KindSyncHistory && limited {
-			break
-		}
-		if wait := q.scheduledAt.Sub(e.clock.Now()); wait > 0 {
-			e.clock.Advance(wait)
-		}
-		if q.kind == entity.KindSyncHistory {
-			limited = true
-			require.NoError(t, e.adapter.src.SetConfig(testadapter.Config{Faults: []testadapter.Fault{
-				{Operation: testadapter.OpFetch, SchemaID: "task_events", Kind: testadapter.FaultRateLimited, RetryAfterSeconds: 3600},
-			}}))
-			require.NoError(t, e.runner.run(t, q))
-			require.NoError(t, e.adapter.src.SetConfig(testadapter.Config{}))
-			continue
-		}
-		require.NoError(t, e.runner.run(t, q))
-	}
-	require.True(t, limited)
+	// Complete reconciliation before throttling history, since a 429 pauses the whole connection.
+	e.runner.settleExcept(t, entity.KindSyncHistory)
+	read := e.runner.next(t)
+	require.NotNil(t, read)
+	require.Equal(t, entity.KindSyncHistory, read.kind)
+	require.Equal(t, "20003", args[entity.SyncHistoryJob](t, read).NativeID)
+	require.NoError(t, e.adapter.src.SetConfig(testadapter.Config{Faults: []testadapter.Fault{
+		{Operation: testadapter.OpFetch, SchemaID: "task_events", Kind: testadapter.FaultRateLimited, RetryAfterSeconds: 3600},
+	}}))
+	require.NoError(t, e.runner.run(t, read))
+	require.NoError(t, e.adapter.src.SetConfig(testadapter.Config{}))
+	retry := e.runner.next(t)
+	require.NotNil(t, retry)
+	require.Equal(t, entity.KindSyncHistory, retry.kind)
+	require.NotEqual(t, read.id, retry.id)
+	require.Equal(t, "20003", args[entity.SyncHistoryJob](t, retry).NativeID)
+	require.True(t, retry.scheduledAt.After(e.clock.Now()), "the throttled history must wait for its retry")
 
 	c := activityCalculator(t, e.app, e.clock, e.runner.norm, e.runner.sync, nil)
 	buildCalcJobs(t, e.owner, e.clock, c)
