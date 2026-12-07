@@ -257,7 +257,7 @@ describe('installation protocol', () => {
       level: 1,
     })
     const table = await screen.findByRole('table', { name: 'Проверки' })
-    expect(heading).toHaveFocus()
+    expect(heading).toBeVisible()
     expect(screen.getByText(protocol.release_sha)).toBeVisible()
     expect(screen.getByText(/08:00:00 UTC/)).toHaveAttribute(
       'datetime',

@@ -168,7 +168,6 @@ export function TaskListPage({ api }: { api: ApiClient }) {
       />
       <CursorPagination
         label="Страницы задач"
-        compact
         cursor={cursor}
         next={stale ? null : (page?.next_cursor ?? null)}
         previous={previous}

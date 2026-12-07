@@ -46,11 +46,11 @@ export {
 export { TaskDetailLink, TaskReturnLink } from './task-detail-link'
 export { DialogFrame } from './settings-dialogs/dialog-frame'
 
-export { CursorPagination, pageSizes } from './cursor-pagination'
+export { CursorPagination } from './cursor-pagination'
 
 export { UnavailableRedirect } from './unavailable-redirect'
 
-export { PaginatedContent } from './paginated-content'
+export { PaginatedContent, pageSizes } from './paginated-content'
 export { DataTable } from './data-table'
 export { useCursorSearch } from './use-cursor-search'
 

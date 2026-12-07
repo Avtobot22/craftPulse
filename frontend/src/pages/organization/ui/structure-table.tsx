@@ -1,6 +1,7 @@
-import { Button, Pagination } from '@gravity-ui/uikit'
+import { Button } from '@gravity-ui/uikit'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { PaginatedContent } from '@/shared/ui'
 
 export interface TableRow {
   index: number
@@ -10,8 +11,6 @@ export interface TableRow {
   actions?: ReactNode
   onEdit: () => void
 }
-
-const pageSizes = [25, 50, 100]
 
 export function StructureTable({
   title,
@@ -51,7 +50,23 @@ export function StructureTable({
       </header>
       {unavailable && <p>{unavailable}</p>}
       {rows.length ? (
-        <>
+        <PaginatedContent
+          label={`Страницы: ${title}`}
+          page={current}
+          pageSize={pageSize}
+          total={rows.length}
+          onPageChange={(nextPage) => {
+            setPage(nextPage)
+            heading.current?.focus()
+          }}
+          {...(rows.length > 25 && {
+            onPageSizeChange: (size: 25 | 50 | 100) => {
+              setPage(1)
+              setPageSize(size)
+              heading.current?.focus()
+            },
+          })}
+        >
           <div
             className="cp-org__table"
             role="region"
@@ -102,26 +117,7 @@ export function StructureTable({
               </tbody>
             </table>
           </div>
-          {rows.length > 25 && (
-            <p role="status">
-              Страница {current} из {last}. Всего записей: {rows.length}
-            </p>
-          )}
-          {rows.length > 25 && (
-            <Pagination
-              page={current}
-              pageSize={pageSize}
-              total={rows.length}
-              pageSizeOptions={pageSizes}
-              size="xl"
-              onUpdate={(nextPage, nextSize) => {
-                setPage(nextSize === pageSize ? nextPage : 1)
-                setPageSize(nextSize)
-                heading.current?.focus()
-              }}
-            />
-          )}
-        </>
+        </PaginatedContent>
       ) : (
         <p>{empty}</p>
       )}

@@ -778,9 +778,13 @@ describe('UI-20', () => {
       }),
     )
     await screen.findByRole('heading', { name: 'Паспорт показателя' })
-    fireEvent.change(screen.getByLabelText('Вид панели'), {
-      target: { value: 'overview' },
-    })
+    fireEvent.click(screen.getByRole('button', { name: /Область просмотра/ }))
+    const scope = within(
+      await screen.findByRole('dialog', { name: 'Выбор области' }),
+    )
+    fireEvent.click(scope.getByRole('combobox', { name: 'Вид панели' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Обзор' }))
+    fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
     expect(new URLSearchParams(router.state.location.search).get('view')).toBe(
       'overview',
     )
@@ -1672,7 +1676,11 @@ describe('Раскрытие точки отчёта', () => {
     expect(
       await screen.findByRole('cell', { name: 'Пропущено' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Страница 2 · получено 2')).toBeInTheDocument()
+    expect(
+      within(
+        screen.getByRole('navigation', { name: 'Страницы когорты' }),
+      ).getByRole('status'),
+    ).toHaveTextContent('Страница 2. Получено 2')
     await waitFor(() => {
       expect(
         screen.getByRole('heading', { name: 'Объекты точки' }),

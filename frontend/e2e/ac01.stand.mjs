@@ -26,12 +26,21 @@ const newContext = (browser) =>
   })
 const sessionEnded = (page) =>
   page.getByRole('heading', { name: 'Сессия завершилась' })
+const scopeButton = (page) =>
+  page.getByRole('button', { name: /^Область просмотра/ })
 const scopePicker = (page) =>
   page.getByRole('group', { name: 'Выбор области', exact: true })
 const teamSelect = (page) =>
   scopePicker(page).getByRole('combobox', { name: 'Команда', exact: true })
 const projectSelect = (page) =>
   scopePicker(page).getByRole('combobox', { name: 'Проект', exact: true })
+
+async function openAreaOptions(page, control) {
+  await control.click()
+  const options = page.getByRole('listbox')
+  await expect(options).toBeVisible()
+  return options
+}
 const usersLink = (page) =>
   page.getByRole('link', { name: 'Пользователи и роли', exact: true })
 
@@ -109,18 +118,29 @@ test('[01] GitLab login and scope', async ({ page }) => {
     })
   await test.step('open only the first organization scopes', async () => {
     await page.goto('/')
+    await page.getByRole('button', { name: 'Аккаунт', exact: true }).click()
     await expect(
-      page.getByText(current.organization.name, { exact: true }).first(),
+      page
+        .getByRole('dialog', { name: 'Аккаунт' })
+        .getByText(current.organization.name, { exact: true }),
     ).toBeVisible()
-    await expect(teamSelect(page).locator('option:not([value=""])')).toHaveText(
-      [team.name],
-    )
-    await teamSelect(page).selectOption(team.id)
-    await expect(
-      projectSelect(page).locator('option:not([value=""])'),
-    ).toHaveText([project.name])
-    await projectSelect(page).selectOption(project.id)
-    await expect(projectSelect(page)).toHaveValue(project.id)
+    await page.keyboard.press('Escape')
+    await scopeButton(page).click()
+    const teams = await openAreaOptions(page, teamSelect(page))
+    await expect(teams.getByRole('option')).toHaveText([
+      'Выберите команду',
+      team.name,
+    ])
+    await teams.getByRole('option', { name: team.name, exact: true }).click()
+    const projects = await openAreaOptions(page, projectSelect(page))
+    await expect(projects.getByRole('option')).toHaveText([
+      'Выберите проект',
+      project.name,
+    ])
+    await projects
+      .getByRole('option', { name: project.name, exact: true })
+      .click()
+    await expect(projectSelect(page)).toHaveText(project.name)
   })
 })
 
@@ -140,6 +160,7 @@ test('[02] old tab after logout', async ({ page, context }) => {
     })
   await test.step('sign out and return to the old tab', async () => {
     await page.bringToFront()
+    await page.getByRole('button', { name: 'Аккаунт', exact: true }).click()
     await page.getByRole('button', { name: 'Выход', exact: true }).click()
     await expect(
       page.getByRole('heading', { name: 'Вход', exact: true }),
@@ -323,7 +344,7 @@ test('[07] scoped assignment is visible on the next request', async ({
         const current = await me(member, run, orgA)
         expect(current.roles).toEqual([])
         expect(current.areas.teams).toEqual([])
-        await expect(scopePicker(member)).toHaveCount(0)
+        await expect(scopeButton(member)).toHaveCount(0)
         const cookie = await session()
         expect(Boolean(cookie)).toBe(true)
         return { current, cookie }
@@ -373,13 +394,18 @@ test('[07] scoped assignment is visible on the next request', async ({
       expect(response.ok()).toBe(true)
       const data = await response.json()
       expect(data.roles).toMatchObject([{ role: 'dev_lead', team_id: team.id }])
-      await expect(
-        teamSelect(member).locator('option:not([value=""])'),
-      ).toHaveText([team.name])
-      await teamSelect(member).selectOption(team.id)
-      await expect(
-        projectSelect(member).locator('option:not([value=""])'),
-      ).toHaveText([project.name])
+      await scopeButton(member).click()
+      const teams = await openAreaOptions(member, teamSelect(member))
+      await expect(teams.getByRole('option')).toHaveText([
+        'Выберите команду',
+        team.name,
+      ])
+      await teams.getByRole('option', { name: team.name, exact: true }).click()
+      const projects = await openAreaOptions(member, projectSelect(member))
+      await expect(projects.getByRole('option')).toHaveText([
+        'Выберите проект',
+        project.name,
+      ])
       // Compare as a boolean so assertion diagnostics never interpolate session values.
       expect((await session()) === cookie).toBe(true)
     })

@@ -631,6 +631,26 @@ describe('application routes', () => {
   })
 })
 
+async function openWorkspaceScope() {
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Область просмотра/ }),
+  )
+  return within(await screen.findByRole('dialog', { name: 'Выбор области' }))
+}
+
+async function openScopeOptions(control: HTMLElement) {
+  await waitFor(() => {
+    expect(control).toBeEnabled()
+  })
+  fireEvent.click(control)
+  return within(await screen.findByRole('listbox'))
+}
+
+async function chooseScopeOption(control: HTMLElement, name: string) {
+  const options = await openScopeOptions(control)
+  fireEvent.click(options.getByRole('option', { name, exact: true }))
+}
+
 describe('UI-01', () => {
   const scopedRoutes: [path: string, heading: string][] = [
     [routePaths.teamReport, 'Отчёт команды'],
@@ -705,8 +725,9 @@ describe('UI-01', () => {
         await screen.findByRole('heading', { name: heading, level: 1 }),
       ).toBeVisible()
       expect(requestProjects).toHaveBeenCalledTimes(2)
-      expect(screen.getByRole('combobox', { name: 'Проект' })).toHaveValue(
-        project.id,
+      const scope = await openWorkspaceScope()
+      expect(scope.getByRole('combobox', { name: 'Проект' })).toHaveTextContent(
+        project.name,
       )
     },
   )
@@ -734,9 +755,12 @@ describe('UI-01', () => {
       'href',
       `/settings/targets?team_id=${team.id}`,
     )
-    fireEvent.change(screen.getByRole('combobox', { name: 'Команда' }), {
-      target: { value: secondTeam.id },
-    })
+    const scope = await openWorkspaceScope()
+    await chooseScopeOption(
+      scope.getByRole('combobox', { name: 'Команда' }),
+      secondTeam.name,
+    )
+    fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: 'Отчёт команды' }),
@@ -797,14 +821,12 @@ describe('UI-01', () => {
         actions: [...currentUser.actions, 'installation.read', 'org.manage'],
       }),
     )
-    const heading = await screen.findByRole('heading', {
-      name: 'Обзор',
-      level: 1,
-    })
-    const skip = screen.getByRole('link', { name: 'К содержимому' })
-    skip.focus()
-    fireEvent.click(skip)
-    expect(heading).toHaveFocus()
+    await screen.findByRole('heading', { name: 'Обзор', level: 1 })
+    expect(screen.getByRole('link', { name: 'К содержимому' })).toHaveAttribute(
+      'href',
+      '#main-content',
+    )
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content')
     expect(screen.getByRole('link', { name: 'Обзор' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -834,22 +856,34 @@ describe('UI-01', () => {
   it('restores a team and project from the address and requests projects for that team', async () => {
     const fetcher = mockApi()
     mount(`/?team_id=${team.id}&project_id=${project.id}`, fetcher)
+    await openWorkspaceScope()
     await waitFor(() => {
-      expect(screen.getByRole('combobox', { name: 'Команда' })).toHaveValue(
-        team.id,
-      )
-      expect(screen.getByRole('combobox', { name: 'Проект' })).toHaveValue(
-        project.id,
-      )
+      expect(
+        screen.getByRole('combobox', { name: 'Команда' }),
+      ).toHaveTextContent(team.name)
+      expect(
+        screen.getByRole('combobox', { name: 'Проект' }),
+      ).toHaveTextContent(project.name)
     })
     expect(fetcher).toHaveBeenCalledWith(
       `/api/v1/projects?team_id=${team.id}`,
       expect.objectContaining({ method: 'GET' }),
     )
-    expect(screen.getAllByRole('option', { name: team.name })).toHaveLength(1)
-    expect(screen.getAllByRole('option', { name: project.name })).toHaveLength(
-      1,
-    )
+    for (const [label, selected] of [
+      ['Команда', team.name],
+      ['Проект', project.name],
+    ] as const) {
+      const field = screen.getByRole('combobox', { name: label })
+      const options = await openScopeOptions(field)
+      expect(options.getByRole('option', { name: selected })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      fireEvent.click(field)
+      await waitFor(() => {
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+      })
+    }
   })
 
   it('waits for the explicit project before opening overview data in its team', async () => {
@@ -902,11 +936,12 @@ describe('UI-01', () => {
         [team, secondTeam],
       ),
     )
-    const teamSelect = await screen.findByRole('combobox', { name: 'Команда' })
+    const scope = await openWorkspaceScope()
+    const teamSelect = scope.getByRole('combobox', { name: 'Команда' })
     await waitFor(() => {
-      expect(teamSelect).toHaveValue(team.id)
+      expect(teamSelect).toHaveTextContent(team.name)
     })
-    fireEvent.change(teamSelect, { target: { value: secondTeam.id } })
+    await chooseScopeOption(teamSelect, secondTeam.name)
     expect(router.state.location.pathname).toBe('/users')
     expect(router.state.location.hash).toBe('')
     expect(
@@ -921,9 +956,9 @@ describe('UI-01', () => {
         'Несовместимые параметры сброшены при смене области.',
       ),
     ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('option', { name: project.name }),
-    ).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(scope.getByRole('combobox', { name: 'Проект' })).toBeDisabled()
+    })
   })
 
   it('filters allowed services, preserves a service in compatible links, and restores it on Back and reload', async () => {
@@ -940,6 +975,7 @@ describe('UI-01', () => {
     const { router, dispose } = mount('/?period=week', mockApi(reader))
     const shell = () =>
       within(screen.getByRole('group', { name: 'Выбор области' }))
+    await openWorkspaceScope()
     const picker = await screen.findByRole('combobox', { name: 'Сервис' })
     fireEvent.click(picker)
     const search = await screen.findByPlaceholderText('Найти сервис')
@@ -956,6 +992,7 @@ describe('UI-01', () => {
         router.state.location.pathname + router.state.location.search,
       ).toBe(expected)
     })
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
     expect(
       await screen.findByRole('link', { name: 'Открыть документацию сервиса' }),
     ).toHaveAttribute(
@@ -968,25 +1005,30 @@ describe('UI-01', () => {
       'href',
       '/findings?period=week&service_id=' + secondService.id,
     )
-    fireEvent.change(shell().getByRole('combobox', { name: 'Проект' }), {
-      target: { value: project.id },
-    })
+    await openWorkspaceScope()
+    await chooseScopeOption(
+      shell().getByRole('combobox', { name: 'Проект' }),
+      project.name,
+    )
     await waitFor(() => {
       expect(router.state.location.search).toBe(
         '?period=week&project_id=' + project.id,
       )
     })
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
     expect(
       await screen.findByText(
         'Несовместимые параметры сброшены при смене области.',
       ),
     ).toBeVisible()
     await act(() => router.navigate(-1))
+    await openWorkspaceScope()
     expect(shell().getByRole('combobox', { name: 'Сервис' })).toHaveTextContent(
       'Search',
     )
     dispose()
     mount(expected, mockApi(reader))
+    await openWorkspaceScope()
     expect(
       await screen.findByRole('combobox', { name: 'Сервис' }),
     ).toHaveTextContent('Search')
@@ -999,13 +1041,18 @@ describe('UI-01', () => {
     )
     const { router } = mount('/', mockApi())
     await waitFor(() => {
-      expect(screen.getByRole('combobox', { name: 'Проект' })).toHaveValue(
-        project.id,
-      )
+      expect(router.state.location.search).toContain('project_id=' + project.id)
     })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Вид панели' }), {
-      target: { value: 'tasks' },
+    await openWorkspaceScope()
+    await waitFor(() => {
+      expect(
+        screen.getByRole('combobox', { name: 'Проект' }),
+      ).toHaveTextContent(project.name)
     })
+    await chooseScopeOption(
+      screen.getByRole('combobox', { name: 'Вид панели' }),
+      'Задачи и история',
+    )
     expect(
       Object.fromEntries(new URLSearchParams(router.state.location.search)),
     ).toEqual({
@@ -1104,17 +1151,32 @@ describe('UI-01', () => {
     const { runtime } = mount(`/?team_id=${team.id}`, (input, init) =>
       fetcher(input, init),
     )
-    await screen.findByRole('option', { name: team.name })
+    await openWorkspaceScope()
+    const initialOptions = await openScopeOptions(
+      screen.getByRole('combobox', { name: 'Команда' }),
+    )
+    expect(
+      initialOptions.getByRole('option', { name: team.name }),
+    ).toBeVisible()
     fetcher = nextApi
     await act(async () => {
       await runtime.queryClient.refetchQueries({ queryKey: ['session'] })
     })
-    await screen.findByText(nextUser.organization.name)
+    const backToOverview = await screen.findByRole('button', {
+      name: 'К обзору',
+    })
     expect(screen.queryByRole('option', { name: team.name })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'К обзору' }), {
+    fireEvent.click(backToOverview, {
       detail: 0,
     })
-    await screen.findByRole('option', { name: secondTeam.name })
+    await openWorkspaceScope()
+    const nextOptions = await openScopeOptions(
+      screen.getByRole('combobox', { name: 'Команда' }),
+    )
+    expect(
+      nextOptions.getByRole('option', { name: secondTeam.name }),
+    ).toBeVisible()
+    expect(nextOptions.queryByRole('option', { name: team.name })).toBeNull()
     expect(screen.getByRole('combobox', { name: 'Проект' })).toBeDisabled()
     expect(
       nextApi.mock.calls.some(
@@ -1134,8 +1196,16 @@ describe('UI-01', () => {
       await screen.findByRole('heading', { name: 'Нет доступной области' }),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('combobox', { name: 'Команда' }),
+      screen.queryByRole('button', { name: /Область просмотра/ }),
     ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Аккаунт' }))
+    const account = within(
+      await screen.findByRole('dialog', { name: 'Аккаунт' }),
+    )
+    expect(account.getByText(currentUser.organization.name)).toBeInTheDocument()
+    expect(
+      account.getByRole('link', { name: 'Способы входа' }),
+    ).toHaveAttribute('href', '/account/security')
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
@@ -1143,7 +1213,8 @@ describe('UI-01', () => {
     const fetcher = mockApi(admin)
     const { runtime, router } = mount('/', fetcher, '/users')
     await screen.findByRole('heading', { name: 'Обзор', level: 1 })
-    fireEvent.click(screen.getByRole('button', { name: 'Выход' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Аккаунт' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Выход' }))
     await screen.findByRole('heading', { name: 'Вход', level: 1 })
     expect(fetcher).toHaveBeenCalledWith(
       '/api/v1/session/logout',
@@ -1283,9 +1354,11 @@ describe('task analysis routes', () => {
       }),
     )
     await screen.findByRole('heading', { name: 'Таймлайн проекта' })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Проект' }), {
-      target: { value: second.id },
-    })
+    const scopePicker = await openWorkspaceScope()
+    await chooseScopeOption(
+      scopePicker.getByRole('combobox', { name: 'Проект' }),
+      second.name,
+    )
     expect(
       await screen.findByText(
         'Несовместимые параметры сброшены при смене области.',
@@ -1553,7 +1626,8 @@ describe('technical screen routes', () => {
       fireEvent.click(link)
       expect(
         await screen.findByRole('heading', { name: heading }),
-      ).toHaveFocus()
+      ).toBeVisible()
+      expect(link).toHaveFocus()
       expect(screen.getByRole('link', { name: label })).toHaveAttribute(
         'aria-current',
         'page',
@@ -1672,6 +1746,30 @@ describe('administration routes', () => {
     ])
   })
 
+  it('returns from a receipt to the filtered journal through the breadcrumb', async () => {
+    const { router } = mount('/settings/receipts', mockApi(settingsAdmin))
+    const journalSearch = '?channel=import&cursor=preview-page-2'
+    const journalState = { cursorHistory: [''] }
+    await act(() =>
+      router.navigate(`/settings/receipts/${receiptExample.id}`, {
+        state: { journalSearch, journalState },
+      }),
+    )
+    const trail = within(
+      await screen.findByRole('navigation', { name: 'Хлебные крошки' }),
+    )
+    const parent = trail.getByRole('link', { name: 'Журнал приёма' })
+    expect(parent).toHaveAttribute('href', '/settings/receipts' + journalSearch)
+    expect(trail.getByText('Квитанция приёма')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    fireEvent.click(parent)
+    expect(router.state.location.pathname).toBe('/settings/receipts')
+    expect(router.state.location.search).toBe(journalSearch)
+    expect(router.state.location.state).toEqual(journalState)
+  })
+
   it('opens a receipt for an importer and shows only the import link', async () => {
     mount(`/settings/receipts/${receiptExample.id}`, mockApi(importer))
     expect(
@@ -1683,6 +1781,14 @@ describe('administration routes', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['Импорт'])
+    const trail = within(
+      screen.getByRole('navigation', { name: 'Хлебные крошки' }),
+    )
+    expect(trail.queryByRole('link', { name: 'Журнал приёма' })).toBeNull()
+    expect(trail.getByText('Квитанция приёма')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   it.each([

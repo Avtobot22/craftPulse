@@ -351,7 +351,7 @@ it('paginates at 25, restores the cursor after details and resets it on status c
   ).toHaveFocus()
   await waitFor(() => {
     expect(within(pagination()).getByRole('status')).toHaveTextContent(
-      'Страница 2 · получено 1',
+      'Страница 2. Получено 1',
     )
   })
   expect(list.mock.lastCall?.[0].get('cursor')).toBe('opaque +/ cursor')

@@ -378,10 +378,12 @@ it('preserves independent pagination, focus and size for the two groups', async 
   expect(
     noReviewerGroup().getByRole('heading', { name: 'Нет ревьюера' }),
   ).toHaveFocus()
-  expect(noReviewerGroup().getByText(/Страница 2 · получено 1/)).toBeVisible()
   expect(
-    firstResponseGroup().getByText(/Страница 1 · получено 1/),
-  ).toBeVisible()
+    within(noReviewerGroup().getByRole('navigation')).getByRole('status'),
+  ).toHaveTextContent('Страница 2. Получено 1')
+  expect(
+    within(firstResponseGroup().getByRole('navigation')).getByRole('status'),
+  ).toHaveTextContent('Страница 1. Получено 1')
   fireEvent.change(firstResponseGroup().getByLabelText('Строк на странице'), {
     target: { value: '50' },
   })

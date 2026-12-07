@@ -221,7 +221,12 @@ it('передаёт JSON задач одним multipart-запросом и о
   const heading = await screen.findByRole('heading', {
     name: 'Квитанция приёма',
   })
-  expect(heading).toHaveFocus()
+  expect(heading).toBeVisible()
+  expect(
+    within(
+      screen.getByRole('navigation', { name: 'Хлебные крошки' }),
+    ).getByText('Квитанция приёма'),
+  ).toHaveAttribute('aria-current', 'page')
   expect(router.state.location.pathname).toBe(receiptPath)
   expect(send).toHaveBeenCalledTimes(1)
   const options = send.mock.calls[0]?.[0]

@@ -131,15 +131,6 @@
   font-size: 0.9rem;
   font-weight: 600;
 }
-.cp-shell__main .cp-cursor-pagination {
-  padding-block: 10px;
-  gap: 12px;
-}
-.cp-cursor-pagination [aria-current='page'] {
-  color: var(--g-color-text-secondary);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
 .cp-shell__main .cp-empty-state {
   padding: clamp(18px, 3vw, 36px);
   border: 1px dashed var(--g-color-line-generic-solid);

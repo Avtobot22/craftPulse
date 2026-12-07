@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
 import { listTasks } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { PaginatedContent } from '@/shared/ui'
 import { operationsLink, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
@@ -85,12 +86,10 @@ export function ProjectPortfolio({
   api: ApiClient
   projects: Team[]
 }) {
-  const [offset, setOffset] = useState(0)
+  const [page, setPage] = useState(1)
   const size = 5
-  const start = Math.min(
-    offset,
-    Math.max(0, Math.floor((projects.length - 1) / size) * size),
-  )
+  const current = Math.min(page, Math.max(1, Math.ceil(projects.length / size)))
+  const start = (current - 1) * size
   return (
     <section className="cp-ops__panel cp-ops__portfolio">
       <h2>Портфель проектов</h2>
@@ -99,45 +98,31 @@ export function ProjectPortfolio({
         показаны превышения среди задач с известным началом работы и заданным
         целевым сроком.
       </p>
-      <div className="cp-ops__table">
-        <table>
-          <thead>
-            <tr>
-              <th>Проект</th>
-              <th>Задач</th>
-              <th>В работе и ожидании</th>
-              <th>За целевым сроком</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.slice(start, start + size).map((project) => (
-              <ProjectRow key={project.id} api={api} project={project} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {projects.length > size && (
-        <div className="cp-ops__series">
-          <button
-            type="button"
-            disabled={start === 0}
-            onClick={() => {
-              setOffset(start - size)
-            }}
-          >
-            Предыдущие проекты
-          </button>
-          <button
-            type="button"
-            disabled={start + size >= projects.length}
-            onClick={() => {
-              setOffset(start + size)
-            }}
-          >
-            Следующие проекты
-          </button>
+      <PaginatedContent
+        label="Страницы портфеля проектов"
+        page={current}
+        pageSize={size}
+        total={projects.length}
+        onPageChange={setPage}
+      >
+        <div className="cp-ops__table">
+          <table>
+            <thead>
+              <tr>
+                <th>Проект</th>
+                <th>Задач</th>
+                <th>В работе и ожидании</th>
+                <th>За целевым сроком</th>
+              </tr>
+            </thead>
+            <tbody>
+              {projects.slice(start, start + size).map((project) => (
+                <ProjectRow key={project.id} api={api} project={project} />
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
+      </PaginatedContent>
     </section>
   )
 }

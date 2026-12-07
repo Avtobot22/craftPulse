@@ -4,15 +4,10 @@
   gap: 16px;
 }
 
-.cp-cohort > nav,
-.cp-cohort__pagination {
+.cp-cohort > nav {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cp-cohort > nav {
   gap: 16px;
 }
 
@@ -23,7 +18,7 @@
   flex-wrap: wrap;
 }
 
-.cp-cohort select {
+.cp-cohort__filter select {
   min-height: 44px;
 }
 
@@ -69,7 +64,7 @@
   border-bottom: 0;
 }
 
-.cp-cohort__pagination {
+.cp-cohort #cohort-results ~ .cp-pagination-bar {
   margin-top: 12px;
 }
 
