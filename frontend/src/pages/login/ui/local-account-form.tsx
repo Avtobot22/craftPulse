@@ -1,8 +1,8 @@
 import { Key } from '@gravity-ui/icons'
-import { Button, TextInput } from '@gravity-ui/uikit'
+import { Button, Checkbox, TextInput } from '@gravity-ui/uikit'
 import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { useBlocker, useSearchParams } from 'react-router'
+import { useBlocker, useNavigate, useSearchParams } from 'react-router'
 import {
   clearAccountIntent,
   createLoginPageUrl,
@@ -33,22 +33,26 @@ export function LocalAccountForm({
   backTo?: string
 }) {
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const slug = organization ?? params.get('org') ?? ''
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [code, setCode] = useState('')
   const [revealed, setRevealed] = useState(false)
+  const [codeSaved, setCodeSaved] = useState(false)
   const [resultSlug, setResultSlug] = useState('')
   const sending = useRef(false)
   const recovering = mode === 'recover' && busy
-  const blocker = useBlocker(recovering)
+  const codeNeedsSaving = code !== '' && !codeSaved
+  const navigationLocked = recovering || codeNeedsSaving
+  const blocker = useBlocker(navigationLocked)
 
   useEffect(() => {
-    if (blocker.state === 'blocked') blocker.reset()
-  }, [blocker])
+    if (!codeNeedsSaving && blocker.state === 'blocked') blocker.reset()
+  }, [blocker, codeNeedsSaving])
 
   useEffect(() => {
-    if (!recovering) return
+    if (!navigationLocked) return
 
     function warnBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault()
@@ -57,7 +61,7 @@ export function LocalAccountForm({
     return () => {
       window.removeEventListener('beforeunload', warnBeforeUnload)
     }
-  }, [recovering])
+  }, [navigationLocked])
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -123,15 +127,15 @@ export function LocalAccountForm({
       setBusy(false)
     }
   }
-  if (code)
+  if (code) {
+    const login = createLoginPageUrl(resultSlug, returnTo)
     return (
-      <LoginShell
-        title="Пароль изменён"
-        backTo={createLoginPageUrl(resultSlug, returnTo)}
-      >
-        <p>
-          Сохраните одноразовый резервный код в менеджере паролей. Он
-          понадобится для восстановления доступа к организации{' '}
+      <LoginShell title="Пароль изменён" backTo={login}>
+        <p aria-live="polite">
+          {blocker.state === 'blocked' && codeNeedsSaving
+            ? 'Сначала сохраните резервный код и отметьте это ниже.'
+            : 'Сохраните одноразовый резервный код в менеджере паролей.'}{' '}
+          Он понадобится для восстановления доступа к организации{' '}
           <strong>{resultSlug}</strong>.
         </p>
         <label>
@@ -150,8 +154,18 @@ export function LocalAccountForm({
         >
           {revealed ? 'Скрыть код' : 'Показать код'}
         </Button>
+        <Checkbox
+          className="cp-login-recovery-confirmation"
+          checked={codeSaved}
+          onUpdate={setCodeSaved}
+        >
+          Я сохранил резервный код
+        </Checkbox>
         <Button
-          href={createLoginPageUrl(resultSlug, returnTo)}
+          disabled={!codeSaved}
+          onClick={() => {
+            void navigate(login)
+          }}
           view="contrast"
           size="xl"
         >
@@ -159,6 +173,7 @@ export function LocalAccountForm({
         </Button>
       </LoginShell>
     )
+  }
   const form = (
     <form
       onSubmit={(event) => {

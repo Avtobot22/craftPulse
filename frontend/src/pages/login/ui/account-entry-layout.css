@@ -133,6 +133,11 @@
   align-content: start;
 }
 
+.cp-account label.cp-login-recovery-confirmation {
+  display: inline-flex;
+  gap: 0;
+}
+
 .cp-login-local {
   border-block-start: 1px solid var(--g-color-line-generic);
   padding-block-start: var(--g-spacing-4);

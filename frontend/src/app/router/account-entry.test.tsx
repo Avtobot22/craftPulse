@@ -373,7 +373,7 @@ it('восстанавливает пароль через код и запра�
   })
 })
 
-it('остаётся на форме восстановления при попытке вернуться до выдачи нового резервного кода', async () => {
+it('остаётся на экране восстановления до получения и сохранения нового резервного кода', async () => {
   const response = deferred<Response>()
   const { router } = setup('/recover?method=code', (path) =>
     path === 'recovery' ? response.promise : failure(404),
@@ -393,12 +393,24 @@ it('остаётся на форме восстановления при поп�
   const code = 'b'.repeat(43)
   response.resolve(jsonResponse({ recovery_code: code }))
   await screen.findByRole('heading', { name: 'Пароль изменён' })
+  const continueButton = screen.getByRole('button', { name: 'Перейти ко входу' })
+  expect(continueButton).toBeDisabled()
+  fireEvent.click(screen.getByRole('link', { name: 'На главную' }))
+  expect(router.state.location.pathname).toBe('/recover')
+  expect(screen.getByText(/Сначала сохраните резервный код/)).toBeVisible()
+
   click('Показать код')
   expect(screen.getByLabelText('Резервный код', { exact: true })).toHaveValue(
     code,
   )
 
-  fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
+  const confirmation = screen.getByRole('checkbox', {
+    name: 'Я сохранил резервный код',
+  })
+  fireEvent.click(confirmation)
+  expect(router.state.location.pathname).toBe('/recover')
+  expect(continueButton).toBeEnabled()
+  fireEvent.click(continueButton)
   await waitFor(() => {
     expect(router.state.location.pathname).toBe('/o/design')
   })
