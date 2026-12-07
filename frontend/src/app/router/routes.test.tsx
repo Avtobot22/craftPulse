@@ -643,12 +643,13 @@ async function openScopeOptions(control: HTMLElement) {
     expect(control).toBeEnabled()
   })
   fireEvent.click(control)
-  return within(await screen.findByRole('listbox'))
+  const panel = within(screen.getByRole('dialog', { name: 'Выбор области' }))
+  return within(await panel.findByRole('listbox'))
 }
 
 async function chooseScopeOption(control: HTMLElement, name: string) {
   const options = await openScopeOptions(control)
-  fireEvent.click(options.getByRole('option', { name, exact: true }))
+  fireEvent.click(await options.findByRole('option', { name }))
 }
 
 describe('UI-01', () => {
@@ -1156,7 +1157,7 @@ describe('UI-01', () => {
       screen.getByRole('combobox', { name: 'Команда' }),
     )
     expect(
-      initialOptions.getByRole('option', { name: team.name }),
+      await initialOptions.findByRole('option', { name: team.name }),
     ).toBeVisible()
     fetcher = nextApi
     await act(async () => {
@@ -1174,7 +1175,7 @@ describe('UI-01', () => {
       screen.getByRole('combobox', { name: 'Команда' }),
     )
     expect(
-      nextOptions.getByRole('option', { name: secondTeam.name }),
+      await nextOptions.findByRole('option', { name: secondTeam.name }),
     ).toBeVisible()
     expect(nextOptions.queryByRole('option', { name: team.name })).toBeNull()
     expect(screen.getByRole('combobox', { name: 'Проект' })).toBeDisabled()

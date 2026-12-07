@@ -1,5 +1,5 @@
 import { Xmark } from '@gravity-ui/icons'
-import { Button, Icon, Modal, Text } from '@gravity-ui/uikit'
+import { Button, Icon, Modal, PortalProvider, Text } from '@gravity-ui/uikit'
 import { useId, useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 
@@ -20,6 +20,7 @@ export function WorkspacePanel({
 }) {
   const titleId = useId()
   const closeButton = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   return (
     <Modal
       className={'cp-workspace-chrome cp-shell-panel cp-shell-panel--' + side}
@@ -27,6 +28,7 @@ export function WorkspacePanel({
       aria-labelledby={titleId}
       open={open}
       onOpenChange={onClose}
+      floatingRef={panel}
       initialFocus={closeButton}
       returnFocus={opener}
       disableTransition
@@ -46,7 +48,7 @@ export function WorkspacePanel({
           <Icon data={Xmark} size={18} />
         </Button>
       </div>
-      {children}
+      <PortalProvider container={panel}>{children}</PortalProvider>
     </Modal>
   )
 }
