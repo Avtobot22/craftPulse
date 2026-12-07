@@ -1,8 +1,8 @@
 import { Key } from '@gravity-ui/icons'
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { useBlocker, useSearchParams } from 'react-router'
 import {
   clearAccountIntent,
   createLoginPageUrl,
@@ -40,6 +40,24 @@ export function LocalAccountForm({
   const [revealed, setRevealed] = useState(false)
   const [resultSlug, setResultSlug] = useState('')
   const sending = useRef(false)
+  const recovering = mode === 'recover' && busy
+  const blocker = useBlocker(recovering)
+
+  useEffect(() => {
+    if (blocker.state === 'blocked') blocker.reset()
+  }, [blocker])
+
+  useEffect(() => {
+    if (!recovering) return
+
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', warnBeforeUnload)
+    }
+  }, [recovering])
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -150,6 +168,9 @@ export function LocalAccountForm({
       <FormFeedback
         error={error}
         pending={busy}
+        {...(mode === 'recover'
+          ? { message: 'Меняем пароль. Дождитесь нового резервного кода.' }
+          : {})}
         description={
           mode === 'recover'
             ? 'Введите код, который вы сохранили при создании учётной записи, и выберите новый пароль.'

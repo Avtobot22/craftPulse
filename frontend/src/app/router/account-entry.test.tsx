@@ -373,6 +373,37 @@ it('восстанавливает пароль через код и запра�
   })
 })
 
+it('остаётся на форме восстановления при попытке вернуться до выдачи нового резервного кода', async () => {
+  const response = deferred<Response>()
+  const { router } = setup('/recover?method=code', (path) =>
+    path === 'recovery' ? response.promise : failure(404),
+  )
+
+  await screen.findByLabelText('Одноразовый резервный код')
+  fill('Адрес организации', 'design')
+  fill('Логин', 'demo-user')
+  fill('Одноразовый резервный код', 'a'.repeat(43))
+  fill('Новый пароль', 'new-password-for-reset')
+  click('Сменить пароль')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
+  expect(router.state.location.search).toBe('?method=code')
+  expect(screen.getByLabelText('Одноразовый резервный код')).toBeVisible()
+
+  const code = 'b'.repeat(43)
+  response.resolve(jsonResponse({ recovery_code: code }))
+  await screen.findByRole('heading', { name: 'Пароль изменён' })
+  click('Показать код')
+  expect(screen.getByLabelText('Резервный код', { exact: true })).toHaveValue(
+    code,
+  )
+
+  fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe('/o/design')
+  })
+})
+
 it('объясняет требование подтверждённой почты участнику после возврата GitHub', async () => {
   setup('/account/security?github_error=unlinked', () =>
     jsonResponse({ local: true, github: false, sso_host: '' }),
