@@ -1,0 +1,32 @@
+.cp-paginated-content {
+  display: grid;
+  gap: var(--g-spacing-3);
+  min-inline-size: 0;
+}
+
+.cp-pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-3);
+  min-inline-size: 0;
+}
+
+.cp-paginated-content__mobile {
+  display: none;
+}
+
+@media (max-width: 576px) {
+  .cp-paginated-content__desktop {
+    display: none;
+  }
+
+  .cp-paginated-content__mobile {
+    display: flex;
+    inline-size: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--g-spacing-2);
+  }
+}

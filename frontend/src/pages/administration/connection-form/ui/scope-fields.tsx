@@ -86,7 +86,7 @@ function ScopeFields({
         {(id, error) => (
           <>
             <input
-              className="cp-connection__calendar"
+              className="cp-form-field__calendar"
               id={id}
               type="datetime-local"
               step="0.001"

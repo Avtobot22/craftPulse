@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
+import { DataTable, PaginatedContent } from '@/shared/ui'
 import type { TaskContribution } from '../api/metric-details'
 import {
   groupLabel,
@@ -80,18 +81,18 @@ function ScatterColumn({
               bottom: `${String(height)}%`,
               left: `${String(((lane + 0.5) / lanes.length) * 100)}%`,
             }}
-            title={`${task.label} · ${String(task.value)} с`}
+            title={`${task.label} (${String(task.value)} с)`}
           >
             <SourceLink url={task.sourceUrl}>
               <span className="cp-team-report__sr-only">
-                {task.label} · {task.value} с
+                {task.label} ({task.value} с)
               </span>
             </SourceLink>
           </span>
         ))}
       </div>
       <div>
-        {size ?? 'Без размера'} ·{' '}
+        <span>{size ?? 'Без размера'}</span>{' '}
         <DetailPoint
           block={block}
           series={series}
@@ -147,75 +148,75 @@ function Distribution({
           Частичные данные. Распределение построено по доступным длительностям.
         </p>
       )}
-      <div className="cp-team-report__table-scroll">
-        <table>
-          <caption>Длительность по типу и размеру</caption>
-          <thead>
-            <tr>
-              <th scope="col">Тип и размер</th>
-              <th scope="col">p50</th>
-              <th scope="col">p85</th>
-              <th scope="col">Задач (n)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...groups].map(([key, group]) => {
-              const first = group[0]
-              if (!first) return null
-              const { taskType, size } = first
-              const cohort = { taskType, size }
-              const sorted = group
-                .map(({ value }) => value)
-                .sort((a, b) => a - b)
-              const median =
-                sorted[Math.ceil(sorted.length * 0.5) - 1] ?? first.value
-              const upper =
-                sorted[Math.ceil(sorted.length * 0.85) - 1] ?? first.value
-              return (
-                <tr key={key}>
-                  <th scope="row">{groupLabel(taskType, size)}</th>
-                  <td>
-                    <DetailPoint
-                      block={block}
-                      series={p50}
-                      step={step}
-                      id={`cycle-p50-${key}`}
-                      cohort={cohort}
-                    >
-                      {formatValue(median, 'seconds')}
-                    </DetailPoint>
-                  </td>
-                  <td>
-                    <DetailPoint
-                      block={block}
-                      series={p85 ?? p50}
-                      step={step}
-                      id={`cycle-p85-${key}`}
-                      cohort={cohort}
-                    >
-                      {formatValue(upper, 'seconds')}
-                    </DetailPoint>
-                    {group.length < 20 && <span> · Малая выборка</span>}
-                  </td>
-                  <td>
-                    <DetailPoint
-                      block={block}
-                      series={p50}
-                      step={step}
-                      id={`cycle-n-${key}`}
-                      cohort={cohort}
-                    >
-                      {group.length}
-                    </DetailPoint>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+      <DataTable label="Длительность по типу и размеру" bounded>
+        <caption>Длительность по типу и размеру</caption>
+        <thead>
+          <tr>
+            <th scope="col">Тип и размер</th>
+            <th scope="col">p50</th>
+            <th scope="col">p85</th>
+            <th scope="col">Задач (n)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...groups].map(([key, group]) => {
+            const first = group[0]
+            if (!first) return null
+            const { taskType, size } = first
+            const cohort = { taskType, size }
+            const sorted = group.map(({ value }) => value).sort((a, b) => a - b)
+            const median =
+              sorted[Math.ceil(sorted.length * 0.5) - 1] ?? first.value
+            const upper =
+              sorted[Math.ceil(sorted.length * 0.85) - 1] ?? first.value
+            return (
+              <tr key={key}>
+                <th scope="row">{groupLabel(taskType, size)}</th>
+                <td>
+                  <DetailPoint
+                    block={block}
+                    series={p50}
+                    step={step}
+                    id={`cycle-p50-${key}`}
+                    cohort={cohort}
+                  >
+                    {formatValue(median, 'seconds')}
+                  </DetailPoint>
+                </td>
+                <td>
+                  <DetailPoint
+                    block={block}
+                    series={p85 ?? p50}
+                    step={step}
+                    id={`cycle-p85-${key}`}
+                    cohort={cohort}
+                  >
+                    {formatValue(upper, 'seconds')}
+                  </DetailPoint>
+                  {group.length < 20 && (
+                    <span className="cp-team-report__table-note">
+                      Малая выборка
+                    </span>
+                  )}
+                </td>
+                <td>
+                  <DetailPoint
+                    block={block}
+                    series={p50}
+                    step={step}
+                    id={`cycle-n-${key}`}
+                    cohort={cohort}
+                  >
+                    {group.length}
+                  </DetailPoint>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </DataTable>
       <figure
-        className="cp-team-report__duration"
+        className="cp-surface cp-team-report__panel cp-team-report__duration"
         aria-labelledby="team-report-scatter-caption"
       >
         <figcaption id="team-report-scatter-caption">
@@ -241,32 +242,52 @@ function Distribution({
             ))}
         </div>
       </figure>
-      <details>
+      <details className="cp-team-report__disclosure">
         <summary>Таблица точек диаграммы</summary>
-        <div className="cp-team-report__table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Задача</th>
-                <th scope="col">Тип и размер</th>
-                <th scope="col">Длительность, с</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.map((task) => (
-                <tr key={task.id}>
-                  <th scope="row">
-                    <SourceLink url={task.sourceUrl}>{task.label}</SourceLink>
-                  </th>
-                  <td>{groupLabel(task.taskType, task.size)}</td>
-                  <td>{task.value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ChartPointTable key={step} tasks={tasks} />
       </details>
     </>
+  )
+}
+
+const pointPageSize = 25
+
+function ChartPointTable({ tasks }: { tasks: Duration[] }) {
+  const [page, setPage] = useState(1)
+  const current = Math.min(page, Math.ceil(tasks.length / pointPageSize))
+  const visible = tasks.slice(
+    (current - 1) * pointPageSize,
+    current * pointPageSize,
+  )
+  return (
+    <PaginatedContent
+      label="Страницы точек диаграммы"
+      page={current}
+      pageSize={pointPageSize}
+      total={tasks.length}
+      onPageChange={setPage}
+    >
+      <DataTable key={current} label="Точки диаграммы" bounded>
+        <thead>
+          <tr>
+            <th scope="col">Задача</th>
+            <th scope="col">Тип и размер</th>
+            <th scope="col">Длительность, с</th>
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((task) => (
+            <tr key={task.id}>
+              <th scope="row">
+                <SourceLink url={task.sourceUrl}>{task.label}</SourceLink>
+              </th>
+              <td>{groupLabel(task.taskType, task.size)}</td>
+              <td>{task.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </PaginatedContent>
   )
 }
 
@@ -312,27 +333,25 @@ export function CycleTimeBlock({
           query={query}
           reason="Не удалось прочитать когорту длительностей"
         />
-        {tasks.length > 0 ? (
-          <Distribution block={block} step={step} tasks={tasks} />
-        ) : (
-          !query.isFetching &&
-          !query.isError && (
-            <p>
-              <DetailPoint
-                block={block}
-                series={first}
-                step={step}
-                id="cycle-unavailable"
-              >
-                Длительность не рассчитана
-              </DetailPoint>
-              {' · '}
-              {metricReason(point?.value.reason_code ?? null) ??
-                'Нет доступных вкладов завершённых задач'}
-            </p>
-          )
+        {tasks.length === 0 && !query.isFetching && !query.isError && (
+          <p>
+            <DetailPoint
+              block={block}
+              series={first}
+              step={step}
+              id="cycle-unavailable"
+            >
+              Длительность не рассчитана
+            </DetailPoint>
+            {'. '}
+            {metricReason(point?.value.reason_code ?? null) ??
+              'Нет доступных вкладов завершённых задач'}
+          </p>
         )}
       </Card>
+      {tasks.length > 0 && (
+        <Distribution block={block} step={step} tasks={tasks} />
+      )}
     </section>
   )
 }

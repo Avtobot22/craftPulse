@@ -1,6 +1,7 @@
-import { Button } from '@gravity-ui/uikit'
+import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
+import { Button, Icon } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ApiClient } from '@/shared/api'
 import { ErrorState, LoadingState } from '@/shared/ui'
 import { loadOutcomeReasons } from '../api/report-api'
@@ -31,6 +32,7 @@ function OutcomeReasons({
   detailsCacheKey: string | undefined
 }) {
   const [open, setOpen] = useState(false)
+  const contentId = useId()
   const reasons = useQuery({
     queryKey: [
       'team-report',
@@ -52,37 +54,42 @@ function OutcomeReasons({
     <>
       <Button
         size="xl"
+        view="outlined"
         aria-expanded={open}
+        aria-controls={contentId}
         onClick={() => {
           setOpen(!open)
         }}
       >
+        <Icon data={open ? ChevronUp : ChevronDown} />
         {open ? 'Скрыть причины' : 'Показать причины'}
       </Button>
-      {open &&
-        (reasons.isError ? (
-          <ErrorState
-            reason="Не удалось прочитать причины закрытия"
-            onRetry={() => void reasons.refetch()}
-          />
-        ) : reasons.isFetching || reasons.isPending ? (
-          <LoadingState />
-        ) : knownCount && knownCount <= expectedCount ? (
-          <>
-            <ul aria-label="Причины закрытия">
-              {reasons.data.map(([code, count]) => (
-                <li key={code}>
-                  {outcomeReasons[code]}: {count}
-                </li>
-              ))}
-            </ul>
-            {knownCount < expectedCount && (
-              <p>Причины доступны только для части закрытий.</p>
-            )}
-          </>
-        ) : (
-          <p>Нет доступных причин закрытия.</p>
-        ))}
+      <div id={contentId} hidden={!open}>
+        {open &&
+          (reasons.isError ? (
+            <ErrorState
+              reason="Не удалось прочитать причины закрытия"
+              onRetry={() => void reasons.refetch()}
+            />
+          ) : reasons.isFetching || reasons.isPending ? (
+            <LoadingState />
+          ) : knownCount && knownCount <= expectedCount ? (
+            <>
+              <ul aria-label="Причины закрытия">
+                {reasons.data.map(([code, count]) => (
+                  <li key={code}>
+                    {outcomeReasons[code]}: {count}
+                  </li>
+                ))}
+              </ul>
+              {knownCount < expectedCount && (
+                <p>Причины доступны только для части закрытий.</p>
+              )}
+            </>
+          ) : (
+            <p>Нет доступных причин закрытия.</p>
+          ))}
+      </div>
     </>
   )
 }

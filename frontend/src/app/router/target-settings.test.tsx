@@ -513,7 +513,7 @@ describe('Целевые сроки команды', () => {
       readReportTargets,
     })
     expect(
-      await screen.findByRole('row', { name: /^Bug · S 1 /u }),
+      await screen.findByRole('row', { name: /^Bug \/ S 1 /u }),
     ).toBeVisible()
     expect(screen.getByText('Закреплённая ревизия')).toBeVisible()
     fireEvent.click(screen.getByRole('link', { name: 'Целевые сроки' }))
@@ -538,11 +538,11 @@ describe('Целевые сроки команды', () => {
       expect(readReportTargets).toHaveBeenCalledTimes(2)
     })
     expect(
-      screen.queryByRole('row', { name: /^Bug · S 1 /u }),
+      screen.queryByRole('row', { name: /^Bug \/ S 1 /u }),
     ).not.toBeInTheDocument()
     pending.resolve(jsonResponse({ data: [v2, v1], next_cursor: null }))
     expect(
-      await screen.findByRole('row', { name: /^Bug · S 2 /u }),
+      await screen.findByRole('row', { name: /^Bug \/ S 2 /u }),
     ).toBeVisible()
     expect(screen.getByRole('button', { name: /3 из 4/u })).toBeVisible()
 
@@ -554,7 +554,7 @@ describe('Целевые сроки команды', () => {
 
     await act(() => router.navigate(1))
     expect(
-      await screen.findByRole('row', { name: /^Bug · S 2 /u }),
+      await screen.findByRole('row', { name: /^Bug \/ S 2 /u }),
     ).toBeVisible()
     expect(router.state.location.pathname + router.state.location.search).toBe(
       currentReport,
@@ -562,7 +562,7 @@ describe('Целевые сроки команды', () => {
 
     await act(() => router.navigate(-3))
     expect(
-      await screen.findByRole('row', { name: /^Bug · S 2 /u }),
+      await screen.findByRole('row', { name: /^Bug \/ S 2 /u }),
     ).toBeVisible()
     expect(screen.getByText('Закреплённая ревизия')).toBeVisible()
     expect(screen.getByRole('button', { name: /1 из 4/u })).toBeVisible()

@@ -156,7 +156,6 @@
 }
 .cp-shell__main .cp-team-report__metric {
   gap: 8px;
-  border-block-start: 3px solid var(--g-color-line-brand);
 }
 .cp-team-report__metric time {
   color: var(--g-color-text-secondary);

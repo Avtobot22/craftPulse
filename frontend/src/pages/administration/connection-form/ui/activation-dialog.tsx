@@ -83,13 +83,13 @@ export function ActivationDialog({
               <li key={scope.id}>
                 {contractLabel(scopeLabels, scope.kind)}{' '}
                 {scope.display_name || scope.native_scope_id}
-                {' · '}
+                {', '}
                 {scope.history_from ? (
                   <>
-                    С <StatusTime value={scope.history_from} />
+                    с <StatusTime value={scope.history_from} />
                   </>
                 ) : (
-                  'Вся доступная история'
+                  'вся доступная история'
                 )}
               </li>
             ))}

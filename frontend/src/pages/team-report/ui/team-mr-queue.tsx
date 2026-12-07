@@ -7,7 +7,7 @@ import { listMergeRequests } from '@/shared/api'
 import type { ApiClient, TeamReport } from '@/shared/api'
 import { taskAnalysisLinks } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { DataTable, ErrorState, LoadingState } from '@/shared/ui'
 
 const groups = [
   { kind: 'no_reviewer', label: 'Нет ревьюера' },
@@ -100,10 +100,7 @@ function QueueGroup({
   const heading = 'team-report-queue-' + group.kind
 
   return (
-    <section
-      className="cp-surface cp-team-report__panel cp-team-report__detail"
-      aria-labelledby={heading}
-    >
+    <section className="cp-team-report__block" aria-labelledby={heading}>
       <h3 id={heading}>{group.label}</h3>
       <RestrictedResults access_limited={limited} />
       {failed.length > 0 && (
@@ -118,53 +115,51 @@ function QueueGroup({
       {pending ? (
         <LoadingState />
       ) : uniqueEntries.length > 0 ? (
-        <div className="cp-team-report__table-scroll">
-          <table aria-labelledby={heading}>
-            <thead>
-              <tr>
-                <th scope="col">MR</th>
-                <th scope="col" aria-sort="descending">
-                  Ожидание
+        <DataTable label="Очередь MR" labelledBy={heading} bounded>
+          <thead>
+            <tr>
+              <th scope="col">MR</th>
+              <th scope="col" aria-sort="descending">
+                Ожидание
+              </th>
+              <th scope="col">Проект</th>
+              <th scope="col">Источник</th>
+            </tr>
+          </thead>
+          <tbody>
+            {uniqueEntries.map(({ mr, project, wait }) => (
+              <tr key={mr.id}>
+                <th scope="row">
+                  {mr.iid === null ? '' : `!${String(mr.iid)} `}
+                  {mr.title ?? 'Запрос на слияние'}
                 </th>
-                <th scope="col">Проект</th>
-                <th scope="col">Источник</th>
+                <td>
+                  <ReviewWaitDetails wait={wait} showKind={false} />
+                </td>
+                <td>
+                  <Link
+                    to={taskAnalysisLinks.mergeRequestQueue({
+                      team_id: report.team_id,
+                      project_id: project.id,
+                      review_wait: group.kind,
+                      sort: '-wait',
+                      ...report.period,
+                    })}
+                  >
+                    {project.name}
+                  </Link>
+                </td>
+                <td>
+                  {mr.source_url ? (
+                    <SourceLink url={mr.source_url} sourceName="GitLab" />
+                  ) : (
+                    'Ссылка на GitLab недоступна'
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {uniqueEntries.map(({ mr, project, wait }) => (
-                <tr key={mr.id}>
-                  <th scope="row">
-                    {mr.iid === null ? '' : `!${String(mr.iid)} · `}
-                    {mr.title ?? 'Запрос на слияние'}
-                  </th>
-                  <td>
-                    <ReviewWaitDetails wait={wait} showKind={false} />
-                  </td>
-                  <td>
-                    <Link
-                      to={taskAnalysisLinks.mergeRequestQueue({
-                        team_id: report.team_id,
-                        project_id: project.id,
-                        review_wait: group.kind,
-                        sort: '-wait',
-                        ...report.period,
-                      })}
-                    >
-                      {project.name}
-                    </Link>
-                  </td>
-                  <td>
-                    {mr.source_url ? (
-                      <SourceLink url={mr.source_url} sourceName="GitLab" />
-                    ) : (
-                      'Ссылка на GitLab недоступна'
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </DataTable>
       ) : (
         failed.length === 0 && <p>В доступной очереди нет MR.</p>
       )}
