@@ -132,10 +132,14 @@ type jobRunner struct {
 func (r jobRunner) next(t *testing.T) *queued {
 	t.Helper()
 	var q queued
-	err := r.owner.QueryRow(t.Context(), `SELECT id, kind, args, scheduled_at FROM river_job
+	// Available jobs are due immediately. Their default scheduled_at comes from
+	// PostgreSQL's wall clock and must not advance the test clock.
+	err := r.owner.QueryRow(t.Context(), `SELECT id, kind, args,
+		CASE WHEN state = 'available' THEN $1::timestamptz ELSE scheduled_at END AS due_at
+		FROM river_job
 		WHERE kind IN ('sync.page', 'sync.history', 'sync.reconcile', 'sync.dirty', 'sync.schedule', 'sync.webhook', 'sync.mr', 'normalize.batch')
 			AND state NOT IN ('completed', 'discarded', 'cancelled')
-		ORDER BY scheduled_at, id LIMIT 1`).Scan(&q.id, &q.kind, &q.args, &q.scheduledAt)
+		ORDER BY due_at, id LIMIT 1`, r.clock.Now()).Scan(&q.id, &q.kind, &q.args, &q.scheduledAt)
 	if err != nil {
 		return nil
 	}

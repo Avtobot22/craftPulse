@@ -151,8 +151,8 @@ export function AccountOrganizations() {
             description={
               joining ? (
                 <>
-                  Организация <strong>{intent.slug}</strong>. После подтверждения
-                  вы получите роль из приглашения для{' '}
+                  Организация <strong>{intent.slug}</strong>. После
+                  подтверждения вы получите роль из приглашения для{' '}
                   <strong>{intent.username}</strong>.
                 </>
               ) : (
