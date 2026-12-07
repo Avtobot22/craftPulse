@@ -131,7 +131,7 @@ export function TeamReportPage({ api }: { api: ApiClient }) {
     <section className="cp-team-report">
       <PageHeading title="Отчёт команды" icon={ChartLine}>
         {scope.team
-          ? [scope.team.name, scope.project?.name].filter(Boolean).join(' · ')
+          ? [scope.team.name, scope.project?.name].filter(Boolean).join(' / ')
           : 'Метрики потока задач, ревью кода и проверок по выбранной команде.'}
       </PageHeading>
       {!scope.team ? (

@@ -33,3 +33,38 @@
 .cp-data-table tbody tr:last-child > * {
   border-bottom: 0;
 }
+
+.cp-data-table_bounded {
+  max-block-size: min(60vh, 36rem);
+  scroll-padding-block-start: 52px;
+}
+
+.cp-data-table_bounded table {
+  table-layout: fixed;
+}
+
+.cp-data-table_bounded thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.cp-data-table_bounded thead th {
+  background: var(--cp-table-head, var(--g-color-base-background));
+}
+
+.cp-data-table:focus-visible {
+  outline: 2px solid var(--g-color-line-focus);
+  outline-offset: 2px;
+}
+
+.cp-data-table caption {
+  padding: 8px 12px;
+  text-align: start;
+  caption-side: bottom;
+  color: var(--g-color-text-secondary);
+}
+
+.cp-data-table_bounded caption {
+  caption-side: top;
+}

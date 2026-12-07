@@ -186,6 +186,7 @@ export function ConnectionEditor({
       }
       if (result.kind === 'rotation-uncertain') {
         setReplacing(false)
+        setCredentials({})
         setUncertainWrite('rotation')
         probe.invalidate()
         return
@@ -208,7 +209,18 @@ export function ConnectionEditor({
       setDialog(undefined)
       setIssues([{ message: 'Не удалось сохранить подключение' }])
     } finally {
-      setCredentials({})
+      const nonSecretFields = new Set(
+        adapter?.credential_fields
+          .filter(({ secret }) => !secret)
+          .map(({ name }) => name),
+      )
+      setCredentials((previous) =>
+        Object.fromEntries(
+          Object.entries(previous).filter(([name]) =>
+            nonSecretFields.has(name),
+          ),
+        ),
+      )
       sending.current = false
     }
   }
@@ -276,10 +288,6 @@ export function ConnectionEditor({
         autoComplete="off"
         noValidate
       >
-        <ConnectionErrorSummary
-          issues={issues}
-          uncertainWrite={uncertainWrite}
-        />
         {readonly && (
           <p role="status">
             Встроенный адаптер этого подключения недоступен для редактирования.
@@ -447,12 +455,20 @@ export function ConnectionEditor({
           >
             Отмена
           </Button>
-          <PendingStatus
-            pending={mutation.isPending}
-            message="Сохраняем подключение…"
-          />
-          {saved && <span role="status">Подключение сохранено</span>}
+          <div className="cp-connection__action-status">
+            <PendingStatus
+              pending={mutation.isPending}
+              message="Сохраняем подключение…"
+            />
+            {saved && <span role="status">Подключение сохранено</span>}
+          </div>
         </footer>
+        <div className="cp-connection__feedback">
+          <ConnectionErrorSummary
+            issues={issues}
+            uncertainWrite={uncertainWrite}
+          />
+        </div>
       </form>
       <UnsavedChangesDialog
         formName="Настройки подключения"

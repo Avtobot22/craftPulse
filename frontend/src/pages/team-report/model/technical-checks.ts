@@ -73,7 +73,7 @@ export function technicalSignalLabel(signal: string) {
     ? dispositions[disposition]
     : undefined
   return kindLabel && dispositionLabel
-    ? `${kindLabel} · ${dispositionLabel}`
+    ? `${kindLabel}, ${dispositionLabel}`
     : undefined
 }
 
@@ -82,7 +82,7 @@ export function technicalSeriesLabel(series: ReportSeries, groupBy: string) {
   const label = technicalSignalLabel(signal ?? '') ?? 'Результат проверки'
   return [label, seriesGroupLabel(series.group, groupBy)]
     .filter(Boolean)
-    .join(' · ')
+    .join(', ')
 }
 
 export function technicalGapLabel(reason: string | null) {

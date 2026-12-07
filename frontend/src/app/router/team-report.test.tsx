@@ -320,21 +320,21 @@ describe('UI-20', () => {
   it('applies and resets report filters while retaining the team scope', async () => {
     const { currentSearch, fetcher } = mount()
     await reportReady()
-    const selector = screen.getByRole<HTMLSelectElement>('listbox', {
-      name: 'Проекты отчёта',
-    })
-    await within(selector).findByRole('option', { name: 'Delivery' })
-    for (const option of selector.options) option.selected = true
-    fireEvent.change(selector)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Проекты отчёта' }))
+    const options = await screen.findByRole('listbox')
+    fireEvent.click(within(options).getByRole('option', { name: 'Core' }))
+    fireEvent.click(within(options).getByRole('option', { name: 'Delivery' }))
+    fireEvent.keyDown(options, { key: 'Escape' })
     fireEvent.change(screen.getByLabelText('Тип задачи'), {
       target: { value: 'bug' },
     })
     fireEvent.change(screen.getByLabelText('Размер задачи'), {
       target: { value: 'unknown' },
     })
-    fireEvent.change(screen.getByLabelText('Разбиение'), {
-      target: { value: 'size_label' },
-    })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Разбиение' }))
+    fireEvent.click(
+      await screen.findByRole('option', { name: 'По размеру задачи' }),
+    )
     expect(currentSearch().has('task_type')).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
     await reportReady()
@@ -451,9 +451,13 @@ describe('UI-20', () => {
           } satisfies Schemas['TeamReport']),
       })
       await screen.findByText(/NOT_EVALUATED.*Сопоставление статусов/)
-      fireEvent.change(screen.getByLabelText('Разбиение'), {
-        target: { value: groupBy },
-      })
+      fireEvent.click(screen.getByRole('combobox', { name: 'Разбиение' }))
+      fireEvent.click(
+        await screen.findByRole('option', {
+          name:
+            groupBy === 'task_type' ? 'По типу задачи' : 'По размеру задачи',
+        }),
+      )
       fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
       await reportReady()
       expect(
@@ -992,15 +996,15 @@ describe('UI-20: длительности, возраст, целевые сро
     const markers = within(chart).getAllByRole('link')
     expect(markers).toHaveLength(3)
     expect(
-      within(chart).getByRole('link', { name: 'CORE-1 · 3600 с' }),
+      within(chart).getByRole('link', { name: 'CORE-1 (3600 с)' }),
     ).toHaveAttribute('href', 'https://jira.example/browse/CORE-1')
     expect(
-      within(chart).getByRole('link', { name: 'CORE-4 · 7200 с' }),
+      within(chart).getByRole('link', { name: 'CORE-4 (7200 с)' }),
     ).toBeVisible()
     expect(
-      within(chart).getByRole('link', { name: 'CORE-2 · 10800 с' }),
+      within(chart).getByRole('link', { name: 'CORE-2 (10800 с)' }),
     ).toBeVisible()
-    expect(within(chart).getByText('Без размера ·')).toBeVisible()
+    expect(within(chart).getByText('Без размера')).toBeVisible()
     expect(within(chart).getByRole('button', { name: 'n = 1' })).toBeVisible()
     expect(
       readCohort.mock.calls.map(([url]) => [
@@ -1016,7 +1020,7 @@ describe('UI-20: длительности, возраст, целевые сро
     const distribution = screen.getByRole('table', {
       name: 'Длительность по типу и размеру',
     })
-    const row = within(distribution).getByRole('row', { name: /Story · S/ })
+    const row = within(distribution).getByRole('row', { name: /Story \/ S/ })
     expect(within(row).getByRole('button', { name: '1 ч' })).toBeVisible()
     expect(within(row).getByRole('button', { name: '2 ч' })).toBeVisible()
     expect(within(row).getByText(/Малая выборка/)).toBeVisible()
@@ -1047,7 +1051,7 @@ describe('UI-20: длительности, возраст, целевые сро
     const chart = await screen.findByRole('figure', {
       name: /Длительность отдельных задач/,
     })
-    expect(within(chart).getByText('Без размера ·')).toBeVisible()
+    expect(within(chart).getByText('Без размера')).toBeVisible()
     fireEvent.click(within(chart).getByRole('button', { name: 'n = 1' }))
     await screen.findByRole('heading', { name: 'Паспорт показателя' })
     expect(router.state.location.pathname).toBe(
@@ -1084,7 +1088,7 @@ describe('UI-20: длительности, возраст, целевые сро
       const region = await screen.findByRole('region', { name: title })
       expect(
         within(region).getByRole('button', {
-          name: 'Не рассчитано · Целевой срок не задан',
+          name: 'Не рассчитано. Целевой срок не задан',
         }),
       ).toBeVisible()
       expect(within(region).getByRole('button', { name: '2' })).toBeVisible()
@@ -1148,7 +1152,7 @@ describe('UI-20: длительности, возраст, целевые сро
     ).toBeVisible()
     expect(
       within(age).getByRole('row', {
-        name: /CORE-2 .*Не рассчитано · Целевой срок не задан/,
+        name: /CORE-2 .*Не рассчитано, Целевой срок не задан/,
       }),
     ).toBeVisible()
     expect(await screen.findByRole('button', { name: '1 из 1' })).toBeVisible()
@@ -1381,10 +1385,10 @@ describe('UI-20: длительности, возраст, целевые сро
       }),
     })
     expect(
-      await screen.findByRole('row', { name: 'Story · S 2 2 ч 11' }),
+      await screen.findByRole('row', { name: 'Story / S 2 2 ч 11' }),
     ).toBeVisible()
     expect(
-      screen.queryByRole('row', { name: 'Story · S 1 2 ч 5' }),
+      screen.queryByRole('row', { name: 'Story / S 1 2 ч 5' }),
     ).not.toBeInTheDocument()
   })
 })
@@ -2043,7 +2047,7 @@ describe('UI-20 cross metrics and MR queue', () => {
     })
     const review = within(
       await screen.findByRole('region', {
-        name: /с ожиданием ревью · Нет ревьюера/u,
+        name: /с ожиданием ревью, Нет ревьюера/u,
       }),
     )
     expect(review.getByRole('button', { name: /50\s*%/u })).toBeInTheDocument()
@@ -2129,12 +2133,12 @@ describe('UI-20 cross metrics and MR queue', () => {
     fireEvent.change(await screen.findByLabelText('Дата кросс-показателей'), {
       target: { value: olderPoint },
     })
-    fireEvent.click(await screen.findByRole('link', { name: taskTitle }))
+    fireEvent.click(await screen.findByRole('link', { name: reportTaskTitle }))
     await screen.findByRole('heading', { name: /Перенести отчёт/u })
     expect(currentSearch().get('revision_id')).toBe(revisionId)
     fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: taskTitle })).toHaveFocus()
+      expect(screen.getByRole('link', { name: reportTaskTitle })).toHaveFocus()
     })
     expect(currentSearch().get('revision_id')).toBe(revisionId)
     expect(currentSearch().get('task_type')).toBe('Story')
@@ -2256,8 +2260,8 @@ describe('UI-20 cross metrics and MR queue', () => {
       const table = await queue.findByRole('table', { name })
       const rows = within(table).getAllByRole('rowheader')
       expect(rows.map((row) => row.textContent)).toEqual([
-        '!42 · Долгое ожидание',
-        '!42 · Короткое ожидание',
+        '!42 Долгое ожидание',
+        '!42 Короткое ожидание',
       ])
       const delivery = within(table).getByRole('link', {
         name: otherProject.name,
@@ -2315,6 +2319,7 @@ const technicalMatch = {
   basis: [mrReference],
 } satisfies Schemas['CohortItem']
 
+const reportTaskTitle = taskTitle.replace(' · ', ' ')
 const technicalWarningTitle =
   'Задачи с актуальными техническими предупреждениями'
 const technicalWarning = () =>
@@ -2627,7 +2632,7 @@ describe('UI-20 technical checks', () => {
       )
       fireEvent.click(card.getByRole('button', { name: 'Задачи когорты' }))
       const name =
-        destination === 'task' ? taskTitle : '!42 · Проверки текущего head'
+        destination === 'task' ? reportTaskTitle : '!42 Проверки текущего head'
       const opener = await screen.findByRole('link', { name })
       opener.focus()
       fireEvent.click(opener, { detail: 0 })
@@ -2760,7 +2765,7 @@ describe('UI-20 technical checks', () => {
           name: 'Совпадения в когорте точки',
         }),
       )
-      expect(table.getByRole('link', { name: taskTitle })).toBeVisible()
+      expect(table.getByRole('link', { name: reportTaskTitle })).toBeVisible()
       expect(table.getByRole('link', { name: /!42/u })).toBeVisible()
 
       const value = within(

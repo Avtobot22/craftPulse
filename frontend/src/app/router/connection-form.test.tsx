@@ -479,7 +479,9 @@ it('помечает адрес при 422 outside_scope и сохраняет �
   expect(
     screen.getByLabelText('Идентификатор области в источнике'),
   ).toHaveValue('10200')
-  expect(screen.getByLabelText('Email Atlassian')).toHaveValue('')
+  expect(screen.getByLabelText('Email Atlassian')).toHaveValue(
+    'service@example.org',
+  )
   expect(screen.getByLabelText('API token Atlassian')).toHaveValue('')
   expect(document.body.outerHTML).not.toContain(token)
   expect(cache.getMutationCache().getAll()).toHaveLength(0)

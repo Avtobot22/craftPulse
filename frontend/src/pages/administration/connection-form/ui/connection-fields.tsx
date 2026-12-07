@@ -1,7 +1,7 @@
 import { Button, Select, TextArea, TextInput } from '@gravity-ui/uikit'
 import { Link } from 'react-router'
 import { adminLabels, routePaths } from '@/shared/config'
-import { StatusTime } from '@/shared/ui'
+import { FormField, StatusTime } from '@/shared/ui'
 import type {
   Adapter,
   Connection,
@@ -26,20 +26,17 @@ export function Field({
   const messages = issues
     .filter((issue) => issue.field === path)
     .map(({ message }) => message)
-  return (
-    <div
-      className="cp-connection__field"
-      id={dateField ? id + '-field' : undefined}
-      tabIndex={dateField ? -1 : undefined}
-    >
-      <label htmlFor={id}>{label}</label>
-      {children(id, messages.length ? id + '-error' : undefined)}
-      {messages.length > 0 && (
-        <p className="cp-connection__error" id={id + '-error'}>
-          {messages.join('. ')}
-        </p>
-      )}
+  const field = (
+    <FormField id={id} label={label} error={messages.join('. ')} reserveError>
+      {children}
+    </FormField>
+  )
+  return dateField ? (
+    <div id={id + '-field'} tabIndex={-1}>
+      {field}
     </div>
+  ) : (
+    field
   )
 }
 
@@ -139,6 +136,7 @@ export function SourceAdapter({
             id={id}
             size="xl"
             width="max"
+            filterable={adapters.length > 10}
             value={provider ? [provider] : []}
             placeholder="Выберите адаптер"
             options={adapters.map(({ provider, display_name }) => ({

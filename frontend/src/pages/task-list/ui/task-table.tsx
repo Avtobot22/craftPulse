@@ -5,7 +5,7 @@ import { workDuration } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
 import { providerLabel } from '@/shared/config'
-import { StatusTime, TaskDetailLink } from '@/shared/ui'
+import { DataTable, StatusTime, TaskDetailLink } from '@/shared/ui'
 import { taskStatusLabel } from '../model/task-list-search'
 import type { Sort } from '../model/task-list-search'
 
@@ -113,94 +113,86 @@ export function TaskTable({
   onSort: (sort: Sort) => void
 }) {
   return (
-    <div
-      className="cp-surface cp-task-list__scroll"
-      role="region"
-      aria-label="Таблица задач"
-      tabIndex={0}
-    >
-      <table className="cp-task-list__table" aria-label="Задачи области">
-        <thead>
-          <tr>
-            <SortHeader
-              label="Ключ и название"
-              field="key"
-              sort={sort}
-              initial="key"
-              onSort={onSort}
-            />
-            <th scope="col">Статус</th>
-            <th scope="col">Тип</th>
-            <th scope="col">Размер</th>
-            <SortHeader
-              label="Возраст эпизода"
-              field="age"
-              sort={sort}
-              initial="-age"
-              onSort={onSort}
-            />
-            <th scope="col">Целевой срок</th>
-            <SortHeader
-              label="Обновлено"
-              field="updated_at"
-              sort={sort}
-              initial="-updated_at"
-              onSort={onSort}
-            />
-            <th scope="col">Источник</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.map((task) => {
-            const name =
-              [task.key, task.title].filter(Boolean).join(' · ') ||
-              'Открыть задачу'
-            return (
-              <tr key={task.id} onClick={openTaskFromRow}>
-                <th scope="row">
-                  <TaskDetailLink
-                    taskId={task.id}
-                    params={scope}
-                    preserveHistoryFocus
-                  >
-                    {name}
-                  </TaskDetailLink>
-                </th>
-                <td>
-                  {taskStatusLabel(task.status.meaning)}
-                  {task.status.name &&
-                    task.status.name !==
-                      taskStatusLabel(task.status.meaning) && (
-                      <span className="cp-task-list__native-status">
-                        {task.status.name}
-                      </span>
-                    )}
-                </td>
-                <td>{task.task_type ?? 'Тип неизвестен'}</td>
-                <td>
-                  {task.size_label?.trim() ? task.size_label : 'Без размера'}
-                </td>
-                <td>
-                  {task.age_seconds === null
-                    ? closedStatuses.has(task.status.meaning)
-                      ? 'Эпизод завершён'
-                      : 'Начало неизвестно'
-                    : workDuration(task.age_seconds)}
-                </td>
-                <td>
-                  <Deadline task={task} />
-                </td>
-                <td>
-                  <StatusTime value={task.updated_at} />
-                </td>
-                <td>
-                  <TaskSource task={task} />
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+    <DataTable className="cp-task-list__scroll" label="Задачи области" bounded>
+      <thead>
+        <tr>
+          <SortHeader
+            label="Ключ и название"
+            field="key"
+            sort={sort}
+            initial="key"
+            onSort={onSort}
+          />
+          <th scope="col">Статус</th>
+          <th scope="col">Тип</th>
+          <th scope="col">Размер</th>
+          <SortHeader
+            label="Возраст эпизода"
+            field="age"
+            sort={sort}
+            initial="-age"
+            onSort={onSort}
+          />
+          <th scope="col">Целевой срок</th>
+          <SortHeader
+            label="Обновлено"
+            field="updated_at"
+            sort={sort}
+            initial="-updated_at"
+            onSort={onSort}
+          />
+          <th scope="col">Источник</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tasks.map((task) => {
+          const name =
+            [task.key, task.title].filter(Boolean).join(' ') || 'Открыть задачу'
+          return (
+            <tr key={task.id} onClick={openTaskFromRow}>
+              <th scope="row">
+                <TaskDetailLink
+                  taskId={task.id}
+                  params={scope}
+                  preserveHistoryFocus
+                  preserveTableScroll
+                >
+                  {name}
+                </TaskDetailLink>
+              </th>
+              <td>
+                {taskStatusLabel(task.status.meaning)}
+                {task.status.name &&
+                  task.status.name !== taskStatusLabel(task.status.meaning) && (
+                    <span className="cp-task-list__native-status">
+                      {task.status.name}
+                    </span>
+                  )}
+              </td>
+              <td>{task.task_type ?? 'Тип неизвестен'}</td>
+              <td>
+                {task.size_label?.trim() ? task.size_label : 'Без размера'}
+              </td>
+              <td>
+                {task.age_seconds === null
+                  ? closedStatuses.has(task.status.meaning)
+                    ? 'Эпизод завершён'
+                    : 'Начало неизвестно'
+                  : workDuration(task.age_seconds)}
+              </td>
+              <td>
+                <Deadline task={task} />
+              </td>
+              <td>
+                <StatusTime value={task.updated_at} />
+              </td>
+              <td>
+                <TaskSource task={task} />
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </DataTable>
   )
 }

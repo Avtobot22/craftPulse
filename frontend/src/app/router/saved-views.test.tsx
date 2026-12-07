@@ -631,7 +631,7 @@ it('открывает детализацию среза с доступными
   })
   fireEvent.click(
     within(block).getByRole('button', {
-      name: /Впервые завершённые задачи · Story,/,
+      name: /Впервые завершённые задачи, Story,/,
     }),
   )
 

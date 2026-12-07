@@ -72,5 +72,5 @@ export function taskSeries(
 }
 
 export function groupLabel(taskType: string | null, size: string | null) {
-  return [taskType ?? 'Тип неизвестен', size ?? 'Без размера'].join(' · ')
+  return [taskType ?? 'Тип неизвестен', size ?? 'Без размера'].join(' / ')
 }

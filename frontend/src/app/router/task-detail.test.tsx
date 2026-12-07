@@ -939,17 +939,19 @@ it('filters human and bot events across cursor pages while keeping their source 
   ])
 })
 
+const taskListLinkName = `${taskReference.display_key} ${taskReference.title}`
+
 it('returns from the card to the same list filters, cursor, and focused opener', async () => {
   const source = '/tasks?sort=-age&status_meaning=active&cursor=page-one'
   const { router } = mount({ path: source })
-  const opener = await screen.findByRole('link', { name: taskTitle })
+  const opener = await screen.findByRole('link', { name: taskListLinkName })
   opener.focus()
   fireEvent.click(opener, { detail: 0 })
   expect(await screen.findByRole('heading', { name: taskTitle })).toBeVisible()
   const back = screen.getByRole('link', { name: 'Назад' })
   back.focus()
   fireEvent.click(back, { detail: 0 })
-  const restored = await screen.findByRole('link', { name: taskTitle })
+  const restored = await screen.findByRole('link', { name: taskListLinkName })
   await waitFor(() => {
     expect(restored).toHaveFocus()
   })
@@ -1011,13 +1013,13 @@ it('returns to the permitted list and restores the available opener after a 403'
     path: source,
     loadTask: () => problemResponse('forbidden', 403),
   })
-  fireEvent.click(await screen.findByRole('link', { name: taskTitle }))
+  fireEvent.click(await screen.findByRole('link', { name: taskListLinkName }))
   expect(await screen.findByRole('heading', unavailableHeading)).toHaveFocus()
   const back = screen.getByRole('button', { name: 'К списку' })
   back.focus()
   expect(back).toHaveFocus()
   fireEvent.click(back, { detail: 0 })
-  const opener = await screen.findByRole('link', { name: taskTitle })
+  const opener = await screen.findByRole('link', { name: taskListLinkName })
   await waitFor(() => {
     expect(opener).toHaveFocus()
   })
@@ -1037,7 +1039,7 @@ it('evicts the closed task from the detail and list caches before Back and reope
     loadTask,
     loadList: () => jsonResponse(denied ? { ...taskPage, data: [] } : taskPage),
   })
-  fireEvent.click(await screen.findByRole('link', { name: taskTitle }), {
+  fireEvent.click(await screen.findByRole('link', { name: taskListLinkName }), {
     detail: 0,
   })
   expect(await screen.findByRole('heading', { name: taskTitle })).toBeVisible()

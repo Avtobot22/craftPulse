@@ -1,10 +1,15 @@
-import { Text } from '@gravity-ui/uikit'
+import { PlugConnection } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router'
 import { getConnection, isUnavailableError, listAdapters } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { readTechnicalId, routePaths } from '@/shared/config'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  ErrorState,
+  LoadingState,
+  PageHeading,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import { isBuiltinAdapter } from '../model/connection-draft'
 import { ConnectionEditor } from './connection-editor'
 import './connection-form.css'
@@ -38,13 +43,18 @@ function ConnectionForm({
     (id && !connection.data ? connection.error : null)
   const initial = id ? connection.data : undefined
 
-  if (isUnavailableError(error)) return <UnavailableRedirect error={error} />
+  const accessError = isUnavailableError(adapters.error)
+    ? adapters.error
+    : connection.error
+  if (isUnavailableError(accessError))
+    return <UnavailableRedirect error={accessError} />
 
   return (
     <section className="cp-connection">
-      <Text as="h1" variant="header-1">
-        {id ? 'Настройки подключения' : 'Новое подключение'}
-      </Text>
+      <PageHeading
+        icon={PlugConnection}
+        title={id ? 'Настройки подключения' : 'Новое подключение'}
+      />
       {error ? (
         <ErrorState
           reason="Не удалось загрузить настройки подключения"

@@ -141,7 +141,7 @@ export function TaskListPage({ api }: { api: ApiClient }) {
       </PageHeading>
       {(params.task_type ?? params.untyped) && (
         <div className="cp-filter-panel">
-          <strong>Тип задач · {params.task_type ?? 'Без типа'}</strong>
+          <strong>Тип задач: {params.task_type ?? 'Без типа'}</strong>
           <button
             type="button"
             onClick={() => {
@@ -154,7 +154,7 @@ export function TaskListPage({ api }: { api: ApiClient }) {
       )}
       {aging && (
         <div className="cp-filter-panel">
-          <strong>Возраст работы · {aging}</strong>
+          <strong>Возраст работы: {aging}</strong>
           <button type="button" onClick={clearAging}>
             Снять фильтр возраста
           </button>
@@ -166,20 +166,9 @@ export function TaskListPage({ api }: { api: ApiClient }) {
         overTarget={deadline}
         onApply={apply}
       />
-      {waiting ? (
-        <LoadingState />
-      ) : page && stale ? (
-        <StaleState
-          snapshotAt={new Date(query.dataUpdatedAt).toISOString()}
-          currentError={failure}
-        >
-          {results}
-        </StaleState>
-      ) : (
-        (results ?? failure)
-      )}
       <CursorPagination
         label="Страницы задач"
+        compact
         cursor={cursor}
         next={stale ? null : (page?.next_cursor ?? null)}
         previous={previous}
@@ -193,6 +182,18 @@ export function TaskListPage({ api }: { api: ApiClient }) {
           update({ cursor, limit }, cursors)
         }}
       />
+      {waiting ? (
+        <LoadingState />
+      ) : page && stale ? (
+        <StaleState
+          snapshotAt={new Date(query.dataUpdatedAt).toISOString()}
+          currentError={failure}
+        >
+          {results}
+        </StaleState>
+      ) : (
+        (results ?? failure)
+      )}
     </section>
   )
 }
