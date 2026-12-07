@@ -14,10 +14,12 @@ import {
 import { accountError } from '../model/account-errors'
 import {
   clearAccountIntent,
+  createLoginPageUrl,
   readAccountIntent,
   rememberAccountIntent,
 } from '@/shared/auth'
-import { AccountShell, PendingStatus } from '@/shared/ui'
+import { FormFeedback } from './form-feedback'
+import { LoginShell } from './login-shell'
 import './account-organizations.css'
 
 export function AccountOrganizations() {
@@ -96,7 +98,7 @@ export function AccountOrganizations() {
   }
   if (requiresLogin)
     return (
-      <AccountShell
+      <LoginShell
         title={
           intent.kind === 'invite'
             ? 'Вход по приглашению'
@@ -118,11 +120,11 @@ export function AccountOrganizations() {
           Войти
         </Button>
         <Link to="/register?continue=1">Создать учётную запись</Link>
-      </AccountShell>
+      </LoginShell>
     )
   if (organizations.isPending || organizations.isError)
     return (
-      <AccountShell title="Ваши организации">
+      <LoginShell title="Ваши организации" backTo="/login?continue=1">
         {organizations.isPending ? (
           <p role="status">Загружаем организации…</p>
         ) : (
@@ -133,26 +135,31 @@ export function AccountOrganizations() {
             </Button>
           </>
         )}
-      </AccountShell>
+      </LoginShell>
     )
   const joining = intent.kind === 'invite'
   if (joining || (creating && organizations.data.emailVerified))
     return (
-      <AccountShell
+      <LoginShell
         title={joining ? 'Принять приглашение' : 'Создать организацию'}
+        backTo="/login?continue=1"
       >
-        <p>
-          {joining ? (
-            <>
-              Организация <strong>{intent.slug}</strong>. После подтверждения вы
-              получите роль из приглашения для{' '}
-              <strong>{intent.username}</strong>.
-            </>
-          ) : (
-            'Вы станете первым администратором и сможете пригласить коллег.'
-          )}
-        </p>
         <form onSubmit={(event) => void submit(event)}>
+          <FormFeedback
+            error={error}
+            pending={pending}
+            description={
+              joining ? (
+                <>
+                  Организация <strong>{intent.slug}</strong>. После подтверждения
+                  вы получите роль из приглашения для{' '}
+                  <strong>{intent.username}</strong>.
+                </>
+              ) : (
+                'Вы станете первым администратором и сможете пригласить коллег.'
+              )
+            }
+          />
           {!joining && (
             <>
               <label>
@@ -192,11 +199,9 @@ export function AccountOrganizations() {
               controlProps={{ required: true, maxLength: 200 }}
             />
           </label>
-          {error && <p role="alert">{error}</p>}
           <Button view="contrast" size="xl" type="submit" loading={pending}>
             {joining ? 'Принять приглашение' : 'Создать организацию'}
           </Button>
-          <PendingStatus pending={pending} />
         </form>
         <Button
           type="button"
@@ -211,46 +216,46 @@ export function AccountOrganizations() {
         >
           К списку организаций
         </Button>
-      </AccountShell>
+      </LoginShell>
     )
   return (
-    <AccountShell title="Ваши организации">
-      {organizations.data.organizations.length ? (
-        <>
-          <p>Выберите рабочее пространство для входа.</p>
-          <ul className="cp-account__organizations">
-            {organizations.data.organizations.map((org) => (
-              <li key={org.slug}>
-                <Button
-                  className="cp-account-choice"
-                  size="xl"
-                  disabled={pending}
-                  onClick={() =>
-                    void activate(
-                      () => selectOrganization(org.slug),
-                      'Организация недоступна. Обновите список или обратитесь к администратору.',
-                    )
-                  }
-                >
-                  <span className="cp-account-choice__labels">
-                    <span>{org.name}</span>
-                    <small>{org.slug}</small>
-                  </span>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p>
-          У вас пока нет организаций. Если вас уже пригласили, откройте ссылку
-          от администратора.
-        </p>
+    <LoginShell title="Ваши организации" backTo="/login?continue=1">
+      <FormFeedback
+        error={error}
+        pending={pending}
+        description={
+          organizations.data.organizations.length
+            ? 'Выберите рабочее пространство для входа.'
+            : 'У вас пока нет организаций. Если вас уже пригласили, откройте ссылку от администратора.'
+        }
+      />
+      {organizations.data.organizations.length > 0 && (
+        <ul className="cp-account__organizations">
+          {organizations.data.organizations.map((org) => (
+            <li key={org.slug}>
+              <Button
+                className="cp-account-choice"
+                size="xl"
+                disabled={pending}
+                onClick={() =>
+                  void activate(
+                    () => selectOrganization(org.slug),
+                    'Организация недоступна. Обновите список или обратитесь к администратору.',
+                  )
+                }
+              >
+                <span className="cp-account-choice__labels">
+                  <span>{org.name}</span>
+                  <small>{org.slug}</small>
+                </span>
+              </Button>
+            </li>
+          ))}
+        </ul>
       )}
-      {error && <p role="alert">{error}</p>}
       {organizations.data.emailVerified ? (
         <Button
-          view={organizations.data.organizations.length ? 'outlined' : 'action'}
+          view="contrast"
           size="xl"
           disabled={pending}
           onClick={() => {
@@ -266,9 +271,12 @@ export function AccountOrganizations() {
           в разделе «Способы входа».
         </p>
       )}
-      <Link to="/login" onClick={clearAccountIntent}>
+      <Link
+        to={createLoginPageUrl(null, intent.returnTo)}
+        onClick={clearAccountIntent}
+      >
         Войти с другой учётной записью
       </Link>
-    </AccountShell>
+    </LoginShell>
   )
 }

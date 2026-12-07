@@ -164,7 +164,7 @@ func TestGitHubBrowserLoginAndExplicitLink(t *testing.T) {
 	require.Equal(t, "/login/demo?github_error=unavailable", finish(anon, state))
 	require.Empty(t, anon.cookies["__Host-cp_session"])
 	toggleSource(true)
-	require.Equal(t, "/", finish(anon, begin(anon, "login", "demo")))
+	require.Equal(t, "/#github-login-complete", finish(anon, begin(anon, "login", "demo")))
 	require.Equal(t, original.User.ID, journey.member(anon, "demo", "administrator").User.ID)
 	require.Empty(t, anon.cookies["__Host-cp_account"])
 	require.Zero(t, count(t, t.Context(), e.owner, "SELECT count(*) FROM auth.account_grant"))

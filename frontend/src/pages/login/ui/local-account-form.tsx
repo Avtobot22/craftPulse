@@ -8,7 +8,8 @@ import {
   createLoginPageUrl,
   safeReturnTo,
 } from '@/shared/auth'
-import { AccountShell, PendingStatus } from '@/shared/ui'
+import { FormFeedback } from './form-feedback'
+import { LoginShell } from './login-shell'
 
 type Mode = 'recover' | 'login'
 const endpoint = {
@@ -24,10 +25,12 @@ export function LocalAccountForm({
   mode,
   organization,
   returnTo,
+  backTo,
 }: {
   mode: Mode
   organization?: string
   returnTo?: string
+  backTo?: string
 }) {
   const [params] = useSearchParams()
   const slug = organization ?? params.get('org') ?? ''
@@ -74,8 +77,8 @@ export function LocalAccountForm({
           'Не удалось связаться с craftPulse. Попробуйте ещё раз.',
         )
       }
-      clearAccountIntent()
       if (mode === 'login') {
+        clearAccountIntent()
         window.location.assign(safeReturnTo(returnTo))
         return
       }
@@ -104,7 +107,10 @@ export function LocalAccountForm({
   }
   if (code)
     return (
-      <AccountShell title="Пароль изменён">
+      <LoginShell
+        title="Пароль изменён"
+        backTo={createLoginPageUrl(resultSlug, returnTo)}
+      >
         <p>
           Сохраните одноразовый резервный код в менеджере паролей. Он
           понадобится для восстановления доступа к организации{' '}
@@ -126,10 +132,14 @@ export function LocalAccountForm({
         >
           {revealed ? 'Скрыть код' : 'Показать код'}
         </Button>
-        <Button href={createLoginPageUrl(resultSlug)} view="contrast" size="xl">
+        <Button
+          href={createLoginPageUrl(resultSlug, returnTo)}
+          view="contrast"
+          size="xl"
+        >
           Перейти ко входу
         </Button>
-      </AccountShell>
+      </LoginShell>
     )
   const form = (
     <form
@@ -137,6 +147,15 @@ export function LocalAccountForm({
         void submit(event)
       }}
     >
+      <FormFeedback
+        error={error}
+        pending={busy}
+        description={
+          mode === 'recover'
+            ? 'Введите код, который вы сохранили при создании учётной записи, и выберите новый пароль.'
+            : 'Используйте логин, который вы получили от администратора организации.'
+        }
+      />
       <label>
         Адрес организации
         <TextInput
@@ -188,25 +207,19 @@ export function LocalAccountForm({
         />
       </label>
       {mode !== 'login' && <p>Используйте пароль длиной от 12 символов.</p>}
-      {error && <p role="alert">{error}</p>}
       <Button view="contrast" size="xl" type="submit" loading={busy}>
         {actions[mode]}
       </Button>
-      <PendingStatus pending={busy} />
     </form>
   )
   if (mode === 'login') return form
   return (
-    <AccountShell
+    <LoginShell
       title="Восстановить доступ"
+      backTo={backTo ?? createLoginPageUrl(slug, returnTo)}
       icon={<Key width={27} height={27} />}
     >
-      <p>
-        Введите код, который вы сохранили при создании учётной записи, и
-        выберите новый пароль.
-      </p>
       {form}
-      <a href="/login">Перейти ко входу</a>
-    </AccountShell>
+    </LoginShell>
   )
 }

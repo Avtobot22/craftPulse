@@ -1,11 +1,19 @@
-import { PendingStatus } from '@/shared/ui'
 import { LogoGithub } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { useEffect, useRef, useState } from 'react'
 import { startGitHub } from '../api/account'
 import { accountError } from '../model/account-errors'
+import { FormFeedback } from './form-feedback'
 
-export function GitHubButton({ slug }: { slug?: string }) {
+export function GitHubButton({
+  slug,
+  returnTo,
+  description,
+}: {
+  slug?: string
+  returnTo?: string
+  description?: string
+}) {
   const link = !slug
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
@@ -16,7 +24,10 @@ export function GitHubButton({ slug }: { slug?: string }) {
     setBusy(true)
     setError('')
     try {
-      await startGitHub(slug ? { intent: 'login', slug } : { intent: 'link' })
+      await startGitHub(
+        slug ? { intent: 'login', slug } : { intent: 'link' },
+        returnTo,
+      )
     } catch (e) {
       setError(
         accountError(
@@ -43,6 +54,12 @@ export function GitHubButton({ slug }: { slug?: string }) {
 
   return (
     <div className="cp-account__stack">
+      <FormFeedback
+        description={description}
+        error={error}
+        pending={busy}
+        message="Переходим к GitHub…"
+      />
       <Button
         type="button"
         size="xl"
@@ -55,8 +72,6 @@ export function GitHubButton({ slug }: { slug?: string }) {
         </Button.Icon>
         {link ? 'Привязать GitHub' : 'Войти через GitHub'}
       </Button>
-      <PendingStatus pending={busy} message="Переходим к GitHub…" />
-      {error && <p role="alert">{error}</p>}
     </div>
   )
 }

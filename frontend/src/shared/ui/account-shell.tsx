@@ -6,14 +6,18 @@ import './account.css'
 export function AccountShell({
   title,
   icon,
+  navigation,
   children,
 }: {
   title: string
   icon?: ReactNode
+  navigation?: ReactNode
   children: ReactNode
 }) {
   return (
-    <main className="cp-account">
+    <main
+      className={navigation ? 'cp-account cp-account--entry' : 'cp-account'}
+    >
       <a
         className="cp-account__brand"
         href="/about"
@@ -23,6 +27,7 @@ export function AccountShell({
       </a>
       <Card view="outlined" className="cp-account__card">
         <Flex direction="column" gap="spacing-4" className="cp-account__body">
+          {navigation}
           {icon && (
             <span className="cp-account__icon" aria-hidden="true">
               {icon}

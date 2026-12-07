@@ -39,7 +39,7 @@ try {
     )
     .replace(
       '<title>craftPulse</title>',
-      '<title>craftPulse — аналитика разработки для команд</title>',
+      '<title>craftPulse - аналитика разработки для команд</title>',
     )
   await writeFile('dist/app.html', template)
   await writeFile('dist/index.html', document)

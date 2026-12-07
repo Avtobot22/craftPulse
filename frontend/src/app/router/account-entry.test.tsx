@@ -330,6 +330,7 @@ it.each([
         : failure(404),
     )
     expect(await screen.findByLabelText('Электронная почта')).toBeVisible()
+    fireEvent.click(screen.getByText('Войти с логином организации'))
     expect(screen.getByLabelText('Логин')).toBeVisible()
     expect(
       Boolean(screen.queryByRole('button', { name: 'Войти через GitHub' })),

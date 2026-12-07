@@ -18,3 +18,4 @@ export {
   readAccountIntent,
   rememberAccountIntent,
 } from './account-intent'
+export { rememberGitHubReturn, restoreGitHubReturn } from './github-return'

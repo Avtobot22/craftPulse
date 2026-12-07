@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import { readArray, readRecord, readString } from '@/shared/api'
+import { rememberGitHubReturn } from '@/shared/auth'
 
 export type EmailPurpose = 'register' | 'link' | 'reset'
 export interface OrganizationChoice {
@@ -132,7 +133,7 @@ export async function loginWithEmail(
 }
 export type GitHubIntent =
   { intent: 'login'; slug: string } | { intent: 'link' }
-export async function startGitHub(intent: GitHubIntent) {
+export async function startGitHub(intent: GitHubIntent, returnTo = '/') {
   const result = readRecord(
     await (await request('github/start', intent)).json(),
   )
@@ -140,6 +141,7 @@ export async function startGitHub(intent: GitHubIntent) {
   if (url.protocol !== 'https:' && url.origin !== window.location.origin)
     throw new Error('Invalid provider URL')
   if (url.username || url.password) throw new Error('Invalid provider URL')
+  if (intent.intent === 'login') rememberGitHubReturn(returnTo)
   window.location.assign(url.href)
 }
 export async function readAccountOrganizations(
