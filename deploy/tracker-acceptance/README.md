@@ -44,7 +44,7 @@ python3 deploy/tracker-acceptance/universal_import.py --bundle "$BUNDLE" --sha "
 
 ## Тестовая среда
 
-[Браузерная приёмка AC-11](browser.md) воспроизводит отказы сборщика и проверяет UI-09, UI-10 и UI-11 на записанном наборе Jira Cloud.
+[Браузерная приёмка AC-11](../stand/browser-testing.md#браузерная-приёмка-ac-11) воспроизводит отказы сборщика и проверяет UI-09, UI-10 и UI-11 на записанном наборе Jira Cloud.
 
 Штатные тесты приложения поднимают PostgreSQL и SeaweedFS через Docker. Запусти из корня репозитория:
 
