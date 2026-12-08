@@ -108,13 +108,12 @@ jobs:
               - 'deploy/tracker-acceptance/**'
               - '.github/workflows/repository.yml'
             openapi:
-              - 'docs/technical-specification/{technical-specification,mvp-scope}.md'
-              - 'docs/requirements/{features,use-cases}.md'
+              - 'docs/{srs,sad}.md'
               - 'demo-dataset/schemas/jenkins-execution.schema.json'
             openapi-build:
               - '.github/actions/go-cache/**'
               - 'scripts/openapi/**'
-              - 'docs/technical-specification/*.yaml'
+              - 'api/*.yaml'
               - '.github/workflows/repository.yml'
             backend:
               - 'backend/**'
@@ -123,7 +122,7 @@ jobs:
               - 'scripts/ci_shards.py'
               - 'scripts/ci-integration-timings.json'
               - 'deploy/postgres/**'
-              - 'docs/technical-specification/{openapi,adapter,envelope}.yaml'
+              - 'api/{openapi,adapter,envelope}.yaml'
               - '.github/workflows/{repository,go-check,go-integration}.yml'
             # Production builds use the committed sources and generated code, without compiling Go tests.
             backend-source:
@@ -149,7 +148,7 @@ jobs:
             frontend-checks:
               - 'frontend/**'
               - '!frontend/{Dockerfile,.dockerignore}'
-              - 'docs/technical-specification/openapi.yaml'
+              - 'api/openapi.yaml'
               - '.github/workflows/repository.yml'
             frontend-image:
               - 'scripts/oci_release.py'
@@ -211,7 +210,7 @@ jobs:
           cache-dependency-path: scripts/openapi/package-lock.json
       - name: Install OpenAPI checks
         run: npm --prefix scripts/openapi ci --ignore-scripts --no-audit --no-fund
-      - name: Validate contract, examples and SRS operation map
+      - name: Validate contracts, examples and requirements traceability
         run: npm --prefix scripts/openapi run verify
       - uses: ./.github/actions/go-cache
         if: needs.detect.outputs.openapi-build == 'true'

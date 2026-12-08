@@ -50,7 +50,7 @@ func (e *reportEnv) savedRequest(t *testing.T, b *browser, method, path string, 
 		rec = e.do(t, b, method, path, _changing)
 	}
 	_contractOnce.Do(func() {
-		_contractDoc, _contractErr = openapi3.NewLoader().LoadFromFile("../../../docs/technical-specification/openapi.yaml")
+		_contractDoc, _contractErr = openapi3.NewLoader().LoadFromFile("../../../api/openapi.yaml")
 	})
 	require.NoError(t, _contractErr)
 	pattern := "/saved-views"

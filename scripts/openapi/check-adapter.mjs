@@ -2,16 +2,17 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import YAML from 'yaml';
-import {contract, root, srs} from './contract.mjs';
+import {contract, root} from './contract.mjs';
 
-const load = name => YAML.parse(readFileSync(new URL(`docs/technical-specification/${name}`, root), 'utf8'));
+const load = name => YAML.parse(readFileSync(new URL(`api/${name}`, root), 'utf8'));
 const adapter = load('adapter.yaml');
 const envelope = load('envelope.yaml');
+const architecture = readFileSync(new URL('docs/sad.md', root), 'utf8');
 
 function section(title, next) {
-  const start = srs.indexOf(title);
+  const start = architecture.indexOf(title);
   assert(start >= 0, `SRS section ${title} is missing`);
-  return srs.slice(start, srs.indexOf(next, start));
+  return architecture.slice(start, architecture.indexOf(next, start));
 }
 const firstCells = text => [...text.matchAll(/^\| ([^|]+?) \|/gm)].map(match => match[1].trim())
   .filter(cell => !/^(-+|Операция|Режим|Источник и вид объекта|Случай)$/.test(cell));
@@ -21,7 +22,7 @@ assert.equal(adapter.info.version, '1');
 const operations = Object.values(adapter.paths).flatMap(item => Object.values(item)).filter(op => op?.operationId);
 const ids = new Set(operations.map(op => op.operationId));
 assert.equal(ids.size, operations.length, 'operationId must be unique');
-const srsOperations = firstCells(section('#### 10.3.', '`CheckAccess` работает')).map(cell => cell.replaceAll('`', ''));
+const srsOperations = firstCells(section('## Протокол с адаптерами', '### Идентичность исходных объектов')).map(cell => cell.replaceAll('`', ''));
 assert(srsOperations.length >= 10, 'table 10.3 is not parsed');
 for (const name of srsOperations) {
   const id = name[0].toLowerCase() + name.slice(1);
@@ -43,7 +44,7 @@ for (const name of ['RateLimited', 'Unavailable']) {
 }
 
 const identityRows = new Set(adapter['x-craftpulse-identity'].map(rule => rule.srs_row));
-const srsIdentity = firstCells(section('#### 12.4.', '**Один и тот же')).concat('Учётная запись источника');
+const srsIdentity = firstCells(section('### Идентичность исходных объектов', '## Отказы и диагностика')).concat('Учётная запись источника');
 for (const row of srsIdentity) assert(identityRows.has(row), `table 12.4 row «${row}» has no identity rule`);
 assert.equal(identityRows.size, new Set(srsIdentity).size, 'identity rules outside table 12.4');
 

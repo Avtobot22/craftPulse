@@ -10,9 +10,9 @@ import {contract, root} from './contract.mjs';
 const temp = mkdtempSync(join(tmpdir(), 'craftpulse-openapi-negative-'));
 const bin = name => fileURLToPath(new URL(`node_modules/.bin/${name}`, import.meta.url));
 try {
-  copyFileSync(new URL('docs/technical-specification/.redocly.lint-ignore.yaml', root), join(temp, '.redocly.lint-ignore.yaml'));
-  copyFileSync(new URL('docs/technical-specification/redocly.yaml', root), join(temp, 'redocly.yaml'));
-  const load = name => YAML.parse(readFileSync(new URL(`docs/technical-specification/${name}`, root), 'utf8'));
+  copyFileSync(new URL('api/.redocly.lint-ignore.yaml', root), join(temp, '.redocly.lint-ignore.yaml'));
+  copyFileSync(new URL('api/redocly.yaml', root), join(temp, 'redocly.yaml'));
+  const load = name => YAML.parse(readFileSync(new URL(`api/${name}`, root), 'utf8'));
   const sources = {'openapi.yaml': contract, 'adapter.yaml': load('adapter.yaml'), 'envelope.yaml': load('envelope.yaml')};
   const rulesets = {'openapi.yaml': 'openapi.spectral.yaml', 'adapter.yaml': 'adapter.spectral.yaml', 'envelope.yaml': 'adapter.spectral.yaml'};
   const cases = [
@@ -34,7 +34,7 @@ try {
     const fixture = join(temp, file);
     writeFileSync(fixture, YAML.stringify(document, {lineWidth: 0}));
     const args = tool === 'spectral'
-      ? ['lint', fixture, '--ruleset', fileURLToPath(new URL(`docs/technical-specification/${rulesets[file]}`, root)), '--fail-severity=warn']
+      ? ['lint', fixture, '--ruleset', fileURLToPath(new URL(`api/${rulesets[file]}`, root)), '--fail-severity=warn']
       : ['lint', fixture, '--config', join(temp, 'redocly.yaml')];
     const result = spawnSync(bin(tool), args, {encoding: 'utf8'});
     const output = result.stdout + result.stderr;

@@ -996,15 +996,16 @@ describe('UI-01', () => {
       ).toBe(expected)
     })
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
+    const engineering = within(
+      screen.getByRole('group', { name: 'Инженерный контроль' }),
+    )
     expect(
-      await screen.findByRole('link', { name: 'Открыть документацию сервиса' }),
+      await engineering.findByRole('link', { name: 'Документация сервиса' }),
     ).toHaveAttribute(
       'href',
       '/documentation/services/' + secondService.id + '?period=week',
     )
-    expect(
-      screen.getByRole('link', { name: 'Открыть находки сервиса' }),
-    ).toHaveAttribute(
+    expect(engineering.getByRole('link', { name: 'Находки' })).toHaveAttribute(
       'href',
       '/findings?period=week&service_id=' + secondService.id,
     )

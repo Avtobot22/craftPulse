@@ -114,7 +114,7 @@ func TestProduction_ImportsAndInspectsSourceScopedEvidence(t *testing.T) {
 	assert.Equal(t, new(0.0), points["I42:"])
 	assert.Equal(t, new(0.5), points["I43:"], "checks finished after delivery cannot verify it")
 	assert.Equal(t, new(1.0), points["I46:changes"])
-	guide, err := os.ReadFile("../../../docs/product/metrics/ci-cd.md")
+	guide, err := os.ReadFile("../../../docs/srs.md")
 	require.NoError(t, err)
 	_, fenced, found := strings.Cut(string(guide), "<!-- production-import-example -->\n```json\n")
 	require.True(t, found, "documented production import example")

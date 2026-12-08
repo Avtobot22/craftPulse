@@ -211,7 +211,7 @@ func TestSourceLinks_RevocationInvalidatesPendingState(t *testing.T) {
 var _sourceSpec = sync.OnceValues(func() (*openapi3.T, error) {
 	loader := openapi3.NewLoader()
 	loader.IsExternalRefsAllowed = true
-	return loader.LoadFromFile("../../../docs/technical-specification/openapi.yaml")
+	return loader.LoadFromFile("../../../api/openapi.yaml")
 })
 
 func validateSourceResponse(t *testing.T, rec *httptest.ResponseRecorder, name string) {

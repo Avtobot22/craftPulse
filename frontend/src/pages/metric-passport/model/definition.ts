@@ -32,15 +32,19 @@ export function metricFormula(
 }
 
 export function catalogHref(reference: string) {
-  if (
-    /^docs\/product\/metrics(?:\.md|\/[a-z0-9-]+\.md)(?:#[^\s]*)?$/u.test(
+  const legacy =
+    /^docs\/product\/metrics(?:\.md|\/[a-z0-9-]+\.md)(#[^\s]*)?$/u.exec(
       reference,
     )
-  ) {
-    return new URL(
-      reference,
-      'https://github.com/Avtobot22/craftPulse/blob/main/',
-    ).href
+  const specification =
+    /^docs\/(?:srs|technical-specification)\.md(#[^\s]*)?$/u.exec(reference)
+  if (legacy || specification) {
+    const fragment = legacy
+      ? (legacy[1] ?? '#метрики')
+      : (specification?.[1] ?? '')
+    const path = 'docs/srs.md' + fragment
+    return new URL(path, 'https://github.com/Avtobot22/craftPulse/blob/main/')
+      .href
   }
   const url = URL.parse(reference)
   return url?.protocol === 'https:' && !url.username && !url.password

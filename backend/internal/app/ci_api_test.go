@@ -58,7 +58,7 @@ func newCIEnvWithStore(t *testing.T, store repo.ObjectStore) *ciEnv {
 	t.Helper()
 	e := &ciEnv{ingestEnv: newIngestEnv(t)}
 	var loadErr error
-	e.contract, loadErr = openapi3.NewLoader().LoadFromFile("../../../docs/technical-specification/openapi.yaml")
+	e.contract, loadErr = openapi3.NewLoader().LoadFromFile("../../../api/openapi.yaml")
 	require.NoError(t, loadErr)
 	orgs, _, err := newOrgAccess(e.app, e.clock, e.connect, nil)
 	require.NoError(t, err)

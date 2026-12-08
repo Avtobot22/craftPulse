@@ -24,7 +24,7 @@ import (
 
 func TestFindingBodyMatchesContract(t *testing.T) {
 	t.Parallel()
-	contract, err := openapi3.NewLoader().LoadFromFile("../../../../../../docs/technical-specification/openapi.yaml")
+	contract, err := openapi3.NewLoader().LoadFromFile("../../../../../../api/openapi.yaml")
 	require.NoError(t, err)
 	schema := contract.Components.Schemas["FindingDetail"].Value
 	for _, kind := range []string{entity.FindingCode, entity.FindingSecret} {

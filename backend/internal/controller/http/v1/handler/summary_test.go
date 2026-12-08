@@ -15,7 +15,7 @@ import (
 
 func TestSummaryStructureCountsAcrossStreams(t *testing.T) {
 	t.Parallel()
-	contract, err := openapi3.NewLoader().LoadFromFile("../../../../../../docs/technical-specification/openapi.yaml")
+	contract, err := openapi3.NewLoader().LoadFromFile("../../../../../../api/openapi.yaml")
 	require.NoError(t, err)
 	schema := contract.Components.Schemas["MergeRequestSummary"].Value
 	const first = `{"Complexity":{"State":"ASSESSED","Deltas":[{"Delta":1},{"Delta":-1}]},
