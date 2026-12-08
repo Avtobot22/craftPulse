@@ -108,13 +108,17 @@ export function ProjectHistory({
         ? page.activity.reduce((total, week) => total + week[picked.key], 0)
         : undefined
     // Jira coverage describes tasks. Repository coverage can combine review and CI.
-    const hasSeriesSource = page?.sources?.some(
-      ({ provider, history_from }) =>
-        requiredProviders?.has(provider) &&
-        (picked?.key !== 'tasks' ||
-          history_from === null ||
-          Date.parse(history_from) < Date.parse(interval.to)),
+    const sources = page?.sources?.filter(({ provider }) =>
+      requiredProviders?.has(provider),
     )
+    const coversMonth = sources?.length
+      ? sources.every(
+          ({ completeness, history_from }) =>
+            completeness === 'complete' &&
+            (history_from === null ||
+              Date.parse(history_from) <= Date.parse(interval.from)),
+        )
+      : false
     return {
       ...interval,
       pending: open && query?.isPending,
@@ -127,7 +131,7 @@ export function ProjectHistory({
           (source.history_from &&
             Date.parse(source.history_from) > Date.parse(interval.from)),
       ),
-      value: eventCount === 0 && !hasSeriesSource ? undefined : eventCount,
+      value: eventCount === 0 && !coversMonth ? undefined : eventCount,
     }
   })
   const maximum = Math.max(1, ...rows.map(({ value }) => value ?? 0))
