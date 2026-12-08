@@ -33,6 +33,8 @@ export const activitySeries = [
   },
 ] as const
 
+const ciProviders = new Set(['gitlab', 'github', 'jenkins'])
+
 const monthLabel = new Intl.DateTimeFormat('ru-RU', {
   month: 'short',
   year: 'numeric',
@@ -98,6 +100,9 @@ export function ProjectHistory({
       picked && page?.activity?.length
         ? page.activity.reduce((total, week) => total + week[picked.key], 0)
         : undefined
+    const hasSeriesSource = page?.sources?.some(
+      ({ provider }) => picked?.key !== 'ci' || ciProviders.has(provider),
+    )
     return {
       ...interval,
       pending: open && query?.isPending,
@@ -110,8 +115,7 @@ export function ProjectHistory({
           (source.history_from &&
             Date.parse(source.history_from) > Date.parse(interval.from)),
       ),
-      value:
-        eventCount === 0 && !page?.sources?.length ? undefined : eventCount,
+      value: eventCount === 0 && !hasSeriesSource ? undefined : eventCount,
     }
   })
   const maximum = Math.max(1, ...rows.map(({ value }) => value ?? 0))

@@ -201,7 +201,14 @@ it('distinguishes no measurement from a linked zero', async () => {
     )
     const from = url.searchParams.get('from') ?? ''
     const hasEvents = from.startsWith('2025-12')
-    const hasSources = !from.startsWith('2026-01')
+    const importedCI = from.startsWith('2026-01')
+    const hasCISource = from.startsWith('2026-02')
+    const tracker = {
+      connection_id: '0193a5b0-5555-7000-8000-000000000002',
+      provider: 'jira_cloud',
+      history_from: null,
+      completeness: 'complete',
+    }
     return Promise.resolve(
       jsonResponse({
         data: [],
@@ -209,22 +216,24 @@ it('distinguishes no measurement from a linked zero', async () => {
         access_notes: [],
         access_limited: false,
         history_from: null,
-        sources: hasSources
+        sources: hasCISource
           ? [
+              tracker,
               {
-                connection_id: '0193a5b0-5555-7000-8000-000000000002',
+                ...tracker,
+                connection_id: '0193a5b0-5555-7000-8000-000000000003',
                 provider: 'gitlab',
-                history_from: null,
-                completeness: 'complete',
               },
             ]
-          : [],
+          : importedCI
+            ? []
+            : [tracker],
         activity: [
           {
             start: from,
             tasks: hasEvents ? 4 : 0,
             merge_requests: 0,
-            ci: 0,
+            ci: importedCI ? 2 : 0,
             documents: hasEvents ? 2 : 0,
           },
         ],
@@ -244,7 +253,7 @@ it('distinguishes no measurement from a linked zero', async () => {
             api={new ApiClient(fetcher)}
             project={project}
             link={operationsLink(project)}
-            actions={['tasks.read', 'docs.read']}
+            actions={['tasks.read', 'docs.read', 'ci.read']}
           />
         </QueryClientProvider>
       </MemoryRouter>
@@ -261,12 +270,24 @@ it('distinguishes no measurement from a linked zero', async () => {
   const doc = await history.findByRole('link', {
     name: /Документы · дек.* · 2$/u,
   })
-  expect(
-    history.getByRole('button', { name: /Сборки и задания CI/ }),
-  ).toBeDisabled()
+  expect(history.getByRole('button', { name: /Ревью/ })).toBeDisabled()
   const url = new URL(doc.getAttribute('href') ?? '', 'https://craftpulse.test')
   expect(url.searchParams.get('from')).toBe('2025-12-01T00:00:00.000Z')
   expect(url.searchParams.get('to')).toBe('2026-01-01T00:00:00.000Z')
   expect(url.searchParams.get('object_kind')).toBe('document')
+  fireEvent.click(history.getByRole('button', { name: 'Сборки и задания CI' }))
+  const ci = within(
+    history.getByRole('group', { name: 'Сборки и задания CI по месяцам' }),
+  )
+  expect(ci.getByText('Нет измерения')).toBeVisible()
+  expect(
+    ci.queryByRole('link', { name: /Сборки и задания CI · дек/u }),
+  ).toBeNull()
+  expect(
+    ci.getByRole('link', { name: /Сборки и задания CI · янв.* · 2$/u }),
+  ).toBeVisible()
+  expect(
+    ci.getByRole('link', { name: /Сборки и задания CI · февр.* · 0$/u }),
+  ).toBeVisible()
   expect(fetcher).toHaveBeenCalledTimes(3)
 })
