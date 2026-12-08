@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Choice } from '../api/structure'
 import { sections } from '../model/structure-draft'
 import type { Draft, LinkSection } from '../model/structure-draft'
@@ -19,7 +20,7 @@ export const linkSections = [
 export const linkColumns = {
   team_projects: ['Команда', 'Проект'],
   team_members: ['Команда', 'Участник'],
-  project_areas: ['Проект', 'Область источника'],
+  project_areas: ['Проект', 'Область источника', 'Сервисы в репозитории'],
 }
 
 export function LinkTables({
@@ -28,6 +29,8 @@ export function LinkTables({
   hiddenAreas,
   catalog,
   nameOf,
+  linkedName,
+  servicesByArea,
   onAdd,
   onSelect,
   owner,
@@ -37,6 +40,8 @@ export function LinkTables({
   hiddenAreas?: ReadonlySet<string | null>
   catalog: Catalog
   nameOf: (id: string) => string
+  linkedName: (id: string) => ReactNode
+  servicesByArea: ReadonlyMap<string, ReadonlySet<string>>
   onAdd: (section: LinkSection) => void
   onSelect: (section: LinkSection, index: number) => void
   owner?: { kind: 'teams' | 'projects'; id: string } | undefined
@@ -95,12 +100,26 @@ export function LinkTables({
               ? [row.project_id, row.area_id]
               : [row.team_id, row.project_id]
         if (fields.some((id) => hiddenAreas?.has(id))) return []
-        const cells = fields.map(nameOf)
+        const cells = fields.map(linkedName)
+        if ('area_id' in row) {
+          const services = servicesByArea.get(row.area_id)
+          cells.push(
+            services?.size ? (
+              <ul className="cp-org__related-services">
+                {[...services].map((id) => (
+                  <li key={id}>{linkedName(id)}</li>
+                ))}
+              </ul>
+            ) : (
+              '—'
+            ),
+          )
+        }
         return [
           {
             index,
             cells,
-            actionLabel: 'Изменить связь ' + cells.join(' · '),
+            actionLabel: 'Изменить связь ' + fields.map(nameOf).join(' · '),
             onEdit: () => {
               onSelect(section, index)
             },

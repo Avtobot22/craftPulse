@@ -839,7 +839,7 @@ it('открывает UI-18 при отмене и уходит без запи
 
 async function startCheck() {
   const button = await screen.findByRole('button', {
-    name: 'Проверить подключение',
+    name: /проверить подключение|повторить проверку подключения/i,
   })
   expect(button).toBeEnabled()
   fireEvent.click(button)
@@ -872,6 +872,7 @@ it('ожидает интервал пробы и показывает возм�
   expect(within(panel).getByText('cloud')).toBeVisible()
   expect(within(panel).getByText('1')).toBeVisible()
   expect(probeReads).toHaveBeenCalledWith(probeExample.id)
+  fireEvent.click(within(panel).getByText('Проверенные возможности'))
   const publication = within(panel)
     .getByRole('heading', { name: 'Публикация и запись' })
     .closest('section')

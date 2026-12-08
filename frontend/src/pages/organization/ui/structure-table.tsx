@@ -1,7 +1,7 @@
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { PaginatedContent } from '@/shared/ui'
+import { DataTable, PaginatedContent } from '@/shared/ui'
 
 export interface TableRow {
   index: number
@@ -62,56 +62,49 @@ export function StructureTable({
             },
           })}
         >
-          <div
-            className="cp-org__table"
-            role="region"
-            aria-label={title}
-            tabIndex={0}
-          >
-            <table>
-              <thead>
-                <tr>
-                  {columns.map((name) => (
-                    <th key={name} scope="col">
-                      {name}
-                    </th>
-                  ))}
-                  <th scope="col">Действия</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows
-                  .slice((current - 1) * pageSize, current * pageSize)
-                  .map((row) => (
-                    <tr
-                      key={row.index}
-                      data-selected={row.index === activeIndex || undefined}
-                    >
-                      {row.cells.map((cell, index) => (
-                        <td key={index}>{cell}</td>
-                      ))}
-                      <td>
-                        <div className="cp-org__row-actions">
-                          <Button
-                            type="button"
-                            view={
-                              row.index === activeIndex
-                                ? 'outlined-action'
-                                : 'flat'
-                            }
-                            aria-label={row.actionLabel}
-                            onClick={row.onEdit}
-                          >
-                            {row.editText ?? 'Изменить'}
-                          </Button>
-                          {row.actions}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable className="cp-org__table" label={title}>
+            <thead>
+              <tr>
+                {columns.map((name) => (
+                  <th key={name} scope="col">
+                    {name}
+                  </th>
+                ))}
+                <th scope="col">Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows
+                .slice((current - 1) * pageSize, current * pageSize)
+                .map((row) => (
+                  <tr
+                    key={row.index}
+                    data-selected={row.index === activeIndex || undefined}
+                  >
+                    {row.cells.map((cell, index) => (
+                      <td key={index}>{cell}</td>
+                    ))}
+                    <td>
+                      <div className="cp-org__row-actions">
+                        <Button
+                          type="button"
+                          view={
+                            row.index === activeIndex
+                              ? 'outlined-action'
+                              : 'flat'
+                          }
+                          aria-label={row.actionLabel}
+                          onClick={row.onEdit}
+                        >
+                          {row.editText ?? 'Изменить'}
+                        </Button>
+                        {row.actions}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </DataTable>
         </PaginatedContent>
       ) : (
         <p>{empty}</p>

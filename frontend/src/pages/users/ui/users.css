@@ -29,35 +29,22 @@
   max-width: 100%;
 }
 
-.cp-users__table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: start;
+.cp-users__table table {
+  min-width: 20rem;
 }
 
-.cp-users__table tr {
-  border-block-end: 1px solid var(--g-color-line-generic);
+.cp-users__table thead th:last-child {
+  white-space: nowrap;
 }
 
 .cp-users__table [data-selected] {
   background: var(--g-color-base-selection);
 }
 
-.cp-users__table th,
-.cp-users__table td {
-  padding: 8px 12px;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-
 .cp-users__table a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-
-.cp-users__scroll {
-  overflow: auto;
 }
 
 .cp-users__error {
@@ -70,38 +57,37 @@
     gap: 24px;
   }
 }
-.cp-shell__main .cp-invitation {
-  margin-block-start: 20px;
+.cp-users__header,
+.cp-invitation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
-.cp-invitation > summary {
-  padding: 14px 20px;
-  min-height: 48px;
-  box-sizing: border-box;
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--g-color-text-link);
+
+.cp-users__header {
+  justify-content: space-between;
 }
-.cp-invitation[open] > summary {
-  border-block-end: 1px solid var(--cp-divider);
-}
-.cp-invitation form {
-  box-sizing: border-box;
+
+.cp-invitation {
   display: grid;
   gap: 16px;
-  max-width: 46rem;
-  padding: clamp(16px, 2vw, 24px);
 }
-.cp-invitation form p {
+
+.cp-invitation p {
   margin: 0;
   color: var(--g-color-text-secondary);
 }
-.cp-invitation form [role='alert'] {
+
+.cp-invitation [role='alert'] {
   color: var(--g-color-text-danger);
 }
+
 .cp-invitation label {
   display: grid;
   gap: 6px;
 }
+
 .cp-shell__main .cp-users__panel {
   padding: clamp(14px, 2vw, 22px);
 }

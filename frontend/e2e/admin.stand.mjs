@@ -19,6 +19,11 @@ function button(scope, name) {
   return scope.getByRole('button', { name, exact: true })
 }
 
+async function selectOption(page, scope, field, option) {
+  await scope.getByRole('combobox', { name: field, exact: true }).click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+}
+
 function article(page) {
   return page.getByRole('article', { name: 'Задачи', exact: true })
 }
@@ -143,7 +148,11 @@ async function expectSavedCredentials(page, checkCredentials) {
 
 async function readProbe(page, version) {
   const panel = page.getByRole('group', { name: 'Проверка подключения' })
-  await button(panel, 'Проверить подключение').click()
+  await panel
+    .getByRole('button', {
+      name: /проверить подключение|повторить проверку подключения/iu,
+    })
+    .click()
   await expect(
     panel.getByText('Проверка завершена', { exact: true }),
   ).toBeVisible({ timeout: 90_000 })
@@ -152,6 +161,7 @@ async function readProbe(page, version) {
     `^REST v3 / ${RegExp.escape(version)}(?: \\([1-9]\\d*\\))?$`,
   )
   await expect(detail(panel, 'Версия источника')).toHaveText(expectedVersion)
+  await panel.getByText('Проверенные возможности', { exact: true }).click()
   for (const label of [
     'Чтение истории статусов',
     'Чтение истории полей',
@@ -174,14 +184,10 @@ async function readProbe(page, version) {
 async function upload(page, run, payload, instance = run.imports.instance) {
   await page.goto('/settings/import')
   const form = page.getByRole('form', { name: 'Импорт' })
-  await form
-    .getByLabel('Проект', { exact: true })
-    .selectOption({ label: run.import_project })
-  await form.getByLabel('Вид данных', { exact: true }).selectOption('tasks')
+  await selectOption(page, form, 'Проект', run.import_project)
+  await selectOption(page, form, 'Вид данных', 'Задачи')
   await form.getByLabel('Версия схемы', { exact: true }).fill('1')
-  await form
-    .getByLabel('Провайдер источника', { exact: true })
-    .selectOption('universal')
+  await selectOption(page, form, 'Провайдер источника', 'Универсальный импорт')
   await form
     .getByLabel('Ключ экземпляра источника', { exact: true })
     .fill(instance)
@@ -386,14 +392,19 @@ test('administrator demo workflow', async ({
         .getByRole('row')
         .filter({ has: page.locator(`a[href="${conflict}"]`) })
       await row.getByRole('button', { name: /^Решить конфликт /u }).click()
-      await row.getByLabel('Решение конфликта').selectOption('kept_existing')
+      await selectOption(
+        page,
+        row,
+        'Решение конфликта',
+        'Оставить принятую запись',
+      )
       await button(row, 'Применить решение конфликта').click()
       await button(
         page.getByRole('dialog', { name: 'Подтверждение решения конфликта' }),
         'Подтвердить',
       ).click()
       await expect(row.getByText('Решён', { exact: true })).toBeVisible()
-      await page.getByLabel('Статус конфликта').selectOption('resolved')
+      await selectOption(page, page, 'Статус конфликта', 'Решённые')
       await expect(row.getByText('Решён', { exact: true })).toBeVisible()
     })
     await test.step(adminSteps.duplicate, async () => {

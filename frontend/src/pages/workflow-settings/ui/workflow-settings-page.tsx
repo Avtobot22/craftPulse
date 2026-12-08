@@ -1,11 +1,16 @@
-import { Text } from '@gravity-ui/uikit'
+import { Gear } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useOutletContext } from 'react-router'
 import { ApiError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  ErrorState,
+  LoadingState,
+  PageHeading,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import { workflowApi } from '../api/workflow-api'
 import { accessLost, WorkflowEditor } from './workflow-editor'
 import './workflow-settings.css'
@@ -57,15 +62,12 @@ function WorkflowSettings({
 
   return (
     <section className="cp-workflow-page">
-      <Text as="h1" variant="header-1">
-        Настройки процесса
-      </Text>
-      <p>
+      <PageHeading title="Настройки процесса" icon={Gear}>
         Команда {team.name}
         {projects.length
           ? ` · Проекты: ${projects.map((project) => project.name).join(', ')}`
           : ''}
-      </p>
+      </PageHeading>
       {query.isPending && <LoadingState />}
       {query.error && (
         <ErrorState

@@ -1700,7 +1700,7 @@ describe('administration routes', () => {
       'Журнал приёма',
     ],
     [`/settings/receipts/${receiptExample.id}`, 'Квитанция приёма'],
-    ['/settings/accounts', 'Учётные записи'],
+    ['/settings/accounts', 'Учётные записи источников'],
   ])('opens %s directly and again in a fresh router', async (path, heading) => {
     const original = window.location.href
     window.history.replaceState(null, '', path)
@@ -1736,17 +1736,17 @@ describe('administration routes', () => {
 
   it('shows all five settings links to the administrator', async () => {
     mount('/settings/connections', mockApi(settingsAdmin))
-    const settings = await screen.findByRole('group', { name: 'Настройки' })
+    const settings = await screen.findByRole('group', { name: 'Организация' })
     expect(
       within(settings)
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual([
       'Подключения',
-      'Конфликты приёма',
+      'Учётные записи источников',
       'Импорт',
       'Журнал приёма',
-      'Учётные записи',
+      'Конфликты приёма',
     ])
   })
 
@@ -1779,7 +1779,7 @@ describe('administration routes', () => {
     expect(
       await screen.findByRole('heading', { name: 'Квитанция приёма' }),
     ).toBeVisible()
-    const settings = screen.getByRole('group', { name: 'Настройки' })
+    const settings = screen.getByRole('group', { name: 'Организация' })
     expect(
       within(settings)
         .getAllByRole('link')

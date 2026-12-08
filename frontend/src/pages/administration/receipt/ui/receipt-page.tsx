@@ -1,11 +1,17 @@
-import { Button, Flex, Text } from '@gravity-ui/uikit'
+import { FileText } from '@gravity-ui/icons'
+import { Button, Flex } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useOutletContext, useParams } from 'react-router'
 import { ApiError, getReceipt, isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { readTechnicalId } from '@/shared/config'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  ErrorState,
+  LoadingState,
+  PageHeading,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import { ReceiptDetails } from './receipt-details'
 import { ReceiptRecords } from './receipt-records'
 import './receipt-page.css'
@@ -35,9 +41,11 @@ export function ReceiptPage({ api }: { api: ApiClient }) {
         gap="spacing-3"
         wrap="wrap"
       >
-        <Text as="h1" variant="header-1" id="receipt-heading">
-          Квитанция приёма
-        </Text>
+        <PageHeading
+          title="Квитанция приёма"
+          icon={FileText}
+          id="receipt-heading"
+        />
         {receipt && !query.isError && (
           <Button
             size="xl"

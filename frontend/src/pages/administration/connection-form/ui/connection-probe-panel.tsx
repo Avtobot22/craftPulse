@@ -20,8 +20,12 @@ export function ConnectionProbePanel({
   open: () => void
 }) {
   return (
-    <fieldset className="cp-surface cp-connection__section">
-      <legend>Проверка подключения</legend>
+    <section
+      className="cp-surface cp-connection__section cp-connection__probe"
+      role="group"
+      aria-labelledby="connection-probe-heading"
+    >
+      <h2 id="connection-probe-heading">Проверка подключения</h2>
       {restoring && (
         <p>
           Доступ к источнику потерян. Замените и сохраните учётные данные, затем
@@ -62,7 +66,9 @@ export function ConnectionProbePanel({
           disabled={blocked || probe.inProgress}
           onClick={check}
         >
-          Проверить подключение
+          {probe.data || probe.notice
+            ? 'Повторить проверку подключения'
+            : 'Проверить подключение'}
         </Button>
         {canActivate && (
           <Button
@@ -76,6 +82,6 @@ export function ConnectionProbePanel({
           </Button>
         )}
       </div>
-    </fieldset>
+    </section>
   )
 }
