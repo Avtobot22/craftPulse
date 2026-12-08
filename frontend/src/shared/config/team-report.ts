@@ -4,6 +4,8 @@ export interface ReportPointFocus {
   seriesId: string
   pointStart: string
   revisionId: string
+  scrollTop?: number
+  restoreKeyboardFocus?: boolean
   chartSeries?: string
 }
 

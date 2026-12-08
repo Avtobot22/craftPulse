@@ -4,12 +4,12 @@ import { generatePath, Link } from 'react-router'
 import { projectCITime } from '@/shared/api'
 import type { ApiClient, ProjectCITime as CITime } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { DataTable, SingleSelect } from '@/shared/ui'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import { CIDiagnostics } from './project-ci-diagnostics'
 import { ProjectProduction } from './project-production'
 import './project-ci-time.css'
-import { SingleSelect } from '@/shared/ui'
 
 const count = new Intl.NumberFormat('ru-RU')
 
@@ -123,80 +123,73 @@ function CITimeResults({ result, link }: { result: CITime; link: ScopeLink }) {
             {count.format(result.job_count)} заданий по наибольшему измеренному
             времени.
           </p>
-          <div
-            className="cp-project-ci-time__scroll"
-            tabIndex={0}
-            role="region"
-            aria-label="Время заданий CI с прокруткой"
-          >
-            <table>
-              <caption>Время выполнения по заданиям и источникам</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Задание</th>
-                  <th scope="col">Измеренное время</th>
-                  <th scope="col">Запуски с временем / всего</th>
-                  <th scope="col">Повторы</th>
-                  <th scope="col">Время повторов</th>
-                  <th scope="col">Пример</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.data.map((row) => {
-                  const pipeline = row.example_pipeline_id
-                  const job = generatePath(routePaths.pipelineJob, {
-                    pipelineId: pipeline,
-                    jobKey: row.job_key,
-                  })
-                  return (
-                    <tr key={JSON.stringify([row.area_id, row.job_key])}>
-                      <th scope="row">
-                        {row.job_key}
-                        <small>{row.source_name}</small>
-                      </th>
-                      <td>{duration(row.total_seconds)}</td>
-                      <td>
-                        {count.format(row.measured_attempts)} /{' '}
-                        {count.format(row.attempts)}
-                      </td>
-                      <td>{count.format(row.retries)}</td>
-                      <td>
-                        {duration(row.retry_seconds)}
-                        {row.retries > 0 &&
-                          row.measured_retries < row.retries && (
-                            <small>
-                              {count.format(row.measured_retries)} из{' '}
-                              {count.format(row.retries)} с временем
-                            </small>
-                          )}
-                      </td>
-                      <td>
-                        <Link
-                          to={link(job, {
-                            config_fingerprint: row.example_config_fingerprint,
-                          })}
-                          aria-label={`Открыть задание ${row.job_key}`}
-                        >
-                          Задание
-                        </Link>
-                        {' · '}
-                        <Link
-                          to={link(
-                            generatePath(routePaths.pipeline, {
-                              pipelineId: pipeline,
-                            }),
-                          )}
-                          aria-label={`Открыть сборку задания ${row.job_key}`}
-                        >
-                          Сборка
-                        </Link>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable label="Время выполнения по заданиям и источникам" bounded>
+            <caption>Время выполнения по заданиям и источникам</caption>
+            <thead>
+              <tr>
+                <th scope="col">Задание</th>
+                <th scope="col">Измеренное время</th>
+                <th scope="col">Запуски с временем / всего</th>
+                <th scope="col">Повторы</th>
+                <th scope="col">Время повторов</th>
+                <th scope="col">Пример</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.data.map((row) => {
+                const pipeline = row.example_pipeline_id
+                const job = generatePath(routePaths.pipelineJob, {
+                  pipelineId: pipeline,
+                  jobKey: row.job_key,
+                })
+                return (
+                  <tr key={JSON.stringify([row.area_id, row.job_key])}>
+                    <th scope="row">
+                      {row.job_key}
+                      <small>{row.source_name}</small>
+                    </th>
+                    <td>{duration(row.total_seconds)}</td>
+                    <td>
+                      {count.format(row.measured_attempts)} /{' '}
+                      {count.format(row.attempts)}
+                    </td>
+                    <td>{count.format(row.retries)}</td>
+                    <td>
+                      {duration(row.retry_seconds)}
+                      {row.retries > 0 &&
+                        row.measured_retries < row.retries && (
+                          <small>
+                            {count.format(row.measured_retries)} из{' '}
+                            {count.format(row.retries)} с временем
+                          </small>
+                        )}
+                    </td>
+                    <td>
+                      <Link
+                        to={link(job, {
+                          config_fingerprint: row.example_config_fingerprint,
+                        })}
+                        aria-label={`Открыть задание ${row.job_key}`}
+                      >
+                        Задание
+                      </Link>
+                      {' · '}
+                      <Link
+                        to={link(
+                          generatePath(routePaths.pipeline, {
+                            pipelineId: pipeline,
+                          }),
+                        )}
+                        aria-label={`Открыть сборку задания ${row.job_key}`}
+                      >
+                        Сборка
+                      </Link>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </DataTable>
         </>
       )}
     </>

@@ -390,3 +390,37 @@
 .cp-team-report__block > p {
   margin-block: 0;
 }
+
+.cp-team-report__heading,
+.cp-team-report__local-controls {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--g-spacing-3);
+}
+
+.cp-team-report__heading {
+  margin-block-end: var(--g-spacing-4);
+}
+
+.cp-team-report__local-controls .cp-team-report__steps,
+.cp-team-report__local-controls .cp-team-report__filter-toggle {
+  margin: 0;
+}
+
+.cp-team-report__charts {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cp-team-report__highlight {
+  display: grid;
+  align-content: start;
+  gap: var(--g-spacing-1);
+  padding: var(--g-spacing-4);
+}
+
+.cp-team-report__highlight time {
+  color: var(--g-color-text-secondary);
+  font-size: 13px;
+}

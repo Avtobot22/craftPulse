@@ -227,19 +227,28 @@ it('opens an old three-month interval using calendar boundaries for each drill-d
             api={new ApiClient(fetcher)}
             project={project}
             link={operationsLink(project)}
+            actions={['tasks.read', 'docs.read']}
           />
         </QueryClientProvider>
       </MemoryRouter>
     </ThemeProvider>,
   )
-  const table = await screen.findByRole('table', { name: 'События по месяцам' })
-  const doc = within(table).getByRole('link', {
-    name: 'Документы · 2025-12 · 2',
+  const history = within(
+    screen.getByRole('region', { name: 'История по месяцам' }),
+  )
+  await history.findAllByRole('link', { name: /Задачи.*4$/u })
+  fireEvent.click(
+    history.getByRole('button', { name: 'Документы', exact: true }),
+  )
+  const doc = await history.findByRole('link', {
+    name: /Документы · дек.* · 2$/u,
   })
+  expect(
+    history.getByRole('button', { name: /Сборки и задания CI/ }),
+  ).toBeDisabled()
   const url = new URL(doc.getAttribute('href') ?? '', 'https://craftpulse.test')
   expect(url.searchParams.get('from')).toBe('2025-12-01T00:00:00.000Z')
   expect(url.searchParams.get('to')).toBe('2026-01-01T00:00:00.000Z')
   expect(url.searchParams.get('object_kind')).toBe('document')
-  expect(within(table).getByText('24')).toBeVisible()
   expect(fetcher).toHaveBeenCalledTimes(3)
 })

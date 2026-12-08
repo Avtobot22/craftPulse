@@ -19,6 +19,8 @@ export function useReportPointNavigation(
       seriesId: seriesKey(series),
       pointStart,
       revisionId,
+      scrollTop: window.scrollY,
+      restoreKeyboardFocus: document.activeElement?.id === targetId,
       ...(chartSeries ? { chartSeries } : {}),
     })
     const details = new URLSearchParams(search)

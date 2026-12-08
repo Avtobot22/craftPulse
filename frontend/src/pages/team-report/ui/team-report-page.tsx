@@ -131,13 +131,9 @@ export function TeamReportPage({ api }: { api: ApiClient }) {
     search.get('step') !== params.step
   return (
     <section className="cp-team-report">
-      <PageHeading title="Отчёт команды" icon={ChartLine}>
-        {scope.team
-          ? [scope.team.name, scope.project?.name].filter(Boolean).join(' / ')
-          : 'Метрики потока задач, ревью кода и проверок по выбранной команде.'}
-      </PageHeading>
       {!scope.team ? (
         <>
+          <PageHeading title="Отчёт команды" icon={ChartLine} />
           <p>Выберите команду в области отчёта.</p>
           <SaveReportActions api={api} current={undefined} />
         </>
@@ -248,6 +244,8 @@ function TeamReportContent({
       : undefined)
   const focus = taskReturn ? undefined : metricFocus
   const focusedPoint = focus?.targetId
+  const scrollTop = scope.focus?.scrollTop
+  const restoreKeyboardFocus = returning && scope.focus?.restoreKeyboardFocus
 
   useEffect(() => {
     if (!visible || !focusedPoint || restoredPoint.current === location.key)
@@ -256,7 +254,9 @@ function TeamReportContent({
     function scrollToPoint(id: string) {
       const target = document.getElementById(id)
       if (!target) return false
-      target.scrollIntoView({ block: 'nearest' })
+      if (restoreKeyboardFocus) target.focus({ preventScroll: true })
+      if (scrollTop === undefined) target.scrollIntoView({ block: 'nearest' })
+      else window.scrollTo({ top: scrollTop, behavior: 'instant' })
       restoredPoint.current = location.key
       return true
     }
@@ -277,7 +277,7 @@ function TeamReportContent({
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [focusedPoint, location.key, visible])
+  }, [focusedPoint, location.key, restoreKeyboardFocus, scrollTop, visible])
 
   function apply(next: ReportParams) {
     const updated = writeReportParams(search, next)
@@ -305,6 +305,11 @@ function TeamReportContent({
   const controls = (
     <ReportControls
       key={JSON.stringify([teamId, scope.project?.id])}
+      heading={
+        <PageHeading title="Отчёт команды" icon={ChartLine}>
+          {[scope.team?.name, scope.project?.name].filter(Boolean).join(' / ')}
+        </PageHeading>
+      }
       applied={historicalStep ? { ...params, step: historicalStep } : params}
       projects={scope.projects}
       scopeProject={scope.project}

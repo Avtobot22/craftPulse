@@ -759,11 +759,9 @@ export function HomePage({
                     team={scope.team}
                     project={scope.project}
                     service={service}
-                    canSetUp={canSetUp}
                     report={
                       overview && scope.team ? goTo(report.path) : undefined
                     }
-                    goTo={goTo}
                     onTeam={(id) => {
                       updateArea(id)
                     }}

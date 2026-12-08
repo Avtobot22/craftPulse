@@ -4,6 +4,7 @@ import { generatePath, Link, useSearchParams } from 'react-router'
 import { testHistory } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { DataTable } from '@/shared/ui'
 import { MonthlyCaseResults } from './monthly-case-results'
 import { TestAttention } from './test-attention'
 
@@ -185,48 +186,46 @@ export function TestHistoryPanel({
                 Последний полный замер каждого набора файлов и конфигурации.
                 Числа ведут к сборкам.
               </p>
-              <div style={{ overflowX: 'auto' }}>
-                <table className="cp-ci-table">
-                  <thead>
-                    <tr>
-                      <th>Источник</th>
-                      <th>Предыдущий месяц</th>
-                      <th>Выбранный месяц</th>
-                      <th>Изменение</th>
+              <DataTable label="Покрытие по источникам" bounded>
+                <thead>
+                  <tr>
+                    <th>Источник</th>
+                    <th>Предыдущий месяц</th>
+                    <th>Выбранный месяц</th>
+                    <th>Изменение</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.coverage.slice(0, limit).map((row, index) => (
+                    <tr key={row.current.run + '-' + String(index)}>
+                      <th scope="row">
+                        {row.repository} · {row.ref}
+                        {row.path && ' · ' + row.path}
+                        {row.producer && ' · ' + row.producer}
+                      </th>
+                      <td>
+                        {row.previous ? (
+                          <Measurement sample={row.previous} />
+                        ) : (
+                          'Нет сопоставимого замера'
+                        )}
+                      </td>
+                      <td>
+                        <Measurement sample={row.current} />
+                      </td>
+                      <td>
+                        {row.previous
+                          ? points.format(
+                              100 *
+                                (row.current.covered / row.current.total -
+                                  row.previous.covered / row.previous.total),
+                            ) + ' п. п.'
+                          : '—'}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {result.coverage.slice(0, limit).map((row, index) => (
-                      <tr key={row.current.run + '-' + String(index)}>
-                        <th scope="row">
-                          {row.repository} · {row.ref}
-                          {row.path && ' · ' + row.path}
-                          {row.producer && ' · ' + row.producer}
-                        </th>
-                        <td>
-                          {row.previous ? (
-                            <Measurement sample={row.previous} />
-                          ) : (
-                            'Нет сопоставимого замера'
-                          )}
-                        </td>
-                        <td>
-                          <Measurement sample={row.current} />
-                        </td>
-                        <td>
-                          {row.previous
-                            ? points.format(
-                                100 *
-                                  (row.current.covered / row.current.total -
-                                    row.previous.covered / row.previous.total),
-                              ) + ' п. п.'
-                            : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </DataTable>
               {result.coverage.length > limit && (
                 <button
                   type="button"

@@ -53,10 +53,18 @@ export function ProjectDocuments({
 
   return (
     <section
-      className="cp-ops__panel cp-project-documents"
+      className="cp-ops__panel cp-ops__wide cp-project-documents"
       aria-labelledby="project-documents-title"
     >
       <h2 id="project-documents-title">Документы проекта</h2>
+      {data?.check_counts && data.check_counts.length > 0 && (
+        <DocumentCheckChart
+          key={project}
+          api={api}
+          project={project}
+          rows={data.check_counts}
+        />
+      )}
       {data?.matched_count !== undefined &&
         (data.access_limited ||
           data.check_counts?.some(
@@ -66,17 +74,7 @@ export function ProjectDocuments({
         )}
       {data && data.data.length > 0 ? (
         <>
-          {data.check_counts && data.check_counts.length > 0 && (
-            <DocumentCheckChart
-              key={project}
-              api={api}
-              project={project}
-              rows={data.check_counts}
-            />
-          )}
-          {data.check_counts && data.check_counts.length > 0 && (
-            <h3>Примеры документов</h3>
-          )}
+          <h3>Доступные документы</h3>
           <ul>
             {data.data.map(({ document, service_name }) => (
               <li key={document.id}>

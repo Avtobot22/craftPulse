@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { listTasks } from '@/shared/api'
 import type { ApiClient, TaskWorkAging } from '@/shared/api'
 import { routePaths, taskAgeBands, taskAgingStages } from '@/shared/config'
+import { DataTable } from '@/shared/ui'
 import { operationsLink } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import './task-aging.css'
@@ -120,69 +121,65 @@ function AgingTable({
   const path = (filters: Record<string, string>) =>
     link(routePaths.taskList, { ...filters, aging_snapshot: aging.snapshot })
   return (
-    <div
+    <DataTable
+      label="Возраст незавершённых задач по стадиям"
       className="cp-task-aging__grid"
-      role="region"
-      aria-label="Распределение возраста задач"
-      tabIndex={0}
     >
-      <table aria-label="Возраст незавершённых задач по стадиям">
-        <thead>
-          <tr>
-            <th scope="col">Стадия</th>
-            {taskAgeBands.map(([band, label]) => {
-              const total = taskAgingStages.reduce(
-                (sum, [stage]) => sum + count(stage, band),
-                0,
-              )
+      <thead>
+        <tr>
+          <th scope="col">Стадия</th>
+          {taskAgeBands.map(([band, label]) => {
+            const total = taskAgingStages.reduce(
+              (sum, [stage]) => sum + count(stage, band),
+              0,
+            )
+            return (
+              <th scope="col" key={band}>
+                {total ? (
+                  <Link
+                    to={path({ age_band: band })}
+                    aria-label={`${label}. Все стадии, задач: ${String(total)}`}
+                  >
+                    {label}
+                  </Link>
+                ) : (
+                  label
+                )}
+              </th>
+            )
+          })}
+        </tr>
+      </thead>
+      <tbody>
+        {taskAgingStages.map(([stage, stageLabel]) => (
+          <tr key={stage} data-stage={stage}>
+            <th scope="row">{stageLabel}</th>
+            {taskAgeBands.map(([band, bandLabel]) => {
+              const total = count(stage, band)
               return (
-                <th scope="col" key={band}>
+                <td key={band}>
                   {total ? (
                     <Link
-                      to={path({ age_band: band })}
-                      aria-label={`${label}. Все стадии, задач: ${String(total)}`}
+                      to={path({ aging_stage: stage, age_band: band })}
+                      aria-label={`${stageLabel}. ${bandLabel}. Задач: ${String(total)}`}
+                      style={
+                        {
+                          '--cp-aging-weight': `${String(18 + (82 * total) / maximum)}%`,
+                        } as CSSProperties
+                      }
                     >
-                      {label}
+                      {total}
                     </Link>
                   ) : (
-                    label
+                    <span>0</span>
                   )}
-                </th>
+                </td>
               )
             })}
           </tr>
-        </thead>
-        <tbody>
-          {taskAgingStages.map(([stage, stageLabel]) => (
-            <tr key={stage} data-stage={stage}>
-              <th scope="row">{stageLabel}</th>
-              {taskAgeBands.map(([band, bandLabel]) => {
-                const total = count(stage, band)
-                return (
-                  <td key={band}>
-                    {total ? (
-                      <Link
-                        to={path({ aging_stage: stage, age_band: band })}
-                        aria-label={`${stageLabel}. ${bandLabel}. Задач: ${String(total)}`}
-                        style={
-                          {
-                            '--cp-aging-weight': `${String(18 + (82 * total) / maximum)}%`,
-                          } as CSSProperties
-                        }
-                      >
-                        {total}
-                      </Link>
-                    ) : (
-                      <span>0</span>
-                    )}
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </DataTable>
   )
 }
 

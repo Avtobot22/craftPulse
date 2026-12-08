@@ -1,4 +1,5 @@
 import { FlowChart } from './metric-block'
+import { ReportHighlights } from './report-highlights'
 import type { ApiClient } from '@/shared/api'
 import type { TeamReportScope } from '@/shared/config'
 import type { ReportBlockProps } from '../model/metrics'
@@ -30,24 +31,7 @@ export function ReportBlocks({
 }) {
   return (
     <div className="cp-team-report__blocks" key={block.report.revision.id}>
-      {canReadTasks !== undefined && (
-        <CrossMetricsBlock
-          block={block}
-          api={api}
-          canReadTasks={canReadTasks}
-        />
-      )}
-      {canReadTasks !== undefined && (
-        <TechnicalChecksBlock
-          block={block}
-          api={api}
-          canReadTasks={canReadTasks}
-          canReadMRs={canReadMRs}
-        />
-      )}
-      {queueProjects && (
-        <TeamMRQueue api={api} report={block.report} projects={queueProjects} />
-      )}
+      <ReportHighlights block={block} />
       {block.report.metrics.length > 0 && (
         <>
           <ThroughputBlock block={block} api={api} />
@@ -83,9 +67,27 @@ export function ReportBlocks({
             canReadVersions={canReadVersions}
           />
           <ReopeningsBlock block={block} />
-          <CompletenessBlock block={block} />
         </>
       )}
+      {canReadTasks !== undefined && (
+        <CrossMetricsBlock
+          block={block}
+          api={api}
+          canReadTasks={canReadTasks}
+        />
+      )}
+      {canReadTasks !== undefined && (
+        <TechnicalChecksBlock
+          block={block}
+          api={api}
+          canReadTasks={canReadTasks}
+          canReadMRs={canReadMRs}
+        />
+      )}
+      {queueProjects && (
+        <TeamMRQueue api={api} report={block.report} projects={queueProjects} />
+      )}
+      {block.report.metrics.length > 0 && <CompletenessBlock block={block} />}
     </div>
   )
 }

@@ -11,7 +11,7 @@
   width: 100%;
 }
 
-.cp-metric-passport__value > :is(h2, p) {
+.cp-metric-passport__value > :is(h2, h3, p) {
   margin: 0;
 }
 

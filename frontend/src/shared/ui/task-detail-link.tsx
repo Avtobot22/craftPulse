@@ -4,6 +4,8 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { readTaskReturnFocus, taskAnalysisLinks } from '@/shared/config'
 import type { TaskDetailSearch, TaskOrigin } from '@/shared/config'
 
+const scrollContainer = '.cp-data-table'
+
 export function TaskDetailLink({
   taskId,
   params,
@@ -11,6 +13,7 @@ export function TaskDetailLink({
   children,
   preserveHistoryState = false,
   preserveTableScroll = false,
+  restoreFocusOnReturn = false,
   returnFocusId = focusId,
   returnPageCount,
   returnSearch,
@@ -23,6 +26,7 @@ export function TaskDetailLink({
   children: ReactNode
   preserveHistoryState?: boolean
   preserveTableScroll?: boolean
+  restoreFocusOnReturn?: boolean
   returnFocusId?: string
   returnPageCount?: number
   returnSearch?: string
@@ -65,15 +69,17 @@ export function TaskDetailLink({
       'windowTop' in position &&
       typeof position.windowTop === 'number'
     ) {
-      const table = link.closest('.cp-data-table')
+      const table = link.closest(scrollContainer)
       if (table) {
         table.scrollTop = position.top
         table.scrollLeft = position.left
       }
+      if (restoreFocusOnReturn && document.activeElement === document.body)
+        link.focus({ preventScroll: true })
       if (window.scrollY !== position.windowTop)
         window.scrollTo({ top: position.windowTop, behavior: 'instant' })
     }
-  }, [position])
+  }, [position, restoreFocusOnReturn])
 
   async function openTask(event: MouseEvent<HTMLAnchorElement>) {
     if (!isSameTabActivation(event)) return
@@ -82,7 +88,7 @@ export function TaskDetailLink({
     opening.current = true
     try {
       const table = preserveTableScroll
-        ? ref.current?.closest('.cp-data-table')
+        ? ref.current?.closest(scrollContainer)
         : null
       // Save the list position on its history entry for both ways of going back.
       await navigate(

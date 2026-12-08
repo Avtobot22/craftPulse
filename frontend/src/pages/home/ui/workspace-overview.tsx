@@ -1,16 +1,4 @@
-import {
-  ArrowRight,
-  BookOpen,
-  ChartLine,
-  CodePullRequest,
-  Folder,
-  Gear,
-  Layers,
-  Persons,
-  Server,
-  Shield,
-  SquareListUl,
-} from '@gravity-ui/icons'
+import { ArrowRight, Folder, Layers, Persons, Server } from '@gravity-ui/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { generatePath, Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
@@ -18,7 +6,7 @@ import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
 import { operationsLink } from '../model/operations'
-import { TaskFlow, TaskRisks, QualityChecks } from './operational-review'
+import { TaskFlow, QualityChecks } from './operational-review'
 import { ProjectActivity } from './project-activity'
 import './workspace-overview.css'
 import { ProjectPortfolio, WorkDistribution } from './work-distribution'
@@ -53,9 +41,7 @@ interface OverviewProps {
   service: Team | undefined
   teams: Team[] | undefined
   projects: Team[] | undefined
-  canSetUp: boolean
   report: To | undefined
-  goTo: (path: string) => To
   onTeam: (id: string) => void
   onProject: (id: string) => void
   onService: (id: string) => void
@@ -69,9 +55,7 @@ export function WorkspaceOverview({
   service,
   teams,
   projects,
-  canSetUp,
   report,
-  goTo,
   onTeam,
   onProject,
   onService,
@@ -159,79 +143,23 @@ export function WorkspaceOverview({
       : directory === 'projects'
         ? onProject
         : onService
-  const actions = [
-    {
-      enabled: Boolean(report),
-      to: report ?? goTo(routePaths.teamReport),
-      icon: ChartLine,
-      title: 'Открыть отчёт команды',
-      description: 'Динамика работы и сроки поставки',
-    },
-    {
-      enabled: current.actions.includes('tasks.read'),
-      to: goTo(routePaths.taskList),
-      icon: SquareListUl,
-      title: 'Посмотреть задачи',
-      description: 'Статусы, исполнители и история изменений',
-    },
-    {
-      enabled: current.actions.includes('mr.read'),
-      to: goTo(routePaths.mergeRequestQueue),
-      icon: CodePullRequest,
-      title: 'Открыть очередь MR',
-      description: 'Ревью кода и результаты сборок',
-    },
-    {
-      enabled: Boolean(service) && current.actions.includes('docs.read'),
-      to: goTo(generatePath(routePaths.serviceDocuments)),
-      icon: BookOpen,
-      title: 'Открыть документацию сервиса',
-      description: 'Материалы и источники выбранного сервиса',
-    },
-    {
-      enabled: Boolean(service) && current.actions.includes('findings.read'),
-      to: goTo(routePaths.findings),
-      icon: Shield,
-      title: 'Открыть находки сервиса',
-      description: 'Проблемы качества и безопасности',
-    },
-    {
-      enabled: canSetUp && !project,
-      to: goTo(routePaths.organization),
-      icon: Gear,
-      title: 'Настроить команды и проекты',
-      description: 'Структура организации и связи между областями',
-    },
-  ].filter((action) => action.enabled)
+  const showPortfolio =
+    !project && !team && !service && canTasks && activeAreas.projects.length > 0
 
   return (
     <section className="cp-overview">
-      <div className="cp-workspace-intro">
-        <div className="cp-workspace-intro__context">
-          <Layers aria-hidden="true" />
+      <header className="cp-overview__heading">
+        <h1>Обзор</h1>
+        <span>
           {project?.name ??
             service?.name ??
             team?.name ??
             current.organization.name}
-        </div>
-        <h1>Обзор</h1>
-        <p>
-          {service
-            ? 'Документация и инженерные проверки выбранного сервиса.'
-            : project
-              ? 'Движение задач, последние сборки и замечания по коду и документации.'
-              : team
-                ? 'Проекты команды, задачи и отчёты в выбранной области.'
-                : 'Выберите проект, чтобы увидеть его активность, состояние задач и результаты проверок.'}
-        </p>
-      </div>
-      {!project &&
-        !team &&
-        !service &&
-        activeAreas.projects.length > 0 &&
-        current.actions.includes('tasks.read') && (
-          <ProjectPortfolio api={api} projects={activeAreas.projects} />
-        )}
+        </span>
+      </header>
+      {showPortfolio && (
+        <ProjectPortfolio api={api} projects={activeAreas.projects} />
+      )}
       {project && sections.length > 0 && (
         <nav className="cp-project-sections" aria-label="Графики проекта">
           <Link
@@ -245,22 +173,18 @@ export function WorkspaceOverview({
             Все графики
           </Link>
           {canTasks && (
-            <>
-              <Link to={goTo(routePaths.projectSprints)}>Спринты</Link>
-
-              <Link
-                to={{
-                  pathname: routePaths.projectTimeline,
-                  search: new URLSearchParams({
-                    project_id: project.id,
-                    daily: 'true',
-                    ...(team ? { team_id: team.id } : {}),
-                  }).toString(),
-                }}
-              >
-                Что обсудить на дейли
-              </Link>
-            </>
+            <Link
+              to={{
+                pathname: routePaths.projectTimeline,
+                search: new URLSearchParams({
+                  project_id: project.id,
+                  daily: 'true',
+                  ...(team ? { team_id: team.id } : {}),
+                }).toString(),
+              }}
+            >
+              Что обсудить на дейли
+            </Link>
           )}
           {sections.map(({ id, label }) => (
             <Link
@@ -276,14 +200,6 @@ export function WorkspaceOverview({
             </Link>
           ))}
         </nav>
-      )}
-      {canCI && show('test-history') && testScope && (
-        <TestHistoryPanel
-          api={api}
-          canMR={canMR}
-          canTasks={canTasks}
-          {...testScope}
-        />
       )}
       {(project ?? team) && (
         <div className="cp-ops">
@@ -332,33 +248,6 @@ export function WorkspaceOverview({
               )}
             </div>
           )}
-          {project && canTasks && show('project-epics') && (
-            <ProjectEpics
-              key={project.id}
-              api={api}
-              project={project.id}
-              link={link}
-            />
-          )}
-          {project && canTasks && show('project-activity') && (
-            <ProjectActivity
-              key={project.id}
-              api={api}
-              project={project.id}
-              link={link}
-              canReadCI={current.actions.includes('ci.read')}
-            />
-          )}
-          {canTasks && show('project-task-aging') && (
-            <div className="cp-ops__wide" id="project-task-aging">
-              <TaskAging
-                key={project?.id ?? team?.id}
-                api={api}
-                project={project?.id}
-                team={team?.id}
-              />
-            </div>
-          )}
           {!selectedSection && team && report && (
             <TaskFlow
               api={api}
@@ -367,14 +256,46 @@ export function WorkspaceOverview({
               link={link}
             />
           )}
-          {!selectedSection && canTasks && (
-            <TaskRisks
+          {project && canTasks && show('project-activity') && (
+            <ProjectActivity
+              key={project.id + '-activity'}
               api={api}
-              project={project?.id}
-              team={team?.id}
+              project={project.id}
+              link={link}
+              canReadCI={canCI}
+              actions={current.actions}
+            />
+          )}
+          {!selectedSection && project && canMR && (
+            <ReviewAttention api={api} project={project.id} link={link} />
+          )}
+          {project && canTasks && show('project-epics') && (
+            <ProjectEpics
+              key={project.id + '-epics'}
+              api={api}
+              project={project.id}
               link={link}
             />
           )}
+          {canTasks &&
+            (!project || selectedSection === 'project-task-aging') && (
+              <div className="cp-ops__wide" id="project-task-aging">
+                <TaskAging
+                  key={project?.id ?? team?.id}
+                  api={api}
+                  project={project?.id}
+                  team={team?.id}
+                />
+                <Link
+                  to={link(routePaths.taskList, {
+                    over_target: 'true',
+                    sort: '-age',
+                  })}
+                >
+                  Задачи за целевым сроком
+                </Link>
+              </div>
+            )}
           {!selectedSection && canTasks && (
             <WorkDistribution
               api={api}
@@ -397,7 +318,7 @@ export function WorkspaceOverview({
             )}
           {!selectedSection &&
             project &&
-            current.actions.includes('findings.read') &&
+            canFindings &&
             (['code', 'docs'] as const).map((kind) => (
               <QualityChecks
                 key={kind}
@@ -405,7 +326,7 @@ export function WorkspaceOverview({
                 kind={kind}
                 project={project.id}
                 link={link}
-                docs={current.actions.includes('docs.read')}
+                docs={canDocs}
               />
             ))}
           {project && show('project-documents-title') && canDocs && (
@@ -413,87 +334,78 @@ export function WorkspaceOverview({
           )}
         </div>
       )}
-      <div
-        className="cp-overview__counts"
-        role="group"
-        aria-label="Доступные области организации"
-      >
-        {directories.map(({ key, title, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === directory}
-            aria-controls="overview-directory"
-            onClick={() => {
-              setPicked(key)
-            }}
+      {canCI && show('test-history') && testScope && (
+        <TestHistoryPanel
+          api={api}
+          canMR={canMR}
+          canTasks={canTasks}
+          {...testScope}
+        />
+      )}
+      {!project && !showPortfolio && (
+        <div className="cp-overview">
+          <div
+            className="cp-overview__counts"
+            role="group"
+            aria-label="Доступные области организации"
           >
-            <Icon aria-hidden="true" />
-            <span>{title}</span>
-            <strong>{activeAreas[key].length.toLocaleString('ru-RU')}</strong>
-          </button>
-        ))}
-      </div>
-      <div className="cp-overview__columns">
-        <div className="cp-overview__panel" id="overview-directory">
-          <h2 tabIndex={-1}>
-            {directory === 'projects' && team
-              ? 'Проекты команды'
-              : category.title}
-          </h2>
-          {items?.length ? (
-            <ul>
-              {items.map(({ id, name }) => (
-                <li key={id}>
-                  <button
-                    type="button"
-                    aria-pressed={selected?.id === id}
-                    onClick={() => {
-                      open(id)
-                      setPicked(undefined)
-                    }}
-                  >
-                    <span className="cp-overview__tile">
-                      <category.icon aria-hidden="true" />
-                    </span>
-                    <span>{name}</span>
-                    <ArrowRight aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="cp-overview__empty">
-              {items === undefined
-                ? 'Список пока недоступен.'
-                : directory === 'projects' && team
-                  ? 'У команды пока нет доступных проектов.'
-                  : 'В этой категории пока нет доступных областей.'}
-            </p>
-          )}
-        </div>
-        {actions.length > 0 && (
-          <div className="cp-overview__panel cp-overview__actions">
-            <h2>Быстрые переходы</h2>
-            <ul>
-              {actions.map(({ to, icon: Icon, title, description }) => (
-                <li key={title}>
-                  <Link to={to} aria-label={title}>
-                    <span className="cp-overview__tile">
-                      <Icon aria-hidden="true" />
-                    </span>
-                    <span>
-                      <strong>{title}</strong>
-                      <small>{description}</small>
-                    </span>
-                    <ArrowRight aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {directories.map(({ key, title, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={key === directory}
+                aria-controls="overview-directory"
+                onClick={() => {
+                  setPicked(key)
+                }}
+              >
+                <Icon aria-hidden="true" />
+                <span>{title}</span>
+                <strong>
+                  {activeAreas[key].length.toLocaleString('ru-RU')}
+                </strong>
+              </button>
+            ))}
           </div>
-        )}
-      </div>
+          <div className="cp-overview__panel" id="overview-directory">
+            <h2 tabIndex={-1}>
+              {directory === 'projects' && team
+                ? 'Проекты команды'
+                : category.title}
+            </h2>
+            {items?.length ? (
+              <ul>
+                {items.map(({ id, name }) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      aria-pressed={selected?.id === id}
+                      onClick={() => {
+                        open(id)
+                        setPicked(undefined)
+                      }}
+                    >
+                      <span className="cp-overview__tile">
+                        <category.icon aria-hidden="true" />
+                      </span>
+                      <span>{name}</span>
+                      <ArrowRight aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="cp-overview__empty">
+                {items === undefined
+                  ? 'Список пока недоступен.'
+                  : directory === 'projects' && team
+                    ? 'У команды пока нет доступных проектов.'
+                    : 'В этой категории пока нет доступных областей.'}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   )
 }
