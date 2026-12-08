@@ -40,11 +40,7 @@ export function ImportPackagePage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-import">
-      <PageHeading
-        title="Импорт"
-        icon={ArrowUpFromLine}
-        id="import-heading"
-      >
+      <PageHeading title="Импорт" icon={ArrowUpFromLine} id="import-heading">
         Загрузите файл по выбранной схеме. Итог обработки будет в квитанции.
       </PageHeading>
       {current.actions.includes('sync.read') && (
