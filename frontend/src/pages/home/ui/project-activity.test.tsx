@@ -195,7 +195,10 @@ it('switches scale and keeps zero, full and partial weeks in the keyboard table'
 it('distinguishes no measurement from a linked zero', async () => {
   const { ProjectHistory } = await import('./project-history')
   const fetcher = vi.fn<typeof fetch>((input) => {
-    const url = new URL(String(input), 'https://craftpulse.test')
+    const url = new URL(
+      input instanceof Request ? input.url : input,
+      'https://craftpulse.test',
+    )
     const from = url.searchParams.get('from') ?? ''
     const hasEvents = from.startsWith('2025-12')
     const hasSources = !from.startsWith('2026-01')
