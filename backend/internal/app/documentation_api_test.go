@@ -402,7 +402,7 @@ func documentationAPI(t *testing.T, e *reviewEnv) (*checksEnv, *browser) {
 	e.router = httpctrl.NewRouter(zerolog.New(zerolog.SyncWriter(e.logs)), reg, health.Probes{Ready: &health.Readiness{}}, api)
 	owner := newBrowser()
 	require.Equal(t, http.StatusFound, e.login(t, owner, _adminSub).Code)
-	contract, err := openapi3.NewLoader().LoadFromFile("../../../docs/technical-specification/openapi.yaml")
+	contract, err := openapi3.NewLoader().LoadFromFile("../../../api/openapi.yaml")
 	require.NoError(t, err)
 	return &checksEnv{ciEnv: &ciEnv{ingestEnv: e.ingestEnv, contract: contract}}, owner
 }

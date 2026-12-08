@@ -242,7 +242,7 @@ func (e *reportEnv) checked(t *testing.T, b *browser, target string) *httptest.R
 	t.Helper()
 	rec := e.do(t, b, http.MethodGet, target, nil)
 	_contractOnce.Do(func() {
-		_contractDoc, _contractErr = openapi3.NewLoader().LoadFromFile("../../../docs/technical-specification/openapi.yaml")
+		_contractDoc, _contractErr = openapi3.NewLoader().LoadFromFile("../../../api/openapi.yaml")
 	})
 	require.NoError(t, _contractErr)
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, http.NoBody)

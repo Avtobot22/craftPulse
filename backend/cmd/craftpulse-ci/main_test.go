@@ -43,7 +43,7 @@ var (
 func contract(t *testing.T) *openapi3.T {
 	t.Helper()
 	_contractOnce.Do(func() {
-		_contract, _contractErr = openapi3.NewLoader().LoadFromFile("../../../docs/technical-specification/openapi.yaml")
+		_contract, _contractErr = openapi3.NewLoader().LoadFromFile("../../../api/openapi.yaml")
 	})
 	require.NoError(t, _contractErr)
 	return _contract
