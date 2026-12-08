@@ -88,8 +88,6 @@ function mount(
   return { router, requests, runtime }
 }
 
-const taskListTitle = taskTitle.replace(' · ', ' ')
-
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
 })
@@ -102,7 +100,7 @@ it('preserves the aging cohort while paging and removes its snapshot when cleare
   expect(
     await screen.findByText('Возраст работы: Заблокирована, 30 дней и больше'),
   ).toBeVisible()
-  await screen.findByRole('link', { name: taskListTitle })
+  await screen.findByRole('link', { name: taskTitle })
   const expected = {
     team_id: teamId,
     aging_stage: 'blocked',
@@ -161,7 +159,7 @@ it('applies explicit status and deadline filters and drops the previous cursor i
     ...expected,
     limit: '25',
   })
-  expect(await screen.findByRole('link', { name: taskListTitle })).toBeVisible()
+  expect(await screen.findByRole('link', { name: taskTitle })).toBeVisible()
   expect(screen.queryByRole('link', { name: /CORE-9/ })).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
@@ -267,7 +265,7 @@ it('moves between cursor pages, keeps the selection on direct load and announces
     '/tasks?status_meaning=active&sort=-age',
     load,
   )
-  await screen.findByRole('link', { name: taskListTitle })
+  await screen.findByRole('link', { name: taskTitle })
   fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
   const pageTwo = '/tasks' + router.state.location.search
   expect(await screen.findByRole('link', { name: /CORE-9/ })).toBeVisible()
@@ -282,7 +280,7 @@ it('moves between cursor pages, keeps the selection on direct load and announces
   ).toBeDisabled()
   expect(requests.at(-1)?.get('cursor')).toBe('token+/=')
   fireEvent.click(screen.getByRole('button', { name: 'Предыдущая страница' }))
-  expect(await screen.findByRole('link', { name: taskListTitle })).toBeVisible()
+  expect(await screen.findByRole('link', { name: taskTitle })).toBeVisible()
   expect(new URLSearchParams(router.state.location.search).has('cursor')).toBe(
     false,
   )
@@ -347,7 +345,7 @@ it('marks limited access without displaying an inferred count', async () => {
     jsonResponse({ ...taskPage, access_limited: true } satisfies TaskPage),
   )
   expect(await screen.findByText('Есть закрытые результаты.')).toBeVisible()
-  expect(screen.getByRole('link', { name: taskListTitle })).toBeVisible()
+  expect(screen.getByRole('link', { name: taskTitle })).toBeVisible()
   expect(
     screen.getByRole('navigation', { name: 'Страницы задач' }),
   ).not.toHaveTextContent(/получено|из \d/iu)
@@ -378,7 +376,7 @@ it.each(['link', 'history'] as const)(
     )
     await screen.findByRole('link', { name: /CORE-9/ })
     fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
-    const opener = await screen.findByRole('link', { name: taskListTitle })
+    const opener = await screen.findByRole('link', { name: taskTitle })
     const listSearch = router.state.location.search
     opener.focus()
     const table = screen.getByRole('region', { name: 'Задачи области' })
@@ -396,7 +394,7 @@ it.each(['link', 'history'] as const)(
     } else {
       await act(() => router.navigate(-1))
     }
-    const restored = await screen.findByRole('link', { name: taskListTitle })
+    const restored = await screen.findByRole('link', { name: taskTitle })
     await waitFor(() => {
       expect(requests).toHaveLength(reads + 1)
       expect(restored).toBeVisible()
@@ -421,15 +419,15 @@ it.each(['link', 'history'] as const)(
 it('restores the list entry on a fresh load without moving focus', async () => {
   const path = '/tasks?sort=-age&status_meaning=active&cursor=second'
   const { router } = mount(path)
-  fireEvent.click(await screen.findByRole('link', { name: taskListTitle }))
+  fireEvent.click(await screen.findByRole('link', { name: taskTitle }))
   await screen.findByRole('heading', { name: taskTitle })
   await act(() => router.navigate(-1))
-  await screen.findByRole('link', { name: taskListTitle })
+  await screen.findByRole('link', { name: taskTitle })
 
   const entry = router.state.location
   for (const cleanup of cleanups.splice(0)) cleanup()
   const { requests } = mount(entry)
-  const restored = await screen.findByRole('link', { name: taskListTitle })
+  const restored = await screen.findByRole('link', { name: taskTitle })
   expect(restored).toBeVisible()
   expect(restored).not.toHaveFocus()
   expect(requests.at(-1)?.get('cursor')).toBe('second')
@@ -440,7 +438,7 @@ it('removes list data once a recheck denies access', async () => {
   const { runtime } = mount('/tasks', () =>
     allowed ? jsonResponse(taskPage) : problemResponse('forbidden', 403),
   )
-  await screen.findByRole('link', { name: taskListTitle })
+  await screen.findByRole('link', { name: taskTitle })
   allowed = false
   await act(() =>
     runtime.queryClient.invalidateQueries({ queryKey: ['tasks', 'list'] }),
@@ -450,5 +448,5 @@ it('removes list data once a recheck denies access', async () => {
       name: 'Объект или область недоступны',
     }),
   ).toBeVisible()
-  expect(screen.queryByText(taskListTitle)).toBeNull()
+  expect(screen.queryByText(taskTitle)).toBeNull()
 })

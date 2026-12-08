@@ -36,11 +36,11 @@ export function RequirementTests({
                     hash: '#test-executions',
                   }}
                 >
-                  {run.ref} · {run.sha.slice(0, 12)}
+                  {run.ref} ({run.sha.slice(0, 12)})
                   {run.started_at && (
                     <>
-                      {' '}
-                      · <ActivityTime instant={run.started_at} />
+                      {', '}
+                      <ActivityTime instant={run.started_at} />
                     </>
                   )}
                 </InspectionLink>

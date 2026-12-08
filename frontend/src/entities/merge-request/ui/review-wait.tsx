@@ -24,7 +24,7 @@ export function ReviewWaitDetails({
       {showKind && (
         <>
           {contractLabel(contractLabels.reviewWait, wait.kind)}
-          {' · '}
+          {', '}
         </>
       )}
       {wait.wait_seconds >= 0

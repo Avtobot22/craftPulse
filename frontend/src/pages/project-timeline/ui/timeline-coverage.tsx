@@ -49,7 +49,7 @@ export function TimelineCoverage({
                   source.connection_id !== connection_id &&
                   providerLabel(source.provider) === name,
               )
-                ? name + ' · ' + connection_id
+                ? name + ' (' + connection_id + ')'
                 : name
               const gap = isBeforeHistory(from, history_from)
               const fullyMissing =

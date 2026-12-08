@@ -1,6 +1,5 @@
 .cp-task-epic {
   --epic-border: var(--g-color-line-generic);
-  --epic-fill: var(--g-color-base-generic);
   --epic-surface: var(--cp-surface, var(--g-color-base-background));
 }
 
@@ -30,8 +29,7 @@
 }
 
 .cp-epic-controls button:focus-visible,
-.cp-epic-flow-grid button:focus-visible,
-.cp-epic-flow-grid:focus-visible {
+.cp-epic-flow-grid button:focus-visible {
   outline: 2px solid var(--g-color-text-link);
   outline-offset: -2px;
 }
@@ -69,47 +67,22 @@
   margin-block-start: 0;
 }
 
-.cp-epic-flow-grid {
-  max-block-size: 29rem;
-  overflow: auto;
-  border: 1px solid var(--epic-border);
-  border-radius: var(--g-border-radius-m);
+.cp-epic-periods table {
+  min-inline-size: 64rem;
 }
 
-.cp-epic-flow-grid table {
-  inline-size: 100%;
-  min-inline-size: 53rem;
-  border-collapse: separate;
-  border-spacing: 0;
-  line-height: 1.4;
-}
-
-.cp-epic-flow-grid :is(th, td) {
-  padding: 6px var(--g-spacing-2);
-  border-block-end: 1px solid var(--epic-border);
+.cp-epic-flow-grid td,
+.cp-epic-flow-grid th:not(:first-child) {
   text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
-.cp-epic-flow-grid thead th {
-  position: sticky;
-  z-index: 1;
-  inset-block-start: 0;
-  background: var(--epic-fill);
-}
-
-.cp-epic-flow-grid th:first-child {
+.cp-epic-periods tr > :first-child {
   position: sticky;
   inset-inline-start: 0;
-  min-inline-size: 9.5rem;
-  text-align: start;
+  inline-size: 10rem;
 }
 
-.cp-epic-flow-grid thead th:first-child {
-  z-index: 2;
-}
-
-.cp-epic-flow-grid tbody th:first-child {
+.cp-epic-periods tbody th {
   background: var(--epic-surface);
 }
 

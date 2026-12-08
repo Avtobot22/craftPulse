@@ -74,3 +74,42 @@
 .cp-task-detail__meta dt {
   font-size: 0.82rem;
 }
+
+.cp-task-detail__native-status,
+.cp-task-detail__related span {
+  color: var(--g-color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.cp-task-detail__native-status {
+  display: block;
+}
+
+.cp-task-detail__related {
+  margin-block-end: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-task-detail__related > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding-block: 8px;
+  border-block-start: 1px solid var(--cp-divider);
+}
+
+.cp-task-detail__related > li > * {
+  margin-block-start: 0;
+}
+
+.cp-task-detail__disclosure > summary {
+  min-block-size: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+
+.cp-task-detail__disclosure[open] > summary {
+  margin-block-end: var(--g-spacing-2);
+}

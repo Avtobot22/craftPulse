@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { generatePath, Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import type { SprintRow } from '@/shared/api'
-import { routePaths } from '@/shared/config'
+import { readTaskReturnFocus, routePaths } from '@/shared/config'
+
+import { TaskDetailLink } from '@/shared/ui'
 
 const changeNames: Record<string, string> = {
   added: 'Добавлена в спринт',
@@ -16,9 +18,14 @@ interface Props {
 }
 
 export function SprintDaily(props: Props) {
-  const [open, setOpen] = useState(false)
+  const returnId = readTaskReturnFocus(useLocation().state)
+  const [open, setOpen] = useState(
+    () =>
+      returnId?.startsWith('sprint-daily-' + props.sprint.id + '-') ?? false,
+  )
   return (
     <details
+      open={open}
       onToggle={(e) => {
         setOpen(e.currentTarget.open)
       }}
@@ -86,23 +93,20 @@ function SprintChanges({ sprint, project }: Props) {
               if (!task) return null
               return (
                 <li key={e.id}>
-                  {changeNames[e.kind]} ·{' '}
-                  <Link
-                    to={{
-                      pathname: generatePath(routePaths.taskDetail, {
-                        taskId: task.id,
-                      }),
-                      search: new URLSearchParams({
-                        project_id: project,
-                      }).toString(),
-                    }}
+                  {changeNames[e.kind]},{' '}
+                  <TaskDetailLink
+                    taskId={task.id}
+                    params={{ project_id: project }}
+                    focusId={'sprint-daily-' + sprint.id + '-' + e.id}
+                    preserveHistoryState
+                    restoreFocusOnReturn
                   >
-                    {task.key} · {task.title}
-                  </Link>
-                  {e.kind === 'status' && e.status && ' · ' + e.status}
+                    {task.key} {task.title}
+                  </TaskDetailLink>
+                  {e.kind === 'status' && e.status && ', ' + e.status}
                   {e.kind === 'estimate' &&
                     e.estimate !== null &&
-                    ' · ' + String(e.estimate)}
+                    ', ' + String(e.estimate)}
                 </li>
               )
             })}

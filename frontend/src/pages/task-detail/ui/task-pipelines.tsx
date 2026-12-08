@@ -45,7 +45,7 @@ function PipelineDetails({
         <SourceLink url={pipeline.source_url ?? reference.source_url}>
           {reference.display_key
             ? `Pipeline ${reference.display_key}`
-            : `Pipeline · ${pipeline.ref_name}`}
+            : `Pipeline (${pipeline.ref_name})`}
         </SourceLink>
       </h3>
       <p>
@@ -71,37 +71,7 @@ function PipelineDetails({
             )}
           </dd>
         </div>
-        <div>
-          <dt>Известные попытки</dt>
-          <dd>{pipeline.attempts_total}</dd>
-        </div>
-        <div>
-          <dt>Задания с повтором</dt>
-          <dd>{pipeline.retried_jobs}</dd>
-        </div>
-        <div>
-          <dt>Разрешённые падения</dt>
-          <dd>{pipeline.allowed_failures}</dd>
-        </div>
-        <div>
-          <dt>История попыток</dt>
-          <dd>{contractLabel(attemptHistory, pipeline.attempt_history)}</dd>
-        </div>
       </dl>
-      {pipeline.reports.length > 0 && (
-        <ul aria-label="Отчёты CI">
-          {pipeline.reports.map((report) => (
-            <li key={report.analysis_kind}>
-              {contractLabel(
-                technicalLabels.analysisKind,
-                report.analysis_kind,
-              )}
-              {' · '}
-              <CheckReportState state={report.state} />
-            </li>
-          ))}
-        </ul>
-      )}
       {user?.actions.includes('ci.read') && (
         <p>
           <InspectionLink
@@ -117,7 +87,42 @@ function PipelineDetails({
           </InspectionLink>
         </p>
       )}
-      <TaskPipelineAttempts api={api} pipelineId={pipeline.id} />
+      <details className="cp-task-detail__disclosure">
+        <summary>Сводка попыток и отчётов CI</summary>
+        <dl className="cp-task-detail__meta">
+          <div>
+            <dt>Известные попытки</dt>
+            <dd>{pipeline.attempts_total}</dd>
+          </div>
+          <div>
+            <dt>Задания с повтором</dt>
+            <dd>{pipeline.retried_jobs}</dd>
+          </div>
+          <div>
+            <dt>Разрешённые падения</dt>
+            <dd>{pipeline.allowed_failures}</dd>
+          </div>
+          <div>
+            <dt>История попыток</dt>
+            <dd>{contractLabel(attemptHistory, pipeline.attempt_history)}</dd>
+          </div>
+        </dl>
+        {pipeline.reports.length > 0 && (
+          <ul aria-label="Отчёты CI">
+            {pipeline.reports.map((report) => (
+              <li key={report.analysis_kind}>
+                {contractLabel(
+                  technicalLabels.analysisKind,
+                  report.analysis_kind,
+                )}
+                {', '}
+                <CheckReportState state={report.state} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <TaskPipelineAttempts api={api} pipelineId={pipeline.id} />
+      </details>
     </>
   )
 }

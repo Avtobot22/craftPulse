@@ -33,7 +33,8 @@ export const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu
 
 export function objectLabel(object: TimelineEvent['object']) {
   const name = contractLabel(objectNames, object.kind)
-  return [name, object.display_key, object.title].filter(Boolean).join(' · ')
+  const label = [object.display_key, object.title].filter(Boolean).join(' ')
+  return label ? name + ': ' + label : name
 }
 
 function dayStart(date: string) {

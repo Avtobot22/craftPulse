@@ -2148,12 +2148,12 @@ describe('UI-20 cross metrics and MR queue', () => {
       await screen.findByLabelText('Дата кросс-показателей'),
       /^2 окт\. 2026\b/u,
     )
-    fireEvent.click(await screen.findByRole('link', { name: reportTaskTitle }))
+    fireEvent.click(await screen.findByRole('link', { name: taskTitle }))
     await screen.findByRole('heading', { name: /Перенести отчёт/u })
     expect(currentSearch().get('revision_id')).toBe(revisionId)
     fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: reportTaskTitle })).toBeVisible()
+      expect(screen.getByRole('link', { name: taskTitle })).toBeVisible()
     })
     expect(currentSearch().get('revision_id')).toBe(revisionId)
     expect(currentSearch().get('task_type')).toBe('Story')
@@ -2335,7 +2335,6 @@ const technicalMatch = {
   basis: [mrReference],
 } satisfies Schemas['CohortItem']
 
-const reportTaskTitle = taskTitle.replace(' · ', ' ')
 const technicalWarningTitle =
   'Задачи с актуальными техническими предупреждениями'
 const technicalWarning = () =>
@@ -2646,7 +2645,7 @@ describe('UI-20 technical checks', () => {
       )
       fireEvent.click(card.getByRole('button', { name: 'Задачи когорты' }))
       const name =
-        destination === 'task' ? reportTaskTitle : '!42 Проверки текущего head'
+        destination === 'task' ? taskTitle : '!42 Проверки текущего head'
       const opener = await screen.findByRole('link', { name })
       opener.focus()
       fireEvent.click(opener, { detail: 0 })
@@ -2779,7 +2778,7 @@ describe('UI-20 technical checks', () => {
           name: 'Совпадения в когорте точки',
         }),
       )
-      expect(table.getByRole('link', { name: reportTaskTitle })).toBeVisible()
+      expect(table.getByRole('link', { name: taskTitle })).toBeVisible()
       expect(table.getByRole('link', { name: /!42/u })).toBeVisible()
 
       const value = within(

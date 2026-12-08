@@ -127,6 +127,7 @@ export function TaskHistory({
       ) : (
         <EmptyState
           reason={actor === '' ? 'history' : 'filters'}
+          align={actor === '' ? 'center' : 'left'}
           description={
             more
               ? 'На загруженных страницах таких событий нет. Можно загрузить ещё.'

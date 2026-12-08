@@ -21,6 +21,7 @@ export function TimelineForm({
 }) {
   const [mode, setMode] = useState<'day' | 'interval'>(draft.mode)
   const [error, setError] = useState(issue)
+  const [revisionOpen, setRevisionOpen] = useState(Boolean(draft.revision))
   const [pickedActor, setPickedActor] = useState<string>(draft.actor)
   const [pickedObject, setPickedObject] = useState<string>(draft.object)
   const [pickedOutcome, setPickedOutcome] = useState<string>(draft.outcome)
@@ -34,7 +35,7 @@ export function TimelineForm({
 
   return (
     <form
-      className="cp-filter-panel cp-timeline__controls"
+      className="cp-timeline__controls"
       aria-label="Период и фильтры"
       noValidate
       onSubmit={(event) => {
@@ -195,17 +196,6 @@ export function TimelineForm({
               ]}
             />
           </label>
-          <details open={Boolean(draft.revision)}>
-            <summary>Зафиксировать срез отчёта</summary>
-            <label>
-              Ревизия (UUID)
-              <input
-                type="text"
-                name="revision_id"
-                defaultValue={draft.revision}
-              />
-            </label>
-          </details>
           <label>
             Событий за запрос
             <SingleSelect
@@ -217,6 +207,28 @@ export function TimelineForm({
               }))}
             />
           </label>
+        </div>
+        <div className="cp-timeline__revision">
+          <Button
+            size="l"
+            view="outlined"
+            type="button"
+            aria-expanded={revisionOpen}
+            aria-controls="timeline-revision-field"
+            onClick={() => setRevisionOpen(!revisionOpen)}
+          >
+            Зафиксировать срез отчёта
+          </Button>
+          <div id="timeline-revision-field" hidden={!revisionOpen}>
+            <label>
+              Ревизия (UUID)
+              <input
+                type="text"
+                name="revision_id"
+                defaultValue={draft.revision}
+              />
+            </label>
+          </div>
         </div>
       </details>
       <div className="cp-timeline__actions">

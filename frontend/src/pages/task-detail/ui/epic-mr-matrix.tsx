@@ -1,3 +1,4 @@
+import { DataTable } from '@/shared/ui'
 import {
   epicStatus,
   epicStatusLabels,
@@ -35,46 +36,49 @@ export function EpicMRMatrix({
         подтверждённые связи с доступными MR. Среди задач без видимого MR может
         быть работа, которая не требует изменения кода.
       </p>
-      <div className="cp-epic-flow-grid cp-epic-mr-matrix">
-        <table aria-labelledby="epic-mr-heading">
-          <thead>
-            <tr>
-              <th scope="col">Статус</th>
-              <th scope="col">{columns.linked}</th>
-              <th scope="col">{columns.unlinked}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {epicStatuses.map((status) => {
-              const row = counts.get(status)
-              if (!row) return null
-              return (
-                <tr key={status}>
-                  <th scope="row">{epicStatusLabels[status]}</th>
-                  {(['linked', 'unlinked'] as const).map((col) => (
-                    <td key={col}>
-                      {row[col] ? (
-                        <button
-                          type="button"
-                          aria-label={`${epicStatusLabels[status]} · ${columns[col]} · ${String(row[col])}`}
-                          aria-pressed={selected === status && mr === col}
-                          onClick={() => {
-                            choose(status, col)
-                          }}
-                        >
-                          {row[col]}
-                        </button>
-                      ) : (
-                        0
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        className="cp-epic-flow-grid cp-epic-mr-matrix"
+        label="Матрица задач и изменений кода"
+        labelledBy="epic-mr-heading"
+        bounded
+      >
+        <thead>
+          <tr>
+            <th scope="col">Статус</th>
+            <th scope="col">{columns.linked}</th>
+            <th scope="col">{columns.unlinked}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {epicStatuses.map((status) => {
+            const row = counts.get(status)
+            if (!row) return null
+            return (
+              <tr key={status}>
+                <th scope="row">{epicStatusLabels[status]}</th>
+                {(['linked', 'unlinked'] as const).map((col) => (
+                  <td key={col}>
+                    {row[col] ? (
+                      <button
+                        type="button"
+                        aria-label={`${epicStatusLabels[status]}, ${columns[col]}, ${String(row[col])}`}
+                        aria-pressed={selected === status && mr === col}
+                        onClick={() => {
+                          choose(status, col)
+                        }}
+                      >
+                        {row[col]}
+                      </button>
+                    ) : (
+                      0
+                    )}
+                  </td>
+                ))}
+              </tr>
+            )
+          })}
+        </tbody>
+      </DataTable>
     </section>
   )
 }

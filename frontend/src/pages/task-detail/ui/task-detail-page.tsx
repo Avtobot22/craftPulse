@@ -69,7 +69,11 @@ function TaskDetailContent({
   const waiting =
     task.isPending || (task.isFetching && !task.isFetchedAfterMount)
   const historyAnchor = hash === '#task-history' || focusedEvent !== undefined
-  useInspectionReturn(!waiting && Boolean(task.data) && !historyAnchor)
+  useInspectionReturn(
+    !waiting && Boolean(task.data) && !historyAnchor,
+    '',
+    true,
+  )
   const {
     history,
     pending: historyPending,
@@ -125,8 +129,24 @@ function TaskDetailContent({
     )
   const content = !waiting && detail && (
     <>
+      <TaskContext task={detail} scope={taskScope} />
       <RestrictedResults redactions={detail.redactions} />
-      <TaskContext task={detail} />
+      <TaskObservations task={detail} events={events} />
+      {detail.epic && (
+        <TaskEpic
+          epic={detail.epic}
+          scope={taskScope}
+          canReadMR={context?.actions.includes('mr.read') === true}
+        />
+      )}
+      <TaskChangeDetails
+        api={api}
+        task={detail}
+        canDecide={canDecide && !task.isError}
+        refreshTask={async () => {
+          await task.refetch({ throwOnError: true })
+        }}
+      />
       {detail.project_id && context?.actions.includes('ci.read') && (
         <TaskReleaseReadiness
           api={api}
@@ -141,28 +161,12 @@ function TaskDetailContent({
           runs={detail.requirement_runs ?? []}
         />
       )}
-      {detail.epic && (
-        <TaskEpic
-          epic={detail.epic}
-          scope={taskScope}
-          canReadMR={context?.actions.includes('mr.read') === true}
-        />
-      )}
-      <TaskObservations task={detail} events={events} />
       <TaskTiming task={detail} revision={revision} />
       <TaskBlocks
         task={detail}
         revision={revision}
         events={events}
         receivedAt={task.dataUpdatedAt}
-      />
-      <TaskChangeDetails
-        api={api}
-        task={detail}
-        canDecide={canDecide && !task.isError}
-        refreshTask={async () => {
-          await task.refetch({ throwOnError: true })
-        }}
       />
       <TaskHistory
         events={events}

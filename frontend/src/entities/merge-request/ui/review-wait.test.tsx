@@ -13,7 +13,7 @@ it('shows the review duration from opening when readiness is unknown', () => {
     <ReviewWaitDetails wait={{ ...wait, kind: 'awaiting_first_response' }} />,
   )
   expect(
-    screen.getByText('Ждёт первого ответа · 2 д 2 ч (от открытия)'),
+    screen.getByText('Ждёт первого ответа, 2 д 2 ч (от открытия)'),
   ).toBeVisible()
 })
 
@@ -24,7 +24,7 @@ it('shows incomplete MR history as an unknown review state', () => {
     />,
   )
   expect(
-    screen.getByText('Состояние неизвестно: история MR неполная · 2 д 2 ч'),
+    screen.getByText('Состояние неизвестно: история MR неполная, 2 д 2 ч'),
   ).toBeVisible()
   expect(screen.queryByText(/нет ревьюера/iu)).not.toBeInTheDocument()
 })

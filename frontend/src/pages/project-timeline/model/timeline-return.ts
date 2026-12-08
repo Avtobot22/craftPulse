@@ -3,7 +3,8 @@ import { readTaskReturnFocus } from '@/shared/config'
 export function readTimelineReturn(state: unknown) {
   const focusId = readTaskReturnFocus(state)
   if (
-    !focusId?.startsWith('timeline-event-') ||
+    (!focusId?.startsWith('timeline-event-') &&
+      !focusId?.startsWith('daily-')) ||
     typeof state !== 'object' ||
     state === null
   ) {

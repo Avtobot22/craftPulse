@@ -162,9 +162,25 @@ export function TimelineResults({
               ? 'Завершённые сборки'
               : 'События'}
         </Text>
+        {params.daily && (
+          <p>
+            До трёх изменений за день UTC. Сначала сбои проверок и изменения
+            связей, сроков и ответственных за ревью.
+          </p>
+        )}
+        {events.length > 0 && (
+          <Text as="p" role="status" color="secondary">
+            Получено: {events.length}
+          </Text>
+        )}
         {events.length ? (
           params.daily ? (
-            <DailyBrief events={events} params={params} projectId={projectId} />
+            <DailyBrief
+              events={events}
+              params={params}
+              projectId={projectId}
+              returnPosition={returnPosition}
+            />
           ) : completion ? (
             <CompletedPipelineRows
               events={events}
@@ -184,6 +200,7 @@ export function TimelineResults({
         ) : (
           !query.hasNextPage && (
             <EmptyState
+              align={historyMissing || historyUncertain ? 'center' : 'left'}
               reason={
                 historyMissing || historyUncertain
                   ? 'history'
@@ -194,11 +211,6 @@ export function TimelineResults({
               title={emptyTitle}
             />
           )
-        )}
-        {events.length > 0 && (
-          <Text as="p" role="status">
-            Получено: {events.length}
-          </Text>
         )}
         {!stale && failure}
         {!stale && query.hasNextPage && !query.isFetchNextPageError && (

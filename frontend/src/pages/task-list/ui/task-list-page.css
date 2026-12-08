@@ -94,3 +94,12 @@
     max-inline-size: none;
   }
 }
+
+@media (max-width: 600px) {
+  .cp-task-list__scroll thead th:first-child {
+    inline-size: min(45vw, 11rem);
+  }
+  .cp-task-list__scroll thead th:nth-child(2) {
+    inline-size: min(35vw, 8rem);
+  }
+}

@@ -242,18 +242,18 @@ it('keeps demo and production separate and saves project feedback to the selecte
     ),
   ).toBeInTheDocument()
   expect(
-    card.getByRole('link', { name: 'Результаты тестов · main' }),
+    card.getByRole('link', { name: 'Результаты тестов, main' }),
   ).toHaveAttribute('href', expect.stringContaining('#test-executions'))
   expect(
     card.getByRole('link', { name: 'Открыть запись развёртывания' }),
   ).toHaveAttribute('href', deployment.source_url)
   await chooseOption(
     card.getByRole('combobox', { name: 'Демо-версия' }),
-    `demo-eu · ${priorSHA.slice(0, 12)}`,
+    `demo-eu, ${priorSHA.slice(0, 12)}`,
   )
   expect(await card.findByText(priorSHA)).toBeInTheDocument()
   expect(
-    card.queryByRole('link', { name: 'Результаты тестов · main' }),
+    card.queryByRole('link', { name: 'Результаты тестов, main' }),
   ).not.toBeInTheDocument()
   fireEvent.change(
     card.getByRole('textbox', { name: 'Отзыв для участников проекта' }),
@@ -291,29 +291,27 @@ it('opens an epic period count, loads the exact member history event, and return
     within(epic).getByText(/Права в источниках ограничивают охват/u),
   ).toBeVisible()
   expect(
-    within(epic).getByText('Подзадача · PAY-75 · Добавить сверку возврата'),
+    within(epic).getByText('Подзадача, PAY-75 Добавить сверку возврата'),
   ).toBeVisible()
   const matrix = within(epic).getByRole('table', {
     name: 'У каких задач есть изменения кода?',
   })
   fireEvent.click(
     within(matrix).getByRole('button', {
-      name: 'Завершены · С видимым MR · 1',
+      name: 'Завершены, С видимым MR, 1',
     }),
   )
   expect(router.state.location.search).toContain('epic_mr=linked')
   expect(
-    within(epic).getByText(/с видимым MR · прямых задач/u).textContent,
+    within(epic).getByText(/с видимым MR, прямых задач/u).textContent,
   ).toContain('прямых задач: 1')
   expect(
     within(matrix).queryByRole('button', { name: /Без видимого MR/u }),
   ).toBeNull()
-  fireEvent.click(within(epic).getByRole('button', { name: 'Завершены · 1' }))
+  fireEvent.click(within(epic).getByRole('button', { name: 'Завершены (1)' }))
   const members = within(epic).getByRole('list', { name: 'Задачи в составе' })
-  expect(
-    within(members).getByRole('link', { name: /^PAY-75 ·/u }),
-  ).toBeVisible()
-  expect(within(members).queryByRole('link', { name: /^PAY-76 ·/u })).toBeNull()
+  expect(within(members).getByRole('link', { name: /^PAY-75 /u })).toBeVisible()
+  expect(within(members).queryByRole('link', { name: /^PAY-76 /u })).toBeNull()
 
   const flow = within(epic).getByRole('table', {
     name: 'Динамика состава по периодам',
@@ -342,7 +340,7 @@ it('opens an epic period count, loads the exact member history event, and return
   expect(
     await screen.findByRole(
       'heading',
-      { name: /^PAY-75 ·/u },
+      { name: /^PAY-75 /u },
       { timeout: 4_000 },
     ),
   ).toBeVisible()
@@ -396,7 +394,7 @@ it('opens a confirmed MR at the supplied head from epic evidence and restores th
     name: 'События выбранного периода',
   })
   const mr = within(evidence).getByRole('link', {
-    name: '!42 · Перенос отчёта',
+    name: '!42 Перенос отчёта',
   })
   fireEvent.click(mr)
   expect(
@@ -410,7 +408,7 @@ it('opens a confirmed MR at the supplied head from epic evidence and restores th
     name: 'События выбранного периода',
   })
   expect(
-    within(returned).getByRole('link', { name: '!42 · Перенос отчёта' }),
+    within(returned).getByRole('link', { name: '!42 Перенос отчёта' }),
   ).toBeVisible()
 }, 10_000)
 
@@ -434,7 +432,7 @@ it('shows a server UTC week across a month boundary and leaves unknown readiness
   ).toBeVisible()
   expect(closure.closest('tr')?.lastElementChild).toHaveTextContent('—')
   expect(closure.closest('tr')?.lastElementChild).toHaveTextContent(
-    'Наблюдение продолжается · 1',
+    'Наблюдение продолжается (1)',
   )
   expect(
     Array.from(closure.closest('tr')?.children ?? []).at(-3),
@@ -459,7 +457,7 @@ it('opens exact April scope at month and week boundaries independently of curren
   })
   expect(first.closest('tr')).toHaveTextContent(/60\s*%/u)
   expect(first.closest('tr')?.lastElementChild).toHaveTextContent(
-    '1 из 3 · 33,3',
+    '1 из 3 (33,3',
   )
   const second = within(table).getByRole('button', {
     name: /Готовность 4 из 8$/u,
@@ -487,25 +485,25 @@ it('opens exact April scope at month and week boundaries independently of curren
     within(historical).getAllByText('Завершена к концу периода'),
   ).toHaveLength(3)
   expect(
-    within(historical).getByRole('link', { name: /^PAY-91 ·/u }),
+    within(historical).getByRole('link', { name: /^PAY-91 /u }),
   ).toBeVisible()
   expect(
-    within(historical).queryByRole('link', { name: /^PAY-75 ·/u }),
+    within(historical).queryByRole('link', { name: /^PAY-75 /u }),
   ).toBeNull()
   fireEvent.click(firstOpen)
   const open = await within(epic).findByRole('list', {
     name: 'Открытые к концу периода',
   })
   expect(open.children).toHaveLength(2)
-  expect(within(open).queryByRole('link', { name: /^PAY-91 ·/u })).toBeNull()
-  expect(within(open).getByRole('link', { name: /^PAY-94 ·/u })).toBeVisible()
+  expect(within(open).queryByRole('link', { name: /^PAY-91 /u })).toBeNull()
+  expect(within(open).getByRole('link', { name: /^PAY-94 /u })).toBeVisible()
   fireEvent.click(secondOpen)
   const secondCohort = await within(epic).findByRole('list', {
     name: 'Открытые к концу периода',
   })
   expect(secondCohort.children).toHaveLength(4)
   expect(
-    within(secondCohort).queryByRole('link', { name: /^PAY-94 ·/u }),
+    within(secondCohort).queryByRole('link', { name: /^PAY-94 /u }),
   ).toBeNull()
   const chart = within(epic).getByRole('figure')
   fireEvent.click(
@@ -515,8 +513,8 @@ it('opens exact April scope at month and week boundaries independently of curren
     name: 'Изменения между снимками',
   })
   expect(changes).toHaveTextContent('Было завершено 3 из 5, стало 4 из 8')
-  expect(changes).toHaveTextContent('Появились в составе · 3')
-  expect(changes).toHaveTextContent('Перешли в завершённые · 1')
+  expect(changes).toHaveTextContent('Появились в составе (3)')
+  expect(changes).toHaveTextContent('Перешли в завершённые (1)')
   const fromChart = await within(epic).findByRole('list', {
     name: 'Состав к концу периода',
   })
@@ -543,7 +541,7 @@ it('keeps a terminal task in the historical scope and shows open work only for p
     name: 'Состав к концу периода',
   })
   expect(scope.children).toHaveLength(5)
-  const cancelledTask = within(scope).getByRole('link', { name: /^PAY-94 ·/u })
+  const cancelledTask = within(scope).getByRole('link', { name: /^PAY-94 /u })
   expect(cancelledTask.closest('li')).toHaveTextContent(
     'Закрыта без результата',
   )
@@ -556,8 +554,8 @@ it('keeps a terminal task in the historical scope and shows open work only for p
     name: 'Открытые к концу периода',
   })
   expect(open.children).toHaveLength(1)
-  expect(within(open).queryByRole('link', { name: /^PAY-94 ·/u })).toBeNull()
-  expect(within(open).getByRole('link', { name: /^PAY-95 ·/u })).toBeVisible()
+  expect(within(open).queryByRole('link', { name: /^PAY-94 /u })).toBeNull()
+  expect(within(open).getByRole('link', { name: /^PAY-95 /u })).toBeVisible()
 })
 
 it('shows source task text as plain text with named relationships and description history', async () => {
@@ -623,10 +621,10 @@ it('shows the ready MR, the original ready event, and the GitLab reviewer action
     }),
   ).toBeVisible()
   expect(
-    facts.getByRole('link', { name: '!42 · Перенос отчёта · gitlab.example' }),
+    facts.getByRole('link', { name: '!42 Перенос отчёта, gitlab.example' }),
   ).toHaveAttribute('href', mrReference.source_url)
   expect(
-    await facts.findByRole('link', { name: 'Готов к ревью · gitlab.example' }),
+    await facts.findByRole('link', { name: 'Готов к ревью, gitlab.example' }),
   ).toHaveAttribute('href', readyEvent.object.source_url)
   expect(
     facts.getByRole('link', { name: 'Назначить ревьюера' }),
@@ -635,7 +633,8 @@ it('shows the ready MR, the original ready event, and the GitLab reviewer action
     'href',
     taskDetail.source_url,
   )
-  expect(screen.getByText('В работе · In Progress')).toBeVisible()
+  expect(screen.getByText('В работе', { exact: true })).toBeVisible()
+  expect(screen.getByText('In Progress', { exact: true })).toBeVisible()
   expect(screen.getByText('Платформа', { selector: 'dd' })).toBeVisible()
 })
 
@@ -660,7 +659,7 @@ it('finds ready evidence on a later page without opening more history', async ()
     await screen.findByRole('region', { name: 'Наблюдения' }),
   )
   expect(
-    await facts.findByRole('link', { name: 'Готов к ревью · gitlab.example' }),
+    await facts.findByRole('link', { name: 'Готов к ревью, gitlab.example' }),
   ).toHaveAttribute('href', readyEvent.object.source_url)
   expect(fetcher).toHaveBeenCalledWith(
     `/api/v1/tasks/${taskId}/events?cursor=older`,
@@ -695,7 +694,7 @@ it('continues looking for the ready event when a reviewer change shares its time
     await screen.findByRole('region', { name: 'Наблюдения' }),
   )
   expect(
-    await facts.findByRole('link', { name: 'Готов к ревью · gitlab.example' }),
+    await facts.findByRole('link', { name: 'Готов к ревью, gitlab.example' }),
   ).toHaveAttribute('href', readyEvent.object.source_url)
 })
 
@@ -818,7 +817,7 @@ it('uses the generic template for a new observation code', async () => {
   ).toBeVisible()
   expect(
     observations.getByRole('link', {
-      name: '!42 · Перенос отчёта · gitlab.example',
+      name: '!42 Перенос отчёта, gitlab.example',
     }),
   ).toBeVisible()
   expect(observations.getByText('check_new_signal')).toBeVisible()
@@ -1125,7 +1124,9 @@ it('ведёт из требования в отмеченные тесты вы
       ],
     },
   })
-  const link = await screen.findByRole('link', { name: /main · aaaaaaaaaaaa/ })
+  const link = await screen.findByRole('link', {
+    name: /main \(aaaaaaaaaaaa\)/,
+  })
   const url = new URL((link as HTMLAnchorElement).href)
   expect(url.pathname).toBe('/pipelines/' + pipelineReference.id)
   expect(url.searchParams.get('requirement')).toBe('CORE-15')

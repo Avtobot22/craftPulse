@@ -2,7 +2,6 @@ import { ListCheck } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import {
   useLocation,
-  useNavigate,
   NavigationType,
   useNavigationType,
   useOutletContext,
@@ -10,7 +9,7 @@ import {
 } from 'react-router'
 import { ApiError, listTasks } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { readTaskReturnFocus, routePaths } from '@/shared/config'
+import { readTaskReturnFocus } from '@/shared/config'
 import type { ApiClient } from '@/shared/api'
 import {
   PageHeading,
@@ -32,7 +31,6 @@ import './task-list-page.css'
 export function TaskListPage({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
   const { actions } = useOutletContext<CurrentUser>()
-  const navigate = useNavigate()
   const location = useLocation()
   const returning =
     useNavigationType() === NavigationType.Pop &&
@@ -108,9 +106,7 @@ export function TaskListPage({ api }: { api: ApiClient }) {
     <TaskListResults
       page={page}
       scope={scope}
-      {...(actions.includes('org.manage')
-        ? { openOrganization: () => void navigate(routePaths.organization) }
-        : {})}
+      canOpenOrganization={actions.includes('org.manage')}
       sort={sort}
       onSort={(nextSort) => {
         update({ sort: nextSort, cursor: '' })
@@ -158,21 +154,6 @@ export function TaskListPage({ api }: { api: ApiClient }) {
         overTarget={deadline}
         onApply={apply}
       />
-      <CursorPagination
-        label="Страницы задач"
-        cursor={cursor}
-        next={stale ? null : (page?.next_cursor ?? null)}
-        previous={previous}
-        limit={limit}
-        received={
-          page && !page.access_limited && page.access_notes.length === 0
-            ? page.data.length
-            : undefined
-        }
-        goTo={(cursor, cursors, limit) => {
-          update({ cursor, limit }, cursors)
-        }}
-      />
       {waiting ? (
         <LoadingState
           minHeight={360}
@@ -188,6 +169,21 @@ export function TaskListPage({ api }: { api: ApiClient }) {
       ) : (
         (results ?? failure)
       )}
+      <CursorPagination
+        label="Страницы задач"
+        cursor={cursor}
+        next={stale ? null : (page?.next_cursor ?? null)}
+        previous={previous}
+        limit={limit}
+        received={
+          page && !page.access_limited && page.access_notes.length === 0
+            ? page.data.length
+            : undefined
+        }
+        goTo={(cursor, cursors, limit) => {
+          update({ cursor, limit }, cursors)
+        }}
+      />
     </section>
   )
 }

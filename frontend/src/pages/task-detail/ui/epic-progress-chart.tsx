@@ -81,7 +81,7 @@ export function EpicProgressChart({
               ? 'данных недостаточно'
               : measure === 'readiness'
                 ? `в составе ${String(count)}, завершено ${row.done === null ? 'неизвестно' : String(row.done)}`
-                : `${measures[measure]} · ${row.partial ? 'не менее ' : ''}${String(count)}`
+                : `${measures[measure]}, ${row.partial ? 'не менее ' : ''}${String(count)}`
             const available =
               measure === 'readiness'
                 ? (row.snapshot_members?.length ?? 0) > 0
@@ -91,8 +91,8 @@ export function EpicProgressChart({
                 <button
                   className="cp-epic-chart__bar"
                   type="button"
-                  aria-label={`${label} · ${detail}`}
-                  title={`${label} · ${detail}`}
+                  aria-label={`${label}, ${detail}`}
+                  title={`${label}, ${detail}`}
                   aria-disabled={!available}
                   onClick={() => {
                     if (available) onSelect(row, measure)

@@ -30,7 +30,7 @@ export function EventRow({
   } = event
   const objectLabel = [object.display_key, object.title]
     .filter(Boolean)
-    .join(' · ')
+    .join(' ')
   const descriptionEdited =
     object.kind === 'task' &&
     event.event_kind === 'field_change' &&

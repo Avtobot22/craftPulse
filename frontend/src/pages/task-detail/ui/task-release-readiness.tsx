@@ -90,7 +90,7 @@ export function TaskReleaseReadiness({
                   { value: '', content: 'Последнее демо' },
                   ...current.demo_versions.map((version) => ({
                     value: versionKey(version),
-                    content: `${version.environment} · ${version.revision.slice(0, 12)}`,
+                    content: `${version.environment}, ${version.revision.slice(0, 12)}`,
                   })),
                 ]}
               />
@@ -121,11 +121,11 @@ export function TaskReleaseReadiness({
                           hash: '#test-executions',
                         }}
                       >
-                        Результаты тестов · {run.ref}
+                        Результаты тестов, {run.ref}
                         {run.started_at && (
                           <>
-                            {' '}
-                            · <ActivityTime instant={run.started_at} />
+                            {', '}
+                            <ActivityTime instant={run.started_at} />
                           </>
                         )}
                       </InspectionLink>
@@ -142,7 +142,7 @@ export function TaskReleaseReadiness({
             <dd>
               {current.production ? (
                 <>
-                  Выпуск подтверждён ·{' '}
+                  Выпуск подтверждён,{' '}
                   <DeploymentEvidence deployment={current.production} />
                 </>
               ) : current.demo ? (
@@ -177,8 +177,8 @@ function DeploymentEvidence({
 }) {
   return (
     <>
-      {deployment.environment} · <code>{deployment.revision}</code> ·{' '}
-      <ActivityTime instant={deployment.occurred_at} /> ·{' '}
+      {deployment.environment}, <code>{deployment.revision}</code>,{' '}
+      <ActivityTime instant={deployment.occurred_at} />,{' '}
       <SourceLink url={deployment.source_url}>
         Открыть запись развёртывания
       </SourceLink>
@@ -230,7 +230,7 @@ function DemoFeedback({
         <ul className="task-release-readiness__feedback">
           {rows.map((entry) => (
             <li key={entry.id}>
-              {entry.author_name && <>{entry.author_name} · </>}
+              {entry.author_name && <>{entry.author_name}, </>}
               <ActivityTime instant={entry.created_at} />
               <p>{entry.body}</p>
             </li>

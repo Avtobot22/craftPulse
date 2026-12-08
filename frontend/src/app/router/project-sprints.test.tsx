@@ -105,7 +105,7 @@ it('opens an unplanned task from the sprint and restores the team, period and co
     </AppProviders>,
   )
   try {
-    expect(await screen.findByText('7 / 10 · 70 %')).toBeVisible()
+    expect(await screen.findByText('7 / 10 (70 %)')).toBeVisible()
     await chooseOption(
       screen.getByRole('combobox', { name: 'Команда спринта' }),
       team.name,
@@ -129,7 +129,7 @@ it('opens an unplanned task from the sprint and restores the team, period and co
     fireEvent.click(link)
     fireEvent.click(await screen.findByRole('link', { name: 'Назад' }))
     expect(
-      await screen.findByRole('heading', { name: 'Готово сверх плана · 1' }),
+      await screen.findByRole('heading', { name: 'Готово сверх плана (1)' }),
     ).toBeVisible()
     expect(router.state.location.search).toBe(origin)
     expect(

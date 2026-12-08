@@ -46,7 +46,7 @@ function MergeRequestDetails({
   const to = search.get('to')
   const label = [mr.iid === null ? null : `!${String(mr.iid)}`, mr.title]
     .filter(Boolean)
-    .join(' · ')
+    .join(' ')
   return (
     <>
       <h3>
@@ -59,7 +59,7 @@ function MergeRequestDetails({
           <dt>Состояние</dt>
           <dd>
             {contractLabel(mrStates, mr.state)}
-            {mr.draft && ' · Черновик'}
+            {mr.draft && ' (черновик)'}
           </dd>
         </div>
         <div>
@@ -75,14 +75,8 @@ function MergeRequestDetails({
         <div>
           <dt>Автор</dt>
           <dd>
-            {mr.author.display_name ?? 'Неизвестный автор'} ·{' '}
+            {mr.author.display_name ?? 'Неизвестный автор'},{' '}
             <ActorKindBadge kind={mr.author.kind} />
-          </dd>
-        </div>
-        <div>
-          <dt>Текущий head SHA</dt>
-          <dd>
-            <code>{mr.head_sha}</code>
           </dd>
         </div>
         <div>
@@ -92,6 +86,12 @@ function MergeRequestDetails({
           </dd>
         </div>
       </dl>
+      <details className="cp-task-detail__disclosure">
+        <summary>Ревизия изменения</summary>
+        <p>
+          Текущий head SHA <code>{mr.head_sha}</code>
+        </p>
+      </details>
       {canReadMR && (
         <p>
           <InspectionLink

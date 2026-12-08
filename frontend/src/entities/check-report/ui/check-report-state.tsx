@@ -19,13 +19,13 @@ export function CheckReportState({
       >
         {contractLabel(technicalLabels.reportState, state)}
       </Label>
-      {state === 'missing' && ' · не проверено'}
+      {state === 'missing' && ', не проверено'}
       {reasonCode &&
-        ` · ${contractLabel(technicalLabels.reportReason, reasonCode)}`}
+        `, ${contractLabel(technicalLabels.reportReason, reasonCode)}`}
       {reportedAt && (
         <>
-          {' '}
-          · Отчёт от <time dateTime={reportedAt}>{reportedAt}</time>
+          {', '}
+          отчёт от <time dateTime={reportedAt}>{reportedAt}</time>
         </>
       )}
     </span>

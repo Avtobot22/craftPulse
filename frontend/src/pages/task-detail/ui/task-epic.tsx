@@ -96,14 +96,6 @@ export function TaskEpic({
               </>
             )}
           </p>
-          {showMatrix && (
-            <EpicMRMatrix
-              members={direct}
-              selected={selected}
-              mr={mr}
-              choose={chooseStatus}
-            />
-          )}
           <div
             className="cp-epic-controls"
             role="group"
@@ -116,7 +108,7 @@ export function TaskEpic({
                 chooseStatus('')
               }}
             >
-              Все · {epic.members.length}
+              Все ({epic.members.length})
             </button>
             {epicStatuses.map((status) => {
               const count = totals.get(status) ?? 0
@@ -130,7 +122,7 @@ export function TaskEpic({
                       chooseStatus(status)
                     }}
                   >
-                    {epicStatusLabels[status]} · {count}
+                    {epicStatusLabels[status]} ({count})
                   </button>
                 )
               )
@@ -138,8 +130,8 @@ export function TaskEpic({
           </div>
           {mr && selected && (
             <p role="status">
-              {epicStatusLabels[selected]} ·{' '}
-              {mr === 'linked' ? 'с видимым MR' : 'без видимого MR'} · прямых
+              {epicStatusLabels[selected]},{' '}
+              {mr === 'linked' ? 'с видимым MR' : 'без видимого MR'}, прямых
               задач: {members.length}
             </p>
           )}
@@ -162,12 +154,13 @@ export function TaskEpic({
                         params={scope}
                         focusId={`epic-member-${task.id}`}
                         preserveHistoryState
+                        restoreFocusOnReturn
                       >
                         {basisLabel(task) || 'Открыть задачу'}
                       </TaskDetailLink>
                       <span className="cp-epic-meta">
                         {relation === 'subtask'
-                          ? `Подзадача${parent ? ' · ' + parent : ''}`
+                          ? `Подзадача${parent ? ', ' + parent : ''}`
                           : 'Дочерняя задача'}
                       </span>
                       {canReadMR && (
@@ -193,6 +186,14 @@ export function TaskEpic({
             </ul>
           ) : (
             <p>Для выбранного статуса нет доступных задач.</p>
+          )}
+          {showMatrix && (
+            <EpicMRMatrix
+              members={direct}
+              selected={selected}
+              mr={mr}
+              choose={chooseStatus}
+            />
           )}
         </>
       ) : (

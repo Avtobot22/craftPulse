@@ -156,6 +156,7 @@ export function TaskTable({
                   params={scope}
                   preserveHistoryState
                   preserveTableScroll
+                  restoreFocusOnReturn
                 >
                   {name}
                 </TaskDetailLink>
