@@ -33,8 +33,13 @@ export const activitySeries = [
   },
 ] as const
 
-const reviewProviders = new Set(['gitlab', 'github'])
-const ciProviders = new Set(['gitlab', 'github', 'jenkins'])
+const seriesProviders = {
+  tasks: new Set(['jira_cloud']),
+  merge_requests: new Set(['gitlab', 'github']),
+  ci: new Set(['gitlab', 'github', 'jenkins']),
+  // Timeline source coverage does not include documents.
+  documents: undefined,
+}
 
 const monthLabel = new Intl.DateTimeFormat('ru-RU', {
   month: 'short',
@@ -77,12 +82,7 @@ export function ProjectHistory({
     activitySeries.find(
       ({ key, action }) => key === selectedSeries && actions.includes(action),
     ) ?? activitySeries.find(({ action }) => actions.includes(action))
-  const requiredProviders =
-    picked?.key === 'merge_requests'
-      ? reviewProviders
-      : picked?.key === 'ci'
-        ? ciProviders
-        : undefined
+  const requiredProviders = picked && seriesProviders[picked.key]
   const intervals = Array.from({ length: count }, (_value, index) => {
     const offset = index + 1 - count
     return {
@@ -107,12 +107,9 @@ export function ProjectHistory({
       picked && page?.activity?.length
         ? page.activity.reduce((total, week) => total + week[picked.key], 0)
         : undefined
-    // Timeline source coverage describes tasks, review and CI, not documents.
-    const hasSeriesSource =
-      picked?.key !== 'documents' &&
-      page?.sources?.some(
-        ({ provider }) => !requiredProviders || requiredProviders.has(provider),
-      )
+    const hasSeriesSource = page?.sources?.some(({ provider }) =>
+      requiredProviders?.has(provider),
+    )
     return {
       ...interval,
       pending: open && query?.isPending,

@@ -192,7 +192,7 @@ it('switches scale and keeps zero, full and partial weeks in the keyboard table'
   }
 })
 
-it('distinguishes no measurement from a linked zero', async () => {
+it('distinguishes a GitHub-only month from a linked task zero', async () => {
   const { ProjectHistory } = await import('./project-history')
   const fetcher = vi.fn<typeof fetch>((input) => {
     const url = new URL(
@@ -201,7 +201,7 @@ it('distinguishes no measurement from a linked zero', async () => {
     )
     const from = url.searchParams.get('from') ?? ''
     const hasEvents = from.startsWith('2025-12')
-    const importedEvents = from.startsWith('2026-01')
+    const hasGitHubSource = from.startsWith('2026-01')
     const hasGitLabSource = from.startsWith('2026-02')
     const tracker = {
       connection_id: '0193a5b0-5555-7000-8000-000000000002',
@@ -225,16 +225,16 @@ it('distinguishes no measurement from a linked zero', async () => {
                 provider: 'gitlab',
               },
             ]
-          : importedEvents
-            ? []
+          : hasGitHubSource
+            ? [{ ...tracker, provider: 'github' }]
             : [tracker],
         activity: [
           {
             start: from,
             tasks: hasEvents ? 4 : 0,
-            merge_requests: importedEvents ? 3 : 0,
-            ci: importedEvents ? 2 : 0,
-            documents: importedEvents ? 2 : 0,
+            merge_requests: hasGitHubSource ? 3 : 0,
+            ci: hasGitHubSource ? 2 : 0,
+            documents: hasGitHubSource ? 2 : 0,
           },
         ],
       }),
