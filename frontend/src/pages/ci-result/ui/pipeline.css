@@ -59,11 +59,6 @@
   margin-block: var(--g-spacing-3);
 }
 
-.cp-ci-filter select {
-  min-height: 44px;
-  max-width: 100%;
-}
-
 .cp-ci-table {
   width: 100%;
   margin-block: var(--g-spacing-4);

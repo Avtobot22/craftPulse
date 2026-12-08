@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import {
   isStrongETag,
@@ -76,15 +76,9 @@ export function RootEditor({
   const [issues, setIssues] = useState<ReturnType<typeof validationIssues>>([])
   const [saved, setSaved] = useState(false)
   const form = useRef<HTMLFormElement>(null)
-  const submitButton = useRef<HTMLButtonElement>(null)
-  const errors = useRef<HTMLDivElement>(null)
   const dirty =
     JSON.stringify(rows.map(({ fields }) => fields)) !==
     JSON.stringify(baseline.data.data.map(rootFields))
-
-  useLayoutEffect(() => {
-    if (issues.length) errors.current?.focus()
-  }, [issues])
 
   function edit(next: DraftRow[]) {
     setRows(next)
@@ -143,7 +137,7 @@ export function RootEditor({
     <>
       <form ref={form} className="cp-doc-roots__form" onSubmit={preview}>
         {issues.length > 0 && (
-          <div role="alert" tabIndex={-1} ref={errors}>
+          <div role="alert" tabIndex={-1}>
             <p>Не удалось сохранить корни</p>
             <ul>
               {issues.map(({ field, message }, index) => {
@@ -215,20 +209,13 @@ export function RootEditor({
           >
             Добавить корень
           </Button>
-          <Button
-            type="submit"
-            size="l"
-            view="action"
-            ref={submitButton}
-            disabled={!dirty}
-          >
+          <Button type="submit" size="l" view="action" disabled={!dirty}>
             Сохранить набор
           </Button>
         </div>
       </form>
       <UnsavedChangesDialog
         formName="Корни документации"
-        formRef={form}
         dirty={dirty}
         confirmationOpen={Boolean(proposal)}
         onDiscard={() => {
@@ -240,10 +227,6 @@ export function RootEditor({
           title="Подтверждение корней документации"
           scope={serviceName}
           consequences="Сервис будет использовать показанный набор корней. Изменения вступят в силу после сохранения набора."
-          dangerous={proposal.changes.some(({ label }) =>
-            label.startsWith('Удаление'),
-          )}
-          openerRef={submitButton}
           proposal={proposal}
           submit={(attempt, signal) =>
             replaceDocumentationRoots(

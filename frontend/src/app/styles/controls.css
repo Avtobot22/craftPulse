@@ -1,4 +1,4 @@
-/* Public UIKit CSS API; native controls retain their own markup and behavior. */
+/* Public UIKit CSS API. */
 .g-root {
   --g-button-font-size: 0.875rem;
   --g-button-icon-offset: 8px;
@@ -19,6 +19,56 @@
   --g-list-item-view-min-height: 44px;
   --g-toaster-width: min(400px, calc(100vw - 32px));
 }
+/* Match the regular UIKit fields while keeping native form controls. */
+.g-root
+  :where(
+    textarea:not(.g-text-area__control),
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='file'],
+      [type='hidden'],
+      [type='range'],
+      .g-text-input__control
+    )
+  ) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding-inline: var(--g-spacing-3);
+  border: 1px solid var(--g-color-line-generic-solid);
+  border-radius: var(--g-border-radius-xl);
+  background-color: var(--g-color-base-background);
+  color: var(--g-color-text-primary);
+  font-family: var(--g-text-body-font-family);
+  font-weight: var(--g-text-body-font-weight);
+  font-size: var(--g-text-body-2-font-size);
+  line-height: var(--g-text-body-2-line-height);
+
+  &:where(:enabled:hover) {
+    border-color: var(--g-color-line-generic-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--g-color-line-focus);
+    outline-offset: 2px;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--g-color-line-danger);
+  }
+
+  &:disabled {
+    background-color: var(--g-color-base-generic);
+    color: var(--g-color-text-hint);
+  }
+}
+
+.g-root :where(textarea:not(.g-text-area__control)) {
+  padding-block: var(--g-spacing-2);
+}
+
 .cp-select-popup {
   max-height: min(320px, calc(100dvh - 32px));
 }
@@ -72,7 +122,12 @@ td {
 }
 
 /* Include native controls and programmatic entry points outside the shell. */
-.g-root :is(a[href], button, select, [tabindex]):focus-visible {
+.g-root :is(a[href], button, [tabindex]):focus-visible {
   outline: 2px solid var(--g-color-line-focus);
   outline-offset: 2px;
+}
+
+/* UIKit draws the keyboard outline on the full control via ::before. */
+.g-root .g-select-control .g-select-control__button:focus-visible {
+  outline: none;
 }

@@ -1,6 +1,6 @@
 import { ComponentDiscovery } from './component-discovery'
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import type { SubmitEvent } from 'react'
 import type { ApiClient, ApiResponse } from '@/shared/api'
@@ -48,9 +48,7 @@ export function StructureEditor({
   const [filter, setFilter] = useState('')
   const [showArchived, setShowArchived] = useState(false)
   const [discardRequested, setDiscardRequested] = useState(false)
-  const [focusTarget, setFocusTarget] = useState<string>()
-  const formRef = useRef<HTMLFormElement>(null)
-  const opener = useRef<HTMLButtonElement>(null)
+  const [scrollTarget, setScrollTarget] = useState<string>()
   const filterId = useId()
   const externalNames = new Map(
     [...catalog.areas, ...catalog.people].map(({ id, name }) => [id, name]),
@@ -83,11 +81,11 @@ export function StructureEditor({
     named.get(id) ?? externalNames.get(id) ?? (id || 'Не выбрано')
 
   useLayoutEffect(() => {
-    if (!focusTarget) return
-    const field = document.getElementById(focusTarget)
-    if (field && !field.matches(':disabled')) field.focus()
-    else document.getElementById(fieldId(section))?.focus()
-  }, [focusTarget, section, index])
+    if (!scrollTarget) return
+    const field = document.getElementById(scrollTarget)
+    const target = field ?? document.getElementById(fieldId(section))
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [scrollTarget, section, index])
 
   function select(nextSection: Section, record?: string, field?: string) {
     const next = new URLSearchParams({
@@ -97,10 +95,7 @@ export function StructureEditor({
     if (record !== undefined) next.set('record', record)
     setParams(next, { preventScrollReset: true })
     const target = fieldId(nextSection, field)
-    setFocusTarget(target)
-    const control = document.getElementById(target)
-    if (control && !control.matches(':disabled')) control.focus()
-    else document.getElementById(fieldId(nextSection))?.focus()
+    setScrollTarget(target)
   }
 
   function add<K extends Section>(
@@ -357,7 +352,7 @@ export function StructureEditor({
       {!draft.teams.length && !draft.projects.length && (
         <p>Добавьте команду и проект, чтобы настроить срезы отчётов.</p>
       )}
-      <form ref={formRef} className="cp-org" onSubmit={submit} noValidate>
+      <form className="cp-org" onSubmit={submit} noValidate>
         <nav className="cp-org__bar" aria-label="Разделы структуры">
           {tabs.map((item) => (
             <Button
@@ -452,12 +447,7 @@ export function StructureEditor({
           </div>
         )}
         <div className="cp-org__bar cp-org__actions">
-          <Button
-            ref={opener}
-            type="submit"
-            view="action"
-            disabled={!editor.dirty}
-          >
+          <Button type="submit" view="action" disabled={!editor.dirty}>
             Просмотреть изменения
           </Button>
           <Button
@@ -477,7 +467,6 @@ export function StructureEditor({
           consequences="Команды, проекты и подтверждённые компоненты задают срезы отчётов. Связи определяют области доступа."
           proposal={editor.proposal}
           wide
-          openerRef={opener}
           submit={editor.submit}
           recheck={editor.recheck}
           onSaved={editor.accept}
@@ -492,7 +481,6 @@ export function StructureEditor({
       )}
       <UnsavedChangesDialog
         formName="Структура организации"
-        formRef={formRef}
         dirty={editor.dirty}
         confirmationOpen={Boolean(editor.proposal)}
         onDiscard={discard}

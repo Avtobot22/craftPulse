@@ -13,7 +13,12 @@ import type {
   RetroExperiment,
 } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { ErrorState, InspectionLink, LoadingState } from '@/shared/ui'
+import {
+  SingleSelect,
+  ErrorState,
+  InspectionLink,
+  LoadingState,
+} from '@/shared/ui'
 import { waitGroups } from '../model/queue-search'
 import { RetroCreate } from './retro-create'
 import type { RetroEvidenceSelection } from './retro-create'
@@ -65,7 +70,7 @@ export function RetroExperiments({
 
   useEffect(() => {
     if (anchored || evidence) {
-      section.current?.focus()
+      section.current?.scrollIntoView({ block: 'nearest' })
     }
   }, [anchored, evidence])
 
@@ -407,23 +412,24 @@ function RetroDecisionForm({
       <h4>Решение после эксперимента</h4>
       <label>
         Что делаем дальше
-        <select
+        <SingleSelect
           required
           value={outcome}
-          onChange={(event) => {
-            const value = event.target.value
+          onValueChange={(selectedValue) => {
+            const value = selectedValue
             setOutcome(
               value === 'keep' || value === 'change' || value === 'stop'
                 ? value
                 : '',
             )
           }}
-        >
-          <option value="">Выберите решение</option>
-          <option value="keep">{outcomes.keep}</option>
-          <option value="change">{outcomes.change}</option>
-          <option value="stop">{outcomes.stop}</option>
-        </select>
+          options={[
+            { value: '', content: 'Выберите решение' },
+            { value: 'keep', content: outcomes.keep },
+            { value: 'change', content: outcomes.change },
+            { value: 'stop', content: outcomes.stop },
+          ]}
+        />
       </label>
       <label>
         Причина решения

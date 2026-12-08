@@ -1,6 +1,6 @@
 import { Alert, Button } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { generatePath, Link, useSearchParams } from 'react-router'
 import {
   exceptionOrigin,
@@ -65,16 +65,6 @@ export function ExceptionEditor({
   // Keep the original key if the user closes an uncertain confirmation
   // and submits the same draft again.
   const createKeys = useRef(new Map<string, string>())
-  const opener = useRef<HTMLButtonElement>(null)
-  const errorSummary = useRef<HTMLDivElement>(null)
-  const resultHeading = useRef<HTMLHeadingElement>(null)
-
-  useLayoutEffect(() => {
-    errorSummary.current?.focus()
-  }, [issues])
-  useLayoutEffect(() => {
-    resultHeading.current?.focus()
-  }, [result])
 
   const exceptionId = baseline?.data.id
   const dirty = Object.keys(initial).some(
@@ -110,7 +100,7 @@ export function ExceptionEditor({
       result.current_version.status === 'pending' && result.state !== 'expired'
     return (
       <section>
-        <h2 ref={resultHeading} tabIndex={-1}>
+        <h2 tabIndex={-1}>
           {exceptionStatus(pending ? 'pending' : result.state)}
         </h2>
         {pending && (
@@ -138,12 +128,7 @@ export function ExceptionEditor({
         }}
       >
         {Object.keys(issues).length > 0 && (
-          <div
-            id="exception-issues"
-            ref={errorSummary}
-            tabIndex={-1}
-            role="alert"
-          >
+          <div id="exception-issues" tabIndex={-1} role="alert">
             {issues.general && <p>{issues.general}</p>}
             <ul>
               {Object.entries(fieldNames).map(([name, label]) => {
@@ -171,7 +156,7 @@ export function ExceptionEditor({
           }}
         />
         <div className="cp-exception-form__actions">
-          <Button ref={opener} type="submit" view="action" size="l">
+          <Button type="submit" view="action" size="l">
             Сохранить
           </Button>
           {origin && <Link to={origin}>Отмена</Link>}
@@ -193,7 +178,6 @@ export function ExceptionEditor({
           }
           proposal={proposal}
           initialWrite={!exceptionId}
-          openerRef={opener}
           submit={(attempt, signal) => {
             if (exceptionId)
               return createExceptionVersion(
@@ -264,7 +248,6 @@ export function ExceptionEditor({
       )}
       <UnsavedChangesDialog
         formName="Исключение"
-        formRef={form}
         dirty={dirty || Boolean(proposal)}
         confirmationOpen={Boolean(proposal)}
         onDiscard={() => {

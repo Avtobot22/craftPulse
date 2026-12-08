@@ -5,8 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import type { InfiniteData } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
-import type { RefObject } from 'react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
@@ -20,11 +19,9 @@ import './team-report.css'
 
 export function SavedViewsPage({ api }: { api: ApiClient }) {
   const { search } = useLocation()
-  const heading = useRef<HTMLHeadingElement>(null)
   const [announcement, setAnnouncement] = useState('')
   const [selection, setSelection] = useState<{
     view: SavedView
-    opener: HTMLElement
   }>()
   const list = useInfiniteQuery({
     queryKey: savedViewsKey,
@@ -47,9 +44,7 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-team-report">
-      <h1 ref={heading} tabIndex={-1}>
-        Сохранённые срезы
-      </h1>
+      <h1 tabIndex={-1}>Сохранённые срезы</h1>
       <Link to={{ pathname: routePaths.teamReport, search }}>
         К отчёту команды
       </Link>
@@ -95,9 +90,9 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
                   size="l"
                   view="flat-secondary"
                   aria-label={`Удалить срез «${view.name}»`}
-                  onClick={(event) => {
+                  onClick={() => {
                     setAnnouncement('')
-                    setSelection({ view, opener: event.currentTarget })
+                    setSelection({ view })
                   }}
                 >
                   Удалить
@@ -126,7 +121,6 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
         <DeleteViewDialog
           api={api}
           selection={selection}
-          heading={heading}
           onClose={() => {
             setSelection(undefined)
           }}
@@ -142,17 +136,14 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
 function DeleteViewDialog({
   api,
   selection,
-  heading,
   onClose,
   onDeleted,
 }: {
   api: ApiClient
-  selection: { view: SavedView; opener: HTMLElement }
-  heading: RefObject<HTMLHeadingElement | null>
+  selection: { view: SavedView }
   onClose: () => void
   onDeleted: () => void
 }) {
-  const deleted = useRef(false)
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: () => api.deleteSavedView(selection.view.id),
@@ -172,7 +163,6 @@ function DeleteViewDialog({
       )
       queryClient.removeQueries({ queryKey: savedViewKey(selection.view.id) })
       void queryClient.invalidateQueries({ queryKey: savedViewsKey })
-      deleted.current = true
       onDeleted()
       onClose()
     },
@@ -181,11 +171,9 @@ function DeleteViewDialog({
     <DialogFrame
       title="Удалить сохранённый срез?"
       description={`Срез «${selection.view.name}» исчезнет из списка, его ссылка перестанет открываться.`}
-      focusSafeAction
       onCancel={() => {
         if (!mutation.isPending) onClose()
       }}
-      returnFocus={() => (deleted.current ? heading.current : selection.opener)}
       actions={
         <>
           <Button size="xl" disabled={mutation.isPending} onClick={onClose}>

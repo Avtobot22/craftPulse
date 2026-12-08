@@ -5,7 +5,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { periodError, readReportParams, reportQuery } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { PageHeading, InspectionBack } from '@/shared/ui'
+import { SingleSelect, PageHeading, InspectionBack } from '@/shared/ui'
 import {
   queueSearchForUpdate,
   readGroup,
@@ -89,34 +89,32 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
           <div className="cp-filter-panel cp-mr-queue__controls">
             <label>
               Вид ожидания
-              <select
+              <SingleSelect
                 value={group ?? ''}
-                onChange={(event) => {
-                  changeGroup(event.target.value)
+                onValueChange={(value) => {
+                  changeGroup(value)
                 }}
-              >
-                <option value="">Обе группы</option>
-                {groups.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {waitGroups[kind]}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', content: 'Обе группы' },
+                  ...groups.map((kind) => ({
+                    value: kind,
+                    content: waitGroups[kind],
+                  })),
+                ]}
+              />
             </label>
             <label>
               Сортировка
-              <select
+              <SingleSelect
                 value={sort}
-                onChange={(event) => {
-                  changeSort(event.target.value)
+                onValueChange={(value) => {
+                  changeSort(value)
                 }}
-              >
-                {Object.entries(waitSorts).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                options={Object.entries(waitSorts).map(([value, label]) => ({
+                  value: value,
+                  content: label,
+                }))}
+              />
             </label>
           </div>
           {groups

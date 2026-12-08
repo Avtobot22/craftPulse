@@ -12,6 +12,7 @@ import type {
   PlanningOwner,
 } from '../api/planning'
 import { Comparison, optionNames } from './plan-comparison'
+import { SingleSelect } from '@/shared/ui'
 
 const formatDate = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'medium',
@@ -137,21 +138,21 @@ export function PlanningItem({
           <form onSubmit={open} className="project-planning__body">
             <label className="project-planning__field">
               Ответственный
-              <select
+              <SingleSelect
                 className="project-planning__control"
                 value={ownerId}
-                onChange={(event) => {
-                  setOwnerId(event.currentTarget.value)
+                onValueChange={(value) => {
+                  setOwnerId(value)
                 }}
                 required
-              >
-                <option value="">Выберите ответственного</option>
-                {owners.map((owner) => (
-                  <option key={owner.id} value={owner.id}>
-                    {owner.name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', content: 'Выберите ответственного' },
+                  ...owners.map((owner) => ({
+                    value: owner.id,
+                    content: owner.name,
+                  })),
+                ]}
+              />
             </label>
             <label className="project-planning__field">
               Срок решения · местное время
@@ -208,11 +209,11 @@ export function PlanningItem({
         >
           <label className="project-planning__field">
             Какой вариант принять
-            <select
+            <SingleSelect
               className="project-planning__control"
               value={choice ?? ''}
-              onChange={(event) => {
-                const option = event.currentTarget.value
+              onValueChange={(value) => {
+                const option = value
                 setChoice(
                   option === 'goal_first' || option === 'unblock_first'
                     ? option
@@ -220,14 +221,14 @@ export function PlanningItem({
                 )
               }}
               required
-            >
-              <option value="">Выберите вариант</option>
-              {current.comparison.options.map((option) => (
-                <option value={option.key} key={option.key}>
-                  {optionNames[option.key]}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', content: 'Выберите вариант' },
+                ...current.comparison.options.map((option) => ({
+                  value: option.key,
+                  content: optionNames[option.key],
+                })),
+              ]}
+            />
           </label>
           <div>
             <Button

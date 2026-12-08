@@ -1,19 +1,25 @@
 import { useEffect } from 'react'
 import type { MouseEvent } from 'react'
-import { Link, useLocation, useNavigate, useNavigationType } from 'react-router'
+import {
+  Link,
+  NavigationType,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from 'react-router'
 import type { LinkProps } from 'react-router'
 
-const returnPositions = new Map<
-  string,
-  { id: string; top: number; pageCount: number }
->()
+import { useInspectionEntry } from './inspection-history'
+
+const scrollableTable = '.cp-data-table, .cp-findings__scroll'
 
 export function InspectionLink({
   id,
   pageCount = 1,
   ...props
 }: Pick<LinkProps, 'to' | 'children'> & { id: string; pageCount?: number }) {
-  const { key, pathname, search, hash } = useLocation()
+  const { pathname, search, hash } = useLocation()
+  const { save } = useInspectionEntry()
 
   function remember(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -24,11 +30,16 @@ export function InspectionLink({
       event.shiftKey
     )
       return
-    if (returnPositions.size >= 20) {
-      const oldest = returnPositions.keys().next().value
-      if (oldest !== undefined) returnPositions.delete(oldest)
-    }
-    returnPositions.set(key, { id, top: window.scrollY, pageCount })
+    const table = event.currentTarget.closest(scrollableTable)
+    save((entry) => {
+      entry.position = {
+        id,
+        top: window.scrollY,
+        pageCount,
+        tableTop: table?.scrollTop ?? 0,
+        tableLeft: table?.scrollLeft ?? 0,
+      }
+    })
   }
 
   return (
@@ -42,29 +53,34 @@ export function InspectionLink({
 }
 
 function useHistoryReturnPosition() {
-  const { key } = useLocation()
-  const navigationType: string = useNavigationType()
-  return navigationType === 'POP' ? returnPositions.get(key) : undefined
+  const { entry } = useInspectionEntry()
+  return useNavigationType() === NavigationType.Pop
+    ? entry?.position
+    : undefined
 }
 
-export function useInspectionPageCount() {
-  return useHistoryReturnPosition()?.pageCount ?? 1
-}
-
-export function useInspectionReturn(ready: boolean, fallbackId?: string) {
-  const { hash } = useLocation()
+export function useInspectionPageCount(prefix = '') {
   const position = useHistoryReturnPosition()
+  return position?.id.startsWith(prefix) ? position.pageCount : 1
+}
+
+export function useInspectionReturn(ready: boolean, prefix = '') {
+  const { hash } = useLocation()
+  const candidate = useHistoryReturnPosition()
+  const position = candidate?.id.startsWith(prefix) ? candidate : undefined
   useEffect(() => {
     if (!ready) return
     if (!position && !hash) return
 
     const frame = window.requestAnimationFrame(() => {
       const link = position && document.getElementById(position.id)
-      if (link) {
-        link.focus({ preventScroll: true })
+      if (position && link) {
+        const table = link.closest(scrollableTable)
+        if (table) {
+          table.scrollTop = position.tableTop
+          table.scrollLeft = position.tableLeft
+        }
         window.scrollTo({ top: position.top })
-      } else if (position && fallbackId) {
-        document.getElementById(fallbackId)?.focus()
       } else if (hash) {
         document.getElementById(hash.slice(1))?.scrollIntoView()
       }
@@ -72,7 +88,7 @@ export function useInspectionReturn(ready: boolean, fallbackId?: string) {
     return () => {
       window.cancelAnimationFrame(frame)
     }
-  }, [position, hash, ready, fallbackId])
+  }, [position, hash, ready])
 }
 
 export function InspectionBack({

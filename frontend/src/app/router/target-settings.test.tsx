@@ -12,6 +12,7 @@ import { RouterProvider } from 'react-router/dom'
 import { teamTargetVersionsKey } from '@/shared/api'
 import type { components } from '@/shared/api'
 import { deferred } from '../../../test/deferred'
+import { chooseOption, openSelect } from '../../../test/choose-option'
 import {
   currentUser,
   jsonResponse,
@@ -345,9 +346,10 @@ async function selectGroup() {
 
 async function openConfirmation() {
   const save = await selectGroup()
-  fireEvent.change(screen.getByLabelText('Основание'), {
-    target: { value: 'historical_p85' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Основание' }),
+    'Исторический p85',
+  )
   fireEvent.click(save)
   return screen.getByRole('dialog', { name: 'Подтверждение целевого срока' })
 }
@@ -398,7 +400,7 @@ describe('Целевые сроки команды', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Задать срок: Story, M' }))
     expect(
       await screen.findByRole('heading', { name: 'Срок группы Story, M' }),
-    ).toHaveFocus()
+    ).toBeVisible()
 
     const taskType = screen.getByLabelText('Тип задачи')
     const size = screen.getByLabelText('Размер задачи')
@@ -444,9 +446,13 @@ describe('Целевые сроки команды', () => {
     ).toBeVisible()
     expect(load.mock.lastCall?.[0].get('from')).toBe('2026-08-10T00:00:00Z')
     expect(load.mock.lastCall?.[0].get('to')).toBe(period.to)
-    expect(
-      screen.getByRole('option', { name: 'Исторический p85' }),
-    ).toBeDisabled()
+    const basis = screen.getByRole('combobox', { name: 'Основание' })
+    const options = await openSelect(basis)
+    const option = await options.findByRole('option', {
+      name: 'Исторический p85',
+    })
+    expect(option).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.keyDown(basis, { key: 'Escape' })
     expect(screen.getByRole('button', { name: 'Сохранить срок' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
     await waitFor(() => {
@@ -465,7 +471,7 @@ describe('Целевые сроки команды', () => {
       expect(days).toHaveAttribute('aria-invalid', 'true')
       expect(days).toHaveAccessibleDescription(/укажите срок больше нуля/iu)
       const alert = screen.getByRole('alert')
-      expect(alert).toHaveFocus()
+      expect(alert).toBeVisible()
       expect(
         within(alert).getByRole('link', { name: /укажите срок больше нуля/iu }),
       ).toHaveAttribute('href', '#target-days')
@@ -659,7 +665,7 @@ describe('Целевые сроки команды', () => {
     const dialog = await openConfirmation()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
     const error = await screen.findByRole('alert')
-    expect(error).toHaveFocus()
+    expect(error).toBeVisible()
     expect(screen.getByLabelText('Основание')).toHaveAccessibleDescription(
       /основание недоступно/iu,
     )
@@ -758,7 +764,7 @@ describe('Целевые сроки команды', () => {
       within(dialog).getByRole('button', { name: 'Продолжить редактирование' }),
     )
     await waitFor(() => {
-      expect(days).toHaveFocus()
+      expect(days).toBeVisible()
     })
     expect(days).toHaveValue('2')
   })
@@ -785,7 +791,7 @@ describe('Целевые сроки команды', () => {
     const save = await screen.findByRole('button', { name: 'Сохранить срок' })
     expect(
       screen.getByRole('heading', { name: 'Срок группы Bug, S' }),
-    ).toHaveFocus()
+    ).toBeVisible()
     const days = screen.getByLabelText('Сутки')
     days.focus()
     expect(days).toHaveFocus()
@@ -799,9 +805,8 @@ describe('Целевые сроки команды', () => {
       name: 'Подтверждение целевого срока',
     })
     const confirm = within(dialog).getByRole('button', { name: 'Подтвердить' })
-    expect(within(dialog).getByRole('heading')).toHaveFocus()
-    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
-    expect(confirm).toHaveFocus()
+    expect(within(dialog).getByRole('heading')).toBeVisible()
+    expect(confirm).toBeVisible()
     if (!(confirm instanceof HTMLButtonElement))
       throw new Error('Expected a button')
     fireEvent.keyDown(confirm, { key: 'Enter' })

@@ -30,6 +30,7 @@ import {
   changeScope,
   outsideAreas,
   projectParam,
+  readLastScope,
   rememberScope,
   serviceParam,
   teamParam,
@@ -42,6 +43,7 @@ import {
   technicalNavigation,
   technicalRouteAction,
 } from '../model/technical-navigation'
+import { linkWithService, usesServiceScope } from '../model/service-scope'
 import { useUnavailableReturn } from '../model/unavailable-return'
 import { useScope } from '../model/use-scope'
 import { workspaceTrail } from '../model/workspace-trail'
@@ -123,9 +125,7 @@ export function HomePage({
   const location = useLocation()
   const navigate = useNavigate()
   const [reportFocus, setReportFocus] = useState<ReportPointFocus>()
-  const content = useRef<HTMLElement>(null)
   const previousPath = useRef(location.pathname)
-  const navButton = useRef<HTMLButtonElement>(null)
   const [sidebarCompact, setSidebarCompact] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [scopeOpen, setScopeOpen] = useState(false)
@@ -138,18 +138,19 @@ export function HomePage({
   const params = new URLSearchParams(isUnavailable ? '' : location.search)
   const routeParams = useMatches().at(-1)?.params
   const projectId = routeParams?.projectId
-  const serviceId = routeParams?.serviceId ?? params.get(serviceParam)
+  const usesService = usesServiceScope(location.pathname)
+  const serviceId = usesService
+    ? (routeParams?.serviceId ?? params.get(serviceParam))?.toLowerCase()
+    : undefined
   const service = current.areas.services.find(({ id }) => id === serviceId)
   const serviceChoices = current.areas.services.filter(
     (area) => area.status === 'active' || area.id === serviceId,
   )
   const docsIndex = generatePath(routePaths.serviceDocuments)
 
+  const serviceDenied = Boolean(serviceId && !service)
   const areaDenied =
-    outsideAreas(current.areas, params, projectId) ||
-    (location.pathname === routePaths.home &&
-      params.has(serviceParam) &&
-      !service)
+    outsideAreas(current.areas, params, projectId) || serviceDenied
   const isHome = location.pathname === routePaths.home
   const isWelcome = location.pathname === routePaths.welcome
   const isDefaultStart = isHome && !location.search && !location.hash
@@ -251,7 +252,13 @@ export function HomePage({
     hasProjectParam &&
     Boolean(scope.team) &&
     !scope.projects.isSuccess
-  const checkingScope = checkingTeam || checkingProject
+  const checkingTechnicalScope =
+    usesService &&
+    hasTeamParam &&
+    (!scope.teams.isSuccess ||
+      (hasProjectParam && Boolean(scope.team) && !scope.projects.isSuccess))
+  const checkingScope =
+    checkingTeam || checkingProject || checkingTechnicalScope
   const availableViews = views.filter(({ action }) =>
     current.actions.includes(action),
   )
@@ -293,27 +300,64 @@ export function HomePage({
       teams: Team[] | undefined
       unavailableReturn: typeof unavailableReturn
     })
-  const areaMessage =
+  const stateMessage =
     state &&
     typeof state === 'object' &&
     'scopeMessage' in state &&
     typeof state.scopeMessage === 'string'
       ? state.scopeMessage
       : null
-  const hasRememberedTeam = scope.remembered?.has(teamParam) ?? false
-  const rememberedService = current.areas.services.find(
-    ({ id }) => id === scope.remembered?.get(serviceParam),
+  const lastScope = readLastScope(storageKey)
+  const lastService = current.areas.services.find(
+    ({ id }) => id === lastScope.get(serviceParam),
   )
-  const restoring = Boolean(
-    rememberedService ?? (hasRememberedTeam && scope.ready && scope.team),
-  )
+  const rememberArea =
+    !restore &&
+    !isUnavailable &&
+    !missing &&
+    !forbidden &&
+    scope.ready &&
+    (scope.team !== undefined || scope.project !== undefined) &&
+    (!active || isProcessSetting)
+  const rememberService =
+    !restore &&
+    !missing &&
+    !forbidden &&
+    (service !== undefined ||
+      location.pathname === routePaths.findings ||
+      location.pathname === docsIndex)
+  useEffect(() => {
+    if (rememberArea || rememberService) {
+      rememberScope(storageKey, {
+        ...(rememberArea
+          ? { team: scope.team?.id ?? '', project: scope.project?.id ?? '' }
+          : {}),
+        ...(rememberService ? { service: service?.id ?? '' } : {}),
+      })
+    }
+  }, [
+    rememberArea,
+    rememberService,
+    scope.team,
+    scope.project,
+    service,
+    storageKey,
+  ])
+  const rememberedServiceId = scope.remembered?.get(serviceParam)
+  const restoring =
+    restore &&
+    (lastService !== undefined ||
+      (scope.ready &&
+        (scope.team !== undefined || scope.project !== undefined)))
+  const areaMessage =
+    stateMessage ??
+    (restore && scope.ready && !restoring && lastScope.size > 0
+      ? 'Последняя область недоступна. Выберите доступную область.'
+      : null)
   const focusId = readTaskReturnFocus(state)
   useEffect(() => {
     const pageChanged = previousPath.current !== location.pathname
     previousPath.current = location.pathname
-    const opener = focusId ? document.getElementById(focusId) : null
-    if (opener && content.current?.contains(opener))
-      opener.focus({ preventScroll: true })
     if (pageChanged && !focusId && !location.hash && document.scrollingElement)
       document.scrollingElement.scrollTop = 0
   }, [focusId, location.hash, location.key, location.pathname])
@@ -335,7 +379,7 @@ export function HomePage({
         ? routePaths.taskList
         : location.pathname
       : routeParams?.serviceId
-        ? docsIndex
+        ? generatePath(routePaths.serviceDocuments, { serviceId: service?.id })
         : isFindingsList
           ? routePaths.findings
           : (settingPath ??
@@ -348,7 +392,14 @@ export function HomePage({
         isHome,
       keepDate: nextPath === routePaths.projectTimeline,
     })
-    if (!team) rememberScope(storageKey, '', '')
+    if (nextPath === routePaths.findings && service) {
+      next.set(serviceParam, service.id)
+    }
+    rememberScope(storageKey, {
+      team,
+      project: project ?? '',
+      ...(nextPath === routePaths.home ? { service: '' } : {}),
+    })
     void navigate(
       { pathname: nextPath, search: next.toString() },
       {
@@ -375,21 +426,25 @@ export function HomePage({
         : routePaths.home
     const previous = new URLSearchParams(params)
     previous.delete(serviceParam)
-    const { params: next, reset } = changeScope(previous, '')
+    const { params: next, reset } = changeScope(
+      previous,
+      scope.team?.id ?? '',
+      scope.project?.id ?? '',
+      { projectOnly: true },
+    )
     if (id && !onDocumentation) next.set(serviceParam, id)
-    rememberScope(storageKey, '', '', id)
+    rememberScope(storageKey, { service: id })
     void navigate(
       { pathname, search: next.toString() },
       {
         state: {
           skipScopeRestore: true,
           scopeMessage:
-            reset ||
-            params.has(teamParam) ||
-            location.hash ||
-            (pathname !== location.pathname && !onDocumentation)
-              ? 'Несовместимые параметры сброшены при смене области.'
-              : null,
+            !usesService && pathname !== location.pathname
+              ? 'Этот раздел не поддерживает фильтр по сервису. Сервис открыт на обзоре.'
+              : reset || location.hash
+                ? 'Несовместимые параметры сброшены при смене области.'
+                : null,
         },
       },
     )
@@ -443,33 +498,55 @@ export function HomePage({
     ) {
       return { pathname, search: location.search, hash: location.hash }
     }
+    const targetSetting = settingRoutes.find(({ path }) =>
+      matchPath(path, pathname),
+    )
+    const targetReport = reportPaths.some((path) => matchPath(path, pathname))
+    const canRestoreArea =
+      !hasTeamParam && !hasProjectParam && (active !== undefined || usesService)
+    const pendingReportScope =
+      isHome &&
+      targetReport &&
+      ((hasTeamParam && scope.teams.isPending) ||
+        (checkingProject && scope.projects.isPending))
+    const requestedArea = canRestoreArea
+      ? lastScope
+      : pendingReportScope
+        ? params
+        : null
+    const team = scope.team?.id ?? requestedArea?.get(teamParam)
+    const project = scope.project?.id ?? requestedArea?.get(projectParam)
+    const nextArea = new URLSearchParams()
+    if (team) nextArea.set(teamParam, team)
+    if (project) nextArea.set(projectParam, project)
+    const validArea = !outsideAreas(current.areas, nextArea)
     const { params: next } = changeScope(
       params,
-      params.get(teamParam) ?? '',
-      params.get(projectParam) ?? '',
+      validArea ? (team ?? '') : '',
+      validArea ? (project ?? '') : '',
       {
-        projectOnly: Boolean(
-          technicalRouteAction(pathname) ??
-          taskAnalysisSection(pathname) ??
-          (pathname === routePaths.home &&
-            !params.has(teamParam) &&
-            params.has(projectParam)),
-        ),
+        projectOnly: !targetSetting && !targetReport,
         keepDate: pathname === routePaths.projectTimeline,
       },
     )
-    if (service) {
-      if (pathname === docsIndex)
-        pathname = generatePath(routePaths.serviceDocuments, {
-          serviceId: service.id,
-        })
-      if (pathname === routePaths.findings || pathname === routePaths.home)
-        next.set(serviceParam, service.id)
-    }
-    return { pathname, search: next.toString() }
+    return linkWithService(
+      pathname,
+      next,
+      service?.id ?? (!usesService ? (lastService?.id ?? '') : ''),
+    )
   }
 
   if (!isUnavailable) {
+    if (serviceDenied)
+      return <UnavailableRedirect areaReason="service-unavailable" />
+    if (
+      !areaDenied &&
+      scope.invalid &&
+      scope.team &&
+      hasProjectParam &&
+      !restore
+    )
+      return <UnavailableRedirect areaReason="project-team" />
     if (missing || (isTaskDetail && noArea)) return <UnavailableRedirect />
     if (forbidden && !checkingScope) return <UnavailableRedirect forbidden />
     if (scopeFailure && (checkingScope || isHome))
@@ -481,31 +558,23 @@ export function HomePage({
   if (isWelcome && structure.isSuccess && !checkingSetup && !needsSetup)
     return <Navigate to={routePaths.home} replace />
 
-  if (rememberedService)
-    return (
-      <Navigate
-        to={{
-          pathname: routePaths.home,
-          search: new URLSearchParams({
-            [serviceParam]: rememberedService.id,
-          }).toString(),
-        }}
-        replace
-      />
-    )
-
-  if (restoring && scope.team) {
+  if (restoring && scope.ready) {
     const { params: previous } = changeScope(
       new URLSearchParams(),
-      scope.team.id,
-      scope.project?.id,
+      scope.team?.id ?? '',
+      scope.project?.id ?? '',
+      { projectOnly: true },
     )
+    if (lastService) previous.set(serviceParam, lastService.id)
     return (
       <Navigate
         to={{ pathname: routePaths.home, search: previous.toString() }}
         state={
-          scope.invalid
-            ? { scopeMessage: 'Последний проект недоступен.' }
+          scope.invalid || (rememberedServiceId && !lastService)
+            ? {
+                scopeMessage:
+                  'Последняя область недоступна. Выберите доступную область.',
+              }
             : null
         }
         replace
@@ -521,7 +590,7 @@ export function HomePage({
       label: 'Рабочее пространство',
       pages: [
         ...(overview ? [{ path: routePaths.home, label: 'Обзор' }] : []),
-        ...(overview && scope.team ? [report] : []),
+        ...(overview && current.areas.teams.length ? [report] : []),
         ...analysisNavigation.flatMap(({ path, label, children }) => [
           { path, label },
           ...children,
@@ -591,7 +660,6 @@ export function HomePage({
       <header className="cp-shell__header cp-workspace-chrome">
         <Button
           className="cp-shell__menu"
-          ref={navButton}
           view="flat"
           size="s"
           aria-label="Разделы"
@@ -609,6 +677,9 @@ export function HomePage({
           <WorkspaceScope
             scope={scope}
             service={service}
+            {...(!usesService && lastService
+              ? { savedService: lastService.name }
+              : {})}
             serviceChoices={serviceChoices}
             organization={current.organization.name}
             availableViews={availableViews}
@@ -629,7 +700,6 @@ export function HomePage({
         onClose={() => {
           setMenuOpen(false)
         }}
-        opener={navButton}
       >
         <WorkspaceSidebar
           {...sidebar}
@@ -638,12 +708,7 @@ export function HomePage({
           }}
         />
       </WorkspacePanel>
-      <main
-        id="main-content"
-        ref={content}
-        tabIndex={-1}
-        className="cp-shell__main"
-      >
+      <main id="main-content" tabIndex={-1} className="cp-shell__main">
         <Container
           maxWidth={layoutSizes.content}
           paddingBlock={{ xs: 'spacing-4', m: 'spacing-6', xl: 'spacing-8' }}
@@ -664,7 +729,10 @@ export function HomePage({
                 />
               ) : checkingScope ? (
                 teamError || projectError ? null : (
-                  <LoadingState />
+                  <LoadingState
+                    minHeight={360}
+                    blocks={[{ width: '100%', height: 360 }]}
+                  />
                 )
               ) : noArea ? (
                 <section className="cp-shell__empty">

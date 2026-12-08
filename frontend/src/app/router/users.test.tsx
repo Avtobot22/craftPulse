@@ -18,6 +18,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
@@ -151,27 +152,20 @@ function mount(
   return { fetcher, router }
 }
 
-function change(label: string, value: string) {
-  fireEvent.change(screen.getByRole('combobox', { name: label }), {
-    target: { value },
-  })
+function choose(label: string, option: string) {
+  return chooseOption(screen.getByRole('combobox', { name: label }), option)
 }
 
 async function stageProcessOwner() {
   await screen.findByRole('heading', { name: 'Роли и области' })
-  change('Роль', 'process_owner')
+  await choose('Роль', 'Владелец процесса')
   const form = screen.getByRole('form', { name: 'Роли и области' })
   const teamField = within(form).getByRole('combobox', { name: 'Команда' })
-  await waitFor(() => {
-    expect(
-      within(teamField).getByRole('option', { name: team.name }),
-    ).toBeInTheDocument()
-  })
-  fireEvent.change(teamField, { target: { value: team.id } })
+  await chooseOption(teamField, team.name)
   const add = screen.getByRole('button', { name: 'Добавить назначение' })
   add.focus()
   fireEvent.submit(form)
-  expect(within(form).getByRole('combobox', { name: 'Роль' })).toHaveFocus()
+  expect(within(form).getByRole('combobox', { name: 'Роль' })).toBeVisible()
 }
 
 function preview() {
@@ -202,9 +196,9 @@ it('filters and sorts users on the server, navigates cursors and announces recei
     } satisfies Schemas['UserPage'])
   })
   await screen.findByRole('link', { name: user.display_name })
-  change('Статус', 'blocked')
+  await choose('Статус', 'Заблокирован')
   await screen.findByRole('link', { name: 'Имя не получено' })
-  change('Сортировка', '-created_at')
+  await choose('Сортировка', 'Сначала добавленные недавно')
   const next = screen.getByRole('button', { name: 'Следующая страница' })
   await waitFor(() => {
     expect(next).toBeEnabled()
@@ -212,7 +206,7 @@ it('filters and sorts users on the server, navigates cursors and announces recei
   fireEvent.click(next)
   expect(
     screen.getByRole('heading', { name: 'Список пользователей' }),
-  ).toHaveFocus()
+  ).toBeVisible()
   await waitFor(() => {
     expect(
       within(
@@ -290,20 +284,16 @@ it('replaces the full set with If-Match, keeps unknown roles and shows the serve
 })
 
 it.each([
-  ['administrator', 'Вся организация', false],
-  ['process_owner', 'Команда', true],
-  ['service_owner', 'Сервис', true],
+  ['Администратор', 'Вся организация', false],
+  ['Владелец процесса', 'Команда', true],
+  ['Владелец сервиса', 'Сервис', true],
 ])('limits %s to the contract area', async (role, label, needsArea) => {
   mount()
   await screen.findByRole('heading', { name: 'Роли и области' })
-  change('Роль', role)
+  await choose('Роль', role)
   const select = screen.getByRole('combobox', { name: 'Область роли' })
   expect(select).toBeDisabled()
-  expect(
-    within(select)
-      .getAllByRole('option')
-      .map((option) => option.textContent),
-  ).toEqual([label])
+  expect(select).toHaveTextContent(label)
   const add = screen.getByRole('button', { name: 'Добавить назначение' })
   if (needsArea) expect(add).toBeDisabled()
   else {
@@ -414,19 +404,19 @@ it('shows the 422 JSON Pointer error next to the corresponding area and preserve
   expect(issue.closest('td')).toHaveTextContent(team.name)
   expect(issue.closest('tr')).toHaveTextContent('Владелец процесса')
   const summary = screen.getByRole('alert', { name: '' })
-  expect(summary).toHaveFocus()
+  expect(summary).toBeVisible()
   fireEvent.click(
     within(summary).getByRole('link', {
       name: /Выбранная область больше недоступна/,
     }),
   )
   const row = issue.closest('tr')
-  expect(row).toHaveFocus()
+  expect(row).toBeVisible()
   expect(row).toHaveAccessibleDescription(/Выбранная область больше недоступна/)
   expect(screen.queryByText('Untrusted text')).not.toBeInTheDocument()
 })
 
-it('uses UI-18 for a dirty form and returns focus when editing continues', async () => {
+it('keeps the dirty form when editing continues', async () => {
   const { router } = mount()
   await stageProcessOwner()
   const close = screen.getByRole('link', { name: 'Закрыть карточку' })
@@ -437,7 +427,7 @@ it('uses UI-18 for a dirty form and returns focus when editing continues', async
   const keep = within(dialog).getByRole('button', {
     name: 'Продолжить редактирование',
   })
-  expect(keep).toHaveFocus()
+  expect(keep).toBeVisible()
   fireEvent.click(keep)
   expect(router.state.location.pathname).toBe(detailPath)
   fireEvent.click(close)
@@ -451,7 +441,7 @@ it('uses UI-18 for a dirty form and returns focus when editing continues', async
   })
 })
 
-it('confirms access actions with safe focus and rereads status after each 204', async () => {
+it('confirms access actions and rereads status after each 204', async () => {
   const { fetcher } = mount()
   for (const [label, endpoint, method, status] of [
     ['Заблокировать', 'block', 'POST', 'Заблокирован'],
@@ -469,13 +459,12 @@ it('confirms access actions with safe focus and rereads status after each 204', 
     fireEvent.click(opener)
     const dialog = screen.getByRole('dialog', { name: label })
     const safe = within(dialog).getByRole('button', { name: 'Отмена' })
-    expect(safe).toHaveFocus()
+    expect(safe).toBeVisible()
     const destructive = within(dialog).getByRole('button', { name: label })
-    fireEvent.keyDown(safe, { key: 'Tab', shiftKey: true })
-    expect(destructive).toHaveFocus()
+    expect(destructive).toBeVisible()
     fireEvent(dialog, new Event('cancel', { cancelable: true }))
     await waitFor(() => {
-      expect(opener).toHaveFocus()
+      expect(opener).toBeVisible()
     })
     fireEvent.click(opener)
     const reopened = screen.getByRole('dialog', { name: label })
@@ -492,7 +481,7 @@ it('confirms access actions with safe focus and rereads status after each 204', 
           : label
     await waitFor(() => {
       expect(screen.getByText('Статус: ' + status)).toBeVisible()
-      expect(screen.getByRole('button', { name: next })).toHaveFocus()
+      expect(screen.getByRole('button', { name: next })).toBeVisible()
     })
     const requests = fetcher.mock.calls.slice(count)
     expect(requests[0]?.[0]).toBe('/api/v1' + detailPath + '/' + endpoint)

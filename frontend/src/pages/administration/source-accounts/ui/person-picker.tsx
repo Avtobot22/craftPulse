@@ -1,6 +1,7 @@
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { Person } from '../model/assignments'
+import { SingleSelect } from '@/shared/ui'
 
 export function PersonPicker({
   people,
@@ -44,24 +45,28 @@ export function PersonPicker({
       </label>
       <label>
         Человек
-        <select
+        <SingleSelect
           value={value}
           disabled={disabled || !matches.length}
-          onChange={(event) => {
-            setSelected(event.target.value)
+          onValueChange={(value) => {
+            setSelected(value)
           }}
-        >
-          <option value="">
-            {matches.length ? 'Выберите человека' : 'Никого не найдено'}
-          </option>
-          {matches.map(({ id, display_name }) => (
-            <option key={id} value={id}>
-              {display_name && (names.get(display_name) ?? 0) > 1
-                ? `${display_name} (${id})`
-                : (display_name ?? id)}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: '',
+              content: matches.length
+                ? 'Выберите человека'
+                : 'Никого не найдено',
+            },
+            ...matches.map(({ id, display_name }) => ({
+              value: id,
+              content:
+                display_name && (names.get(display_name) ?? 0) > 1
+                  ? `${display_name} (${id})`
+                  : (display_name ?? id),
+            })),
+          ]}
+        />
       </label>
       <Button
         size="xl"

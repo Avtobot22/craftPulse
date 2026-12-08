@@ -14,6 +14,7 @@ import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import './build-outcomes.css'
 import { ProjectHistory } from './project-history'
+import { SingleSelect } from '@/shared/ui'
 
 const kinds = [
   { key: 'tasks', label: 'Задачи', filter: 'task' },
@@ -549,17 +550,18 @@ export function ProjectActivity({
               {shortDate(new Date(Date.parse(period.to) - 1).toISOString())}
             </p>
           </div>
-          <select
+          <SingleSelect
             aria-label="Период активности"
             value={weeks}
-            onChange={(e) => {
-              setWeeks(Number(e.target.value))
+            onValueChange={(value) => {
+              setWeeks(Number(value))
             }}
-          >
-            <option value={4}>4 недели</option>
-            <option value={8}>8 недель</option>
-            <option value={12}>12 недель</option>
-          </select>
+            options={[
+              { value: 4, content: '4 недели' },
+              { value: 8, content: '8 недель' },
+              { value: 12, content: '12 недель' },
+            ]}
+          />
         </header>
         {data?.activity ? (
           <ActivityChart weeks={data.activity} end={period.to} link={link} />

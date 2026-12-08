@@ -1,6 +1,6 @@
 import { Alert, Button, Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
@@ -35,7 +35,6 @@ export function TimelineResults({
   canReadRevision: boolean
   canReadCI: boolean
 }) {
-  const heading = useRef<HTMLHeadingElement>(null)
   const query = useInfiniteQuery({
     ...projectTimelinePages(api, projectId, params),
     refetchOnMount: 'always',
@@ -156,13 +155,7 @@ export function TimelineResults({
         className="cp-timeline__results"
         aria-labelledby="timeline-results"
       >
-        <Text
-          as="h2"
-          variant="header-2"
-          id="timeline-results"
-          ref={heading}
-          tabIndex={-1}
-        >
+        <Text as="h2" variant="header-2" id="timeline-results" tabIndex={-1}>
           {params.daily
             ? 'Изменения плана и проверок'
             : completion
@@ -212,10 +205,7 @@ export function TimelineResults({
           <Button
             size="xl"
             disabled={query.isFetching}
-            onClick={() => {
-              heading.current?.focus()
-              void query.fetchNextPage({ cancelRefetch: false })
-            }}
+            onClick={() => void query.fetchNextPage({ cancelRefetch: false })}
           >
             {query.isFetchingNextPage ? 'Загрузка' : 'Ещё'}
           </Button>

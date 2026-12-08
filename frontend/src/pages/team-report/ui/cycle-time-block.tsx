@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
-import { DataTable, PaginatedContent } from '@/shared/ui'
+import { DataTable, HistoryDisclosure, PaginatedContent } from '@/shared/ui'
 import type { TaskContribution } from '../api/metric-details'
 import {
   groupLabel,
@@ -242,10 +242,13 @@ function Distribution({
             ))}
         </div>
       </figure>
-      <details className="cp-team-report__disclosure">
+      <HistoryDisclosure
+        disclosureId="cycle-time-points"
+        className="cp-team-report__disclosure"
+      >
         <summary>Таблица точек диаграммы</summary>
         <ChartPointTable key={step} tasks={tasks} />
-      </details>
+      </HistoryDisclosure>
     </>
   )
 }

@@ -9,6 +9,7 @@ import type { ScopeLink } from '../model/operations'
 import { CIDiagnostics } from './project-ci-diagnostics'
 import { ProjectProduction } from './project-production'
 import './project-ci-time.css'
+import { SingleSelect } from '@/shared/ui'
 
 const count = new Intl.NumberFormat('ru-RU')
 
@@ -56,18 +57,19 @@ export function ProjectCITime({
       {!selectedPeriod && (
         <label>
           Период{' '}
-          <select
+          <SingleSelect
             aria-label="Период выполнения заданий CI"
             value={weeks}
-            onChange={(event) => {
-              setWeeks(Number(event.currentTarget.value))
+            onValueChange={(value) => {
+              setWeeks(Number(value))
             }}
-          >
-            <option value={1}>1 неделя</option>
-            <option value={4}>4 недели</option>
-            <option value={8}>8 недель</option>
-            <option value={12}>12 недель</option>
-          </select>
+            options={[
+              { value: 1, content: '1 неделя' },
+              { value: 4, content: '4 недели' },
+              { value: 8, content: '8 недель' },
+              { value: 12, content: '12 недель' },
+            ]}
+          />
         </label>
       )}
       <p>

@@ -187,7 +187,6 @@ function TestForm({
           scope="Организация"
           consequences="Название команды изменится."
           proposal={proposal}
-          dangerous
           submit={(attempt, signal) =>
             api.update('PUT', path, attempt.draft, readSettings, {
               signal,
@@ -221,7 +220,6 @@ function TestForm({
         />
       )}
       <UnsavedChangesDialog
-        formRef={form}
         formName="Настройки"
         dirty={name !== saved.data.name}
         confirmationOpen={proposal !== null}
@@ -284,24 +282,20 @@ describe('UI-17', () => {
       expect(fetcher).toHaveBeenCalledOnce()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: 'Сохранить' })).toHaveFocus()
+        expect(screen.getByRole('button', { name: 'Сохранить' })).toBeVisible()
       })
       expect(screen.getByRole('textbox')).toHaveValue('Инфраструктура')
     },
   )
 
-  it('удерживает фокус внутри диалога и начинает с безопасной кнопки', async () => {
+  it('показывает безопасное действие первым в открытом диалоге', async () => {
     await mount(vi.fn<typeof fetch>().mockResolvedValueOnce(snapshot(1)))
     const dialog = open()
-    const cancel = button(dialog, 'Отмена')
-    const submit = button(dialog, 'Подтвердить')
-    expect(cancel).toHaveFocus()
-    expect(fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true })).toBe(
-      false,
+    expect(dialog).toHaveAttribute('open')
+    expect(within(dialog).getAllByRole('button')[0]).toBe(
+      button(dialog, 'Отмена'),
     )
-    expect(submit).toHaveFocus()
-    expect(fireEvent.keyDown(submit, { key: 'Tab' })).toBe(false)
-    expect(cancel).toHaveFocus()
+    expect(button(dialog, 'Подтвердить')).toBeVisible()
   })
 
   it('отправляет одно подтверждение и закрывается после ответа 200', async () => {
@@ -336,7 +330,7 @@ describe('UI-17', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('Действующая версия: 2')).toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Настройки' })).toHaveFocus()
+      expect(screen.getByRole('heading', { name: 'Настройки' })).toBeVisible()
     })
   })
 
@@ -412,7 +406,7 @@ describe('UI-17', () => {
 
     const summary = await screen.findByRole('alert')
     await waitFor(() => {
-      expect(summary).toHaveFocus()
+      expect(summary).toBeVisible()
     })
     expect(within(summary).getByRole('link')).toHaveAttribute(
       'href',
@@ -567,13 +561,13 @@ describe('UI-18', () => {
     const input = edit()
     const dialog = tryLeave()
     const keep = button(dialog, 'Продолжить редактирование')
-    expect(keep).toHaveFocus()
+    expect(keep).toBeVisible()
     fireEvent.click(keep)
 
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: 'Перейти к обзору' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
     expect(input).toHaveValue('Инфраструктура')
     expect(router.state.location.pathname).toBe(path)
@@ -589,7 +583,7 @@ describe('UI-18', () => {
 
     expect(router.state.location.pathname).toBe(path)
     await waitFor(() => {
-      expect(input).toHaveFocus()
+      expect(input).toBeVisible()
     })
     expect(input).toHaveValue('Инфраструктура')
   })

@@ -130,7 +130,7 @@ export function TimelineEventDetails({
                 ? { revision_id: params.revision_id }
                 : {}),
             }}
-            preserveHistoryFocus
+            preserveHistoryState
           >
             Открыть карточку задачи
           </TaskDetailLink>

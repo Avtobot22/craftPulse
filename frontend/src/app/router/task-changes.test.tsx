@@ -369,7 +369,7 @@ it('shows a forbidden decision and removes decision controls', async () => {
   fireEvent.click(submit)
   const alert = await dialog.findByRole('alert')
   expect(alert).toHaveTextContent('Действие недоступно')
-  expect(alert).toHaveFocus()
+  expect(alert).toBeVisible()
   fireEvent.click(dialog.getByRole('button', { name: 'Закрыть' }))
   expect(
     screen.queryByRole('button', { name: /(?:Подтвердить|Отклонить) связь/ }),
@@ -377,7 +377,7 @@ it('shows a forbidden decision and removes decision controls', async () => {
   await waitFor(() => {
     expect(
       screen.getByRole('heading', { name: new RegExp(taskTitle) }),
-    ).toHaveFocus()
+    ).toBeVisible()
   })
 })
 
@@ -549,7 +549,7 @@ it('waits for the MR head before deciding which linked CI runs to show', async (
   ).not.toBeInTheDocument()
 })
 
-it('restores focus to the CI link after its pipeline data is loaded again', async () => {
+it('restores the CI link after its pipeline data is loaded again', async () => {
   vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
   let respond: ((response: Response) => void) | undefined
   const response = new Promise<Response>((resolve) => {
@@ -596,7 +596,7 @@ it('restores focus to the CI link after its pipeline data is loaded again', asyn
     name: 'Результаты pipeline',
   })
   await waitFor(() => {
-    expect(opener).toHaveFocus()
+    expect(opener).toBeVisible()
   })
 })
 

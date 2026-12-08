@@ -10,6 +10,7 @@ import {
   uuid,
 } from '../model/timeline-search'
 import type { TimelineSearch } from '../model/timeline-search'
+import { SingleSelect } from '@/shared/ui'
 
 export function TimelineForm({
   draft,
@@ -20,6 +21,7 @@ export function TimelineForm({
 }) {
   const [mode, setMode] = useState<'day' | 'interval'>(draft.mode)
   const [error, setError] = useState(issue)
+  const [pickedActor, setPickedActor] = useState<string>(draft.actor)
   const [pickedObject, setPickedObject] = useState<string>(draft.object)
   const [pickedOutcome, setPickedOutcome] = useState<string>(draft.outcome)
   const actor = draft.actor && actors[draft.actor]
@@ -77,14 +79,11 @@ export function TimelineForm({
         if (reset) {
           setPickedObject('')
           setPickedOutcome('')
-          for (const name of ['actor_kind', 'revision_id']) {
-            const input = event.currentTarget.elements.namedItem(name)
-            if (
-              input instanceof HTMLInputElement ||
-              input instanceof HTMLSelectElement
-            )
-              input.value = ''
-          }
+          setPickedActor('')
+          const revisionField =
+            event.currentTarget.elements.namedItem('revision_id')
+          if (revisionField instanceof HTMLInputElement)
+            revisionField.value = ''
         }
       }}
     >
@@ -94,15 +93,16 @@ export function TimelineForm({
       <div className="cp-timeline__fields">
         <label>
           Период
-          <select
+          <SingleSelect
             value={mode}
-            onChange={(event) => {
-              setMode(event.target.value === 'interval' ? 'interval' : 'day')
+            onValueChange={(value) => {
+              setMode(value === 'interval' ? 'interval' : 'day')
             }}
-          >
-            <option value="day">Дата</option>
-            <option value="interval">Интервал</option>
-          </select>
+            options={[
+              { value: 'day', content: 'Дата' },
+              { value: 'interval', content: 'Интервал' },
+            ]}
+          />
         </label>
         {mode === 'day' ? (
           <label>
@@ -145,52 +145,55 @@ export function TimelineForm({
         <div className="cp-timeline__fields">
           <label>
             Вид участника
-            <select name="actor_kind" defaultValue={draft.actor}>
-              <option value="">Все участники</option>
-              {Object.entries(actors).map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            <SingleSelect
+              name="actor_kind"
+              value={pickedActor}
+              onValueChange={setPickedActor}
+              options={[
+                { value: '', content: 'Все участники' },
+                ...Object.entries(actors).map(([value, name]) => ({
+                  value: value,
+                  content: name,
+                })),
+              ]}
+            />
           </label>
           <label>
             Вид объекта
-            <select
+            <SingleSelect
               name="object_kind"
               value={pickedObject}
-              onChange={(event) => {
-                const next = event.target.value
+              onValueChange={(value) => {
+                const next = value
                 setPickedObject(next)
                 if (next !== 'pipeline') setPickedOutcome('')
               }}
-            >
-              <option value="">Все объекты</option>
-              {Object.entries(objects).map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', content: 'Все объекты' },
+                ...Object.entries(objects).map(([value, name]) => ({
+                  value: value,
+                  content: name,
+                })),
+              ]}
+            />
           </label>
           <label>
             Исход завершённой сборки
-            <select
+            <SingleSelect
               name="pipeline_outcome"
               value={pickedOutcome}
-              onChange={(event) => {
-                const next = event.target.value
+              onValueChange={(value) => {
+                const next = value
                 setPickedOutcome(next)
                 if (next) setPickedObject('pipeline')
               }}
-            >
-              <option value="">Любой исход</option>
-              {Object.entries(pipelineCompletionLabels).map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', content: 'Любой исход' },
+                ...Object.entries(pipelineCompletionLabels).map(
+                  ([value, name]) => ({ value: value, content: name }),
+                ),
+              ]}
+            />
           </label>
           <details open={Boolean(draft.revision)}>
             <summary>Зафиксировать срез отчёта</summary>
@@ -205,13 +208,14 @@ export function TimelineForm({
           </details>
           <label>
             Событий за запрос
-            <select name="limit" defaultValue={draft.limit}>
-              {pageSizes.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
+            <SingleSelect
+              name="limit"
+              defaultValue={draft.limit}
+              options={pageSizes.map((size) => ({
+                value: size,
+                content: size,
+              }))}
+            />
           </label>
         </div>
       </details>

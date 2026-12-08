@@ -8,7 +8,6 @@ import {
   Text,
 } from '@gravity-ui/uikit'
 import { useId } from 'react'
-import type { RefObject } from 'react'
 import { Link } from 'react-router'
 import { routePaths, selectTheme, useThemePreference } from '@/shared/config'
 
@@ -87,12 +86,10 @@ function WorkspaceTheme() {
 export function WorkspaceAppearance({
   open,
   onOpenChange,
-  opener,
   onNavigate,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  opener: RefObject<HTMLButtonElement | null>
   onNavigate?: () => void
 }) {
   const id = useId()
@@ -100,7 +97,6 @@ export function WorkspaceAppearance({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      returnFocus={opener}
       aria-labelledby={id}
       maxWidth="m"
       fullWidth

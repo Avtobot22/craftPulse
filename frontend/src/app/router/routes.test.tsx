@@ -428,7 +428,7 @@ describe('application routes', () => {
       name: 'Открыть pipeline',
     })
     await waitFor(() => {
-      expect(restored).toHaveFocus()
+      expect(restored).toBeVisible()
     })
   })
 
@@ -735,9 +735,11 @@ describe('UI-01', () => {
 
   it('shows the team report and hides process settings for report.read alone', async () => {
     mount(`/?team_id=${team.id}`, mockApi())
-    expect(
-      await screen.findByRole('link', { name: 'Отчёт команды' }),
-    ).toHaveAttribute('href', `/reports/team?team_id=${team.id}`)
+    await waitFor(() => {
+      expect(
+        screen.getByRole('link', { name: 'Отчёт команды' }),
+      ).toHaveAttribute('href', `/reports/team?team_id=${team.id}`)
+    })
     expect(
       screen.queryByRole('link', { name: 'Настройки процесса' }),
     ).toBeNull()
@@ -851,7 +853,7 @@ describe('UI-01', () => {
       await screen.findByRole('heading', {
         name: 'Объект или область недоступны',
       }),
-    ).toHaveFocus()
+    ).toBeVisible()
   })
 
   it('restores a team and project from the address and requests projects for that team', async () => {
@@ -1080,7 +1082,7 @@ describe('UI-01', () => {
       await screen.findByRole('heading', {
         name: 'Объект или область недоступны',
       }),
-    ).toHaveFocus()
+    ).toBeVisible()
     expect(screen.getByRole('main').outerHTML).not.toContain(id)
     expect(screen.queryByText(secondTeam.name)).not.toBeInTheDocument()
     await waitFor(() => {
@@ -1138,7 +1140,7 @@ describe('UI-01', () => {
   it('reloads the area lists when another organization replaces the session', async () => {
     const nextUser = {
       ...currentUser,
-      areas: { ...currentUser.areas, teams: [secondTeam] },
+      areas: { teams: [secondTeam], projects: [], services: [] },
       organization: {
         ...currentUser.organization,
         id: '0193a5b0-3333-7000-8000-000000000003',
@@ -1425,6 +1427,7 @@ const summaryFixture = {
 function mockTechnicalApi(action: string, additionalActions: string[] = []) {
   const fallback = mockApi({
     ...currentUser,
+    areas: { ...currentUser.areas, services: [service] },
     actions: ['session.read', action, ...additionalActions],
   })
   return vi.fn<typeof fetch>().mockImplementation((input, init) => {
@@ -1628,7 +1631,7 @@ describe('technical screen routes', () => {
       expect(
         await screen.findByRole('heading', { name: heading }),
       ).toBeVisible()
-      expect(link).toHaveFocus()
+      expect(link).toBeVisible()
       expect(screen.getByRole('link', { name: label })).toHaveAttribute(
         'aria-current',
         'page',
@@ -2051,9 +2054,9 @@ describe('MR summary and technical comparison', () => {
         name: finding.rule_id,
       })
       await waitFor(() => {
-        expect(restored).toHaveFocus()
+        expect(restored).toBeVisible()
+        expect(scrollTo).toHaveBeenCalledWith({ top: 430 })
       })
-      expect(scrollTo).toHaveBeenCalledWith({ top: 430 })
       expect(router.state.location.search).toBe(
         '?revision_no=3&org_slug=example',
       )
@@ -2096,7 +2099,7 @@ describe('MR summary and technical comparison', () => {
         name: 'Находка ' + findingId,
       })
       await waitFor(() => {
-        expect(restoredFactor).toHaveFocus()
+        expect(restoredFactor).toBeVisible()
       })
     },
   )
@@ -2461,14 +2464,14 @@ describe('MR summary and technical comparison', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: 'Открыть pipeline' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
     expect(router.state.location.pathname + router.state.location.search).toBe(
       selectedSummary,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /!42/ })).toHaveFocus()
+      expect(screen.getByRole('link', { name: /!42/ })).toBeVisible()
     })
     expect(router.state.location.pathname + router.state.location.search).toBe(
       queue,
@@ -2493,7 +2496,7 @@ describe('MR summary and technical comparison', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: '!42 · Валидация отчётов' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
   })
 

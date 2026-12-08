@@ -1,8 +1,10 @@
+import { ThemeProvider } from '@gravity-ui/uikit'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { ApiClient } from '@/shared/api'
+import { chooseOption } from '../../../../test/choose-option'
 import { ProjectPlanning } from './project-planning'
 
 test('shows the decision owner, deadline and saved choice from the queue', async () => {
@@ -62,11 +64,13 @@ test('shows the decision owner, deadline and saved choice from the queue', async
     defaultOptions: { queries: { retry: false } },
   })
   render(
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <ProjectPlanning api={api} projectId="project" mode="decisions" />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <ThemeProvider theme="light">
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <ProjectPlanning api={api} projectId="project" mode="decisions" />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </ThemeProvider>,
   )
 
   expect(await screen.findByText('Как начать работы?')).toBeVisible()
@@ -78,9 +82,10 @@ test('shows the decision owner, deadline and saved choice from the queue', async
     'href',
     '/tasks/task-1',
   )
-  fireEvent.change(screen.getByLabelText('Какой вариант принять'), {
-    target: { value: 'goal_first' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Какой вариант принять' }),
+    'Сначала цель и приоритет',
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Зафиксировать решение' }))
   expect(await screen.findByText('Решение принято')).toBeVisible()
   expect(

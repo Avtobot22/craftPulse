@@ -21,16 +21,7 @@
 }
 
 .cp-comparison-form :is(input, select) {
-  box-sizing: border-box;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: 8px;
-  background: var(--cp-surface);
-  color: var(--g-color-text-primary);
-  font: inherit;
-  font-weight: 400;
 }
 .cp-comparison-form input {
   font-family: var(--g-font-family-monospace);

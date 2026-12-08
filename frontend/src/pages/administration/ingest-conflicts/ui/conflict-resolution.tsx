@@ -1,10 +1,10 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { findIngestConflict, resolveIngestConflict } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
-import { ChangeConfirmationDialog } from '@/shared/ui'
+import { SingleSelect, ChangeConfirmationDialog } from '@/shared/ui'
 import {
   isResolution,
   resolutionOptions,
@@ -32,7 +32,6 @@ export function ConflictResolution({
   const [invalid, setInvalid] = useState(false)
   const [saved, setSaved] = useState<IngestConflict | null>(null)
   const [rejected, setRejected] = useState(false)
-  const field = useRef<HTMLSelectElement>(null)
   const id = useId()
 
   const actual = useQuery({
@@ -57,10 +56,6 @@ export function ConflictResolution({
     canResolve &&
     row.status === 'open' &&
     (!rejected || checked?.status === 'open')
-
-  useLayoutEffect(() => {
-    if (editing) field.current?.focus()
-  }, [editing])
 
   function markListsStale() {
     // Preserve the current open page and refresh it when the user returns.
@@ -125,25 +120,23 @@ export function ConflictResolution({
             {editing && (
               <div className="cp-ingest-conflicts__editor">
                 <label htmlFor={id}>Решение конфликта</label>
-                <select
+                <SingleSelect
                   id={id}
-                  ref={field}
                   value={selection}
                   aria-invalid={invalid || undefined}
                   aria-describedby={invalid ? id + '-error' : undefined}
-                  onChange={(event) => {
-                    const { value } = event.target
+                  onValueChange={(value) => {
                     setSelection(isResolution(value) ? value : '')
                     setInvalid(false)
                   }}
-                >
-                  <option value="">Выберите решение</option>
-                  {resolutionOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {resolutions[option].label}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', content: 'Выберите решение' },
+                    ...resolutionOptions.map((option) => ({
+                      value: option,
+                      content: resolutions[option].label,
+                    })),
+                  ]}
+                />
                 {invalid && (
                   <span id={id + '-error'} role="alert">
                     Не удалось применить выбранное решение. Проверьте выбор.
@@ -224,7 +217,6 @@ export function ConflictResolution({
             }}
             onValidation={() => {
               setInvalid(true)
-              requestAnimationFrame(() => field.current?.focus())
             }}
             onClose={() => {
               setProposal(null)

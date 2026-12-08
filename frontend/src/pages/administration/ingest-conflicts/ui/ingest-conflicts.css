@@ -19,17 +19,6 @@
   margin-block-start: var(--g-spacing-2);
 }
 
-.cp-ingest-conflicts select {
-  max-width: 100%;
-  min-height: 44px;
-  padding-inline: 12px;
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: 8px;
-  color: var(--g-color-text-primary);
-  background: var(--g-color-base-background);
-  font: inherit;
-}
-
 .cp-ingest-conflicts [aria-invalid='true'] {
   border-color: var(--g-color-line-danger);
 }

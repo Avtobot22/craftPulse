@@ -18,10 +18,6 @@
   flex-wrap: wrap;
 }
 
-.cp-cohort__filter select {
-  min-height: 44px;
-}
-
 .cp-cohort__table-scroll {
   max-width: 100%;
   overflow: auto;

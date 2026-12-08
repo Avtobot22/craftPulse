@@ -227,7 +227,7 @@ export function SprintEvidence({
         taskId={t.id}
         params={{ project_id: project }}
         focusId={id}
-        preserveHistoryFocus
+        preserveHistoryState
       >
         {t.key} · {t.title}
       </TaskDetailLink>

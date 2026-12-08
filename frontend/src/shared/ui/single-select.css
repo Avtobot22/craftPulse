@@ -1,0 +1,16 @@
+.cp-single-select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* UIKit submits the selected value via a hidden input, which cannot be required. */
+.g-root .cp-single-select__validity {
+  position: absolute;
+  inline-size: 1px;
+  min-block-size: 0;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

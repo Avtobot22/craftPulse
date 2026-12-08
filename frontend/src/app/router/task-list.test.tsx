@@ -17,6 +17,7 @@ import {
   problemResponse,
   teams,
 } from '../../../test/fixtures'
+import { deferred } from '../../../test/deferred'
 import {
   taskDetail,
   taskHistory,
@@ -44,7 +45,8 @@ const unknownTask = {
 
 function mount(
   path: string | Location = '/tasks',
-  load: (query: URLSearchParams) => Response = () => jsonResponse(taskPage),
+  load: (query: URLSearchParams) => Response | Promise<Response> = () =>
+    jsonResponse(taskPage),
 ) {
   const requests: URLSearchParams[] = []
   const fetcher = vi.fn<typeof fetch>().mockImplementation((input) => {
@@ -269,7 +271,7 @@ it('moves between cursor pages, keeps the selection on direct load and announces
   fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
   const pageTwo = '/tasks' + router.state.location.search
   expect(await screen.findByRole('link', { name: /CORE-9/ })).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Задачи' })).toHaveFocus()
+  expect(screen.getByRole('heading', { name: 'Задачи' })).toBeVisible()
   expect(
     within(
       screen.getByRole('navigation', { name: 'Страницы задач' }),
@@ -359,16 +361,20 @@ it('opens the task card from the row outside the title link', async () => {
 })
 
 it.each(['link', 'history'] as const)(
-  'restores cursor, filters and focused task with %s return',
+  'restores cursor, filters and the task with %s return during revalidation',
   async (mode) => {
-    const { router } = mount(
+    const pending = deferred<Response>()
+    let returning = false
+    const { router, requests } = mount(
       '/tasks?status_meaning=active&over_target=true&sort=-age',
       (query) =>
-        jsonResponse({
-          ...taskPage,
-          data: query.has('cursor') ? [taskDetail] : [unknownTask],
-          next_cursor: query.has('cursor') ? null : 'second',
-        } satisfies TaskPage),
+        returning
+          ? pending.promise
+          : jsonResponse({
+              ...taskPage,
+              data: query.has('cursor') ? [taskDetail] : [unknownTask],
+              next_cursor: query.has('cursor') ? null : 'second',
+            } satisfies TaskPage),
     )
     await screen.findByRole('link', { name: /CORE-9/ })
     fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
@@ -381,6 +387,8 @@ it.each(['link', 'history'] as const)(
     fireEvent.click(opener, { detail: 0 })
     await screen.findByRole('heading', { name: taskTitle })
 
+    const reads = requests.length
+    returning = true
     if (mode === 'link') {
       const back = screen.getByRole('link', { name: 'Назад' })
       back.focus()
@@ -390,7 +398,9 @@ it.each(['link', 'history'] as const)(
     }
     const restored = await screen.findByRole('link', { name: taskListTitle })
     await waitFor(() => {
-      expect(restored).toHaveFocus()
+      expect(requests).toHaveLength(reads + 1)
+      expect(restored).toBeVisible()
+      expect(restored).not.toHaveFocus()
     })
     const restoredTable = screen.getByRole('region', { name: 'Задачи области' })
     expect(restoredTable.scrollTop).toBe(180)
@@ -401,10 +411,14 @@ it.each(['link', 'history'] as const)(
         screen.getByRole('navigation', { name: 'Страницы задач' }),
       ).getByRole('status'),
     ).toHaveTextContent('Страница 2. Получено 1')
+    await act(async () => {
+      pending.resolve(jsonResponse({ ...taskPage, data: [taskDetail] }))
+      await pending.promise
+    })
   },
 )
 
-it('restores focus on a fresh load of the same browser history entry', async () => {
+it('restores the list entry on a fresh load without moving focus', async () => {
   const path = '/tasks?sort=-age&status_meaning=active&cursor=second'
   const { router } = mount(path)
   fireEvent.click(await screen.findByRole('link', { name: taskListTitle }))
@@ -415,7 +429,9 @@ it('restores focus on a fresh load of the same browser history entry', async () 
   const entry = router.state.location
   for (const cleanup of cleanups.splice(0)) cleanup()
   const { requests } = mount(entry)
-  expect(await screen.findByRole('link', { name: taskListTitle })).toHaveFocus()
+  const restored = await screen.findByRole('link', { name: taskListTitle })
+  expect(restored).toBeVisible()
+  expect(restored).not.toHaveFocus()
   expect(requests.at(-1)?.get('cursor')).toBe('second')
 })
 

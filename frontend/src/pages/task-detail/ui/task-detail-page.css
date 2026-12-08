@@ -50,16 +50,6 @@
   gap: var(--g-spacing-3);
 }
 
-.cp-task-detail__filter select {
-  background: var(--g-color-base-background);
-  color: var(--g-color-text-primary);
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-m);
-  font: inherit;
-  min-height: 2.25rem;
-  padding-inline: var(--g-spacing-2);
-}
-
 .cp-task-detail__jobs {
   display: grid;
   gap: var(--g-spacing-3);

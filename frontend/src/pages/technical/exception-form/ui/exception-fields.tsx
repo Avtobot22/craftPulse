@@ -10,6 +10,7 @@ import type {
   FormIssues,
   ScopeOption,
 } from '../model/exception-draft'
+import { SingleSelect } from '@/shared/ui'
 
 export function ExceptionFields({
   fields,
@@ -35,21 +36,21 @@ export function ExceptionFields({
     <>
       <label>
         {fieldNames.decision_type}
-        <select
+        <SingleSelect
           id="decision_type"
           value={fields.type}
           {...invalid('decision_type')}
-          onChange={(event) => {
-            edit({ type: event.target.value })
+          onValueChange={(value) => {
+            edit({ type: value })
           }}
-        >
-          <option value="">Выберите тип</option>
-          {decisionTypes.map((type) => (
-            <option key={type} value={type}>
-              {technicalLabels.exceptionDecisionType[type]}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Выберите тип' },
+            ...decisionTypes.map((type) => ({
+              value: type,
+              content: technicalLabels.exceptionDecisionType[type],
+            })),
+          ]}
+        />
       </label>
       {fields.type === 'accepted_risk' && (
         <p>Находка остаётся в истории. Принятие риска не исправляет её.</p>
@@ -71,20 +72,18 @@ export function ExceptionFields({
       </label>
       <label>
         {fieldNames.scope}
-        <select
+        <SingleSelect
           id="scope"
           value={fields.scopeIndex}
           {...invalid('scope')}
-          onChange={(event) => {
-            edit({ scopeIndex: Number(event.target.value) })
+          onValueChange={(value) => {
+            edit({ scopeIndex: Number(value) })
           }}
-        >
-          {scopes.map(({ label }, index) => (
-            <option key={label} value={index}>
-              {label}
-            </option>
-          ))}
-        </select>
+          options={scopes.map(({ label }, index) => ({
+            value: index,
+            content: label,
+          }))}
+        />
       </label>
       {selected && <p>{describeExceptionScope(selected.value)}</p>}
       <p>Даты указаны в вашем часовом поясе.</p>

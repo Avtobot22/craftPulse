@@ -1,25 +1,22 @@
 import { Xmark } from '@gravity-ui/icons'
 import { Button, Icon, Modal, PortalProvider, Text } from '@gravity-ui/uikit'
 import { useId, useRef } from 'react'
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 
 export function WorkspacePanel({
   side,
   title,
   open,
   onClose,
-  opener,
   children,
 }: {
   side: 'left' | 'right'
   title: string
   open: boolean
   onClose: () => void
-  opener: RefObject<HTMLButtonElement | null>
   children: ReactNode
 }) {
   const titleId = useId()
-  const closeButton = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   return (
     <Modal
@@ -29,8 +26,6 @@ export function WorkspacePanel({
       open={open}
       onOpenChange={onClose}
       floatingRef={panel}
-      initialFocus={closeButton}
-      returnFocus={opener}
       disableTransition
       disableVisuallyHiddenDismiss
     >
@@ -38,13 +33,7 @@ export function WorkspacePanel({
         <Text id={titleId} as="h2" variant="subheader-2">
           {title}
         </Text>
-        <Button
-          ref={closeButton}
-          view="flat"
-          size="xl"
-          aria-label="Закрыть"
-          onClick={onClose}
-        >
+        <Button view="flat" size="xl" aria-label="Закрыть" onClick={onClose}>
           <Icon data={Xmark} size={18} />
         </Button>
       </div>

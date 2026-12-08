@@ -1,3 +1,4 @@
+import { ThemeProvider } from '@gravity-ui/uikit'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -12,6 +13,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { ApiClient } from '@/shared/api'
 import type { ProjectCITime as CITime } from '@/shared/api'
 import { jsonResponse } from '../../../../test/fixtures'
+import { chooseOption } from '../../../../test/choose-option'
 import { activityPeriod, operationsLink } from '../model/operations'
 import { ProjectCITime } from './project-ci-time'
 
@@ -74,26 +76,28 @@ it('separates measured time and retries and opens the example job and pipeline',
     defaultOptions: { queries: { retry: false } },
   })
   render(
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <ProjectCITime
-                api={new ApiClient(fetcher)}
-                project={project}
-                link={operationsLink(project)}
-              />
-            }
-          />
-          <Route
-            path="/pipelines/:pipelineId/jobs/:jobKey"
-            element={<ExampleDestination />}
-          />
-        </Routes>
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <ThemeProvider theme="light">
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <ProjectCITime
+                  api={new ApiClient(fetcher)}
+                  project={project}
+                  link={operationsLink(project)}
+                />
+              }
+            />
+            <Route
+              path="/pipelines/:pipelineId/jobs/:jobKey"
+              element={<ExampleDestination />}
+            />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>
+    </ThemeProvider>,
   )
   const table = await screen.findByRole('table', {
     name: 'Время выполнения по заданиям и источникам',
@@ -135,9 +139,9 @@ it('separates measured time and retries and opens the example job and pipeline',
   ).toHaveAttribute('href', `/pipelines/${pipeline}?project_id=${project}`)
   expect(fetcher).toHaveBeenCalledTimes(1)
 
-  fireEvent.change(
+  await chooseOption(
     screen.getByRole('combobox', { name: 'Период выполнения заданий CI' }),
-    { target: { value: '4' } },
+    '4 недели',
   )
   await waitFor(() => {
     expect(fetcher).toHaveBeenCalledTimes(2)

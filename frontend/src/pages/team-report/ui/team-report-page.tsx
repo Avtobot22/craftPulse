@@ -5,6 +5,8 @@ import {
   Link,
   Navigate,
   useLocation,
+  NavigationType,
+  useNavigationType,
   useOutletContext,
   useSearchParams,
 } from 'react-router'
@@ -172,7 +174,8 @@ function TeamReportContent({
 }) {
   const [, setSearch] = useSearchParams()
   const location = useLocation()
-  const restoredFocus = useRef<string | undefined>(undefined)
+  const returning = useNavigationType() === NavigationType.Pop
+  const restoredPoint = useRef<string | undefined>(undefined)
   const query = reportQuery(params, scope.project?.id)
   const invalidPeriod = periodError(params)
   const report = useQuery({
@@ -190,7 +193,7 @@ function TeamReportContent({
       (report.error.problem?.status ?? 0) >= 500)
   const snapshot =
     (!readError || transientFailure || awaitingPublication) &&
-    report.isFetchedAfterMount
+    (report.isFetchedAfterMount || returning)
       ? report.data
       : undefined
 
@@ -246,38 +249,29 @@ function TeamReportContent({
   const focus = taskReturn ? undefined : metricFocus
   const focusedPoint = focus?.targetId
 
-  const denial = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (accessError || unsafeMetadata) denial.current?.focus()
-  }, [accessError, unsafeMetadata])
-
-  useEffect(() => {
-    if (!visible || !focusedPoint || restoredFocus.current === location.key)
+    if (!visible || !focusedPoint || restoredPoint.current === location.key)
       return
-    const fallback = document.getElementById('team-report-results')
-    function restore(immediate: boolean) {
-      if (!focusedPoint) return false
-      const target = document.getElementById(focusedPoint)
+
+    function scrollToPoint(id: string) {
+      const target = document.getElementById(id)
       if (!target) return false
-      if (
-        immediate ||
-        document.activeElement === fallback ||
-        document.activeElement === document.body
-      )
-        target.focus()
-      restoredFocus.current = location.key
+      target.scrollIntoView({ block: 'nearest' })
+      restoredPoint.current = location.key
       return true
     }
+
     const observer = new MutationObserver(() => {
-      if (restore(false)) observer.disconnect()
+      if (scrollToPoint(focusedPoint)) observer.disconnect()
     })
     const frame = requestAnimationFrame(() => {
-      if (restore(true) || !fallback) return
-      fallback.focus()
-      observer.observe(fallback.parentElement ?? fallback, {
-        childList: true,
-        subtree: true,
-      })
+      if (scrollToPoint(focusedPoint)) return
+      const results = document.getElementById('team-report-results')
+      if (results)
+        observer.observe(results.parentElement ?? results, {
+          childList: true,
+          subtree: true,
+        })
     })
     return () => {
       cancelAnimationFrame(frame)
@@ -368,7 +362,7 @@ function TeamReportContent({
       <>
         {controls}
         {unsafeMetadata || accessError ? (
-          <div ref={denial} tabIndex={-1}>
+          <div>
             {unsafeMetadata ? (
               <ErrorState
                 reason="Ревизия отчёта недоступна"
@@ -531,7 +525,7 @@ function TeamReportContent({
 function ReportLoading() {
   return (
     <div className="cp-team-report__loading">
-      <LoadingState />
+      <LoadingState minHeight={280} blocks={[{ width: '100%', height: 280 }]} />
     </div>
   )
 }

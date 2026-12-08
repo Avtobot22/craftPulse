@@ -1,3 +1,4 @@
+import { ThemeProvider } from '@gravity-ui/uikit'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -38,16 +39,18 @@ function mount(activity: NonNullable<ProjectTimelinePageData['activity']>) {
     defaultOptions: { queries: { retry: false } },
   })
   render(
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <ProjectActivity
-          api={new ApiClient(fetcher)}
-          project={project}
-          link={operationsLink(project)}
-          canReadCI
-        />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <ThemeProvider theme="light">
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <ProjectActivity
+            api={new ApiClient(fetcher)}
+            project={project}
+            link={operationsLink(project)}
+            canReadCI
+          />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </ThemeProvider>,
   )
 }
 
@@ -213,19 +216,21 @@ it('opens an old three-month interval using calendar boundaries for each drill-d
   )
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <MemoryRouter
-      initialEntries={[
-        '/?history_end=2026-02&history_months=3#project-activity',
-      ]}
-    >
-      <QueryClientProvider client={qc}>
-        <ProjectHistory
-          api={new ApiClient(fetcher)}
-          project={project}
-          link={operationsLink(project)}
-        />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <ThemeProvider theme="light">
+      <MemoryRouter
+        initialEntries={[
+          '/?history_end=2026-02&history_months=3#project-activity',
+        ]}
+      >
+        <QueryClientProvider client={qc}>
+          <ProjectHistory
+            api={new ApiClient(fetcher)}
+            project={project}
+            link={operationsLink(project)}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </ThemeProvider>,
   )
   const table = await screen.findByRole('table', { name: 'События по месяцам' })
   const doc = within(table).getByRole('link', {

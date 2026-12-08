@@ -2,7 +2,7 @@ import { generatePath, useSearchParams } from 'react-router'
 import { MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { routePaths, technicalLabels, technicalScope } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { HistoryDisclosure, InspectionLink } from '@/shared/ui'
 
 type Lifecycle = OpenCodes<components['schemas']['FindingLifecycle']>
 const labels: Readonly<Record<string, string>> = {
@@ -63,6 +63,8 @@ export function FindingLifecycle({
 }) {
   const [search] = useSearchParams()
   const scope = technicalScope(search)
+  const service = search.get('service_id')
+  if (service) scope.set('service_id', service)
   return (
     <section
       className="cp-findings__lifecycle"
@@ -103,7 +105,13 @@ export function FindingLifecycle({
                 </td>
                 <td>
                   {metric.evidence.length > 0 && (
-                    <details>
+                    <HistoryDisclosure
+                      disclosureId={JSON.stringify([
+                        metric.metric_id,
+                        metric.estimator,
+                        metric.group,
+                      ])}
+                    >
                       <summary>Открыть находки</summary>
                       <ul>
                         {metric.evidence.map(({ id, label }) => (
@@ -124,7 +132,7 @@ export function FindingLifecycle({
                           </li>
                         ))}
                       </ul>
-                    </details>
+                    </HistoryDisclosure>
                   )}
                 </td>
               </tr>

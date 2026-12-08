@@ -23,7 +23,6 @@ export function UploadTokens({
 }) {
   const [selection, setSelection] = useState<{
     action: TokenAction
-    opener: HTMLButtonElement
   }>()
   const [notice, setNotice] = useState('')
   const [page, setPage] = useState(firstPage)
@@ -36,9 +35,9 @@ export function UploadTokens({
     }),
   )
 
-  function start(action: TokenAction, opener: HTMLButtonElement) {
+  function start(action: TokenAction) {
     setNotice('')
-    setSelection({ action, opener })
+    setSelection({ action })
   }
 
   return (
@@ -60,8 +59,8 @@ export function UploadTokens({
                 <TokenRow
                   key={token.id}
                   token={token}
-                  onRevoke={(opener) => {
-                    start({ kind: 'revoke', token }, opener)
+                  onRevoke={() => {
+                    start({ kind: 'revoke', token })
                   }}
                 />
               ))}
@@ -84,8 +83,8 @@ export function UploadTokens({
           )}
           <Button
             view="action"
-            onClick={(event) => {
-              start({ kind: 'create' }, event.currentTarget)
+            onClick={() => {
+              start({ kind: 'create' })
             }}
           >
             Выпустить токен
@@ -98,7 +97,6 @@ export function UploadTokens({
           api={api}
           projectId={projectId}
           action={selection.action}
-          opener={selection.opener}
           onIssued={() => {
             setPage(firstPage)
           }}
@@ -117,7 +115,7 @@ function TokenRow({
   onRevoke,
 }: {
   token: UploadToken
-  onRevoke: (opener: HTMLButtonElement) => void
+  onRevoke: () => void
 }) {
   return (
     <li>
@@ -143,8 +141,8 @@ function TokenRow({
       </dl>
       {token.revoked_at === null && (
         <Button
-          onClick={(event) => {
-            onRevoke(event.currentTarget)
+          onClick={() => {
+            onRevoke()
           }}
         >
           Отозвать токен (слот {token.slot})

@@ -65,11 +65,7 @@ export function ConnectionEditor({
   const [createdId, setCreatedId] = useState<string>()
   const [saved, setSaved] = useState(false)
   const form = useRef<HTMLFormElement>(null)
-  const submitButton = useRef<HTMLButtonElement>(null)
   const sending = useRef(false)
-  const probeButton = useRef<HTMLButtonElement>(null)
-  const activationButton = useRef<HTMLButtonElement>(null)
-  const conflictOpener = useRef<HTMLButtonElement>(null)
   const probe = useConnectionProbe(api, baseline)
   const mutation = useSaveConnection(api)
 
@@ -114,8 +110,7 @@ export function ConnectionEditor({
     setCredentials({})
   }
 
-  function showConflict(opener: HTMLButtonElement | null) {
-    conflictOpener.current = opener
+  function showConflict() {
     setDialog('conflict')
   }
 
@@ -150,7 +145,7 @@ export function ConnectionEditor({
         fields,
       }
     if (!isStrongETag(baseline.etag)) {
-      showConflict(submitButton.current)
+      showConflict()
       return undefined
     }
     return {
@@ -175,7 +170,7 @@ export function ConnectionEditor({
         editingCredentials ? credentials : undefined,
       )
       if (result.kind === 'conflict') {
-        if (write.kind === 'update') showConflict(submitButton.current)
+        if (write.kind === 'update') showConflict()
         else setIssues([{ message: 'Не удалось сохранить подключение' }])
         return
       }
@@ -410,11 +405,9 @@ export function ConnectionEditor({
                 !(rotationUncertain && dirty)
               }
               restoring={connection.status === 'access_lost'}
-              opener={activationButton}
-              probeButton={probeButton}
               check={() => {
                 if (!isStrongETag(baseline.etag) || probe.versionChanged)
-                  showConflict(probeButton.current)
+                  showConflict()
                 else void probe.start()
               }}
               open={() => {
@@ -429,7 +422,6 @@ export function ConnectionEditor({
             onClick={createUncertain ? saveDraft : undefined}
             size="xl"
             view={replacing ? 'outlined-danger' : 'contrast'}
-            ref={submitButton}
             loading={mutation.isPending}
             disabled={
               busy ||
@@ -472,7 +464,6 @@ export function ConnectionEditor({
       </form>
       <UnsavedChangesDialog
         formName="Настройки подключения"
-        formRef={form}
         dirty={dirty}
         confirmationOpen={Boolean(dialog) || busy}
         hasSensitiveInput={pendingCredentials}
@@ -486,7 +477,6 @@ export function ConnectionEditor({
           probe={probe.data}
           busy={busy}
           error={probe.activationError}
-          opener={activationButton}
           close={() => {
             setDialog(undefined)
           }}
@@ -517,7 +507,7 @@ export function ConnectionEditor({
                 )
               },
               onVersionConflict: () => {
-                showConflict(activationButton.current)
+                showConflict()
               },
               onStateConflict: () => {
                 setDialog(undefined)
@@ -537,7 +527,6 @@ export function ConnectionEditor({
             setDialog(undefined)
             setReloadFailed(false)
           }}
-          opener={dialog === 'conflict' ? conflictOpener : submitButton}
         />
       )}
     </>

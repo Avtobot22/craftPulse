@@ -8,6 +8,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import { taskDetail, taskHistory, taskId } from '../../../test/task-fixtures'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
@@ -105,9 +106,9 @@ it('opens an unplanned task from the sprint and restores the team, period and co
   )
   try {
     expect(await screen.findByText('7 / 10 · 70 %')).toBeVisible()
-    fireEvent.change(
+    await chooseOption(
       screen.getByRole('combobox', { name: 'Команда спринта' }),
-      { target: { value: team.id } },
+      team.name,
     )
     fireEvent.click(
       await screen.findByRole('button', { name: /Готово сверх плана/u }),

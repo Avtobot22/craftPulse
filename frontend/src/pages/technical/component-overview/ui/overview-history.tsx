@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SourceLink } from '@/entities/activity'
 import type { components } from '@/shared/api'
+import { SingleSelect } from '@/shared/ui'
 
 type History = components['schemas']['ComponentGitHistory']
 type Measure = components['schemas']['GitHistoryMeasure']
@@ -134,15 +135,16 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
       <h2>История изменений Git</h2>
       <label>
         Период до проверенной ревизии{' '}
-        <select
+        <SingleSelect
           value={days}
-          onChange={(e) => {
-            setDays(Number(e.target.value))
+          onValueChange={(value) => {
+            setDays(Number(value))
           }}
-        >
-          <option value={30}>30 дней</option>
-          <option value={90}>90 дней</option>
-        </select>
+          options={[
+            { value: 30, content: '30 дней' },
+            { value: 90, content: '90 дней' },
+          ]}
+        />
       </label>
       {reports.map((r, index) => (
         <article key={[r.sha, r.language, index].join('-')}>

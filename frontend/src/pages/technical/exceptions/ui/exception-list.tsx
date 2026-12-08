@@ -13,6 +13,7 @@ import { listExceptions } from '@/shared/api'
 import type { ApiClient, ExceptionListParams } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import {
+  SingleSelect,
   CursorPagination,
   ErrorState,
   InspectionLink,
@@ -152,19 +153,19 @@ function ExceptionFilters({
     >
       <label>
         Состояние
-        <select
+        <SingleSelect
           value={state}
-          onChange={(event) => {
-            setState(event.target.value)
+          onValueChange={(value) => {
+            setState(value)
           }}
-        >
-          <option value="">Все</option>
-          {states.map((value) => (
-            <option key={value} value={value}>
-              {exceptionStatus(value)}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Все' },
+            ...states.map((value) => ({
+              value: value,
+              content: exceptionStatus(value),
+            })),
+          ]}
+        />
       </label>
       <label>
         ID компонента
@@ -188,18 +189,16 @@ function ExceptionFilters({
       </label>
       <label>
         Порядок
-        <select
+        <SingleSelect
           value={sort}
-          onChange={(event) => {
-            setSort(event.target.value)
+          onValueChange={(value) => {
+            setSort(value)
           }}
-        >
-          {Object.entries(sorts).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          options={Object.entries(sorts).map(([value, label]) => ({
+            value: value,
+            content: label,
+          }))}
+        />
       </label>
       <Button type="submit" view="outlined">
         Применить фильтры

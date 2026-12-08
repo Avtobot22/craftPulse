@@ -1,6 +1,6 @@
 import { Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { teamTargetVersionsKey } from '@/shared/api'
@@ -73,11 +73,6 @@ export function TargetEditor({
   )
   const [saved, setSaved] = useState<TargetVersion | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-
-  useLayoutEffect(() => {
-    headingRef.current?.focus()
-  }, [])
 
   const firstPage = history.data?.pages[0]
   const current = firstPage?.data.data[0]
@@ -191,7 +186,7 @@ export function TargetEditor({
       className="cp-surface cp-targets__panel"
       aria-labelledby="target-group-heading"
     >
-      <h2 ref={headingRef} tabIndex={-1} id="target-group-heading">
+      <h2 tabIndex={-1} id="target-group-heading">
         <Text variant="subheader-3">
           Срок группы {group.task_type}, {group.size_label}
         </Text>
@@ -254,7 +249,6 @@ export function TargetEditor({
       {firstPage && (
         <UnsavedChangesDialog
           formName="Целевой срок"
-          formRef={formRef}
           dirty={draft !== null}
           confirmationOpen={proposal !== null}
           onDiscard={() => {

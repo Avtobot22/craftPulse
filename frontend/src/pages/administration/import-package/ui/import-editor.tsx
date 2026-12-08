@@ -41,7 +41,6 @@ export function ImportEditor({
   const [issues, setIssues] = useState<ImportIssue[]>([])
   const [issueAttempt, setIssueAttempt] = useState(0)
   const form = useRef<HTMLFormElement>(null)
-  const submit = useRef<HTMLButtonElement>(null)
   const request = useRef<AbortController | null>(null)
   const project = projects.find(({ id }) => id === draft.project_id)
   const dirty =
@@ -149,7 +148,6 @@ export function ImportEditor({
             type="submit"
             size="xl"
             view="action"
-            ref={submit}
             disabled={confirmationOpen}
           >
             Передать файл
@@ -168,7 +166,6 @@ export function ImportEditor({
       </form>
       <UnsavedChangesDialog
         formName="Импорт"
-        formRef={form}
         dirty={dirty}
         confirmationOpen={confirmationOpen}
         onDiscard={() => {
@@ -190,7 +187,6 @@ export function ImportEditor({
           file={file}
           snapshot={draft.snapshot || isTaskSnapshot(file, draft)}
           sending={sending}
-          openerRef={submit}
           onConfirm={() => {
             void confirm()
           }}

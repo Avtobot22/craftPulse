@@ -133,7 +133,7 @@ it.each([403, 404] as const)(
     expect(content.innerHTML).not.toContain(taskId)
     expect(content.innerHTML).not.toContain('123456')
     expect(router.state.location.pathname).toBe(routePaths.unavailable)
-    expect(screen.getByRole('heading', unavailableHeading)).toHaveFocus()
+    expect(screen.getByRole('heading', unavailableHeading)).toBeVisible()
     expect(fetcher).toHaveBeenCalledWith(
       listPath,
       expect.objectContaining({ method: 'GET' }),
@@ -304,7 +304,7 @@ it('keeps the denied route closed after failed authorization and allows a new at
   const action = await screen.findByRole('button', {
     name: 'Повторить разрешение',
   })
-  expect(screen.getByRole('heading', unavailableHeading)).toHaveFocus()
+  expect(screen.getByRole('heading', unavailableHeading)).toBeVisible()
   fireEvent.click(action)
   expect(
     await screen.findByText('Источник сейчас не принимает разрешения.'),

@@ -1,11 +1,11 @@
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
 import { useLocation, useOutletContext, useSearchParams } from 'react-router'
 import { ApiError, isUnavailableError, listIngestConflicts } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
+  SingleSelect,
   CursorPagination,
   EmptyState,
   ErrorState,
@@ -38,7 +38,6 @@ export function IngestConflictsPage({ api }: { api: ApiClient }) {
   const canResolve = actions.includes('connections.manage')
   const [search, setSearch] = useSearchParams()
   const location = useLocation()
-  const heading = useRef<HTMLHeadingElement>(null)
   const status = search.get('status') === 'resolved' ? 'resolved' : 'open'
   const cursor = search.get('cursor') ?? ''
   const limit = pageSize(search.get('limit'))
@@ -84,26 +83,22 @@ export function IngestConflictsPage({ api }: { api: ApiClient }) {
         as="h1"
         id="ingest-conflicts-heading"
         variant="header-1"
-        ref={heading}
         tabIndex={-1}
       >
         Конфликты приёма
       </Text>
       <label className="cp-ingest-conflicts__filter">
         Статус конфликта
-        <select
+        <SingleSelect
           value={status}
-          onChange={(event) => {
-            update(
-              event.target.value === 'resolved' ? 'resolved' : 'open',
-              '',
-              limit,
-            )
+          onValueChange={(value) => {
+            update(value === 'resolved' ? 'resolved' : 'open', '', limit)
           }}
-        >
-          <option value="open">Открытые</option>
-          <option value="resolved">Решённые</option>
-        </select>
+          options={[
+            { value: 'open', content: 'Открытые' },
+            { value: 'resolved', content: 'Решённые' },
+          ]}
+        />
       </label>
       {list.isPending && <LoadingState />}
       {list.isError && (
@@ -144,7 +139,6 @@ export function IngestConflictsPage({ api }: { api: ApiClient }) {
             limit={limit}
             received={page.data.length}
             goTo={(targetCursor, history, size) => {
-              heading.current?.focus()
               update(status, targetCursor, pageSize(size), history)
             }}
           />

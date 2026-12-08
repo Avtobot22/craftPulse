@@ -1,5 +1,4 @@
 import { Button } from '@gravity-ui/uikit'
-import type { RefObject } from 'react'
 import type { useConnectionProbe } from '../api/use-connection-probe'
 import { ProbeProgress, ProbeResult } from './probe-result'
 
@@ -9,8 +8,6 @@ export function ConnectionProbePanel({
   saveFirst,
   restoring,
   canActivate,
-  opener,
-  probeButton,
   check,
   open,
 }: {
@@ -19,8 +16,6 @@ export function ConnectionProbePanel({
   saveFirst: boolean
   restoring: boolean
   canActivate: boolean
-  opener: RefObject<HTMLButtonElement | null>
-  probeButton: RefObject<HTMLButtonElement | null>
   check: () => void
   open: () => void
 }) {
@@ -64,7 +59,6 @@ export function ConnectionProbePanel({
           type="button"
           size="xl"
           view="outlined"
-          ref={probeButton}
           disabled={blocked || probe.inProgress}
           onClick={check}
         >
@@ -75,7 +69,6 @@ export function ConnectionProbePanel({
             type="button"
             size="xl"
             view="action"
-            ref={opener}
             disabled={blocked || !probe.ready}
             onClick={open}
           >

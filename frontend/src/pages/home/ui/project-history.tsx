@@ -7,6 +7,7 @@ import { listProjectTimeline } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import type { ScopeLink } from '../model/operations'
+import { SingleSelect } from '@/shared/ui'
 
 const series = [
   ['tasks', 'Задачи', 'task'],
@@ -109,16 +110,17 @@ export function ProjectHistory({
         >
           <label>
             Период{' '}
-            <select
+            <SingleSelect
               value={duration}
-              onChange={(e) => {
-                setDuration(Number(e.target.value))
+              onValueChange={(value) => {
+                setDuration(Number(value))
               }}
-            >
-              <option value={1}>Месяц</option>
-              <option value={3}>Три месяца</option>
-              <option value={12}>Год</option>
-            </select>
+              options={[
+                { value: 1, content: 'Месяц' },
+                { value: 3, content: 'Три месяца' },
+                { value: 12, content: 'Год' },
+              ]}
+            />
           </label>
           <label>
             По месяц включительно{' '}

@@ -15,6 +15,7 @@ import {
 import type { Cohort } from './sprint-evidence'
 import { EpicContributions } from './epic-contributions'
 import './sprints.css'
+import { SingleSelect } from '@/shared/ui'
 
 const ProjectPlanning = lazy(async () => ({
   default: (await import('@/features/project-planning')).ProjectPlanning,
@@ -170,84 +171,82 @@ function Report({
       <div className="cp-sprints__filters">
         <label>
           Команда спринта
-          <select
+          <SingleSelect
             value={team}
-            onChange={(e) => {
-              apply({ sprint_team: e.target.value, sprint_id: '', cohort: '' })
+            onValueChange={(value) => {
+              apply({ sprint_team: value, sprint_id: '', cohort: '' })
             }}
-          >
-            <option value="">Весь проект</option>
-            {[...teams].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', content: 'Весь проект' },
+              ...[...teams].map(([id, name]) => ({ value: id, content: name })),
+            ]}
+          />
         </label>
         {boards.length > 1 && (
           <label>
             Календарь доски
-            <select
+            <SingleSelect
               value={calendar?.[0] ?? ''}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 apply({
-                  calendar: e.target.value,
+                  calendar: value,
                   from: '',
                   to: '',
                   sprint_id: '',
                   cohort: '',
                 })
               }}
-            >
-              {boards.map(([id, rows]) => (
-                <option key={id} value={id}>
-                  {rows[0]?.teamName ?? rows[0]?.board} · {rows[0]?.board}
-                </option>
-              ))}
-            </select>
+              options={boards.map(([id, rows]) => ({
+                value: id,
+                content: `${rows[0]?.teamName ?? rows[0]?.board ?? ''} · ${rows[0]?.board ?? ''}`,
+              }))}
+            />
           </label>
         )}
         <label>
           Интервал проекта (UTC)
-          <select
+          <SingleSelect
             value={selectedPeriod ?? ''}
-            onChange={(e) => {
-              const p = periods.get(e.target.value)
+            onValueChange={(value) => {
+              const p = periods.get(value)
               if (p) apply({ ...p, sprint_id: '', cohort: '' })
             }}
-          >
-            <option value="" disabled>
-              {valid ? periodName(from, to) : 'Выберите интервал'}
-            </option>
-            {[...periods].map(([key, p]) => (
-              <option key={key} value={key}>
-                {key === 'all'
-                  ? 'Весь период · ' + periodName(p.from, p.to)
-                  : periodName(p.from, p.to)}
-              </option>
-            ))}
-          </select>
+            options={[
+              {
+                value: '',
+                content: valid ? periodName(from, to) : 'Выберите интервал',
+                disabled: true,
+              },
+              ...[...periods].map(([key, p]) => ({
+                value: key,
+                content:
+                  key === 'all'
+                    ? 'Весь период · ' + periodName(p.from, p.to)
+                    : periodName(p.from, p.to),
+              })),
+            ]}
+          />
         </label>
         <label>
           Спринт доски
-          <select
+          <SingleSelect
             value={exact}
-            onChange={(e) => {
-              const s = sprints.find((row) => row.id === e.target.value)
+            onValueChange={(value) => {
+              const s = sprints.find((row) => row.id === value)
               apply({
                 ...(s && periodOf(s)),
-                sprint_id: e.target.value,
+                sprint_id: value,
                 cohort: '',
               })
             }}
-          >
-            <option value="">Все спринты интервала</option>
-            {sprints.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} · {s.teamName ?? s.board}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', content: 'Все спринты интервала' },
+              ...sprints.map((s) => ({
+                value: s.id,
+                content: `${s.name} · ${s.teamName ?? s.board}`,
+              })),
+            ]}
+          />
         </label>
       </div>
       {calendar && !exact && (

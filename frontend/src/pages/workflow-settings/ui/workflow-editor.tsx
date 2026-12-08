@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { Button, Text } from '@gravity-ui/uikit'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { ApiError, fieldErrorsByPointer } from '@/shared/api'
 import {
   ChangeConfirmationDialog,
@@ -51,8 +51,6 @@ export function WorkflowEditor({
   teams: readonly { id: string; name: string }[]
 }) {
   const { catalog, mappingPage, calendarPage } = data
-  const formRef = useRef<HTMLFormElement>(null)
-  const opener = useRef<HTMLElement | null>(null)
   const [confirmation, setConfirmation] = useState<Confirmation>()
   const [previewRequired, setPreviewRequired] = useState(false)
   const [denied, setDenied] = useState(false)
@@ -125,21 +123,19 @@ export function WorkflowEditor({
     preview.mutate(mapping.draft)
   }
 
-  function confirmMapping(button: HTMLElement) {
+  function confirmMapping() {
     const proposal = mapping.proposal()
     if (!proposal) return
     if (!preview.data?.tasks.length || stale) {
       setPreviewRequired(true)
       return
     }
-    opener.current = button
     setConfirmation({ kind: 'mapping', proposal })
   }
 
-  function confirmCalendar(button: HTMLElement) {
+  function confirmCalendar() {
     const proposal = calendar.proposal()
     if (!proposal) return
-    opener.current = button
     setConfirmation({ kind: 'calendar', proposal })
   }
 
@@ -158,7 +154,6 @@ export function WorkflowEditor({
   return (
     <form
       className="cp-workflow"
-      ref={formRef}
       onSubmit={(event) => {
         event.preventDefault()
       }}
@@ -221,8 +216,8 @@ export function WorkflowEditor({
             type="button"
             view="outlined"
             size="xl"
-            onClick={(event) => {
-              confirmCalendar(event.currentTarget)
+            onClick={() => {
+              confirmCalendar()
             }}
           >
             Подтвердить календарь
@@ -271,15 +266,7 @@ export function WorkflowEditor({
               Предпросмотр
             </Button>
             {preview.data && (
-              <a
-                href="#workflow-preview-result"
-                onClick={(event) => {
-                  event.preventDefault()
-                  document.getElementById('workflow-preview-result')?.focus()
-                }}
-              >
-                Перейти к результату
-              </a>
+              <a href="#workflow-preview-result">Перейти к результату</a>
             )}
           </div>
           {preview.isPending && <LoadingState />}
@@ -310,8 +297,8 @@ export function WorkflowEditor({
               type="button"
               view="action"
               size="xl"
-              onClick={(event) => {
-                confirmMapping(event.currentTarget)
+              onClick={() => {
+                confirmMapping()
               }}
             >
               Подтвердить соответствие
@@ -351,7 +338,6 @@ export function WorkflowEditor({
           onSaved={mapping.accept}
           onValidation={mapping.onValidation}
           onClose={close}
-          openerRef={opener}
           wide
         />
       )}
@@ -370,12 +356,10 @@ export function WorkflowEditor({
           onSaved={calendar.accept}
           onValidation={calendar.onValidation}
           onClose={close}
-          openerRef={opener}
         />
       )}
       <UnsavedChangesDialog
         formName="Настройки процесса"
-        formRef={formRef}
         dirty={mapping.dirty || calendar.dirty}
         confirmationOpen={Boolean(confirmation)}
         onDiscard={() => {

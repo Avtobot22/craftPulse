@@ -38,13 +38,3 @@
   margin-inline-start: auto;
   font-size: var(--g-text-caption-2-font-size);
 }
-
-.cp-pagination-size select {
-  min-height: 28px;
-  padding-inline: var(--g-spacing-2);
-  color: var(--g-color-text-primary);
-  background: var(--g-color-base-background);
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: var(--g-border-radius-m);
-  font: inherit;
-}

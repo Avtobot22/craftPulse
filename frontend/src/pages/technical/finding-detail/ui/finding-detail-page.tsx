@@ -1,6 +1,6 @@
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { ApiError, getFinding, InvalidResponse } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
@@ -17,6 +17,7 @@ import './finding-detail-page.css'
 export function FindingDetailPage({ api }: { api: ApiClient }) {
   const { findingId = '' } = useParams()
   const id = findingId.toLowerCase()
+  const [search] = useSearchParams()
   const query = useQuery({
     ...getFinding(api, id),
     refetchOnMount: 'always',
@@ -45,7 +46,12 @@ export function FindingDetailPage({ api }: { api: ApiClient }) {
         Карточка находки
       </Text>
       <div>
-        <InspectionBack fallbackTo={routePaths.findings} />
+        <InspectionBack
+          fallbackTo={{
+            pathname: routePaths.findings,
+            search: search.toString(),
+          }}
+        />
       </div>
       {waiting && <LoadingState />}
       {!waiting && query.isError && (

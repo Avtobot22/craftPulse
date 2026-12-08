@@ -9,7 +9,7 @@ import type {
   RetroPeriodInput,
   SprintRow,
 } from '@/shared/api'
-import { LoadingState } from '@/shared/ui'
+import { SingleSelect, LoadingState } from '@/shared/ui'
 
 export interface RetroEvidenceSelection {
   id: string
@@ -187,37 +187,37 @@ function PeriodFields({
       <legend>{label}</legend>
       <label>
         Как задать период
-        <select
+        <SingleSelect
           value={value.mode}
-          onChange={(event) => {
+          onValueChange={(selectedValue) => {
             onChange({
               ...value,
-              mode: event.target.value === 'sprint' ? 'sprint' : 'dates',
+              mode: selectedValue === 'sprint' ? 'sprint' : 'dates',
             })
           }}
-        >
-          <option value="dates">Даты и время</option>
-          <option value="sprint">Спринт</option>
-        </select>
+          options={[
+            { value: 'dates', content: 'Даты и время' },
+            { value: 'sprint', content: 'Спринт' },
+          ]}
+        />
       </label>
       {value.mode === 'sprint' ? (
         <label>
           Спринт
-          <select
+          <SingleSelect
             required
             value={value.sprint}
-            onChange={(event) => {
-              onChange({ ...value, sprint: event.target.value })
+            onValueChange={(selectedValue) => {
+              onChange({ ...value, sprint: selectedValue })
             }}
-          >
-            <option value="">Выберите спринт</option>
-            {sprints.map((sprint) => (
-              <option key={sprint.id} value={sprint.id}>
-                {sprint.name} · {sprint.start?.slice(0, 10)} —{' '}
-                {sprint.end?.slice(0, 10)}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', content: 'Выберите спринт' },
+              ...sprints.map((sprint) => ({
+                value: sprint.id,
+                content: `${sprint.name} · ${sprint.start?.slice(0, 10) ?? ''} – ${sprint.end?.slice(0, 10) ?? ''}`,
+              })),
+            ]}
+          />
         </label>
       ) : (
         <>

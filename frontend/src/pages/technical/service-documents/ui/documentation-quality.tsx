@@ -1,3 +1,4 @@
+import { HistoryDisclosure } from '@/shared/ui'
 import { MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import './documentation-quality.css'
@@ -41,7 +42,13 @@ function metricName(metric: Measurement) {
   return metricNames[key] ?? metric.metric_id
 }
 
-function QualityMetrics({ metrics }: { metrics: Quality['metrics'] }) {
+function QualityMetrics({
+  metrics,
+  rootId,
+}: {
+  metrics: Quality['metrics']
+  rootId: string
+}) {
   return (
     <table className="cp-documentation-quality__metrics">
       <thead>
@@ -65,7 +72,14 @@ function QualityMetrics({ metrics }: { metrics: Quality['metrics'] }) {
             </td>
             <td>
               {metric.evidence.length > 0 && (
-                <details>
+                <HistoryDisclosure
+                  disclosureId={JSON.stringify([
+                    rootId,
+                    metric.metric_id,
+                    metric.estimator,
+                    metric.group,
+                  ])}
+                >
                   <summary>Открыть список</summary>
                   <ul>
                     {metric.evidence.map(({ id, label, url }) => (
@@ -74,7 +88,7 @@ function QualityMetrics({ metrics }: { metrics: Quality['metrics'] }) {
                       </li>
                     ))}
                   </ul>
-                </details>
+                </HistoryDisclosure>
               )}
             </td>
           </tr>
@@ -172,7 +186,14 @@ function Instructions({ root }: { root: Quality }) {
               <dd>{impact.check}</dd>
             </dl>
             {impact.source_sha256 && impact.document_sha256 && (
-              <details>
+              <HistoryDisclosure
+                disclosureId={JSON.stringify([
+                  root.root_id,
+                  impact.source_path,
+                  impact.document_path,
+                  impact.anchor,
+                ])}
+              >
                 <summary>Хеши для подтверждения проверки</summary>
                 <dl>
                   <dt>Исходный файл или операция</dt>
@@ -184,7 +205,7 @@ function Instructions({ root }: { root: Quality }) {
                     <code>{impact.document_sha256}</code>
                   </dd>
                 </dl>
-              </details>
+              </HistoryDisclosure>
             )}
           </li>
         ))}
@@ -210,10 +231,10 @@ export function DocumentationQuality({ roots }: { roots: Quality[] }) {
             Версия <code>{root.sha}</code>
           </p>
           <Instructions root={root} />
-          <details>
+          <HistoryDisclosure disclosureId={root.root_id}>
             <summary>Показатели и документы</summary>
-            <QualityMetrics metrics={root.metrics} />
-          </details>
+            <QualityMetrics metrics={root.metrics} rootId={root.root_id} />
+          </HistoryDisclosure>
         </section>
       ))}
     </section>

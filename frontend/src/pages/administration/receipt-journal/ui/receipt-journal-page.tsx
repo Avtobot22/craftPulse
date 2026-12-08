@@ -1,6 +1,5 @@
 import { Flex, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { ApiError, isUnavailableError, listReceipts } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
@@ -25,7 +24,6 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
   const { actions, organization, user } = useOutletContext<CurrentUser>()
   const identity = organization.id + ':' + user.id
   const allowed = actions.includes('sync.read')
-  const heading = useRef<HTMLHeadingElement>(null)
   const { search, filter, page } = useCursorSearch()
   const filters = readJournalFilters(search)
   const receipts = useQuery({
@@ -61,7 +59,6 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
           as="h1"
           id="receipt-journal-heading"
           variant="header-1"
-          ref={heading}
           tabIndex={-1}
         >
           Журнал приёма
@@ -106,7 +103,6 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
             next={data.next_cursor}
             received={data.data.length}
             goTo={(...args) => {
-              heading.current?.focus()
               page.goTo(...args)
             }}
           />

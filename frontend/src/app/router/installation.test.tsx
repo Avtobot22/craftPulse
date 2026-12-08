@@ -127,11 +127,12 @@ afterEach(() => {
 describe('administrator start', () => {
   it('opens UI-06 and links to UI-07 when the structure version is zero', async () => {
     const { router } = mount(routePaths.home)
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: 'Результат первого входа' }),
-      ).toHaveFocus()
+    const heading = await screen.findByRole('heading', {
+      name: 'Результат первого входа',
+      level: 1,
     })
+    expect(heading).toBeVisible()
+    expect(heading).not.toHaveFocus()
     expect(router.state.location.pathname).toBe(routePaths.welcome)
     expect(screen.getByText('Организация: Пример')).toBeVisible()
     expect(screen.getByText('Ваша роль: Администратор')).toBeVisible()

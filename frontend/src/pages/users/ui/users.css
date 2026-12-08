@@ -29,15 +29,6 @@
   max-width: 100%;
 }
 
-.cp-users__controls select {
-  min-height: 44px;
-  max-width: 100%;
-  color: inherit;
-  background: var(--g-color-base-background);
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-m);
-}
-
 .cp-users__table {
   width: 100%;
   border-collapse: collapse;

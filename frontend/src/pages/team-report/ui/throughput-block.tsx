@@ -3,7 +3,7 @@ import { Button, Icon } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { ApiClient } from '@/shared/api'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { SingleSelect, ErrorState, LoadingState } from '@/shared/ui'
 import { loadOutcomeReasons } from '../api/report-api'
 import type { ReportSeries } from '@/shared/api'
 import type { OutcomeFilters } from '../api/report-api'
@@ -134,18 +134,16 @@ function OutcomeCard({
         point && series.points.length > 1 ? (
           <label className="cp-team-report__point-period">
             Начало шага
-            <select
+            <SingleSelect
               value={point.point_start}
-              onChange={(event) => {
-                setSelectedStart(event.currentTarget.value)
+              onValueChange={(value) => {
+                setSelectedStart(value)
               }}
-            >
-              {series.points.map(({ point_start }) => (
-                <option key={point_start} value={point_start}>
-                  {formatTime(point_start, timeZone)}
-                </option>
-              ))}
-            </select>
+              options={series.points.map(({ point_start }) => ({
+                value: point_start,
+                content: formatTime(point_start, timeZone),
+              }))}
+            />
           </label>
         ) : undefined
       }

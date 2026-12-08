@@ -1,7 +1,6 @@
-import type { RefObject } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { ApiClient } from '@/shared/api'
-import { ErrorState } from '@/shared/ui'
+import { SingleSelect, ErrorState } from '@/shared/ui'
 import { roleAreas } from '../api/users-api'
 import type { AreaField, RoleInput } from '../api/users-api'
 import {
@@ -38,12 +37,10 @@ export function newAssignment(value: NewRole): RoleInput | undefined {
 export function NewRoleFields({
   api,
   value,
-  roleRef,
   onChange,
 }: {
   api: ApiClient
   value: NewRole
-  roleRef: RefObject<HTMLSelectElement | null>
   onChange: (value: NewRole) => void
 }) {
   const allowed = value.role ? areaKinds(value.role) : []
@@ -51,46 +48,40 @@ export function NewRoleFields({
     <div className="cp-users__controls">
       <label>
         Роль
-        <select
-          ref={roleRef}
+        <SingleSelect
           value={value.role}
-          onChange={({ target }) => {
-            if (!target.value) onChange(emptyRole)
-            else if (isRole(target.value)) {
+          onValueChange={(value) => {
+            if (!value) onChange(emptyRole)
+            else if (isRole(value)) {
               onChange({
-                role: target.value,
-                area: areaKinds(target.value)[0] ?? 'organization',
+                role: value,
+                area: areaKinds(value)[0] ?? 'organization',
                 id: '',
               })
             }
           }}
-        >
-          <option value="">Выберите роль</option>
-          {roles.map((role) => (
-            <option key={role} value={role}>
-              {roleLabels[role]}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Выберите роль' },
+            ...roles.map((role) => ({
+              value: role,
+              content: roleLabels[role],
+            })),
+          ]}
+        />
       </label>
       <label>
         Область роли
-        <select
+        <SingleSelect
           value={value.area}
           disabled={allowed.length < 2}
-          onChange={({ target }) => {
-            const area = allowed.find((kind) => kind === target.value)
+          onValueChange={(selectedValue) => {
+            const area = allowed.find((kind) => kind === selectedValue)
             if (area) onChange({ ...value, area, id: '' })
           }}
-        >
-          {(allowed.length ? allowed : (['organization'] as const)).map(
-            (kind) => (
-              <option key={kind} value={kind}>
-                {areaLabels[kind]}
-              </option>
-            ),
+          options={(allowed.length ? allowed : (['organization'] as const)).map(
+            (kind) => ({ value: kind, content: areaLabels[kind] }),
           )}
-        </select>
+        />
       </label>
       {value.area !== 'organization' && (
         <AreaSelect
@@ -123,27 +114,24 @@ function AreaSelect({
     <>
       <label>
         {areaLabels[field]}
-        <select
+        <SingleSelect
           value={id}
           disabled={!query.isSuccess || !options.length}
-          onChange={({ target }) => {
-            if (!target.value || query.data?.has(target.value))
-              onChange(target.value)
+          onValueChange={(value) => {
+            if (!value || query.data?.has(value)) onChange(value)
           }}
-        >
-          <option value="">
-            {query.isPending
-              ? 'Загрузка областей'
-              : options.length
-                ? 'Выберите область роли'
-                : 'Нет доступных областей'}
-          </option>
-          {options.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+          options={[
+            {
+              value: '',
+              content: query.isPending
+                ? 'Загрузка областей'
+                : options.length
+                  ? 'Выберите область роли'
+                  : 'Нет доступных областей',
+            },
+            ...options.map(({ id, name }) => ({ value: id, content: name })),
+          ]}
+        />
       </label>
       {query.isError && (
         <ErrorState

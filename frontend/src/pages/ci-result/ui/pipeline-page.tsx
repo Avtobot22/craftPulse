@@ -51,7 +51,7 @@ function PipelineContent({
   const client = useQueryClient()
   const [params] = useSearchParams()
   const attempts = usePipelineAttempts(api, pipeline.id)
-  useInspectionReturn(!attempts.isPending, 'pipeline-heading')
+  useInspectionReturn(!attempts.isPending)
   const junit = pipeline.reports.find(
     ({ analysis_kind }) => analysis_kind === 'junit',
   )

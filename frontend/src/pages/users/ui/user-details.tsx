@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
@@ -22,8 +21,6 @@ export function UserDetails({
   userId: string
   ownProfile: boolean
 }) {
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current?.focus(), [])
   const client = useQueryClient()
   const profile = useQuery(userDetails(api, userId))
   const roles = useQuery(userRoles(api, userId))
@@ -37,7 +34,7 @@ export function UserDetails({
       className="cp-surface cp-users__panel"
     >
       <Link to={routePaths.users}>Закрыть карточку</Link>
-      <h2 id="user-details-title" ref={heading} tabIndex={-1}>
+      <h2 id="user-details-title" tabIndex={-1}>
         {user ? userName(user) : 'Доступ пользователя'}
       </h2>
       {profile.isPending && <LoadingState />}

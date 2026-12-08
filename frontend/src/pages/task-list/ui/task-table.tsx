@@ -154,7 +154,7 @@ export function TaskTable({
                 <TaskDetailLink
                   taskId={task.id}
                   params={scope}
-                  preserveHistoryFocus
+                  preserveHistoryState
                   preserveTableScroll
                 >
                   {name}
