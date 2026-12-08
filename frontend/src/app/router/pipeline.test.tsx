@@ -374,9 +374,9 @@ it.each([
     })
     expect(router.state.location.search).toBe(search)
     if (outcome)
-      expect(screen.getByRole('combobox', { name: 'Исход теста' })).toHaveValue(
-        outcome,
-      )
+      expect(
+        screen.getByRole('combobox', { name: 'Исход теста' }),
+      ).toHaveTextContent('Упали')
   },
 )
 
@@ -529,9 +529,9 @@ it('сохраняет два выполнения одного теста и п
     screen.getByRole('heading', { name: 'Выполнения тестов' }),
   ).toBeVisible()
   activateFromKeyboard(screen.getByRole('link', { name: 'Показать упавшие' }))
-  expect(screen.getByRole('combobox', { name: 'Исход теста' })).toHaveValue(
-    'failed',
-  )
+  expect(
+    screen.getByRole('combobox', { name: 'Исход теста' }),
+  ).toHaveTextContent('Упали')
   const filtered = await screen.findByRole('table', {
     name: 'Выполнения тестов',
   })

@@ -16,6 +16,7 @@ import {
   problem,
   problemResponse,
 } from '../../../test/fixtures'
+import { chooseOption, openSelect } from '../../../test/choose-option'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
@@ -248,6 +249,12 @@ async function fill(name: string, value: string) {
   fireEvent.change(field, { target: { value } })
   return field
 }
+async function selectLinkField(name: string, option: string) {
+  const editor = await screen.findByRole('region', { name: /редактирование/ })
+  const field = within(editor).getByRole('combobox', { name })
+  await chooseOption(field, option)
+  return field
+}
 function addLinkIn(name: string) {
   const list = screen.getByRole('heading', { name }).closest('section')
   if (!list) throw new Error('Missing link list')
@@ -293,11 +300,11 @@ it('сохраняет новые команду и проект, затем с�
   })
   press('Связи')
   fireEvent.click(addLinkIn('Команды и проекты'))
-  await fill('Команда', newTeamId)
-  await fill('Проект', newProjectId)
+  await selectLinkField('Команда', 'Инфраструктура')
+  await selectLinkField('Проект', 'Data')
   fireEvent.click(addLinkIn('Участники команд'))
-  await fill('Команда', newTeamId)
-  await fill('Участник', person.id)
+  await selectLinkField('Команда', 'Инфраструктура')
+  await selectLinkField('Участник', person.display_name)
   await confirm()
   expect(
     await screen.findByText('Сохранённая версия структуры: 9'),
@@ -359,15 +366,20 @@ it('запрашивает манифесты только после явног
   expect(
     dialog.getByRole('button', { name: 'Искать манифесты' }),
   ).toBeDisabled()
+  await chooseOption(
+    dialog.getByRole('combobox', { name: 'Сервис для предложений' }),
+    service.name,
+  )
+  const repositories = await openSelect(
+    dialog.getByRole('combobox', { name: 'Репозиторий для предложений' }),
+  )
+  const repositoryOption = await repositories.findByRole('option', {
+    name: area.display_name,
+  })
   expect(
-    dialog.queryByRole('option', { name: 'Другой репозиторий' }),
+    repositories.queryByRole('option', { name: 'Другой репозиторий' }),
   ).toBeNull()
-  fireEvent.change(dialog.getByLabelText('Сервис для предложений'), {
-    target: { value: service.id },
-  })
-  fireEvent.change(dialog.getByLabelText('Репозиторий для предложений'), {
-    target: { value: area.id },
-  })
+  fireEvent.click(repositoryOption)
   fireEvent.click(dialog.getByRole('button', { name: 'Искать манифесты' }))
   expect(
     await screen.findByText('services/billing/go.mod · abababababab'),
@@ -385,7 +397,9 @@ it('запрашивает манифесты только после явног
     service_id: service.id,
     repository_area_id: area.id,
   })
-  expect(button('Подтвердить services/billing')).toBeVisible()
+  expect(
+    await screen.findByRole('button', { name: 'Подтвердить services/billing' }),
+  ).toBeVisible()
 })
 
 it('сохраняет явные решения по манифестам и исправленный путь', async () => {
@@ -545,7 +559,7 @@ it.each([
   },
 )
 
-it('показывает 422 у полей и переводит фокус из сводки к сохранённому вводу', async () => {
+it('показывает 422 у полей и сохраняет выбранную область после перехода из сводки', async () => {
   const { writes } = setup({
     onWrite: () =>
       jsonResponse(
@@ -567,8 +581,8 @@ it('показывает 422 у полей и переводит фокус из
     expect(add).toBeEnabled()
   })
   fireEvent.click(add)
-  await fill('Проект', project.id)
-  const field = await fill('Область источника', area.id)
+  await selectLinkField('Проект', project.name)
+  const field = await selectLinkField('Область источника', area.display_name)
   await confirm()
   const summary = await screen.findByRole('alert')
   const link = within(summary).getByRole('link', {
@@ -581,7 +595,7 @@ it('показывает 422 у полей и переводит фокус из
   expect(field).toBeVisible()
   fireEvent.click(link)
   expect(field).toBeVisible()
-  expect(field).toHaveValue(area.id)
+  expect(field).toHaveTextContent(area.display_name)
   expect(field).toHaveAccessibleDescription(
     'Выбранная запись больше недоступна. Интервалы связи пересекаются',
   )

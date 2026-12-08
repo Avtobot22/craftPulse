@@ -18,6 +18,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
@@ -291,7 +292,7 @@ function openConfirmation() {
 
 it('offers source categories as an editable draft and preserves statuses without rules', async () => {
   const { request } = mount()
-  expect(await intake()).toHaveValue('active')
+  expect(await intake()).toHaveTextContent(/\(active\)$/u)
   expect(screen.getAllByText('предложено')).toHaveLength(2)
   expect(screen.getByText(/Mystery \(3\) ·/u)).toBeInTheDocument()
   expect(
@@ -303,7 +304,7 @@ it('offers source categories as an editable draft and preserves statuses without
 it('sends Intake as intake and shows server timestamps, unknown statuses, and stale preview', async () => {
   const { request } = mount()
   const input = await intake()
-  fireEvent.change(input, { target: { value: 'intake' } })
+  await chooseOption(input, 'Входящие (intake)')
   await runPreview()
   const table = screen.getByRole('table', { name: 'Задачи предпросмотра' })
   expect(within(table).getAllByRole('row')).toHaveLength(11)
@@ -331,7 +332,7 @@ it('sends Intake as intake and shows server timestamps, unknown statuses, and st
   expect(sent?.[2]).toMatchObject({
     rules: [statusRule('intake'), { ...statusRule('active'), native_ref: '2' }],
   })
-  fireEvent.change(input, { target: { value: 'wait' } })
+  await chooseOption(input, /\(wait\)$/u)
   expect(
     screen.getByRole('status', { name: 'Устаревшие данные' }),
   ).toBeInTheDocument()
@@ -343,7 +344,7 @@ it('sends Intake as intake and shows server timestamps, unknown statuses, and st
 
 it('only writes after confirmation and passes If-Match', async () => {
   const { request } = mount()
-  fireEvent.change(await intake(), { target: { value: 'intake' } })
+  await chooseOption(await intake(), 'Входящие (intake)')
   await runPreview()
   const dialog = openConfirmation()
   const opener = screen.getByRole('button', {
@@ -377,7 +378,7 @@ it('reloads the latest version after 412 and cancel leaves it unmodified', async
     initial: version(1, 'active'),
     createMapping: () => problemResponse('version_conflict', 412),
   })
-  fireEvent.change(await intake(), { target: { value: 'intake' } })
+  await chooseOption(await intake(), 'Входящие (intake)')
   await runPreview()
   const dialog = openConfirmation()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
@@ -390,7 +391,7 @@ it('reloads the latest version after 412 and cancel leaves it unmodified', async
     within(dialog).getByText('Станет: Входящие (intake)'),
   ).toBeInTheDocument()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }))
-  expect(await intake()).toHaveValue('intake')
+  expect(await intake()).toHaveTextContent('Входящие (intake)')
   expect(screen.getByText('Действующая версия 2')).toBeInTheDocument()
   const saves = request.mock.calls.filter(([name]) => name === 'mapping')
   expect(saves).toHaveLength(1)
@@ -405,7 +406,7 @@ it('requires a second confirmation before writing against a refreshed ETag', asy
         ? problemResponse('version_conflict', 412)
         : jsonResponse(version(3, 'intake'), 201, { ETag: '"3"' }),
   })
-  fireEvent.change(await intake(), { target: { value: 'intake' } })
+  await chooseOption(await intake(), 'Входящие (intake)')
   await runPreview()
   const dialog = openConfirmation()
   const submit = within(dialog).getByRole('button', { name: 'Подтвердить' })
@@ -440,7 +441,7 @@ it('retries a mapping POST with the original key after rereading the same versio
     initial: version(1, 'active'),
     createMapping,
   })
-  fireEvent.change(await intake(), { target: { value: 'intake' } })
+  await chooseOption(await intake(), 'Входящие (intake)')
   await runPreview()
   const dialog = openConfirmation()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
@@ -476,7 +477,7 @@ it('replays the original mapping attempt after a later version has become curren
       jsonResponse(version(2, 'intake'), 201, { ETag: '"2"' }),
     )
 
-  fireEvent.change(await intake(), { target: { value: 'intake' } })
+  await chooseOption(await intake(), 'Входящие (intake)')
   await runPreview()
   const dialog = openConfirmation()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
@@ -488,7 +489,7 @@ it('replays the original mapping attempt after a later version has become curren
 
   expect(await screen.findByText('Соответствие подтверждено')).toBeVisible()
   expect(screen.getByText('Действующая версия 3')).toBeVisible()
-  expect(await intake()).toHaveValue('wait')
+  expect(await intake()).toHaveTextContent(/\(wait\)$/u)
   const attempts = request.mock.calls.filter(([name]) => name === 'mapping')
   expect(attempts).toHaveLength(2)
   const [first, second] = attempts
@@ -575,9 +576,9 @@ it('versions the calendar separately and uses the selected version in the previe
     workdays: ['mon'],
     holidays: [],
   })
-  fireEvent.change(
+  await chooseOption(
     screen.getByRole('combobox', { name: 'Версия рабочего календаря' }),
-    { target: { value: '1' } },
+    'Версия 1 · Europe/Moscow',
   )
   await runPreview()
   expect(
@@ -592,9 +593,10 @@ it('associates a missing size order and invalid IANA name with fields and the su
     name: 'Часовой пояс отчёта (IANA)',
   })
   fireEvent.change(timezone, { target: { value: 'Not/AZone' } })
-  fireEvent.change(screen.getByRole('combobox', { name: 'Поле размера' }), {
-    target: { value: 'points' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Поле размера' }),
+    /points/u,
+  )
   fireEvent.click(
     screen.getByRole('button', { name: 'Добавить значение размера' }),
   )
@@ -646,7 +648,7 @@ it('returns a 422 from UI-17 to the calendar field and summary', async () => {
 
 it('asks before discarding edits during navigation', async () => {
   const { router, request } = mount()
-  fireEvent.change(await intake(), { target: { value: 'intake' } })
+  await chooseOption(await intake(), 'Входящие (intake)')
   await act(async () => router.navigate('/'))
   const dialog = await screen.findByRole('dialog', {
     name: 'Изменения не сохранены',
@@ -654,7 +656,7 @@ it('asks before discarding edits during navigation', async () => {
   fireEvent.click(
     within(dialog).getByRole('button', { name: 'Продолжить редактирование' }),
   )
-  expect(await intake()).toHaveValue('intake')
+  expect(await intake()).toHaveTextContent('Входящие (intake)')
   await act(async () => router.navigate('/'))
   fireEvent.click(
     within(await screen.findByRole('dialog')).getByRole('button', {

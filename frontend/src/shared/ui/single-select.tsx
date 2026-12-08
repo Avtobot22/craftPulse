@@ -33,6 +33,11 @@ export function SingleSelect({
   required,
   size = 'xl',
   width = 'max',
+  id,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+  'aria-details': ariaDetails,
   'aria-invalid': invalid,
   ...props
 }: SingleSelectProps) {
@@ -49,6 +54,15 @@ export function SingleSelect({
     <>
       <Select
         {...props}
+        {...(id === undefined ? {} : { id })}
+        {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}
+        {...(ariaLabelledBy === undefined
+          ? {}
+          : { 'aria-labelledby': ariaLabelledBy })}
+        {...(ariaDescribedBy === undefined
+          ? {}
+          : { 'aria-describedby': ariaDescribedBy })}
+        {...(ariaDetails === undefined ? {} : { 'aria-details': ariaDetails })}
         className={
           className ? 'cp-single-select ' + className : 'cp-single-select'
         }
@@ -71,9 +85,9 @@ export function SingleSelect({
         {...(invalid === true || invalid === 'true' || (missing && showRequired)
           ? { validationState: 'invalid' }
           : {})}
-        errorMessage={
-          missing && showRequired ? 'Выберите значение.' : undefined
-        }
+        {...(missing && showRequired
+          ? { errorMessage: 'Выберите значение.' }
+          : {})}
       />
       {required && (
         <input
@@ -83,7 +97,9 @@ export function SingleSelect({
           required
           disabled={disabled}
           value={key}
-          onChange={() => {}}
+          onChange={() => {
+            // The Select controls this input, which participates in form validation.
+          }}
           onInvalid={(event) => {
             event.preventDefault()
             setShowRequired(true)

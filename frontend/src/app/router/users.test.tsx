@@ -18,6 +18,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
@@ -151,23 +152,16 @@ function mount(
   return { fetcher, router }
 }
 
-function change(label: string, value: string) {
-  fireEvent.change(screen.getByRole('combobox', { name: label }), {
-    target: { value },
-  })
+function choose(label: string, option: string) {
+  return chooseOption(screen.getByRole('combobox', { name: label }), option)
 }
 
 async function stageProcessOwner() {
   await screen.findByRole('heading', { name: 'Роли и области' })
-  change('Роль', 'process_owner')
+  await choose('Роль', 'Владелец процесса')
   const form = screen.getByRole('form', { name: 'Роли и области' })
   const teamField = within(form).getByRole('combobox', { name: 'Команда' })
-  await waitFor(() => {
-    expect(
-      within(teamField).getByRole('option', { name: team.name }),
-    ).toBeInTheDocument()
-  })
-  fireEvent.change(teamField, { target: { value: team.id } })
+  await chooseOption(teamField, team.name)
   const add = screen.getByRole('button', { name: 'Добавить назначение' })
   add.focus()
   fireEvent.submit(form)
@@ -202,9 +196,9 @@ it('filters and sorts users on the server, navigates cursors and announces recei
     } satisfies Schemas['UserPage'])
   })
   await screen.findByRole('link', { name: user.display_name })
-  change('Статус', 'blocked')
+  await choose('Статус', 'Заблокирован')
   await screen.findByRole('link', { name: 'Имя не получено' })
-  change('Сортировка', '-created_at')
+  await choose('Сортировка', 'Сначала добавленные недавно')
   const next = screen.getByRole('button', { name: 'Следующая страница' })
   await waitFor(() => {
     expect(next).toBeEnabled()
@@ -290,20 +284,16 @@ it('replaces the full set with If-Match, keeps unknown roles and shows the serve
 })
 
 it.each([
-  ['administrator', 'Вся организация', false],
-  ['process_owner', 'Команда', true],
-  ['service_owner', 'Сервис', true],
+  ['Администратор', 'Вся организация', false],
+  ['Владелец процесса', 'Команда', true],
+  ['Владелец сервиса', 'Сервис', true],
 ])('limits %s to the contract area', async (role, label, needsArea) => {
   mount()
   await screen.findByRole('heading', { name: 'Роли и области' })
-  change('Роль', role)
+  await choose('Роль', role)
   const select = screen.getByRole('combobox', { name: 'Область роли' })
   expect(select).toBeDisabled()
-  expect(
-    within(select)
-      .getAllByRole('option')
-      .map((option) => option.textContent),
-  ).toEqual([label])
+  expect(select).toHaveTextContent(label)
   const add = screen.getByRole('button', { name: 'Добавить назначение' })
   if (needsArea) expect(add).toBeDisabled()
   else {

@@ -160,7 +160,7 @@ function TestExecutionsLink({
           !event.shiftKey &&
           !event.altKey
         )
-          document.getElementById('test-executions')?.scrollIntoView?.()
+          document.getElementById('test-executions')?.scrollIntoView()
       }}
     >
       {children}

@@ -84,7 +84,7 @@ export function StructureEditor({
     if (!scrollTarget) return
     const field = document.getElementById(scrollTarget)
     const target = field ?? document.getElementById(fieldId(section))
-    target?.scrollIntoView?.({ block: 'nearest' })
+    target?.scrollIntoView({ block: 'nearest' })
   }, [scrollTarget, section, index])
 
   function select(nextSection: Section, record?: string, field?: string) {

@@ -17,6 +17,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import { mergeRequest } from '../../../test/task-changes-fixtures'
 import {
   taskDetail,
@@ -1008,7 +1009,7 @@ describe('UI-20: длительности, возраст, целевые сро
     expect(
       within(chart).getByRole('link', { name: 'CORE-2 (10800 с)' }),
     ).toBeVisible()
-    expect(within(chart).getByText('Без размера')).toBeVisible()
+    expect(await within(chart).findByText('Без размера')).toBeVisible()
     expect(within(chart).getByRole('button', { name: 'n = 1' })).toBeVisible()
     expect(
       readCohort.mock.calls.map(([url]) => [
@@ -1051,11 +1052,11 @@ describe('UI-20: длительности, возраст, целевые сро
       }),
     })
     const select = await screen.findByLabelText('Шаг длительности')
-    fireEvent.change(select, { target: { value: period.from } })
+    await chooseOption(select, /^1 окт\. 2026\b/u)
     const chart = await screen.findByRole('figure', {
       name: /Длительность отдельных задач/,
     })
-    expect(within(chart).getByText('Без размера')).toBeVisible()
+    expect(await within(chart).findByText('Без размера')).toBeVisible()
     fireEvent.click(within(chart).getByRole('button', { name: 'n = 1' }))
     await screen.findByRole('heading', { name: 'Паспорт показателя' })
     expect(router.state.location.pathname).toBe(
@@ -1067,7 +1068,9 @@ describe('UI-20: длительности, возраст, целевые сро
     const restored = await screen.findByRole('figure', {
       name: /Длительность отдельных задач/,
     })
-    expect(screen.getByLabelText('Шаг длительности')).toHaveValue(period.from)
+    expect(screen.getByLabelText('Шаг длительности')).toHaveTextContent(
+      /^1 окт\. 2026\b/u,
+    )
     await waitFor(() => {
       expect(
         within(restored).getByRole('button', { name: 'n = 1' }),
@@ -1666,8 +1669,8 @@ describe('Раскрытие точки отчёта', () => {
     expect(screen.queryByText('Задача A')).not.toBeInTheDocument()
     expect(await screen.findByText(/Числитель: 1/u)).toBeInTheDocument()
     const filter = screen.getByRole('combobox', { name: 'Роль в формуле' })
-    expect(filter).toHaveValue('excluded')
-    fireEvent.change(filter, { target: { value: '' } })
+    expect(filter).toHaveTextContent('Исключено')
+    await chooseOption(filter, 'Все роли')
     expect(
       await screen.findByRole('cell', { name: 'Знаменатель' }),
     ).toBeInTheDocument()
@@ -2138,9 +2141,10 @@ describe('UI-20 cross metrics and MR queue', () => {
       },
       extraRead: taskReads,
     })
-    fireEvent.change(await screen.findByLabelText('Дата кросс-показателей'), {
-      target: { value: olderPoint },
-    })
+    await chooseOption(
+      await screen.findByLabelText('Дата кросс-показателей'),
+      /^2 окт\. 2026\b/u,
+    )
     fireEvent.click(await screen.findByRole('link', { name: reportTaskTitle }))
     await screen.findByRole('heading', { name: /Перенести отчёт/u })
     expect(currentSearch().get('revision_id')).toBe(revisionId)
@@ -2150,8 +2154,8 @@ describe('UI-20 cross metrics and MR queue', () => {
     })
     expect(currentSearch().get('revision_id')).toBe(revisionId)
     expect(currentSearch().get('task_type')).toBe('Story')
-    expect(screen.getByLabelText('Дата кросс-показателей')).toHaveValue(
-      olderPoint,
+    expect(screen.getByLabelText('Дата кросс-показателей')).toHaveTextContent(
+      /^2 окт\. 2026\b/u,
     )
 
     fireEvent.click(screen.getByRole('button', { name: /50\s*%/u }))
@@ -2186,9 +2190,10 @@ describe('UI-20 cross metrics and MR queue', () => {
       ).toBeVisible()
     })
     expect(screen.getByText(/Страница 2/u)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Роль в формуле'), {
-      target: { value: 'excluded' },
-    })
+    await chooseOption(
+      screen.getByRole('combobox', { name: 'Роль в формуле' }),
+      'Исключено',
+    )
     expect(await screen.findByText(/Страница 1/u)).toBeInTheDocument()
   })
 
@@ -2541,12 +2546,10 @@ describe('UI-20 technical checks', () => {
         name: 'Успешные pipeline с оговорками',
       }),
     )
-    const option = card.getByRole<HTMLOptionElement>('option', {
-      name: 'Пропущен ожидаемый отчёт',
-    })
-    fireEvent.change(card.getByRole('combobox', { name: 'Признак' }), {
-      target: { value: option.value },
-    })
+    await chooseOption(
+      card.getByRole('combobox', { name: 'Признак' }),
+      'Пропущен ожидаемый отчёт',
+    )
     fireEvent.click(card.getByRole('button', { name: 'Задачи когорты' }))
     const row = await screen.findByRole('row', { name: /CORE-15.*!42.*#21/u })
     expect(
@@ -2632,11 +2635,11 @@ describe('UI-20 technical checks', () => {
             : taskReads(url),
       })
       const card = within(await technicalWarning())
-      fireEvent.change(
-        screen.getByLabelText('Начало интервала технических показателей'),
-        {
-          target: { value: olderPoint },
-        },
+      await chooseOption(
+        screen.getByRole('combobox', {
+          name: 'Начало интервала технических показателей',
+        }),
+        /^2 окт\. 2026\b/u,
       )
       fireEvent.click(card.getByRole('button', { name: 'Задачи когорты' }))
       const name =
@@ -2753,16 +2756,16 @@ describe('UI-20 technical checks', () => {
         },
       })
       const card = within(await screen.findByRole('region', { name: title }))
-      const option = card.getByRole<HTMLOptionElement>('option', {
-        name: /Тип неизвестен/u,
-      })
       const select = card.getByRole('combobox', { name: 'Признак' })
-      fireEvent.change(select, {
-        target: { value: option.value },
-      })
+      await chooseOption(select, /Тип неизвестен/u)
+      const selectedSeries = JSON.stringify([
+        metricId,
+        estimator,
+        { signal: estimator },
+      ])
       await waitFor(() => {
         expect(currentSearch().get(`technical_series_${metricId}`)).toBe(
-          option.value,
+          selectedSeries,
         )
       })
       fireEvent.click(card.getByRole('button', { name: 'Задачи когорты' }), {
@@ -2798,9 +2801,9 @@ describe('UI-20 technical checks', () => {
       await waitFor(() => {
         const restored = within(screen.getByRole('region', { name: title }))
         expect(restored.getByRole('button', { name: valueName })).toBeVisible()
-        expect(restored.getByRole('combobox', { name: 'Признак' })).toHaveValue(
-          option.value,
-        )
+        expect(
+          restored.getByRole('combobox', { name: 'Признак' }),
+        ).toHaveTextContent('Тип неизвестен')
       })
     },
   )

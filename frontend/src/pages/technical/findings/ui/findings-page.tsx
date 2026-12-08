@@ -99,14 +99,14 @@ export function FindingsPage({ api }: { api: ApiClient }) {
               { value: '', content: 'Выберите период' },
               ...[30, 90, 365].map((days) => ({
                 value: days,
-                content: `${days} дней`,
+                content: `${String(days)} дней`,
               })),
               ...(params.history_days &&
               ![30, 90, 365].includes(params.history_days)
                 ? [
                     {
                       value: params.history_days,
-                      content: `${params.history_days} дн.`,
+                      content: `${String(params.history_days)} дн.`,
                     },
                   ]
                 : []),

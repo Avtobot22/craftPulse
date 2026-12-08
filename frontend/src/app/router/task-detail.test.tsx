@@ -22,6 +22,7 @@ import {
   problemResponse,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import { mergeRequest } from '../../../test/task-changes-fixtures'
 import {
   aprilEpic,
@@ -246,9 +247,10 @@ it('keeps demo and production separate and saves project feedback to the selecte
   expect(
     card.getByRole('link', { name: 'Открыть запись развёртывания' }),
   ).toHaveAttribute('href', deployment.source_url)
-  fireEvent.change(card.getByLabelText('Демо-версия'), {
-    target: { value: `${service}/demo-eu/${priorSHA}` },
-  })
+  await chooseOption(
+    card.getByRole('combobox', { name: 'Демо-версия' }),
+    `demo-eu · ${priorSHA.slice(0, 12)}`,
+  )
   expect(await card.findByText(priorSHA)).toBeInTheDocument()
   expect(
     card.queryByRole('link', { name: 'Результаты тестов · main' }),
@@ -262,9 +264,10 @@ it('keeps demo and production separate and saves project feedback to the selecte
   expect(fetcher.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(
     true,
   )
-  fireEvent.change(card.getByLabelText('Демо-версия'), {
-    target: { value: '' },
-  })
+  await chooseOption(
+    card.getByRole('combobox', { name: 'Демо-версия' }),
+    'Последнее демо',
+  )
   expect(await card.findByText(currentSHA)).toBeInTheDocument()
   expect(card.queryByText('Проверили возврат')).not.toBeInTheDocument()
 })
@@ -915,12 +918,13 @@ it('filters human and bot events across cursor pages while keeping their source 
   expect(
     history.getByRole('link', { name: 'Открыть в gitlab.example' }),
   ).toHaveAttribute('href', readyEvent.object.source_url)
-  fireEvent.change(filter, { target: { value: 'bot' } })
+  await chooseOption(filter, 'Бот')
   expect(
     history.queryByText('Человек', { selector: 'span' }),
   ).not.toBeInTheDocument()
   fireEvent.click(history.getByRole('button', { name: 'Загрузить ещё' }))
-  expect(await history.findByText('Бот', { selector: 'span' })).toBeVisible()
+  const botEventRow = await history.findByRole('listitem')
+  expect(within(botEventRow).getByText('Бот')).toBeVisible()
   expect(
     history.getByRole('link', { name: 'Открыть в gitlab.example' }),
   ).toHaveAttribute('href', botEvent.object.source_url)
@@ -928,7 +932,7 @@ it('filters human and bot events across cursor pages while keeping their source 
     `/api/v1/tasks/${taskId}/events?cursor=page-two`,
     expect.anything(),
   )
-  fireEvent.change(filter, { target: { value: '' } })
+  await chooseOption(filter, 'Все участники')
   const rows = history.getAllByRole('listitem')
   expect(
     rows.map((row) => within(row).getByRole('link').getAttribute('href')),

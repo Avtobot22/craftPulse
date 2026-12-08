@@ -125,12 +125,7 @@ export function ExceptionReview({
               }}
             />
           </label>
-          <Button
-            type="submit"
-            view="action"
-            disabled={!canSubmit}
-            onFocus={() => {}}
-          >
+          <Button type="submit" view="action" disabled={!canSubmit}>
             Проверить решение
           </Button>
         </form>

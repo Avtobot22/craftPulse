@@ -65,7 +65,7 @@ export function TaskHistory({
     const element = focusEvent
       ? document.getElementById(targetId)
       : heading.current
-    element?.scrollIntoView?.({ block: 'nearest' })
+    element?.scrollIntoView({ block: 'nearest' })
     lastAnchor.current = targetId
   }, [focusEvent, targetId, historyAnchor, pending])
   const correlationId =

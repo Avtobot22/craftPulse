@@ -233,18 +233,18 @@ it('добавляет корневую страницу Confluence рядом �
     await screen.findByRole('button', { name: 'Добавить корень' }),
   )
   const group = within(screen.getByRole('group', { name: 'Корень 2' }))
-  fireEvent.change(group.getByLabelText('Профиль проверки'), {
-    target: { value: wikiRoot.profile_id },
-  })
+  fireEvent.click(group.getByRole('combobox', { name: 'Профиль проверки' }))
+  fireEvent.click(
+    await screen.findByRole('option', { name: 'Confluence · страницы' }),
+  )
   fireEvent.change(group.getByLabelText('Область Confluence (ID)'), {
     target: { value: wikiRoot.area_id },
   })
   fireEvent.change(group.getByLabelText('Корневая страница (ID)'), {
     target: { value: wikiRoot.path_prefix },
   })
-  fireEvent.change(group.getByLabelText('Аудитория'), {
-    target: { value: wikiRoot.audience },
-  })
+  fireEvent.click(group.getByRole('combobox', { name: 'Аудитория' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'Команда' }))
   fireEvent.click(screen.getByRole('button', { name: 'Сохранить набор' }))
   const dialog = within(
     await screen.findByRole('dialog', {

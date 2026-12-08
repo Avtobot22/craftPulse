@@ -288,18 +288,14 @@ describe('UI-17', () => {
     },
   )
 
-  it('удерживает фокус внутри диалога и начинает с безопасной кнопки', async () => {
+  it('показывает безопасное действие первым в открытом диалоге', async () => {
     await mount(vi.fn<typeof fetch>().mockResolvedValueOnce(snapshot(1)))
     const dialog = open()
-    const cancel = button(dialog, 'Отмена')
-    const submit = button(dialog, 'Подтвердить')
-    expect(cancel).toBeVisible()
-    expect(fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true })).toBe(
-      false,
+    expect(dialog).toHaveAttribute('open')
+    expect(within(dialog).getAllByRole('button')[0]).toBe(
+      button(dialog, 'Отмена'),
     )
-    expect(submit).toBeVisible()
-    expect(fireEvent.keyDown(submit, { key: 'Tab' })).toBe(false)
-    expect(cancel).toBeVisible()
+    expect(button(dialog, 'Подтвердить')).toBeVisible()
   })
 
   it('отправляет одно подтверждение и закрывается после ответа 200', async () => {

@@ -261,7 +261,9 @@ function AccountRow({
             <Button
               size="xl"
               disabled={refreshing}
-              onClick={() => decide(account, null)}
+              onClick={() => {
+                decide(account, null)
+              }}
             >
               Убрать решение
             </Button>

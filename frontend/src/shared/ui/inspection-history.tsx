@@ -35,7 +35,7 @@ export function useInspectionEntry() {
   const { key } = useLocation()
   return {
     entry: entries?.get(key),
-    save(update: (entry: Entry) => void) {
+    save: (update: (entry: Entry) => void) => {
       if (!entries) return
       const entry = entries.get(key) ?? {
         disclosures: new Map<string, boolean>(),

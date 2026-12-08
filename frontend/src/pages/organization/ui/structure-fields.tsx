@@ -231,13 +231,19 @@ export function ComponentFields({
           {row.status !== 'confirmed' && (
             <Button
               disabled={Boolean(unavailable)}
-              onClick={() => onChange({ ...row, status: 'confirmed' })}
+              onClick={() => {
+                onChange({ ...row, status: 'confirmed' })
+              }}
             >
               Подтвердить компонент
             </Button>
           )}
           {row.status !== 'rejected' && row.id !== null && (
-            <Button onClick={() => onChange({ ...row, status: 'rejected' })}>
+            <Button
+              onClick={() => {
+                onChange({ ...row, status: 'rejected' })
+              }}
+            >
               Отклонить компонент
             </Button>
           )}

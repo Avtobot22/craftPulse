@@ -70,7 +70,7 @@ export function RetroExperiments({
 
   useEffect(() => {
     if (anchored || evidence) {
-      section.current?.scrollIntoView?.({ block: 'nearest' })
+      section.current?.scrollIntoView({ block: 'nearest' })
     }
   }, [anchored, evidence])
 

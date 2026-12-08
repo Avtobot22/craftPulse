@@ -5,8 +5,6 @@ import {
   Link,
   Navigate,
   useOutletContext,
-  NavigationType,
-  useNavigationType,
   useParams,
   useSearchParams,
 } from 'react-router'
@@ -109,14 +107,10 @@ function ServiceCorpus({
     ...serviceDocumentPages(api, serviceId),
     refetchOnMount: 'always',
   })
-  const returning = useNavigationType() === NavigationType.Pop
-  const waiting =
-    query.isPending ||
-    (query.isFetching &&
-      !query.isFetchedAfterMount &&
-      !(returning && query.data))
+  // Source permissions can change independently of the workspace session.
+  const waiting = !query.isFetchedAfterMount && !query.isError
   const pages =
-    !waiting && (query.isSuccess || query.isFetchNextPageError)
+    query.isFetchedAfterMount && (query.isSuccess || query.isFetchNextPageError)
       ? query.data.pages
       : []
   const quality = pages[0]?.quality

@@ -12,6 +12,7 @@ import { RouterProvider } from 'react-router/dom'
 import { teamTargetVersionsKey } from '@/shared/api'
 import type { components } from '@/shared/api'
 import { deferred } from '../../../test/deferred'
+import { chooseOption, openSelect } from '../../../test/choose-option'
 import {
   currentUser,
   jsonResponse,
@@ -345,9 +346,10 @@ async function selectGroup() {
 
 async function openConfirmation() {
   const save = await selectGroup()
-  fireEvent.change(screen.getByLabelText('Основание'), {
-    target: { value: 'historical_p85' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Основание' }),
+    'Исторический p85',
+  )
   fireEvent.click(save)
   return screen.getByRole('dialog', { name: 'Подтверждение целевого срока' })
 }
@@ -444,9 +446,13 @@ describe('Целевые сроки команды', () => {
     ).toBeVisible()
     expect(load.mock.lastCall?.[0].get('from')).toBe('2026-08-10T00:00:00Z')
     expect(load.mock.lastCall?.[0].get('to')).toBe(period.to)
-    expect(
-      screen.getByRole('option', { name: 'Исторический p85' }),
-    ).toBeDisabled()
+    const basis = screen.getByRole('combobox', { name: 'Основание' })
+    const options = await openSelect(basis)
+    const option = await options.findByRole('option', {
+      name: 'Исторический p85',
+    })
+    expect(option).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.keyDown(basis, { key: 'Escape' })
     expect(screen.getByRole('button', { name: 'Сохранить срок' })).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
     await waitFor(() => {

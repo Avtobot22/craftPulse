@@ -193,9 +193,9 @@ export function workspaceTrail(
                   returnToInspectionList.search +
                   returnToInspectionList.hash
                 : goTo(generatePath(parent, params)))),
-        viaHistory: Boolean(
-          returnToTaskList?.returnViaHistory || returnToInspectionList,
-        ),
+        viaHistory:
+          returnToTaskList?.returnViaHistory === true ||
+          returnToInspectionList !== undefined,
         state:
           origin && 'journalState' in origin ? origin.journalState : undefined,
       })

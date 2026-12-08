@@ -62,7 +62,7 @@ export function TaskEpicFlow({
 
   useEffect(() => {
     if (period && scrollToEvidence.current) {
-      evidenceHeading.current?.scrollIntoView?.({ block: 'nearest' })
+      evidenceHeading.current?.scrollIntoView({ block: 'nearest' })
       scrollToEvidence.current = false
     }
   }, [period, kind])
@@ -78,7 +78,7 @@ export function TaskEpicFlow({
 
   function choosePeriod(at: string, event?: Slice) {
     if (period?.from === at && kind === event) {
-      evidenceHeading.current?.scrollIntoView?.({ block: 'nearest' })
+      evidenceHeading.current?.scrollIntoView({ block: 'nearest' })
       return
     }
     const next = new URLSearchParams(params)

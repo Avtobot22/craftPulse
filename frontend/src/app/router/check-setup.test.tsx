@@ -197,10 +197,14 @@ function mockClipboard() {
 }
 
 const codeMode = /^Режим .* · go · code$/u
+
+async function chooseOption(name: string | RegExp, option: string) {
+  fireEvent.click(await screen.findByRole('combobox', { name }))
+  fireEvent.click(await screen.findByRole('option', { name: option }))
+}
+
 async function changeCode() {
-  fireEvent.change(await screen.findByRole('combobox', { name: codeMode }), {
-    target: { value: 'builtin' },
-  })
+  await chooseOption(codeMode, 'Штатный')
 }
 
 function confirm(dialog: HTMLElement) {
@@ -222,15 +226,15 @@ function body(request: RequestInit | undefined): unknown {
 it('shows imported code, builtin security checks and the uncovered language', async () => {
   mount({ at: '/checks/profile' })
   fireEvent.click(await screen.findByRole('link', { name: 'Core' }))
-  expect(await screen.findByRole('combobox', { name: codeMode })).toHaveValue(
-    'import',
-  )
+  expect(
+    await screen.findByRole('combobox', { name: codeMode }),
+  ).toHaveTextContent(/^Импорт$/u)
   expect(
     screen.getByRole('combobox', { name: /^Режим .* · secrets$/u }),
-  ).toHaveValue('builtin')
+  ).toHaveTextContent(/^Штатный$/u)
   expect(
     screen.getByRole('combobox', { name: /^Режим .* · sca$/u }),
-  ).toHaveValue('builtin')
+  ).toHaveTextContent(/^Штатный$/u)
   expect(screen.getByText('gitleaks 8.28.0')).toBeInTheDocument()
   expect(screen.getByText(rulesHash)).toBeInTheDocument()
   const uncovered = within(
@@ -360,16 +364,14 @@ async function addFirstCodeRow() {
   const picker = within(
     await screen.findByRole('group', { name: 'Новая строка матрицы' }),
   )
-  expect(
-    picker.getByRole('combobox', { name: 'Компонент' }),
-  ).toHaveDisplayValue(/services\/billing/u)
+  expect(picker.getByRole('combobox', { name: 'Компонент' })).toHaveTextContent(
+    /services\/billing/u,
+  )
   fireEvent.change(picker.getByLabelText('Язык'), {
     target: { value: 'go' },
   })
   fireEvent.click(picker.getByRole('button', { name: 'Добавить строку' }))
-  fireEvent.change(screen.getByRole('combobox', { name: codeMode }), {
-    target: { value: 'import' },
-  })
+  await chooseOption(codeMode, 'Импорт')
 }
 
 function previewFirstMatrix() {
@@ -556,8 +558,8 @@ it('explains a missing secrets row when validation returns 422', async () => {
     ),
   ).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.getByRole('combobox', { name: codeMode })).toHaveValue(
-    'builtin',
+  expect(screen.getByRole('combobox', { name: codeMode })).toHaveTextContent(
+    /^Штатный$/u,
   )
 })
 
@@ -652,8 +654,8 @@ it('asks before leaving a changed matrix and keeps the draft if the user stays',
     within(dialog).getByRole('button', { name: 'Продолжить редактирование' }),
   )
   expect(router.state.location.pathname).toBe(matrixPath)
-  expect(screen.getByRole('combobox', { name: codeMode })).toHaveValue(
-    'builtin',
+  expect(screen.getByRole('combobox', { name: codeMode })).toHaveTextContent(
+    /^Штатный$/u,
   )
   fireEvent.click(link)
   fireEvent.click(
@@ -666,9 +668,12 @@ it('asks before leaving a changed matrix and keeps the draft if the user stays',
   ).toBeInTheDocument()
 })
 
-it.each(['github_actions', 'jenkins'] as const)(
+it.each([
+  ['github_actions', 'GitHub Actions'],
+  ['jenkins', 'Jenkins'],
+] as const)(
   'loads the selected %s platform and explains an empty matrix',
-  async (system) => {
+  async (system, label) => {
     const { router } = mount({
       at: setupPath,
       handle: (url) => {
@@ -684,10 +689,7 @@ it.each(['github_actions', 'jenkins'] as const)(
         return undefined
       },
     })
-    fireEvent.change(
-      await screen.findByRole('combobox', { name: 'Система CI' }),
-      { target: { value: system } },
-    )
+    await chooseOption('Система CI', label)
     expect(
       await screen.findByRole('heading', { name: 'Пока нет заданий для CI' }),
     ).toBeVisible()
@@ -707,9 +709,9 @@ it('copies the complete GitLab snippet from the configuration response', async (
   const copyButton = await screen.findByRole('button', {
     name: 'Скопировать конфигурацию',
   })
-  expect(screen.getByRole('combobox', { name: 'Система CI' })).toHaveValue(
-    'gitlab_ci',
-  )
+  expect(
+    screen.getByRole('combobox', { name: 'Система CI' }),
+  ).toHaveTextContent(/^GitLab CI$/u)
   expect(
     screen.getByText('CRAFTPULSE_UPLOAD_TOKEN').closest('li'),
   ).toHaveTextContent('Маскированная')

@@ -22,6 +22,13 @@ import { createAppRoutes } from './routes'
 type Schema = components['schemas']
 type Resolution = Schema['IngestConflictResolutionInput']['resolution']
 
+const resolutionLabels = {
+  kept_existing: 'Оставить принятую запись',
+  accepted_new: 'Принять новую запись',
+  source_corrected: 'Источник исправлен',
+} satisfies Record<Resolution, string>
+
+const resolutionStatus = 'td > [role="status"]'
 const screenPath = '/settings/ingest-conflicts'
 const apiPath = '/api/v1/ingest-conflicts'
 const conflict = {
@@ -156,7 +163,12 @@ async function choose(
   return previewResolution(resolution, scope)
 }
 
-function previewResolution(
+async function selectOption(select: HTMLElement, name: string) {
+  fireEvent.click(select)
+  fireEvent.click(await screen.findByRole('option', { name }))
+}
+
+async function previewResolution(
   resolution: Resolution,
   scope: Pick<typeof screen, 'getByRole' | 'findByRole'> = screen,
 ) {
@@ -165,10 +177,13 @@ function previewResolution(
     name: 'Применить решение конфликта',
   })
   expect(preview).toBeDisabled()
-  fireEvent.change(select, { target: { value: resolution } })
+  await selectOption(select, resolutionLabels[resolution])
+  expect(preview).toBeEnabled()
   preview.focus()
   fireEvent.click(preview)
-  return screen.getByRole('dialog', { name: 'Подтверждение решения конфликта' })
+  return screen.findByRole('dialog', {
+    name: 'Подтверждение решения конфликта',
+  })
 }
 
 function postRequests(fetcher: ReturnType<typeof vi.fn<typeof fetch>>) {
@@ -216,9 +231,10 @@ it('меняет статус списка и передаёт непрозра�
     ),
   ).toBe(true)
 
-  fireEvent.change(screen.getByRole('combobox', { name: 'Статус конфликта' }), {
-    target: { value: 'resolved' },
-  })
+  await selectOption(
+    screen.getByRole('combobox', { name: 'Статус конфликта' }),
+    'Решённые',
+  )
   expect(await screen.findByText('Источник исправлен')).toBeVisible()
   expect(fetcher.mock.calls.map(([url]) => url)).toContain(
     apiPath + '?status=resolved&limit=25',
@@ -257,7 +273,7 @@ it.each([
     fireEvent.click(confirm)
 
     expect(
-      await screen.findByText(label, { selector: 'td span' }),
+      await screen.findByText(label, { selector: resolutionStatus }),
     ).toBeVisible()
     expect(screen.getByText('Решён')).toBeVisible()
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -277,7 +293,7 @@ it('отмена подтверждения сохраняет выбор без
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(
     screen.getByRole('combobox', { name: 'Решение конфликта' }),
-  ).toHaveValue('accepted_new')
+  ).toHaveTextContent(resolutionLabels.accepted_new)
   expect(postRequests(fetcher)).toHaveLength(0)
 })
 
@@ -303,7 +319,9 @@ it('после 409 показывает решение другого админ
   const dialog = await choose('accepted_new')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
   expect(
-    await screen.findByText('Источник исправлен', { selector: 'td span' }),
+    await screen.findByText('Источник исправлен', {
+      selector: resolutionStatus,
+    }),
   ).toBeVisible()
   expect(
     screen.getByText('Конфликт уже решён другим администратором.'),
@@ -348,7 +366,9 @@ it('после 409 оставляет второй конфликт открыт
   let dialog = await choose('accepted_new', first)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
   expect(
-    await first.findByText('Принять новую запись', { selector: 'td span' }),
+    await first.findByText('Принять новую запись', {
+      selector: resolutionStatus,
+    }),
   ).toBeVisible()
 
   dialog = await choose('accepted_new', second)
@@ -361,12 +381,12 @@ it('после 409 оставляет второй конфликт открыт
   ).toBeVisible()
   expect(second.getByText('Открыт')).toBeVisible()
   expect(postRequests(fetcher)).toHaveLength(2)
-  dialog = previewResolution('kept_existing', second)
+  dialog = await previewResolution('kept_existing', second)
   expect(postRequests(fetcher)).toHaveLength(2)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
   expect(
     await second.findByText('Оставить принятую запись', {
-      selector: 'td span',
+      selector: resolutionStatus,
     }),
   ).toBeVisible()
   expect(
@@ -407,7 +427,7 @@ it.each([
     }
     fireEvent.click(dialog.getByRole('button', { name: 'Готово' }))
     expect(
-      await screen.findByText(label, { selector: 'td span' }),
+      await screen.findByText(label, { selector: resolutionStatus }),
     ).toBeVisible()
     expect(postRequests(fetcher)).toHaveLength(1)
   },
@@ -457,10 +477,10 @@ it('после 422 выделяет выбор решения и сохраня�
   })
   await waitFor(() => {
     expect(select).toBeVisible()
+    expect(select).toHaveAccessibleDescription(/Проверьте выбор/u)
+    expect(select).toHaveAttribute('aria-invalid', 'true')
   })
-  expect(select).toHaveValue('accepted_new')
-  expect(select).toHaveAccessibleDescription(/Проверьте выбор/u)
-  expect(select).toHaveAttribute('aria-invalid', 'true')
+  expect(select).toHaveTextContent(resolutionLabels.accepted_new)
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 

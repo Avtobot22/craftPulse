@@ -345,7 +345,10 @@ export function HomePage({
   ])
   const rememberedServiceId = scope.remembered?.get(serviceParam)
   const restoring =
-    restore && (lastService || (scope.ready && (scope.team || scope.project)))
+    restore &&
+    (lastService !== undefined ||
+      (scope.ready &&
+        (scope.team !== undefined || scope.project !== undefined)))
   const areaMessage =
     stateMessage ??
     (restore && scope.ready && !restoring && lastScope.size > 0
@@ -500,11 +503,19 @@ export function HomePage({
     )
     const targetReport = reportPaths.some((path) => matchPath(path, pathname))
     const canRestoreArea =
-      !hasTeamParam && !hasProjectParam && (active || usesService)
-    const team =
-      scope.team?.id ?? (canRestoreArea ? lastScope.get(teamParam) : null)
-    const project =
-      scope.project?.id ?? (canRestoreArea ? lastScope.get(projectParam) : null)
+      !hasTeamParam && !hasProjectParam && (active !== undefined || usesService)
+    const pendingReportScope =
+      isHome &&
+      targetReport &&
+      ((hasTeamParam && scope.teams.isPending) ||
+        (checkingProject && scope.projects.isPending))
+    const requestedArea = canRestoreArea
+      ? lastScope
+      : pendingReportScope
+        ? params
+        : null
+    const team = scope.team?.id ?? requestedArea?.get(teamParam)
+    const project = scope.project?.id ?? requestedArea?.get(projectParam)
     const nextArea = new URLSearchParams()
     if (team) nextArea.set(teamParam, team)
     if (project) nextArea.set(projectParam, project)

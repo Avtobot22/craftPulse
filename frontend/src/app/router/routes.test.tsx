@@ -735,9 +735,11 @@ describe('UI-01', () => {
 
   it('shows the team report and hides process settings for report.read alone', async () => {
     mount(`/?team_id=${team.id}`, mockApi())
-    expect(
-      await screen.findByRole('link', { name: 'Отчёт команды' }),
-    ).toHaveAttribute('href', `/reports/team?team_id=${team.id}`)
+    await waitFor(() => {
+      expect(
+        screen.getByRole('link', { name: 'Отчёт команды' }),
+      ).toHaveAttribute('href', `/reports/team?team_id=${team.id}`)
+    })
     expect(
       screen.queryByRole('link', { name: 'Настройки процесса' }),
     ).toBeNull()
@@ -1138,7 +1140,7 @@ describe('UI-01', () => {
   it('reloads the area lists when another organization replaces the session', async () => {
     const nextUser = {
       ...currentUser,
-      areas: { ...currentUser.areas, teams: [secondTeam] },
+      areas: { teams: [secondTeam], projects: [], services: [] },
       organization: {
         ...currentUser.organization,
         id: '0193a5b0-3333-7000-8000-000000000003',
@@ -2053,8 +2055,8 @@ describe('MR summary and technical comparison', () => {
       })
       await waitFor(() => {
         expect(restored).toBeVisible()
+        expect(scrollTo).toHaveBeenCalledWith({ top: 430 })
       })
-      expect(scrollTo).toHaveBeenCalledWith({ top: 430 })
       expect(router.state.location.search).toBe(
         '?revision_no=3&org_slug=example',
       )

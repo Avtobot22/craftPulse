@@ -104,13 +104,13 @@ export function MappingForm({
                 ? [
                     {
                       value: currentCalendar,
-                      content: `Версия ${currentCalendar}`,
+                      content: `Версия ${String(currentCalendar)}`,
                     },
                   ]
                 : []),
               ...calendars.map((version) => ({
                 value: version.version_no,
-                content: `Версия ${version.version_no} · ${version.timezone}`,
+                content: `Версия ${String(version.version_no)} · ${version.timezone}`,
               })),
             ]}
           />

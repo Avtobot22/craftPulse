@@ -74,7 +74,7 @@ export function useInspectionReturn(ready: boolean, prefix = '') {
 
     const frame = window.requestAnimationFrame(() => {
       const link = position && document.getElementById(position.id)
-      if (link && position) {
+      if (position && link) {
         const table = link.closest(scrollableTable)
         if (table) {
           table.scrollTop = position.tableTop

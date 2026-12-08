@@ -256,7 +256,7 @@ function TeamReportContent({
     function scrollToPoint(id: string) {
       const target = document.getElementById(id)
       if (!target) return false
-      target.scrollIntoView?.({ block: 'nearest' })
+      target.scrollIntoView({ block: 'nearest' })
       restoredPoint.current = location.key
       return true
     }

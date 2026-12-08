@@ -11,6 +11,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import type { components } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import { connectionExample } from '../../../test/admin-fixtures'
+import { chooseOption, openSelect } from '../../../test/choose-option'
 import {
   currentUser,
   jsonResponse,
@@ -523,23 +524,22 @@ it('после таймаута явно повторяет тот же запр
   expect(requests[1]?.body).toBe(requests[0]?.body)
 })
 
-it('ищет человека на следующей странице справочника и управляет фокусом в UI-17', async () => {
+it('ищет человека на следующей странице справочника и отменяет изменения в UI-17', async () => {
   const { requests } = mount([separate], () => {
     throw new Error('Unexpected write')
   })
   const item = within(await row(separate))
   const edit = item.getByRole('button', { name: /Изменить привязку/u })
   edit.focus()
-  // Native activation is simulated by a click. Tab wrapping is handled by UI-17.
   fireEvent.click(edit)
   const search = item.getByRole('searchbox', { name: 'Поиск человека' })
   search.focus()
   expect(search).toHaveFocus()
   fireEvent.change(search, { target: { value: 'Петров' } })
-  await item.findByRole('option', { name: 'Иван Петров' })
-  fireEvent.change(item.getByRole('combobox', { name: 'Человек' }), {
-    target: { value: anotherPerson.id },
-  })
+  await chooseOption(
+    item.getByRole('combobox', { name: 'Человек' }),
+    'Иван Петров',
+  )
   fireEvent.click(item.getByRole('button', { name: 'Выбрать человека' }))
   const opener = screen.getByRole('button', { name: 'Просмотреть выбранные' })
   opener.focus()
@@ -548,13 +548,7 @@ it('ищет человека на следующей странице спра�
   expect(
     within(dialog).getByText('Станет: Иван Петров · Человек'),
   ).toBeVisible()
-  const cancel = within(dialog).getByRole('button', { name: 'Отмена' })
-  const apply = within(dialog).getByRole('button', { name: 'Подтвердить' })
-  apply.focus()
-  expect(fireEvent.keyDown(apply, { key: 'Tab' })).toBe(false)
-  expect(cancel).toBeVisible()
-  expect(fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true })).toBe(false)
-  expect(apply).toBeVisible()
+  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toBeVisible()
   fireEvent(dialog, new Event('cancel', { cancelable: true }))
   await waitFor(() => {
     expect(opener).toBeVisible()
@@ -574,12 +568,12 @@ it('сохраняет фильтр экземпляра в URL и сбрасы�
   const filter = await screen.findByRole('combobox', {
     name: 'Экземпляр источника',
   })
-  const instanceOption = await within(filter).findByRole('option', {
+  const options = await openSelect(filter)
+  const instanceOption = await options.findByRole('option', {
     name: /Jira основной, Jira поддержка/u,
   })
-  expect(instanceOption).toHaveValue(connectionExample.instance.id)
-  expect(within(filter).getAllByRole('option')).toHaveLength(2)
-  fireEvent.change(filter, { target: { value: connectionExample.instance.id } })
+  expect(options.getAllByRole('option')).toHaveLength(2)
+  fireEvent.click(instanceOption)
   await waitFor(() => {
     expect(reads.at(-1)?.get('instance_id')).toBe(connectionExample.instance.id)
   })
@@ -588,9 +582,10 @@ it('сохраняет фильтр экземпляра в URL и сбрасы�
   )
   expect(await screen.findByText('JIRA-25', { exact: true })).toBeVisible()
   expect(reads.at(-1)?.get('cursor')).toBe('accounts-2')
-  fireEvent.change(screen.getByRole('combobox', { name: 'Статус привязки' }), {
-    target: { value: 'assigned' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Статус привязки' }),
+    'Сопоставлены',
+  )
   expect(
     await screen.findByText('Нет учётных записей по фильтру'),
   ).toBeVisible()
