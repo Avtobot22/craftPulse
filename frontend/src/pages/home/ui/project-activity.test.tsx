@@ -317,3 +317,65 @@ it('distinguishes a GitHub-only month from a linked task zero', async () => {
   expect(reviewUrl.searchParams.get('object_kind')).toBe('merge_request')
   expect(fetcher).toHaveBeenCalledTimes(3)
 })
+
+it('shows no task measurement before Jira history starts', async () => {
+  const { ProjectHistory } = await import('./project-history')
+  const historyFrom = '2026-02-01T00:00:00Z'
+  const api = new ApiClient((input) => {
+    const url = new URL(
+      input instanceof Request ? input.url : input,
+      'https://craftpulse.test',
+    )
+    return Promise.resolve(
+      jsonResponse({
+        data: [],
+        next_cursor: null,
+        access_notes: [],
+        access_limited: false,
+        history_from: historyFrom,
+        sources: [
+          {
+            connection_id: '0193a5b0-5555-7000-8000-000000000002',
+            provider: 'jira_cloud',
+            history_from: historyFrom,
+            completeness: 'complete',
+          },
+        ],
+        activity: [
+          {
+            start: url.searchParams.get('from'),
+            tasks: 0,
+            merge_requests: 0,
+            ci: 0,
+            documents: 0,
+            finished_runs: {},
+          },
+        ],
+      }),
+    )
+  })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  render(
+    <ThemeProvider theme="light">
+      <MemoryRouter initialEntries={['/?history_end=2026-03&history_months=3']}>
+        <QueryClientProvider client={client}>
+          <ProjectHistory
+            api={api}
+            project={project}
+            link={operationsLink(project)}
+            actions={['tasks.read']}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </ThemeProvider>,
+  )
+  const tasks = within(screen.getByRole('group', { name: 'Задачи по месяцам' }))
+  const january = await tasks.findByText('Нет измерения')
+  expect(january.getAttribute('title')).toMatch(
+    /Задачи · янв.* · Нет измерения/u,
+  )
+  expect(tasks.queryByRole('link', { name: /Задачи · янв/u })).toBeNull()
+  await tasks.findByRole('link', { name: /Задачи · февр.* · 0$/u })
+})

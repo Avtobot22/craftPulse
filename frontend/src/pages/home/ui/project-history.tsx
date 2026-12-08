@@ -107,8 +107,13 @@ export function ProjectHistory({
       picked && page?.activity?.length
         ? page.activity.reduce((total, week) => total + week[picked.key], 0)
         : undefined
-    const hasSeriesSource = page?.sources?.some(({ provider }) =>
-      requiredProviders?.has(provider),
+    // Jira coverage describes tasks. Repository coverage can combine review and CI.
+    const hasSeriesSource = page?.sources?.some(
+      ({ provider, history_from }) =>
+        requiredProviders?.has(provider) &&
+        (picked?.key !== 'tasks' ||
+          history_from === null ||
+          Date.parse(history_from) < Date.parse(interval.to)),
     )
     return {
       ...interval,
