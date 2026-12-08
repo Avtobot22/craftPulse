@@ -9,6 +9,7 @@ import {
   providerLabel,
   routePaths,
 } from '@/shared/config'
+import { DataTable } from '@/shared/ui'
 import { operationsLink } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
@@ -97,93 +98,85 @@ function DeliveryTable({
   link: ScopeLink
 }) {
   return (
-    <div className="cp-ops__table">
-      <table aria-label="Задачи, MR и проверки">
-        <thead>
-          <tr>
-            <th scope="col">Задача</th>
-            <th scope="col">Подтверждённый MR</th>
-            <th scope="col">Связанная проверка</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const task = [row.task.display_key, row.task.title]
-              .filter(Boolean)
-              .join(' · ')
-            const mr = [row.mr?.object.display_key, row.mr?.object.title]
-              .filter(Boolean)
-              .join(' · ')
-            return (
-              <tr key={row.task.id}>
-                <th scope="row">
+    <DataTable label="Задачи, MR и проверки" bounded>
+      <thead>
+        <tr>
+          <th scope="col">Задача</th>
+          <th scope="col">Подтверждённый MR</th>
+          <th scope="col">Связанная проверка</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const task = [row.task.display_key, row.task.title]
+            .filter(Boolean)
+            .join(' · ')
+          const mr = [row.mr?.object.display_key, row.mr?.object.title]
+            .filter(Boolean)
+            .join(' · ')
+          return (
+            <tr key={row.task.id}>
+              <th scope="row">
+                <Link
+                  to={link(
+                    generatePath(routePaths.taskDetail, {
+                      taskId: row.task.id,
+                    }),
+                  )}
+                >
+                  {task || 'Открыть задачу'}
+                </Link>
+                <br />
+                <small>{providerLabel(row.provider)}</small>
+              </th>
+              <td>
+                {row.mr && row.mr_state === 'confirmed' ? (
                   <Link
                     to={link(
-                      generatePath(routePaths.taskDetail, {
-                        taskId: row.task.id,
+                      generatePath(routePaths.mergeRequestSummary, {
+                        mr: row.mr.object.id,
+                      }),
+                      row.mr.head_sha ? { head_sha: row.mr.head_sha } : {},
+                    )}
+                  >
+                    {mr || 'Открыть MR'}
+                  </Link>
+                ) : row.mr_state === 'not_confirmed' ? (
+                  'Связь с MR не подтверждена'
+                ) : (
+                  'Данные о MR недоступны'
+                )}
+              </td>
+              <td>
+                {row.pipeline && row.ci_state === 'confirmed' ? (
+                  <Link
+                    to={link(
+                      generatePath(routePaths.pipeline, {
+                        pipelineId: row.pipeline.object.id,
                       }),
                     )}
                   >
-                    {task || 'Открыть задачу'}
+                    {['Сборка', row.pipeline.object.display_key]
+                      .filter(Boolean)
+                      .join(' ')}{' '}
+                    ·{' '}
+                    {contractLabel(
+                      contractLabels.ciOutcome,
+                      row.pipeline.outcome,
+                    )}
                   </Link>
-                  <br />
-                  <small>{providerLabel(row.provider)}</small>
-                </th>
-                <td>
-                  <span className="cp-ops__cell-label" aria-hidden="true">
-                    MR
-                  </span>
-                  {row.mr && row.mr_state === 'confirmed' ? (
-                    <Link
-                      to={link(
-                        generatePath(routePaths.mergeRequestSummary, {
-                          mr: row.mr.object.id,
-                        }),
-                        row.mr.head_sha ? { head_sha: row.mr.head_sha } : {},
-                      )}
-                    >
-                      {mr || 'Открыть MR'}
-                    </Link>
-                  ) : row.mr_state === 'not_confirmed' ? (
-                    'Связь с MR не подтверждена'
-                  ) : (
-                    'Данные о MR недоступны'
-                  )}
-                </td>
-                <td>
-                  <span className="cp-ops__cell-label" aria-hidden="true">
-                    Проверка
-                  </span>
-                  {row.pipeline && row.ci_state === 'confirmed' ? (
-                    <Link
-                      to={link(
-                        generatePath(routePaths.pipeline, {
-                          pipelineId: row.pipeline.object.id,
-                        }),
-                      )}
-                    >
-                      {['Сборка', row.pipeline.object.display_key]
-                        .filter(Boolean)
-                        .join(' ')}{' '}
-                      ·{' '}
-                      {contractLabel(
-                        contractLabels.ciOutcome,
-                        row.pipeline.outcome,
-                      )}
-                    </Link>
-                  ) : row.ci_state !== 'not_confirmed' ? (
-                    'Данные о проверке недоступны'
-                  ) : row.mr_state === 'confirmed' ? (
-                    'Связь с проверкой коммита не подтверждена'
-                  ) : (
-                    'Проверка ожидает подтверждённого MR'
-                  )}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+                ) : row.ci_state !== 'not_confirmed' ? (
+                  'Данные о проверке недоступны'
+                ) : row.mr_state === 'confirmed' ? (
+                  'Связь с проверкой коммита не подтверждена'
+                ) : (
+                  'Проверка ожидает подтверждённого MR'
+                )}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </DataTable>
   )
 }

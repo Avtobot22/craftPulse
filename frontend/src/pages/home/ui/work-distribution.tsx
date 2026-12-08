@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
 import { listTasks } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { PaginatedContent } from '@/shared/ui'
+import { DataTable, PaginatedContent } from '@/shared/ui'
 import { operationsLink, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
@@ -30,9 +30,6 @@ function ProjectRow({ api, project }: { api: ApiClient; project: Team }) {
       {mix && mix.total > 0 ? (
         <>
           <td>
-            <span className="cp-ops__cell-label" aria-hidden="true">
-              Всего задач
-            </span>
             <Link
               aria-label={'Все задачи проекта ' + project.name}
               to={link(routePaths.taskList)}
@@ -40,16 +37,8 @@ function ProjectRow({ api, project }: { api: ApiClient; project: Team }) {
               {mix.total}
             </Link>
           </td>
+          <td>{mix.in_progress}</td>
           <td>
-            <span className="cp-ops__cell-label" aria-hidden="true">
-              В работе и ожидании
-            </span>
-            {mix.in_progress}
-          </td>
-          <td>
-            <span className="cp-ops__cell-label" aria-hidden="true">
-              За целевым сроком
-            </span>
             {mix.assessed_targets > 0 ? (
               <Link
                 aria-label={'Задачи за сроком в проекте ' + project.name}
@@ -91,7 +80,7 @@ export function ProjectPortfolio({
   const current = Math.min(page, Math.max(1, Math.ceil(projects.length / size)))
   const start = (current - 1) * size
   return (
-    <section className="cp-ops__panel cp-ops__portfolio">
+    <section className="cp-ops__panel">
       <h2>Портфель проектов</h2>
       <p>
         Откройте число, чтобы увидеть задачи проекта. В последнем столбце
@@ -105,23 +94,21 @@ export function ProjectPortfolio({
         total={projects.length}
         onPageChange={setPage}
       >
-        <div className="cp-ops__table">
-          <table>
-            <thead>
-              <tr>
-                <th>Проект</th>
-                <th>Задач</th>
-                <th>В работе и ожидании</th>
-                <th>За целевым сроком</th>
-              </tr>
-            </thead>
-            <tbody>
-              {projects.slice(start, start + size).map((project) => (
-                <ProjectRow key={project.id} api={api} project={project} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable label="Портфель проектов" bounded>
+          <thead>
+            <tr>
+              <th>Проект</th>
+              <th>Задач</th>
+              <th>В работе и ожидании</th>
+              <th>За целевым сроком</th>
+            </tr>
+          </thead>
+          <tbody>
+            {projects.slice(start, start + size).map((project) => (
+              <ProjectRow key={project.id} api={api} project={project} />
+            ))}
+          </tbody>
+        </DataTable>
       </PaginatedContent>
     </section>
   )

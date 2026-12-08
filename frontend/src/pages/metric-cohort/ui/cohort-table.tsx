@@ -6,7 +6,7 @@ import { formatValue, metricReason, workDuration } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import type { TaskDetailSearch } from '@/shared/config'
-import { TaskDetailLink } from '@/shared/ui'
+import { DataTable, TaskDetailLink } from '@/shared/ui'
 import type { CohortPagination } from '../model/pagination'
 import { roleLabels } from '../model/cohort-roles'
 import type { CohortItem } from '@/shared/api'
@@ -52,44 +52,49 @@ export function CohortTable({
   pagination: CohortPagination
 }) {
   return (
-    <div
-      className="cp-surface cp-cohort__table-scroll"
-      tabIndex={0}
-      role="region"
-      aria-label="Таблица объектов точки"
+    <DataTable
+      label="Таблица объектов точки"
+      className="cp-cohort__table"
+      bounded
     >
-      <table className="cp-cohort__table">
-        <thead>
-          <tr>
-            <th scope="col">Объект</th>
-            <th scope="col">Роль</th>
-            <th scope="col">Вклад</th>
-            <th scope="col">Причина</th>
-            <th scope="col">Основания</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item, index) =>
-            item.deleted ? (
-              <tr key={'deleted-' + String(index)}>
-                <td colSpan={5}>Основание удалено</td>
-              </tr>
-            ) : (
-              <CohortRow
-                key={item.object.id + '-' + String(item.itemNo)}
-                api={api}
-                item={item}
-                unit={unit}
-                asOf={asOf}
-                publishedAt={publishedAt}
-                taskParams={taskParams}
-                pagination={pagination}
-              />
-            ),
-          )}
-        </tbody>
-      </table>
-    </div>
+      <thead>
+        <tr>
+          <th scope="col">Объект</th>
+          <th className="cp-cohort__col-role" scope="col">
+            Роль
+          </th>
+          <th className="cp-cohort__col-value" scope="col">
+            Вклад
+          </th>
+          <th className="cp-cohort__col-reason" scope="col">
+            Причина
+          </th>
+          <th className="cp-cohort__col-evidence" scope="col">
+            Основания
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((item, index) =>
+          item.deleted ? (
+            <tr key={'deleted-' + String(index)}>
+              <td colSpan={5}>Основание удалено</td>
+            </tr>
+          ) : (
+            <CohortRow
+              key={item.object.id + '-' + String(item.itemNo)}
+              api={api}
+              item={item}
+              unit={unit}
+              asOf={asOf}
+              publishedAt={publishedAt}
+              taskParams={taskParams}
+              pagination={pagination}
+            />
+          ),
+        )}
+      </tbody>
+    </DataTable>
   )
 }
 
@@ -126,21 +131,22 @@ function CohortRow({
     <Fragment>
       <tr>
         <td>
-          <SourceLink url={object.source_url}>{label}</SourceLink>
-          {canReadTask && (
-            <>
-              {' · '}
+          <div className="cp-cohort__object">
+            <SourceLink url={object.source_url}>{label}</SourceLink>
+            {canReadTask && (
               <TaskDetailLink
                 taskId={object.id}
                 params={taskParams}
                 focusId={`cohort-task-${object.id}-${String(item.itemNo)}`}
                 preserveHistoryState
+                preserveTableScroll
+                restoreFocusOnReturn
                 returnState={{ cohortPagination: pagination }}
               >
                 Карточка задачи {object.display_key ?? object.title}
               </TaskDetailLink>
-            </>
-          )}
+            )}
+          </div>
         </td>
         <td>{roleLabels[role]}</td>
         <td>{contribution(value, unit)}</td>

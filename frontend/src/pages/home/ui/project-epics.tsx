@@ -4,6 +4,7 @@ import { RestrictedResults } from '@/entities/result-access'
 import { projectEpics } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { DataTable } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 
 export function ProjectEpics({
@@ -35,35 +36,33 @@ export function ProjectEpics({
             Откройте эпик, чтобы увидеть его состав, изменение объёма работ и
             задачи за выбранный период.
           </p>
-          <div className="cp-ops__table">
-            <table aria-label="Эпики проекта">
-              <thead>
-                <tr>
-                  <th scope="col">Эпик</th>
-                  <th scope="col">Статус в трекере</th>
+          <DataTable label="Эпики проекта" bounded>
+            <thead>
+              <tr>
+                <th scope="col">Эпик</th>
+                <th scope="col">Статус в трекере</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row">
+                    <Link
+                      to={link(
+                        generatePath(routePaths.taskDetail, {
+                          taskId: row.id,
+                        }),
+                      )}
+                    >
+                      {[row.key, row.title].filter(Boolean).join(' · ') ||
+                        'Открыть эпик'}
+                    </Link>
+                  </th>
+                  <td>{row.status.name}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">
-                      <Link
-                        to={link(
-                          generatePath(routePaths.taskDetail, {
-                            taskId: row.id,
-                          }),
-                        )}
-                      >
-                        {[row.key, row.title].filter(Boolean).join(' · ') ||
-                          'Открыть эпик'}
-                      </Link>
-                    </th>
-                    <td>{row.status.name}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </DataTable>
         </>
       ) : (
         !query.isError && (

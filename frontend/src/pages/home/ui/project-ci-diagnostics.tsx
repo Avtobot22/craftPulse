@@ -1,6 +1,7 @@
 import { generatePath, Link } from 'react-router'
 import type { ProjectCITime } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { DataTable } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 
 type Diagnostics = NonNullable<ProjectCITime['diagnostics']>
@@ -69,62 +70,58 @@ export function CIDiagnostics({
     <>
       {diagnostics.timings.length > 0 && (
         <>
-          <div
-            className="cp-project-ci-time__scroll"
-            tabIndex={0}
-            role="region"
-            aria-label="Распределение времени CI"
+          <DataTable
+            label="Время завершённых за период сборок и их заданий"
+            bounded
           >
-            <table>
-              <caption>Время завершённых за период сборок и их заданий</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Этап</th>
-                  <th scope="col">p50</th>
-                  <th scope="col">p85</th>
-                  <th scope="col">p95</th>
-                  <th scope="col">Измерено</th>
-                  <th scope="col">Без измерения</th>
-                </tr>
-              </thead>
-              <tbody>
-                {timings.map(([id, prefix, label]) => {
-                  const median = find(id, prefix + 'p50')
-                  return (
-                    <tr key={id + prefix}>
-                      <th scope="row">{label}</th>
-                      {['p50', 'p85', 'p95'].map((est) => {
-                        const row = find(id, prefix + est)
-                        return (
-                          <td key={est}>
-                            {row?.example_pipeline_id ? (
-                              <Link
-                                to={link(pipeline(row.example_pipeline_id))}
-                                aria-label={`${label}, ${est}, показать сборку`}
-                              >
-                                {display(row)}
-                              </Link>
-                            ) : (
-                              display(row)
-                            )}
-                          </td>
-                        )
-                      })}
-                      <td>
-                        {integer.format(median?.measure.n ?? 0)}
-                        {median?.measure.n && median.measure.low_sample ? (
-                          <small>малая выборка</small>
-                        ) : null}
-                      </td>
-                      <td>
-                        {integer.format(median?.measure.missing_count ?? 0)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+            <caption>Время завершённых за период сборок и их заданий</caption>
+            <thead>
+              <tr>
+                <th scope="col">Этап</th>
+                <th scope="col">p50</th>
+                <th scope="col">p85</th>
+                <th scope="col">p95</th>
+                <th scope="col">Измерено</th>
+                <th scope="col">Без измерения</th>
+              </tr>
+            </thead>
+            <tbody>
+              {timings.map(([id, prefix, label]) => {
+                const median = find(id, prefix + 'p50')
+                return (
+                  <tr key={id + prefix}>
+                    <th scope="row">{label}</th>
+                    {['p50', 'p85', 'p95'].map((est) => {
+                      const row = find(id, prefix + est)
+                      return (
+                        <td key={est}>
+                          {row?.example_pipeline_id ? (
+                            <Link
+                              to={link(pipeline(row.example_pipeline_id))}
+                              aria-label={`${label}, ${est}, показать сборку`}
+                            >
+                              {display(row)}
+                            </Link>
+                          ) : (
+                            display(row)
+                          )}
+                        </td>
+                      )
+                    })}
+                    <td>
+                      {integer.format(median?.measure.n ?? 0)}
+                      {median?.measure.n && median.measure.low_sample ? (
+                        <small>малая выборка</small>
+                      ) : null}
+                    </td>
+                    <td>
+                      {integer.format(median?.measure.missing_count ?? 0)}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </DataTable>
           <p>
             Очередь учитывает только время, измеренное источником. Сборок без
             подтверждённого прохождения обязательных заданий за период:{' '}
@@ -219,56 +216,49 @@ export function CIDiagnostics({
             </p>
           )}
           {scheduled.length > 0 && (
-            <div
-              className="cp-project-ci-time__scroll"
-              tabIndex={0}
-              role="region"
-              aria-label="Сборки по расписанию"
-            >
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Источник и конфигурация</th>
-                    <th scope="col">Исходы</th>
-                    <th scope="col">p50 / p85 / p95</th>
-                    <th scope="col">Измерено / всего</th>
+            <DataTable label="Сборки по расписанию" bounded>
+              <thead>
+                <tr>
+                  <th scope="col">Источник и конфигурация</th>
+                  <th scope="col">Исходы</th>
+                  <th scope="col">p50 / p85 / p95</th>
+                  <th scope="col">Измерено / всего</th>
+                </tr>
+              </thead>
+              <tbody>
+                {scheduled.map((row) => (
+                  <tr key={row.example_pipeline_id}>
+                    <th scope="row">
+                      <Link to={link(pipeline(row.example_pipeline_id))}>
+                        {row.workflow || row.source_name}
+                      </Link>
+                      <small>
+                        {row.source_name} · {row.ref} · {row.config}
+                      </small>
+                    </th>
+                    <td>
+                      {Object.entries(row.outcomes)
+                        .map(
+                          ([outcome, n]) =>
+                            `${outcomes[outcome] ?? outcome} ${integer.format(n)}`,
+                        )
+                        .join(', ')}
+                    </td>
+                    <td>
+                      {[row.p50, row.p85, row.p95]
+                        .map(formatSeconds)
+                        .join(' / ')}
+                    </td>
+                    <td>
+                      {row.timed} / {row.runs}
+                      {row.timed > 0 && row.timed < 20 && (
+                        <small>малая выборка</small>
+                      )}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {scheduled.map((row) => (
-                    <tr key={row.example_pipeline_id}>
-                      <th scope="row">
-                        <Link to={link(pipeline(row.example_pipeline_id))}>
-                          {row.workflow || row.source_name}
-                        </Link>
-                        <small>
-                          {row.source_name} · {row.ref} · {row.config}
-                        </small>
-                      </th>
-                      <td>
-                        {Object.entries(row.outcomes)
-                          .map(
-                            ([outcome, n]) =>
-                              `${outcomes[outcome] ?? outcome} ${integer.format(n)}`,
-                          )
-                          .join(', ')}
-                      </td>
-                      <td>
-                        {[row.p50, row.p85, row.p95]
-                          .map(formatSeconds)
-                          .join(' / ')}
-                      </td>
-                      <td>
-                        {row.timed} / {row.runs}
-                        {row.timed > 0 && row.timed < 20 && (
-                          <small>малая выборка</small>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </DataTable>
           )}
         </details>
       )}

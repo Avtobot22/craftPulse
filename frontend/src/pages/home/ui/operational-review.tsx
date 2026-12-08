@@ -1,76 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link } from 'react-router'
 import { findingRuleTitle, formatFindingLocation } from '@/entities/finding'
-import { listFindings, listTasks, loadReport } from '@/shared/api'
+import { listFindings, loadReport } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
-
-export function TaskRisks({
-  api,
-  project,
-  team,
-  link,
-}: {
-  api: ApiClient
-  project?: string | undefined
-  team?: string | undefined
-  link: ScopeLink
-}) {
-  const params = {
-    ...(project && { project_id: project }),
-    ...(team && { team_id: team }),
-    over_target: true,
-    sort: '-age' as const,
-    limit: 3,
-  }
-  const query = useQuery(listTasks(api, params))
-  return (
-    <section className="cp-ops__panel">
-      <h2>Задачи за целевым сроком</h2>
-      <p>Три задачи с самым долгим текущим эпизодом работы.</p>
-      {!query.isError && query.data?.data.length ? (
-        <ul>
-          {query.data.data.map((t) => (
-            <li key={t.id}>
-              <Link
-                to={link(generatePath(routePaths.taskDetail, { taskId: t.id }))}
-              >
-                <strong>{t.title ?? t.key ?? 'Задача'}</strong>
-                <small>
-                  {[
-                    t.key,
-                    t.status.name,
-                    t.age_seconds !== null &&
-                      String(Math.floor(t.age_seconds / 86400)) +
-                        ' дн. в работе',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </small>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p role="status">
-          {query.isError
-            ? 'Не удалось загрузить сроки задач.'
-            : query.isPending
-              ? 'Загружаем задачи…'
-              : 'Среди доступных задач с настроенным сроком превышений не найдено.'}
-        </p>
-      )}
-      <Link
-        className="cp-ops__more"
-        to={link(routePaths.taskList, { over_target: 'true', sort: '-age' })}
-      >
-        Все задачи за сроком →
-      </Link>
-    </section>
-  )
-}
 
 export function QualityChecks({
   api,

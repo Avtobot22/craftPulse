@@ -167,61 +167,16 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
               view="outlined"
             >
               <h2>{title}</h2>
-              {definition && title !== definition.name && (
-                <p>Название в каталоге: {definition.name}</p>
-              )}
-
               {definition && (
-                <>
-                  <p>
-                    {definition.metric_id} · Определение версии{' '}
-                    {definition.definition_version}
-                    {href && (
-                      <>
-                        {' '}
-                        · <a href={href}>Каталог показателей</a>
-                      </>
-                    )}
-                  </p>
-                  <p>
-                    Единица измерения:{' '}
-                    {definition.unit === 'count'
-                      ? 'количество'
-                      : definition.unit === 'seconds'
-                        ? 'секунды'
-                        : definition.unit === 'ratio'
-                          ? 'доля'
-                          : definition.unit}
-                  </p>
-                </>
-              )}
-              {formula && <p>{formula}</p>}
-              {!formula && href && (
-                <p>Формула приведена в каталоге показателей.</p>
-              )}
-              {observationDays !== undefined && (
                 <p>
-                  Окно наблюдения:{' '}
-                  <span>{observationDays} дн. после первого завершения</span>
-                </p>
-              )}
-              {catalog.isError && (
-                <ErrorState
-                  reason="Не удалось загрузить определение"
-                  onRetry={() => void catalog.refetch()}
-                  retrying={catalog.isFetching}
-                />
-              )}
-              {point.data?.estimator && (
-                <p>Оценка ряда: {point.data.estimator}</p>
-              )}
-              {selection.point && (
-                <p>
-                  Начало точки{' '}
-                  <MetricTime
-                    value={selection.point}
-                    timeZone={data.timezone}
-                  />
+                  Единица измерения:{' '}
+                  {definition.unit === 'count'
+                    ? 'количество'
+                    : definition.unit === 'seconds'
+                      ? 'секунды'
+                      : definition.unit === 'ratio'
+                        ? 'доля'
+                        : definition.unit}
                 </p>
               )}
               {selection.validPoint &&
@@ -267,6 +222,54 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                     )}
                   </>
                 ))}
+              {definition && title !== definition.name && (
+                <p>Название в каталоге: {definition.name}</p>
+              )}
+
+              {definition && (
+                <>
+                  <p>
+                    {definition.metric_id} · Определение версии{' '}
+                    {definition.definition_version}
+                    {href && (
+                      <>
+                        {' '}
+                        · <a href={href}>Каталог показателей</a>
+                      </>
+                    )}
+                  </p>
+                </>
+              )}
+              <h3>Условия измерения</h3>
+              {formula && <p>{formula}</p>}
+              {!formula && href && (
+                <p>Формула приведена в каталоге показателей.</p>
+              )}
+              {observationDays !== undefined && (
+                <p>
+                  Окно наблюдения:{' '}
+                  <span>{observationDays} дн. после первого завершения</span>
+                </p>
+              )}
+              {catalog.isError && (
+                <ErrorState
+                  reason="Не удалось загрузить определение"
+                  onRetry={() => void catalog.refetch()}
+                  retrying={catalog.isFetching}
+                />
+              )}
+              {point.data?.estimator && (
+                <p>Оценка ряда: {point.data.estimator}</p>
+              )}
+              {selection.point && (
+                <p>
+                  Начало точки{' '}
+                  <MetricTime
+                    value={selection.point}
+                    timeZone={data.timezone}
+                  />
+                </p>
+              )}
               {selection.validPoint &&
                 data.published_at &&
                 !data.irreproducible_reason &&

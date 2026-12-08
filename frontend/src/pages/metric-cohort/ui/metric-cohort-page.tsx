@@ -101,36 +101,6 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
             )}
             {data.published_at ? (
               <>
-                <label className="cp-cohort__filter">
-                  Роль в формуле
-                  <SingleSelect
-                    value={parseRole(selection.search.get('role')) ?? ''}
-                    onValueChange={(value) => {
-                      const search = new URLSearchParams(selection.search)
-                      const role = parseRole(value)
-                      if (role) search.set('role', role)
-                      else search.delete('role')
-                      setSearch(search, {
-                        replace: true,
-                        state: {
-                          ...(navigationState &&
-                          typeof navigationState === 'object'
-                            ? navigationState
-                            : {}),
-                          taskReturnFocus: undefined,
-                          cohortPagination: undefined,
-                        },
-                      })
-                    }}
-                    options={[
-                      { value: '', content: 'Все роли' },
-                      ...Object.entries(roleLabels).map(([role, label]) => ({
-                        value: role,
-                        content: label,
-                      })),
-                    ]}
-                  />
-                </label>
                 <CohortResults
                   key={JSON.stringify([
                     data.id,
@@ -141,6 +111,40 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
                   api={api}
                   selection={selection}
                   revision={data}
+                  filters={
+                    <label className="cp-cohort__filter">
+                      Роль в формуле
+                      <SingleSelect
+                        value={parseRole(selection.search.get('role')) ?? ''}
+                        onValueChange={(value) => {
+                          const search = new URLSearchParams(selection.search)
+                          const role = parseRole(value)
+                          if (role) search.set('role', role)
+                          else search.delete('role')
+                          setSearch(search, {
+                            replace: true,
+                            state: {
+                              ...(navigationState &&
+                              typeof navigationState === 'object'
+                                ? navigationState
+                                : {}),
+                              taskReturnFocus: undefined,
+                              cohortPagination: undefined,
+                            },
+                          })
+                        }}
+                        options={[
+                          { value: '', content: 'Все роли' },
+                          ...Object.entries(roleLabels).map(
+                            ([role, label]) => ({
+                              value: role,
+                              content: label,
+                            }),
+                          ),
+                        ]}
+                      />
+                    </label>
+                  }
                 />
               </>
             ) : (

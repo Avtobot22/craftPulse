@@ -625,21 +625,21 @@ describe('UI-20', () => {
         ],
       }),
     })
-    const completeness = await screen.findByRole('region', {
-      name: 'Полнота данных',
+    const freshness = await screen.findByRole('region', {
+      name: 'Свежесть данных',
     })
     expect(
-      within(completeness)
+      within(freshness)
         .getByText(/Самая ранняя отметка загрузки/)
         .querySelector('time'),
     ).toHaveAttribute('datetime', '2026-10-31T23:00:00.000Z')
     expect(
-      within(completeness)
+      within(freshness)
         .getByText(/Самая ранняя из последних успешных/)
         .querySelector('time'),
     ).toHaveAttribute('datetime', '2026-10-31T22:00:00.000Z')
     expect(
-      within(completeness).queryByRole('list', {
+      within(freshness).queryByRole('list', {
         name: 'Отметки загрузки источников',
       }),
     ).not.toBeInTheDocument()

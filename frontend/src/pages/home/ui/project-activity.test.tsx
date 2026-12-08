@@ -192,30 +192,57 @@ it('switches scale and keeps zero, full and partial weeks in the keyboard table'
   }
 })
 
-it('opens an old three-month interval using calendar boundaries for each drill-down', async () => {
+it('distinguishes a GitHub-only month from a linked task zero', async () => {
   const { ProjectHistory } = await import('./project-history')
-  const fetcher = vi.fn<typeof fetch>(() =>
-    Promise.resolve(
+  const fetcher = vi.fn<typeof fetch>((input) => {
+    const url = new URL(
+      input instanceof Request ? input.url : input,
+      'https://craftpulse.test',
+    )
+    const from = url.searchParams.get('from') ?? ''
+    const hasEvents = from.startsWith('2025-12')
+    const hasGitHubSource = from.startsWith('2026-01')
+    const hasGitLabSource = from.startsWith('2026-02')
+    const tracker = {
+      connection_id: '0193a5b0-5555-7000-8000-000000000002',
+      provider: 'jira_cloud',
+      history_from: null,
+      completeness: 'complete',
+    }
+    return Promise.resolve(
       jsonResponse({
         data: [],
         next_cursor: null,
         access_notes: [],
         access_limited: false,
         history_from: null,
+        sources: hasGitLabSource
+          ? [
+              tracker,
+              {
+                ...tracker,
+                connection_id: '0193a5b0-5555-7000-8000-000000000003',
+                provider: 'gitlab',
+              },
+            ]
+          : hasGitHubSource
+            ? [{ ...tracker, provider: 'github' }]
+            : [tracker],
         activity: [
           {
-            start: '2025-12-01T00:00:00Z',
-            tasks: 4,
-            merge_requests: 3,
-            ci: 8,
-            documents: 2,
+            start: from,
+            tasks: hasEvents ? 4 : 0,
+            merge_requests: hasGitHubSource ? 3 : 0,
+            ci: hasGitHubSource ? 2 : 0,
+            documents: hasGitHubSource ? 2 : 0,
           },
         ],
       }),
-    ),
-  )
+    )
+  })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  const api = new ApiClient(fetcher)
+  const historyView = (actions: string[]) => (
     <ThemeProvider theme="light">
       <MemoryRouter
         initialEntries={[
@@ -224,22 +251,170 @@ it('opens an old three-month interval using calendar boundaries for each drill-d
       >
         <QueryClientProvider client={qc}>
           <ProjectHistory
-            api={new ApiClient(fetcher)}
+            api={api}
             project={project}
             link={operationsLink(project)}
+            actions={actions}
           />
         </QueryClientProvider>
       </MemoryRouter>
-    </ThemeProvider>,
+    </ThemeProvider>
   )
-  const table = await screen.findByRole('table', { name: 'События по месяцам' })
-  const doc = within(table).getByRole('link', {
-    name: 'Документы · 2025-12 · 2',
+  const actions = ['tasks.read', 'docs.read', 'ci.read']
+  const { rerender } = render(historyView(actions))
+  const history = within(
+    screen.getByRole('region', { name: 'История по месяцам' }),
+  )
+  await history.findByRole('link', { name: /Задачи · дек.* · 4$/u })
+  await history.findByRole('link', { name: /Задачи · февр.* · 0$/u })
+  expect(await history.findByText('Нет измерения')).toBeInTheDocument()
+  expect(history.queryByRole('link', { name: /Задачи · янв/u })).toBeNull()
+  fireEvent.click(history.getByRole('button', { name: 'Документы' }))
+  const documents = within(
+    history.getByRole('group', { name: 'Документы по месяцам' }),
+  )
+  const doc = await documents.findByRole('link', {
+    name: /Документы · янв.* · 2$/u,
   })
+  expect(documents.getAllByText('Нет измерения')).toHaveLength(2)
+  expect(documents.getAllByRole('link')).toEqual([doc])
+  expect(history.getByRole('button', { name: /Ревью/ })).toBeDisabled()
   const url = new URL(doc.getAttribute('href') ?? '', 'https://craftpulse.test')
-  expect(url.searchParams.get('from')).toBe('2025-12-01T00:00:00.000Z')
-  expect(url.searchParams.get('to')).toBe('2026-01-01T00:00:00.000Z')
+  expect(url.searchParams.get('from')).toBe('2026-01-01T00:00:00.000Z')
+  expect(url.searchParams.get('to')).toBe('2026-02-01T00:00:00.000Z')
   expect(url.searchParams.get('object_kind')).toBe('document')
-  expect(within(table).getByText('24')).toBeVisible()
+  fireEvent.click(history.getByRole('button', { name: 'Сборки и задания CI' }))
+  const ci = within(
+    history.getByRole('group', { name: 'Сборки и задания CI по месяцам' }),
+  )
+  expect(ci.getByText('Нет измерения')).toBeVisible()
+  expect(
+    ci.queryByRole('link', { name: /Сборки и задания CI · дек/u }),
+  ).toBeNull()
+  expect(
+    ci.getByRole('link', { name: /Сборки и задания CI · янв.* · 2$/u }),
+  ).toBeVisible()
+  expect(
+    ci.getByRole('link', { name: /Сборки и задания CI · февр.* · 0$/u }),
+  ).toBeVisible()
+  rerender(historyView([...actions, 'mr.read']))
+  fireEvent.click(history.getByRole('button', { name: 'Ревью' }))
+  const review = within(
+    history.getByRole('group', { name: 'Ревью по месяцам' }),
+  )
+  expect(review.getByText('Нет измерения')).toBeVisible()
+  expect(review.queryByRole('link', { name: /Ревью · дек/u })).toBeNull()
+  expect(
+    review.getByRole('link', { name: /Ревью · янв.* · 3$/u }),
+  ).toBeVisible()
+  const reviewZero = review.getByRole('link', { name: /Ревью · февр.* · 0$/u })
+  const reviewUrl = new URL(
+    reviewZero.getAttribute('href') ?? '',
+    'https://craftpulse.test',
+  )
+  expect(reviewUrl.searchParams.get('from')).toBe('2026-02-01T00:00:00.000Z')
+  expect(reviewUrl.searchParams.get('to')).toBe('2026-03-01T00:00:00.000Z')
+  expect(reviewUrl.searchParams.get('object_kind')).toBe('merge_request')
   expect(fetcher).toHaveBeenCalledTimes(3)
 })
+
+it.each([
+  {
+    series: 'tasks',
+    label: 'Задачи',
+    action: 'tasks.read',
+    provider: 'jira_cloud',
+  },
+  {
+    series: 'merge_requests',
+    label: 'Ревью',
+    action: 'mr.read',
+    provider: 'gitlab',
+  },
+  {
+    series: 'ci',
+    label: 'Сборки и задания CI',
+    action: 'ci.read',
+    provider: 'gitlab',
+  },
+])(
+  'requires confirmed monthly coverage for a zero in $series',
+  async ({ series, label, action, provider }) => {
+    const { ProjectHistory } = await import('./project-history')
+    const historyFrom = '2026-02-01T00:00:00Z'
+    const api = new ApiClient((input) => {
+      const url = new URL(
+        input instanceof Request ? input.url : input,
+        'https://craftpulse.test',
+      )
+      const from = url.searchParams.get('from') ?? ''
+      const awaitingFirstCollection = from.startsWith('2026-02')
+      const availableFrom = awaitingFirstCollection ? null : historyFrom
+      return Promise.resolve(
+        jsonResponse({
+          data: [],
+          next_cursor: null,
+          access_notes: [],
+          access_limited: false,
+          history_from: availableFrom,
+          sources: [
+            {
+              connection_id: '0193a5b0-5555-7000-8000-000000000002',
+              provider,
+              history_from: availableFrom,
+              completeness: awaitingFirstCollection ? 'unknown' : 'complete',
+            },
+          ],
+          activity: [
+            {
+              start: from,
+              tasks: 0,
+              merge_requests: 0,
+              ci: 0,
+              documents: 0,
+              finished_runs: {},
+            },
+          ],
+        }),
+      )
+    })
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <ThemeProvider theme="light">
+        <MemoryRouter
+          initialEntries={[
+            '/?history_end=2026-03&history_months=3&history_series=' + series,
+          ]}
+        >
+          <QueryClientProvider client={client}>
+            <ProjectHistory
+              api={api}
+              project={project}
+              link={operationsLink(project)}
+              actions={[action]}
+            />
+          </QueryClientProvider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+    const chart = within(
+      screen.getByRole('group', { name: label + ' по месяцам' }),
+    )
+    for (const month of ['янв', 'февр']) {
+      const point = await chart.findByTitle(
+        new RegExp(label + ' · ' + month + '.* · Нет измерения', 'u'),
+      )
+      expect(point).toHaveTextContent('Нет измерения')
+      expect(
+        chart.queryByRole('link', {
+          name: new RegExp(label + ' · ' + month, 'u'),
+        }),
+      ).toBeNull()
+    }
+    await chart.findByRole('link', {
+      name: new RegExp(label + ' · март.* · 0$', 'u'),
+    })
+  },
+)

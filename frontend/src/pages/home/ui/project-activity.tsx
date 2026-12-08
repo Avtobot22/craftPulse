@@ -9,30 +9,34 @@ import {
   pipelineCompletionLabels,
   routePaths,
 } from '@/shared/config'
+import { DataTable, SingleSelect } from '@/shared/ui'
 import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import './build-outcomes.css'
-import { ProjectHistory } from './project-history'
-import { SingleSelect } from '@/shared/ui'
-
-const kinds = [
-  { key: 'tasks', label: 'Задачи', filter: 'task' },
-  { key: 'merge_requests', label: 'Ревью кода', filter: 'merge_request' },
-  { key: 'ci', label: 'Сборки и задания CI', filter: 'pipeline' },
-  { key: 'documents', label: 'Документы', filter: 'document' },
-] as const
+import { activitySeries, ProjectHistory } from './project-history'
 
 function ActivityChart({
   weeks,
-  end,
+  period,
   link,
+  actions,
 }: {
   weeks: NonNullable<ProjectTimelinePageData['activity']>
-  end: string
+  period: BuildPeriod
   link: ScopeLink
+  actions?: readonly string[]
 }) {
-  const [picked, setPicked] = useState<(typeof kinds)[number]>(kinds[0])
+  const [selection, setSelection] = useState<(typeof activitySeries)[number]>(
+    activitySeries[0],
+  )
+  const kinds = activitySeries.filter(
+    ({ action }) => !actions || actions.includes(action),
+  )
+  const picked =
+    kinds.find(({ key }) => key === selection.key) ??
+    kinds[0] ??
+    activitySeries[0]
   const max = Math.max(1, ...weeks.map((w) => w[picked.key]))
   return (
     <>
@@ -43,7 +47,7 @@ function ActivityChart({
             key={k.key}
             aria-pressed={picked.key === k.key}
             onClick={() => {
-              setPicked(k)
+              setSelection(k)
             }}
           >
             {k.label}{' '}
@@ -60,9 +64,9 @@ function ActivityChart({
       >
         {weeks.map((w) => {
           const to = new Date(
-            Math.min(Date.parse(w.start) + weekMs, Date.parse(end)),
+            Math.min(Date.parse(w.start) + weekMs, Date.parse(period.to)),
           ).toISOString()
-          const period =
+          const weekLabel =
             shortDate(w.start) +
             ' – ' +
             shortDate(new Date(Date.parse(to) - 1).toISOString())
@@ -70,13 +74,13 @@ function ActivityChart({
             <Link
               key={w.start}
               aria-label={
-                period +
+                weekLabel +
                 ', ' +
                 picked.label +
                 ', событий ' +
                 String(w[picked.key])
               }
-              title={period + ' · событий ' + String(w[picked.key])}
+              title={weekLabel + ' · событий ' + String(w[picked.key])}
               to={link(routePaths.projectTimeline, {
                 from: w.start,
                 to,
@@ -283,68 +287,61 @@ function OutcomeTable({
   link: ScopeLink
   mode: BuildChartMode
 }) {
+  const caption =
+    mode === 'count'
+      ? 'Число сборок по неделям, UTC'
+      : 'Доля сборок по неделям, UTC'
   return (
     <details className="cp-build-outcomes__details">
       <summary>Таблица по неделям</summary>
-      <div
-        className="cp-build-outcomes__table-scroll"
-        tabIndex={0}
-        role="region"
-        aria-label="Таблица исходов с прокруткой"
-      >
-        <table className="cp-build-outcomes__table">
-          <caption>
-            {mode === 'count'
-              ? 'Число сборок по неделям, UTC'
-              : 'Доля сборок по неделям, UTC'}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Неделя</th>
-              {buildOutcomes.map((outcome) => (
-                <th scope="col" key={outcome}>
-                  {pipelineCompletionLabels[outcome]}
-                </th>
-              ))}
-              <th scope="col">Всего</th>
-            </tr>
-          </thead>
-          <tbody>
-            {weeks.map((week) => (
-              <tr key={week.interval.from}>
-                <th scope="row">
-                  {week.label}
-                  {week.partial && <small>Неполная неделя</small>}
-                </th>
-                {buildOutcomes.map((outcome) => {
-                  const count = week.counts[outcome] ?? 0
-                  const value =
-                    mode === 'count'
-                      ? buildCount.format(count)
-                      : week.total === 0
-                        ? '—'
-                        : buildShare.format(count / week.total)
-                  return (
-                    <td key={outcome}>
-                      {count > 0 ? (
-                        <Link
-                          to={outcomeLink(link, week.interval, outcome)}
-                          aria-label={weekOutcomeLabel(week, outcome, count)}
-                        >
-                          {value}
-                        </Link>
-                      ) : (
-                        value
-                      )}
-                    </td>
-                  )
-                })}
-                <td>{buildCount.format(week.total)}</td>
-              </tr>
+      <DataTable label={caption} className="cp-build-outcomes__table">
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Неделя</th>
+            {buildOutcomes.map((outcome) => (
+              <th scope="col" key={outcome}>
+                {pipelineCompletionLabels[outcome]}
+              </th>
             ))}
-          </tbody>
-        </table>
-      </div>
+            <th scope="col">Всего</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week) => (
+            <tr key={week.interval.from}>
+              <th scope="row">
+                {week.label}
+                {week.partial && <small>Неполная неделя</small>}
+              </th>
+              {buildOutcomes.map((outcome) => {
+                const count = week.counts[outcome] ?? 0
+                const value =
+                  mode === 'count'
+                    ? buildCount.format(count)
+                    : week.total === 0
+                      ? '—'
+                      : buildShare.format(count / week.total)
+                return (
+                  <td key={outcome}>
+                    {count > 0 ? (
+                      <Link
+                        to={outcomeLink(link, week.interval, outcome)}
+                        aria-label={weekOutcomeLabel(week, outcome, count)}
+                      >
+                        {value}
+                      </Link>
+                    ) : (
+                      value
+                    )}
+                  </td>
+                )
+              })}
+              <td>{buildCount.format(week.total)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
     </details>
   )
 }
@@ -493,22 +490,27 @@ function PipelineCard({
             {contractLabel(contractLabels.ciOutcome, p.outcome)} · {p.ref_name}
             {p.finished_at && ' · ' + shortDate(p.finished_at)}
           </p>
-          <PipelineMeasures pipeline={p} />
-          {p.reports.some(
-            (report) =>
-              report.analysis_kind === 'junit' &&
-              (report.state === 'received' || report.state === 'partial'),
-          ) && (
-            <Link
-              className="cp-ops__more"
-              to={{
-                ...link(generatePath(routePaths.pipeline, { pipelineId: id })),
-                hash: '#test-executions',
-              }}
-            >
-              Посмотреть результаты отдельных тестов →
-            </Link>
-          )}
+          <details>
+            <summary>Проверки запуска</summary>
+            <PipelineMeasures pipeline={p} />
+            {p.reports.some(
+              (report) =>
+                report.analysis_kind === 'junit' &&
+                (report.state === 'received' || report.state === 'partial'),
+            ) && (
+              <Link
+                className="cp-ops__more"
+                to={{
+                  ...link(
+                    generatePath(routePaths.pipeline, { pipelineId: id }),
+                  ),
+                  hash: '#test-executions',
+                }}
+              >
+                Посмотреть результаты отдельных тестов →
+              </Link>
+            )}
+          </details>
         </>
       ) : (
         <p role="status">
@@ -526,11 +528,13 @@ export function ProjectActivity({
   project,
   link,
   canReadCI,
+  actions,
 }: {
   api: ApiClient
   project: string
   link: ScopeLink
   canReadCI: boolean
+  actions?: readonly string[]
 }) {
   const [weeks, setWeeks] = useState(8)
   const period = activityPeriod(weeks, new Date().toISOString().slice(0, 10))
@@ -541,6 +545,26 @@ export function ProjectActivity({
   const last = data?.latest_pipeline
   return (
     <>
+      {canReadCI &&
+        (last ? (
+          <PipelineCard
+            api={api}
+            id={last.id}
+            label={last.display_key ?? last.title ?? 'проекта'}
+            link={link}
+          />
+        ) : (
+          <section className="cp-ops__panel">
+            <h2>Последний запуск CI</h2>
+            <p role="status">
+              {query.isPending
+                ? 'Загружаем запуски…'
+                : data
+                  ? 'В доступной истории за период запусков нет.'
+                  : 'Запуски за период недоступны.'}
+            </p>
+          </section>
+        ))}
       <section id="project-activity" className="cp-ops__panel cp-ops__activity">
         <header>
           <div>
@@ -551,6 +575,8 @@ export function ProjectActivity({
             </p>
           </div>
           <SingleSelect
+            width="auto"
+            size="m"
             aria-label="Период активности"
             value={weeks}
             onValueChange={(value) => {
@@ -564,7 +590,12 @@ export function ProjectActivity({
           />
         </header>
         {data?.activity ? (
-          <ActivityChart weeks={data.activity} end={period.to} link={link} />
+          <ActivityChart
+            weeks={data.activity}
+            period={period}
+            link={link}
+            {...(actions ? { actions } : {})}
+          />
         ) : (
           <p role="status">
             {query.isPending
@@ -589,18 +620,15 @@ export function ProjectActivity({
         api={api}
         project={project}
         link={link}
-        canReadCI={canReadCI}
+        actions={
+          actions ??
+          activitySeries
+            .filter(({ key }) => key !== 'ci' || canReadCI)
+            .map(({ action }) => action)
+        }
       />
       {data && canReadCI && (
         <RunOutcomes data={data} link={link} period={period} />
-      )}
-      {last && canReadCI && (
-        <PipelineCard
-          api={api}
-          id={last.id}
-          label={last.display_key ?? last.title ?? 'проекта'}
-          link={link}
-        />
       )}
     </>
   )

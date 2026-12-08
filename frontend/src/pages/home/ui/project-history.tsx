@@ -1,20 +1,51 @@
-import { ProjectCITime } from './project-ci-time'
-import { HistoryReview } from './history-review'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { listProjectTimeline } from '@/shared/api'
+import type { ReactNode } from 'react'
+import { Button } from '@gravity-ui/uikit'
+import { useQueries } from '@tanstack/react-query'
+import { Link, useSearchParams } from 'react-router'
+import { isUnavailableError, listProjectTimeline } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { ErrorState, FormField, SingleSelect } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
-import { SingleSelect } from '@/shared/ui'
+import { HistoryReview } from './history-review'
+import { ProjectCITime } from './project-ci-time'
 
-const series = [
-  ['tasks', 'Задачи', 'task'],
-  ['merge_requests', 'Ревью', 'merge_request'],
-  ['ci', 'CI', 'pipeline'],
-  ['documents', 'Документы', 'document'],
+export const activitySeries = [
+  { key: 'tasks', label: 'Задачи', filter: 'task', action: 'tasks.read' },
+  {
+    key: 'merge_requests',
+    label: 'Ревью',
+    filter: 'merge_request',
+    action: 'mr.read',
+  },
+  {
+    key: 'ci',
+    label: 'Сборки и задания CI',
+    filter: 'pipeline',
+    action: 'ci.read',
+  },
+  {
+    key: 'documents',
+    label: 'Документы',
+    filter: 'document',
+    action: 'docs.read',
+  },
 ] as const
+
+const seriesProviders = {
+  tasks: new Set(['jira_cloud']),
+  merge_requests: new Set(['gitlab', 'github']),
+  ci: new Set(['gitlab', 'github', 'jenkins']),
+  // Timeline source coverage does not include documents.
+  documents: undefined,
+}
+
+const monthLabel = new Intl.DateTimeFormat('ru-RU', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
 
 function monthOffset(month: string, offset: number) {
   const d = new Date(month + '-01T00:00:00Z')
@@ -26,17 +57,15 @@ export function ProjectHistory({
   api,
   project,
   link,
-  canReadCI = false,
+  actions,
 }: {
   api: ApiClient
   project: string
   link: ScopeLink
-  canReadCI?: boolean
+  actions: readonly string[]
 }) {
-  const client = useQueryClient()
-  const [search] = useSearchParams()
-  const navigate = useNavigate()
-  const location = useLocation()
+  const [search, setSearch] = useSearchParams()
+  const open = search.has('history_end')
   const today = new Date()
   const latest = new Date(
     Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1),
@@ -48,213 +77,312 @@ export function ProjectHistory({
     /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(raw) && raw <= latest ? raw : latest
   const rawCount = Number(search.get('history_months'))
   const count = [1, 3, 12].includes(rawCount) ? rawCount : 12
-  const [open, setOpen] = useState(search.has('history_end'))
-  const [editing, setEditing] = useState(month)
-  const [duration, setDuration] = useState(count)
-  const reviewMonth = search.get('history_focus')
-  const history = useQuery({
-    queryKey: ['projects', 'calendar', project, month, count],
-    enabled: open,
-    queryFn: async ({ signal }) => {
-      const rows = []
-      for (let offset = 1 - count; offset <= 0; offset++) {
-        signal.throwIfAborted()
-        const from = monthOffset(month, offset),
-          to = monthOffset(month, offset + 1)
-        const page = await client.query(
-          listProjectTimeline(api, project, {
-            from,
-            to,
-            limit: 1,
-            activity: true,
-          }),
-        )
-        const sum = (field: (typeof series)[number][0]) =>
-          page.activity?.reduce((n, w) => n + w[field], 0)
-        rows.push({
-          from,
-          to,
-          month: from.slice(0, 7),
-          totals: series.map(([field]) => sum(field)),
-        })
-      }
-      return rows
-    },
+  const selectedSeries = search.get('history_series')
+  const picked =
+    activitySeries.find(
+      ({ key, action }) => key === selectedSeries && actions.includes(action),
+    ) ?? activitySeries.find(({ action }) => actions.includes(action))
+  const requiredProviders = picked && seriesProviders[picked.key]
+  const intervals = Array.from({ length: count }, (_value, index) => {
+    const offset = index + 1 - count
+    return {
+      from: monthOffset(month, offset),
+      to: monthOffset(month, offset + 1),
+    }
   })
+  const history = useQueries({
+    queries: intervals.map((period) => ({
+      ...listProjectTimeline(api, project, {
+        ...period,
+        limit: 1,
+        activity: true,
+      }),
+      enabled: open && Boolean(picked),
+    })),
+  })
+  const rows = intervals.map((interval, index) => {
+    const query = history[index]
+    const page = query?.isError ? undefined : query?.data
+    const eventCount =
+      picked && page?.activity?.length
+        ? page.activity.reduce((total, week) => total + week[picked.key], 0)
+        : undefined
+    // Jira coverage describes tasks. Repository coverage can combine review and CI.
+    const sources = page?.sources?.filter(({ provider }) =>
+      requiredProviders?.has(provider),
+    )
+    const coversMonth = sources?.length
+      ? sources.every(
+          ({ completeness, history_from }) =>
+            completeness === 'complete' &&
+            (history_from === null ||
+              Date.parse(history_from) <= Date.parse(interval.from)),
+        )
+      : false
+    return {
+      ...interval,
+      pending: open && query?.isPending,
+      denied: isUnavailableError(query?.error),
+      error: query?.isError === true && !isUnavailableError(query.error),
+      restricted: page?.access_limited,
+      partial: page?.sources?.some(
+        (source) =>
+          source.completeness !== 'complete' ||
+          (source.history_from &&
+            Date.parse(source.history_from) > Date.parse(interval.from)),
+      ),
+      value: eventCount === 0 && !coversMonth ? undefined : eventCount,
+    }
+  })
+  const maximum = Math.max(1, ...rows.map(({ value }) => value ?? 0))
+  const detailMonth =
+    search.get('history_focus') ?? (count === 1 ? month : null)
+  const detail = rows.find(({ from }) => from.slice(0, 7) === detailMonth)
+
+  function setPeriod(end: string, length: string) {
+    const next = new URLSearchParams(search)
+    next.set('history_end', end)
+    next.set('history_months', length)
+    next.delete('history_focus')
+    setSearch(next)
+  }
+
   return (
     <section
       className="cp-ops__panel cp-ops__activity"
+      id="project-monthly-history"
       aria-label="История по месяцам"
     >
-      <details
-        open={open}
-        onToggle={(e) => {
-          setOpen(e.currentTarget.open)
-        }}
-      >
-        <summary>История по месяцам</summary>
-        <form
-          className="cp-ops__series"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const next = new URLSearchParams(search)
-            next.set('history_end', editing)
-            next.set('history_months', String(duration))
-            next.delete('history_focus')
-            void navigate({
-              pathname: location.pathname,
-              search: next.toString(),
-              hash: location.hash,
-            })
-          }}
-        >
-          <label>
-            Период{' '}
-            <SingleSelect
-              value={duration}
-              onValueChange={(value) => {
-                setDuration(Number(value))
-              }}
-              options={[
-                { value: 1, content: 'Месяц' },
-                { value: 3, content: 'Три месяца' },
-                { value: 12, content: 'Год' },
-              ]}
-            />
-          </label>
-          <label>
-            По месяц включительно{' '}
-            <input
-              type="month"
-              required
-              max={latest}
-              value={editing}
-              onChange={(e) => {
-                setEditing(e.target.value)
-              }}
-            />
-          </label>
-          <button type="submit">Показать</button>
-        </form>
-        <p>
-          События доступных источников по времени события, UTC. Выберите число,
-          чтобы открыть записи этого месяца. Ноль означает, что за период не
-          получено событий.
-        </p>
-        {history.isFetching ? (
-          <p role="status">Загружаем историю…</p>
-        ) : history.isError ? (
-          <p role="alert">Не удалось загрузить историю выбранного периода.</p>
+      <header>
+        <h2>История по месяцам</h2>
+        {!open ? (
+          <Button
+            view="outlined"
+            onClick={() => {
+              setPeriod(month, String(count))
+            }}
+          >
+            Открыть историю
+          </Button>
         ) : (
-          history.data && (
-            <div className="cp-project-history">
-              <table aria-label="События по месяцам">
-                <thead>
-                  <tr>
-                    <th>Месяц</th>
-                    {series.map(([key, label]) => (
-                      <th key={key}>{label}</th>
-                    ))}
-                    <th>Разбор месяца</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.data.map((row) => (
-                    <tr key={row.from}>
-                      <th>{row.month}</th>
-                      {series.map(([key, label, filter], index) => (
-                        <td key={key}>
-                          {row.totals[index] === undefined ? (
-                            'Нет измерения'
-                          ) : (
-                            <Link
-                              aria-label={
-                                label +
-                                ' · ' +
-                                row.month +
-                                ' · ' +
-                                String(row.totals[index])
-                              }
-                              to={link(routePaths.projectTimeline, {
-                                from: row.from,
-                                to: row.to,
-                                object_kind: filter,
-                              })}
-                            >
-                              {row.totals[index]}
-                            </Link>
-                          )}
-                        </td>
-                      ))}
-                      <td>
-                        <button
-                          type="button"
-                          disabled={
-                            !row.totals[1] && !(canReadCI && row.totals[2])
-                          }
-                          onClick={() => {
-                            const next = new URLSearchParams(search)
-                            next.set('history_focus', row.month)
-                            next.set('history_end', month)
-                            next.set('history_months', String(count))
-                            void navigate({
-                              pathname: location.pathname,
-                              search: next.toString(),
-                              hash: location.hash,
-                            })
-                          }}
-                        >
-                          Разобрать {row.month}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th>Всего событий</th>
-                    {series.map(([key], i) => (
-                      <td key={key}>
-                        {history.data.every((r) => r.totals[i] !== undefined)
-                          ? history.data.reduce(
-                              (n, r) => n + (r.totals[i] ?? 0),
-                              0,
-                            )
-                          : 'Нет измерения'}
-                      </td>
-                    ))}
-                    <td />
-                  </tr>
-                </tfoot>
-              </table>
-              {reviewMonth &&
-                history.data.some((r) => r.month === reviewMonth) && (
-                  <>
-                    <HistoryReview
-                      key={reviewMonth}
-                      api={api}
-                      project={project}
-                      link={link}
-                      from={monthOffset(reviewMonth, 0)}
-                      to={monthOffset(reviewMonth, 1)}
-                    />
-                    {canReadCI && (
-                      <ProjectCITime
-                        api={api}
-                        project={project}
-                        link={link}
-                        selectedPeriod={{
-                          from: monthOffset(reviewMonth, 0),
-                          to: monthOffset(reviewMonth, 1),
-                        }}
-                      />
-                    )}
-                  </>
-                )}
-            </div>
-          )
+          <form
+            key={month + ':' + String(count)}
+            className="cp-history__filters"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const form = new FormData(event.currentTarget)
+              const end = form.get('month')
+              const duration = form.get('duration')
+              if (typeof end === 'string' && typeof duration === 'string') {
+                setPeriod(end, duration)
+              }
+            }}
+          >
+            <FormField label="Месяцы">
+              {(id) => (
+                <SingleSelect
+                  id={id}
+                  name="duration"
+                  defaultValue={count}
+                  options={[
+                    { value: 1, content: 'Один месяц' },
+                    { value: 3, content: 'Три месяца' },
+                    { value: 12, content: 'Год' },
+                  ]}
+                />
+              )}
+            </FormField>
+            <FormField label="По месяц включительно">
+              {(id) => (
+                <input
+                  className="cp-form-field__calendar"
+                  id={id}
+                  name="month"
+                  type="month"
+                  required
+                  min="1000-01"
+                  max={latest}
+                  defaultValue={month}
+                />
+              )}
+            </FormField>
+            <Button type="submit" view="outlined">
+              Показать
+            </Button>
+          </form>
         )}
-      </details>
+      </header>
+      {picked && open && (
+        <>
+          <div
+            className="cp-ops__series cp-history__legend"
+            role="group"
+            aria-label="Ряды истории"
+          >
+            {activitySeries.map(({ key, label, action }) => {
+              const allowed = actions.includes(action)
+              return (
+                <button
+                  type="button"
+                  key={key}
+                  aria-pressed={key === picked.key}
+                  disabled={!allowed}
+                  onClick={() => {
+                    const next = new URLSearchParams(search)
+                    next.set('history_series', key)
+                    next.set('history_end', month)
+                    next.set('history_months', String(count))
+                    setSearch(next, { replace: true })
+                  }}
+                >
+                  {label}
+                  {!allowed && ' · нет доступа'}
+                </button>
+              )
+            })}
+          </div>
+          <p>События по времени источника, UTC</p>
+          <div
+            className="cp-history__plot"
+            role="group"
+            aria-label={picked.label + ' по месяцам'}
+          >
+            {rows.map(
+              ({
+                from,
+                to,
+                pending,
+                denied,
+                error,
+                partial,
+                restricted,
+                value,
+              }) => {
+                const label = monthLabel.format(new Date(from))
+                const display = denied
+                  ? 'Нет доступа'
+                  : pending
+                    ? 'Загрузка'
+                    : error
+                      ? 'Ошибка чтения'
+                      : value === undefined
+                        ? 'Нет измерения'
+                        : value.toLocaleString('ru-RU')
+                const showDataWarning = partial === true || restricted === true
+                const description =
+                  picked.label +
+                  ' · ' +
+                  label +
+                  ' · ' +
+                  display +
+                  (partial ? ' · частичные данные' : '') +
+                  (restricted ? ' · доступ ограничен' : '')
+                return (
+                  <div className="cp-history__month" key={from}>
+                    {value === undefined ? (
+                      <span className="cp-history__point" title={description}>
+                        {display}
+                      </span>
+                    ) : (
+                      <Link
+                        className="cp-history__point"
+                        aria-label={description}
+                        title={description}
+                        to={link(routePaths.projectTimeline, {
+                          from,
+                          to,
+                          object_kind: picked.filter,
+                        })}
+                      >
+                        <strong>
+                          {display}
+                          {showDataWarning && ' *'}
+                        </strong>
+                        <span
+                          className="cp-history__bar"
+                          style={{
+                            height: (132 * value) / maximum,
+                          }}
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    )}
+                    <time dateTime={from.slice(0, 7)}>{label}</time>
+                  </div>
+                )
+              },
+            )}
+          </div>
+          {rows.some(({ partial }) => partial) && (
+            <p>* История источников неполная.</p>
+          )}
+          {rows.some(({ restricted }) => restricted) && (
+            <p>* Доступ к части событий ограничен.</p>
+          )}
+          {rows.some(({ error }) => error) && (
+            <ErrorState
+              reason="Не удалось загрузить часть месяцев"
+              onRetry={() => {
+                history.forEach((query, index) => {
+                  if (rows[index]?.error) void query.refetch()
+                })
+              }}
+            />
+          )}
+          {detail && !detail.denied && (
+            <>
+              {picked.key === 'merge_requests' && (
+                <MonthDetails
+                  key={'review-' + detail.from}
+                  label="Ожидание ревью за месяц"
+                >
+                  <HistoryReview
+                    api={api}
+                    project={project}
+                    link={link}
+                    from={detail.from}
+                    to={detail.to}
+                  />
+                </MonthDetails>
+              )}
+              {picked.key === 'ci' && (
+                <MonthDetails
+                  key={'ci-' + detail.from}
+                  label="Время сборок за месяц"
+                >
+                  <ProjectCITime
+                    api={api}
+                    project={project}
+                    link={link}
+                    selectedPeriod={detail}
+                  />
+                </MonthDetails>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {!picked && <p>Нет доступа к истории проекта.</p>}
     </section>
+  )
+}
+
+function MonthDetails({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <details
+      onToggle={({ currentTarget }) => {
+        setExpanded(currentTarget.open)
+      }}
+    >
+      <summary>{label}</summary>
+      {expanded && children}
+    </details>
   )
 }

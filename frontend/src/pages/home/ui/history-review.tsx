@@ -3,6 +3,7 @@ import { generatePath, Link } from 'react-router'
 import { listProjectTimeline } from '@/shared/api'
 import type { ApiClient, TimelineEvent } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { DataTable } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 import { reviewHistory } from '../model/history-review'
 
@@ -85,46 +86,44 @@ export function HistoryReview({
             {stats.peak > 0 ? ' MR · ' + formatter.format(stats.peakAt) : ''}.
           </p>
           {stats.peak > 0 && (
-            <div className="cp-project-history">
-              <table aria-label="MR в максимальной очереди">
-                <thead>
-                  <tr>
-                    <th>Изменение</th>
-                    <th>Готово</th>
-                    <th>Назначен ревьюер</th>
-                    <th>Первое ревью</th>
+            <DataTable label="MR в максимальной очереди" bounded>
+              <thead>
+                <tr>
+                  <th>Изменение</th>
+                  <th>Готово</th>
+                  <th>Назначен ревьюер</th>
+                  <th>Первое ревью</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.atPeak.map((w) => (
+                  <tr key={w.id}>
+                    <th>
+                      <Link
+                        to={link(
+                          generatePath(routePaths.mergeRequestSummary, {
+                            mr: w.id,
+                          }),
+                        )}
+                      >
+                        {w.name}
+                      </Link>
+                    </th>
+                    <td>{formatter.format(w.since)}</td>
+                    <td>
+                      {w.assigned
+                        ? formatter.format(Date.parse(w.assigned))
+                        : 'Нет события'}
+                    </td>
+                    <td>
+                      {w.review
+                        ? formatter.format(Date.parse(w.review))
+                        : 'Нет события в месяце'}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {stats.atPeak.map((w) => (
-                    <tr key={w.id}>
-                      <th>
-                        <Link
-                          to={link(
-                            generatePath(routePaths.mergeRequestSummary, {
-                              mr: w.id,
-                            }),
-                          )}
-                        >
-                          {w.name}
-                        </Link>
-                      </th>
-                      <td>{formatter.format(w.since)}</td>
-                      <td>
-                        {w.assigned
-                          ? formatter.format(Date.parse(w.assigned))
-                          : 'Нет события'}
-                      </td>
-                      <td>
-                        {w.review
-                          ? formatter.format(Date.parse(w.review))
-                          : 'Нет события в месяце'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </DataTable>
           )}
         </>
       )}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { projectProduction } from '@/shared/api'
 import type { ApiClient, ProjectProductionReport } from '@/shared/api'
+import { DataTable } from '@/shared/ui'
 
 type Report = ProjectProductionReport
 type Observation = Report['cohorts'][number]['releases'][number]
@@ -156,33 +157,26 @@ function ProductionResults({ report }: { report: Report }) {
               <h3>
                 {cohort.service.name} · {cohort.environment}
               </h3>
-              <div
-                className="cp-project-ci-time__scroll"
-                tabIndex={0}
-                role="region"
-                aria-label={`Показатели production для ${cohort.service.name}`}
+              <DataTable
+                label={`Показатели production для ${cohort.service.name}`}
               >
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Показатель</th>
-                      <th scope="col">Значение</th>
-                      <th scope="col">Наблюдения</th>
+                <thead>
+                  <tr>
+                    <th scope="col">Показатель</th>
+                    <th scope="col">Значение</th>
+                    <th scope="col">Наблюдения</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cohort.metrics.map(({ id, estimator, measure }) => (
+                    <tr key={id + estimator}>
+                      <th scope="row">{labels[`${id}:${estimator}`] ?? id}</th>
+                      <td>{formattedMeasure(measure)}</td>
+                      <td>{measureDetail(measure)}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {cohort.metrics.map(({ id, estimator, measure }) => (
-                      <tr key={id + estimator}>
-                        <th scope="row">
-                          {labels[`${id}:${estimator}`] ?? id}
-                        </th>
-                        <td>{formattedMeasure(measure)}</td>
-                        <td>{measureDetail(measure)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </DataTable>
               {cohort.releases.length > 0 && (
                 <details>
                   <summary>Последние наблюдения деплоев</summary>

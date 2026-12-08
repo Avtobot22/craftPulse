@@ -9,7 +9,7 @@ import {
 } from '@gravity-ui/uikit'
 import { useId, useState } from 'react'
 import { FormField } from '@/shared/ui'
-import type { SubmitEvent } from 'react'
+import type { ReactNode, SubmitEvent } from 'react'
 import type { TeamReportScope } from '@/shared/config'
 import { isDateTime } from '@/shared/api'
 import { periodError } from '@/shared/config'
@@ -36,6 +36,7 @@ const groupLabels = {
 
 export function ReportControls({
   applied,
+  heading,
   projects,
   scopeProject,
   onApply,
@@ -43,6 +44,7 @@ export function ReportControls({
   onStep,
 }: {
   applied: ReportParams
+  heading: ReactNode
   projects: readonly Project[]
   scopeProject: Project | undefined
   onApply: (params: ReportParams) => void
@@ -106,35 +108,40 @@ export function ReportControls({
       className="cp-surface cp-team-report__panel"
       aria-label="Период и фильтры"
     >
-      <fieldset className="cp-team-report__steps">
-        <legend>Масштаб</legend>
-        <SegmentedRadioGroup<ReportParams['step']>
-          name="report-step"
-          size="xl"
-          value={applied.step}
-          onUpdate={onStep}
-          options={[
-            { value: 'day', content: 'День' },
-            { value: 'week', content: 'Неделя' },
-            { value: 'month', content: 'Месяц' },
-          ]}
-        />
-      </fieldset>
-      <div className="cp-team-report__filter-toggle">
-        <Button
-          size="xl"
-          view="outlined"
-          aria-controls={formId}
-          aria-expanded={expanded}
-          onClick={() => {
-            setExpanded(!expanded)
-          }}
-        >
-          <Icon data={expanded ? ChevronUp : ChevronDown} />
-          {expanded ? 'Скрыть фильтры' : 'Показать фильтры'}
-          {labels.length > 0 && ` (${String(labels.length)})`}
-        </Button>
-      </div>
+      <header className="cp-team-report__heading">
+        {heading}
+        <div className="cp-team-report__local-controls">
+          <fieldset className="cp-team-report__steps">
+            <legend>Масштаб</legend>
+            <SegmentedRadioGroup<ReportParams['step']>
+              name="report-step"
+              size="m"
+              value={applied.step}
+              onUpdate={onStep}
+              options={[
+                { value: 'day', content: 'День' },
+                { value: 'week', content: 'Неделя' },
+                { value: 'month', content: 'Месяц' },
+              ]}
+            />
+          </fieldset>
+          <div className="cp-team-report__filter-toggle">
+            <Button
+              size="xl"
+              view="outlined"
+              aria-controls={formId}
+              aria-expanded={expanded}
+              onClick={() => {
+                setExpanded(!expanded)
+              }}
+            >
+              <Icon data={expanded ? ChevronUp : ChevronDown} />
+              {expanded ? 'Скрыть фильтры' : 'Показать фильтры'}
+              {labels.length > 0 && ` (${String(labels.length)})`}
+            </Button>
+          </div>
+        </div>
+      </header>
       <form
         className="cp-team-report__filters"
         id={formId}

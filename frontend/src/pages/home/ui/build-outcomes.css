@@ -185,38 +185,12 @@
   font-weight: 650;
 }
 
-.cp-build-outcomes__table-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.cp-build-outcomes__table {
-  width: 100%;
-  min-width: 34rem;
-  border-collapse: collapse;
-  font-size: 0.875rem;
+.cp-build-outcomes__table table {
   font-variant-numeric: tabular-nums;
 }
 
-.cp-build-outcomes__table caption {
-  padding: 4px 0;
-  color: var(--ws-muted);
-  text-align: left;
-}
-
-.cp-build-outcomes__table :is(th, td) {
-  padding: 6px 8px;
-  border-top: 1px solid var(--ws-line);
-  overflow-wrap: normal;
-  text-align: right;
-}
-
-.cp-build-outcomes__table td {
-  white-space: nowrap;
-}
-
-.cp-build-outcomes__table tr > :first-child {
-  text-align: left;
+.cp-build-outcomes__table tr > :not(:first-child) {
+  text-align: end;
 }
 
 .cp-build-outcomes__table td a {
