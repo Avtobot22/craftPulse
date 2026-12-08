@@ -1,4 +1,4 @@
-import { Flex, Spin, Text } from '@gravity-ui/uikit'
+import { Flex, Label, Spin, Text } from '@gravity-ui/uikit'
 import { Link } from 'react-router'
 import { CapabilityList } from '@/entities/connection'
 import { adminLabels, contractLabel, routePaths } from '@/shared/config'
@@ -25,8 +25,10 @@ export function ProbeResult({ probe }: { probe: ConnectionProbe }) {
   if (probe.status === 'failed') {
     const reason = probe.reason_code
     return (
-      <div role="alert">
-        <p>Проверка не пройдена</p>
+      <div className="cp-connection__probe-feedback" role="alert">
+        <div>
+          <Label theme="danger">Проверка не пройдена</Label>
+        </div>
         {reason === 'edition_mismatch' ? (
           <p>Это другая редакция, этот адаптер её не поддерживает</p>
         ) : reason ? (
@@ -55,7 +57,9 @@ export function ProbeResult({ probe }: { probe: ConnectionProbe }) {
   )
   return (
     <>
-      <p role="status">Проверка завершена</p>
+      <div role="status">
+        <Label theme="success">Проверка завершена</Label>
+      </div>
       <dl className="cp-connection__details">
         <dt>Редакция</dt>
         <dd>{probe.edition ?? 'Нет данных'}</dd>
@@ -69,7 +73,8 @@ export function ProbeResult({ probe }: { probe: ConnectionProbe }) {
       ) && (
         <p>Показатели, которым нужны недостающие данные, будут неизвестны.</p>
       )}
-      <div className="cp-connection__capabilities">
+      <details className="cp-connection__capabilities">
+        <summary>Проверенные возможности</summary>
         {capabilityGroups.map(({ title, names }) => (
           <section key={title}>
             <Text as="h3" variant="subheader-2">
@@ -91,7 +96,7 @@ export function ProbeResult({ probe }: { probe: ConnectionProbe }) {
             <CapabilityList capabilities={extra} />
           </section>
         )}
-      </div>
+      </details>
     </>
   )
 }

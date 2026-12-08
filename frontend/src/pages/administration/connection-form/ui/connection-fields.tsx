@@ -27,7 +27,7 @@ export function Field({
     .filter((issue) => issue.field === path)
     .map(({ message }) => message)
   const field = (
-    <FormField id={id} label={label} error={messages.join('. ')} reserveError>
+    <FormField id={id} label={label} error={messages.join('. ')}>
       {children}
     </FormField>
   )
@@ -231,14 +231,27 @@ export function CredentialFields({
         <p>Для этого адаптера учётные данные не требуются.</p>
       )}
       {connection && (
-        <div role="status">
-          {connection.credentials_set_at ? (
-            <>
-              Учётные данные заданы.{' '}
-              <StatusTime value={connection.credentials_set_at} />
-            </>
-          ) : (
-            'Учётные данные не заданы'
+        <div className="cp-connection__credential-status">
+          <div role="status">
+            {connection.credentials_set_at ? (
+              <>
+                Учётные данные заданы.{' '}
+                <StatusTime value={connection.credentials_set_at} />
+              </>
+            ) : (
+              'Учётные данные не заданы'
+            )}
+          </div>
+          {Boolean(adapter?.credential_fields.length) && (
+            <Button
+              type="button"
+              size="l"
+              view="outlined"
+              onClick={editing ? cancel : start}
+              disabled={disabled}
+            >
+              {editing ? 'Отменить замену' : 'Заменить учётные данные'}
+            </Button>
           )}
         </div>
       )}
@@ -265,19 +278,6 @@ export function CredentialFields({
             disabled={disabled}
           />
         ))}
-      {connection && Boolean(adapter?.credential_fields.length) && (
-        <div>
-          <Button
-            type="button"
-            size="xl"
-            view={editing ? 'outlined' : 'outlined-danger'}
-            onClick={editing ? cancel : start}
-            disabled={disabled}
-          >
-            {editing ? 'Отменить замену' : 'Заменить учётные данные'}
-          </Button>
-        </div>
-      )}
     </fieldset>
   )
 }

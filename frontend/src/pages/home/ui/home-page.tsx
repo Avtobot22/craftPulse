@@ -77,11 +77,6 @@ const settings = [
     label: 'Личный доступ к источникам',
   },
   {
-    path: routePaths.installation,
-    action: 'installation.read',
-    label: 'Диагностика установки',
-  },
-  {
     path: routePaths.organization,
     action: 'org.manage',
     label: 'Структура организации',
@@ -102,6 +97,11 @@ const settings = [
     label: 'Целевые сроки',
   },
   ...adminNavigation,
+  {
+    path: routePaths.installation,
+    action: 'installation.read',
+    label: 'Диагностика установки',
+  },
 ]
 
 const settingRoutes = [...settings, ...adminDetailRoutes]
@@ -598,7 +598,14 @@ export function HomePage({
       ],
     },
     { label: 'Инженерный контроль', pages: technicalLinks },
-    { label: 'Настройки', pages: allowed },
+    {
+      label: 'Организация',
+      pages: allowed.filter(({ path }) => path !== routePaths.sourceLinks),
+    },
+    {
+      label: 'Личные настройки',
+      pages: allowed.filter(({ path }) => path === routePaths.sourceLinks),
+    },
   ]
   const trail = workspaceTrail(
     location.pathname,

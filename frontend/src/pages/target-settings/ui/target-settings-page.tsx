@@ -1,3 +1,4 @@
+import { Target } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
@@ -5,7 +6,12 @@ import { ApiError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { EmptyState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  EmptyState,
+  LoadingState,
+  PageHeading,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import { baselineQuery, mappingQuery } from '../api/target-api'
 import type { TargetGroup } from '../api/target-api'
 import {
@@ -28,9 +34,9 @@ export function TargetSettingsPage({ api }: { api: ApiClient }) {
     useOutletContext<TeamReportScope>()
   return (
     <section className="cp-targets">
-      <Text as="h1" variant="header-1">
-        Целевые сроки
-      </Text>
+      <PageHeading title="Целевые сроки" icon={Target}>
+        {team && canManageProcess ? 'Команда ' + team.name : undefined}
+      </PageHeading>
       {team && canManageProcess ? (
         <TargetSettings
           key={team.id}
@@ -130,7 +136,6 @@ function TargetSettings({
     baselines.error instanceof ApiError && baselines.error.kind === 'not-found'
   return (
     <>
-      <p>Команда {team.name}</p>
       {mapping.isPending && <LoadingState />}
       {mapping.isError && (
         <TargetReadError

@@ -86,8 +86,9 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
   return (
     <section className="cp-accounts" aria-labelledby="accounts-heading">
       <Text as="h1" id="accounts-heading" variant="header-1" tabIndex={-1}>
-        Учётные записи
+        Учётные записи источников
       </Text>
+      <p>Сопоставьте аккаунты источников с участниками организации.</p>
       <form
         ref={form}
         className="cp-accounts"

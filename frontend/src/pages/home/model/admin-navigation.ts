@@ -9,9 +9,9 @@ const connections = {
 export const adminNavigation = [
   connections,
   {
-    path: routePaths.ingestConflicts,
-    action: 'sync.read',
-    label: 'Конфликты приёма',
+    path: routePaths.sourceAccounts,
+    action: 'accounts.manage',
+    label: 'Учётные записи источников',
   },
   { path: routePaths.importPackage, action: 'imports.create', label: 'Импорт' },
   {
@@ -20,9 +20,9 @@ export const adminNavigation = [
     label: 'Журнал приёма',
   },
   {
-    path: routePaths.sourceAccounts,
-    action: 'accounts.manage',
-    label: 'Учётные записи',
+    path: routePaths.ingestConflicts,
+    action: 'sync.read',
+    label: 'Конфликты приёма',
   },
 ]
 

@@ -7,6 +7,7 @@ import { routePaths } from '@/shared/config'
 import {
   SingleSelect,
   CursorPagination,
+  DataTable,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -131,7 +132,7 @@ export function UserList({
         (page.data.length === 0 ? (
           <EmptyState reason="filters" title="Пользователи не найдены" />
         ) : (
-          <table className="cp-users__table" aria-labelledby="users-list-title">
+          <DataTable label="Список пользователей" className="cp-users__table">
             <thead>
               <tr>
                 <th scope="col">Имя</th>
@@ -156,7 +157,7 @@ export function UserList({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         ))}
       <CursorPagination
         label="Страницы пользователей"

@@ -572,8 +572,8 @@ it('keeps sync data and its journal private without sync.read', async () => {
   expect(
     within(
       screen.getByRole('navigation', { name: 'Диагностика приёма' }),
-    ).getByRole('link', { name: 'Конфликты приёма организации' }),
-  ).toBeVisible()
+    ).queryByRole('link', { name: 'Конфликты приёма организации' }),
+  ).not.toBeInTheDocument()
   expect(sync).not.toHaveBeenCalled()
 })
 

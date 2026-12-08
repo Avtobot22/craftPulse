@@ -5,6 +5,15 @@
   max-width: 960px;
 }
 
+.cp-sync-status__diagnostics ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
 .cp-sync-status__header {
   overflow-wrap: anywhere;
 }

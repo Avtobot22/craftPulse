@@ -1,15 +1,17 @@
-import { Flex, Text } from '@gravity-ui/uikit'
+import { FileText } from '@gravity-ui/icons'
+import { Flex } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useOutletContext } from 'react-router'
 import { ApiError, isUnavailableError, listReceipts } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { adminLinks } from '@/shared/config'
+import { adminLinks, routePaths } from '@/shared/config'
 import {
   CursorPagination,
   EmptyState,
   ErrorState,
   LoadingState,
+  PageHeading,
   UnavailableRedirect,
   useCursorSearch,
 } from '@/shared/ui'
@@ -55,17 +57,19 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
         gap="spacing-3"
         wrap="wrap"
       >
-        <Text
-          as="h1"
+        <PageHeading
+          title="Журнал приёма"
+          icon={FileText}
           id="receipt-journal-heading"
-          variant="header-1"
-          tabIndex={-1}
-        >
-          Журнал приёма
-        </Text>
-        <Link to={adminLinks.ingestConflicts()}>
-          Конфликты приёма организации
-        </Link>
+        />
+        <Flex gap="spacing-3" wrap="wrap">
+          {actions.includes('imports.create') && (
+            <Link to={routePaths.importPackage}>Импортировать файл</Link>
+          )}
+          <Link to={adminLinks.ingestConflicts()}>
+            Конфликты приёма организации
+          </Link>
+        </Flex>
       </Flex>
       <ReceiptJournalFilters
         api={api}

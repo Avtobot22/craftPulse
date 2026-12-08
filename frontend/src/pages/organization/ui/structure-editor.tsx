@@ -1,7 +1,7 @@
 import { ComponentDiscovery } from './component-discovery'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { useId, useLayoutEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { SubmitEvent } from 'react'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import { routePaths } from '@/shared/config'
@@ -62,9 +62,9 @@ export function StructureEditor({
   )
   const { draft, snapshot } = editor
   const { tab, section, index } = readSelection(params, draft)
-  const named = new Map(
-    [...draft.teams, ...draft.projects, ...draft.services].map(
-      ({ id, name }) => [id, name],
+  const records = new Map(
+    (['teams', 'projects', 'services'] as const).flatMap((kind) =>
+      draft[kind].map((row) => [row.id, { row, kind }] as const),
     ),
   )
   const hiddenAreas = new Set(
@@ -72,13 +72,46 @@ export function StructureEditor({
       .filter((row) => row.status === 'archived' && !showArchived)
       .map((row) => row.id),
   )
+  const servicesByArea = new Map<string, Set<string>>()
+  for (const component of draft.components) {
+    if (
+      component.status !== 'confirmed' ||
+      hiddenAreas.has(component.service_id) ||
+      !component.service_id ||
+      !component.repository_area_id
+    )
+      continue
+    const serviceIds = servicesByArea.get(component.repository_area_id)
+    if (serviceIds) serviceIds.add(component.service_id)
+    else
+      servicesByArea.set(
+        component.repository_area_id,
+        new Set([component.service_id]),
+      )
+  }
   const manifests = new Map(
     snapshot.data.components.flatMap((component) =>
       component.manifest ? [[component.id, component.manifest] as const] : [],
     ),
   )
   const nameOf = (id: string) =>
-    named.get(id) ?? externalNames.get(id) ?? (id || 'Не выбрано')
+    records.get(id)?.row.name ?? externalNames.get(id) ?? (id || 'Не выбрано')
+
+  function linkedName(id: string) {
+    const record = records.get(id)
+    const name = nameOf(id)
+    if (!record || hiddenAreas.has(id)) return name
+    const search = new URLSearchParams({
+      tab: record.kind,
+      section: record.kind,
+      record: id,
+    })
+    return (
+      <Link to={{ search: '?' + search.toString() }} preventScrollReset>
+        {name}
+      </Link>
+    )
+  }
 
   useLayoutEffect(() => {
     if (!scrollTarget) return
@@ -258,7 +291,7 @@ export function StructureEditor({
             {
               index: position,
               cells: [
-                nameOf(row.service_id),
+                linkedName(row.service_id),
                 nameOf(row.repository_area_id),
                 path,
                 statuses[row.status],
@@ -370,12 +403,12 @@ export function StructureEditor({
           ))}
         </nav>
         <StructureErrors issues={editor.issues} showIssue={showIssue} />
-        <div className="cp-org__field">
+        <div className="cp-org__toolbar">
           {tab.id !== 'links' && (
-            <>
+            <div className="cp-org__field cp-org__search">
               <label htmlFor={filterId}>Поиск в списке</label>
               <TextInput id={filterId} value={filter} onUpdate={setFilter} />
-            </>
+            </div>
           )}
           <label>
             <input
@@ -397,6 +430,8 @@ export function StructureEditor({
                 selected={{ section, index }}
                 catalog={catalog}
                 nameOf={nameOf}
+                linkedName={linkedName}
+                servicesByArea={servicesByArea}
                 onAdd={addLink}
                 onSelect={selectLink}
               />
@@ -434,10 +469,13 @@ export function StructureEditor({
         {owner && (
           <div className="cp-org__lists">
             <LinkTables
+              hiddenAreas={hiddenAreas}
               draft={draft}
               selected={{ section, index }}
               catalog={catalog}
               nameOf={nameOf}
+              linkedName={linkedName}
+              servicesByArea={servicesByArea}
               owner={owner}
               onAdd={(kind) => {
                 addLink(kind, owner)

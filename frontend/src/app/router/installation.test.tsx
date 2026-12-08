@@ -383,7 +383,7 @@ describe('installation protocol', () => {
     const { fetcher, router } = mount(routePaths.home, {
       user: { ...currentUser, actions: [...currentUser.actions, 'org.manage'] },
     })
-    const settings = await screen.findByRole('group', { name: 'Настройки' })
+    const settings = await screen.findByRole('group', { name: 'Организация' })
     expect(
       within(settings).queryByRole('link', { name: 'Диагностика установки' }),
     ).not.toBeInTheDocument()
