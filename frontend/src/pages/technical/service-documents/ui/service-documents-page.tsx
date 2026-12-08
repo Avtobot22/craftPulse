@@ -107,10 +107,10 @@ function ServiceCorpus({
     ...serviceDocumentPages(api, serviceId),
     refetchOnMount: 'always',
   })
-  const waiting =
-    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
+  // Source permissions can change independently of the workspace session.
+  const waiting = !query.isFetchedAfterMount && !query.isError
   const pages =
-    !waiting && (query.isSuccess || query.isFetchNextPageError)
+    query.isFetchedAfterMount && (query.isSuccess || query.isFetchNextPageError)
       ? query.data.pages
       : []
   const quality = pages[0]?.quality
@@ -153,7 +153,12 @@ function ServiceCorpus({
         {current.areas.services.find(({ id }) => id === serviceId)?.name ??
           'Сервис'}
       </p>
-      {waiting && <LoadingState />}
+      {waiting && (
+        <LoadingState
+          minHeight={360}
+          blocks={[{ width: '100%', height: 360 }]}
+        />
+      )}
       {query.isError && (
         <ErrorState
           reason={

@@ -155,7 +155,10 @@ function SyncStatusContent({
           Состояние сбора
         </Text>
       )}
-      <nav aria-label="Диагностика приёма">
+      <nav
+        className="cp-sync-status__diagnostics"
+        aria-label="Диагностика приёма"
+      >
         <ul>
           {canReadSync && (
             <li>
@@ -169,7 +172,7 @@ function SyncStatusContent({
               </Link>
             </li>
           )}
-          {(canReadSync || canManage) && (
+          {canReadSync && (
             <li>
               <Link to={adminLinks.ingestConflicts()}>
                 Конфликты приёма организации

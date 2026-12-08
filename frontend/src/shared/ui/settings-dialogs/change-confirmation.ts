@@ -1,4 +1,3 @@
-import type { RefObject } from 'react'
 import type { ApiError, FieldError, SafeProblem } from '@/shared/api'
 
 export interface ChangePreview {
@@ -48,9 +47,7 @@ export interface ChangeConfirmationDialogProps<Draft, Result> {
   proposal: ChangeProposal<Draft>
   initialWrite?: boolean
   onRejected?: (error: ApiError) => boolean
-  dangerous?: boolean
   wide?: boolean
-  openerRef?: RefObject<HTMLElement | null>
   /** Pass the signal to the write request so a timeout can trigger reconciliation. */
   submit: (
     attempt: ChangeAttempt<Draft>,

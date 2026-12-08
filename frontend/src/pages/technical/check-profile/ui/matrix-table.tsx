@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import type { CheckProfileVersion } from '@/shared/api'
-import { ContractReason } from '@/shared/ui'
+import { SingleSelect, ContractReason } from '@/shared/ui'
 import { modeLabels, profileOptions, rowKey, rowLabel } from '../model/matrix'
 import type { ProfileDraft, ProfileMode, ProfileRow } from '../model/matrix'
 
@@ -101,11 +101,11 @@ export function MatrixTable({
                     <td data-label="Вид анализа">{row.analysis_kind}</td>
                     <td data-label="Режим">
                       {choice ? (
-                        <select
+                        <SingleSelect
                           aria-label={`Режим · ${label}`}
                           value={choice.mode}
-                          onChange={(event) => {
-                            const mode = event.currentTarget.value
+                          onValueChange={(value) => {
+                            const mode = value
                             if (mode !== 'builtin' && mode !== 'import') return
                             const profile_id =
                               mode === original?.mode
@@ -114,15 +114,13 @@ export function MatrixTable({
                             if (profile_id)
                               onChange(index, { mode, profile_id })
                           }}
-                        >
-                          {modes
+                          options={modes
                             .filter((mode) => profiles[mode].length > 0)
-                            .map((mode) => (
-                              <option value={mode} key={mode}>
-                                {modeLabels[mode]}
-                              </option>
-                            ))}
-                        </select>
+                            .map((mode) => ({
+                              value: mode,
+                              content: modeLabels[mode],
+                            }))}
+                        />
                       ) : row.mode === 'builtin' || row.mode === 'import' ? (
                         modeLabels[row.mode]
                       ) : (
@@ -131,22 +129,20 @@ export function MatrixTable({
                     </td>
                     <td data-label="Профиль">
                       {choice ? (
-                        <select
+                        <SingleSelect
                           aria-label={`Профиль · ${label}`}
                           value={choice.profile_id}
-                          onChange={(event) => {
+                          onValueChange={(value) => {
                             onChange(index, {
                               mode: choice.mode,
-                              profile_id: event.currentTarget.value,
+                              profile_id: value,
                             })
                           }}
-                        >
-                          {profiles[choice.mode].map((id) => (
-                            <option value={id} key={id}>
-                              {id}
-                            </option>
-                          ))}
-                        </select>
+                          options={profiles[choice.mode].map((id) => ({
+                            value: id,
+                            content: id,
+                          }))}
+                        />
                       ) : (
                         row.profile_id
                       )}

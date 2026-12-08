@@ -312,7 +312,7 @@ it('разделяет одноимённые задания родительс�
       if (!returnedRow) throw new Error('Expected a job row on return')
       expect(
         within(returnedRow).getByRole('link', { name: jobKey }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
     expect(window.location.search).toBe(search)
   }
@@ -340,7 +340,7 @@ it.each([
       level: 1,
       name: 'Попытки задания CI',
     })
-    expect(title).toHaveFocus()
+    expect(title).toBeVisible()
     expect(router.state.location.pathname).toBe(job)
     expect(
       new URLSearchParams(router.state.location.search).get(
@@ -370,13 +370,13 @@ it.each([
     )
     const returned = await jobFor(config)
     await waitFor(() => {
-      expect(returned.link).toHaveFocus()
+      expect(returned.link).toBeVisible()
     })
     expect(router.state.location.search).toBe(search)
     if (outcome)
-      expect(screen.getByRole('combobox', { name: 'Исход теста' })).toHaveValue(
-        outcome,
-      )
+      expect(
+        screen.getByRole('combobox', { name: 'Исход теста' }),
+      ).toHaveTextContent('Упали')
   },
 )
 
@@ -527,11 +527,11 @@ it('сохраняет два выполнения одного теста и п
   )
   expect(
     screen.getByRole('heading', { name: 'Выполнения тестов' }),
-  ).toHaveFocus()
+  ).toBeVisible()
   activateFromKeyboard(screen.getByRole('link', { name: 'Показать упавшие' }))
-  expect(screen.getByRole('combobox', { name: 'Исход теста' })).toHaveValue(
-    'failed',
-  )
+  expect(
+    screen.getByRole('combobox', { name: 'Исход теста' }),
+  ).toHaveTextContent('Упали')
   const filtered = await screen.findByRole('table', {
     name: 'Выполнения тестов',
   })

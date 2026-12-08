@@ -1,10 +1,21 @@
-import { Button, Label, SegmentedRadioGroup } from '@gravity-ui/uikit'
+import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
+import {
+  Button,
+  Icon,
+  Label,
+  SegmentedRadioGroup,
+  Select,
+  TextInput,
+} from '@gravity-ui/uikit'
 import { useId, useState } from 'react'
+import { FormField } from '@/shared/ui'
 import type { SubmitEvent } from 'react'
 import type { TeamReportScope } from '@/shared/config'
 import { isDateTime } from '@/shared/api'
 import { periodError } from '@/shared/config'
 import type { ReportParams } from '@/shared/config'
+
+type GroupBy = ReportParams['groupBy']
 
 type Project = TeamReportScope['projects'][number]
 
@@ -39,6 +50,8 @@ export function ReportControls({
   onStep: (step: ReportParams['step']) => void
 }) {
   const formId = useId()
+  const errorId = formId + '-error'
+  const sizeOptions = formId + '-sizes'
   const [expanded, setExpanded] = useState(false)
   const appliedKey = JSON.stringify([
     applied.from,
@@ -50,19 +63,22 @@ export function ReportControls({
   ])
   const [edit, setEdit] = useState<{ key: string; draft: ReportParams }>()
   const draft = edit?.key === appliedKey ? edit.draft : applied
-  const setDraft = (next: ReportParams) => {
+  const [invalidDraft, setInvalidDraft] = useState<ReportParams>()
+  const error = invalidDraft === draft ? periodError(draft) : undefined
+  function setDraft(next: ReportParams) {
     setEdit({ key: appliedKey, draft: next })
+    setInvalidDraft(undefined)
   }
-  const [error, setError] = useState<string>()
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const next = {
       ...draft,
+      step: applied.step,
       taskType: draft.taskType.trim(),
       size: draft.size.trim(),
     }
     const validation = periodError(next)
-    setError(validation)
+    setInvalidDraft(validation ? draft : undefined)
     if (!validation) {
       setEdit(undefined)
       onApply(next)
@@ -107,12 +123,14 @@ export function ReportControls({
       <div className="cp-team-report__filter-toggle">
         <Button
           size="xl"
+          view="outlined"
           aria-controls={formId}
           aria-expanded={expanded}
           onClick={() => {
             setExpanded(!expanded)
           }}
         >
+          <Icon data={expanded ? ChevronUp : ChevronDown} />
           {expanded ? 'Скрыть фильтры' : 'Показать фильтры'}
           {labels.length > 0 && ` (${String(labels.length)})`}
         </Button>
@@ -122,125 +140,127 @@ export function ReportControls({
         id={formId}
         data-expanded={expanded}
         onSubmit={submit}
+        noValidate
       >
-        <label>
-          Начало периода (UTC, включительно)
-          <input
-            type="datetime-local"
-            step="any"
-            required
-            value={localTime(draft.from)}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? formId + '-error' : undefined}
-            onChange={(event) => {
-              setDraft({
-                ...draft,
-                from: fromLocalTime(event.currentTarget.value, applied.from),
-              })
-            }}
-          />
-        </label>
-        <label>
-          Конец периода (UTC, исключительно)
-          <input
-            type="datetime-local"
-            step="any"
-            required
-            value={localTime(draft.to)}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? formId + '-error' : undefined}
-            onChange={(event) => {
-              setDraft({
-                ...draft,
-                to: fromLocalTime(event.currentTarget.value, applied.to),
-              })
-            }}
-          />
-        </label>
-        {!scopeProject && (
-          <label>
-            Проекты отчёта
-            <select
-              multiple
-              size={3}
-              value={draft.projects}
-              onChange={(event) => {
-                setDraft({
-                  ...draft,
-                  projects: Array.from(
-                    event.currentTarget.selectedOptions,
-                    ({ value }) => value,
-                  ).slice(0, 50),
-                })
-              }}
-            >
-              {projects.map(({ id, name }) => (
-                <option value={id} key={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>
-          Тип задачи
-          <input
-            maxLength={200}
-            value={draft.taskType}
-            onChange={(event) => {
-              setDraft({
-                ...draft,
-                taskType: event.currentTarget.value,
-              })
-            }}
-          />
-        </label>
-        <label>
-          Размер задачи
-          <input
-            list="team-report-sizes"
-            maxLength={200}
-            value={draft.size}
-            onChange={(event) => {
-              setDraft({ ...draft, size: event.currentTarget.value })
-            }}
-          />
-        </label>
-        <datalist id="team-report-sizes">
-          <option value="unknown">Без размера</option>
-        </datalist>
-        <label>
-          Разбиение
-          <select
-            value={draft.groupBy}
-            onChange={(event) => {
-              const value = event.currentTarget.value
-              setDraft({
-                ...draft,
-                groupBy:
-                  value === 'task_type' || value === 'size_label' ? value : '',
-              })
-            }}
-          >
-            <option value="">Без разбиения</option>
-            <option value="task_type">{groupLabels.task_type}</option>
-            <option value="size_label">{groupLabels.size_label}</option>
-          </select>
-        </label>
-        {error && (
-          <p id={formId + '-error'} role="alert">
+        <fieldset className="cp-team-report__period">
+          <legend>Период</legend>
+          <div className="cp-team-report__dates">
+            {(
+              [
+                ['from', 'Начало периода (UTC, включительно)'],
+                ['to', 'Конец периода (UTC, исключительно)'],
+              ] as const
+            ).map(([field, label]) => (
+              <FormField key={field} label={label}>
+                {(id) => (
+                  <input
+                    className="cp-form-field__calendar"
+                    id={id}
+                    type="datetime-local"
+                    step="any"
+                    required
+                    value={localTime(draft[field])}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? errorId : undefined}
+                    onChange={(event) => {
+                      setDraft({
+                        ...draft,
+                        [field]: fromLocalTime(
+                          event.currentTarget.value,
+                          applied[field],
+                        ),
+                      })
+                    }}
+                  />
+                )}
+              </FormField>
+            ))}
+          </div>
+          <p className="cp-form-field__error" id={errorId} role="alert">
             {error}
           </p>
+        </fieldset>
+        {!scopeProject && (
+          <FormField label="Проекты отчёта">
+            {(id) => (
+              <Select
+                id={id}
+                multiple
+                width="max"
+                hasCounter={draft.projects.length > 0}
+                filterable={projects.length > 10}
+                value={draft.projects}
+                placeholder={
+                  projects.length ? 'Все проекты' : 'Нет доступных проектов'
+                }
+                options={projects.map(({ id, name }) => ({
+                  value: id,
+                  content: name,
+                  disabled:
+                    draft.projects.length >= 50 && !draft.projects.includes(id),
+                }))}
+                onUpdate={(values) => {
+                  setDraft({ ...draft, projects: values.slice(0, 50) })
+                }}
+                disabled={projects.length === 0}
+              />
+            )}
+          </FormField>
         )}
+        <FormField label="Тип задачи">
+          {(id) => (
+            <TextInput
+              id={id}
+              controlProps={{ maxLength: 200 }}
+              value={draft.taskType}
+              onUpdate={(taskType) => {
+                setDraft({ ...draft, taskType })
+              }}
+            />
+          )}
+        </FormField>
+        <FormField label="Размер задачи">
+          {(id) => (
+            <TextInput
+              id={id}
+              controlProps={{ maxLength: 200, list: sizeOptions }}
+              value={draft.size}
+              onUpdate={(size) => {
+                setDraft({ ...draft, size })
+              }}
+            />
+          )}
+        </FormField>
+        <datalist id={sizeOptions}>
+          <option value="unknown">Без размера</option>
+        </datalist>
+        <FormField label="Разбиение">
+          {(id) => (
+            <Select<unknown, GroupBy>
+              id={id}
+              width="max"
+              value={[draft.groupBy]}
+              options={[
+                { value: '', content: 'Без разбиения' },
+                { value: 'task_type', content: groupLabels.task_type },
+                { value: 'size_label', content: groupLabels.size_label },
+              ]}
+              onUpdate={([groupBy = '']) => {
+                setDraft({ ...draft, groupBy })
+              }}
+            />
+          )}
+        </FormField>
         <div className="cp-team-report__actions">
           <Button type="submit" view="action" size="xl">
             Применить
           </Button>
           <Button
             size="xl"
+            view="outlined"
             onClick={() => {
               setEdit(undefined)
-              setError(undefined)
+              setInvalidDraft(undefined)
               onReset()
             }}
           >

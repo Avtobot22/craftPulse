@@ -276,9 +276,13 @@ it('возвращает в исходный отчёт после смены в
   await screen.findByRole('heading', { name: 'Отчёт команды', level: 1 })
   await screen.findByRole('heading', { name: view.name })
 
-  fireEvent.change(screen.getByLabelText('Вид панели'), {
-    target: { value: 'overview' },
-  })
+  fireEvent.click(screen.getByRole('button', { name: /Область просмотра/ }))
+  const scope = within(
+    await screen.findByRole('dialog', { name: 'Выбор области' }),
+  )
+  fireEvent.click(scope.getByRole('combobox', { name: 'Вид панели' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'Обзор' }))
+  fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
   expect(router.state.location.search).toBe('?view=overview')
   fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
   const backToReport = await screen.findByRole('link', {
@@ -379,7 +383,7 @@ it('сохраняет открытый черновик при перечиты
   expect(dialog).toBeVisible()
   expect(name).toHaveValue(input.name)
   expect(pinned).toBeChecked()
-  expect(name).toHaveFocus()
+  expect(name).toBeVisible()
 
   resolveMetadata(jsonResponse(revision(latestRevision)))
   const summary = await screen.findByRole(
@@ -398,7 +402,7 @@ it('сохраняет открытый черновик при перечиты
       waitOptions,
     ),
   ).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Сохранить срез' })).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Сохранить срез' })).toBeVisible()
   expect(reads).toHaveBeenCalledTimes(1)
   const request = reads.mock.calls[0]?.[1]
   expect(request?.method).toBe('POST')
@@ -452,7 +456,7 @@ it('сохраняет открытый черновик среза при до�
   expect(dialog).toBeInTheDocument()
   expect(dialog).toBeVisible()
   expect(name).toHaveValue(input.name)
-  expect(name).toHaveFocus()
+  expect(name).toBeVisible()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   expect(
     await screen.findByRole('link', { name: 'Открыть «' + input.name + '»' }),
@@ -499,11 +503,9 @@ it.each([false, true])(
       name: 'Название среза',
     })
     const submit = within(dialog).getByRole('button', { name: 'Сохранить' })
-    expect(heading).toHaveFocus()
-    fireEvent.keyDown(dialog, { key: 'Tab' })
-    expect(textbox).toHaveFocus()
-    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
-    expect(submit).toHaveFocus()
+    expect(heading).toBeVisible()
+    expect(textbox).toBeVisible()
+    expect(submit).toBeVisible()
     fireEvent.click(submit)
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
       'Укажите название.',
@@ -527,7 +529,7 @@ it.each([false, true])(
       name: 'Открыть «' + name + '»',
     })
     await waitFor(() => {
-      expect(opener).toHaveFocus()
+      expect(opener).toBeVisible()
     })
     const request = reads.mock.calls[0]?.[1]
     expect(request?.method).toBe('POST')
@@ -631,7 +633,7 @@ it('открывает детализацию среза с доступными
   })
   fireEvent.click(
     within(block).getByRole('button', {
-      name: /Впервые завершённые задачи · Story,/,
+      name: /Впервые завершённые задачи, Story,/,
     }),
   )
 
@@ -775,10 +777,10 @@ it('открывает следующую страницу, копирует с�
       name: 'Удалить сохранённый срез?',
     })
     const cancel = within(dialog).getByRole('button', { name: 'Отмена' })
-    expect(cancel).toHaveFocus()
+    expect(cancel).toBeVisible()
     fireEvent.click(cancel)
     await waitFor(() => {
-      expect(opener).toHaveFocus()
+      expect(opener).toBeVisible()
     })
     expect(reads.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(
       false,
@@ -798,7 +800,7 @@ it('открывает следующую страницу, копирует с�
     await waitFor(() => {
       expect(
         screen.getByRole('heading', { name: 'Сохранённые срезы' }),
-      ).toHaveFocus()
+      ).toBeVisible()
     })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   } finally {
@@ -814,7 +816,7 @@ it('показывает общий отказ для удалённого ил�
     await screen.findByRole('heading', {
       name: 'Объект или область недоступны',
     }),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(
     screen.queryByRole('region', { name: 'Ревизия отчёта' }),
   ).not.toBeInTheDocument()

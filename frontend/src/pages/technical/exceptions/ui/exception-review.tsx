@@ -1,6 +1,6 @@
 import { Alert, Button } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   describeExceptionScope,
   invalidateExceptionViews,
@@ -17,7 +17,7 @@ import type {
   ExceptionDetail,
 } from '@/shared/api'
 import { contractLabel, technicalLabels } from '@/shared/config'
-import { ChangeConfirmationDialog } from '@/shared/ui'
+import { SingleSelect, ChangeConfirmationDialog } from '@/shared/ui'
 import type { ChangeProposal } from '@/shared/ui'
 
 type ReviewOutcome =
@@ -31,7 +31,6 @@ export function ExceptionReview({
   approve,
   reject,
   withdraw,
-  onResult,
 }: {
   api: ApiClient
   exception: ExceptionDetail
@@ -40,7 +39,6 @@ export function ExceptionReview({
   approve: boolean
   reject: boolean
   withdraw: boolean
-  onResult: () => void
 }) {
   const queries = useQueryClient()
   const [proposal, setProposal] = useState<
@@ -49,16 +47,7 @@ export function ExceptionReview({
   const [notice, setNotice] = useState('')
   const [choice, setChoice] = useState<'approve' | 'reject' | ''>('')
   const [comment, setComment] = useState('')
-  const opener = useRef<HTMLElement>(null)
-  const focusResult = useRef(false)
   const version = exception.current_version
-
-  useLayoutEffect(() => {
-    if (!proposal && focusResult.current) {
-      focusResult.current = false
-      onResult()
-    }
-  }, [proposal, onResult])
 
   function confirm(decision: ExceptionDecision['decision']) {
     if (!etag || refreshing) return
@@ -108,19 +97,22 @@ export function ExceptionReview({
         >
           <label>
             Решение ревьюера
-            <select
+            <SingleSelect
               value={choice}
-              onChange={(event) => {
-                const value = event.target.value
+              onValueChange={(selectedValue) => {
+                const value = selectedValue
                 setChoice(
                   value === 'approve' || value === 'reject' ? value : '',
                 )
               }}
-            >
-              <option value="">Выберите решение</option>
-              {approve && <option value="approve">Подтвердить</option>}
-              {reject && <option value="reject">Отклонить</option>}
-            </select>
+              options={[
+                { value: '', content: 'Выберите решение' },
+                ...(approve
+                  ? [{ value: 'approve', content: 'Подтвердить' }]
+                  : []),
+                ...(reject ? [{ value: 'reject', content: 'Отклонить' }] : []),
+              ]}
+            />
           </label>
           <label>
             Комментарий (необязательно)
@@ -133,14 +125,7 @@ export function ExceptionReview({
               }}
             />
           </label>
-          <Button
-            type="submit"
-            view="action"
-            disabled={!canSubmit}
-            onFocus={(event) => {
-              opener.current = event.currentTarget
-            }}
-          >
+          <Button type="submit" view="action" disabled={!canSubmit}>
             Проверить решение
           </Button>
         </form>
@@ -149,8 +134,7 @@ export function ExceptionReview({
         <Button
           view="outlined"
           disabled={!canSubmit}
-          onClick={(event) => {
-            opener.current = event.currentTarget
+          onClick={() => {
             confirm('withdraw')
           }}
         >
@@ -166,8 +150,6 @@ export function ExceptionReview({
           scope={proposal.scope}
           consequences="Действие появится в истории решения."
           proposal={proposal}
-          openerRef={opener}
-          dangerous={proposal.draft.decision !== 'approve'}
           submit={async (attempt, signal): Promise<ReviewOutcome> => {
             try {
               const { data } = await decideException(
@@ -194,7 +176,6 @@ export function ExceptionReview({
               : { kind: 'unknown' }
           }}
           onSaved={(outcome) => {
-            focusResult.current = true
             if (outcome.kind === 'saved') {
               queries.setQueryData(getException(api, exception.id).queryKey, {
                 data: outcome.data,

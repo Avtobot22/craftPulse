@@ -1,7 +1,7 @@
 import { Button } from '@gravity-ui/uikit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useId, useRef, useState } from 'react'
-import type { RefObject, SubmitEvent } from 'react'
+import { useId, useState } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ApiError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
@@ -32,7 +32,6 @@ export function SaveReportActions({
 }) {
   const { search } = useLocation()
   const savedViews = { pathname: routePaths.savedViews, search }
-  const opener = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState<SaveDraft>()
   const [saved, setSaved] = useState<SavedView>()
 
@@ -40,7 +39,6 @@ export function SaveReportActions({
     <div className="cp-team-report__actions">
       {current && (
         <Button
-          ref={opener}
           size="xl"
           onClick={() => {
             setDraft(current)
@@ -65,7 +63,6 @@ export function SaveReportActions({
         <SaveViewDialog
           api={api}
           draft={draft}
-          opener={opener}
           savedViews={savedViews}
           onClose={() => {
             setDraft(undefined)
@@ -83,14 +80,12 @@ export function SaveReportActions({
 function SaveViewDialog({
   api,
   draft,
-  opener,
   savedViews,
   onClose,
   onSaved,
 }: {
   api: ApiClient
   draft: SaveDraft
-  opener: RefObject<HTMLButtonElement | null>
   savedViews: { pathname: string; search: string }
   onClose: () => void
   onSaved: (view: SavedView) => void
@@ -123,7 +118,6 @@ function SaveViewDialog({
           ? 'Название должно содержать не более 200 символов.'
           : 'Укажите название.',
       )
-      event.currentTarget.querySelector('input')?.focus()
       return
     }
     setNameError(undefined)
@@ -139,8 +133,6 @@ function SaveViewDialog({
     <DialogFrame
       title="Сохранить срез"
       description="Задайте название среза и выберите ревизию для открытия по ссылке."
-      openerRef={opener}
-      returnFocus={() => opener.current}
       onCancel={() => {
         if (!mutation.isPending) onClose()
       }}

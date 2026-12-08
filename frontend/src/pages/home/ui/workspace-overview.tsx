@@ -11,7 +11,7 @@ import {
   Shield,
   SquareListUl,
 } from '@gravity-ui/icons'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { generatePath, Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
@@ -139,7 +139,6 @@ export function WorkspaceOverview({
       : (directories.find(({ key }) => activeAreas[key].length > 0)?.key ??
         'teams')
   const [picked, setPicked] = useState<Directory>()
-  const directoryHeading = useRef<HTMLHeadingElement>(null)
   const directory = picked ?? preferred
   const items =
     directory === 'teams'
@@ -437,7 +436,7 @@ export function WorkspaceOverview({
       </div>
       <div className="cp-overview__columns">
         <div className="cp-overview__panel" id="overview-directory">
-          <h2 ref={directoryHeading} tabIndex={-1}>
+          <h2 tabIndex={-1}>
             {directory === 'projects' && team
               ? 'Проекты команды'
               : category.title}
@@ -452,7 +451,6 @@ export function WorkspaceOverview({
                     onClick={() => {
                       open(id)
                       setPicked(undefined)
-                      directoryHeading.current?.focus({ preventScroll: true })
                     }}
                   >
                     <span className="cp-overview__tile">

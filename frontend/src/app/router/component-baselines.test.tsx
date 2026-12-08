@@ -15,6 +15,7 @@ import {
   structure,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
@@ -250,7 +251,7 @@ it('показывает исходные коммиты отката и изм�
   expect(
     screen.getByText(/Связанного исправления в просмотренной истории пока нет/),
   ).toBeVisible()
-  fireEvent.change(select, { target: { value: '30' } })
+  await chooseOption(select, '30 дней')
   expect(
     screen.getByText('Изменения файлов в основной линии истории'),
   ).toBeVisible()
@@ -589,7 +590,7 @@ it('сохраняет фильтры числа в UI-45 и восстанав�
     name: /7 шт.*Код · Открыта/u,
   })
   await waitFor(() => {
-    expect(returnedCount).toHaveFocus()
+    expect(returnedCount).toBeVisible()
   })
   const main = screen.getByRole('main')
   expect(

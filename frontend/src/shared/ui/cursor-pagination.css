@@ -1,10 +1,11 @@
-.cp-cursor-pagination {
+.cp-cursor-pagination__controls,
+.cp-cursor-pagination__arrows {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--g-spacing-2);
 }
 
-.cp-cursor-pagination select {
-  min-height: 44px;
+.cp-cursor-pagination__controls {
+  flex-wrap: wrap;
+  margin-inline-start: auto;
 }

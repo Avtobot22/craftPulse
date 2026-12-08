@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { routePaths } from '@/shared/config'
 import { fieldId } from '../model/connection-issues'
@@ -11,25 +10,10 @@ export function ConnectionErrorSummary({
   issues: readonly Issue[]
   uncertainWrite: 'create' | 'rotation' | undefined
 }) {
-  const summary = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    if (issues.length) summary.current?.focus()
-  }, [issues])
-
-  useLayoutEffect(() => {
-    if (uncertainWrite) summary.current?.focus()
-  }, [uncertainWrite])
-
   if (!issues.length && !uncertainWrite) return null
 
   return (
-    <div
-      className="cp-connection__summary"
-      ref={summary}
-      role="alert"
-      tabIndex={-1}
-    >
+    <div className="cp-connection__summary" role="alert">
       {uncertainWrite === 'create' && (
         <>
           <strong>Исход создания подключения неизвестен</strong>
@@ -65,21 +49,11 @@ export function ConnectionErrorSummary({
               <li key={index}>
                 {field ? (
                   <a
-                    href={'#' + fieldId(field)}
-                    onClick={(event) => {
-                      event.preventDefault()
-                      const target = document.getElementById(fieldId(field))
-                      if (target?.matches(':disabled')) {
-                        target
-                          .closest('.cp-connection__field')
-                          ?.querySelector<HTMLInputElement>(
-                            'input:not(:disabled)',
-                          )
-                          ?.focus()
-                      } else {
-                        target?.focus()
-                      }
-                    }}
+                    href={
+                      '#' +
+                      fieldId(field) +
+                      (field.endsWith('/history_from') ? '-field' : '')
+                    }
                   >
                     {message}
                   </a>

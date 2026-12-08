@@ -1,16 +1,17 @@
-import { Flex, Text } from '@gravity-ui/uikit'
+import { FileText } from '@gravity-ui/icons'
+import { Flex } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import { ApiError, isUnavailableError, listReceipts } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { adminLinks } from '@/shared/config'
+import { adminLinks, routePaths } from '@/shared/config'
 import {
   CursorPagination,
   EmptyState,
   ErrorState,
   LoadingState,
+  PageHeading,
   UnavailableRedirect,
   useCursorSearch,
 } from '@/shared/ui'
@@ -25,7 +26,6 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
   const { actions, organization, user } = useOutletContext<CurrentUser>()
   const identity = organization.id + ':' + user.id
   const allowed = actions.includes('sync.read')
-  const heading = useRef<HTMLHeadingElement>(null)
   const { search, filter, page } = useCursorSearch()
   const filters = readJournalFilters(search)
   const receipts = useQuery({
@@ -57,18 +57,19 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
         gap="spacing-3"
         wrap="wrap"
       >
-        <Text
-          as="h1"
+        <PageHeading
+          title="Журнал приёма"
+          icon={FileText}
           id="receipt-journal-heading"
-          variant="header-1"
-          ref={heading}
-          tabIndex={-1}
-        >
-          Журнал приёма
-        </Text>
-        <Link to={adminLinks.ingestConflicts()}>
-          Конфликты приёма организации
-        </Link>
+        />
+        <Flex gap="spacing-3" wrap="wrap">
+          {actions.includes('imports.create') && (
+            <Link to={routePaths.importPackage}>Импортировать файл</Link>
+          )}
+          <Link to={adminLinks.ingestConflicts()}>
+            Конфликты приёма организации
+          </Link>
+        </Flex>
       </Flex>
       <ReceiptJournalFilters
         api={api}
@@ -106,7 +107,6 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
             next={data.next_cursor}
             received={data.data.length}
             goTo={(...args) => {
-              heading.current?.focus()
               page.goTo(...args)
             }}
           />

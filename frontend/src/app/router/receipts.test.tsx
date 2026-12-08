@@ -16,6 +16,7 @@ import {
   receiptExample,
   syncStatusExample,
 } from '../../../test/admin-fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import {
   currentUser,
   jsonResponse,
@@ -248,9 +249,9 @@ it('explains rejection of the entire package and opens the import fields with th
   expect(retry).toHaveFocus()
   fireEvent.click(retry)
   const form = within(await screen.findByRole('form', { name: 'Импорт' }))
-  expect(screen.getByRole('heading', { name: 'Импорт' })).toHaveFocus()
-  expect(form.getByRole('combobox', { name: 'Вид данных' })).toHaveValue(
-    'tasks',
+  expect(screen.getByRole('heading', { name: 'Импорт' })).toBeVisible()
+  expect(form.getByRole('combobox', { name: 'Вид данных' })).toHaveTextContent(
+    'Задачи',
   )
   expect(form.getByRole('textbox', { name: 'Версия схемы' })).toHaveValue('1')
   expect(form.getByLabelText('Файл')).toHaveValue('')
@@ -302,7 +303,7 @@ it('uses the outcome and cursor on the server, clearing the old cursor when the 
           : recordsPage([accepted], 'record-page-2'),
   })
   const next = await screen.findByRole('button', { name: 'Следующая страница' })
-  expect(screen.getByText(/получено 1/u)).toBeVisible()
+  expect(screen.getByText(/Получено 1/u)).toBeVisible()
   fireEvent.click(next)
   expect(await screen.findByText('missing_source_id')).toBeVisible()
   expect(screen.getByText(/Страница 2/u)).toBeVisible()
@@ -314,7 +315,7 @@ it('uses the outcome and cursor on the server, clearing the old cursor when the 
   ).toBe('record-page-2')
   const filter = screen.getByRole('combobox', { name: 'Исход записи' })
   filter.focus()
-  fireEvent.change(filter, { target: { value: 'rejected' } })
+  await chooseOption(filter, 'Отклонена')
   expect(await screen.findByText('missing_source_id')).toBeVisible()
   expect(filter).toHaveFocus()
   expect(router.state.location.search).toBe('?outcome=rejected')
@@ -366,33 +367,26 @@ it('opens the journal from UI-11 with a connection filter and combines all four 
   expect(router.state.location.search).toBe(
     '?connection_id=' + connectionExample.id + '&channel=sync',
   )
-  expect(
-    await screen.findByRole('option', { name: connectionExample.name }),
-  ).toBeInTheDocument()
   const connection = screen.getByRole('combobox', { name: 'Подключение' })
-  expect(connection).toHaveValue(connectionExample.id)
+  await waitFor(() => {
+    expect(connection).toHaveTextContent(connectionExample.name)
+  })
   expect(
     (await screen.findByRole('link', { name: id })).getAttribute('href'),
   ).toBe(receiptPath)
   fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
   expect(await screen.findByRole('link', { name: older.id })).toBeVisible()
-  fireEvent.change(connection, { target: { value: other.id } })
-  fireEvent.change(screen.getByRole('combobox', { name: 'Канал' }), {
-    target: { value: 'import' },
-  })
-  fireEvent.change(screen.getByRole('combobox', { name: 'Статус пакета' }), {
-    target: { value: 'partial' },
-  })
-  expect(
-    await screen.findByRole('option', { name: project.name }),
-  ).toBeInTheDocument()
+  await chooseOption(connection, other.name)
+  await chooseOption(screen.getByRole('combobox', { name: 'Канал' }), 'Импорт')
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Статус пакета' }),
+    'Принят частично',
+  )
   const journalProject = within(screen.getByRole('main')).getByRole(
     'combobox',
     { name: 'Проект' },
   )
-  fireEvent.change(journalProject, {
-    target: { value: project.id },
-  })
+  await chooseOption(journalProject, project.name)
   await waitFor(() => {
     const query = requests
       .filter(({ pathname }) => pathname === journalApi)

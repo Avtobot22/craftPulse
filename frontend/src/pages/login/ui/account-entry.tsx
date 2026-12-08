@@ -1,8 +1,8 @@
 import { Key } from '@gravity-ui/icons'
 import { formValue } from '../model/form-value'
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useState } from 'react'
-import type { SubmitEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { ReactNode, SubmitEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   AccountRequestError,
@@ -14,31 +14,37 @@ import {
   clearAccountIntent,
   continuation,
   createLoginPageUrl,
-  safeReturnTo,
   isOrganizationSlug,
   entryIntent,
   invitationFromLink,
   rememberAccountIntent,
 } from '@/shared/auth'
-import { AccountShell } from '@/shared/ui'
+import { FormFeedback } from './form-feedback'
+import { LoginModes } from './login-modes'
+import { LoginShell } from './login-shell'
 import { EmailFlow } from './email-flow'
 import { LocalAccountForm } from './local-account-form'
-
-import './account-entry-layout.css'
 
 export function EmailLogin({
   onSuccess,
   organization,
+  children,
+  description,
 }: {
   onSuccess: () => void
   organization?: string
+  children?: ReactNode
+  description: ReactNode
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
+  const sending = useRef(false)
+
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (sending.current) return
     const fields = new FormData(event.currentTarget)
+    sending.current = true
     setBusy(true)
     setError('')
     try {
@@ -51,17 +57,17 @@ export function EmailLogin({
     } catch (e) {
       if (organization && e instanceof AccountRequestError && e.status === 403)
         setError(
-          'У этой учётной записи нет доступа к организации ' +
-            organization +
-            '. Откройте ссылку из приглашения или попросите её у администратора.',
+          'Откройте ссылку из приглашения или попросите её у администратора.',
         )
       else setError(accountError(e, 'Проверьте электронную почту и пароль.'))
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
   return (
-    <form onSubmit={(event) => void submit(event)}>
+    <form className="cp-login-form" onSubmit={(event) => void submit(event)}>
+      <FormFeedback description={description} error={error} pending={busy} />
       <label>
         Электронная почта
         <TextInput
@@ -82,10 +88,12 @@ export function EmailLogin({
           controlProps={{ required: true }}
         />
       </label>
-      {error && <p role="alert">{error}</p>}
-      <Button view="action" size="xl" type="submit" loading={busy}>
-        Войти по email
-      </Button>
+      <div className="cp-login-submit">
+        <Button view="contrast" size="xl" type="submit" loading={busy}>
+          Войти по email
+        </Button>
+        {children}
+      </div>
     </form>
   )
 }
@@ -105,9 +113,15 @@ export function AccountEntry({
     mode === 'register' && params.get('create') === '1' ? 'create' : 'enter',
   )
   const githubMessage = githubError(params.get('github_error'))
-  const orgLogin =
-    createLoginPageUrl(null, safeReturnTo(params.get('return_to'))) +
-    '&choose=1'
+  const login = continuation('/login', params)
+  const registerOrganization = continuation(
+    '/register',
+    new URLSearchParams({ return_to: intent.returnTo }),
+  )
+  const create =
+    registerOrganization +
+    (registerOrganization.includes('?') ? '&' : '?') +
+    'create=1'
   const complete = () => {
     if (mode === 'recover' && isOrganizationSlug(recoveryOrg)) {
       void navigate(
@@ -131,42 +145,59 @@ export function AccountEntry({
   ) : null
   if (mode === 'login')
     return (
-      <AccountShell title="Вход">
+      <LoginShell
+        title="Вход"
+        {...(intent.kind === 'invite'
+          ? { backTo: '/account/choose' }
+          : intent.kind === 'create'
+            ? { backTo: create }
+            : {})}
+      >
         {githubMessage && <p role="alert">{githubMessage}</p>}
-        {intent.kind === 'invite' ? (
-          <p>
-            Войдите по почте, чтобы принять приглашение в организацию{' '}
-            <strong>{intent.slug}</strong>.
-          </p>
-        ) : intent.kind === 'create' ? (
-          <p>
-            Войдите по почте, и вы сможете создать организацию и стать её первым
-            администратором.
-          </p>
-        ) : (
-          <p>
-            Войдите по подтверждённой почте, чтобы выбрать свою организацию.
-          </p>
-        )}
-        <EmailLogin onSuccess={complete} />
-        <Link to={continuation('/recover', params)}>Забыли пароль?</Link>
-        {intent.kind === 'enter' ? (
-          <div className="cp-account__alternative">
-            <h2>Рабочее пространство</h2>
-            <Link to={orgLogin}>Войти по адресу организации</Link>
-            <Link to="/register?create=1">Создать организацию</Link>
+        <EmailLogin
+          onSuccess={complete}
+          description={
+            intent.kind === 'invite' ? (
+              <>
+                Войдите по почте, чтобы принять приглашение в организацию{' '}
+                <strong>{intent.slug}</strong>.
+              </>
+            ) : intent.kind === 'create' ? (
+              'Войдите по почте, и вы сможете создать организацию и стать её первым администратором.'
+            ) : (
+              'Войдите в личный аккаунт, чтобы выбрать свою организацию.'
+            )
+          }
+        >
+          <div className="cp-login-actions">
+            <Link to={continuation('/recover', params)}>Забыли пароль?</Link>
+            <Link
+              to={
+                intent.kind === 'enter'
+                  ? continuation('/register', params)
+                  : '/register?continue=1'
+              }
+              onClick={() => rememberAccountIntent(intent)}
+            >
+              Создать учётную запись
+            </Link>
           </div>
-        ) : (
-          <Link
-            to="/register?continue=1"
-            onClick={() => rememberAccountIntent(intent)}
-          >
-            Создать учётную запись
-          </Link>
+        </EmailLogin>
+        {intent.kind === 'enter' && (
+          <LoginModes mode="account" returnTo={intent.returnTo} />
         )}
-      </AccountShell>
+      </LoginShell>
     )
   if (mode === 'recover') {
+    const localOrg = params.get('org') ?? recoveryOrg
+    const backTo = isOrganizationSlug(localOrg)
+      ? createLoginPageUrl(localOrg, intent.returnTo)
+      : login
+    const codeRecovery = new URLSearchParams(params)
+    codeRecovery.set('method', 'code')
+    const emailRecovery = new URLSearchParams(codeRecovery)
+    emailRecovery.delete('method')
+
     if (
       params.has('org') ||
       params.get('method') === 'code' ||
@@ -175,61 +206,60 @@ export function AccountEntry({
       return (
         <LocalAccountForm
           mode="recover"
+          returnTo={intent.returnTo}
+          backTo={
+            params.get('method') === 'code' &&
+            options.data?.email &&
+            !params.has('org')
+              ? '/recover' +
+                (emailRecovery.size ? '?' + emailRecovery.toString() : '')
+              : backTo
+          }
           {...(isOrganizationSlug(recoveryOrg)
             ? { organization: recoveryOrg }
             : {})}
         />
       )
     return (
-      <AccountShell
+      <LoginShell
         title="Восстановить доступ"
+        backTo={backTo}
         icon={<Key width={27} height={27} />}
       >
         {options.data?.email && (
-          <>
-            <p>
-              Запросите код на подтверждённую почту учётной записи, чтобы задать
-              новый пароль.
-            </p>
-            <EmailFlow purpose="reset" onComplete={complete} />
-          </>
+          <EmailFlow
+            purpose="reset"
+            description="Запросите код на подтверждённую почту учётной записи, чтобы задать новый пароль."
+            onComplete={complete}
+          />
         )}
         {status}
-        <Link to="/recover?method=code">
+        <Link to={'/recover?' + codeRecovery.toString()}>
           Восстановить доступ с резервным кодом
         </Link>
-        <Link
-          to={
-            isOrganizationSlug(recoveryOrg)
-              ? createLoginPageUrl(recoveryOrg, intent.returnTo)
-              : continuation('/login', params)
-          }
-        >
-          Перейти ко входу
-        </Link>
-      </AccountShell>
+      </LoginShell>
     )
   }
   if (mode === 'join') {
     const invitation = invitationFromLink(params, location.hash)
     if (invitation?.kind !== 'invite')
       return (
-        <AccountShell title="Проверьте приглашение">
+        <LoginShell title="Проверьте приглашение" backTo={login}>
           <p role="alert">
             Откройте полную ссылку, которую вам передал администратор.
           </p>
           <Link to="/login">Перейти ко входу</Link>
-        </AccountShell>
+        </LoginShell>
       )
     return (
-      <AccountShell title="Принять приглашение">
+      <LoginShell title="Принять приглашение" backTo={login}>
         <p>
           Вас пригласили в организацию <strong>{invitation.slug}</strong> под
           логином <strong>{invitation.username}</strong>. Роль уже выбрал
           администратор.
         </p>
         <Button
-          view="action"
+          view="contrast"
           size="xl"
           onClick={() => {
             rememberAccountIntent(invitation)
@@ -241,11 +271,16 @@ export function AccountEntry({
         <Link to="/login" onClick={clearAccountIntent}>
           Перейти ко входу
         </Link>
-      </AccountShell>
+      </LoginShell>
     )
   }
   return (
-    <AccountShell
+    <LoginShell
+      backTo={
+        intent.kind === 'create'
+          ? createLoginPageUrl(null, intent.returnTo) + '&choose=1'
+          : login
+      }
       title={
         intent.kind === 'create'
           ? 'Создать организацию'
@@ -269,13 +304,16 @@ export function AccountEntry({
       )}
       <div className="cp-account__stack">
         {intent.kind === 'create' && <h2>Новая учётная запись</h2>}
-        <p>
-          {intent.kind === 'invite'
-            ? 'Подтвердите почту, чтобы принять приглашение.'
-            : 'Укажите почту. Мы отправим код подтверждения, после которого вы зададите пароль.'}
-        </p>
         {options.data?.email && (
-          <EmailFlow purpose="register" onComplete={complete} />
+          <EmailFlow
+            purpose="register"
+            description={
+              intent.kind === 'invite'
+                ? 'Подтвердите почту, чтобы принять приглашение.'
+                : 'Укажите почту. Мы отправим код подтверждения, после которого вы зададите пароль.'
+            }
+            onComplete={complete}
+          />
         )}
         {options.data && !options.data.email && (
           <p role="status">
@@ -293,6 +331,6 @@ export function AccountEntry({
           Уже есть учётная запись? Войти
         </Link>
       )}
-    </AccountShell>
+    </LoginShell>
   )
 }

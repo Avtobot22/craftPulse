@@ -11,7 +11,12 @@ import {
   useMetricRevision,
 } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  SingleSelect,
+  ErrorState,
+  LoadingState,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import { parseRole } from '@/shared/api'
 import { roleLabels } from '../model/cohort-roles'
 import { CohortResults } from './cohort-results'
@@ -98,11 +103,11 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
               <>
                 <label className="cp-cohort__filter">
                   Роль в формуле
-                  <select
+                  <SingleSelect
                     value={parseRole(selection.search.get('role')) ?? ''}
-                    onChange={(event) => {
+                    onValueChange={(value) => {
                       const search = new URLSearchParams(selection.search)
-                      const role = parseRole(event.currentTarget.value)
+                      const role = parseRole(value)
                       if (role) search.set('role', role)
                       else search.delete('role')
                       setSearch(search, {
@@ -117,14 +122,14 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
                         },
                       })
                     }}
-                  >
-                    <option value="">Все роли</option>
-                    {Object.entries(roleLabels).map(([role, label]) => (
-                      <option value={role} key={role}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', content: 'Все роли' },
+                      ...Object.entries(roleLabels).map(([role, label]) => ({
+                        value: role,
+                        content: label,
+                      })),
+                    ]}
+                  />
                 </label>
                 <CohortResults
                   key={JSON.stringify([

@@ -46,7 +46,7 @@ export function EpicContributions({
                   taskId={epic.id}
                   params={{ project_id: project }}
                   focusId={'sprint-epic-' + epic.id}
-                  preserveHistoryFocus
+                  preserveHistoryState
                 >
                   {epic.key} · {epic.title}
                 </TaskDetailLink>

@@ -1,10 +1,9 @@
-import { Text } from '@gravity-ui/uikit'
-import { useEffect, useRef } from 'react'
-import { useLocation, useOutletContext } from 'react-router'
+import { ArrowUpFromLine } from '@gravity-ui/icons'
+import { Link, useLocation, useOutletContext } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { adminLinks, readTechnicalId, routePaths } from '@/shared/config'
-import { EmptyState, ErrorState, LoadingState } from '@/shared/ui'
+import { EmptyState, ErrorState, LoadingState, PageHeading } from '@/shared/ui'
 import { useImportProjects } from '../api/import-projects'
 import { initialDraft } from '../model/import-draft'
 import { ImportEditor } from './import-editor'
@@ -13,7 +12,6 @@ import './import-package.css'
 export function ImportPackagePage({ api }: { api: ApiClient }) {
   const current = useOutletContext<CurrentUser>()
   const location = useLocation()
-  const heading = useRef<HTMLHeadingElement>(null)
   const { projects, loading, error, fetching, retry } = useImportProjects(
     api,
     current,
@@ -33,9 +31,6 @@ export function ImportPackagePage({ api }: { api: ApiClient }) {
     typeof origin.returnReceiptSearch === 'string'
       ? new URLSearchParams(origin.returnReceiptSearch).toString()
       : ''
-  useEffect(() => {
-    if (receiptId) heading.current?.focus()
-  }, [receiptId, location.key])
 
   const cancelTo = receiptId
     ? adminLinks.receipt(receiptId) + (receiptSearch ? '?' + receiptSearch : '')
@@ -45,15 +40,16 @@ export function ImportPackagePage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-import">
-      <Text
-        as="h1"
-        variant="header-1"
-        id="import-heading"
-        ref={heading}
-        tabIndex={-1}
-      >
-        Импорт
-      </Text>
+      <PageHeading title="Импорт" icon={ArrowUpFromLine} id="import-heading">
+        Загрузите файл по выбранной схеме. Итог обработки будет в квитанции.
+      </PageHeading>
+      {current.actions.includes('sync.read') && (
+        <div>
+          <Link to={adminLinks.receiptJournal({ channel: 'import' })}>
+            Журнал импорта
+          </Link>
+        </div>
+      )}
       {loading ? (
         <LoadingState />
       ) : error && !projects.length ? (

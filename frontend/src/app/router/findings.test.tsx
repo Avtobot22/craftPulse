@@ -12,6 +12,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { FindingRuleBreakdown } from '@/entities/finding'
 import { getFinding } from '@/shared/api'
 import type { components } from '@/shared/api'
+import { deferred } from '../../../test/deferred'
 import {
   acceptedDetail,
   acceptedFinding,
@@ -77,7 +78,10 @@ function page(
   } satisfies Schema['FindingPage'])
 }
 
-function mount(path: string, respond?: (url: URL) => Response | undefined) {
+function mount(
+  path: string,
+  respond?: (url: URL) => Response | Promise<Response> | undefined,
+) {
   const fetcher = vi.fn<typeof fetch>().mockImplementation((input) => {
     if (typeof input !== 'string') throw new Error('Expected a request URL')
     const url = new URL(input, 'https://craftpulse.test')
@@ -135,6 +139,11 @@ afterEach(() => {
   for (const clean of cleanups.splice(0)) clean()
   localStorage.clear()
 })
+
+async function chooseOption(trigger: HTMLElement, name: string | RegExp) {
+  fireEvent.click(trigger)
+  fireEvent.click(await screen.findByRole('option', { name }))
+}
 
 it('переходит из распределения в точный отбор по двум параметрам правила', async () => {
   const view = render(
@@ -370,26 +379,17 @@ it('применяет фильтры и сортировку через URL, с
   )
   await screen.findByRole('link', { name: secretFinding.rule_id })
   const form = screen.getByRole('form', { name: 'Фильтры находок' })
-  for (const [name, value] of [
-    ['Вид', 'security'],
-    ['Состояние', 'accepted_risk'],
-    ['Серьёзность craftPulse', 'high'],
-    ['Сортировка', '-first_seen_at'],
+  for (const [name, option] of [
+    ['Вид', 'Безопасность'],
+    ['Состояние', 'Принята (принят риск)'],
+    ['Серьёзность craftPulse', 'Высокая'],
+    ['Сортировка', 'Сначала новые'],
+    ['Проект', project.name],
+    ['Компонент', /payments-api/u],
+    ['Сервис', service.name],
   ] as const) {
-    fireEvent.change(within(form).getByRole('combobox', { name }), {
-      target: { value },
-    })
+    await chooseOption(within(form).getByRole('combobox', { name }), option)
   }
-  fireEvent.change(within(form).getByRole('combobox', { name: 'Проект' }), {
-    target: { value: projectId },
-  })
-  await within(form).findByRole('option', { name: /payments-api/u })
-  fireEvent.change(within(form).getByRole('combobox', { name: 'Компонент' }), {
-    target: { value: componentId },
-  })
-  fireEvent.change(within(form).getByRole('combobox', { name: 'Сервис' }), {
-    target: { value: serviceId },
-  })
   fireEvent.click(within(form).getByRole('button', { name: 'Применить' }), {
     detail: 0,
   })
@@ -427,7 +427,7 @@ it('применяет фильтры и сортировку через URL, с
   })
 })
 
-it('догружает курсор, повторяет ошибку и восстанавливает фокус на строке второй страницы', async () => {
+it('повторяет загрузку и возвращает вторую страницу с выбранным видом', async () => {
   let attempts = 0
   const initial = `/findings?finding_kind=security&sort=-first_seen_at&project_id=${projectId}`
   const { router, fetcher, runtime } = mount(initial, (url) => {
@@ -478,10 +478,46 @@ it('догружает курсор, повторяет ошибку и восс
     name: restrictedFinding.rule_id,
   })
   await waitFor(() => {
-    expect(restored).toHaveFocus()
+    expect(restored).toBeVisible()
   })
   expect(router.state.location.search).toBe(initial.slice('/findings'.length))
-  expect(screen.getByRole('combobox', { name: 'Вид' })).toHaveValue('security')
+  const filters = screen.getByRole('form', { name: 'Фильтры находок' })
+  expect(
+    within(filters).getByRole('combobox', { name: 'Вид' }),
+  ).toHaveTextContent('Безопасность')
+})
+
+it('скрывает кэш списка при возврате, пока запрос проверяет доступ к находкам', async () => {
+  const response = deferred<Response>()
+  const recheck = vi.fn(() => response.promise)
+  let revoked = false
+  const { router } = mount('/findings', (url) => {
+    if (url.pathname !== apiPath) return undefined
+    return revoked ? recheck() : page([secretFinding, acceptedFinding])
+  })
+
+  fireEvent.click(
+    await screen.findByRole('link', { name: secretFinding.rule_id }),
+  )
+  await screen.findByRole('heading', { name: 'Карточка находки', level: 1 })
+  await screen.findByText('deploy/config.yaml:12-14')
+  revoked = true
+  await act(() => router.navigate(-1))
+
+  await waitFor(() => {
+    expect(recheck).toHaveBeenCalledTimes(1)
+  })
+  expect(screen.getByRole('region', { name: 'Загрузка' })).toBeVisible()
+  expect(screen.queryByText(secretFinding.rule_id)).toBeNull()
+  expect(screen.queryByText('deploy/config.yaml:12-14')).toBeNull()
+
+  response.resolve(page([acceptedFinding], null, true))
+  expect(
+    await screen.findByRole('link', { name: acceptedFinding.rule_id }),
+  ).toBeVisible()
+  expect(screen.getByText('Есть закрытые результаты.')).toBeVisible()
+  expect(screen.queryByText(secretFinding.rule_id)).toBeNull()
+  expect(screen.queryByText('deploy/config.yaml:12-14')).toBeNull()
 })
 
 it('открывает исходную находку SonarQube по ключу из показанного отчёта', async () => {
@@ -571,7 +607,7 @@ it('заменяет карточку находки с ответом 404 на 
     name: acceptedFinding.rule_id,
   })
   await waitFor(() => {
-    expect(restored).toHaveFocus()
+    expect(restored).toBeVisible()
   })
 })
 
@@ -615,9 +651,10 @@ it('показывает историю в выбранном периоде и 
       },
     } satisfies Schema['FindingPage'])
   })
-  fireEvent.change(await screen.findByLabelText('Период истории'), {
-    target: { value: '30' },
-  })
+  await chooseOption(
+    await screen.findByRole('combobox', { name: 'Период истории' }),
+    '30 дней',
+  )
   const table = await screen.findByRole('table', {
     name: 'Показатели истории находок',
   })

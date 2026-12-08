@@ -2,6 +2,7 @@ import { Button } from '@gravity-ui/uikit'
 import type { SubmitEvent } from 'react'
 import { generatePath, useLocation, useNavigate } from 'react-router'
 import { routePaths, technicalLabels } from '@/shared/config'
+import { SingleSelect } from '@/shared/ui'
 
 export function ComparisonForm({
   componentId,
@@ -69,18 +70,17 @@ export function ComparisonForm({
       </label>
       <label>
         Вид анализа
-        <select
+        <SingleSelect
           name="analysis_kind"
           required
           defaultValue={params.get('analysis_kind') ?? ''}
-        >
-          <option value="">Выберите вид анализа</option>
-          {Object.entries(technicalLabels.analysisKind).map(([code, label]) => (
-            <option key={code} value={code}>
-              {label}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Выберите вид анализа' },
+            ...Object.entries(technicalLabels.analysisKind).map(
+              ([code, label]) => ({ value: code, content: label }),
+            ),
+          ]}
+        />
       </label>
       <Button type="submit" view="action" size="xl">
         Сравнить

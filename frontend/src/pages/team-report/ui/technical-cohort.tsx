@@ -2,7 +2,7 @@ import { generatePath, useSearchParams } from 'react-router'
 import { RestrictedResults } from '@/entities/result-access'
 import type { ApiClient, CohortItem, ReportSeries } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { InspectionLink, useInspectionReturn } from '@/shared/ui'
+import { DataTable, InspectionLink, useInspectionReturn } from '@/shared/ui'
 import type { ReportBlockProps } from '../model/metrics'
 import {
   technicalGapLabel,
@@ -16,7 +16,7 @@ type VisibleItem = Extract<CohortItem, { deleted: false }>
 
 function label(object: VisibleItem['object'], fallback: string) {
   return (
-    [object.display_key, object.title].filter(Boolean).join(' · ') || fallback
+    [object.display_key, object.title].filter(Boolean).join(' ') || fallback
   )
 }
 
@@ -43,6 +43,9 @@ export function TechnicalCohort({
   const data =
     !query.isError && query.isFetchedAfterMount ? query.data : undefined
   useInspectionReturn(data !== undefined)
+  const tableLabel = gaps
+    ? 'Разрывы выбранного шага'
+    : 'Совпадения в когорте точки'
 
   return (
     <>
@@ -59,36 +62,32 @@ export function TechnicalCohort({
         </p>
       )}
       {data && data.items.length > 0 && (
-        <div className="cp-team-report__table-scroll">
-          <table>
-            <caption>
-              {gaps ? 'Разрывы выбранного шага' : 'Совпадения в когорте точки'}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Задачи</th>
-                <th scope="col">MR</th>
-                {series.metric_id === 'X04' && <th scope="col">Pipeline</th>}
-                <th scope="col">{gaps ? 'Причина' : 'Совпавшие признаки'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((item) => (
-                <TechnicalCohortRow
-                  key={item.object.id}
-                  item={item}
-                  report={block.report}
-                  point={point}
-                  focusPrefix={focusPrefix + '-' + item.object.id}
-                  gaps={gaps}
-                  pipeline={series.metric_id === 'X04'}
-                  canReadTasks={canReadTasks}
-                  canReadMRs={canReadMRs}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable label={tableLabel} bounded>
+          <caption>{tableLabel}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Задачи</th>
+              <th scope="col">MR</th>
+              {series.metric_id === 'X04' && <th scope="col">Pipeline</th>}
+              <th scope="col">{gaps ? 'Причина' : 'Совпавшие признаки'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.items.map((item) => (
+              <TechnicalCohortRow
+                key={item.object.id}
+                item={item}
+                report={block.report}
+                point={point}
+                focusPrefix={focusPrefix + '-' + item.object.id}
+                gaps={gaps}
+                pipeline={series.metric_id === 'X04'}
+                canReadTasks={canReadTasks}
+                canReadMRs={canReadMRs}
+              />
+            ))}
+          </tbody>
+        </DataTable>
       )}
     </>
   )

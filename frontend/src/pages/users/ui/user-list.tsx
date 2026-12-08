@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import {
+  SingleSelect,
   CursorPagination,
+  DataTable,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -50,7 +52,6 @@ export function UserList({
   api: ApiClient
   selected: string | undefined
 }) {
-  const heading = useRef<HTMLHeadingElement>(null)
   const [status, setStatus] = useState<Filter>('')
   const [sort, setSort] = useState<Sort>('display_name')
   const [paging, setPaging] = useState({
@@ -73,7 +74,6 @@ export function UserList({
 
   function goTo(cursor: string, previous: string[], limit: string) {
     setPaging({ cursor, previous, limit: Number(limit) })
-    heading.current?.focus()
   }
 
   return (
@@ -81,43 +81,42 @@ export function UserList({
       aria-labelledby="users-list-title"
       className="cp-surface cp-users__panel"
     >
-      <h2 id="users-list-title" ref={heading} tabIndex={-1}>
+      <h2 id="users-list-title" tabIndex={-1}>
         Список пользователей
       </h2>
       <div className="cp-users__controls">
         <label>
           Статус
-          <select
+          <SingleSelect
             value={status}
-            onChange={({ target: { value } }) => {
+            onValueChange={(value) => {
               if (value !== '' && value !== 'active' && value !== 'blocked')
                 return
               setStatus(value)
               setPaging({ cursor: '', previous: [], limit })
             }}
-          >
-            <option value="">Все статусы</option>
-            <option value="active">Активен</option>
-            <option value="blocked">Заблокирован</option>
-          </select>
+            options={[
+              { value: '', content: 'Все статусы' },
+              { value: 'active', content: 'Активен' },
+              { value: 'blocked', content: 'Заблокирован' },
+            ]}
+          />
         </label>
         <label>
           Сортировка
-          <select
+          <SingleSelect
             value={sort}
-            onChange={({ target: { value } }) => {
+            onValueChange={(value) => {
               const order = sortOrders.find((item) => item === value)
               if (!order) return
               setSort(order)
               setPaging({ cursor: '', previous: [], limit })
             }}
-          >
-            {sortOrders.map((order) => (
-              <option key={order} value={order}>
-                {sortLabels[order]}
-              </option>
-            ))}
-          </select>
+            options={sortOrders.map((order) => ({
+              value: order,
+              content: sortLabels[order],
+            }))}
+          />
         </label>
       </div>
       {query.isPending && <LoadingState />}
@@ -133,7 +132,7 @@ export function UserList({
         (page.data.length === 0 ? (
           <EmptyState reason="filters" title="Пользователи не найдены" />
         ) : (
-          <table className="cp-users__table" aria-labelledby="users-list-title">
+          <DataTable label="Список пользователей" className="cp-users__table">
             <thead>
               <tr>
                 <th scope="col">Имя</th>
@@ -158,7 +157,7 @@ export function UserList({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         ))}
       <CursorPagination
         label="Страницы пользователей"

@@ -5,7 +5,12 @@ import { SourceLink } from '@/entities/activity'
 import { testExecutionPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
-import { DataStateBadge, ErrorState, LoadingState } from '@/shared/ui'
+import {
+  SingleSelect,
+  DataStateBadge,
+  ErrorState,
+  LoadingState,
+} from '@/shared/ui'
 import type { DataState } from '@/shared/ui'
 import {
   isAccessError,
@@ -149,13 +154,13 @@ function TestExecutionsLink({
       replace
       onClick={(event) => {
         if (
-          event.button === 0 &&
+          !event.button &&
           !event.ctrlKey &&
           !event.metaKey &&
           !event.shiftKey &&
           !event.altKey
         )
-          document.getElementById('test-executions')?.focus()
+          document.getElementById('test-executions')?.scrollIntoView()
       }}
     >
       {children}
@@ -306,19 +311,19 @@ export function PipelineTestExecutions({
       )}
       <label className="cp-ci-filter">
         Исход теста
-        <select
+        <SingleSelect
           value={filter ?? ''}
-          onChange={(event) => {
-            selectOutcome(event.target.value)
+          onValueChange={(value) => {
+            selectOutcome(value)
           }}
-        >
-          <option value="">Все исходы</option>
-          {Object.entries(testOutcomeLabels).map(([outcome, label]) => (
-            <option key={outcome} value={outcome}>
-              {label}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', content: 'Все исходы' },
+            ...Object.entries(testOutcomeLabels).map(([outcome, label]) => ({
+              value: outcome,
+              content: label,
+            })),
+          ]}
+        />
       </label>
       {query.isPending && <LoadingState />}
       {denied ? (

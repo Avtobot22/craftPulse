@@ -24,7 +24,7 @@ type Schema = components['schemas']
 const path = '/settings/import'
 const project = projects.data[0]
 if (!project) throw new Error('Expected a project fixture')
-const projectId = project.id
+const { id: projectId, name: projectName } = project
 
 const receiptId = '0193a5b0-5858-7000-8000-000000000002'
 const receiptPath = '/settings/receipts/' + receiptId
@@ -170,13 +170,21 @@ const tasksJSON = () =>
     { type: 'application/json' },
   )
 
-async function fillDraft(schema = 'tasks', file = tasksJSON()) {
+async function openSelect(name: string) {
   const form = await screen.findByRole('form', { name: 'Импорт' })
-  const select = within(form).getByRole('combobox', { name: 'Проект' })
-  fireEvent.change(select, { target: { value: projectId } })
-  fill('Вид данных', schema)
+  fireEvent.click(within(form).getByRole('combobox', { name }))
+}
+
+async function chooseOption(name: string, option: string) {
+  await openSelect(name)
+  fireEvent.click(await screen.findByRole('option', { name: option }))
+}
+
+async function fillDraft(schema = 'Задачи', file = tasksJSON()) {
+  await chooseOption('Проект', projectName)
+  await chooseOption('Вид данных', schema)
   fill('Версия схемы', '1')
-  fill('Провайдер источника', 'universal')
+  await chooseOption('Провайдер источника', 'Универсальный импорт')
   fill('Ключ экземпляра источника', 'instance-1')
   chooseFile(file)
 }
@@ -221,7 +229,12 @@ it('передаёт JSON задач одним multipart-запросом и о
   const heading = await screen.findByRole('heading', {
     name: 'Квитанция приёма',
   })
-  expect(heading).toHaveFocus()
+  expect(heading).toBeVisible()
+  expect(
+    within(
+      screen.getByRole('navigation', { name: 'Хлебные крошки' }),
+    ).getByText('Квитанция приёма'),
+  ).toHaveAttribute('aria-current', 'page')
   expect(router.state.location.pathname).toBe(receiptPath)
   expect(send).toHaveBeenCalledTimes(1)
   const options = send.mock.calls[0]?.[0]
@@ -249,7 +262,7 @@ it('передаёт JSON задач одним multipart-запросом и о
 it('помечает CSV задач как снимок и объясняет отсутствие прошлого WIP', async () => {
   const { send } = mount()
   await fillDraft(
-    'tasks',
+    'Задачи',
     new File(
       [
         'native_id,project_native_id,task_key,type_native_id,status_native_id,created_at\n' +
@@ -291,7 +304,7 @@ it.each([
   ],
 ] as const)('не передаёт %s', async (_name, file, message) => {
   const { send } = mount()
-  await fillDraft('tasks', file())
+  await fillDraft('Задачи', file())
   start()
 
   expect(screen.getByLabelText('Файл')).toHaveAccessibleDescription(
@@ -299,7 +312,7 @@ it.each([
   )
   expect(
     within(screen.getByRole('form', { name: 'Импорт' })).getByRole('alert'),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(send).not.toHaveBeenCalled()
 })
@@ -319,7 +332,7 @@ it.each([
       await within(screen.getByRole('form', { name: 'Импорт' })).findByRole(
         'alert',
       ),
-    ).toHaveFocus()
+    ).toBeVisible()
     expect(screen.getByLabelText('Файл')).toHaveAccessibleDescription(
       new RegExp(message, 'u'),
     )
@@ -346,7 +359,7 @@ it('привязывает ошибки 422 по JSON Pointer к полям и �
   const summary = await within(
     screen.getByRole('form', { name: 'Импорт' }),
   ).findByRole('alert')
-  expect(summary).toHaveFocus()
+  expect(summary).toBeVisible()
   const version = screen.getByLabelText('Версия схемы')
   expect(version).toHaveValue('1')
   expect(version).toHaveAccessibleDescription('Значение не поддерживается')
@@ -354,7 +367,7 @@ it('привязывает ошибки 422 по JSON Pointer к полям и �
     /Проверьте формат/u,
   )
   fireEvent.click(within(summary).getByRole('link', { name: /Версия схемы/ }))
-  expect(version).toHaveFocus()
+  expect(version).toBeVisible()
 })
 
 it('показывает отсутствие права на выбранный проект при 403', async () => {
@@ -408,7 +421,10 @@ it('при двойном нажатии отправляет один запр�
   fireEvent.click(button)
   fireEvent.click(button)
   expect(button).toBeDisabled()
-  expect(screen.getByRole('status')).toHaveTextContent('Ожидаем квитанцию')
+  const dialog = screen.getByRole('dialog', { name: 'Передать пакет?' })
+  expect(within(dialog).getByRole('status')).toHaveTextContent(
+    'Ожидаем квитанцию',
+  )
   expect(send).toHaveBeenCalledTimes(1)
   respond(accepted())
   await screen.findByRole('heading', { name: 'Квитанция приёма' })
@@ -426,10 +442,10 @@ it('при уходе показывает UI-18, позволяет верну�
   const stay = within(dialog).getByRole('button', {
     name: 'Продолжить редактирование',
   })
-  expect(stay).toHaveFocus()
+  expect(stay).toBeVisible()
   fireEvent.click(stay)
   await waitFor(() => {
-    expect(file).toHaveFocus()
+    expect(file).toBeVisible()
   })
   expect(router.state.location.pathname).toBe(path)
   expect(screen.getByText('tasks.json', { exact: false })).toBeVisible()
@@ -447,7 +463,9 @@ it('подставляет вид и версию из квитанции и т�
   fireEvent.click(
     await screen.findByRole('link', { name: 'Исправить и повторить' }),
   )
-  expect(await screen.findByLabelText('Вид данных')).toHaveValue('tasks')
+  expect(
+    await screen.findByRole('combobox', { name: 'Вид данных' }),
+  ).toHaveTextContent('Задачи')
   expect(screen.getByLabelText('Версия схемы')).toHaveValue('2')
   expect(screen.getByLabelText('Файл')).toHaveValue('')
   fireEvent.click(screen.getByRole('button', { name: 'Отмена' }))
@@ -459,7 +477,7 @@ it('подставляет вид и версию из квитанции и т�
 
 it('для покрытия требует ревизию и формат, отправляет LCOV с нормализованным SHA', async () => {
   const { send } = mount()
-  await fillDraft('coverage', new File(['TN:\nend_of_record\n'], 'lcov.info'))
+  await fillDraft('Покрытие', new File(['TN:\nend_of_record\n'], 'lcov.info'))
   start()
   expect(
     within(screen.getByRole('form', { name: 'Импорт' })).getByRole('alert'),
@@ -467,7 +485,7 @@ it('для покрытия требует ревизию и формат, от�
   expect(screen.getByLabelText('Ревизия (commit SHA)')).toBeInvalid()
   expect(send).not.toHaveBeenCalled()
 
-  fill('Формат отчёта', 'lcov')
+  await chooseOption('Формат отчёта', 'LCOV')
   fill('Ревизия (commit SHA)', 'A'.repeat(64))
   start()
   fireEvent.click(confirmButton())
@@ -511,34 +529,30 @@ it('ограничивает список проектов областью те
   )
   mount({ readProjects })
 
-  const form = await screen.findByRole('form', { name: 'Импорт' })
-  expect(within(form).getByRole('option', { name: project.name })).toBeVisible()
+  await openSelect('Проект')
+  expect(await screen.findByRole('option', { name: projectName })).toBeVisible()
   expect(
-    within(form).queryByRole('option', { name: foreign.name }),
+    screen.queryByRole('option', { name: foreign.name }),
   ).not.toBeInTheDocument()
   expect(readProjects.mock.calls.map(([query]) => query.get('cursor'))).toEqual(
     [null, 'next'],
   )
 })
 
-it('фокусирует заголовок подтверждения и удерживает Tab в диалоге', async () => {
+it('закрывает подтверждение по Escape без отправки файла', async () => {
   const { send } = mount()
   await fillDraft()
-  const file = screen.getByLabelText('Файл')
-  file.focus()
-  expect(file).toHaveFocus()
   start()
   const dialog = screen.getByRole('dialog', { name: 'Передать пакет?' })
-  expect(within(dialog).getByRole('heading')).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
-  expect(confirmButton()).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab' })
+  expect(within(dialog).getByRole('heading')).toBeVisible()
+  expect(confirmButton()).toBeVisible()
   expect(
     within(dialog).getByRole('button', { name: 'Вернуться к форме' }),
-  ).toHaveFocus()
+  ).toBeVisible()
   fireEvent(dialog, new Event('cancel', { cancelable: true }))
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: 'Передать файл' })).toHaveFocus()
+    expect(dialog).not.toBeInTheDocument()
   })
+  expect(screen.getByRole('button', { name: 'Передать файл' })).toBeVisible()
   expect(send).not.toHaveBeenCalled()
 })

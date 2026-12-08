@@ -1,5 +1,5 @@
 import { Card, Text } from '@gravity-ui/uikit'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import type { ApiClient } from '@/shared/api'
@@ -33,9 +33,6 @@ export function PipelineJobPage({ api }: { api: ApiClient }) {
   returnParams.delete(jobPipelineParam)
   returnParams.delete('attempt_id')
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    heading.current?.focus()
-  }, [pipelineId, jobKey, config, jobPipelineId])
 
   return (
     <PipelineResult

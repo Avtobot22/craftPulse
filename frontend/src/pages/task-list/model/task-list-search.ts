@@ -79,7 +79,7 @@ export function taskAgingFilterLabel({
     taskAgeBands.find(([value]) => value === age_band)?.[1],
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(', ')
 }
 
 export function readPreviousCursors(state: unknown): string[] {

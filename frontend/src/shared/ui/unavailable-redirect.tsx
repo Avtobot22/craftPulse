@@ -8,14 +8,17 @@ interface UnavailableNavigation {
   deniedFrom: string
   taskOrigin: ReturnType<typeof readTaskOrigin>
   inspectionFrom: string | undefined
+  areaReason?: 'service-unavailable' | 'project-team'
 }
 
 export function UnavailableRedirect({
   error,
   forbidden,
+  areaReason,
 }: {
   error?: Error | null | undefined
   forbidden?: boolean
+  areaReason?: UnavailableNavigation['areaReason']
 }) {
   const location = useLocation()
   const state: unknown = location.state
@@ -38,6 +41,7 @@ export function UnavailableRedirect({
           deniedFrom: location.pathname + location.search + location.hash,
           taskOrigin: readTaskOrigin(state),
           inspectionFrom,
+          ...(areaReason ? { areaReason } : {}),
         } satisfies UnavailableNavigation
       }
     />

@@ -6,7 +6,7 @@ import { generatePath, useNavigate } from 'react-router'
 import { getConnection, isStrongETag } from '@/shared/api'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { UnsavedChangesDialog } from '@/shared/ui'
+import { PendingStatus, UnsavedChangesDialog } from '@/shared/ui'
 import {
   canActivateConnection,
   useConnectionProbe,
@@ -65,11 +65,7 @@ export function ConnectionEditor({
   const [createdId, setCreatedId] = useState<string>()
   const [saved, setSaved] = useState(false)
   const form = useRef<HTMLFormElement>(null)
-  const submitButton = useRef<HTMLButtonElement>(null)
   const sending = useRef(false)
-  const probeButton = useRef<HTMLButtonElement>(null)
-  const activationButton = useRef<HTMLButtonElement>(null)
-  const conflictOpener = useRef<HTMLButtonElement>(null)
   const probe = useConnectionProbe(api, baseline)
   const mutation = useSaveConnection(api)
 
@@ -114,8 +110,7 @@ export function ConnectionEditor({
     setCredentials({})
   }
 
-  function showConflict(opener: HTMLButtonElement | null) {
-    conflictOpener.current = opener
+  function showConflict() {
     setDialog('conflict')
   }
 
@@ -150,7 +145,7 @@ export function ConnectionEditor({
         fields,
       }
     if (!isStrongETag(baseline.etag)) {
-      showConflict(submitButton.current)
+      showConflict()
       return undefined
     }
     return {
@@ -175,7 +170,7 @@ export function ConnectionEditor({
         editingCredentials ? credentials : undefined,
       )
       if (result.kind === 'conflict') {
-        if (write.kind === 'update') showConflict(submitButton.current)
+        if (write.kind === 'update') showConflict()
         else setIssues([{ message: 'Не удалось сохранить подключение' }])
         return
       }
@@ -186,6 +181,7 @@ export function ConnectionEditor({
       }
       if (result.kind === 'rotation-uncertain') {
         setReplacing(false)
+        setCredentials({})
         setUncertainWrite('rotation')
         probe.invalidate()
         return
@@ -208,7 +204,18 @@ export function ConnectionEditor({
       setDialog(undefined)
       setIssues([{ message: 'Не удалось сохранить подключение' }])
     } finally {
-      setCredentials({})
+      const nonSecretFields = new Set(
+        adapter?.credential_fields
+          .filter(({ secret }) => !secret)
+          .map(({ name }) => name),
+      )
+      setCredentials((previous) =>
+        Object.fromEntries(
+          Object.entries(previous).filter(([name]) =>
+            nonSecretFields.has(name),
+          ),
+        ),
+      )
       sending.current = false
     }
   }
@@ -276,183 +283,187 @@ export function ConnectionEditor({
         autoComplete="off"
         noValidate
       >
-        <ConnectionErrorSummary
-          issues={issues}
-          uncertainWrite={uncertainWrite}
-        />
-        {readonly && (
-          <p role="status">
-            Встроенный адаптер этого подключения недоступен для редактирования.
-          </p>
-        )}
-        {!connection && !adapters.length && (
-          <p role="status">
-            В этой установке нет доступных встроенных адаптеров.
-          </p>
-        )}
-        <fieldset
-          className="cp-surface cp-connection__section"
-          disabled={busy || readonly}
-        >
-          <legend>Источник</legend>
-          <SourceAdapter
-            adapters={adapters}
+        <div className="cp-connection__settings">
+          {readonly && (
+            <p role="status">
+              Встроенный адаптер этого подключения недоступен для
+              редактирования.
+            </p>
+          )}
+          {!connection && !adapters.length && (
+            <p role="status">
+              В этой установке нет доступных встроенных адаптеров.
+            </p>
+          )}
+          <fieldset
+            className="cp-surface cp-connection__section"
+            disabled={busy || readonly}
+          >
+            <legend>Источник</legend>
+            <SourceAdapter
+              adapters={adapters}
+              adapter={adapter}
+              connection={connection}
+              provider={draft.provider}
+              select={(provider) => {
+                const nextKinds = scopeKinds(
+                  adapters.find((item) => item.provider === provider),
+                )
+                setCredentials({})
+                edit({
+                  ...draft,
+                  provider,
+                  scopes: draft.scopes.length
+                    ? draft.scopes.map((row) => ({
+                        ...row,
+                        kind:
+                          nextKinds.find((kind) => kind === row.kind) ??
+                          nextKinds[0] ??
+                          '',
+                      }))
+                    : [newScope(nextKinds[0])],
+                })
+              }}
+              issues={issues}
+              disabled={busy || readonly}
+            />
+            <InputField
+              path="/name"
+              label="Имя подключения"
+              issues={issues}
+              value={draft.name}
+              change={(name) => {
+                edit({ ...draft, name })
+              }}
+              maxLength={200}
+              disabled={busy || readonly}
+            />
+            <InputField
+              path="/base_url"
+              label="Базовый адрес источника"
+              issues={issues}
+              value={draft.base_url}
+              change={(base_url) => {
+                edit({ ...draft, base_url })
+              }}
+              maxLength={2048}
+              type="url"
+              disabled={busy || readonly}
+            />
+          </fieldset>
+          <CredentialFields
             adapter={adapter}
             connection={connection}
-            provider={draft.provider}
-            select={(provider) => {
-              const nextKinds = scopeKinds(
-                adapters.find((item) => item.provider === provider),
-              )
+            editing={editingCredentials}
+            values={credentials}
+            issues={issues}
+            start={() => {
+              probe.invalidate()
+              setReplacing(true)
+              setSaved(false)
+            }}
+            cancel={() => {
+              setReplacing(false)
               setCredentials({})
-              edit({
-                ...draft,
-                provider,
-                scopes: draft.scopes.length
-                  ? draft.scopes.map((row) => ({
-                      ...row,
-                      kind:
-                        nextKinds.find((kind) => kind === row.kind) ??
-                        nextKinds[0] ??
-                        '',
-                    }))
-                  : [newScope(nextKinds[0])],
-              })
+              setIssues([])
             }}
-            issues={issues}
+            change={(name, value) => {
+              probe.invalidate()
+              setCredentials((previous) =>
+                value
+                  ? { ...previous, [name]: value }
+                  : Object.fromEntries(
+                      Object.entries(previous).filter(([key]) => key !== name),
+                    ),
+              )
+              setIssues([])
+            }}
             disabled={busy || readonly}
           />
-          <InputField
-            path="/name"
-            label="Имя подключения"
+          <ScopeSection
+            rows={draft.scopes}
+            kinds={kinds}
             issues={issues}
-            value={draft.name}
-            change={(name) => {
-              edit({ ...draft, name })
-            }}
-            maxLength={200}
             disabled={busy || readonly}
-          />
-          <InputField
-            path="/base_url"
-            label="Базовый адрес источника"
-            issues={issues}
-            value={draft.base_url}
-            change={(base_url) => {
-              edit({ ...draft, base_url })
+            change={(scopes) => {
+              edit({ ...draft, scopes })
             }}
-            maxLength={2048}
-            type="url"
-            disabled={busy || readonly}
           />
-        </fieldset>
-        <CredentialFields
-          adapter={adapter}
-          connection={connection}
-          editing={editingCredentials}
-          values={credentials}
-          issues={issues}
-          start={() => {
-            probe.invalidate()
-            setReplacing(true)
-            setSaved(false)
-          }}
-          cancel={() => {
-            setReplacing(false)
-            setCredentials({})
-            setIssues([])
-          }}
-          change={(name, value) => {
-            probe.invalidate()
-            setCredentials((previous) =>
-              value
-                ? { ...previous, [name]: value }
-                : Object.fromEntries(
-                    Object.entries(previous).filter(([key]) => key !== name),
-                  ),
-            )
-            setIssues([])
-          }}
-          disabled={busy || readonly}
-        />
-        <ScopeSection
-          rows={draft.scopes}
-          kinds={kinds}
-          issues={issues}
-          disabled={busy || readonly}
-          change={(scopes) => {
-            edit({ ...draft, scopes })
-          }}
-        />
-        {connection &&
-          (canActivateConnection(connection.status) ||
-            (rotationUncertain && connection.status === 'active')) &&
-          !readonly && (
-            <ConnectionProbePanel
-              probe={probe}
-              blocked={
+          <footer className="cp-connection__actions">
+            <Button
+              type={createUncertain ? 'button' : 'submit'}
+              onClick={createUncertain ? saveDraft : undefined}
+              size="xl"
+              view={replacing ? 'outlined-danger' : 'action'}
+              loading={mutation.isPending}
+              disabled={
                 busy ||
-                (dirty && !rotationUncertain) ||
-                replacing ||
-                Boolean(dialog)
+                readonly ||
+                !adapters.length ||
+                Boolean(connection && !dirty && !replacing)
               }
-              saveFirst={(dirty && !rotationUncertain) || replacing}
-              canActivate={
-                canActivateConnection(connection.status) &&
-                !(rotationUncertain && dirty)
-              }
-              restoring={connection.status === 'access_lost'}
-              opener={activationButton}
-              probeButton={probeButton}
-              check={() => {
-                if (!isStrongETag(baseline.etag) || probe.versionChanged)
-                  showConflict(probeButton.current)
-                else void probe.start()
+            >
+              {createUncertain
+                ? 'Создать после проверки списка'
+                : connection?.status === 'active'
+                  ? 'Сохранить'
+                  : 'Сохранить черновик'}
+            </Button>
+            <Button
+              type="button"
+              size="xl"
+              view="outlined"
+              disabled={busy}
+              onClick={() => {
+                void navigate(routePaths.connections)
               }}
-              open={() => {
-                probe.clearActivationError()
-                setDialog('activation')
-              }}
+            >
+              Отмена
+            </Button>
+            <div className="cp-connection__action-status">
+              <PendingStatus
+                pending={mutation.isPending}
+                message="Сохраняем подключение…"
+              />
+              {saved && <span role="status">Подключение сохранено</span>}
+            </div>
+          </footer>
+          <div className="cp-connection__feedback">
+            <ConnectionErrorSummary
+              issues={issues}
+              uncertainWrite={uncertainWrite}
             />
-          )}
-        <footer className="cp-connection__actions">
-          <Button
-            type={createUncertain ? 'button' : 'submit'}
-            onClick={createUncertain ? saveDraft : undefined}
-            size="xl"
-            view="action"
-            ref={submitButton}
-            loading={mutation.isPending}
-            disabled={
+          </div>
+        </div>
+        {connection && connection.status !== 'deleted' && !readonly && (
+          <ConnectionProbePanel
+            probe={probe}
+            blocked={
               busy ||
-              readonly ||
-              !adapters.length ||
-              Boolean(connection && !dirty && !replacing)
+              (dirty && !rotationUncertain) ||
+              replacing ||
+              Boolean(dialog)
             }
-          >
-            {createUncertain
-              ? 'Создать после проверки списка'
-              : connection?.status === 'active'
-                ? 'Сохранить'
-                : 'Сохранить черновик'}
-          </Button>
-          <Button
-            type="button"
-            size="xl"
-            view="outlined"
-            disabled={busy}
-            onClick={() => {
-              void navigate(routePaths.connections)
+            saveFirst={(dirty && !rotationUncertain) || replacing}
+            canActivate={
+              canActivateConnection(connection.status) &&
+              !(rotationUncertain && dirty)
+            }
+            restoring={connection.status === 'access_lost'}
+            check={() => {
+              if (!isStrongETag(baseline.etag) || probe.versionChanged)
+                showConflict()
+              else void probe.start()
             }}
-          >
-            Отмена
-          </Button>
-          {saved && <span role="status">Подключение сохранено</span>}
-        </footer>
+            open={() => {
+              probe.clearActivationError()
+              setDialog('activation')
+            }}
+          />
+        )}
       </form>
       <UnsavedChangesDialog
         formName="Настройки подключения"
-        formRef={form}
         dirty={dirty}
         confirmationOpen={Boolean(dialog) || busy}
         hasSensitiveInput={pendingCredentials}
@@ -466,7 +477,6 @@ export function ConnectionEditor({
           probe={probe.data}
           busy={busy}
           error={probe.activationError}
-          opener={activationButton}
           close={() => {
             setDialog(undefined)
           }}
@@ -497,7 +507,7 @@ export function ConnectionEditor({
                 )
               },
               onVersionConflict: () => {
-                showConflict(activationButton.current)
+                showConflict()
               },
               onStateConflict: () => {
                 setDialog(undefined)
@@ -517,7 +527,6 @@ export function ConnectionEditor({
             setDialog(undefined)
             setReloadFailed(false)
           }}
-          opener={dialog === 'conflict' ? conflictOpener : submitButton}
         />
       )}
     </>

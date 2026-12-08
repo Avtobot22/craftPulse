@@ -1,4 +1,6 @@
 .cp-workflow-page {
+  display: grid;
+  gap: var(--g-spacing-4);
   min-width: 0;
 }
 
@@ -14,6 +16,10 @@
   padding: clamp(0.75rem, 2vw, 1.5rem);
   border: 1px solid var(--g-color-line-generic);
   border-radius: var(--g-border-radius-l);
+}
+
+.cp-workflow > section {
+  background: var(--g-color-base-background);
 }
 
 .cp-workflow section section {
@@ -72,17 +78,8 @@
 
 .cp-workflow__field > input,
 .cp-workflow select,
-.cp-workflow__pair input {
+.cp-workflow__pair input:not([type='checkbox']) {
   display: block;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  padding: 0.375rem;
-  font: inherit;
-  color: var(--g-color-text-primary);
-  background-color: var(--g-color-base-background);
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: var(--g-border-radius-m);
 }
 
 .cp-workflow [aria-invalid='true'] {

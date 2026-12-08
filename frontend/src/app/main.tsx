@@ -11,12 +11,14 @@ import './styles/theme.css'
 import './styles/controls.css'
 import './styles/global.css'
 import './styles/workspace.css'
+import { restoreGitHubReturn } from '@/shared/auth'
 import { AppProviders } from './initialization/app-providers'
 import { createAppRuntime } from './initialization/runtime'
 import { createAppRoutes } from './router/routes'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Root element is missing')
+restoreGitHubReturn()
 const runtime = createAppRuntime()
 const router = createBrowserRouter(createAppRoutes(runtime))
 createRoot(root).render(

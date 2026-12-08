@@ -1,4 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
+import { useEffect } from 'react'
+import { NavigationType, useNavigationType } from 'react-router'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { formatFindingLocation } from '@/entities/finding'
 import { RestrictedResults } from '@/entities/result-access'
@@ -14,6 +16,7 @@ import {
   InspectionLink,
   LoadingState,
   useInspectionReturn,
+  useInspectionPageCount,
 } from '@/shared/ui'
 
 interface ViolationsScope {
@@ -46,8 +49,25 @@ function ViolationList({
     ...findingPages(api, { service_id: serviceId, finding_kind: kind }),
     refetchOnMount: 'always',
   })
+  const returning = useNavigationType() === NavigationType.Pop
+  const prefix = `documentation-violation-${kind}-`
+  const returnPageCount = useInspectionPageCount(prefix)
+  const { fetchNextPage, isFetching } = query
+  const pageCount = query.data?.pages.length ?? 0
+  const restoringPages =
+    query.hasNextPage && !query.isError && pageCount < returnPageCount
+  useEffect(() => {
+    if (restoringPages && !isFetching) {
+      void fetchNextPage({ cancelRefetch: false })
+    }
+  }, [restoringPages, isFetching, fetchNextPage])
+
   const waiting =
-    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
+    query.isPending ||
+    (query.isFetching &&
+      !query.isFetchedAfterMount &&
+      !(returning && query.data)) ||
+    restoringPages
   const unavailable =
     query.error instanceof ApiError &&
     ['forbidden', 'not-found'].includes(query.error.kind)
@@ -64,7 +84,7 @@ function ViolationList({
       ),
     ).values(),
   ]
-  useInspectionReturn(pages.length > 0 && findings.length > 0)
+  useInspectionReturn(pages.length > 0, prefix)
   const limited = pages.some(
     ({ access_limited, access_notes }) =>
       access_limited || access_notes.length > 0,
@@ -94,7 +114,8 @@ function ViolationList({
           {findings.map((finding) => (
             <li key={finding.id}>
               <InspectionLink
-                id={`documentation-violation-${finding.id}`}
+                id={prefix + finding.id}
+                pageCount={pageCount}
                 to={documentationFinding(search, serviceId, finding.id)}
               >
                 {finding.rule_id} ·{' '}

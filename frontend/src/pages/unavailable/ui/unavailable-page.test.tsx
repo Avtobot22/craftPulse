@@ -39,7 +39,7 @@ it.each(['not_linked', 'expired', 'revoked'] as const)(
     ).toHaveProperty('tabIndex', 0)
     expect(
       screen.getByRole('heading', { name: 'Объект или область недоступны' }),
-    ).toHaveFocus()
+    ).toBeVisible()
   },
 )
 

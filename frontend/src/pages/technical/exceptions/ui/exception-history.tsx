@@ -1,5 +1,4 @@
 import { Text } from '@gravity-ui/uikit'
-import { useRef } from 'react'
 import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import {
   describeExceptionScope,
@@ -32,7 +31,6 @@ export function ExceptionHistory({
 }) {
   const currentUser = useOutletContext<CurrentUser>()
   const [search] = useSearchParams()
-  const statusHeading = useRef<HTMLHeadingElement>(null)
   const { data, etag } = resource
   const current = data.current_version
   const versions = [current, ...data.versions].sort(
@@ -76,7 +74,7 @@ export function ExceptionHistory({
   return (
     <>
       <section>
-        <Text as="h2" variant="header-2" tabIndex={-1} ref={statusHeading}>
+        <Text as="h2" variant="header-2" tabIndex={-1}>
           {state === 'pending' && current.status === 'approved'
             ? 'Начало действия ещё не наступило'
             : exceptionStatus(state)}
@@ -124,9 +122,6 @@ export function ExceptionHistory({
           approve={mayReview && !(isAuthor && current.approval_required)}
           reject={mayReview}
           withdraw={mayWithdraw}
-          onResult={() => {
-            statusHeading.current?.focus()
-          }}
         />
       </section>
       <section>

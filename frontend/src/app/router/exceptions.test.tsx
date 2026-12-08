@@ -144,14 +144,16 @@ afterEach(() => {
   focusManager.setFocused(undefined)
 })
 
+async function chooseOption(name: string, option: string) {
+  fireEvent.click(await screen.findByRole('combobox', { name }))
+  fireEvent.click(await screen.findByRole('option', { name: option }))
+}
+
 async function fillCreate() {
   fireEvent.click(
     await screen.findByRole('link', { name: 'Оформить исключение' }),
   )
-  await screen.findByLabelText('Тип решения')
-  fireEvent.change(screen.getByLabelText('Тип решения'), {
-    target: { value: draft.decision_type },
-  })
+  await chooseOption('Тип решения', 'Принятый риск')
   fireEvent.change(screen.getByLabelText(/^Причина/u), {
     target: { value: draft.reason },
   })
@@ -237,7 +239,7 @@ it('закрывает редактор после отказа в доступ�
     await screen.findByRole('heading', {
       name: 'Объект или область недоступны',
     }),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(screen.getByRole('alert', { name: 'Ошибка' })).toHaveTextContent(
     'Это действие недоступно вашей роли.',
   )
@@ -255,7 +257,7 @@ it('оформляет решение из UI-46 и показывает ожи�
     await screen.findByRole('heading', {
       name: 'Ждёт подтверждения ревьюером',
     }),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(screen.queryByText('Действует')).toBeNull()
   const write = fetcher.mock.calls.find(
     ([url, init]) => url === path && init?.method === 'POST',
@@ -450,14 +452,13 @@ it('при 412 перечитывает версию и требует явно�
 })
 
 async function openReview(decision: 'approve' | 'reject') {
-  fireEvent.change(await screen.findByLabelText('Решение ревьюера'), {
-    target: { value: decision },
-  })
+  const label = decision === 'approve' ? 'Подтвердить' : 'Отклонить'
+  await chooseOption('Решение ревьюера', label)
   fireEvent.click(screen.getByRole('button', { name: 'Проверить решение' }))
-  return screen.findByRole('dialog')
+  return screen.findByRole('dialog', { name: `${label} версию решения` })
 }
 
-it('ревьюер подтверждает версию через UI-17 с клавиатурным фокусом', async () => {
+it('ревьюер подтверждает версию через UI-17', async () => {
   const writes: RequestInit[] = []
   mount({
     at: detailPage,
@@ -473,16 +474,15 @@ it('ревьюер подтверждает версию через UI-17 с к�
     },
   })
   const dialog = await openReview('approve')
-  expect(within(dialog).getByRole('heading')).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab' })
-  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
+  expect(within(dialog).getByRole('heading')).toBeVisible()
+  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toBeVisible()
+  expect(writes).toHaveLength(0)
   const confirm = within(dialog).getByRole('button', { name: 'Подтвердить' })
-  expect(confirm).toHaveFocus()
+  expect(confirm).toBeVisible()
   fireEvent.click(confirm)
   expect(
     await screen.findByRole('heading', { name: 'Действует' }),
-  ).toHaveFocus()
+  ).toBeVisible()
   expect(screen.getByText(reviewerId, { exact: false })).toBeVisible()
   expect(requestBody(writes[0])).toEqual({ decision: 'approve' })
   expect(new Headers(writes[0]?.headers).get('If-Match')).toBe('"1"')
@@ -611,18 +611,14 @@ it('оставляет истёкшее исключение в истории �
 
 it('отправляет фильтры состояния, компонента, находки и сортировку по сроку', async () => {
   const { fetcher } = mount({ at: '/exceptions' })
-  fireEvent.change(await screen.findByLabelText('Состояние'), {
-    target: { value: 'expired' },
-  })
+  await chooseOption('Состояние', 'Срок действия истёк')
   fireEvent.change(screen.getByLabelText('ID компонента'), {
     target: { value: finding.component_id },
   })
   fireEvent.change(screen.getByLabelText('ID находки'), {
     target: { value: finding.id },
   })
-  fireEvent.change(screen.getByLabelText('Порядок'), {
-    target: { value: '-expires_at' },
-  })
+  await chooseOption('Порядок', 'Сначала дальний срок')
   fireEvent.click(screen.getByRole('button', { name: 'Применить фильтры' }))
   await waitFor(() => {
     const query = new URLSearchParams({

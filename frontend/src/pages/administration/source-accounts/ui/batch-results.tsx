@@ -1,5 +1,4 @@
 import { Text } from '@gravity-ui/uikit'
-import { useLayoutEffect, useRef } from 'react'
 import type { components } from '@/shared/api'
 import { ErrorState } from '@/shared/ui'
 import type { RowResult } from '../model/assignments'
@@ -19,11 +18,6 @@ export function BatchResults({
   needsRefresh: boolean
   onRetry: () => void
 }) {
-  const heading = useRef<HTMLHeadingElement>(null)
-  useLayoutEffect(() => {
-    if (receipt) heading.current?.focus()
-  }, [receipt])
-
   if (!receipt) return null
 
   return (
@@ -32,7 +26,6 @@ export function BatchResults({
         as="h2"
         variant="subheader-2"
         id="account-results-heading"
-        ref={heading}
         tabIndex={-1}
       >
         Результат подтверждения
@@ -44,15 +37,7 @@ export function BatchResults({
           const rowId = accountRowId(source_account_id)
           return (
             <li key={rowId}>
-              <a
-                href={`#${rowId}`}
-                onClick={(event) => {
-                  event.preventDefault()
-                  document.getElementById(rowId)?.focus()
-                }}
-              >
-                {accountLabel(result.account)}
-              </a>
+              <a href={`#${rowId}`}>{accountLabel(result.account)}</a>
               {' · '}
               {outcomeLabel(result)}
               {result.refresh === 'missing' && ' · Учётная запись недоступна'}

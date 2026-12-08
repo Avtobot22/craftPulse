@@ -100,7 +100,7 @@
   flex-wrap: wrap;
 }
 
-.cp-wiki-review :is(input, button) {
+.cp-wiki-review button {
   padding: var(--g-spacing-1) var(--g-spacing-2);
   color: inherit;
   background: var(--g-color-base-background);

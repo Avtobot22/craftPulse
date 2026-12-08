@@ -17,6 +17,7 @@ import {
 } from '../api/planning'
 import type { PlanInput, PlanningData } from '../api/planning'
 import { Comparison, taskLabel } from './plan-comparison'
+import { SingleSelect } from '@/shared/ui'
 
 type TaskChoice = PlanInput['tasks'][number]
 
@@ -213,11 +214,11 @@ export function PlanForm({
                   )}
                   <label className="project-planning__field">
                     Приоритет
-                    <select
+                    <SingleSelect
                       className="project-planning__control"
                       value={choice.priority ?? ''}
-                      onChange={(event) => {
-                        const value = event.currentTarget.value
+                      onValueChange={(selectedValue) => {
+                        const value = selectedValue
                         const priority =
                           value === 'high' ||
                           value === 'normal' ||
@@ -230,18 +231,19 @@ export function PlanForm({
                           ...(priority ? { priority } : {}),
                         })
                       }}
-                    >
-                      <option value="">
-                        {task.priority
-                          ? `Из трекера · ${task.priority}`
-                          : 'Не указан'}
-                      </option>
-                      {priorities.map((priority) => (
-                        <option value={priority.value} key={priority.value}>
-                          {priority.content}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        {
+                          value: '',
+                          content: task.priority
+                            ? `Из трекера · ${task.priority}`
+                            : 'Не указан',
+                        },
+                        ...priorities.map((priority) => ({
+                          value: priority.value,
+                          content: priority.content,
+                        })),
+                      ]}
+                    />
                   </label>
                   {choices.length > 1 && (
                     <div className="project-planning__field">

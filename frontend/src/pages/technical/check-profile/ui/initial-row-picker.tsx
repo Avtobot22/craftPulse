@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import type { CheckProfileOptions } from '@/shared/api'
 import { analysisKinds, catalogProfiles, rowKey } from '../model/matrix'
 import type { ProfileRow } from '../model/matrix'
+import { SingleSelect } from '@/shared/ui'
 
 export function InitialRowPicker({
   options,
@@ -53,18 +54,16 @@ export function InitialRowPicker({
       <legend>Новая строка матрицы</legend>
       <label>
         Компонент
-        <select
+        <SingleSelect
           value={component_id}
-          onChange={(event) => {
-            setSelectedComponent(event.currentTarget.value)
+          onValueChange={(value) => {
+            setSelectedComponent(value)
           }}
-        >
-          {options.components.map(({ id, path_prefix }) => (
-            <option value={id} key={id}>
-              {path_prefix || 'Корень репозитория'} · {id}
-            </option>
-          ))}
-        </select>
+          options={options.components.map(({ id, path_prefix }) => ({
+            value: id,
+            content: `${path_prefix || 'Корень репозитория'} · ${id}`,
+          }))}
+        />
       </label>
       <label>
         Язык
@@ -85,21 +84,21 @@ export function InitialRowPicker({
       </datalist>
       <label>
         Вид анализа
-        <select
+        <SingleSelect
           value={row?.analysis_kind ?? ''}
-          onChange={(event) => {
-            const value = event.currentTarget.value
+          onValueChange={(selectedValue) => {
+            const value = selectedValue
             setSelectedKind(analysisKinds.find((kind) => kind === value))
           }}
           disabled={!row}
-        >
-          {!row && <option value="">Нет доступных видов</option>}
-          {available.map(({ analysis_kind }) => (
-            <option value={analysis_kind} key={analysis_kind}>
-              {analysis_kind}
-            </option>
-          ))}
-        </select>
+          options={[
+            ...(!row ? [{ value: '', content: 'Нет доступных видов' }] : []),
+            ...available.map(({ analysis_kind }) => ({
+              value: analysis_kind,
+              content: analysis_kind,
+            })),
+          ]}
+        />
       </label>
       <Button
         type="button"

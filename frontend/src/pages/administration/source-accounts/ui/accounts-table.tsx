@@ -1,7 +1,7 @@
 import { Button, Checkbox, Label } from '@gravity-ui/uikit'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { contractLabel, providerLabel } from '@/shared/config'
-import { StatusTime, TechnicalValue } from '@/shared/ui'
+import { DataTable, StatusTime, TechnicalValue } from '@/shared/ui'
 import {
   accountLabel,
   assignmentLabel,
@@ -44,28 +44,21 @@ export function AccountsTable({
   state: TableState
 }) {
   return (
-    <div
-      className="cp-surface cp-accounts__scroll"
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-    >
-      <table className="cp-accounts__table" aria-label={label}>
-        <thead>
-          <tr>
-            <th scope="col">Учётная запись</th>
-            <th scope="col">Действующая привязка</th>
-            <th scope="col">Предложения</th>
-            <th scope="col">Решение</th>
-          </tr>
-        </thead>
-        <tbody>
-          {accounts.map((account) => (
-            <AccountRow key={account.id} account={account} state={state} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable label={label} className="cp-accounts__scroll">
+      <thead>
+        <tr>
+          <th scope="col">Учётная запись</th>
+          <th scope="col">Действующая привязка</th>
+          <th scope="col">Предложения</th>
+          <th scope="col">Решение</th>
+        </tr>
+      </thead>
+      <tbody>
+        {accounts.map((account) => (
+          <AccountRow key={account.id} account={account} state={state} />
+        ))}
+      </tbody>
+    </DataTable>
   )
 }
 
@@ -78,7 +71,6 @@ function AccountRow({
 }) {
   const { people, drafts, results, refreshing, decide } = state
   const [editing, setEditing] = useState(false)
-  const row = useRef<HTMLTableRowElement>(null)
   const draft = drafts.get(account.id)
   const result = results.get(account.id)
   const unavailable = result?.refresh === 'missing'
@@ -97,8 +89,8 @@ function AccountRow({
   }
 
   return (
-    <tr ref={row} id={accountRowId(account.id)} tabIndex={-1}>
-      <th scope="row">
+    <tr id={accountRowId(account.id)} tabIndex={-1}>
+      <th>
         <div>{account.display_name ?? 'Имя не указано'}</div>
         <div className="cp-accounts__meta">
           {providerLabel(account.provider)} ·{' '}
@@ -263,7 +255,6 @@ function AccountRow({
               size="xl"
               disabled={refreshing}
               onClick={() => {
-                row.current?.focus()
                 decide(account, null)
               }}
             >

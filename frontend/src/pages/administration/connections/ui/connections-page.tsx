@@ -1,7 +1,6 @@
 import { PlugConnection } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useRef } from 'react'
 import {
   Link,
   useLocation,
@@ -14,6 +13,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
 import {
+  SingleSelect,
   PageHeading,
   CursorPagination,
   EmptyState,
@@ -37,7 +37,6 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const heading = useRef<HTMLHeadingElement>(null)
   const filter = search.get('status')
   const status =
     filter === 'all'
@@ -90,7 +89,6 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
           title="Подключения"
           icon={PlugConnection}
           id="connections-heading"
-          headingRef={heading}
         >
           Источники организации, области сбора и результаты последней
           синхронизации.
@@ -109,19 +107,19 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
       </header>
       <label className="cp-connections__filter">
         Статус подключения
-        <select
+        <SingleSelect
           value={status ?? 'all'}
-          onChange={(event) => {
-            update(event.target.value, '')
+          onValueChange={(value) => {
+            update(value, '')
           }}
-        >
-          <option value="all">Все статусы</option>
-          {connectionStatuses.map((value) => (
-            <option key={value} value={value}>
-              {connectionStatusLabels[value]}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: 'all', content: 'Все статусы' },
+            ...connectionStatuses.map((value) => ({
+              value: value,
+              content: connectionStatusLabels[value],
+            })),
+          ]}
+        />
       </label>
       {query.isPending && <LoadingState />}
       {query.isError && (
@@ -170,7 +168,6 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
           received={connections?.length}
           fixedSize
           goTo={(targetCursor, history) => {
-            heading.current?.focus()
             update(filter ?? '', targetCursor, history)
           }}
         />

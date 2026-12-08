@@ -149,7 +149,7 @@ describe('UI-02 and login errors', () => {
       )
       expect(
         screen.getByRole('heading', { name: 'Вход', level: 1 }),
-      ).toHaveFocus()
+      ).not.toHaveFocus()
       fireEvent.click(
         await screen.findByRole('button', { name: 'Войти через GitLab' }),
       )
@@ -161,8 +161,9 @@ describe('UI-02 and login errors', () => {
         '/o/example/login?return_to=%2Fusers%2F123%3Ftab%3Droles%23form',
       )
       expect(fetcher).not.toHaveBeenCalled()
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'Переходим к провайдеру входа',
+      expect(screen.getByText('Переходим к GitLab…')).toHaveAttribute(
+        'aria-live',
+        'polite',
       )
       fireEvent.click(
         await screen.findByRole('button', { name: 'Войти через GitLab' }),
@@ -188,16 +189,22 @@ describe('UI-02 and login errors', () => {
     const { router } = mount('/login')
     expect(screen.getByLabelText('Электронная почта')).toBeVisible()
     expect(
-      screen.getByRole('link', { name: 'Создать организацию' }),
-    ).toHaveAttribute('href', '/register?create=1')
+      screen.queryByRole('link', { name: 'Создать организацию' }),
+    ).not.toBeInTheDocument()
     fireEvent.click(
-      screen.getByRole('link', {
-        name: 'Войти по адресу организации',
+      screen.getByRole('button', {
+        name: 'По адресу организации',
       }),
     )
     const field = await screen.findByRole('textbox', {
       name: 'Адрес организации',
     })
+    expect(
+      screen.getByRole('link', { name: 'Создать организацию' }),
+    ).toHaveAttribute('href', '/register?create=1')
+    expect(
+      screen.getByRole('button', { name: 'По адресу организации' }),
+    ).toHaveAttribute('aria-pressed', 'true')
     fireEvent.change(field, { target: { value: 'team-one' } })
     fireEvent.click(screen.getByRole('button', { name: 'Продолжить' }))
     await screen.findByRole('button', { name: 'Войти через GitLab' })
@@ -230,8 +237,8 @@ describe('UI-02 and login errors', () => {
     const second = createAppRuntime(vi.fn<typeof fetch>())
     mount('/login', second)
     fireEvent.click(
-      await screen.findByRole('link', {
-        name: 'Войти по адресу организации',
+      await screen.findByRole('button', {
+        name: 'По адресу организации',
       }),
     )
     expect(await screen.findByLabelText('Адрес организации')).toHaveValue(
@@ -292,14 +299,20 @@ describe('UI-02 and login errors', () => {
       )
       expect(
         screen.getByRole('heading', { name: 'Не удалось войти' }),
-      ).toHaveFocus()
+      ).not.toHaveFocus()
       expect(screen.getByRole('alert')).toHaveTextContent(title)
       expect(document.body).not.toHaveTextContent('unknown-private-password')
       expect(document.body).not.toHaveTextContent(currentUser.user.display_name)
       expect(document.body).not.toHaveTextContent('назначенный администратор')
-      fireEvent.click(screen.getByRole('button', { name: action }))
+      fireEvent.click(
+        screen.getByRole(action === 'Вернуться к началу' ? 'link' : 'button', {
+          name: action,
+        }),
+      )
       if (action === 'Вернуться к началу') {
-        await screen.findByRole('heading', { name: 'Войти в организацию' })
+        await screen.findByRole('heading', {
+          name: 'Вход по адресу организации',
+        })
         expect(router.state.location.pathname).toBe('/login')
         expect(router.state.location.search).not.toContain('login_error')
         expect(navigateToLogin).not.toHaveBeenCalled()
@@ -436,7 +449,7 @@ describe('UI-03 after a 401 on an edited form', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Проверить сессию' }))
     expect(
       await screen.findByRole('heading', { name: 'Сессия завершилась' }),
-    ).toHaveFocus()
+    ).not.toHaveFocus()
     expect(screen.queryByText('Закрытый объект')).not.toBeInTheDocument()
     expect(
       screen.queryByText('Уведомление закрытого объекта'),

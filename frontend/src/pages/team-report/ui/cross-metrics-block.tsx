@@ -97,31 +97,30 @@ function CrossMetricPoint({
         : data?.withoutMR
 
   return (
-    <section
-      className="cp-surface cp-team-report__panel cp-team-report__detail"
-      aria-labelledby={captionId}
-    >
-      <h3 id={captionId}>{seriesTitle(series, block.groupBy)}</h3>
-      <MetricValue
-        value={value}
-        showBreakdown
-        missingLabel="С неизвестным состоянием"
-        sampleLabel="Всего задач в работе (WIP)"
-        renderValue={(display) => (
-          <DetailPoint block={block} series={series} step={step} id={id}>
-            {display}
-          </DetailPoint>
-        )}
-      />
-      <p>
-        Без подтверждённого MR:{' '}
-        {withoutMR === undefined ? 'Нет данных' : count.format(withoutMR)}
-      </p>
-      <DetailsStatus
-        query={query}
-        reason="Не удалось прочитать когорту точки"
-      />
-      <RestrictedResults access_limited={data?.limited === true} />
+    <section className="cp-team-report__block" aria-labelledby={captionId}>
+      <div className="cp-surface cp-team-report__panel cp-team-report__detail">
+        <h3 id={captionId}>{seriesTitle(series, block.groupBy)}</h3>
+        <MetricValue
+          value={value}
+          showBreakdown
+          missingLabel="С неизвестным состоянием"
+          sampleLabel="Всего задач в работе (WIP)"
+          renderValue={(display) => (
+            <DetailPoint block={block} series={series} step={step} id={id}>
+              {display}
+            </DetailPoint>
+          )}
+        />
+        <p>
+          Без подтверждённого MR:{' '}
+          {withoutMR === undefined ? 'Нет данных' : count.format(withoutMR)}
+        </p>
+        <DetailsStatus
+          query={query}
+          reason="Не удалось прочитать когорту точки"
+        />
+        <RestrictedResults access_limited={data?.limited === true} />
+      </div>
       {data && data.tasks.length > 0 && (
         <CrossTaskTable
           tasks={data.tasks}

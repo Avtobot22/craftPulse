@@ -1,5 +1,6 @@
-import { Button, Label } from '@gravity-ui/uikit'
+import { Button, Label, Select } from '@gravity-ui/uikit'
 import { useState } from 'react'
+import { FormField } from '@/shared/ui'
 import { statusOptions, taskStatusLabel } from '../model/task-list-search'
 
 interface TaskFiltersProps {
@@ -12,6 +13,15 @@ const deadlineOptions = [
   ['true', 'Срок превышен'],
   ['false', 'Срок не превышен'],
 ] as const
+
+const statusChoices = [
+  { value: '', content: 'Все статусы' },
+  ...statusOptions.map(([value, content]) => ({ value, content })),
+]
+const deadlineChoices = [
+  { value: '', content: 'Все задачи' },
+  ...deadlineOptions.map(([value, content]) => ({ value, content })),
+]
 
 export function TaskFilters({ status, overTarget, onApply }: TaskFiltersProps) {
   const [draftStatus, setDraftStatus] = useState(status)
@@ -29,43 +39,38 @@ export function TaskFilters({ status, overTarget, onApply }: TaskFiltersProps) {
       }}
     >
       <div className="cp-task-list__filters">
-        <label>
-          Смысл статуса
-          <select
-            value={draftStatus}
-            onChange={(event) => {
-              setDraftStatus(event.target.value)
-            }}
-          >
-            <option value="">Все статусы</option>
-            {statusOptions.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Превышение срока
-          <select
-            value={draftDeadline}
-            onChange={(event) => {
-              setDraftDeadline(event.target.value)
-            }}
-          >
-            <option value="">Все задачи</option>
-            {deadlineOptions.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FormField label="Смысл статуса">
+          {(id) => (
+            <Select
+              id={id}
+              width="max"
+              value={[draftStatus]}
+              options={statusChoices}
+              onUpdate={([value = '']) => {
+                setDraftStatus(value)
+              }}
+            />
+          )}
+        </FormField>
+        <FormField label="Превышение срока">
+          {(id) => (
+            <Select
+              id={id}
+              width="max"
+              value={[draftDeadline]}
+              options={deadlineChoices}
+              onUpdate={([value = '']) => {
+                setDraftDeadline(value)
+              }}
+            />
+          )}
+        </FormField>
         <Button size="xl" view="action" type="submit">
           Применить
         </Button>
         <Button
           size="xl"
+          view="outlined"
           disabled={!status && !overTarget && !draftStatus && !draftDeadline}
           onClick={() => {
             setDraftStatus('')

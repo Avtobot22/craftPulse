@@ -1,21 +1,25 @@
-import { Button, TextInput } from '@gravity-ui/uikit'
+import { LogoGitlab } from '@gravity-ui/icons'
+import { Button, Icon, TextInput } from '@gravity-ui/uikit'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
+  clearAccountIntent,
+  continuation,
   createLoginPageUrl,
   isOrganizationSlug,
   navigateToLogin,
   safeReturnTo,
 } from '@/shared/auth'
 import type { SessionController } from '@/shared/auth'
+import { PendingStatus } from '@/shared/ui'
 import { loginErrorMessage } from '../model/login-errors'
-import { AccountShell } from '@/shared/ui'
-import { clearAccountIntent } from '@/shared/auth'
 import { useOrganizationMethods } from '../api/account'
 import { githubError } from '../model/account-errors'
 import { GitHubButton } from './github-button'
 import { AccountEntry, EmailLogin } from './account-entry'
 import { LocalAccountForm } from './local-account-form'
+import { LoginShell } from './login-shell'
+import { LoginModes } from './login-modes'
 
 export function LoginPage({ session }: { session: SessionController }) {
   const { orgSlug } = useParams<'orgSlug'>()
@@ -53,22 +57,37 @@ export function LoginPage({ session }: { session: SessionController }) {
     setRedirecting(true)
     navigateToLogin(organization, returnTo)
   }
-  const choose = createLoginPageUrl(null, returnTo) + '&choose=1'
+  const personal = createLoginPageUrl(null, returnTo)
+  const searchAddress = params.get('address')
+  const choose =
+    personal + '&choose=1' + (valid ? '&address=' + organization : '')
   if (error)
     return (
-      <AccountShell title="Не удалось войти">
+      <LoginShell
+        title="Не удалось войти"
+        backTo={valid ? createLoginPageUrl(organization, returnTo) : personal}
+      >
         <div role="alert">
           {error.title && <strong>{error.title}</strong>}
           <p>{error.message}</p>
         </div>
         {error.retry && valid && (
-          <Button view="action" size="xl" loading={redirecting} onClick={begin}>
-            {error.action}
-          </Button>
+          <>
+            <Button view="contrast" loading={redirecting} onClick={begin}>
+              {error.action}
+            </Button>
+            <PendingStatus
+              pending={redirecting}
+              message="Переходим к GitLab…"
+            />
+          </>
         )}
         <Button
-          size="xl"
-          onClick={() => void navigate(choose, { replace: true })}
+          component={Link}
+          to={choose}
+          replace
+          role="link"
+          view="outlined"
         >
           Вернуться к началу
         </Button>
@@ -85,17 +104,18 @@ export function LoginPage({ session }: { session: SessionController }) {
             />
           </label>
         )}
-      </AccountShell>
+      </LoginShell>
     )
   if (!organization && !params.has('choose'))
     return <AccountEntry mode="login" />
-  if (!organization)
+  if (!organization) {
+    const register = continuation(
+      '/register',
+      new URLSearchParams({ return_to: returnTo }),
+    )
+    const create = register + (register.includes('?') ? '&' : '?') + 'create=1'
     return (
-      <AccountShell title="Войти в организацию">
-        <p>
-          Введите короткий адрес своей организации. Он указан в ссылке для входа
-          после /o/.
-        </p>
+      <LoginShell title="Вход по адресу организации" backTo={personal}>
         <form
           onSubmit={(event) => {
             event.preventDefault()
@@ -109,40 +129,54 @@ export function LoginPage({ session }: { session: SessionController }) {
             <TextInput
               size="l"
               name="slug"
-              defaultValue={session.getLoginOrganization() ?? ''}
-              placeholder="Например, design-team"
+              defaultValue={
+                isOrganizationSlug(searchAddress)
+                  ? searchAddress
+                  : (session.getLoginOrganization() ?? '')
+              }
+              placeholder="design-team"
               controlProps={{
                 required: true,
                 pattern: '[a-z0-9\\-]{2,40}',
                 maxLength: 40,
+                'aria-describedby': 'login-address-hint',
               }}
             />
           </label>
-          <Button view="action" size="xl" type="submit">
+          <p className="cp-login-hint" id="login-address-hint">
+            Введите короткий адрес из ссылки для входа. В /o/design-team это
+            design-team.
+          </p>
+          <Button view="contrast" size="xl" type="submit">
             Продолжить
           </Button>
         </form>
-        <div className="cp-account__alternative">
-          <h2>Не помните адрес?</h2>
-          <p>Войдите по почте, чтобы увидеть свои организации.</p>
-          <Link to={createLoginPageUrl(null, returnTo)}>Войти по email</Link>
-        </div>
-      </AccountShell>
+        <Link to={create}>Создать организацию</Link>
+        <LoginModes mode="address" returnTo={returnTo} />
+      </LoginShell>
     )
+  }
   if (!valid || methods.data === null)
     return (
-      <AccountShell title="Проверьте адрес организации">
+      <LoginShell title="Проверьте адрес организации" backTo={choose}>
         <p>
           По этой ссылке вход не настроен. Уточните адрес у администратора или
           введите другой.
         </p>
-        <Button href={choose} view="action" size="xl">
+        <Button
+          component={Link}
+          to={choose}
+          role="link"
+          view="contrast"
+          size="xl"
+        >
           Указать другой адрес
         </Button>
-      </AccountShell>
+        <Link to={personal}>Войти в личный аккаунт</Link>
+      </LoginShell>
     )
   return (
-    <AccountShell title="Вход">
+    <LoginShell title="Вход" backTo={choose}>
       <p>
         Организация <strong>{organization}</strong>
       </p>
@@ -152,45 +186,59 @@ export function LoginPage({ session }: { session: SessionController }) {
           Пароль изменён. Войдите в организацию с новым паролем.
         </p>
       )}
-      {methods.isPending && <p role="status">Проверяем способы входа…</p>}
+      {methods.isPending && (
+        <p className="cp-login-method-status" role="status">
+          Проверяем способы входа…
+        </p>
+      )}
       {methods.isError && (
-        <>
+        <div className="cp-login-method-status cp-account__stack">
           <p role="alert">Не удалось загрузить способы входа.</p>
           <Button onClick={() => void methods.refetch()}>Повторить</Button>
-        </>
+        </div>
       )}
       {methods.data && (
         <section className="cp-account__stack">
           <h2>Почта и пароль</h2>
           <EmailLogin
+            key={organization}
             organization={organization}
+            description="Войдите с учётной записью, у которой есть доступ к организации."
             onSuccess={() => {
               clearAccountIntent()
               window.location.assign(returnTo)
             }}
-          />
-          <a
-            href={
-              '/recover?' +
-              new URLSearchParams({
-                organization,
-                return_to: returnTo,
-              }).toString()
-            }
           >
-            Забыли пароль?
-          </a>
+            <Link
+              to={
+                '/recover?' +
+                new URLSearchParams({
+                  organization,
+                  return_to: returnTo,
+                }).toString()
+              }
+            >
+              Забыли пароль?
+            </Link>
+          </EmailLogin>
         </section>
       )}
       {methods.data && (methods.data.github || methods.data.host) && (
         <section className="cp-account__alternative">
           <h2>Сервисы организации</h2>
-          {methods.data.github && <GitHubButton slug={organization} />}
+          {methods.data.github && (
+            <GitHubButton
+              key={organization}
+              slug={organization}
+              returnTo={returnTo}
+              description="Войдите через GitHub, если он привязан к вашей учётной записи."
+            />
+          )}
           {methods.data.host && (
             <>
               <p>
                 Для подтверждения личности craftPulse откроет GitLab организации
-                на {methods.data.host}. После входа вы вернётесь в craftPulse.
+                на {methods.data.host}.
               </p>
               <Button
                 view="outlined"
@@ -198,29 +246,43 @@ export function LoginPage({ session }: { session: SessionController }) {
                 loading={redirecting}
                 onClick={begin}
               >
+                <Button.Icon>
+                  <Icon data={LogoGitlab} aria-hidden="true" />
+                </Button.Icon>
                 Войти через GitLab
               </Button>
-              <span role="status">
-                {redirecting ? 'Переходим к провайдеру входа' : ''}
-              </span>
+              <PendingStatus
+                pending={redirecting}
+                message="Переходим к GitLab…"
+              />
             </>
           )}
         </section>
       )}
       {methods.data?.local && (
-        <section className="cp-account__alternative">
-          <h2>Логин организации</h2>
-          <LocalAccountForm
-            mode="login"
-            organization={organization}
-            returnTo={returnTo}
-          />
-          <a href={'/recover?org=' + encodeURIComponent(organization)}>
-            Восстановить доступ с резервным кодом
-          </a>
-        </section>
+        <details className="cp-login-local" key={organization}>
+          <summary>Войти с логином организации</summary>
+          <div className="cp-account__stack">
+            <LocalAccountForm
+              key={organization}
+              mode="login"
+              organization={organization}
+              returnTo={returnTo}
+            />
+            <Link
+              to={
+                '/recover?' +
+                new URLSearchParams({
+                  org: organization,
+                  return_to: returnTo,
+                }).toString()
+              }
+            >
+              Восстановить доступ с резервным кодом
+            </Link>
+          </div>
+        </details>
       )}
-      <a href={choose}>Указать другую организацию</a>
-    </AccountShell>
+    </LoginShell>
   )
 }

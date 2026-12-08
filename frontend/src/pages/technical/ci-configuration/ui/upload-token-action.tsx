@@ -14,7 +14,6 @@ export function UploadTokenAction({
   api,
   projectId,
   action,
-  opener,
   onIssued,
   onClose,
   onNotice,
@@ -22,7 +21,6 @@ export function UploadTokenAction({
   api: ApiClient
   projectId: string
   action: TokenAction
-  opener: HTMLButtonElement
   onIssued: () => void
   onClose: () => void
   onNotice: (message: string) => void
@@ -31,7 +29,6 @@ export function UploadTokenAction({
   const [value, setValue] = useState<string>()
   const oneTimeValue = useRef<string>(null)
   const mounted = useRef(false)
-  const openerRef = useRef<HTMLElement>(opener)
   useLayoutEffect(() => {
     mounted.current = true
     return () => {
@@ -104,7 +101,6 @@ export function UploadTokenAction({
         title="Токен загрузки выпущен"
         description="Скопируйте токен сейчас. После закрытия окна его значение нельзя посмотреть повторно."
         onCancel={close}
-        openerRef={openerRef}
         actions={
           <Button view="action" onClick={close}>
             Закрыть
@@ -128,8 +124,6 @@ export function UploadTokenAction({
           : 'Следующая загрузка отчётов с этим токеном будет отклонена.'
       }
       initialWrite
-      openerRef={openerRef}
-      dangerous={!issuing}
       proposal={{
         etag: '',
         changes: [

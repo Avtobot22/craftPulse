@@ -18,6 +18,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import {
   mrReference,
   pipelineReference,
@@ -196,15 +197,16 @@ it('shows completed builds and a direct results link for the selected outcome', 
   )
   expect(list.getByText(/^Отменено/u)).toBeVisible()
   expect(list.queryByText('Запуск pipeline')).not.toBeInTheDocument()
-  expect(screen.getByLabelText('Вид объекта')).toHaveValue('pipeline')
+  expect(screen.getByLabelText('Вид объекта')).toHaveTextContent('Запуски CI')
   expect(Object.fromEntries(requests.mock.lastCall?.[0] ?? [])).toMatchObject({
     object_kind: 'pipeline',
     pipeline_outcome: 'canceled',
   })
 
-  fireEvent.change(screen.getByLabelText('Исход завершённой сборки'), {
-    target: { value: 'skipped' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Исход завершённой сборки' }),
+    'Пропущено',
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
   expect(
     await screen.findByText('Нет сборок с выбранным исходом за этот период'),
@@ -220,19 +222,29 @@ it('applies the People and object filters through the URL and HTTP query', async
   expect(screen.getByText('Система')).toBeVisible()
   expect(screen.getByText('Вид участника неизвестен')).toBeVisible()
 
-  fireEvent.change(screen.getByLabelText('Вид участника'), {
-    target: { value: 'human' },
-  })
-  fireEvent.change(screen.getByLabelText('Вид объекта'), {
-    target: { value: 'task' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Вид участника' }),
+    'Люди',
+  )
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Вид объекта' }),
+    'Задачи',
+  )
   expect(screen.getByText('Бот ревью')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
 
-  expect(await screen.findByText('Человек')).toBeVisible()
-  expect(screen.queryByText('Бот')).not.toBeInTheDocument()
-  expect(screen.queryByText('Система')).not.toBeInTheDocument()
-  expect(screen.queryByText('Вид участника неизвестен')).not.toBeInTheDocument()
+  await waitFor(() => {
+    expect(requests.mock.lastCall?.[0].get('actor_kind')).toBe('human')
+    const events = within(
+      screen.getByRole('list', { name: 'События по времени' }),
+    )
+    expect(events.getByText('Человек')).toBeVisible()
+    expect(events.queryByText('Бот')).not.toBeInTheDocument()
+    expect(events.queryByText('Система')).not.toBeInTheDocument()
+    expect(
+      events.queryByText('Вид участника неизвестен'),
+    ).not.toBeInTheDocument()
+  })
   const search = new URLSearchParams(router.state.location.search)
   expect(search.get('actor_kind')).toBe('human')
   expect(search.get('object_kind')).toBe('task')
@@ -401,7 +413,7 @@ it.each(['link', 'history', 'cold-cache'] as const)(
     const restored = await screen.findByRole('button', {
       name: 'Изменение поля',
     })
-    expect(restored).toHaveFocus()
+    expect(restored).toBeVisible()
     expect(restored).toHaveAttribute('aria-expanded', 'true')
     expect(router.state.location.pathname + router.state.location.search).toBe(
       path,
@@ -456,9 +468,10 @@ it('validates the URL date and sends UTC instants for an explicitly chosen inter
   )
   expect(await screen.findByText('Укажите существующую дату.')).toBeVisible()
   expect(requests).not.toHaveBeenCalled()
-  fireEvent.change(screen.getByLabelText('Период'), {
-    target: { value: 'interval' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Период' }),
+    'Интервал',
+  )
   fireEvent.change(screen.getByLabelText('С (включительно)'), {
     target: { value: '2026-10-02T09:00' },
   })

@@ -8,6 +8,7 @@ import {
 } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import {
+  SingleSelect,
   ChangeConfirmationDialog,
   CursorPagination,
   EmptyState,
@@ -41,8 +42,6 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
   const batch = useAssignmentBatch(api)
   const [proposal, setProposal] = useState<ChangeProposal<Draft[]> | null>(null)
   const [writeError, setWriteError] = useState(false)
-  const heading = useRef<HTMLHeadingElement>(null)
-  const opener = useRef<HTMLButtonElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const error =
     accountsQuery.error instanceof ApiError ? accountsQuery.error : null
@@ -86,15 +85,10 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-accounts" aria-labelledby="accounts-heading">
-      <Text
-        as="h1"
-        id="accounts-heading"
-        variant="header-1"
-        ref={heading}
-        tabIndex={-1}
-      >
-        Учётные записи
+      <Text as="h1" id="accounts-heading" variant="header-1" tabIndex={-1}>
+        Учётные записи источников
       </Text>
+      <p>Сопоставьте аккаунты источников с участниками организации.</p>
       <form
         ref={form}
         className="cp-accounts"
@@ -105,38 +99,37 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
         <div className="cp-accounts__bar">
           <label>
             Статус привязки
-            <select
+            <SingleSelect
               value={filters.assignment ?? ''}
-              onChange={(event) => {
-                filters.update({ nextAssignment: event.target.value })
+              onValueChange={(value) => {
+                filters.update({ nextAssignment: value })
               }}
-            >
-              <option value="">Все учётные записи</option>
-              <option value="assigned">Сопоставлены</option>
-              <option value="unassigned">Не сопоставлены</option>
-            </select>
+              options={[
+                { value: '', content: 'Все учётные записи' },
+                { value: 'assigned', content: 'Сопоставлены' },
+                { value: 'unassigned', content: 'Не сопоставлены' },
+              ]}
+            />
           </label>
           <label>
             Экземпляр источника
-            <select
+            <SingleSelect
               value={filters.instance}
-              onChange={(event) => {
-                filters.update({ nextInstance: event.target.value })
+              onValueChange={(value) => {
+                filters.update({ nextInstance: value })
               }}
-            >
-              <option value="">Все экземпляры</option>
-              {filters.instance &&
-                !instancesQuery.data?.some(
-                  ({ id }) => id === filters.instance,
-                ) && (
-                  <option value={filters.instance}>{filters.instance}</option>
-                )}
-              {instancesQuery.data?.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', content: 'Все экземпляры' },
+                ...(filters.instance &&
+                !instancesQuery.data?.some(({ id }) => id === filters.instance)
+                  ? [{ value: filters.instance, content: filters.instance }]
+                  : []),
+                ...(instancesQuery.data ?? []).map(({ id, label }) => ({
+                  value: id,
+                  content: label,
+                })),
+              ]}
+            />
           </label>
         </div>
         {instancesQuery.isError && (
@@ -155,7 +148,6 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
         )}
         <div className="cp-accounts__bar">
           <Button
-            ref={opener}
             view="action"
             size="xl"
             disabled={batch.refreshing || reviewable.length === 0}
@@ -222,7 +214,6 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
             limit={filters.limit}
             received={accountsQuery.data?.data.length}
             goTo={(nextCursor, nextHistory, nextLimit) => {
-              heading.current?.focus()
               filters.update({ nextCursor, nextHistory, nextLimit })
             }}
           />
@@ -242,7 +233,6 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
           consequences="Смена признака бота пересчитывает затронутые показатели новой ревизией."
           initialWrite
           wide
-          openerRef={opener}
           proposal={proposal}
           submit={({ draft, idempotencyKey }, signal) =>
             createAccountAssignments(
@@ -272,7 +262,6 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
       )}
       <UnsavedChangesDialog
         formName="Решения по учётным записям"
-        formRef={form}
         dirty={batch.drafts.size > 0}
         confirmationOpen={proposal !== null}
         allowSearchChanges

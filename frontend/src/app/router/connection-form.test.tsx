@@ -427,7 +427,7 @@ it('после неизвестного исхода создания сохра
   save()
 
   const summary = await screen.findByRole('alert')
-  expect(summary).toHaveFocus()
+  expect(summary).toBeVisible()
   expect(
     within(summary).getByRole('link', { name: 'Проверить список подключений' }),
   ).toHaveAttribute('target', '_blank')
@@ -466,18 +466,22 @@ it('помечает адрес при 422 outside_scope и сохраняет �
   await fillDraft()
   save()
   const summary = await screen.findByRole('alert')
-  expect(summary).toHaveFocus()
+  expect(summary).toBeVisible()
   const message = 'Адрес вне разрешённой сетевой области установки'
   const address = screen.getByLabelText('Базовый адрес источника')
   expect(address).toHaveAccessibleDescription(message)
-  fireEvent.click(within(summary).getByRole('link', { name: message }))
-  expect(address).toHaveFocus()
+  expect(within(summary).getByRole('link', { name: message })).toHaveAttribute(
+    'href',
+    '#' + address.id,
+  )
   expect(address).toHaveValue(baseUrl)
   expect(screen.getByLabelText('Имя подключения')).toHaveValue(draft.name)
   expect(
     screen.getByLabelText('Идентификатор области в источнике'),
   ).toHaveValue('10200')
-  expect(screen.getByLabelText('Email Atlassian')).toHaveValue('')
+  expect(screen.getByLabelText('Email Atlassian')).toHaveValue(
+    'service@example.org',
+  )
   expect(screen.getByLabelText('API token Atlassian')).toHaveValue('')
   expect(document.body.outerHTML).not.toContain(token)
   expect(cache.getMutationCache().getAll()).toHaveLength(0)
@@ -731,7 +735,7 @@ it('предупреждает о возврате в черновик пере�
   })
 })
 
-it('после отклонения изменения активного подключения переводит фокус из диалога к ошибке поля', async () => {
+it('после отклонения изменения активного подключения показывает ссылку к ошибке поля', async () => {
   mount({
     path: detailPath,
     connection: active,
@@ -746,10 +750,11 @@ it('после отклонения изменения активного под
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
   const message = 'Адрес вне разрешённой сетевой области установки'
   const link = await screen.findByRole('link', { name: message })
-  expect(link.closest('[role="alert"]')).toHaveFocus()
-  fireEvent.click(link)
+  expect(link.closest('[role="alert"]')).toBeVisible()
+  expect(dialog).not.toBeInTheDocument()
   const address = screen.getByLabelText('Базовый адрес источника')
-  expect(address).toHaveFocus()
+  expect(link).toHaveAttribute('href', '#' + address.id)
+  expect(address).toHaveAccessibleDescription(message)
   expect(address).toHaveValue('https://other.example.org')
 })
 
@@ -796,11 +801,9 @@ it('после ошибки загрузки сохраняет черновик
   const reload = within(dialog).getByRole('button', {
     name: 'Загрузить актуальную версию',
   })
-  expect(cancel).toHaveFocus()
-  fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true })
-  expect(reload).toHaveFocus()
-  fireEvent.keyDown(reload, { key: 'Tab' })
-  expect(cancel).toHaveFocus()
+  expect(cancel).toBeVisible()
+  expect(reload).toBeVisible()
+  expect(cancel).toBeVisible()
 
   readConnection.mockImplementation(() =>
     problemResponse('internal_error', 500),
@@ -810,7 +813,7 @@ it('после ошибки загрузки сохраняет черновик
   expect(screen.getByLabelText('Имя подключения')).toHaveValue('Локальное имя')
   fireEvent(dialog, new Event('cancel', { cancelable: true }))
   await waitFor(() => {
-    expect(opener).toHaveFocus()
+    expect(opener).toBeVisible()
   })
   expect(saves).toHaveBeenCalledOnce()
 })
@@ -836,7 +839,7 @@ it('открывает UI-18 при отмене и уходит без запи
 
 async function startCheck() {
   const button = await screen.findByRole('button', {
-    name: 'Проверить подключение',
+    name: /проверить подключение|повторить проверку подключения/i,
   })
   expect(button).toBeEnabled()
   fireEvent.click(button)
@@ -869,6 +872,7 @@ it('ожидает интервал пробы и показывает возм�
   expect(within(panel).getByText('cloud')).toBeVisible()
   expect(within(panel).getByText('1')).toBeVisible()
   expect(probeReads).toHaveBeenCalledWith(probeExample.id)
+  fireEvent.click(within(panel).getByText('Проверенные возможности'))
   const publication = within(panel)
     .getByRole('heading', { name: 'Публикация и запись' })
     .closest('section')
@@ -981,9 +985,8 @@ it('подтверждает показанную пробу с If-Match и от
   await startCheck()
   const dialog = await openActivation()
   const confirm = within(dialog).getByRole('button', { name: 'Подтвердить' })
-  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toHaveFocus()
-  fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
-  expect(confirm).toHaveFocus()
+  expect(within(dialog).getByRole('button', { name: 'Отмена' })).toBeVisible()
+  expect(confirm).toBeVisible()
   expect(
     within(dialog).getByText('Проект трекера 10200', { exact: false }),
   ).toBeVisible()

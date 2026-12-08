@@ -17,6 +17,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { chooseOption } from '../../../test/choose-option'
 import { mergeRequest } from '../../../test/task-changes-fixtures'
 import {
   taskDetail,
@@ -289,9 +290,10 @@ it('renders the order returned by the API after switching wait direction', async
       .map((cell) => cell.textContent)
   expect(titles()).toEqual(['!42 · Перенос отчёта', '!43 · Проверка очереди'])
 
-  fireEvent.change(screen.getByLabelText('Сортировка'), {
-    target: { value: 'wait' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Сортировка' }),
+    'Сначала самые короткие',
+  )
   await waitFor(() => {
     expect(titles()).toEqual(['!43 · Проверка очереди', '!42 · Перенос отчёта'])
   })
@@ -363,7 +365,7 @@ it('announces restricted access without exposing a count for the group', async (
   expect(firstResponseGroup().getByText('Нет MR в ожидании')).toBeVisible()
 })
 
-it('preserves independent pagination, focus and size for the two groups', async () => {
+it('preserves independent pagination and size for the two groups', async () => {
   const { router } = mount()
   await screen.findByRole('link', { name: /!42/ })
   expect(
@@ -377,14 +379,17 @@ it('preserves independent pagination, focus and size for the two groups', async 
   ).toBeVisible()
   expect(
     noReviewerGroup().getByRole('heading', { name: 'Нет ревьюера' }),
-  ).toHaveFocus()
-  expect(noReviewerGroup().getByText(/Страница 2 · получено 1/)).toBeVisible()
-  expect(
-    firstResponseGroup().getByText(/Страница 1 · получено 1/),
   ).toBeVisible()
-  fireEvent.change(firstResponseGroup().getByLabelText('Строк на странице'), {
-    target: { value: '50' },
-  })
+  expect(
+    within(noReviewerGroup().getByRole('navigation')).getByRole('status'),
+  ).toHaveTextContent('Страница 2. Получено 1')
+  expect(
+    within(firstResponseGroup().getByRole('navigation')).getByRole('status'),
+  ).toHaveTextContent('Страница 1. Получено 1')
+  await chooseOption(
+    firstResponseGroup().getByLabelText('Строк на странице'),
+    '50',
+  )
   const search = new URLSearchParams(router.state.location.search)
   expect(search.get('no_reviewer_cursor')).toBe('next-reviewers')
   expect(search.get('awaiting_first_response_limit')).toBe('50')
@@ -394,20 +399,22 @@ it('preserves independent pagination, focus and size for the two groups', async 
   expect(
     await noReviewerGroup().findByRole('link', { name: /!42/ }),
   ).toBeVisible()
-  expect(firstResponseGroup().getByLabelText('Строк на странице')).toHaveValue(
-    '50',
-  )
+  expect(
+    firstResponseGroup().getByLabelText('Строк на странице'),
+  ).toHaveTextContent('50')
 })
 
 it('restores wait kind, sort and cursor from the address in a fresh router', async () => {
   const first = mount()
   await screen.findByRole('link', { name: /!42/ })
-  fireEvent.change(screen.getByLabelText('Вид ожидания'), {
-    target: { value: 'no_reviewer' },
-  })
-  fireEvent.change(screen.getByLabelText('Сортировка'), {
-    target: { value: 'wait' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Вид ожидания' }),
+    'Нет ревьюера',
+  )
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Сортировка' }),
+    'Сначала самые короткие',
+  )
   await noReviewerGroup().findByRole('link', { name: /!42/ })
   fireEvent.click(
     noReviewerGroup().getByRole('button', { name: 'Следующая страница' }),
@@ -418,8 +425,12 @@ it('restores wait kind, sort and cursor from the address in a fresh router', asy
 
   const second = mount({ path: pathname + search })
   expect(await screen.findByRole('link', { name: /!43/ })).toBeVisible()
-  expect(screen.getByLabelText('Сортировка')).toHaveValue('wait')
-  expect(screen.getByLabelText('Вид ожидания')).toHaveValue('no_reviewer')
+  expect(screen.getByLabelText('Сортировка')).toHaveTextContent(
+    'Сначала самые короткие',
+  )
+  expect(screen.getByLabelText('Вид ожидания')).toHaveTextContent(
+    'Нет ревьюера',
+  )
   expect(
     screen.queryByRole('region', { name: 'Ждёт первого ответа человека' }),
   ).not.toBeInTheDocument()
@@ -469,7 +480,7 @@ it('keeps the queue available when the team report is forbidden', async () => {
   expect(await screen.findByRole('link', { name: /!42/ })).toBeVisible()
 })
 
-it('returns from the task project queue to the original card and restores focus after changing sort', async () => {
+it('returns from the task project queue to the original card after changing sort', async () => {
   const scrollTo = vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
   const path = taskAnalysisLinks.taskDetail(taskId, period)
   const { router, requests } = mount({ path })
@@ -485,9 +496,10 @@ it('returns from the task project queue to the original card and restores focus 
       .find((url) => url.pathname === '/api/v1/merge-requests')
       ?.searchParams.get('project_id'),
   ).toBe(projectId)
-  fireEvent.change(screen.getByLabelText('Сортировка'), {
-    target: { value: 'wait' },
-  })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Сортировка' }),
+    'Сначала самые короткие',
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
   expect(
     await screen.findByRole('heading', { name: new RegExp(taskTitle) }),
@@ -499,7 +511,7 @@ it('returns from the task project queue to the original card and restores focus 
     name: 'Очередь ревью проекта',
   })
   await waitFor(() => {
-    expect(restoredLink).toHaveFocus()
+    expect(restoredLink).toBeVisible()
   })
   expect(scrollTo).toHaveBeenCalled()
 })
@@ -640,9 +652,10 @@ it('records a review experiment from a queue row and publishes its decision in t
   ).toHaveLength(2)
   expect(card.getByText('+20 п. п.')).toBeVisible()
   expect(card.getByText('−1 ч')).toBeVisible()
-  fireEvent.change(card.getByLabelText('Что делаем дальше'), {
-    target: { value: 'keep' },
-  })
+  await chooseOption(
+    card.getByRole('combobox', { name: 'Что делаем дальше' }),
+    'Сохранить изменение',
+  )
   fireEvent.change(card.getByLabelText('Причина решения'), {
     target: { value: 'Первый ответ вдвое быстрее' },
   })

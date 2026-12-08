@@ -9,7 +9,7 @@ export function PageHeading({
 }: {
   title: string
   icon: ComponentType<SVGProps<SVGSVGElement>>
-  children: ReactNode
+  children?: ReactNode
   id?: string
   headingRef?: Ref<HTMLHeadingElement>
 }) {
@@ -22,7 +22,7 @@ export function PageHeading({
         <h1 id={id} ref={headingRef} tabIndex={-1}>
           {title}
         </h1>
-        <p>{children}</p>
+        {children && <p>{children}</p>}
       </div>
     </div>
   )

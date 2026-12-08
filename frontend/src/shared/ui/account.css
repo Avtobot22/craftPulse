@@ -38,9 +38,7 @@
   text-decoration: none;
 }
 .cp-account h1 {
-  font-size: clamp(25px, 4vw, 32px);
-  line-height: 1.16;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--cp-heading-tracking);
 }
 .cp-account h1,
 .cp-account p {
@@ -52,19 +50,12 @@
 .cp-account form,
 .cp-account-fields {
   display: grid;
-  gap: 14px;
+  gap: var(--g-spacing-4);
 }
 .cp-account label,
 .cp-account-fields label {
   display: grid;
-  gap: 5px;
-}
-.cp-account form button,
-.cp-account__card a.g-button {
-  min-height: 44px;
-}
-.cp-account a:not(.g-button) {
-  color: var(--g-color-text-link);
+  gap: var(--g-spacing-2);
 }
 
 .cp-account__stack,
@@ -128,7 +119,4 @@
 }
 .cp-account__draft-note[open] p {
   margin: 8px 0 0;
-}
-.cp-account__card a:not(.g-button) {
-  text-underline-offset: 0.17em;
 }

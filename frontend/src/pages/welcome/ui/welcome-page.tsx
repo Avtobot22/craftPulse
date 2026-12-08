@@ -8,7 +8,6 @@ import {
   NodesLeft,
   Pulse,
 } from '@gravity-ui/icons'
-import { useLayoutEffect, useRef } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
@@ -44,10 +43,6 @@ const steps = [
 
 export function WelcomePage() {
   const { organization } = useOutletContext<CurrentUser>()
-  const heading = useRef<HTMLHeadingElement>(null)
-  useLayoutEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-  }, [])
   return (
     <section className="cp-welcome">
       <header className="cp-workspace-intro">
@@ -55,9 +50,7 @@ export function WelcomePage() {
           <Layers aria-hidden="true" />
           Организация: {organization.name}
         </div>
-        <h1 ref={heading} tabIndex={-1}>
-          Результат первого входа
-        </h1>
+        <h1 tabIndex={-1}>Результат первого входа</h1>
         <p>
           Пространство готово. Начните со структуры, чтобы связать будущие
           отчёты с вашей командой.

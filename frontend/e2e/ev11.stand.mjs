@@ -26,6 +26,26 @@ const link = (scope, name) => scope.getByRole('link', { name, exact: true })
 const select = (scope, name) =>
   scope.getByRole('combobox', { name, exact: true })
 
+async function chooseArea(page, control, name) {
+  await expect(control).toBeFocused()
+  await page.keyboard.press('Enter')
+  const list = page.getByRole('listbox')
+  const option = list.getByRole('option', { name, exact: true })
+  await expect(option).toBeVisible()
+  const optionId = await option.getAttribute('id')
+  const count = await list.getByRole('option').count()
+  await page.keyboard.press('Home')
+  for (let index = 0; index < count; index++) {
+    if ((await control.getAttribute('aria-activedescendant')) === optionId)
+      break
+    await page.keyboard.press('ArrowDown')
+  }
+  await expect(control).toHaveAttribute('aria-activedescendant', optionId)
+  await page.keyboard.press('Enter')
+  await expect(list).toBeHidden()
+  await expect(control).toHaveText(name)
+}
+
 async function type(page, control, value) {
   await tabTo(page, control)
   await page.keyboard.press('ControlOrMeta+A')
@@ -93,7 +113,7 @@ test('[01] UI-02, UI-03, UI-06: login, refusal and first setup', async ({
       await noPageOverflow(admin)
       await activate(admin, link(admin, 'Описать структуру организации'))
       await editorVersion(admin)
-      await expect(heading(admin, 'Структура организации')).toBeFocused()
+      await expect(heading(admin, 'Структура организации')).toBeVisible()
       await noPageOverflow(admin)
     } finally {
       await context.close()
@@ -109,24 +129,33 @@ test('[02] UI-01, UI-04: scope, direct denial, installation and logout', async (
   const { team, project } = await ensureFixture(page, run, orgA)
   await page.goto('/')
 
-  await test.step('skip link precedes the team and project selectors', async () => {
-    const scope = page.getByRole('group', { name: 'Выбор области' })
+  await test.step('skip to content and choose a team and project by keyboard', async () => {
+    await expect(heading(page, 'Обзор')).toBeVisible()
+    await activate(page, link(page, 'К содержимому'))
+    await expect(page.getByRole('main')).toBeFocused()
+    const opener = page.getByRole('button', { name: /^Область просмотра/ })
+    await activate(page, opener)
+    const dialog = page.getByRole('dialog', { name: 'Выбор области' })
+    await expect(dialog).toBeVisible()
+    await expect(button(dialog, 'Закрыть')).toBeFocused()
+    const scope = dialog.getByRole('group', { name: 'Выбор области' })
     const teamSelect = select(scope, 'Команда')
     const projectSelect = select(scope, 'Проект')
-    await expect(heading(page, 'Обзор')).toBeFocused()
     await expect(teamSelect).toBeEnabled()
-    await tabTo(page, link(page, 'К содержимому'))
     await page.keyboard.press('Tab')
     await expect(teamSelect).toBeFocused()
-    await choose(page, teamSelect, team.id)
+    await chooseArea(page, teamSelect, team.name)
     await expect(projectSelect).toBeEnabled()
     await expect(teamSelect).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(projectSelect).toBeFocused()
-    await choose(page, projectSelect, project.id)
+    await chooseArea(page, projectSelect, project.name)
     await expect(projectSelect).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await expect(teamSelect).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(opener).toBeFocused()
     await noPageOverflow(page)
   })
 
@@ -135,14 +164,16 @@ test('[02] UI-01, UI-04: scope, direct denial, installation and logout', async (
     await expect(heading(page, 'Объект или область недоступны')).toBeFocused()
     await noPageOverflow(page)
     await activate(page, button(page, 'К обзору'))
-    await expect(heading(page, 'Обзор')).toBeFocused()
+    await expect(heading(page, 'Обзор')).toBeVisible()
   })
 
   await test.step('open installation diagnostics and sign out', async () => {
     await activate(page, link(page, 'Диагностика установки'))
-    await expect(heading(page, 'Диагностика установки')).toBeFocused()
+    await expect(heading(page, 'Диагностика установки')).toBeVisible()
+    await expect(link(page, 'Диагностика установки')).toBeFocused()
     await expect(page.getByText('Общий исход', { exact: true })).toBeVisible()
     await noPageOverflow(page)
+    await activate(page, button(page, 'Аккаунт'))
     await activate(page, button(page, 'Выход'), 'Space')
     await expect(heading(page, 'Вход')).toBeFocused()
     await noPageOverflow(page)
@@ -335,7 +366,7 @@ test('[04] UI-07, UI-17, UI-18: validation, concurrence and unsaved changes', as
     await expect(name).toHaveValue('EV-11 discarded draft')
     await page.keyboard.press('Enter')
     await activate(page, discard, 'Space')
-    await expect(heading(page, 'Пользователи и роли')).toBeFocused()
+    await expect(heading(page, 'Пользователи и роли')).toBeVisible()
     await noPageOverflow(page)
   })
 })

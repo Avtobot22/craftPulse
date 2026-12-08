@@ -5,7 +5,7 @@ import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { SingleSelect, InspectionLink } from '@/shared/ui'
 import {
   readDemoFeedback,
   releaseReadinessKey,
@@ -72,11 +72,11 @@ export function TaskReleaseReadiness({
           {current.demo && (current.demo_versions.length > 1 || selected) && (
             <label className="task-release-readiness__version">
               Демо-версия
-              <select
+              <SingleSelect
                 value={selected ? versionKey(selected) : ''}
-                onChange={(event) => {
+                onValueChange={(value) => {
                   const selection = current.demo_versions.find(
-                    (version) => versionKey(version) === event.target.value,
+                    (version) => versionKey(version) === value,
                   )
                   setSelected(
                     selection && {
@@ -86,14 +86,14 @@ export function TaskReleaseReadiness({
                     },
                   )
                 }}
-              >
-                <option value="">Последнее демо</option>
-                {current.demo_versions.map((version) => (
-                  <option key={versionKey(version)} value={versionKey(version)}>
-                    {version.environment} · {version.revision.slice(0, 12)}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', content: 'Последнее демо' },
+                  ...current.demo_versions.map((version) => ({
+                    value: versionKey(version),
+                    content: `${version.environment} · ${version.revision.slice(0, 12)}`,
+                  })),
+                ]}
+              />
             </label>
           )}
           <dl className="task-release-readiness__evidence">

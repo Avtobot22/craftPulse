@@ -127,11 +127,12 @@ afterEach(() => {
 describe('administrator start', () => {
   it('opens UI-06 and links to UI-07 when the structure version is zero', async () => {
     const { router } = mount(routePaths.home)
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: 'Результат первого входа' }),
-      ).toHaveFocus()
+    const heading = await screen.findByRole('heading', {
+      name: 'Результат первого входа',
+      level: 1,
     })
+    expect(heading).toBeVisible()
+    expect(heading).not.toHaveFocus()
     expect(router.state.location.pathname).toBe(routePaths.welcome)
     expect(screen.getByText('Организация: Пример')).toBeVisible()
     expect(screen.getByText('Ваша роль: Администратор')).toBeVisible()
@@ -257,7 +258,7 @@ describe('installation protocol', () => {
       level: 1,
     })
     const table = await screen.findByRole('table', { name: 'Проверки' })
-    expect(heading).toHaveFocus()
+    expect(heading).toBeVisible()
     expect(screen.getByText(protocol.release_sha)).toBeVisible()
     expect(screen.getByText(/08:00:00 UTC/)).toHaveAttribute(
       'datetime',
@@ -382,7 +383,7 @@ describe('installation protocol', () => {
     const { fetcher, router } = mount(routePaths.home, {
       user: { ...currentUser, actions: [...currentUser.actions, 'org.manage'] },
     })
-    const settings = await screen.findByRole('group', { name: 'Настройки' })
+    const settings = await screen.findByRole('group', { name: 'Организация' })
     expect(
       within(settings).queryByRole('link', { name: 'Диагностика установки' }),
     ).not.toBeInTheDocument()

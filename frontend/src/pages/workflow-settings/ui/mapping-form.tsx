@@ -10,6 +10,7 @@ import { fieldProps, FormErrors } from './form-errors'
 import { mappingScope, replaceRule, RuleField } from './mapping-fields'
 import { MappingSource } from './mapping-source'
 import { UnmappedStatuses } from './unmapped-statuses'
+import { SingleSelect } from '@/shared/ui'
 
 export function MappingForm({
   draft,
@@ -81,12 +82,12 @@ export function MappingForm({
         </label>
         <label className="cp-workflow__field">
           Версия рабочего календаря
-          <select
+          <SingleSelect
             {...fieldProps(mappingScope, issues, '/calendar_version_no')}
             value={currentCalendar ?? ''}
-            onChange={(event) => {
+            onValueChange={(value) => {
               const picked = calendars.find(
-                (version) => String(version.version_no) === event.target.value,
+                (version) => String(version.version_no) === value,
               )
               onChange({
                 ...draft,
@@ -94,22 +95,25 @@ export function MappingForm({
                 timezone: picked?.timezone ?? draft.timezone,
               })
             }}
-          >
-            <option value="">Без рабочего календаря</option>
-            {currentCalendar !== null &&
+            options={[
+              { value: '', content: 'Без рабочего календаря' },
+              ...(currentCalendar !== null &&
               !calendars.some(
                 (version) => version.version_no === currentCalendar,
-              ) && (
-                <option value={currentCalendar}>
-                  Версия {currentCalendar}
-                </option>
-              )}
-            {calendars.map((version) => (
-              <option key={version.version_no} value={version.version_no}>
-                Версия {version.version_no} · {version.timezone}
-              </option>
-            ))}
-          </select>
+              )
+                ? [
+                    {
+                      value: currentCalendar,
+                      content: `Версия ${String(currentCalendar)}`,
+                    },
+                  ]
+                : []),
+              ...calendars.map((version) => ({
+                value: version.version_no,
+                content: `Версия ${String(version.version_no)} · ${version.timezone}`,
+              })),
+            ]}
+          />
           <RuleField issues={issues} path="/calendar_version_no" />
         </label>
       </div>

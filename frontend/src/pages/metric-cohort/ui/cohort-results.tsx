@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useLocation } from 'react-router'
 import {
   isRevisionAccessDenied,
@@ -17,7 +17,13 @@ import {
   technicalCohortTaskType,
   technicalReportFilters,
 } from '@/shared/config'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  CursorPagination,
+  ErrorState,
+  LoadingState,
+  UnavailableRedirect,
+  pageSizes,
+} from '@/shared/ui'
 import { loadCohort, parseRole } from '@/shared/api'
 import { readCohortPagination } from '../model/pagination'
 import { matchesReportSlice } from '../model/scope'
@@ -37,8 +43,6 @@ export function CohortResults({
     readCohortPagination(returnState),
   )
   const { limit, cursors, page } = pagination
-  const focusPage = useRef(false)
-  const heading = useRef<HTMLHeadingElement>(null)
   const role = parseRole(selection.search.get('role'))
   const projectIds = selection.project
     ? [selection.project]
@@ -72,10 +76,9 @@ export function CohortResults({
   })
   const point = useMetricPoint(api, selection, revision)
   const data = result.isError ? undefined : result.data
+  const previous = page === 0 ? [] : ['', ...cursors.slice(0, page - 1)]
   const next =
-    data?.next && !cursors.slice(0, page).includes(data.next)
-      ? data.next
-      : undefined
+    data?.next && !cursors.slice(0, page).includes(data.next) ? data.next : null
   const items =
     data?.items.filter((item) => matchesReportSlice(item, selection)) ?? []
   const limited =
@@ -93,13 +96,6 @@ export function CohortResults({
         : metricUnit === 'ratio'
           ? 'count'
           : metricUnit
-
-  useEffect(() => {
-    if (focusPage.current && !result.isPending) {
-      heading.current?.focus()
-      focusPage.current = false
-    }
-  }, [limit, page, result.isPending])
 
   if (
     isRevisionAccessDenied(result.error) ||
@@ -119,7 +115,7 @@ export function CohortResults({
       : undefined
   return (
     <section aria-labelledby="cohort-results">
-      <h2 id="cohort-results" tabIndex={-1} ref={heading}>
+      <h2 id="cohort-results" tabIndex={-1}>
         Объекты точки
       </h2>
       {result.isPending ? (
@@ -136,7 +132,6 @@ export function CohortResults({
             <Button
               size="xl"
               onClick={() => {
-                focusPage.current = true
                 setPagination({ limit, page: 0, cursors: [] })
               }}
             >
@@ -207,57 +202,24 @@ export function CohortResults({
           )}
         </>
       )}
-      <div
-        className="cp-cohort__pagination"
-        role="group"
-        aria-label="Страницы когорты"
-      >
-        <label>
-          Строк на странице{' '}
-          <select
-            value={limit}
-            onChange={(event) => {
-              const size = Number(event.currentTarget.value)
-              if (size !== 25 && size !== 50 && size !== 100) return
-              setPagination({ limit: size, page: 0, cursors: [] })
-              focusPage.current = true
-            }}
-          >
-            <option value={25}>25</option>
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-          </select>
-        </label>
-        <Button
-          size="xl"
-          disabled={page === 0 || result.isPending}
-          onClick={() => {
-            setPagination({ ...pagination, page: page - 1 })
-            focusPage.current = true
-          }}
-        >
-          Предыдущая страница
-        </Button>
-        <span role="status">
-          Страница {page + 1}
-          {data && !limited ? ' · получено ' + String(items.length) : ''}
-        </span>
-        <Button
-          size="xl"
-          disabled={!next || result.isPending}
-          onClick={() => {
-            if (!next) return
-            setPagination({
-              limit,
-              page: page + 1,
-              cursors: [...cursors.slice(0, page), next],
-            })
-            focusPage.current = true
-          }}
-        >
-          Следующая страница
-        </Button>
-      </div>
+      <CursorPagination
+        label="Страницы когорты"
+        cursor={cursor ?? ''}
+        previous={previous}
+        next={next}
+        limit={limit}
+        received={data && !limited ? items.length : undefined}
+        loading={result.isPending}
+        goTo={(nextCursor, history, size) => {
+          const nextLimit = pageSizes.find((option) => String(option) === size)
+          if (nextLimit === undefined) return
+          setPagination({
+            limit: nextLimit,
+            page: history.length,
+            cursors: nextCursor ? [...history.slice(1), nextCursor] : [],
+          })
+        }}
+      />
     </section>
   )
 }

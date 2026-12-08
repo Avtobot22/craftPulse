@@ -1,5 +1,6 @@
 import { formatValue } from '@/entities/metric'
 import type { CohortItem, TeamReport } from '@/shared/api'
+import { DataTable } from '@/shared/ui'
 import { ReportTaskLink } from './report-task-link'
 
 const signalLabels: Readonly<Record<string, string>> = {
@@ -31,54 +32,52 @@ export function CrossTaskTable({
   canReadTasks: boolean
 }) {
   return (
-    <div className="cp-team-report__table-scroll">
-      <table aria-labelledby={captionId}>
-        <thead>
-          <tr>
-            <th scope="col">Задача</th>
-            <th scope="col">Возраст задачи</th>
-            <th scope="col">Ожидание MR</th>
-            <th scope="col">Признаки</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.map(({ object, itemNo, taskAge, value, signals }) => {
-            const label =
-              [object.display_key, object.title].filter(Boolean).join(' · ') ||
-              'Задача'
-            return (
-              <tr key={itemNo}>
-                <th scope="row">
-                  {canReadTasks ? (
-                    <ReportTaskLink
-                      report={report}
-                      taskId={object.id}
-                      point={point}
-                      pointParam="cross_point"
-                      focusId={`${focusPrefix}-task-${object.id}`}
-                    >
-                      {label}
-                    </ReportTaskLink>
-                  ) : (
-                    label
-                  )}
-                </th>
-                <td>{duration(taskAge)}</td>
-                <td>{duration(value)}</td>
-                <td>
-                  {signals
-                    .map((signal) =>
-                      Object.hasOwn(signalLabels, signal)
-                        ? signalLabels[signal]
-                        : signal,
-                    )
-                    .join(', ') || 'Нет данных'}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+    <DataTable label="Задачи когорты" labelledBy={captionId} bounded>
+      <thead>
+        <tr>
+          <th scope="col">Задача</th>
+          <th scope="col">Возраст задачи</th>
+          <th scope="col">Ожидание MR</th>
+          <th scope="col">Признаки</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tasks.map(({ object, itemNo, taskAge, value, signals }) => {
+          const label =
+            [object.display_key, object.title].filter(Boolean).join(' ') ||
+            'Задача'
+          return (
+            <tr key={itemNo}>
+              <th scope="row">
+                {canReadTasks ? (
+                  <ReportTaskLink
+                    report={report}
+                    taskId={object.id}
+                    point={point}
+                    pointParam="cross_point"
+                    focusId={`${focusPrefix}-task-${object.id}`}
+                  >
+                    {label}
+                  </ReportTaskLink>
+                ) : (
+                  label
+                )}
+              </th>
+              <td>{duration(taskAge)}</td>
+              <td>{duration(value)}</td>
+              <td>
+                {signals
+                  .map((signal) =>
+                    Object.hasOwn(signalLabels, signal)
+                      ? signalLabels[signal]
+                      : signal,
+                  )
+                  .join(', ') || 'Нет данных'}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </DataTable>
   )
 }

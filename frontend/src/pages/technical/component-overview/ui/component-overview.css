@@ -55,18 +55,6 @@
   clip-path: inset(50%);
 }
 
-.cp-component-overview__selector input {
-  box-sizing: border-box;
-  min-height: 44px;
-  max-width: 100%;
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: 8px;
-  padding: 0 12px;
-  color: var(--g-color-text-primary);
-  background: var(--g-color-base-background);
-  font: inherit;
-}
-
 .cp-component-overview__values {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));

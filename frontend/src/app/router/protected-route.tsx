@@ -5,7 +5,12 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { readSourceLinkResult, UnavailablePage } from '@/pages/unavailable'
 import { ApiError, isUnavailableError } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { AccountShell, ErrorState, LoadingState } from '@/shared/ui'
+import {
+  AccountShell,
+  ErrorState,
+  InspectionHistoryProvider,
+  LoadingState,
+} from '@/shared/ui'
 import type { AppRuntime } from '../initialization/runtime'
 import { sessionEndPath } from './session-navigation'
 
@@ -76,5 +81,9 @@ function SessionGate({ runtime }: { runtime: AppRuntime }) {
   ) {
     return <UnavailablePage api={runtime.api} currentUser={query.data} />
   }
-  return <Outlet key={query.data.accessRevision} context={query.data} />
+  return (
+    <InspectionHistoryProvider key={query.data.accessRevision}>
+      <Outlet context={query.data} />
+    </InspectionHistoryProvider>
+  )
 }

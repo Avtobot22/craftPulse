@@ -1,0 +1,25 @@
+.cp-form-field {
+  display: grid;
+  align-content: start;
+  gap: var(--g-spacing-1);
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.cp-form-field > label {
+  font-size: var(--g-text-body-1-font-size);
+  line-height: var(--g-text-body-1-line-height);
+  font-weight: 500;
+}
+
+.cp-form-field__error {
+  min-block-size: 1.25rem;
+  color: var(--g-color-text-danger);
+  font-size: var(--g-text-caption-1-font-size);
+  line-height: 1.25rem;
+}
+
+.cp-form-field__calendar {
+  width: 100%;
+}

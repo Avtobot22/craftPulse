@@ -1,15 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
 import { allTeamProjects, allTeams } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import {
-  outsideAreas,
-  projectParam,
-  readLastScope,
-  rememberScope,
-  teamParam,
-} from './scope'
+import { outsideAreas, projectParam, readLastScope, teamParam } from './scope'
 
 export function useScope(
   api: ApiClient,
@@ -48,23 +41,17 @@ export function useScope(
           areas.projects.some((area) => area.id === id),
         )
       : undefined
-    : standalone
+    : standalone || restore
       ? areas.projects
       : undefined
   const project = projectChoices?.find(({ id }) => id === requestedProject)
   const ready =
-    (standalone && requestedTeam === '') ||
+    ((standalone || restore) && requestedTeam === '') ||
     !hasAreas ||
     (teams.isSuccess && (!team || projects.isSuccess))
   const invalid =
     ready &&
     ((requestedTeam !== '' && !team) || (requestedProject !== '' && !project))
-
-  useEffect(() => {
-    if (!restore && ready && !invalid && team) {
-      rememberScope(storageKey, team.id, project?.id ?? '')
-    }
-  }, [restore, ready, invalid, storageKey, team, project])
 
   return {
     teams,

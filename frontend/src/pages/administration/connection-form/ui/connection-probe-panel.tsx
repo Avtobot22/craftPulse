@@ -1,5 +1,4 @@
 import { Button } from '@gravity-ui/uikit'
-import type { RefObject } from 'react'
 import type { useConnectionProbe } from '../api/use-connection-probe'
 import { ProbeProgress, ProbeResult } from './probe-result'
 
@@ -9,8 +8,6 @@ export function ConnectionProbePanel({
   saveFirst,
   restoring,
   canActivate,
-  opener,
-  probeButton,
   check,
   open,
 }: {
@@ -19,14 +16,16 @@ export function ConnectionProbePanel({
   saveFirst: boolean
   restoring: boolean
   canActivate: boolean
-  opener: RefObject<HTMLButtonElement | null>
-  probeButton: RefObject<HTMLButtonElement | null>
   check: () => void
   open: () => void
 }) {
   return (
-    <fieldset className="cp-surface cp-connection__section">
-      <legend>Проверка подключения</legend>
+    <section
+      className="cp-surface cp-connection__section cp-connection__probe"
+      role="group"
+      aria-labelledby="connection-probe-heading"
+    >
+      <h2 id="connection-probe-heading">Проверка подключения</h2>
       {restoring && (
         <p>
           Доступ к источнику потерян. Замените и сохраните учётные данные, затем
@@ -64,18 +63,18 @@ export function ConnectionProbePanel({
           type="button"
           size="xl"
           view="outlined"
-          ref={probeButton}
           disabled={blocked || probe.inProgress}
           onClick={check}
         >
-          Проверить подключение
+          {probe.data || probe.notice
+            ? 'Повторить проверку подключения'
+            : 'Проверить подключение'}
         </Button>
         {canActivate && (
           <Button
             type="button"
             size="xl"
             view="action"
-            ref={opener}
             disabled={blocked || !probe.ready}
             onClick={open}
           >
@@ -83,6 +82,6 @@ export function ConnectionProbePanel({
           </Button>
         )}
       </div>
-    </fieldset>
+    </section>
   )
 }

@@ -69,7 +69,7 @@ export function seriesTitle(series: ReportSeries, groupBy: string) {
         : zone
   return [title, label, zoneLabel, seriesGroupLabel(group, groupBy)]
     .filter(Boolean)
-    .join(' · ')
+    .join(', ')
 }
 
 export function isOwnershipCoverage({ metric_id, estimator }: ReportSeries) {

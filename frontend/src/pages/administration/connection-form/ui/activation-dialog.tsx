@@ -1,5 +1,4 @@
 import { Button } from '@gravity-ui/uikit'
-import type { RefObject } from 'react'
 import { contractLabel } from '@/shared/config'
 import { DialogFrame, StatusTime } from '@/shared/ui'
 import { scopeLabels } from '../model/connection-draft'
@@ -18,7 +17,6 @@ export function ActivationDialog({
   probe,
   busy,
   error,
-  opener,
   close,
   confirm,
 }: {
@@ -26,7 +24,6 @@ export function ActivationDialog({
   probe: ConnectionProbe
   busy: boolean
   error: string | undefined
-  opener: RefObject<HTMLButtonElement | null>
   close: () => void
   confirm: () => void
 }) {
@@ -51,8 +48,6 @@ export function ActivationDialog({
           ? 'Сбор продолжится с сохранённого места.'
           : 'После подтверждения начнётся загрузка истории.'
       }
-      focusSafeAction
-      openerRef={opener}
       onCancel={() => {
         if (!busy) close()
       }}
@@ -83,13 +78,13 @@ export function ActivationDialog({
               <li key={scope.id}>
                 {contractLabel(scopeLabels, scope.kind)}{' '}
                 {scope.display_name || scope.native_scope_id}
-                {' · '}
+                {', '}
                 {scope.history_from ? (
                   <>
-                    С <StatusTime value={scope.history_from} />
+                    с <StatusTime value={scope.history_from} />
                   </>
                 ) : (
-                  'Вся доступная история'
+                  'вся доступная история'
                 )}
               </li>
             ))}

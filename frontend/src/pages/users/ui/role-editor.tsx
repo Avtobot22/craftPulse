@@ -1,7 +1,7 @@
 import { CircleCheck, CircleXmark } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { isStrongETag, isUnavailableError } from '@/shared/api'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import {
@@ -54,10 +54,6 @@ export function RoleEditor({
   const [proposal, setProposal] = useState<ChangeProposal<RoleInput[]>>()
   const [denial, setDenial] = useState<Error>()
   const [saved, setSaved] = useState(false)
-  const formRef = useRef<HTMLFormElement>(null)
-  const openerRef = useRef<HTMLButtonElement>(null)
-  const roleRef = useRef<HTMLSelectElement>(null)
-  const errorRef = useRef<HTMLDivElement>(null)
   const rowIdPrefix = useId() + '-role-row-'
 
   const [teams, projects, services] = useQueries({
@@ -72,10 +68,6 @@ export function RoleEditor({
   if (teams?.data) catalog.team_id = teams.data
   if (projects?.data) catalog.project_id = projects.data
   if (services?.data) catalog.service_id = services.data
-
-  useLayoutEffect(() => {
-    if (issues.size && !proposal) errorRef.current?.focus()
-  }, [issues, proposal])
 
   const changed = rolesChanged(snapshot.data, draft)
   const versionAvailable = isStrongETag(snapshot.etag)
@@ -104,7 +96,6 @@ export function RoleEditor({
     }
     edit([...draft, role])
     setInput(emptyRole)
-    roleRef.current?.focus()
   }
 
   async function recheck(
@@ -171,7 +162,6 @@ export function RoleEditor({
 
   return (
     <form
-      ref={formRef}
       aria-labelledby="user-roles-title"
       className="cp-surface cp-users__panel"
       onSubmit={(event) => {
@@ -195,12 +185,7 @@ export function RoleEditor({
         </p>
       )}
       {issues.size > 0 && (
-        <div
-          ref={errorRef}
-          role="alert"
-          tabIndex={-1}
-          className="cp-users__error"
-        >
+        <div role="alert" tabIndex={-1} className="cp-users__error">
           <strong>
             <Icon data={CircleXmark} size={16} aria-hidden="true" /> Проверьте
             назначения ролей.
@@ -215,13 +200,7 @@ export function RoleEditor({
               return (
                 <li key={path}>
                   {target && index !== undefined ? (
-                    <a
-                      href={'#' + target}
-                      onClick={(event) => {
-                        event.preventDefault()
-                        document.getElementById(target)?.focus()
-                      }}
-                    >
+                    <a href={'#' + target}>
                       Назначение {index + 1}: {message}
                     </a>
                   ) : (
@@ -245,21 +224,14 @@ export function RoleEditor({
         rowIdPrefix={rowIdPrefix}
         onRemove={(role) => {
           edit(draft.filter((item) => roleKey(item) !== roleKey(role)))
-          roleRef.current?.focus()
         }}
       />
-      <NewRoleFields
-        api={api}
-        value={input}
-        roleRef={roleRef}
-        onChange={setInput}
-      />
+      <NewRoleFields api={api} value={input} onChange={setInput} />
       <div className="cp-users__controls">
         <Button size="xl" type="submit" disabled={!newAssignment(input)}>
           Добавить назначение
         </Button>
         <Button
-          ref={openerRef}
           size="xl"
           view="action"
           disabled={
@@ -279,7 +251,6 @@ export function RoleEditor({
           scope={userName(user)}
           consequences="Новый набор ролей начнёт действовать со следующего запроса пользователя."
           proposal={proposal}
-          openerRef={openerRef}
           wide
           submit={(attempt, signal) =>
             putRoles(api, user.id, attempt.draft, attempt.etag, signal)
@@ -306,7 +277,6 @@ export function RoleEditor({
       )}
       <UnsavedChangesDialog
         formName="Роли и области"
-        formRef={formRef}
         dirty={changed || Boolean(input.role)}
         confirmationOpen={Boolean(proposal)}
         onDiscard={() => {

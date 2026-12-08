@@ -9,28 +9,31 @@
 }
 
 .cp-findings__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-}
+  --cp-findings-filter-gap: var(--g-spacing-3);
 
-.cp-findings__filters label {
   display: grid;
-  flex: 1 1 170px;
-  min-width: 0;
-  gap: 4px;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(100%, max(12rem, (100% - 3 * var(--cp-findings-filter-gap)) / 4)),
+      1fr
+    )
+  );
+  align-items: end;
+  gap: var(--cp-findings-filter-gap);
 }
 
-.cp-findings__filters :is(input, select) {
-  min-width: 0;
-  min-height: 44px;
-  border: 1px solid var(--g-color-line-generic-solid);
-  border-radius: 8px;
-  padding: 0 12px;
-  color: var(--g-color-text-primary);
-  background: var(--g-color-base-background);
-  font: inherit;
+.cp-findings__filters label,
+.cp-findings__history-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--g-spacing-1);
+  font-weight: 500;
+}
+
+.cp-findings__filters > button {
+  justify-self: start;
 }
 
 .cp-findings :is(a, input, select, [tabindex]):focus-visible {
@@ -131,10 +134,7 @@
 }
 
 .cp-findings__history-select {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--g-spacing-2);
+  inline-size: min(100%, 16rem);
 }
 
 .cp-findings__lifecycle {

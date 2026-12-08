@@ -13,6 +13,7 @@ import {
 } from '../model/technical-checks'
 import { DetailPoint, StepSelect } from './detail-point'
 import { TechnicalCohort } from './technical-cohort'
+import { SingleSelect } from '@/shared/ui'
 
 interface Props {
   block: ReportBlockProps
@@ -133,49 +134,55 @@ function TechnicalMetric({
 
   return (
     <section
-      className="cp-surface cp-team-report__panel cp-team-report__detail"
+      className={
+        showCohort
+          ? 'cp-team-report__block cp-team-report__technical-expanded'
+          : 'cp-team-report__block'
+      }
       aria-labelledby={captionId}
     >
-      <h3 id={captionId}>{metric.title}</h3>
-      {rows.length > 1 ? (
-        <label className="cp-team-report__point-period">
-          {metricId === 'X05' ? 'Шаг цепочки или проверка' : 'Признак'}
-          <select
-            value={key}
-            onChange={(event) => {
-              select(event.currentTarget.value)
-            }}
-          >
-            {rows.map((row) => (
-              <option key={seriesKey(row)} value={seriesKey(row)}>
-                {technicalSeriesLabel(row, block.groupBy)}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <p>{technicalSeriesLabel(series, block.groupBy)}</p>
-      )}
-      <MetricValue
-        value={point.value}
-        showBreakdown
-        missingLabel="С неизвестным состоянием"
-        sampleLabel={metricId === 'X04' ? 'Всего pipeline' : 'Всего в выборке'}
-        renderValue={(display) => (
-          <DetailPoint
-            block={block}
-            series={series}
-            step={step}
-            id={id}
-            openCohort
-          >
-            {display}
-          </DetailPoint>
+      <div className="cp-surface cp-team-report__panel cp-team-report__detail">
+        <h3 id={captionId}>{metric.title}</h3>
+        {rows.length > 1 ? (
+          <label className="cp-team-report__point-period">
+            {metricId === 'X05' ? 'Шаг цепочки или проверка' : 'Признак'}
+            <SingleSelect
+              value={key}
+              onValueChange={(value) => {
+                select(value)
+              }}
+              options={rows.map((row) => ({
+                value: seriesKey(row),
+                content: technicalSeriesLabel(row, block.groupBy),
+              }))}
+            />
+          </label>
+        ) : (
+          <p>{technicalSeriesLabel(series, block.groupBy)}</p>
         )}
-      />
-      <Button onClick={toggleCohort} aria-expanded={showCohort}>
-        {gaps ? 'Задачи с разрывами' : 'Задачи когорты'}
-      </Button>
+        <MetricValue
+          value={point.value}
+          showBreakdown
+          missingLabel="С неизвестным состоянием"
+          sampleLabel={
+            metricId === 'X04' ? 'Всего pipeline' : 'Всего в выборке'
+          }
+          renderValue={(display) => (
+            <DetailPoint
+              block={block}
+              series={series}
+              step={step}
+              id={id}
+              openCohort
+            >
+              {display}
+            </DetailPoint>
+          )}
+        />
+        <Button onClick={toggleCohort} aria-expanded={showCohort}>
+          {gaps ? 'Задачи с разрывами' : 'Задачи когорты'}
+        </Button>
+      </div>
       {showCohort && (
         <TechnicalCohort
           api={api}

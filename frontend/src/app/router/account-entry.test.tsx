@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -8,6 +9,7 @@ import {
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, it, vi } from 'vitest'
+import { deferred } from '../../../test/deferred'
 import { currentUser, jsonResponse } from '../../../test/fixtures'
 import { AppProviders } from '../initialization/app-providers'
 import { createAppRuntime } from '../initialization/runtime'
@@ -19,7 +21,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
   sessionStorage.clear()
 })
-type Handler = (path: string, method: string, body: unknown) => Response
+type Handler = (
+  path: string,
+  method: string,
+  body: unknown,
+) => Response | Promise<Response>
 function setup(
   path: string,
   handle: Handler,
@@ -100,6 +106,35 @@ it('принимает email и пароль без slug и показывает
     password: 'existing-password',
   })
   expect(requests.some((r) => r.path.endsWith('/account/select'))).toBe(false)
+})
+
+it('блокирует повторную отправку входа, пока запрос не завершён', async () => {
+  const response = deferred<Response>()
+  const { requests } = setup('/login', (path) =>
+    path === 'email/login' ? response.promise : failure(404),
+  )
+  const submit = screen.getByRole('button', { name: 'Войти по email' })
+  const form = submit.closest('form')
+  if (!form) throw new Error('Expected an email login form')
+
+  fill('Электронная почта', 'user@example.org')
+  fill('Пароль', 'existing-password')
+  act(() => {
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+  })
+
+  expect(
+    requests.filter(({ path }) => path.endsWith('/email/login')),
+  ).toHaveLength(1)
+  expect(submit).toBeDisabled()
+  expect(screen.getByText('Отправляем запрос…')).toHaveAttribute(
+    'aria-live',
+    'polite',
+  )
+  response.resolve(failure(401))
+  await screen.findByRole('alert')
+  expect(submit).toBeEnabled()
 })
 
 it('по повторной отправке использует новый challenge, проверяет код и только затем предлагает создать организацию', async () => {
@@ -295,6 +330,7 @@ it.each([
         : failure(404),
     )
     expect(await screen.findByLabelText('Электронная почта')).toBeVisible()
+    fireEvent.click(screen.getByText('Войти с логином организации'))
     expect(screen.getByLabelText('Логин')).toBeVisible()
     expect(
       Boolean(screen.queryByRole('button', { name: 'Войти через GitHub' })),
@@ -334,6 +370,51 @@ it('восстанавливает пароль через код и запра�
   expect(requests.find((r) => r.path.endsWith('/email/code'))?.body).toEqual({
     email: 'verified@example.org',
     purpose: 'reset',
+  })
+})
+
+it('остаётся на экране восстановления до получения и сохранения нового резервного кода', async () => {
+  const response = deferred<Response>()
+  const { router } = setup('/recover?method=code', (path) =>
+    path === 'recovery' ? response.promise : failure(404),
+  )
+
+  await screen.findByLabelText('Одноразовый резервный код')
+  fill('Адрес организации', 'design')
+  fill('Логин', 'demo-user')
+  fill('Одноразовый резервный код', 'a'.repeat(43))
+  fill('Новый пароль', 'new-password-for-reset')
+  click('Сменить пароль')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
+  expect(router.state.location.search).toBe('?method=code')
+  expect(screen.getByLabelText('Одноразовый резервный код')).toBeVisible()
+
+  const code = 'b'.repeat(43)
+  response.resolve(jsonResponse({ recovery_code: code }))
+  await screen.findByRole('heading', { name: 'Пароль изменён' })
+  const continueButton = screen.getByRole('button', {
+    name: 'Перейти ко входу',
+  })
+  expect(continueButton).toBeDisabled()
+  fireEvent.click(screen.getByRole('link', { name: 'На главную' }))
+  expect(router.state.location.pathname).toBe('/recover')
+  expect(screen.getByText(/Сначала сохраните резервный код/)).toBeVisible()
+
+  click('Показать код')
+  expect(screen.getByLabelText('Резервный код', { exact: true })).toHaveValue(
+    code,
+  )
+
+  const confirmation = screen.getByRole('checkbox', {
+    name: 'Я сохранил резервный код',
+  })
+  fireEvent.click(confirmation)
+  expect(router.state.location.pathname).toBe('/recover')
+  expect(continueButton).toBeEnabled()
+  fireEvent.click(continueButton)
+  await waitFor(() => {
+    expect(router.state.location.pathname).toBe('/o/design')
   })
 })
 

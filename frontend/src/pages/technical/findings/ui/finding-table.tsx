@@ -46,7 +46,7 @@ export function FindingTable({
 }) {
   const [search] = useSearchParams()
   const scope = new URLSearchParams()
-  for (const key of ['org_slug', 'team_id', 'project_id']) {
+  for (const key of ['org_slug', 'team_id', 'project_id', 'service_id']) {
     const value = search.get(key)
     if (value) scope.set(key, value)
   }

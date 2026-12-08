@@ -9,7 +9,8 @@ export function TaskDetailLink({
   params,
   focusId = `task-link-${taskId}`,
   children,
-  preserveHistoryFocus = false,
+  preserveHistoryState = false,
+  preserveTableScroll = false,
   returnFocusId = focusId,
   returnPageCount,
   returnSearch,
@@ -20,7 +21,8 @@ export function TaskDetailLink({
   params?: TaskDetailSearch
   focusId?: string
   children: ReactNode
-  preserveHistoryFocus?: boolean
+  preserveHistoryState?: boolean
+  preserveTableScroll?: boolean
   returnFocusId?: string
   returnPageCount?: number
   returnSearch?: string
@@ -41,17 +43,37 @@ export function TaskDetailLink({
   }
   const ref = useRef<HTMLAnchorElement>(null)
   const opening = useRef(false)
-  const restoreFocus = readTaskReturnFocus(location.state) === focusId
+  const state: unknown = location.state
+  const position =
+    preserveTableScroll &&
+    readTaskReturnFocus(state) === focusId &&
+    state &&
+    typeof state === 'object' &&
+    'taskTablePosition' in state
+      ? state.taskTablePosition
+      : undefined
   useEffect(() => {
-    if (!restoreFocus) return
-    const active = document.activeElement
-    // A paginated source may finish loading after the shell has focused its heading.
+    const link = ref.current
+    if (!link) return
     if (
-      active === document.body ||
-      active?.matches('#main-content, #main-content h1')
-    )
-      ref.current?.focus()
-  }, [restoreFocus])
+      position &&
+      typeof position === 'object' &&
+      'top' in position &&
+      typeof position.top === 'number' &&
+      'left' in position &&
+      typeof position.left === 'number' &&
+      'windowTop' in position &&
+      typeof position.windowTop === 'number'
+    ) {
+      const table = link.closest('.cp-data-table')
+      if (table) {
+        table.scrollTop = position.top
+        table.scrollLeft = position.left
+      }
+      if (window.scrollY !== position.windowTop)
+        window.scrollTo({ top: position.windowTop, behavior: 'instant' })
+    }
+  }, [position])
 
   async function openTask(event: MouseEvent<HTMLAnchorElement>) {
     if (!isSameTabActivation(event)) return
@@ -59,8 +81,10 @@ export function TaskDetailLink({
     if (opening.current) return
     opening.current = true
     try {
-      const state: unknown = location.state
-      // Save the opener on the list entry so both the Back link and browser Back restore it.
+      const table = preserveTableScroll
+        ? ref.current?.closest('.cp-data-table')
+        : null
+      // Save the list position on its history entry for both ways of going back.
       await navigate(
         { pathname, search: taskOrigin.search, hash },
         {
@@ -70,6 +94,15 @@ export function TaskDetailLink({
             ...(typeof state === 'object' && state !== null ? state : {}),
             ...returnState,
             taskReturnFocus: returnFocusId,
+            ...(table
+              ? {
+                  taskTablePosition: {
+                    top: table.scrollTop,
+                    left: table.scrollLeft,
+                    windowTop: window.scrollY,
+                  },
+                }
+              : {}),
             ...(returnFocusId !== focusId
               ? {
                   taskReturnScrollTop: window.scrollY,
@@ -94,7 +127,7 @@ export function TaskDetailLink({
       to={to}
       state={{ taskOrigin }}
       onClick={
-        preserveHistoryFocus ? (event) => void openTask(event) : undefined
+        preserveHistoryState ? (event) => void openTask(event) : undefined
       }
     >
       {children}

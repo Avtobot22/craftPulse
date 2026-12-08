@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { SingleSelect, ErrorState, LoadingState } from '@/shared/ui'
 import type { ReportSeries } from '@/shared/api'
 import { formatTime } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
@@ -61,18 +61,16 @@ export function StepSelect({
   return (
     <label className="cp-team-report__point-period">
       {label}
-      <select
+      <SingleSelect
         value={step}
-        onChange={(event) => {
-          onChange(event.currentTarget.value)
+        onValueChange={(value) => {
+          onChange(value)
         }}
-      >
-        {steps.map((start) => (
-          <option key={start} value={start}>
-            {formatTime(start, timeZone)}
-          </option>
-        ))}
-      </select>
+        options={steps.map((start) => ({
+          value: start,
+          content: formatTime(start, timeZone),
+        }))}
+      />
     </label>
   )
 }

@@ -108,5 +108,5 @@ func (s transportServer) CompleteGitHubLogin(c *gin.Context, _ openapi.CompleteG
 	}
 	cookie.Clear(c.Writer, cookie.Account)
 	cookie.Set(c.Writer, cookie.Session, result.Session, entity.SessionLifetime)
-	c.Redirect(http.StatusFound, "/")
+	c.Redirect(http.StatusFound, "/#github-login-complete")
 }

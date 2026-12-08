@@ -1,7 +1,7 @@
 import { ComponentDiscovery } from './component-discovery'
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useId, useLayoutEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { SubmitEvent } from 'react'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import { routePaths } from '@/shared/config'
@@ -48,9 +48,7 @@ export function StructureEditor({
   const [filter, setFilter] = useState('')
   const [showArchived, setShowArchived] = useState(false)
   const [discardRequested, setDiscardRequested] = useState(false)
-  const [focusTarget, setFocusTarget] = useState<string>()
-  const formRef = useRef<HTMLFormElement>(null)
-  const opener = useRef<HTMLButtonElement>(null)
+  const [scrollTarget, setScrollTarget] = useState<string>()
   const filterId = useId()
   const externalNames = new Map(
     [...catalog.areas, ...catalog.people].map(({ id, name }) => [id, name]),
@@ -64,9 +62,9 @@ export function StructureEditor({
   )
   const { draft, snapshot } = editor
   const { tab, section, index } = readSelection(params, draft)
-  const named = new Map(
-    [...draft.teams, ...draft.projects, ...draft.services].map(
-      ({ id, name }) => [id, name],
+  const records = new Map(
+    (['teams', 'projects', 'services'] as const).flatMap((kind) =>
+      draft[kind].map((row) => [row.id, { row, kind }] as const),
     ),
   )
   const hiddenAreas = new Set(
@@ -74,20 +72,53 @@ export function StructureEditor({
       .filter((row) => row.status === 'archived' && !showArchived)
       .map((row) => row.id),
   )
+  const servicesByArea = new Map<string, Set<string>>()
+  for (const component of draft.components) {
+    if (
+      component.status !== 'confirmed' ||
+      hiddenAreas.has(component.service_id) ||
+      !component.service_id ||
+      !component.repository_area_id
+    )
+      continue
+    const serviceIds = servicesByArea.get(component.repository_area_id)
+    if (serviceIds) serviceIds.add(component.service_id)
+    else
+      servicesByArea.set(
+        component.repository_area_id,
+        new Set([component.service_id]),
+      )
+  }
   const manifests = new Map(
     snapshot.data.components.flatMap((component) =>
       component.manifest ? [[component.id, component.manifest] as const] : [],
     ),
   )
   const nameOf = (id: string) =>
-    named.get(id) ?? externalNames.get(id) ?? (id || 'Не выбрано')
+    records.get(id)?.row.name ?? externalNames.get(id) ?? (id || 'Не выбрано')
+
+  function linkedName(id: string) {
+    const record = records.get(id)
+    const name = nameOf(id)
+    if (!record || hiddenAreas.has(id)) return name
+    const search = new URLSearchParams({
+      tab: record.kind,
+      section: record.kind,
+      record: id,
+    })
+    return (
+      <Link to={{ search: '?' + search.toString() }} preventScrollReset>
+        {name}
+      </Link>
+    )
+  }
 
   useLayoutEffect(() => {
-    if (!focusTarget) return
-    const field = document.getElementById(focusTarget)
-    if (field && !field.matches(':disabled')) field.focus()
-    else document.getElementById(fieldId(section))?.focus()
-  }, [focusTarget, section, index])
+    if (!scrollTarget) return
+    const field = document.getElementById(scrollTarget)
+    const target = field ?? document.getElementById(fieldId(section))
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [scrollTarget, section, index])
 
   function select(nextSection: Section, record?: string, field?: string) {
     const next = new URLSearchParams({
@@ -97,10 +128,7 @@ export function StructureEditor({
     if (record !== undefined) next.set('record', record)
     setParams(next, { preventScrollReset: true })
     const target = fieldId(nextSection, field)
-    setFocusTarget(target)
-    const control = document.getElementById(target)
-    if (control && !control.matches(':disabled')) control.focus()
-    else document.getElementById(fieldId(nextSection))?.focus()
+    setScrollTarget(target)
   }
 
   function add<K extends Section>(
@@ -263,7 +291,7 @@ export function StructureEditor({
             {
               index: position,
               cells: [
-                nameOf(row.service_id),
+                linkedName(row.service_id),
                 nameOf(row.repository_area_id),
                 path,
                 statuses[row.status],
@@ -357,7 +385,7 @@ export function StructureEditor({
       {!draft.teams.length && !draft.projects.length && (
         <p>Добавьте команду и проект, чтобы настроить срезы отчётов.</p>
       )}
-      <form ref={formRef} className="cp-org" onSubmit={submit} noValidate>
+      <form className="cp-org" onSubmit={submit} noValidate>
         <nav className="cp-org__bar" aria-label="Разделы структуры">
           {tabs.map((item) => (
             <Button
@@ -375,12 +403,12 @@ export function StructureEditor({
           ))}
         </nav>
         <StructureErrors issues={editor.issues} showIssue={showIssue} />
-        <div className="cp-org__field">
+        <div className="cp-org__toolbar">
           {tab.id !== 'links' && (
-            <>
+            <div className="cp-org__field cp-org__search">
               <label htmlFor={filterId}>Поиск в списке</label>
               <TextInput id={filterId} value={filter} onUpdate={setFilter} />
-            </>
+            </div>
           )}
           <label>
             <input
@@ -402,6 +430,8 @@ export function StructureEditor({
                 selected={{ section, index }}
                 catalog={catalog}
                 nameOf={nameOf}
+                linkedName={linkedName}
+                servicesByArea={servicesByArea}
                 onAdd={addLink}
                 onSelect={selectLink}
               />
@@ -439,10 +469,13 @@ export function StructureEditor({
         {owner && (
           <div className="cp-org__lists">
             <LinkTables
+              hiddenAreas={hiddenAreas}
               draft={draft}
               selected={{ section, index }}
               catalog={catalog}
               nameOf={nameOf}
+              linkedName={linkedName}
+              servicesByArea={servicesByArea}
               owner={owner}
               onAdd={(kind) => {
                 addLink(kind, owner)
@@ -452,12 +485,7 @@ export function StructureEditor({
           </div>
         )}
         <div className="cp-org__bar cp-org__actions">
-          <Button
-            ref={opener}
-            type="submit"
-            view="action"
-            disabled={!editor.dirty}
-          >
+          <Button type="submit" view="action" disabled={!editor.dirty}>
             Просмотреть изменения
           </Button>
           <Button
@@ -477,7 +505,6 @@ export function StructureEditor({
           consequences="Команды, проекты и подтверждённые компоненты задают срезы отчётов. Связи определяют области доступа."
           proposal={editor.proposal}
           wide
-          openerRef={opener}
           submit={editor.submit}
           recheck={editor.recheck}
           onSaved={editor.accept}
@@ -492,7 +519,6 @@ export function StructureEditor({
       )}
       <UnsavedChangesDialog
         formName="Структура организации"
-        formRef={formRef}
         dirty={editor.dirty}
         confirmationOpen={Boolean(editor.proposal)}
         onDiscard={discard}

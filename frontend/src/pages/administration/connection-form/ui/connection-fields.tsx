@@ -1,7 +1,7 @@
 import { Button, Select, TextArea, TextInput } from '@gravity-ui/uikit'
 import { Link } from 'react-router'
 import { adminLabels, routePaths } from '@/shared/config'
-import { StatusTime } from '@/shared/ui'
+import { FormField, StatusTime } from '@/shared/ui'
 import type {
   Adapter,
   Connection,
@@ -22,19 +22,21 @@ export function Field({
   children: (id: string, error: string | undefined) => React.ReactNode
 }) {
   const id = fieldId(path)
+  const dateField = path.endsWith('/history_from')
   const messages = issues
     .filter((issue) => issue.field === path)
     .map(({ message }) => message)
-  return (
-    <div className="cp-connection__field">
-      <label htmlFor={id}>{label}</label>
-      {children(id, messages.length ? id + '-error' : undefined)}
-      {messages.length > 0 && (
-        <p className="cp-connection__error" id={id + '-error'}>
-          {messages.join('. ')}
-        </p>
-      )}
+  const field = (
+    <FormField id={id} label={label} error={messages.join('. ')}>
+      {children}
+    </FormField>
+  )
+  return dateField ? (
+    <div id={id + '-field'} tabIndex={-1}>
+      {field}
     </div>
+  ) : (
+    field
   )
 }
 
@@ -134,6 +136,7 @@ export function SourceAdapter({
             id={id}
             size="xl"
             width="max"
+            filterable={adapters.length > 10}
             value={provider ? [provider] : []}
             placeholder="Выберите адаптер"
             options={adapters.map(({ provider, display_name }) => ({
@@ -228,14 +231,27 @@ export function CredentialFields({
         <p>Для этого адаптера учётные данные не требуются.</p>
       )}
       {connection && (
-        <div role="status">
-          {connection.credentials_set_at ? (
-            <>
-              Учётные данные заданы.{' '}
-              <StatusTime value={connection.credentials_set_at} />
-            </>
-          ) : (
-            'Учётные данные не заданы'
+        <div className="cp-connection__credential-status">
+          <div role="status">
+            {connection.credentials_set_at ? (
+              <>
+                Учётные данные заданы.{' '}
+                <StatusTime value={connection.credentials_set_at} />
+              </>
+            ) : (
+              'Учётные данные не заданы'
+            )}
+          </div>
+          {Boolean(adapter?.credential_fields.length) && (
+            <Button
+              type="button"
+              size="l"
+              view="outlined"
+              onClick={editing ? cancel : start}
+              disabled={disabled}
+            >
+              {editing ? 'Отменить замену' : 'Заменить учётные данные'}
+            </Button>
           )}
         </div>
       )}
@@ -262,18 +278,6 @@ export function CredentialFields({
             disabled={disabled}
           />
         ))}
-      {connection && Boolean(adapter?.credential_fields.length) && (
-        <div>
-          <Button
-            type="button"
-            size="xl"
-            onClick={editing ? cancel : start}
-            disabled={disabled}
-          >
-            {editing ? 'Отменить замену' : 'Заменить учётные данные'}
-          </Button>
-        </div>
-      )}
     </fieldset>
   )
 }

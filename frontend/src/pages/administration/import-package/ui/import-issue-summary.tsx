@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { adminLinks } from '@/shared/config'
 import { fieldLabels } from '../model/import-issues'
@@ -12,31 +11,14 @@ export function ImportIssueSummary({
   issues: readonly ImportIssue[]
   journalAllowed: boolean
 }) {
-  const summary = useRef<HTMLDivElement>(null)
-  // Focus after the confirmation dialog closes in the same commit.
-  useLayoutEffect(() => {
-    summary.current?.focus()
-  }, [])
-
   return (
-    <div
-      className="cp-import__summary"
-      ref={summary}
-      tabIndex={-1}
-      role="alert"
-    >
+    <div className="cp-import__summary" tabIndex={-1} role="alert">
       <strong>Не удалось передать файл</strong>
       <ul>
         {issues.map(({ field, message }, index) => (
           <li key={index}>
             {field ? (
-              <a
-                href={'#' + fieldId(field)}
-                onClick={(event) => {
-                  event.preventDefault()
-                  document.getElementById(fieldId(field))?.focus()
-                }}
-              >
+              <a href={'#' + fieldId(field)}>
                 {fieldLabels[field]} · {message}
               </a>
             ) : (
