@@ -1,6 +1,6 @@
-import { ArrowRight, Folder, Layers, Persons, Server } from '@gravity-ui/icons'
+import { ArrowRight, Folder, Persons, Server } from '@gravity-ui/icons'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { generatePath, Link, useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'

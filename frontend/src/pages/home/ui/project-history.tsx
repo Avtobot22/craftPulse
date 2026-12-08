@@ -149,7 +149,11 @@ export function ProjectHistory({
             onSubmit={(event) => {
               event.preventDefault()
               const form = new FormData(event.currentTarget)
-              setPeriod(String(form.get('month')), String(form.get('duration')))
+              const end = form.get('month')
+              const duration = form.get('duration')
+              if (typeof end === 'string' && typeof duration === 'string') {
+                setPeriod(end, duration)
+              }
             }}
           >
             <label>
@@ -233,6 +237,7 @@ export function ProjectHistory({
                       : value === undefined
                         ? 'Нет измерения'
                         : value.toLocaleString('ru-RU')
+                const showDataWarning = partial === true || restricted === true
                 const description =
                   picked.label +
                   ' · ' +
@@ -260,7 +265,7 @@ export function ProjectHistory({
                       >
                         <strong>
                           {display}
-                          {(partial || restricted) && ' *'}
+                          {showDataWarning && ' *'}
                         </strong>
                         <span
                           className="cp-history__bar"

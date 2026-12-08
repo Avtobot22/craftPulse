@@ -237,9 +237,7 @@ it('opens an old three-month interval using calendar boundaries for each drill-d
     screen.getByRole('region', { name: 'История по месяцам' }),
   )
   await history.findAllByRole('link', { name: /Задачи.*4$/u })
-  fireEvent.click(
-    history.getByRole('button', { name: 'Документы', exact: true }),
-  )
+  fireEvent.click(history.getByRole('button', { name: 'Документы' }))
   const doc = await history.findByRole('link', {
     name: /Документы · дек.* · 2$/u,
   })

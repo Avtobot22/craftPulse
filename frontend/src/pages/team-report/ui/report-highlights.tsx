@@ -49,9 +49,9 @@ export function ReportHighlights({ block }: { block: ReportBlockProps }) {
                     className="cp-team-report__point-link"
                     id={id}
                     aria-label={title + ': ' + display}
-                    onClick={() =>
+                    onClick={() => {
                       block.selectPoint(series, point.point_start, id)
-                    }
+                    }}
                   >
                     {display}
                   </button>
