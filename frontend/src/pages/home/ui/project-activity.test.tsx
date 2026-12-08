@@ -234,7 +234,7 @@ it('distinguishes no measurement from a linked zero', async () => {
             tasks: hasEvents ? 4 : 0,
             merge_requests: importedEvents ? 3 : 0,
             ci: importedEvents ? 2 : 0,
-            documents: hasEvents ? 2 : 0,
+            documents: importedEvents ? 2 : 0,
           },
         ],
       }),
@@ -270,13 +270,18 @@ it('distinguishes no measurement from a linked zero', async () => {
   expect(await history.findByText('Нет измерения')).toBeInTheDocument()
   expect(history.queryByRole('link', { name: /Задачи · янв/u })).toBeNull()
   fireEvent.click(history.getByRole('button', { name: 'Документы' }))
-  const doc = await history.findByRole('link', {
-    name: /Документы · дек.* · 2$/u,
+  const documents = within(
+    history.getByRole('group', { name: 'Документы по месяцам' }),
+  )
+  const doc = await documents.findByRole('link', {
+    name: /Документы · янв.* · 2$/u,
   })
+  expect(documents.getAllByText('Нет измерения')).toHaveLength(2)
+  expect(documents.getAllByRole('link')).toEqual([doc])
   expect(history.getByRole('button', { name: /Ревью/ })).toBeDisabled()
   const url = new URL(doc.getAttribute('href') ?? '', 'https://craftpulse.test')
-  expect(url.searchParams.get('from')).toBe('2025-12-01T00:00:00.000Z')
-  expect(url.searchParams.get('to')).toBe('2026-01-01T00:00:00.000Z')
+  expect(url.searchParams.get('from')).toBe('2026-01-01T00:00:00.000Z')
+  expect(url.searchParams.get('to')).toBe('2026-02-01T00:00:00.000Z')
   expect(url.searchParams.get('object_kind')).toBe('document')
   fireEvent.click(history.getByRole('button', { name: 'Сборки и задания CI' }))
   const ci = within(

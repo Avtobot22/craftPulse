@@ -107,9 +107,12 @@ export function ProjectHistory({
       picked && page?.activity?.length
         ? page.activity.reduce((total, week) => total + week[picked.key], 0)
         : undefined
-    const hasSeriesSource = page?.sources?.some(
-      ({ provider }) => !requiredProviders || requiredProviders.has(provider),
-    )
+    // Timeline source coverage describes tasks, review and CI, not documents.
+    const hasSeriesSource =
+      picked?.key !== 'documents' &&
+      page?.sources?.some(
+        ({ provider }) => !requiredProviders || requiredProviders.has(provider),
+      )
     return {
       ...interval,
       pending: open && query?.isPending,
