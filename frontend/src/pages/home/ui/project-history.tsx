@@ -33,6 +33,7 @@ export const activitySeries = [
   },
 ] as const
 
+const reviewProviders = new Set(['gitlab', 'github'])
 const ciProviders = new Set(['gitlab', 'github', 'jenkins'])
 
 const monthLabel = new Intl.DateTimeFormat('ru-RU', {
@@ -76,6 +77,12 @@ export function ProjectHistory({
     activitySeries.find(
       ({ key, action }) => key === selectedSeries && actions.includes(action),
     ) ?? activitySeries.find(({ action }) => actions.includes(action))
+  const requiredProviders =
+    picked?.key === 'merge_requests'
+      ? reviewProviders
+      : picked?.key === 'ci'
+        ? ciProviders
+        : undefined
   const intervals = Array.from({ length: count }, (_value, index) => {
     const offset = index + 1 - count
     return {
@@ -101,7 +108,7 @@ export function ProjectHistory({
         ? page.activity.reduce((total, week) => total + week[picked.key], 0)
         : undefined
     const hasSeriesSource = page?.sources?.some(
-      ({ provider }) => picked?.key !== 'ci' || ciProviders.has(provider),
+      ({ provider }) => !requiredProviders || requiredProviders.has(provider),
     )
     return {
       ...interval,

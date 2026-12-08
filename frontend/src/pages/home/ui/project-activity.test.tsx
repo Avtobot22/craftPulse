@@ -201,8 +201,8 @@ it('distinguishes no measurement from a linked zero', async () => {
     )
     const from = url.searchParams.get('from') ?? ''
     const hasEvents = from.startsWith('2025-12')
-    const importedCI = from.startsWith('2026-01')
-    const hasCISource = from.startsWith('2026-02')
+    const importedEvents = from.startsWith('2026-01')
+    const hasGitLabSource = from.startsWith('2026-02')
     const tracker = {
       connection_id: '0193a5b0-5555-7000-8000-000000000002',
       provider: 'jira_cloud',
@@ -216,7 +216,7 @@ it('distinguishes no measurement from a linked zero', async () => {
         access_notes: [],
         access_limited: false,
         history_from: null,
-        sources: hasCISource
+        sources: hasGitLabSource
           ? [
               tracker,
               {
@@ -225,15 +225,15 @@ it('distinguishes no measurement from a linked zero', async () => {
                 provider: 'gitlab',
               },
             ]
-          : importedCI
+          : importedEvents
             ? []
             : [tracker],
         activity: [
           {
             start: from,
             tasks: hasEvents ? 4 : 0,
-            merge_requests: 0,
-            ci: importedCI ? 2 : 0,
+            merge_requests: importedEvents ? 3 : 0,
+            ci: importedEvents ? 2 : 0,
             documents: hasEvents ? 2 : 0,
           },
         ],
@@ -241,7 +241,8 @@ it('distinguishes no measurement from a linked zero', async () => {
     )
   })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  const api = new ApiClient(fetcher)
+  const historyView = (actions: string[]) => (
     <ThemeProvider theme="light">
       <MemoryRouter
         initialEntries={[
@@ -250,15 +251,17 @@ it('distinguishes no measurement from a linked zero', async () => {
       >
         <QueryClientProvider client={qc}>
           <ProjectHistory
-            api={new ApiClient(fetcher)}
+            api={api}
             project={project}
             link={operationsLink(project)}
-            actions={['tasks.read', 'docs.read', 'ci.read']}
+            actions={actions}
           />
         </QueryClientProvider>
       </MemoryRouter>
-    </ThemeProvider>,
+    </ThemeProvider>
   )
+  const actions = ['tasks.read', 'docs.read', 'ci.read']
+  const { rerender } = render(historyView(actions))
   const history = within(
     screen.getByRole('region', { name: 'История по месяцам' }),
   )
@@ -289,5 +292,23 @@ it('distinguishes no measurement from a linked zero', async () => {
   expect(
     ci.getByRole('link', { name: /Сборки и задания CI · февр.* · 0$/u }),
   ).toBeVisible()
+  rerender(historyView([...actions, 'mr.read']))
+  fireEvent.click(history.getByRole('button', { name: 'Ревью' }))
+  const review = within(
+    history.getByRole('group', { name: 'Ревью по месяцам' }),
+  )
+  expect(review.getByText('Нет измерения')).toBeVisible()
+  expect(review.queryByRole('link', { name: /Ревью · дек/u })).toBeNull()
+  expect(
+    review.getByRole('link', { name: /Ревью · янв.* · 3$/u }),
+  ).toBeVisible()
+  const reviewZero = review.getByRole('link', { name: /Ревью · февр.* · 0$/u })
+  const reviewUrl = new URL(
+    reviewZero.getAttribute('href') ?? '',
+    'https://craftpulse.test',
+  )
+  expect(reviewUrl.searchParams.get('from')).toBe('2026-02-01T00:00:00.000Z')
+  expect(reviewUrl.searchParams.get('to')).toBe('2026-03-01T00:00:00.000Z')
+  expect(reviewUrl.searchParams.get('object_kind')).toBe('merge_request')
   expect(fetcher).toHaveBeenCalledTimes(3)
 })
