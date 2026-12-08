@@ -215,7 +215,9 @@ export function TimelineForm({
             type="button"
             aria-expanded={revisionOpen}
             aria-controls="timeline-revision-field"
-            onClick={() => setRevisionOpen(!revisionOpen)}
+            onClick={() => {
+              setRevisionOpen(!revisionOpen)
+            }}
           >
             Зафиксировать срез отчёта
           </Button>

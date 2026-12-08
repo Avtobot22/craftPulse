@@ -10,6 +10,8 @@ export function useTimelineReturnPosition(returnPosition: TimelineReturn) {
       document.getElementById(returnId)?.focus({ preventScroll: true })
       window.scrollTo({ top: scrollTop })
     })
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+    }
   }, [returnId, scrollTop])
 }

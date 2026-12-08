@@ -337,7 +337,9 @@ export function SprintEvidence({
         <p>В этой группе нет доступных задач спринта.</p>
       )}
       <SprintDaily sprint={s} project={project} />
-      <details open={returnId?.startsWith('event-' + s.id + '-') || undefined}>
+      <details
+        open={returnId?.startsWith('event-' + s.id + '-') ? true : undefined}
+      >
         <summary>История изменений ({s.events.length})</summary>
         {s.events.length > 0 ? (
           <ol>
