@@ -74,7 +74,13 @@ export function InviteMember({ slug }: { slug: string }) {
 
   return (
     <>
-      <Button view="action" size="l" onClick={() => setOpen(true)}>
+      <Button
+        view="action"
+        size="l"
+        onClick={() => {
+          setOpen(true)
+        }}
+      >
         Пригласить коллегу
       </Button>
       <Dialog
