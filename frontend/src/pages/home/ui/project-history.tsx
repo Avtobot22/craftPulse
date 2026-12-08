@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router'
 import { isUnavailableError, listProjectTimeline } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ErrorState } from '@/shared/ui'
+import { ErrorState, FormField, SingleSelect } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 import { HistoryReview } from './history-review'
 import { ProjectCITime } from './project-ci-time'
@@ -94,6 +94,10 @@ export function ProjectHistory({
   const rows = intervals.map((interval, index) => {
     const query = history[index]
     const page = query?.isError ? undefined : query?.data
+    const eventCount =
+      picked && page?.activity?.length
+        ? page.activity.reduce((total, week) => total + week[picked.key], 0)
+        : undefined
     return {
       ...interval,
       pending: open && query?.isPending,
@@ -107,9 +111,7 @@ export function ProjectHistory({
             Date.parse(source.history_from) > Date.parse(interval.from)),
       ),
       value:
-        picked && page?.activity?.length
-          ? page.activity.reduce((total, week) => total + week[picked.key], 0)
-          : undefined,
+        eventCount === 0 && !page?.sources?.length ? undefined : eventCount,
     }
   })
   const maximum = Math.max(1, ...rows.map(({ value }) => value ?? 0))
@@ -145,7 +147,7 @@ export function ProjectHistory({
         ) : (
           <form
             key={month + ':' + String(count)}
-            className="cp-ops__series cp-history__filters"
+            className="cp-history__filters"
             onSubmit={(event) => {
               event.preventDefault()
               const form = new FormData(event.currentTarget)
@@ -156,25 +158,34 @@ export function ProjectHistory({
               }
             }}
           >
-            <label>
-              Месяцы
-              <select name="duration" defaultValue={count}>
-                <option value="1">Один месяц</option>
-                <option value="3">Три месяца</option>
-                <option value="12">Год</option>
-              </select>
-            </label>
-            <label>
-              По месяц включительно
-              <input
-                name="month"
-                type="month"
-                required
-                min="1000-01"
-                max={latest}
-                defaultValue={month}
-              />
-            </label>
+            <FormField label="Месяцы">
+              {(id) => (
+                <SingleSelect
+                  id={id}
+                  name="duration"
+                  defaultValue={count}
+                  options={[
+                    { value: 1, content: 'Один месяц' },
+                    { value: 3, content: 'Три месяца' },
+                    { value: 12, content: 'Год' },
+                  ]}
+                />
+              )}
+            </FormField>
+            <FormField label="По месяц включительно">
+              {(id) => (
+                <input
+                  className="cp-form-field__calendar"
+                  id={id}
+                  name="month"
+                  type="month"
+                  required
+                  min="1000-01"
+                  max={latest}
+                  defaultValue={month}
+                />
+              )}
+            </FormField>
             <Button type="submit" view="outlined">
               Показать
             </Button>

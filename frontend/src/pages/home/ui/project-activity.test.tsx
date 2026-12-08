@@ -192,28 +192,42 @@ it('switches scale and keeps zero, full and partial weeks in the keyboard table'
   }
 })
 
-it('opens an old three-month interval using calendar boundaries for each drill-down', async () => {
+it('distinguishes no measurement from a linked zero', async () => {
   const { ProjectHistory } = await import('./project-history')
-  const fetcher = vi.fn<typeof fetch>(() =>
-    Promise.resolve(
+  const fetcher = vi.fn<typeof fetch>((input) => {
+    const url = new URL(String(input), 'https://craftpulse.test')
+    const from = url.searchParams.get('from') ?? ''
+    const hasEvents = from.startsWith('2025-12')
+    const hasSources = !from.startsWith('2026-01')
+    return Promise.resolve(
       jsonResponse({
         data: [],
         next_cursor: null,
         access_notes: [],
         access_limited: false,
         history_from: null,
+        sources: hasSources
+          ? [
+              {
+                connection_id: '0193a5b0-5555-7000-8000-000000000002',
+                provider: 'gitlab',
+                history_from: null,
+                completeness: 'complete',
+              },
+            ]
+          : [],
         activity: [
           {
-            start: '2025-12-01T00:00:00Z',
-            tasks: 4,
-            merge_requests: 3,
-            ci: 8,
-            documents: 2,
+            start: from,
+            tasks: hasEvents ? 4 : 0,
+            merge_requests: 0,
+            ci: 0,
+            documents: hasEvents ? 2 : 0,
           },
         ],
       }),
-    ),
-  )
+    )
+  })
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <ThemeProvider theme="light">
@@ -236,7 +250,10 @@ it('opens an old three-month interval using calendar boundaries for each drill-d
   const history = within(
     screen.getByRole('region', { name: 'История по месяцам' }),
   )
-  await history.findAllByRole('link', { name: /Задачи.*4$/u })
+  await history.findByRole('link', { name: /Задачи · дек.* · 4$/u })
+  await history.findByRole('link', { name: /Задачи · февр.* · 0$/u })
+  expect(await history.findByText('Нет измерения')).toBeInTheDocument()
+  expect(history.queryByRole('link', { name: /Задачи · янв/u })).toBeNull()
   fireEvent.click(history.getByRole('button', { name: 'Документы' }))
   const doc = await history.findByRole('link', {
     name: /Документы · дек.* · 2$/u,
