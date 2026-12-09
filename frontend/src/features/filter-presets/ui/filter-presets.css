@@ -1,0 +1,16 @@
+.cp-filter-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-2);
+}
+
+.cp-filter-presets__message {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--g-color-text-secondary);
+}
+
+.cp-filter-presets__message[role='alert'] {
+  color: var(--g-color-text-danger);
+}

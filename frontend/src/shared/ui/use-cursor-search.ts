@@ -12,28 +12,28 @@ function readHistory(state: unknown): string[] {
     : []
 }
 
-export function useCursorSearch() {
+export function useCursorSearch(keys = { cursor: 'cursor', limit: 'limit' }) {
   const [search, setSearch] = useSearchParams()
   const state: unknown = useLocation().state
-  const cursor = search.get('cursor') ?? ''
+  const cursor = search.get(keys.cursor) ?? ''
   const limit =
-    pageSizes.find((size) => String(size) === search.get('limit')) ??
+    pageSizes.find((size) => String(size) === search.get(keys.limit)) ??
     pageSizes[0]
 
   function filter(name: string, value: string) {
     const params = new URLSearchParams(search)
     if (value) params.set(name, value)
     else params.delete(name)
-    params.delete('cursor')
+    params.delete(keys.cursor)
     setSearch(params, { preventScrollReset: true, state: null })
   }
 
   function goTo(target: string, pageCursors: string[], size: string) {
     const params = new URLSearchParams(search)
-    if (target) params.set('cursor', target)
-    else params.delete('cursor')
-    if (size === String(pageSizes[0])) params.delete('limit')
-    else params.set('limit', size)
+    if (target) params.set(keys.cursor, target)
+    else params.delete(keys.cursor)
+    if (size === String(pageSizes[0])) params.delete(keys.limit)
+    else params.set(keys.limit, size)
     setSearch(params, { preventScrollReset: true, state: { pageCursors } })
   }
 

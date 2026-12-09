@@ -1,8 +1,11 @@
 import { generatePath, matchPath } from 'react-router'
 import type { To } from 'react-router'
 import { safeReturnTo } from '@/shared/auth'
-import { readTaskOrigin } from '@/shared/config'
-import { routePaths as paths } from '@/shared/config'
+import {
+  readTaskOrigin,
+  routePaths as paths,
+  savedViewsReturnLink,
+} from '@/shared/config'
 import { adminDetailRoutes } from './admin-navigation'
 
 export interface NavigationPage {
@@ -39,7 +42,7 @@ const pages = [
   { path: paths.projectSprints, label: 'Спринты', parent: paths.taskList },
   {
     path: paths.savedViews,
-    label: 'Сохранённые представления',
+    label: 'Сохранённые срезы',
     parent: paths.teamReport,
   },
   {
@@ -166,7 +169,11 @@ export function workspaceTrail(
       (parent === paths.findingDetail &&
         navigation.some(({ path }) => path === paths.findings))
     const page = listed ?? (inherited ? detail : undefined)
-    if (page) {
+    const savedViewsReturn =
+      parent === paths.savedViews ? savedViewsReturnLink(state) : undefined
+    if (page && savedViewsReturn) {
+      trail.unshift({ ...page, ...savedViewsReturn })
+    } else if (page) {
       const returnToTaskList =
         parent === paths.taskList && taskOrigin?.pathname === paths.taskList
           ? taskOrigin

@@ -37,6 +37,7 @@ const groupLabels = {
 export function ReportControls({
   applied,
   heading,
+  saveActions,
   projects,
   scopeProject,
   onApply,
@@ -45,6 +46,7 @@ export function ReportControls({
 }: {
   applied: ReportParams
   heading: ReactNode
+  saveActions: ReactNode
   projects: readonly Project[]
   scopeProject: Project | undefined
   onApply: (params: ReportParams) => void
@@ -275,6 +277,7 @@ export function ReportControls({
           </Button>
         </div>
       </form>
+      {saveActions}
       {labels.length > 0 && (
         <ul className="cp-team-report__chips" aria-label="Применённые фильтры">
           {labels.map((label, index) => (

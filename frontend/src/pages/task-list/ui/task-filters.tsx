@@ -31,7 +31,6 @@ export function TaskFilters({ status, overTarget, onApply }: TaskFiltersProps) {
   )?.[1]
   return (
     <form
-      className="cp-filter-panel cp-task-list__filter-panel"
       aria-label="Фильтры задач"
       onSubmit={(event) => {
         event.preventDefault()

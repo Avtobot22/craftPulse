@@ -10,6 +10,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
   routePaths,
+  savedViewsReturnLink,
   technicalReportFilters,
   writeReportParams,
 } from '@/shared/config'
@@ -27,14 +28,7 @@ import './team-report.css'
 
 export function SavedViewPage({ api }: { api: ApiClient }) {
   const { savedViewId = '' } = useParams()
-  const state: unknown = useLocation().state
-  const savedViewsSearch =
-    state &&
-    typeof state === 'object' &&
-    'savedViewsSearch' in state &&
-    typeof state.savedViewsSearch === 'string'
-      ? state.savedViewsSearch
-      : ''
+  const returnLink = savedViewsReturnLink(useLocation().state)
   const view = useQuery({
     queryKey: savedViewKey(savedViewId),
     queryFn: ({ signal }) => getSavedView(api, savedViewId, signal),
@@ -51,7 +45,7 @@ export function SavedViewPage({ api }: { api: ApiClient }) {
       <Text as="h1" variant="header-1">
         Отчёт команды
       </Text>
-      <Link to={{ pathname: routePaths.savedViews, search: savedViewsSearch }}>
+      <Link {...(returnLink ?? { to: routePaths.savedViews })}>
         Сохранённые срезы
       </Link>
       {view.isError ? (

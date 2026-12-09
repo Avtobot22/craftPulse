@@ -95,3 +95,25 @@ export function readPreviousCursors(state: unknown): string[] {
     ? cursors
     : []
 }
+
+export function taskPresetFilters({
+  status_meaning,
+  over_target,
+  sort,
+}: ReturnType<typeof readTaskListSearch>) {
+  const values = new URLSearchParams({ sort })
+  if (status_meaning) values.set('status_meaning', status_meaning)
+  if (over_target !== undefined) values.set('over_target', String(over_target))
+  return values
+}
+
+export function validateTaskPreset(values: URLSearchParams) {
+  const canonical = taskPresetFilters(readTaskListSearch(values))
+  if (
+    canonical.size !== values.size ||
+    [...canonical].some(([name, value]) => values.get(name) !== value)
+  ) {
+    return 'Одно из значений набора больше недоступно.'
+  }
+  return undefined
+}

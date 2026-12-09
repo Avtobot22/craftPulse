@@ -1,8 +1,16 @@
 import { ShieldCheck } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
-import { useSearchParams } from 'react-router'
+import { useState } from 'react'
+import { useOutletContext, useSearchParams } from 'react-router'
+import { FilterPresets } from '@/features/filter-presets'
 import { findingProducerTitle, findingRuleTitle } from '@/entities/finding'
 import type { ApiClient } from '@/shared/api'
+import type { CurrentUser } from '@/shared/auth'
+import type { TeamReportScope } from '@/shared/config'
+import {
+  findingPresetFilters,
+  validateFindingPreset,
+} from '../model/finding-presets'
 import { SingleSelect, PageHeading, InspectionBack } from '@/shared/ui'
 import { readFindingSearch, scopeFilterKeys } from '../model/finding-search'
 import { FindingFilters } from './finding-filters'
@@ -10,13 +18,16 @@ import { FindingResults } from './finding-results'
 import './findings-page.css'
 
 export function FindingsPage({ api }: { api: ApiClient }) {
+  const current = useOutletContext<CurrentUser & TeamReportScope>()
   const [search, setSearch] = useSearchParams()
+  const [presetApplied, setPresetApplied] = useState(0)
   const params = readFindingSearch(search)
   const hasRuleScope =
     params.producer !== undefined ||
     params.rule_id !== undefined ||
     params.open_only === true
   const formKey = JSON.stringify([
+    presetApplied,
     params.component_id,
     params.project_id,
     params.service_id,
@@ -80,40 +91,61 @@ export function FindingsPage({ api }: { api: ApiClient }) {
           </Button>
         </div>
       )}
-      <FindingFilters api={api} key={formKey} params={params} apply={apply} />
-      {scopeFilterKeys.some((key) => params[key] !== undefined) && (
-        <div className="cp-findings__history-select">
-          <label htmlFor="findings-history-days">Период истории</label>
-          <SingleSelect
-            id="findings-history-days"
-            value={params.history_days ?? ''}
-            onValueChange={(value) => {
-              const next = new URLSearchParams(search)
-              const days = value
-              next.delete('cursor')
-              if (days) next.set('history_days', days)
-              else next.delete('history_days')
-              setSearch(next)
-            }}
-            options={[
-              { value: '', content: 'Выберите период' },
-              ...[30, 90, 365].map((days) => ({
-                value: days,
-                content: `${String(days)} дней`,
-              })),
-              ...(params.history_days &&
-              ![30, 90, 365].includes(params.history_days)
-                ? [
-                    {
-                      value: params.history_days,
-                      content: `${String(params.history_days)} дн.`,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </div>
-      )}
+      <div className="cp-filter-panel cp-findings__filter-panel">
+        <FindingFilters api={api} key={formKey} params={params} apply={apply} />
+        {scopeFilterKeys.some((key) => params[key] !== undefined) && (
+          <div className="cp-findings__history-select">
+            <label htmlFor="findings-history-days">Период истории</label>
+            <SingleSelect
+              id="findings-history-days"
+              value={params.history_days ?? ''}
+              onValueChange={(value) => {
+                const next = new URLSearchParams(search)
+                const days = value
+                next.delete('cursor')
+                if (days) next.set('history_days', days)
+                else next.delete('history_days')
+                setSearch(next)
+              }}
+              options={[
+                { value: '', content: 'Выберите период' },
+                ...[30, 90, 365].map((days) => ({
+                  value: days,
+                  content: `${String(days)} дней`,
+                })),
+                ...(params.history_days &&
+                ![30, 90, 365].includes(params.history_days)
+                  ? [
+                      {
+                        value: params.history_days,
+                        content: `${String(params.history_days)} дн.`,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+        )}
+        <FilterPresets
+          current={current}
+          page="findings"
+          teamId={search.get('team_id') ?? ''}
+          search={search}
+          capture={findingPresetFilters(params)}
+          validate={(filters, signal) =>
+            validateFindingPreset(api, current, filters, signal)
+          }
+          onApply={(filters) => {
+            setPresetApplied((count) => count + 1)
+            const result = new URLSearchParams(filters)
+            for (const name of ['org_slug', 'team_id', 'limit', 'view']) {
+              const value = search.get(name)
+              if (value) result.set(name, value)
+            }
+            setSearch(result, { preventScrollReset: true })
+          }}
+        />
+      </div>
       <FindingResults api={api} params={params} />
     </section>
   )
