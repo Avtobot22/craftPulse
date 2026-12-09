@@ -63,3 +63,5 @@ export {
 } from './inspection-history'
 
 export { SingleSelect } from './single-select'
+
+export { LoadMoreRows } from './load-more-rows'

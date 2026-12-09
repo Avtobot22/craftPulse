@@ -5,6 +5,7 @@ import {
   ErrorState,
   LoadingState,
   UnavailableRedirect,
+  useInspectionReturn,
 } from '@/shared/ui'
 import {
   Navigate,
@@ -47,9 +48,9 @@ function FindingView({
   const [search] = useSearchParams()
   const serviceId = readTechnicalId(search.get('service_id'))
   const query = useQuery({ ...getFinding(api, id), refetchOnMount: 'always' })
-  const waiting =
-    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
+  const waiting = !query.isFetchedAfterMount && !query.isError
   const finding = !waiting && query.isSuccess ? query.data : undefined
+  useInspectionReturn(finding?.id === id)
 
   if (
     (query.error instanceof ApiError &&

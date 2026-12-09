@@ -304,7 +304,7 @@ it('показывает два исходника одного дубликат
   })
 
   const section = within(
-    await screen.findByRole('region', { name: 'Дублирование кода · jscpd' }),
+    await screen.findByRole('region', { name: 'Дублирование кода (jscpd)' }),
   )
   const pair = within(
     section.getByRole('list', { name: 'Фрагменты на одном коммите' }),
@@ -503,10 +503,10 @@ it('показывает факты каждого источника со св�
   const provenance = complexity.querySelector('details')
   if (!provenance) throw new Error('Missing provenance')
   expect(
-    within(provenance).getByText(/Штатная проверка · lizard · go/u),
+    within(provenance).getByText(/Штатная проверка, lizard, go/u),
   ).toBeVisible()
   expect(
-    within(provenance).getByText(/Импортированный отчёт · lizard-client/u),
+    within(provenance).getByText(/Импортированный отчёт, lizard-client/u),
   ).toBeVisible()
   expect(complexity.querySelector('time')).toHaveAttribute(
     'datetime',
@@ -522,7 +522,7 @@ it('показывает факты каждого источника со св�
   expect(
     screen.getByRole('link', { name: 'payment/refund.go:7-13' }),
   ).toHaveAttribute('href', overview.measured_functions[0]?.source_url)
-  expect(screen.getByText('Порог превышен · lizard')).toBeVisible()
+  expect(screen.getByText('Порог превышен (lizard)')).toBeVisible()
   expect(screen.queryByText(/future-feature|горячие точки/u)).toBeNull()
 })
 
@@ -544,13 +544,13 @@ it('показывает отсутствие отчётов без нулевы
 it('сохраняет фильтры числа в UI-45 и восстанавливает фокус перед переходом в UI-52', async () => {
   const { router, requests } = mount(`${componentPath}?project_id=${projectId}`)
   const count = await screen.findByRole('link', {
-    name: /7 шт.*Код · Открыта/u,
+    name: /7 шт.*Код, Открыта/u,
   })
   for (const [label, kind, state] of [
-    ['Код · Открыта', 'code', 'open'],
-    ['Код · Принята (принят риск)', 'code', 'accepted_risk'],
+    ['Код, Открыта', 'code', 'open'],
+    ['Код, Принята (принят риск)', 'code', 'accepted_risk'],
     [
-      'Безопасность · Принята (ложное срабатывание)',
+      'Безопасность, Принята (ложное срабатывание)',
       'security',
       'false_positive',
     ],
@@ -587,7 +587,7 @@ it('сохраняет фильтры числа в UI-45 и восстанав�
   expect(findings?.searchParams.get('state')).toBe('open')
   fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
   const returnedCount = await screen.findByRole('link', {
-    name: /7 шт.*Код · Открыта/u,
+    name: /7 шт.*Код, Открыта/u,
   })
   await waitFor(() => {
     expect(returnedCount).toBeVisible()

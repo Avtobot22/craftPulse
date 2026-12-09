@@ -571,8 +571,9 @@ it('показывает в истории ожидающее продление
   ).toBeVisible()
   expect(
     screen
-      .getAllByText(/^Версия [12] ·/u, { selector: 'summary' })
-      .map((item) => item.textContent.slice(0, 8)),
+      .getAllByText(/^Версия [12]$/u)
+      .filter((item) => item.closest('summary'))
+      .map((item) => item.textContent),
   ).toEqual(['Версия 2', 'Версия 1'])
 })
 

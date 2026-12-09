@@ -26,8 +26,7 @@ export function FindingDetailPage({ api }: { api: ApiClient }) {
       return finding
     },
   })
-  const waiting =
-    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
+  const waiting = !query.isFetchedAfterMount && !query.isError
   const ready = query.isSuccess && !waiting
   useInspectionReturn(ready)
 

@@ -20,10 +20,10 @@ const labels: Readonly<Record<string, string>> = {
   S32: 'Время до подтверждённого устранения',
   S33: 'Время до первого решения человека',
   S36: 'Вернулись после подтверждённого устранения',
-  'S37/false_positive': 'Решение по безопасности · ложное срабатывание',
-  'S37/accepted_risk': 'Решение по безопасности · принятый риск',
-  'S37/not_applicable': 'Решение по безопасности · неприменимо',
-  'S37/confirmed': 'Решение по безопасности · подтверждено',
+  'S37/false_positive': 'Решение по безопасности, ложное срабатывание',
+  'S37/accepted_risk': 'Решение по безопасности, принятый риск',
+  'S37/not_applicable': 'Решение по безопасности, неприменимо',
+  'S37/confirmed': 'Решение по безопасности, подтверждено',
 }
 
 const estimators: Readonly<Record<string, string>> = {
@@ -44,9 +44,9 @@ function measurementName(metric: Lifecycle['metrics'][number]) {
     technicalLabels.findingKind
   const group =
     kind && severity
-      ? `${availableKinds[kind] ?? kind} · ${severity}`
+      ? `${availableKinds[kind] ?? kind}, ${severity}`
       : metric.group
-  return [specific ?? basic, qualifier, group].filter(Boolean).join(' · ')
+  return [specific ?? basic, qualifier, group].filter(Boolean).join(', ')
 }
 
 const date = new Intl.DateTimeFormat('ru-RU', {

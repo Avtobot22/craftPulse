@@ -27,7 +27,7 @@ export function describeExceptionScope(scope: ExceptionScope) {
   ]
     .filter(([, value]) => value)
     .map(([label, value]) => `${label ?? ''}: ${value ?? ''}`)
-    .join(' · ')
+    .join(', ')
 }
 
 export function exceptionOrigin(

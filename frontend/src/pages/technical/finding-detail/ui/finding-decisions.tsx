@@ -38,7 +38,7 @@ export function FindingDecisions({
         <h2>Решения craftPulse</h2>
         {confirmation && (
           <p>
-            Находка подтверждена ·{' '}
+            Находка подтверждена:{' '}
             <ActivityTime instant={confirmation.occurred_at} />
           </p>
         )}
@@ -50,9 +50,9 @@ export function FindingDecisions({
             {exceptions.map(({ exception_id, state, expires_at }) => (
               <li key={exception_id}>
                 {contractLabel(technicalLabels.exceptionState, state)}
-                {' · Срок: '}
+                {', Срок: '}
                 <ActivityTime instant={expires_at} />
-                {' · '}
+                {', '}
                 <InspectionLink
                   id={`finding-exception-${exception_id}`}
                   to={{
@@ -78,7 +78,7 @@ export function FindingDecisions({
             {external_triage.map(({ authority, state, source_url }, index) => (
               <li key={`${authority}-${String(index)}`}>
                 <SourceLink url={source_url}>{authority}</SourceLink>
-                {' · '}
+                {', '}
                 {contractLabel(triageStates, state)}
               </li>
             ))}

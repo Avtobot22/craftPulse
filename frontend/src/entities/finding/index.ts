@@ -7,3 +7,5 @@ export {
 } from './lib/finding-presentation'
 export { FindingRuleBreakdown } from './ui/finding-rule-breakdown'
 export type { FindingRuleBreakdownData } from './ui/finding-rule-breakdown'
+
+export { FindingStatus } from './ui/finding-status'

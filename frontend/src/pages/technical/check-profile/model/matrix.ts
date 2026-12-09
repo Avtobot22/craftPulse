@@ -175,12 +175,12 @@ export function rowLabel(row: Parameters<typeof rowKey>[0]) {
     row.component_id,
     row.language || 'Без языка',
     row.analysis_kind,
-  ].join(' · ')
+  ].join(', ')
 }
 
 function selection(row: { mode: string; profile_id: string }) {
   const { mode } = row
-  return `${mode === 'builtin' || mode === 'import' ? modeLabels[mode] : mode} · ${row.profile_id}`
+  return `${mode === 'builtin' || mode === 'import' ? modeLabels[mode] : mode}, ${row.profile_id}`
 }
 
 function changedRows(base: CheckProfileVersion | null, draft: ProfileDraft) {
@@ -265,7 +265,7 @@ export function validationMessages(
           .filter((kind) => !kinds.has(kind))
           .map(
             (kind) =>
-              `${id} · Без языка · ${kind} — обязательная проверка отсутствует`,
+              `${id}, Без языка, ${kind} — обязательная проверка отсутствует`,
           ),
       )
       if (missing.length) return missing

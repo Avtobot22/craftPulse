@@ -1,10 +1,10 @@
 import { Label } from '@gravity-ui/uikit'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps } from 'react'
 import { generatePath } from 'react-router'
 import { CommitSha } from '@/entities/check-report'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { InspectionLink, StatusTime } from '@/shared/ui'
+import { DataTable, EmptyState, InspectionLink, StatusTime } from '@/shared/ui'
 
 type Baseline = OpenCodes<components['schemas']['BaselineList']['data'][number]>
 
@@ -68,23 +68,6 @@ function rowKey({ component_id, language, analysis_kind }: Baseline) {
     .join('/')
 }
 
-function MatrixCell({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) {
-  return (
-    <td role="cell">
-      <span aria-hidden="true" className="cp-baselines__mobile-label">
-        {label}
-      </span>
-      {children}
-    </td>
-  )
-}
-
 export function BaselineMatrix({
   rows,
   projectId,
@@ -98,17 +81,14 @@ export function BaselineMatrix({
 }) {
   if (!rows.length)
     return (
-      <p role="status">
-        В проекте пока нет базовых линий. Подтвердите матрицу проверок и
-        выполните полный прогон основной ветки.
-      </p>
+      <EmptyState
+        reason="history"
+        title="В проекте пока нет базовых линий."
+        description="Подтвердите матрицу проверок и выполните полный прогон основной ветки."
+      />
     )
   return (
-    <table
-      className="cp-baselines__matrix"
-      role="table"
-      aria-label="Матрица базовых линий"
-    >
+    <DataTable className="cp-baselines__matrix" label="Матрица базовых линий">
       <thead role="rowgroup">
         <tr role="row">
           {[
@@ -132,9 +112,6 @@ export function BaselineMatrix({
           return (
             <tr key={key} role="row">
               <th scope="row" role="rowheader">
-                <span aria-hidden="true" className="cp-baselines__mobile-label">
-                  Компонент
-                </span>
                 {canReadFindings ? (
                   <InspectionLink
                     id={`baseline-component-${key}`}
@@ -151,18 +128,18 @@ export function BaselineMatrix({
                   component
                 )}
               </th>
-              <MatrixCell label="Язык">
+              <td>
                 {row.language
                   ? contractLabel(languages, row.language)
                   : 'Все языки'}
-              </MatrixCell>
-              <MatrixCell label="Вид анализа">
+              </td>
+              <td>
                 {contractLabel(technicalLabels.analysisKind, row.analysis_kind)}
-              </MatrixCell>
-              <MatrixCell label="Состояние">
+              </td>
+              <td>
                 <BaselineStatus {...row} />
-              </MatrixCell>
-              <MatrixCell label="Ветка">
+              </td>
+              <td>
                 {row.branch ? (
                   <code>{row.branch}</code>
                 ) : (
@@ -173,8 +150,8 @@ export function BaselineMatrix({
                     <StatusTime value={row.established_at} />
                   </div>
                 )}
-              </MatrixCell>
-              <MatrixCell label="Отчёт">
+              </td>
+              <td>
                 {row.report_id ? (
                   <InspectionLink
                     id={`baseline-report-${key}`}
@@ -188,7 +165,8 @@ export function BaselineMatrix({
                   >
                     Открыть отчёт{' '}
                     <span className="cp-baselines__sr-only">
-                      {row.component_path_prefix} ·{' '}
+                      {row.component_path_prefix}
+                      {', '}
                       {contractLabel(
                         technicalLabels.analysisKind,
                         row.analysis_kind,
@@ -198,12 +176,12 @@ export function BaselineMatrix({
                 ) : (
                   'Нет отчёта'
                 )}
-              </MatrixCell>
+              </td>
             </tr>
           )
         })}
       </tbody>
-    </table>
+    </DataTable>
   )
 }
 
@@ -217,7 +195,10 @@ export function BaselineReport({
   return (
     <section aria-label="Сведения об отчёте">
       {rows.map((row) => (
-        <dl className="cp-baselines__report" key={rowKey(row)}>
+        <dl
+          className="cp-surface cp-detail-panel cp-baselines__report"
+          key={rowKey(row)}
+        >
           <dt>Компонент</dt>
           <dd>{componentTitle(row)}</dd>
           <dt>Язык</dt>
@@ -253,8 +234,8 @@ export function BaselineReport({
               ID компонента <code>{row.component_id}</code>
               {row.sha && (
                 <>
-                  {' '}
-                  · Коммит <CommitSha sha={row.sha} />
+                  {', '}
+                  Коммит <CommitSha sha={row.sha} />
                 </>
               )}
             </li>

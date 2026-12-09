@@ -196,7 +196,7 @@ function mockClipboard() {
   return writeText
 }
 
-const codeMode = /^Режим .* · go · code$/u
+const codeMode = /^Режим, .*, go, code$/u
 
 async function chooseOption(name: string | RegExp, option: string) {
   fireEvent.click(await screen.findByRole('combobox', { name }))
@@ -230,10 +230,10 @@ it('shows imported code, builtin security checks and the uncovered language', as
     await screen.findByRole('combobox', { name: codeMode }),
   ).toHaveTextContent(/^Импорт$/u)
   expect(
-    screen.getByRole('combobox', { name: /^Режим .* · secrets$/u }),
+    screen.getByRole('combobox', { name: /^Режим, .*, secrets$/u }),
   ).toHaveTextContent(/^Штатный$/u)
   expect(
-    screen.getByRole('combobox', { name: /^Режим .* · sca$/u }),
+    screen.getByRole('combobox', { name: /^Режим, .*, sca$/u }),
   ).toHaveTextContent(/^Штатный$/u)
   expect(screen.getByText('gitleaks 8.28.0')).toBeInTheDocument()
   expect(screen.getByText(rulesHash)).toBeInTheDocument()
@@ -286,10 +286,10 @@ it('saves the complete matrix with the previewed ETag and an idempotency key', a
   })
   const dialog = await previewChange()
   expect(
-    within(dialog).getByText('Было: Импорт · sonar-import'),
+    within(dialog).getByText('Было: Импорт, sonar-import'),
   ).toBeInTheDocument()
   expect(
-    within(dialog).getByText('Станет: Штатный · go-default'),
+    within(dialog).getByText('Станет: Штатный, go-default'),
   ).toBeInTheDocument()
   confirm(dialog)
   expect(await screen.findByText('Подтверждённая версия 4')).toBeInTheDocument()
@@ -403,7 +403,7 @@ it('creates the first matrix from project options and opens its CI configuration
   const dialog = previewFirstMatrix()
   expect(within(dialog).getAllByText('Было: Нет строки')).toHaveLength(3)
   expect(
-    within(dialog).getByText('Станет: Импорт · sonar-import'),
+    within(dialog).getByText('Станет: Импорт, sonar-import'),
   ).toBeInTheDocument()
   expect(fetcher.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(
     false,
@@ -486,7 +486,7 @@ it('previews the first draft against a concurrently confirmed matrix after 412',
     ),
   ).toBeInTheDocument()
   expect(
-    within(dialog).getByText('Станет: Импорт · sonar-import'),
+    within(dialog).getByText('Станет: Импорт, sonar-import'),
   ).toBeInTheDocument()
   confirm(dialog)
   expect(await screen.findByText('Подтверждённая версия 2')).toBeInTheDocument()
@@ -554,7 +554,7 @@ it('explains a missing secrets row when validation returns 422', async () => {
   confirm(await previewChange())
   expect(
     await screen.findByText(
-      `${componentId} · Без языка · secrets — обязательная проверка отсутствует`,
+      `${componentId}, Без языка, secrets — обязательная проверка отсутствует`,
     ),
   ).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -582,7 +582,7 @@ it('resolves an indexed validation error against the submitted row', async () =>
   confirm(await previewChange())
   expect(
     await screen.findByText(
-      /go · code \(profile_id\) — Профиль, режим, язык или вид анализа не поддерживается/u,
+      /go, code \(profile_id\) — Профиль, режим, язык или вид анализа не поддерживается/u,
     ),
   ).toBeInTheDocument()
 })

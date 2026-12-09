@@ -10,6 +10,7 @@
 }
 
 .cp-finding-detail section {
+  background-color: var(--cp-surface);
   display: grid;
   align-content: start;
   gap: 12px;

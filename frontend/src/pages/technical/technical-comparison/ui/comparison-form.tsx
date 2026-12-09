@@ -38,7 +38,8 @@ export function ComparisonForm({
 
   return (
     <form
-      className="cp-surface cp-detail-panel cp-comparison-form"
+      className="cp-filter-panel cp-comparison-form"
+      aria-label="Параметры сравнения"
       onSubmit={submit}
     >
       <label>

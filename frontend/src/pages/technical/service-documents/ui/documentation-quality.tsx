@@ -1,4 +1,4 @@
-import { HistoryDisclosure } from '@/shared/ui'
+import { DataTable, HistoryDisclosure } from '@/shared/ui'
 import { MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import './documentation-quality.css'
@@ -50,7 +50,7 @@ function QualityMetrics({
   rootId: string
 }) {
   return (
-    <table className="cp-documentation-quality__metrics">
+    <DataTable label="Показатели качества документации">
       <thead>
         <tr>
           <th scope="col">Показатель</th>
@@ -65,7 +65,7 @@ function QualityMetrics({
           >
             <th scope="row">
               {metricName(metric)}
-              {metric.group && ` · ${metric.group}`}
+              {metric.group && `, ${metric.group}`}
             </th>
             <td>
               <MetricValue value={metric.value} showBreakdown />
@@ -94,7 +94,7 @@ function QualityMetrics({
           </tr>
         ))}
       </tbody>
-    </table>
+    </DataTable>
   )
 }
 
@@ -104,8 +104,8 @@ function SourceFile({ impact }: { impact: Impact }) {
       {impact.source_path}
       {impact.operation && (
         <>
-          {' '}
-          · <code>{impact.operation}</code>
+          {', '}
+          <code>{impact.operation}</code>
         </>
       )}
       {(impact.before_url ?? impact.after_url) && (
@@ -175,8 +175,8 @@ function Instructions({ root }: { root: Quality }) {
                 )}
                 {impact.anchor && (
                   <>
-                    {' '}
-                    · <code>#{impact.anchor}</code>
+                    {', '}
+                    <code>#{impact.anchor}</code>
                   </>
                 )}
               </dd>

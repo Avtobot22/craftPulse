@@ -64,7 +64,7 @@ function statistic(fact: Fact, variants: number) {
 function sourceName(fact: Fact) {
   return [contractLabel(sources, fact.source), fact.producer, fact.language]
     .filter(Boolean)
-    .join(' · ')
+    .join(', ')
 }
 
 export function OverviewCodeFacts({
@@ -79,7 +79,10 @@ export function OverviewCodeFacts({
     return group.length > 0 ? [{ id, title, group }] : []
   })
   return (
-    <section aria-labelledby="overview-facts-heading">
+    <section
+      className="cp-surface cp-detail-panel cp-component-overview__section"
+      aria-labelledby="overview-facts-heading"
+    >
       <h2 id="overview-facts-heading">Структура кода</h2>
       {groups.length === 0 ? (
         <p>
@@ -106,8 +109,7 @@ export function OverviewCodeFacts({
                               source !== fact.source,
                           ) && (
                             <small className="cp-component-overview__note">
-                              {' '}
-                              · {sourceName(fact)}
+                              {sourceName(fact)}
                             </small>
                           )}
                         </dt>
@@ -129,8 +131,8 @@ export function OverviewCodeFacts({
                   <ul>
                     {group.map((fact, index) => (
                       <li key={index}>
-                        {statistic(fact, group.length)} · {sourceName(fact)}
-                        {' · '}с <StatusTime value={fact.window.from} /> до{' '}
+                        {statistic(fact, group.length)}, {sourceName(fact)} с{' '}
+                        <StatusTime value={fact.window.from} /> до{' '}
                         <StatusTime value={fact.window.to} />
                       </li>
                     ))}

@@ -22,8 +22,8 @@ export function isRootProfile(value: string) {
 }
 
 export function profileLabel(value: string) {
-  if (value === gitProfile) return 'Git · Markdown и OpenAPI'
-  if (value === wikiProfile) return 'Confluence · страницы'
+  if (value === gitProfile) return 'Git (Markdown и OpenAPI)'
+  if (value === wikiProfile) return 'Confluence (страницы)'
   return value
 }
 
@@ -76,7 +76,7 @@ export function rootProposal<Draft extends RootFields[]>(
             ? (owners.get(root.owner_person_id) ?? root.owner_person_id)
             : noOwner,
           audienceLabel(root.audience),
-        ].join(' · ')
+        ].join(', ')
       : 'Корня нет'
   return {
     etag: baseline.etag ?? '',
@@ -96,7 +96,7 @@ export function rootProposal<Draft extends RootFields[]>(
           : 'Добавление'
         return [
           {
-            label: `${action} · ${source} / ${rootLocation(root)}`,
+            label: `${action}, ${source} / ${rootLocation(root)}`,
             before: describe(oldRoot),
             after: describe(newRoot),
           },

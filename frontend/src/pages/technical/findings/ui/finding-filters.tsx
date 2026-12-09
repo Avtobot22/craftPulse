@@ -39,11 +39,16 @@ export function FindingFilters({
   const catalog = useQuery({
     ...listBaselines(api, project),
     enabled: !!project && current.actions.includes('ci.read'),
+    refetchOnMount: 'always',
   })
-  const choices = catalog.isError ? [] : (catalog.data?.components ?? [])
+  const choices =
+    catalog.isSuccess && catalog.isFetchedAfterMount
+      ? (catalog.data.components ?? [])
+      : []
   const services = new Map(current.areas.services.map((s) => [s.id, s.name]))
   const selected = useQuery({
     ...getComponentOverview(api, params.component_id ?? ''),
+    refetchOnMount: 'always',
     enabled:
       !!params.component_id &&
       component === params.component_id &&
@@ -140,8 +145,12 @@ export function FindingFilters({
                   {
                     value: component,
                     content:
-                      selected.data?.component.path_prefix ??
-                      'Выбранный компонент',
+                      (selected.isSuccess &&
+                      selected.isFetchedAfterMount &&
+                      selected.data.component.id === component
+                        ? selected.data.component.path_prefix ||
+                          'Весь репозиторий'
+                        : undefined) ?? 'Выбранный компонент',
                   },
                 ]
               : []),
@@ -152,7 +161,7 @@ export function FindingFilters({
                 services.get(c.service_id),
               ]
                 .filter(Boolean)
-                .join(' · '),
+                .join(', '),
             })),
           ]}
         />

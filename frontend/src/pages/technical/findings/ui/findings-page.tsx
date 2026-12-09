@@ -73,7 +73,7 @@ export function FindingsPage({ api }: { api: ApiClient }) {
               params.open_only && 'Открытые и впервые замеченные',
             ]
               .filter(Boolean)
-              .join(' · ')}
+              .join(', ')}
           </p>
           <Button size="m" onClick={clearRule}>
             Снять отбор по правилу

@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import type { SubmitEvent } from 'react'
 import {
   generatePath,
-  Link,
   useNavigate,
   useOutletContext,
   useParams,
@@ -12,7 +11,6 @@ import {
 import {
   isUnavailableError,
   getComponentOverview,
-  getCheckProfileOptions,
   InvalidResponse,
   listBaselines,
 } from '@/shared/api'
@@ -25,12 +23,14 @@ import {
   technicalIdPattern,
 } from '@/shared/config'
 import {
+  EmptyState,
   ErrorState,
   InspectionBack,
   LoadingState,
   UnavailableRedirect,
   useInspectionReturn,
 } from '@/shared/ui'
+import { ComponentCatalog } from './component-catalog'
 import { OverviewDetails } from './overview-details'
 import './component-overview.css'
 
@@ -41,27 +41,16 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
   const navigate = useNavigate()
   const current = useOutletContext<CurrentUser>()
   const projectId = readTechnicalId(search.get('project_id'))
+  const canList = projectId !== undefined && current.actions.includes('ci.read')
   const catalog = useQuery({
     ...listBaselines(api, projectId ?? ''),
-    enabled:
-      !componentId &&
-      projectId !== undefined &&
-      current.actions.includes('ci.read'),
+    enabled: !componentId && canList,
+    refetchOnMount: 'always',
     retry: false,
   })
-  const legacyOptions = useQuery({
-    ...getCheckProfileOptions(api, projectId ?? ''),
-    enabled:
-      !componentId &&
-      projectId !== undefined &&
-      current.actions.includes('check_profiles.manage') &&
-      catalog.isSuccess &&
-      catalog.data.components === undefined,
-    retry: false,
-  })
-  const components = isUnavailableError(catalog.error)
-    ? []
-    : (catalog.data?.components ?? legacyOptions.data?.components ?? [])
+  const catalogReady = catalog.isSuccess && catalog.isFetchedAfterMount
+  const components = catalogReady ? catalog.data.components : undefined
+  const catalogWaiting = canList && !catalog.isFetchedAfterMount
   const query = useQuery({
     ...getComponentOverview(api, componentId ?? ''),
     enabled: componentId !== undefined,
@@ -72,10 +61,9 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
     },
   })
   const waiting =
-    componentId !== undefined &&
-    (query.isPending || (query.isFetching && !query.isFetchedAfterMount))
+    componentId !== undefined && !query.isFetchedAfterMount && !query.isError
   const ready = query.isSuccess && !waiting
-  useInspectionReturn(ready)
+  useInspectionReturn(componentId ? ready : catalogReady && !catalogWaiting)
 
   function openComponent(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -91,6 +79,8 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
       })
   }
 
+  if (!componentId && isUnavailableError(catalog.error))
+    return <UnavailableRedirect error={catalog.error} />
   if (isUnavailableError(query.error))
     return <UnavailableRedirect error={query.error} />
 
@@ -104,41 +94,51 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
       >
         Технический обзор компонента
       </Text>
-      <div>
-        <InspectionBack />
-      </div>
+      <InspectionBack
+        {...(componentId
+          ? {
+              fallbackTo: {
+                pathname: generatePath(routePaths.componentOverview),
+                search: baselineContext(search).toString(),
+              },
+            }
+          : {})}
+      />
       {!componentId && (
-        <section>
-          <h2>Компоненты проекта</h2>
-          {projectId ? (
-            <ul>
-              {components.map(({ id, path_prefix }) => (
-                <li key={id}>
-                  <Link
-                    to={{
-                      pathname: generatePath(routePaths.componentOverview, {
-                        componentId: id,
-                      }),
-                      search: baselineContext(search).toString(),
-                    }}
-                  >
-                    {path_prefix || 'Весь репозиторий'}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>
-              Выберите проект в области просмотра, чтобы открыть его компоненты.
-            </p>
-          )}
-          {projectId &&
-            components.length === 0 &&
-            !catalog.isFetching &&
-            !legacyOptions.isFetching && (
-              <p>В проекте нет доступных компонентов.</p>
+        <>
+          <section className="cp-surface cp-detail-panel cp-component-overview__section">
+            <h2>Компоненты проекта</h2>
+            {!projectId ? (
+              <p>
+                Выберите проект в области просмотра, чтобы открыть его
+                компоненты.
+              </p>
+            ) : !canList ? (
+              <p>Каталог компонентов проекта недоступен.</p>
+            ) : catalog.isError ? (
+              <ErrorState
+                reason="Не удалось загрузить компоненты проекта"
+                retrying={catalog.isFetching}
+                onRetry={() => void catalog.refetch()}
+              />
+            ) : catalogWaiting ? (
+              <LoadingState />
+            ) : !components ? (
+              <p>Каталог компонентов проекта недоступен.</p>
+            ) : components.length ? (
+              <ComponentCatalog
+                components={components}
+                services={current.areas.services}
+                context={baselineContext(search)}
+              />
+            ) : (
+              <EmptyState
+                reason="filters"
+                title="В проекте нет доступных компонентов."
+              />
             )}
-          <details>
+          </section>
+          <details className="cp-surface cp-detail-panel">
             <summary>Открыть по техническому ID</summary>
             <form
               className="cp-component-overview__selector"
@@ -160,7 +160,7 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
               </Button>
             </form>
           </details>
-        </section>
+        </>
       )}
       {waiting && <LoadingState />}
       {!waiting && query.isError && (

@@ -1,15 +1,11 @@
 import { generatePath, useSearchParams } from 'react-router'
 import { InspectionLink } from '@/shared/ui'
 import { SourceLink } from '@/entities/activity'
-import { formatFindingLocation } from '@/entities/finding'
+import { FindingStatus, formatFindingLocation } from '@/entities/finding'
+import { RestrictedResults } from '@/entities/result-access'
 import { ReportSha } from '@/entities/check-report'
 import type { FindingDetail } from '@/shared/api'
-import {
-  contractLabel,
-  routePaths,
-  technicalLabels,
-  technicalScope,
-} from '@/shared/config'
+import { contractLabel, routePaths, technicalScope } from '@/shared/config'
 
 const completeness = {
   complete: 'Полный',
@@ -50,12 +46,15 @@ export function DocumentationEvidence({ finding }: { finding: FindingDetail }) {
       )
   return (
     <div className="cp-doc-finding__evidence">
-      <section aria-labelledby="documentation-location">
+      <section
+        className="cp-surface cp-detail-panel"
+        aria-labelledby="documentation-location"
+      >
         <h2 id="documentation-location">Место и правило</h2>
         <p role="status">
-          Состояние:{' '}
-          {contractLabel(technicalLabels.findingState, finding.state)}
+          <FindingStatus state={finding.state} prefix="Состояние: " />
         </p>
+        <RestrictedResults redactions={finding.redactions} />
         <dl>
           <dt>{isSpecification ? 'Спецификация OpenAPI' : 'Файл'}</dt>
           <dd>{location ? formatFindingLocation(location) : 'Неизвестно'}</dd>
@@ -82,7 +81,10 @@ export function DocumentationEvidence({ finding }: { finding: FindingDetail }) {
         {evidence.rule_description && <p>{evidence.rule_description}</p>}
         <SourceLink url={finding.source_url ?? null} />
       </section>
-      <section aria-labelledby="documentation-report">
+      <section
+        className="cp-surface cp-detail-panel"
+        aria-labelledby="documentation-report"
+      >
         <h2 id="documentation-report">Отчёт проверки</h2>
         {report.pipeline_id && report.sha && (
           <p>

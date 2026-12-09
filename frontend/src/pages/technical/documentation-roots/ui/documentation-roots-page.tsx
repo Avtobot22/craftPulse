@@ -23,7 +23,12 @@ import {
   readTechnicalId,
   routePaths,
 } from '@/shared/config'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  DataTable,
+  ErrorState,
+  LoadingState,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import {
   audienceLabel,
   noOwner,
@@ -115,8 +120,12 @@ function ServiceRoots({
       <Text as="h1" variant="header-1">
         Корни документации
       </Text>
-      <p>{serviceName}</p>
-      <Link to={corpus}>К документам сервиса</Link>
+      <div className="cp-surface cp-detail-panel">
+        <Text as="h2" variant="subheader-2">
+          {serviceName}
+        </Text>
+        <Link to={corpus}>К документам сервиса</Link>
+      </div>
       {loading && <LoadingState />}
       {query.isError && (
         <ErrorState
@@ -126,7 +135,7 @@ function ServiceRoots({
         />
       )}
       {!loading &&
-        query.data &&
+        query.isSuccess &&
         (canManageDocumentation(current, serviceId) ? (
           <RootEditor
             api={api}
@@ -138,47 +147,40 @@ function ServiceRoots({
             owners={owners}
             onSaved={() => void navigate(corpus)}
           />
-        ) : (
-          query.isSuccess &&
-          (rootSet?.data.length ? (
-            <ul className="cp-doc-roots__list">
+        ) : rootSet?.data.length ? (
+          <DataTable label="Корни документации сервиса">
+            <thead>
+              <tr>
+                <th scope="col">Корень</th>
+                <th scope="col">Источник</th>
+                <th scope="col">Профиль</th>
+                <th scope="col">Владелец</th>
+                <th scope="col">Аудитория</th>
+              </tr>
+            </thead>
+            <tbody>
               {rootSet.data.map((root) => (
-                <li key={root.id}>
-                  <dl>
-                    <dt>
-                      {root.profile_id === wikiProfile
-                        ? 'Область Confluence'
-                        : 'Репозиторий'}
-                    </dt>
-                    <dd>
-                      {(root.profile_id === wikiProfile
-                        ? wikiAreas.get(root.area_id)
-                        : repositoryNames?.get(root.area_id)) ?? root.area_id}
-                    </dd>
-                    <dt>
-                      {root.profile_id === wikiProfile
-                        ? 'Корневая страница'
-                        : 'Путь'}
-                    </dt>
-                    <dd>{rootLocation(root)}</dd>
-                    <dt>Профиль</dt>
-                    <dd>{profileLabel(root.profile_id)}</dd>
-                    <dt>Владелец</dt>
-                    <dd>
-                      {root.owner_person_id
-                        ? (owners.get(root.owner_person_id) ??
-                          'Владелец назначен')
-                        : noOwner}
-                    </dd>
-                    <dt>Аудитория</dt>
-                    <dd>{audienceLabel(root.audience)}</dd>
-                  </dl>
-                </li>
+                <tr key={root.id}>
+                  <th scope="row">{rootLocation(root)}</th>
+                  <td>
+                    {(root.profile_id === wikiProfile
+                      ? wikiAreas.get(root.area_id)
+                      : repositoryNames?.get(root.area_id)) ?? root.area_id}
+                  </td>
+                  <td>{profileLabel(root.profile_id)}</td>
+                  <td>
+                    {root.owner_person_id
+                      ? (owners.get(root.owner_person_id) ??
+                        'Владелец назначен')
+                      : noOwner}
+                  </td>
+                  <td>{audienceLabel(root.audience)}</td>
+                </tr>
               ))}
-            </ul>
-          ) : (
-            <p>Корни документации не подключены.</p>
-          ))
+            </tbody>
+          </DataTable>
+        ) : (
+          <p>Корни документации не подключены.</p>
         ))}
     </article>
   )

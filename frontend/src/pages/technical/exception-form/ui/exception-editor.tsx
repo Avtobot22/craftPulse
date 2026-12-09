@@ -137,7 +137,7 @@ export function ExceptionEditor({
                   message && (
                     <li key={name}>
                       <a href={'#' + name}>{label}</a>
-                      {' · '}
+                      {', '}
                       {message}
                     </li>
                   )
