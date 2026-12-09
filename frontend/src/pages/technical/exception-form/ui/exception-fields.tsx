@@ -1,5 +1,7 @@
+import { Text, TextArea } from '@gravity-ui/uikit'
 import { describeExceptionScope } from '@/entities/exception'
 import { technicalLabels } from '@/shared/config'
+import { FormField, SingleSelect } from '@/shared/ui'
 import {
   decisionTypes,
   fieldNames,
@@ -10,7 +12,6 @@ import type {
   FormIssues,
   ScopeOption,
 } from '../model/exception-draft'
-import { SingleSelect } from '@/shared/ui'
 
 export function ExceptionFields({
   fields,
@@ -24,93 +25,159 @@ export function ExceptionFields({
   edit: (patch: Partial<Fields>) => void
 }) {
   const selected = scopes[fields.scopeIndex]
-
-  function invalid(field: keyof typeof fieldNames) {
-    return {
-      'aria-invalid': Boolean(issues[field]),
-      'aria-describedby': issues[field] ? 'exception-issues' : undefined,
-    }
-  }
+  const acceptedRisk = fields.type === 'accepted_risk'
 
   return (
     <>
-      <label>
-        {fieldNames.decision_type}
-        <SingleSelect
+      <div className="cp-exception-form__fields">
+        <FormField
           id="decision_type"
-          value={fields.type}
-          {...invalid('decision_type')}
-          onValueChange={(value) => {
-            edit({ type: value })
-          }}
-          options={[
-            { value: '', content: 'Выберите тип' },
-            ...decisionTypes.map((type) => ({
-              value: type,
-              content: technicalLabels.exceptionDecisionType[type],
-            })),
-          ]}
-        />
-      </label>
-      {fields.type === 'accepted_risk' && (
-        <p>Находка остаётся в истории. Принятие риска не исправляет её.</p>
-      )}
-      <label>
-        {fieldNames.reason}
-        <textarea
-          id="reason"
-          value={fields.reason}
-          rows={4}
-          {...invalid('reason')}
-          onChange={(event) => {
-            edit({ reason: event.target.value })
-          }}
-        />
-        <span>
-          {Array.from(fields.reason).length} / {maxReasonLength}
-        </span>
-      </label>
-      <label>
-        {fieldNames.scope}
-        <SingleSelect
-          id="scope"
-          value={fields.scopeIndex}
-          {...invalid('scope')}
-          onValueChange={(value) => {
-            edit({ scopeIndex: Number(value) })
-          }}
-          options={scopes.map(({ label }, index) => ({
-            value: index,
-            content: label,
-          }))}
-        />
-      </label>
-      {selected && <p>{describeExceptionScope(selected.value)}</p>}
-      <p>Даты указаны в вашем часовом поясе.</p>
-      <label>
-        {fieldNames.effective_from}
-        <input
-          id="effective_from"
-          type="datetime-local"
-          value={fields.start}
-          {...invalid('effective_from')}
-          onChange={(event) => {
-            edit({ start: event.target.value })
-          }}
-        />
-      </label>
-      <label>
-        {fieldNames.expires_at}
-        <input
-          id="expires_at"
-          type="datetime-local"
-          value={fields.end}
-          {...invalid('expires_at')}
-          onChange={(event) => {
-            edit({ end: event.target.value })
-          }}
-        />
-      </label>
+          label={fieldNames.decision_type}
+          error={issues.decision_type}
+        >
+          {(id, error) => (
+            <>
+              <SingleSelect
+                id={id}
+                value={fields.type}
+                aria-invalid={Boolean(error)}
+                aria-describedby={
+                  [acceptedRisk && 'decision-help', error]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+                onValueChange={(type) => {
+                  edit({ type })
+                }}
+                options={[
+                  { value: '', content: 'Выберите тип' },
+                  ...decisionTypes.map((type) => ({
+                    value: type,
+                    content: technicalLabels.exceptionDecisionType[type],
+                  })),
+                ]}
+              />
+              {acceptedRisk && (
+                <Text
+                  as="p"
+                  variant="caption-2"
+                  color="secondary"
+                  id="decision-help"
+                >
+                  Находка останется в истории с отметкой о принятии риска.
+                </Text>
+              )}
+            </>
+          )}
+        </FormField>
+        <FormField id="scope" label={fieldNames.scope} error={issues.scope}>
+          {(id, error) => (
+            <SingleSelect
+              id={id}
+              value={fields.scopeIndex}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error}
+              onValueChange={(value) => {
+                edit({ scopeIndex: Number(value) })
+              }}
+              options={scopes.map(({ label }, index) => ({
+                value: index,
+                content: label,
+              }))}
+            />
+          )}
+        </FormField>
+        {selected && (
+          <details className="cp-exception-form__scope">
+            <summary>Состав области</summary>
+            <Text as="p" color="secondary">
+              {describeExceptionScope(selected.value)}
+            </Text>
+          </details>
+        )}
+      </div>
+      <FormField id="reason" label={fieldNames.reason} error={issues.reason}>
+        {(id, error) => (
+          <>
+            <TextArea
+              id={id}
+              size="xl"
+              value={fields.reason}
+              rows={4}
+              {...(error ? { validationState: 'invalid' } : {})}
+              controlProps={{
+                'aria-invalid': Boolean(error),
+                'aria-describedby': error
+                  ? 'reason-length ' + error
+                  : 'reason-length',
+              }}
+              onUpdate={(reason) => {
+                edit({ reason })
+              }}
+            />
+            <Text
+              id="reason-length"
+              variant="caption-2"
+              color="secondary"
+              className="cp-exception-form__counter"
+            >
+              {Array.from(fields.reason).length} / {maxReasonLength}
+            </Text>
+          </>
+        )}
+      </FormField>
+      <fieldset className="cp-exception-form__period">
+        <Text as="legend" variant="subheader-2">
+          Срок действия
+        </Text>
+        <Text as="p" color="secondary" id="exception-timezone">
+          Даты указаны в вашем часовом поясе.
+        </Text>
+        <div className="cp-exception-form__fields">
+          <FormField
+            id="effective_from"
+            label={fieldNames.effective_from}
+            error={issues.effective_from}
+          >
+            {(id, error) => (
+              <input
+                className="cp-form-field__calendar"
+                id={id}
+                type="datetime-local"
+                value={fields.start}
+                aria-invalid={Boolean(error)}
+                aria-describedby={
+                  error ? 'exception-timezone ' + error : 'exception-timezone'
+                }
+                onChange={(event) => {
+                  edit({ start: event.currentTarget.value })
+                }}
+              />
+            )}
+          </FormField>
+          <FormField
+            id="expires_at"
+            label={fieldNames.expires_at}
+            error={issues.expires_at}
+          >
+            {(id, error) => (
+              <input
+                className="cp-form-field__calendar"
+                id={id}
+                type="datetime-local"
+                value={fields.end}
+                aria-invalid={Boolean(error)}
+                aria-describedby={
+                  error ? 'exception-timezone ' + error : 'exception-timezone'
+                }
+                onChange={(event) => {
+                  edit({ end: event.currentTarget.value })
+                }}
+              />
+            )}
+          </FormField>
+        </div>
+      </fieldset>
     </>
   )
 }

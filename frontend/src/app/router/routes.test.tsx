@@ -2081,12 +2081,15 @@ describe('MR summary and technical comparison', () => {
           detail: 0,
         })
       }
+      const factors = await screen.findByRole('table', {
+        name: 'Факторы изменения',
+      })
       expect(
-        await screen.findByRole('heading', {
+        within(factors).getByRole('rowheader', {
           name: 'Изменилась база уязвимостей',
         }),
       ).toBeVisible()
-      const factorLink = screen.getByRole('link', {
+      const factorLink = within(factors).getByRole('link', {
         name: 'Находка ' + findingId,
       })
       factorLink.focus()

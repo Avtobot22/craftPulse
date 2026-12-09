@@ -112,7 +112,16 @@ function ServiceRoots({
     return <UnavailableRedirect error={query.error} />
   }
 
-  const rootSet = query.data?.data
+  const canEdit = canManageDocumentation(current, serviceId)
+  const keepDraft =
+    canEdit &&
+    query.isRefetchError &&
+    query.error instanceof ApiError &&
+    (query.error.kind === 'network' ||
+      (query.error.kind === 'invalid-response' &&
+        query.error.status === undefined) ||
+      (query.error.status ?? 0) >= 500)
+  const roots = query.isSuccess || keepDraft ? query.data : undefined
   const loading =
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
   return (
@@ -129,25 +138,29 @@ function ServiceRoots({
       {loading && <LoadingState />}
       {query.isError && (
         <ErrorState
-          reason="Не удалось загрузить корни документации"
+          reason={
+            keepDraft
+              ? 'Не удалось обновить корни документации'
+              : 'Не удалось загрузить корни документации'
+          }
           onRetry={() => void query.refetch()}
           retrying={query.isFetching}
         />
       )}
       {!loading &&
-        query.isSuccess &&
-        (canManageDocumentation(current, serviceId) ? (
+        roots &&
+        (canEdit ? (
           <RootEditor
             api={api}
             serviceId={serviceId}
             serviceName={serviceName}
-            initial={query.data}
+            initial={roots}
             repositories={repositoryNames}
             wikiAreas={wikiAreas}
             owners={owners}
             onSaved={() => void navigate(corpus)}
           />
-        ) : rootSet?.data.length ? (
+        ) : roots.data.data.length ? (
           <DataTable label="Корни документации сервиса">
             <thead>
               <tr>
@@ -159,7 +172,7 @@ function ServiceRoots({
               </tr>
             </thead>
             <tbody>
-              {rootSet.data.map((root) => (
+              {roots.data.data.map((root) => (
                 <tr key={root.id}>
                   <th scope="row">{rootLocation(root)}</th>
                   <td>

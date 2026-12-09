@@ -343,7 +343,7 @@ it('показывает поле и причину для 422 чужой обл
   await confirmForm()
   const error = await screen.findByRole('alert')
   expect(error).toHaveTextContent(
-    'Область действия · Область выходит за ваши права.',
+    'Область действия, Область выходит за ваши права.',
   )
   expect(
     within(error).getByRole('link', { name: 'Область действия' }),

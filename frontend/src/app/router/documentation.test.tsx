@@ -1,4 +1,6 @@
+import { focusManager } from '@tanstack/react-query'
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -65,6 +67,7 @@ beforeAll(() => {
 const cleanup: (() => void)[] = []
 afterEach(() => {
   for (const dispose of cleanup.splice(0)) dispose()
+  focusManager.setFocused(undefined)
 })
 
 function mount(
@@ -487,6 +490,44 @@ it('показывает актуальный набор после 412 и тр�
     writes[0]?.get('Idempotency-Key'),
   )
 })
+
+it.each([
+  ['ответе 500', () => problemResponse('internal_error', 500)],
+  [
+    'некорректном JSON',
+    () =>
+      new Response('{', {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  ],
+])(
+  'сохраняет черновик корней при %s после возврата на вкладку и повторной загрузке',
+  async (_failure, errorResponse) => {
+    let failRefresh = false
+    mount(rootsPath, (url) =>
+      url.pathname === rootsApi && failRefresh ? errorResponse() : undefined,
+    )
+    const path = await screen.findByLabelText('Путь в репозитории')
+    fireEvent.change(path, { target: { value: 'docs/draft' } })
+
+    failRefresh = true
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    const error = await screen.findByRole('alert', { name: 'Ошибка' })
+    expect(path).toHaveValue('docs/draft')
+    expect(path).toBeVisible()
+
+    failRefresh = false
+    fireEvent.click(within(error).getByRole('button', { name: 'Повторить' }))
+    await waitFor(() => {
+      expect(error).not.toBeInTheDocument()
+    })
+    expect(path).toHaveValue('docs/draft')
+    expect(path).toBeVisible()
+  },
+)
 
 it('показывает причину 422 и сохраняет черновик под защитой UI-18', async () => {
   mount(rootsPath, (url, request) => {
