@@ -1,4 +1,4 @@
-import { Card, Label, Text } from '@gravity-ui/uikit'
+import { Button, Card, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
   generatePath,
@@ -7,17 +7,17 @@ import {
   useSearchParams,
 } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
-import { CheckReportState } from '@/entities/check-report'
+import { CheckReportState, CIOutcome } from '@/entities/check-report'
 import { MetricValue } from '@/entities/metric'
 import { getMergeRequest } from '@/shared/api'
-import type { ApiClient } from '@/shared/api'
+import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
   contractLabel,
   contractLabels,
   routePaths,
   technicalLabels,
-  technicalScope,
+  mergeRequestScope,
 } from '@/shared/config'
 import { DataStateBadge, InspectionLink } from '@/shared/ui'
 import type { Pipeline, Usage } from '../model/pipeline'
@@ -31,29 +31,17 @@ export function AttemptHistory({ state }: { state: string }) {
 }
 
 function PipelineMergeRequest({
-  api,
   id,
   sha,
+  request,
 }: {
-  api: ApiClient
   id: string
   sha: string
+  request: OpenCodes<components['schemas']['MergeRequest']> | undefined
 }) {
   const [params] = useSearchParams()
-  const search = technicalScope(params)
+  const search = mergeRequestScope(params)
   search.set('head_sha', sha)
-  const query = useQuery({
-    ...getMergeRequest(api, id),
-    refetchOnMount: 'always',
-    retry: false,
-  })
-  if (isAccessError(query.error)) return 'Связанный MR недоступен'
-  const request =
-    query.isSuccess &&
-    (!query.isFetching || query.isFetchedAfterMount) &&
-    query.data.id === id
-      ? query.data
-      : undefined
   const prefix =
     request?.source_url &&
     URL.parse(request.source_url)?.pathname.includes('/pull/')
@@ -80,30 +68,73 @@ function PipelineMergeRequest({
   )
 }
 
-export function PipelineOverview({
+function useRelatedMergeRequest(api: ApiClient, id: string | null) {
+  const user = useOutletContext<CurrentUser | undefined>()
+  const enabled = id !== null && (user?.actions.includes('mr.read') ?? false)
+  const query = useQuery({
+    ...getMergeRequest(api, id ?? ''),
+    enabled,
+    refetchOnMount: 'always',
+    retry: false,
+  })
+  const request =
+    enabled &&
+    query.isSuccess &&
+    (!query.isFetching || query.isFetchedAfterMount) &&
+    query.data.id === id
+      ? query.data
+      : undefined
+  return {
+    request,
+    canRead: enabled && !isAccessError(query.error),
+  }
+}
+
+export function PipelineRepository({
   api,
   pipeline,
 }: {
   api: ApiClient
   pipeline: Pipeline
 }) {
-  const user = useOutletContext<CurrentUser | undefined>()
+  const { request } = useRelatedMergeRequest(api, pipeline.merge_request_id)
+  return request?.area.display_name || 'Репозиторий не указан'
+}
+
+export function PipelineOverview({
+  api,
+  pipeline,
+  refresh,
+  refreshing,
+}: {
+  api: ApiClient
+  pipeline: Pipeline
+  refresh: () => void
+  refreshing: boolean
+}) {
   const mr = pipeline.merge_request_id
+  const { request, canRead } = useRelatedMergeRequest(api, mr)
   const duration = pipelineDuration(pipeline)
   return (
     <Card className="cp-surface cp-ci-panel">
-      <Text as="h2" variant="subheader-2">
-        Запуск CI
-      </Text>
+      <div className="cp-ci-heading">
+        <Text as="h2" variant="subheader-2">
+          Запуск CI
+        </Text>
+        <Button
+          size="l"
+          view="outlined"
+          disabled={refreshing}
+          onClick={refresh}
+        >
+          Обновить
+        </Button>
+      </div>
       <dl className="cp-ci-facts">
         <div>
           <dt>Итоговый исход</dt>
           <dd>
-            <Label
-              theme={pipeline.outcome === 'success' ? 'success' : 'normal'}
-            >
-              {contractLabel(contractLabels.ciOutcome, pipeline.outcome)}
-            </Label>
+            <CIOutcome outcome={pipeline.outcome} />
           </dd>
         </div>
         <div>
@@ -116,27 +147,22 @@ export function PipelineOverview({
           </dd>
         </div>
         <div>
-          <dt>Статус в источнике</dt>
-          <dd>{pipeline.native_status || 'Неизвестен'}</dd>
+          <dt>Репозиторий</dt>
+          <dd>{request?.area.display_name || 'Репозиторий не указан'}</dd>
         </div>
         <div>
           <dt>Ветка или тег</dt>
           <dd>{pipeline.ref_name || 'Нет данных'}</dd>
         </div>
         <div>
-          <dt>Коммит</dt>
+          <dt>Изменение</dt>
           <dd>
-            <PipelineTechnicalValue
-              label={`SHA ${pipeline.sha.slice(0, 12)}`}
-              value={pipeline.sha}
-            />
-          </dd>
-        </div>
-        <div>
-          <dt>Merge request</dt>
-          <dd>
-            {mr && user?.actions.includes('mr.read') ? (
-              <PipelineMergeRequest api={api} id={mr} sha={pipeline.sha} />
+            {mr && canRead ? (
+              <PipelineMergeRequest
+                id={mr}
+                sha={pipeline.sha}
+                request={request}
+              />
             ) : mr ? (
               'Связанный MR недоступен'
             ) : (
@@ -169,6 +195,21 @@ export function PipelineOverview({
           <dd>{duration ?? 'Нет данных'}</dd>
         </div>
       </dl>
+      <details className="cp-ci-technical">
+        <summary>Технические сведения</summary>
+        <dl>
+          <dt>ID сборки</dt>
+          <dd>
+            <code>{pipeline.id}</code>
+          </dd>
+          <dt>Статус в источнике</dt>
+          <dd>{pipeline.native_status || 'Неизвестен'}</dd>
+        </dl>
+        <PipelineTechnicalValue
+          label={`SHA ${pipeline.sha.slice(0, 12)}`}
+          value={pipeline.sha}
+        />
+      </details>
       <SourceLink url={pipeline.source_url}>
         {pipeline.source_url ? 'Открыть запуск в источнике' : null}
       </SourceLink>

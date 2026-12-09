@@ -574,7 +574,9 @@ it('restores the CI link after its pipeline data is loaded again', async () => {
   fireEvent.click(
     await screen.findByRole('link', { name: 'Результаты pipeline' }),
   )
-  expect(await screen.findByRole('heading', { name: 'Pipeline' })).toBeVisible()
+  expect(
+    await screen.findByRole('heading', { name: 'Сборка CI' }),
+  ).toBeVisible()
   await screen.findByRole('heading', { name: 'Запуск CI' })
   runtime.queryClient.removeQueries({
     queryKey: getPipeline(runtime.api, pipeline.id).queryKey,

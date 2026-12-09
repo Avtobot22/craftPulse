@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { DataTable } from '@/shared/ui'
 
 export function PipelineTable({
   label,
@@ -7,39 +8,38 @@ export function PipelineTable({
 }: {
   label: string
   columns: readonly string[]
-  rows: readonly { key: string; cells: readonly ReactNode[] }[]
+  rows: readonly {
+    key: string
+    cells: readonly ReactNode[]
+    current?: boolean
+  }[]
 }) {
   return (
-    <table className="cp-ci-table" aria-label={label} role="table">
-      <thead role="rowgroup">
-        <tr role="row">
+    <DataTable label={label} className="cp-ci-table" bounded>
+      <thead>
+        <tr>
           {columns.map((column) => (
-            <th key={column} scope="col" role="columnheader">
+            <th key={column} scope="col">
               {column}
             </th>
           ))}
         </tr>
       </thead>
-      <tbody role="rowgroup">
-        {rows.map(({ key, cells }) => (
-          <tr key={key} role="row">
+      <tbody>
+        {rows.map(({ key, cells, current }) => (
+          <tr key={key} aria-current={current || undefined}>
             {columns.map((column, index) =>
               index === 0 ? (
-                <th key={column} scope="row" role="rowheader">
+                <th key={column} scope="row">
                   {cells[index]}
                 </th>
               ) : (
-                <td key={column} role="cell">
-                  <span className="cp-ci-cell-label" aria-hidden="true">
-                    {column}
-                  </span>
-                  {cells[index]}
-                </td>
+                <td key={column}>{cells[index]}</td>
               ),
             )}
           </tr>
         ))}
       </tbody>
-    </table>
+    </DataTable>
   )
 }

@@ -1,4 +1,5 @@
 import { generatePath } from 'react-router'
+import type { Attempt } from '@/entities/check-report'
 import { ApiError } from '@/shared/api'
 import type {
   components,
@@ -9,17 +10,10 @@ import { contractLabel, contractLabels, routePaths } from '@/shared/config'
 
 type Schema = components['schemas']
 export type Pipeline = OpenCodes<Schema['Pipeline']>
-export type Attempt = OpenCodes<Schema['Attempt']>
 export type Usage = OpenCodes<Schema['MetricValue']>
 export const configParam = 'config_fingerprint'
 export const jobPipelineParam = 'job_pipeline_id'
 export const testOutcomeParam = 'test_outcome'
-
-export interface Job {
-  key: string
-  pipelineId: string
-  attempts: [Attempt, ...Attempt[]]
-}
 
 export const testOutcomeLabels = {
   passed: 'Прошли',
@@ -61,29 +55,6 @@ export function isAccessError(error: Error | null) {
       error.kind === 'forbidden' ||
       error.kind === 'auth-required')
   )
-}
-
-export function groupJobs(
-  attempts: readonly Attempt[],
-  rootPipelineId: string,
-) {
-  const jobs = new Map<string, Job>()
-  const byId = new Map(attempts.map((attempt) => [attempt.id, attempt]))
-  for (const attempt of byId.values()) {
-    const pipelineId = attempt.pipeline_id ?? rootPipelineId
-    const key = JSON.stringify([
-      pipelineId,
-      attempt.job_key,
-      attempt.config_fingerprint,
-    ])
-    const job = jobs.get(key)
-    if (job) job.attempts.push(attempt)
-    else jobs.set(key, { key, pipelineId, attempts: [attempt] })
-  }
-  for (const job of jobs.values()) {
-    job.attempts.sort((a, b) => a.attempt_no - b.attempt_no)
-  }
-  return [...jobs.values()]
 }
 
 export function attemptUsage(

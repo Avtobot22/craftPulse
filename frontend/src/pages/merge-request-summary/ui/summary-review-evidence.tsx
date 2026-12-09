@@ -53,7 +53,7 @@ export function SummaryReviewEvidence({
             to={{
               pathname: generatePath(routePaths.pipelineJob, {
                 pipelineId: mr.failed_required_check.pipeline_id,
-                jobKey: encodeURIComponent(mr.failed_required_check.job),
+                jobKey: mr.failed_required_check.job,
               }),
               search: new URLSearchParams({
                 ...Object.fromEntries(scope),

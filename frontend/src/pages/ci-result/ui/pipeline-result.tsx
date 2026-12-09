@@ -1,9 +1,14 @@
-import { Text } from '@gravity-ui/uikit'
+import { BranchesDown } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode, Ref } from 'react'
+import type { ReactNode } from 'react'
 import { getPipeline, isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  ErrorState,
+  LoadingState,
+  PageHeading,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import { isAccessError } from '../model/pipeline'
 import type { Pipeline } from '../model/pipeline'
 import './pipeline.css'
@@ -12,14 +17,12 @@ export function PipelineResult({
   api,
   pipelineId,
   title,
-  titleRef,
   navigation,
   children,
 }: {
   api: ApiClient
   pipelineId: string
   title: string
-  titleRef?: Ref<HTMLHeadingElement>
   navigation: ReactNode
   children: (
     pipeline: Pipeline,
@@ -27,31 +30,28 @@ export function PipelineResult({
     refreshing: boolean,
   ) => ReactNode
 }) {
-  const query = useQuery({ ...getPipeline(api, pipelineId), retry: false })
+  const query = useQuery({
+    ...getPipeline(api, pipelineId),
+    retry: false,
+    refetchOnMount: 'always',
+  })
   if (isUnavailableError(query.error))
     return <UnavailableRedirect error={query.error} />
   return (
     <article className="cp-ci-result">
       <div className="cp-ci-heading">
-        <Text
-          as="h1"
-          id="pipeline-heading"
-          variant="header-1"
-          ref={titleRef}
-          tabIndex={-1}
-        >
-          {title}
-        </Text>
+        <PageHeading title={title} icon={BranchesDown} id="pipeline-heading" />
         {navigation}
       </div>
-      {query.isPending ? (
+      {query.isPending ||
+      (query.isFetching && !query.isFetchedAfterMount && !query.isError) ? (
         <LoadingState />
       ) : query.isError ? (
         isAccessError(query.error) ? (
-          <p role="status">Pipeline недоступен или ещё не получен.</p>
+          <p role="status">Сборка недоступна или ещё не получена.</p>
         ) : (
           <ErrorState
-            reason="Не удалось загрузить pipeline"
+            reason="Не удалось загрузить сборку"
             retrying={query.isFetching}
             onRetry={() => void query.refetch()}
           />

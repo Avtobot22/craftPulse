@@ -2,7 +2,7 @@ import { Button } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
 import { ErrorState, LoadingState } from '@/shared/ui'
 import { isAccessError } from '../model/pipeline'
-import type { Attempt } from '../model/pipeline'
+import type { Attempt } from '@/entities/check-report'
 import type { usePipelineAttempts } from '../model/use-pipeline-attempts'
 
 export function PipelineAttemptList({
@@ -12,7 +12,11 @@ export function PipelineAttemptList({
   query: ReturnType<typeof usePipelineAttempts>
   children: (data: { attempts: Attempt[]; hasNextPage: boolean }) => ReactNode
 }) {
-  if (query.isPending) return <LoadingState />
+  if (
+    query.isPending ||
+    (query.isFetching && !query.isFetchedAfterMount && !query.isError)
+  )
+    return <LoadingState />
   if (isAccessError(query.error)) return <p>Попытки CI недоступны.</p>
   const pages = query.data?.pages ?? []
   const firstPage = pages[0]

@@ -3,20 +3,24 @@ import { useState } from 'react'
 import { useLocation, useOutletContext, useSearchParams } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { periodError, readReportParams, reportQuery } from '@/shared/config'
+import {
+  periodError,
+  readReportParams,
+  readTechnicalId,
+  reportQuery,
+} from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { SingleSelect, PageHeading, InspectionBack } from '@/shared/ui'
+import { PageHeading, InspectionBack } from '@/shared/ui'
 import {
   queueSearchForUpdate,
   readGroup,
   readQueueHistory,
   readQueuePage,
   readSort,
-  waitGroups,
-  waitSorts,
   writeQueuePage,
 } from '../model/queue-search'
 import type { WaitGroup } from '../model/queue-search'
+import { QueueFilters } from './queue-filters'
 import { QueueGroup } from './queue-group'
 import { ReviewReport } from './review-report'
 import { RetroExperiments } from './retro-experiments'
@@ -37,6 +41,7 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
   const state: unknown = useLocation().state
   const group = readGroup(search.get('review_wait'))
   const sort = readSort(search.get('sort'))
+  const areaId = readTechnicalId(search.get('area_id'))
   const params = readReportParams(search)
   const invalidPeriod = periodError(params)
 
@@ -47,76 +52,49 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
     'fromInspection' in state &&
     state.fromInspection === true,
   )
+  const inspectionState = state && typeof state === 'object' ? state : {}
   const queueHistory = {
     no_reviewer: readQueueHistory(state, 'no_reviewer'),
     awaiting_first_response: readQueueHistory(state, 'awaiting_first_response'),
   }
 
-  function changeGroup(value: string) {
+  function applyFilters(group: string, nextSort: string) {
     const next = queueSearchForUpdate(search)
-    if (value) next.set('review_wait', value)
+    if (group) next.set('review_wait', group)
     else next.delete('review_wait')
+    if (nextSort !== '-wait') next.set('sort', nextSort)
+    else next.delete('sort')
+
+    if (nextSort !== sort) {
+      for (const kind of groups) {
+        writeQueuePage(next, kind, '', String(readQueuePage(next, kind).limit))
+      }
+    }
     setSearch(next, {
       replace: fromInspection,
-      state: { fromInspection, queueHistory },
+      state: {
+        ...inspectionState,
+        queueHistory: nextSort === sort ? queueHistory : undefined,
+      },
     })
-  }
-
-  function changeSort(value: string) {
-    const next = queueSearchForUpdate(search)
-    next.set('sort', value)
-    for (const kind of groups) {
-      writeQueuePage(next, kind, '', String(readQueuePage(next, kind).limit))
-    }
-    setSearch(next, { replace: fromInspection, state: { fromInspection } })
   }
 
   return (
     <section className="cp-mr-queue" aria-labelledby="mr-queue-heading">
       <InspectionBack />
-      <PageHeading
-        title="Очередь MR"
-        icon={CodePullRequest}
-        id="mr-queue-heading"
-      >
-        Запросы на слияние в выбранном проекте. Откройте изменение, чтобы
-        проверить ревью и результаты CI.
+      <PageHeading title="MR и CI" icon={CodePullRequest} id="mr-queue-heading">
+        Очередь ревью выбранного проекта
       </PageHeading>
       {!project ? (
         <p>Выберите проект в области просмотра.</p>
       ) : (
         <>
-          <div className="cp-filter-panel cp-mr-queue__controls">
-            <label>
-              Вид ожидания
-              <SingleSelect
-                value={group ?? ''}
-                onValueChange={(value) => {
-                  changeGroup(value)
-                }}
-                options={[
-                  { value: '', content: 'Обе группы' },
-                  ...groups.map((kind) => ({
-                    value: kind,
-                    content: waitGroups[kind],
-                  })),
-                ]}
-              />
-            </label>
-            <label>
-              Сортировка
-              <SingleSelect
-                value={sort}
-                onValueChange={(value) => {
-                  changeSort(value)
-                }}
-                options={Object.entries(waitSorts).map(([value, label]) => ({
-                  value: value,
-                  content: label,
-                }))}
-              />
-            </label>
-          </div>
+          <QueueFilters
+            key={JSON.stringify([project.id, areaId, group, sort])}
+            group={group ?? ''}
+            sort={sort}
+            onApply={applyFilters}
+          />
           {groups
             .filter((kind) => !group || kind === group)
             .map((kind) => {
@@ -127,6 +105,7 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
                   api={api}
                   params={{
                     project_id: project.id,
+                    ...(areaId ? { area_id: areaId } : {}),
                     state: 'open',
                     review_wait: kind,
                     sort,
@@ -145,7 +124,7 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
                     setSearch(next, {
                       replace: fromInspection,
                       state: {
-                        fromInspection,
+                        ...inspectionState,
                         queueHistory: { ...queueHistory, [kind]: previous },
                       },
                     })

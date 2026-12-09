@@ -416,16 +416,16 @@ describe('application routes', () => {
     ).toHaveTextContent('1')
     expect(screen.getByText('Анализ завершился с ошибкой')).toBeInTheDocument()
 
-    const pipelineLink = screen.getByRole('link', { name: 'Открыть pipeline' })
+    const pipelineLink = screen.getByRole('link', { name: 'Открыть сборку' })
     pipelineLink.focus()
     fireEvent.click(pipelineLink, { detail: 0 })
     expect(
-      await screen.findByRole('heading', { name: 'Pipeline', level: 1 }),
+      await screen.findByRole('heading', { name: 'Сборка CI', level: 1 }),
     ).toBeInTheDocument()
     expect(await screen.findByText('Успешно')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
     const restored = await screen.findByRole('link', {
-      name: 'Открыть pipeline',
+      name: 'Открыть сборку',
     })
     await waitFor(() => {
       expect(restored).toBeVisible()
@@ -1281,7 +1281,7 @@ describe('task analysis routes', () => {
         ...scope,
         review_wait: 'no_reviewer',
       }),
-      'Очередь MR',
+      'MR и CI',
       mrReader,
     ],
   ] as const)(
@@ -1467,7 +1467,7 @@ describe('technical screen routes', () => {
       'Сравнение результатов проверок',
       'findings.read',
     ],
-    ['/pipelines/pipeline-1', 'Pipeline', 'ci.read'],
+    ['/pipelines/pipeline-1', 'Сборка CI', 'ci.read'],
     [
       '/pipelines/pipeline-1/jobs/test%3A%20matrix%2Flinux',
       'Попытки задания CI',
@@ -2444,7 +2444,7 @@ describe('MR summary and technical comparison', () => {
       await screen.findByRole('link', { name: 'Открыть актуальную сводку' }),
     )
     const pipelineLink = await screen.findByRole('link', {
-      name: 'Открыть pipeline',
+      name: 'Открыть сборку',
     })
     const selectedSummary =
       router.state.location.pathname + router.state.location.search
@@ -2463,9 +2463,7 @@ describe('MR summary and technical comparison', () => {
       router.state.location.pathname + router.state.location.search
     fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
     await waitFor(() => {
-      expect(
-        screen.getByRole('link', { name: 'Открыть pipeline' }),
-      ).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Открыть сборку' })).toBeVisible()
     })
     expect(router.state.location.pathname + router.state.location.search).toBe(
       selectedSummary,
@@ -2613,21 +2611,12 @@ describe('MR summary and technical comparison', () => {
       },
     )
     mount(summaryPath, fetcher)
-    fireEvent.click(
-      await screen.findByText('Чем закончились повторы', {
-        selector: 'summary',
-      }),
-    )
     const load = await screen.findByRole('button', {
       name: 'Загрузить ещё попытки',
     })
-    expect(screen.queryByText(/попытка 2 прошла/u)).toBeNull()
+    expect(screen.queryByText('Сбой → успех после повтора')).toBeNull()
     fireEvent.click(load)
-    expect(
-      await screen.findByText(
-        /Попытка 1 завершилась ошибкой → попытка 2 прошла/u,
-      ),
-    ).toBeVisible()
+    expect(await screen.findByText('Сбой → успех после повтора')).toBeVisible()
     expect(screen.queryByText(/flaky/iu)).toBeNull()
   })
 
@@ -2655,7 +2644,7 @@ describe('MR summary and technical comparison', () => {
     expect(
       await screen.findByText(/Попыток 2, заданий с повтором 1/u),
     ).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Открыть pipeline' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Открыть сборку' })).toBeVisible()
     expect(attempts).not.toHaveBeenCalled()
   })
 

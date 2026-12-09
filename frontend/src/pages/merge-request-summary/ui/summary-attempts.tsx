@@ -1,63 +1,130 @@
+import { Button } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { generatePath } from 'react-router'
-import { pipelineAttemptPages } from '@/shared/api'
+import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
+import { ApiError, pipelineAttemptPages } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
-import { contractLabel, contractLabels, routePaths } from '@/shared/config'
-import { ErrorState, InspectionLink, LoadingState } from '@/shared/ui'
+import { routePaths } from '@/shared/config'
+import {
+  DataTable,
+  ErrorState,
+  InspectionLink,
+  LoadingState,
+  useInspectionReturn,
+} from '@/shared/ui'
 
 type CI = NonNullable<
   OpenCodes<components['schemas']['MergeRequestSummary']['ci']>
 >
-type Attempt = OpenCodes<components['schemas']['Attempt']>
 
-function findSuccessfulRetries(pipelineId: string, attempts: Attempt[]) {
-  const jobs = new Map<string, Attempt[]>()
-  for (const attempt of attempts) {
-    const key = JSON.stringify([
-      attempt.pipeline_id ?? pipelineId,
-      attempt.job_key,
-      attempt.config_fingerprint,
-    ])
-    const job = jobs.get(key)
-    if (job) job.push(attempt)
-    else jobs.set(key, [attempt])
-  }
-
-  return [...jobs.entries()].flatMap(([key, job]) => {
-    const firstFailure = job
-      .filter(({ outcome }) => outcome === 'failed')
-      .sort((a, b) => a.attempt_no - b.attempt_no)[0]
-    if (!firstFailure) return []
-    const nextSuccess = job
-      .filter(
-        ({ outcome, attempt_no }) =>
-          outcome === 'success' && attempt_no > firstFailure.attempt_no,
-      )
-      .sort((a, b) => a.attempt_no - b.attempt_no)[0]
-    return nextSuccess ? [{ key, firstFailure, nextSuccess }] : []
-  })
-}
-
-function RetryOutcomes({
+function LiveAttempts({
   api,
   pipelineId,
+  scope,
 }: {
   api: ApiClient
   pipelineId: string
+  scope: URLSearchParams
 }) {
-  const query = useInfiniteQuery(pipelineAttemptPages(api, pipelineId))
-  const retries = findSuccessfulRetries(
-    pipelineId,
-    query.data?.pages.flatMap(({ data }) => data) ?? [],
+  const query = useInfiniteQuery({
+    ...pipelineAttemptPages(api, pipelineId),
+    refetchOnMount: 'always',
+  })
+  const waiting =
+    query.isPending ||
+    (query.isFetching && !query.isFetchedAfterMount && !query.isError)
+  useInspectionReturn(!waiting && query.data !== undefined, 'summary-attempt-')
+  if (
+    query.error instanceof ApiError &&
+    ['forbidden', 'not-found', 'auth-required'].includes(query.error.kind)
   )
+    return <p role="status">Попытки CI недоступны.</p>
+  if (waiting) return <LoadingState />
 
+  const jobs = groupJobs(
+    query.data?.pages.flatMap(({ data }) => data) ?? [],
+    pipelineId,
+  )
   return (
-    <div>
-      <p>Повторные попытки по текущим данным pipeline</p>
-      {query.isPending && <LoadingState />}
+    <>
+      {jobs.length > 0 && (
+        <DataTable label="Попытки CI" className="cp-summary-attempts" bounded>
+          <thead>
+            <tr>
+              <th scope="col">Задание</th>
+              <th scope="col">Попытка</th>
+              <th scope="col">Исход</th>
+              <th scope="col">Раннер</th>
+              <th scope="col">Время</th>
+            </tr>
+          </thead>
+          {jobs.map((job) => {
+            const firstFailure = job.attempts.find(
+              ({ outcome }) => outcome === 'failed',
+            )
+            const recovered =
+              firstFailure &&
+              job.attempts.some(
+                ({ outcome, attempt_no }) =>
+                  outcome === 'success' && attempt_no > firstFailure.attempt_no,
+              )
+            return (
+              <tbody key={job.key}>
+                {job.attempts.map((attempt, index) => {
+                  const search = new URLSearchParams(scope)
+                  search.set('config_fingerprint', attempt.config_fingerprint)
+                  search.set('job_pipeline_id', job.pipelineId)
+                  search.set('attempt_id', attempt.id)
+                  const link = {
+                    pathname: generatePath(routePaths.pipelineJob, {
+                      pipelineId,
+                      jobKey: attempt.job_key,
+                    }),
+                    search: search.toString(),
+                  }
+                  return (
+                    <tr key={attempt.id}>
+                      {index === 0 && (
+                        <th rowSpan={job.attempts.length} scope="rowgroup">
+                          {attempt.job_key}
+                          {job.pipelineId !== pipelineId && (
+                            <small>Дочерняя сборка</small>
+                          )}
+                          {recovered && (
+                            <small>Сбой → успех после повтора</small>
+                          )}
+                        </th>
+                      )}
+                      <th scope="row">
+                        <InspectionLink
+                          id={`summary-attempt-${attempt.id}`}
+                          to={link}
+                        >
+                          Попытка № {attempt.attempt_no}
+                        </InspectionLink>
+                      </th>
+                      <td>
+                        <CIOutcome outcome={attempt.outcome} />
+                      </td>
+                      <td>{attempt.runner_class ?? 'Неизвестен'}</td>
+                      <td>
+                        <AttemptWhen
+                          started={attempt.started_at}
+                          finished={attempt.finished_at}
+                        />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            )
+          })}
+        </DataTable>
+      )}
+      {query.isSuccess && jobs.length === 0 && <p>Нет доступных попыток.</p>}
       {query.isError && (
         <ErrorState
-          reason="Не удалось получить исходы попыток"
+          reason="Не удалось загрузить попытки CI"
           retrying={query.isFetching}
           onRetry={() => {
             if (query.isFetchNextPageError) void query.fetchNextPage()
@@ -65,32 +132,16 @@ function RetryOutcomes({
           }}
         />
       )}
-      {retries.length > 0 && (
-        <ul>
-          {retries.map(({ key, firstFailure, nextSuccess }) => (
-            <li key={key}>
-              <code>{firstFailure.job_key}</code> · Попытка{' '}
-              {firstFailure.attempt_no} завершилась ошибкой → попытка{' '}
-              {nextSuccess.attempt_no} прошла
-            </li>
-          ))}
-        </ul>
-      )}
-      {query.isSuccess && !query.hasNextPage && retries.length === 0 && (
-        <p>
-          Смена исхода с ошибки на успех не подтверждена доступными попытками.
-        </p>
-      )}
       {query.hasNextPage && !query.isFetchNextPageError && (
-        <button
-          type="button"
+        <Button
+          size="xl"
           disabled={query.isFetching}
           onClick={() => void query.fetchNextPage()}
         >
           Загрузить ещё попытки
-        </button>
+        </Button>
       )}
-    </div>
+    </>
   )
 }
 
@@ -107,41 +158,36 @@ export function SummaryAttempts({
   showLiveAttempts: boolean
   scope: URLSearchParams
 }) {
-  if (!ci)
-    return (
-      <section>
-        <h3>Попытки CI</h3>
-        <p>Нет данных о запуске CI.</p>
-      </section>
-    )
-
   return (
-    <section>
+    <section className="cp-summary-ci">
       <h3>Попытки CI</h3>
-      <p>
-        Исход CI {contractLabel(contractLabels.ciOutcome, ci.outcome)}. Попыток{' '}
-        {ci.attempts}, заданий с повтором {ci.retried_jobs}
-      </p>
-      {canReadCI && (
+      {ci ? (
         <>
-          <InspectionLink
-            id="summary-pipeline"
-            to={{
-              pathname: generatePath(routePaths.pipeline, {
-                pipelineId: ci.pipeline_id,
-              }),
-              search: scope.toString(),
-            }}
-          >
-            Открыть pipeline
-          </InspectionLink>
-          {showLiveAttempts && ci.retried_jobs > 0 && (
-            <details className="cp-summary-technical">
-              <summary>Чем закончились повторы</summary>
-              <RetryOutcomes api={api} pipelineId={ci.pipeline_id} />
-            </details>
+          <div className="cp-summary-line">
+            <CIOutcome outcome={ci.outcome} />
+            <span>
+              Попыток {ci.attempts}, заданий с повтором {ci.retried_jobs}
+            </span>
+            {canReadCI && (
+              <InspectionLink
+                id="summary-pipeline"
+                to={{
+                  pathname: generatePath(routePaths.pipeline, {
+                    pipelineId: ci.pipeline_id,
+                  }),
+                  search: scope.toString(),
+                }}
+              >
+                Открыть сборку
+              </InspectionLink>
+            )}
+          </div>
+          {canReadCI && showLiveAttempts && ci.attempts > 0 && (
+            <LiveAttempts api={api} pipelineId={ci.pipeline_id} scope={scope} />
           )}
         </>
+      ) : (
+        <p>Нет данных о запуске CI.</p>
       )}
     </section>
   )

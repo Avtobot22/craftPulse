@@ -62,8 +62,12 @@ const pages = [
     label: 'Сводка MR',
     parent: paths.mergeRequestQueue,
   },
-  { path: paths.pipeline, label: 'Пайплайн' },
-  { path: paths.pipelineJob, label: 'Задача CI', parent: paths.pipeline },
+  { path: paths.pipeline, label: 'Сборка CI' },
+  {
+    path: paths.pipelineJob,
+    label: 'Попытки задания CI',
+    parent: paths.pipeline,
+  },
   {
     path: paths.baselineReport,
     label: 'Отчёт запуска',

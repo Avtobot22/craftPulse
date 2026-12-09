@@ -1,23 +1,24 @@
 import { Card, Text } from '@gravity-ui/uikit'
-import { useRef } from 'react'
+import { useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
+import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
+import type { Attempt, Job } from '@/entities/check-report'
 import type { ApiClient } from '@/shared/api'
-import { contractLabel, contractLabels } from '@/shared/config'
 import { InspectionBack } from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
   configParam,
-  groupJobs,
+  isAccessError,
   jobPipelineParam,
   pipelinePath,
   secondsText,
 } from '../model/pipeline'
-import type { Job, Pipeline } from '../model/pipeline'
+import type { Pipeline } from '../model/pipeline'
 import { usePipelineAttempts } from '../model/use-pipeline-attempts'
 import { PipelineAttemptList } from './pipeline-attempt-list'
-import { AttemptHistory } from './pipeline-overview'
+import { AttemptHistory, PipelineRepository } from './pipeline-overview'
 import { PipelineResult } from './pipeline-result'
 import { PipelineTable } from './pipeline-table'
 import { PipelineTechnicalValue } from './pipeline-technical-value'
@@ -32,17 +33,15 @@ export function PipelineJobPage({ api }: { api: ApiClient }) {
   returnParams.delete(configParam)
   returnParams.delete(jobPipelineParam)
   returnParams.delete('attempt_id')
-  const heading = useRef<HTMLHeadingElement>(null)
 
   return (
     <PipelineResult
       api={api}
       pipelineId={pipelineId}
       title="Попытки задания CI"
-      titleRef={heading}
       navigation={
         <InspectionBack
-          label="Назад к pipeline"
+          label="Назад к сборке"
           fallbackTo={{
             pathname: pipelinePath(pipelineId),
             search: returnParams.toString(),
@@ -80,6 +79,24 @@ function JobContent({
   attemptId: string | null
 }) {
   const query = usePipelineAttempts(api, pipeline.id)
+  const { data, fetchNextPage, hasNextPage, isFetching, isError } = query
+  const selected = data?.pages.some(({ data }) =>
+    data.some(
+      (attempt) =>
+        attempt.id === attemptId &&
+        attempt.job_key === jobKey &&
+        (config === null || attempt.config_fingerprint === config) &&
+        (jobPipelineId === null ||
+          (attempt.pipeline_id ?? pipeline.id) === jobPipelineId),
+    ),
+  )
+  useEffect(() => {
+    if (attemptId && !selected && hasNextPage && !isFetching && !isError)
+      void fetchNextPage({ cancelRefetch: false })
+  }, [attemptId, selected, hasNextPage, isFetching, isError, fetchNextPage])
+
+  if (isAccessError(query.error))
+    return <p role="status">Попытки CI недоступны.</p>
   return (
     <>
       <header className="cp-surface cp-ci-job-heading">
@@ -87,9 +104,16 @@ function JobContent({
           {jobKey}
         </Text>
         <p>
+          <PipelineRepository api={api} pipeline={pipeline} />
+          {pipeline.ref_name && ` · ${pipeline.ref_name}`}
+        </p>
+        <p>
           История попыток: <AttemptHistory state={pipeline.attempt_history} />
         </p>
       </header>
+      {attemptId && !selected && query.isSuccess && !hasNextPage && (
+        <p role="status">Выбранная попытка недоступна.</p>
+      )}
       <PipelineAttemptList query={query}>
         {({ attempts, hasNextPage }) => {
           const jobs = groupJobs(
@@ -156,7 +180,7 @@ function JobAttempts({
       />
       {isChildPipeline && (
         <PipelineTechnicalValue
-          label="ID дочернего pipeline"
+          label="ID дочерней сборки"
           value={job.pipelineId}
         />
       )}
@@ -179,39 +203,62 @@ function JobAttempts({
         columns={[
           'Попытка',
           'Исход',
-          'Разрешено падение',
-          'Причина падения',
-          'Класс раннера',
-          'Начало',
-          'Завершение',
-          'Исполнение',
+          'Раннер',
+          'Время',
           'Очередь',
+          'Подробности',
         ]}
         rows={attempts.map((attempt) => ({
           key: attempt.id,
+          current: attempt.id === attemptId,
           cells: [
             <SourceLink key="source" url={attempt.source_url}>
               № {attempt.attempt_no}
-              {attempt.id === attemptId && ' · попытка из карточки MR'}
             </SourceLink>,
-            <>
-              {contractLabel(contractLabels.ciOutcome, attempt.outcome)}
-              {attempt.native_status && <div>{attempt.native_status}</div>}
-            </>,
-            attempt.allow_failure ? 'Да' : 'Нет',
-            attemptFailure(attempt) ?? 'Не указана',
-            attempt.runner_class ?? 'Неизвестен',
-            <AttemptTime key="start" instant={attempt.started_at} />,
-            <AttemptTime key="finish" instant={attempt.finished_at} />,
-            attempt.duration_seconds === null
-              ? 'Неизвестно'
-              : secondsText(attempt.duration_seconds),
+            <div key="outcome">
+              <CIOutcome outcome={attempt.outcome} />
+              {attempt.allow_failure && <div>Разрешённое падение</div>}
+              {attemptFailure(attempt) && <div>{attemptFailure(attempt)}</div>}
+            </div>,
+            attempt.runner_class ?? 'Раннер неизвестен',
+            <div key="timing">
+              <AttemptWhen
+                started={attempt.started_at}
+                finished={attempt.finished_at}
+              />
+              <span className="cp-ci-runner">
+                {attempt.duration_seconds === null
+                  ? 'Длительность неизвестна'
+                  : secondsText(attempt.duration_seconds)}
+              </span>
+            </div>,
             attempt.queued_duration_seconds == null
               ? 'Очередь неизвестна'
               : secondsText(attempt.queued_duration_seconds),
+            <AttemptDetails key="details" attempt={attempt} />,
           ],
         }))}
       />
     </Card>
+  )
+}
+
+function AttemptDetails({ attempt }: { attempt: Attempt }) {
+  return (
+    <details className="cp-ci-technical">
+      <summary>Сведения</summary>
+      <dl>
+        <dt>ID попытки</dt>
+        <dd>
+          <code>{attempt.id}</code>
+        </dd>
+        <dt>Статус в источнике</dt>
+        <dd>{attempt.native_status || 'Неизвестен'}</dd>
+        <dt>Начало</dt>
+        <dd>
+          <AttemptTime instant={attempt.started_at} />
+        </dd>
+      </dl>
+    </details>
   )
 }

@@ -1,2 +1,6 @@
 export { CheckReportState } from './ui/check-report-state'
 export { CommitSha, ReportSha, LastGoodResult } from './ui/report-sha'
+export { CIOutcome } from './ui/ci-outcome'
+export { groupJobs } from './model/ci-attempts'
+export type { Attempt, Job } from './model/ci-attempts'
+export { AttemptWhen } from './ui/attempt-when'
