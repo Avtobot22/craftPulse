@@ -8,6 +8,12 @@ export const themeNames = {
   'dark-hc': 'Тёмная контрастная',
 }
 
+export type ThemePreference = keyof typeof themeNames
+
+export function isThemePreference(value: unknown): value is ThemePreference {
+  return typeof value === 'string' && Object.hasOwn(themeNames, value)
+}
+
 const key = 'craftpulse.theme'
 let temporary: string | undefined
 
@@ -18,7 +24,7 @@ function currentTheme() {
   } catch {
     // The preference still works for the duration of a private session.
   }
-  return stored && Object.hasOwn(themeNames, stored) ? stored : 'system'
+  return isThemePreference(stored) ? stored : 'system'
 }
 
 function subscribe(update: () => void) {
@@ -35,7 +41,7 @@ export function useThemePreference() {
 }
 
 export function selectTheme(value: string) {
-  if (!Object.hasOwn(themeNames, value)) return
+  if (!isThemePreference(value)) return
   try {
     localStorage.setItem(key, value)
     temporary = undefined

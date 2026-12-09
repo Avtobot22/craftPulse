@@ -53,7 +53,13 @@ export {
   documentationFinding,
 } from './documentation'
 
-export { selectTheme, themeNames, useThemePreference } from './theme-preference'
+export {
+  isThemePreference,
+  selectTheme,
+  themeNames,
+  useThemePreference,
+} from './theme-preference'
+export type { ThemePreference } from './theme-preference'
 export {
   taskAgeBands,
   taskAgingStages,

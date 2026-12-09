@@ -1,7 +1,14 @@
 import { Bars, Layers } from '@gravity-ui/icons'
-import { Button, Container, Grid, Icon, Text } from '@gravity-ui/uikit'
+import {
+  Button,
+  Container,
+  Grid,
+  Icon,
+  Text,
+  ThemeProvider,
+} from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   generatePath,
   matchPath,
@@ -23,6 +30,10 @@ import {
   routePaths,
 } from '@/shared/config'
 import type { ReportPointFocus, TeamReportScope } from '@/shared/config'
+import {
+  createDisplayTimeFormatter,
+  DisplayTimeFormatter,
+} from '@/shared/lib/display-time-zone'
 import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
 import { organizationStructureVersion } from '../api/organization-structure'
 import { adminDetailRoutes, adminNavigation } from '../model/admin-navigation'
@@ -48,6 +59,15 @@ import { useUnavailableReturn } from '../model/unavailable-return'
 import { useScope } from '../model/use-scope'
 import { workspaceTrail } from '../model/workspace-trail'
 import type { NavigationGroup } from '../model/workspace-trail'
+import { useWorkspacePreferences } from '../model/workspace-preferences'
+import type { WorkspacePreferences } from '../model/workspace-preferences'
+import { navigationSection, sectionIds } from '../model/workspace-sections'
+import type { SectionId } from '../model/workspace-sections'
+import { WorkspaceAppearance } from './workspace-appearance'
+import {
+  WorkspaceOnboarding,
+  WorkspaceOnboardingOffer,
+} from './workspace-onboarding'
 import { WorkspaceBreadcrumbs } from './workspace-breadcrumbs'
 import { WorkspacePanel } from './workspace-panel'
 import { WorkspaceScope } from './workspace-scope'
@@ -55,6 +75,7 @@ import { WorkspaceSidebar } from './workspace-sidebar'
 import { WorkspaceOverview } from './workspace-overview'
 import './home-page.css'
 import './workspace-shell.css'
+import './workspace-preferences.css'
 
 const report = {
   path: routePaths.teamReport,
@@ -114,16 +135,57 @@ const views = [
   { value: 'docs', label: 'Документация', action: 'docs.read' },
 ]
 
-export function HomePage({
+export function HomePage(props: {
+  api: ApiClient
+  session: SessionController
+}) {
+  const { user, organization } = useOutletContext<CurrentUser>()
+  const key =
+    'craftpulse.workspace-preferences.' +
+    JSON.stringify([user.id, organization.id])
+  return <Workspace key={key} preferenceKey={key} {...props} />
+}
+
+function Workspace({
+  preferenceKey,
   api,
   session,
 }: {
+  preferenceKey: string
   api: ApiClient
   session: SessionController
+}) {
+  const personal = useWorkspacePreferences(preferenceKey)
+  const { theme, timeZone } = personal.preferences
+  const formatter = useMemo(
+    () => createDisplayTimeFormatter(timeZone),
+    [timeZone],
+  )
+  return (
+    <ThemeProvider theme={theme}>
+      <DisplayTimeFormatter.Provider value={formatter}>
+        <WorkspaceContent api={api} session={session} personal={personal} />
+      </DisplayTimeFormatter.Provider>
+    </ThemeProvider>
+  )
+}
+
+function WorkspaceContent({
+  api,
+  session,
+  personal: { preferences, updatePreferences },
+}: {
+  api: ApiClient
+  session: SessionController
+  personal: ReturnType<typeof useWorkspacePreferences>
 }) {
   const current = useOutletContext<CurrentUser>()
   const location = useLocation()
   const navigate = useNavigate()
+  const [personalDialog, setPersonalDialog] = useState<
+    'settings' | 'onboarding'
+  >()
+  const [showAll, setShowAll] = useState(false)
   const [reportFocus, setReportFocus] = useState<ReportPointFocus>()
   const previousPath = useRef(location.pathname)
   const [sidebarCompact, setSidebarCompact] = useState(false)
@@ -618,9 +680,68 @@ export function HomePage({
       path !== routePaths.home &&
       groups.some(({ pages }) => pages.some((page) => page.path === path)),
   )
+  const activePath =
+    sidebarActive?.path ?? (isHome ? routePaths.home : undefined)
+  const canPersonalize =
+    current.organization.status === 'active' &&
+    Object.values(current.areas).some((areas) =>
+      areas.some(({ status }) => status === 'active'),
+    ) &&
+    !checkingSetup &&
+    !needsSetup &&
+    !setupError &&
+    !checkingScope &&
+    !isWelcome &&
+    !isUnavailable
+  const allowedSections = sectionIds.filter((id) =>
+    groups.some(({ pages }) =>
+      pages.some(
+        ({ path, pattern }) => navigationSection(pattern ?? path) === id,
+      ),
+    ),
+  )
+
+  function sectionsHiddenBySelection(selected: SectionId[]) {
+    return sectionIds.filter((id) =>
+      allowedSections.includes(id)
+        ? !selected.includes(id)
+        : preferences.hiddenSections.includes(id),
+    )
+  }
+
+  function isHidden(path: string, pattern?: string) {
+    const section = navigationSection(pattern ?? path)
+    return (
+      path !== activePath &&
+      section !== undefined &&
+      preferences.hiddenSections.includes(section)
+    )
+  }
+
+  const hasHiddenPages = groups.some(({ pages }) =>
+    pages.some(({ path, pattern }) => isHidden(path, pattern)),
+  )
   const sidebar = {
-    groups,
-    active: sidebarActive?.path ?? (isHome ? routePaths.home : undefined),
+    groups: showAll
+      ? groups
+      : groups.map((group) => ({
+          ...group,
+          pages: group.pages.filter(
+            ({ path, pattern }) => !isHidden(path, pattern),
+          ),
+        })),
+    active: activePath,
+    showAll,
+    onToggleAll: hasHiddenPages
+      ? () => {
+          setShowAll(!showAll)
+        }
+      : undefined,
+    settingsOpen: personalDialog === 'settings',
+    onSettings: () => {
+      setMenuOpen(false)
+      setPersonalDialog('settings')
+    },
     isPage: sidebarActive ? sidebarActive === trail.at(-1) : isHome,
     goTo: (path: string) =>
       technicalLinks.some(
@@ -649,6 +770,31 @@ export function HomePage({
         }}
       />
     ) : null
+
+  function skipOnboarding() {
+    updatePreferences({ onboardingDone: true })
+    setPersonalDialog(undefined)
+  }
+
+  function finishOnboarding(
+    role: WorkspacePreferences['role'],
+    selected: SectionId[],
+  ) {
+    const saved = updatePreferences(
+      {
+        onboardingDone: true,
+        role,
+        hiddenSections: sectionsHiddenBySelection(selected),
+        preset: role === 'neutral' ? 'original' : role,
+      },
+      { requirePersistence: true },
+    )
+    if (!saved) return false
+
+    setShowAll(false)
+    setPersonalDialog(undefined)
+    return true
+  }
 
   return (
     <div className={sidebarCompact ? 'cp-shell cp-shell--compact' : 'cp-shell'}>
@@ -718,10 +864,24 @@ export function HomePage({
       <main id="main-content" tabIndex={-1} className="cp-shell__main">
         <Container
           maxWidth={layoutSizes.content}
-          paddingBlock={{ xs: 'spacing-4', m: 'spacing-6', xl: 'spacing-8' }}
+          paddingBlock={{
+            xs: 'spacing-4',
+            m: 'spacing-6',
+            xl: 'spacing-8',
+          }}
         >
           <Grid {...contentGridProps}>
             <div className="cp-shell__content">
+              {canPersonalize &&
+                !preferences.onboardingDone &&
+                personalDialog !== 'onboarding' && (
+                  <WorkspaceOnboardingOffer
+                    onStart={() => {
+                      setPersonalDialog('onboarding')
+                    }}
+                    onSkip={skipOnboarding}
+                  />
+                )}
               {areaMessage && <p role="status">{areaMessage}</p>}
               {!scopeOpen && scopeError}
               {checkingSetup ? (
@@ -754,6 +914,20 @@ export function HomePage({
                   <WorkspaceOverview
                     api={api}
                     current={current}
+                    preset={preferences.preset}
+                    customPreset={preferences.customPreset}
+                    onPreset={(preset) =>
+                      updatePreferences(
+                        { preset },
+                        { requirePersistence: true },
+                      )
+                    }
+                    onSavePreset={(customPreset) =>
+                      updatePreferences(
+                        { preset: 'custom', customPreset },
+                        { requirePersistence: true },
+                      )
+                    }
                     teams={scope.teamChoices}
                     projects={scope.projectChoices}
                     team={scope.team}
@@ -776,6 +950,48 @@ export function HomePage({
           </Grid>
         </Container>
       </main>
+      {personalDialog === 'settings' && (
+        <WorkspaceAppearance
+          onClose={() => {
+            setPersonalDialog(undefined)
+          }}
+          theme={preferences.theme}
+          onTheme={(theme) =>
+            updatePreferences({ theme }, { requirePersistence: true })
+          }
+          timeZone={preferences.timeZone}
+          onTimeZone={(timeZone) =>
+            updatePreferences({ timeZone }, { requirePersistence: true })
+          }
+          available={allowedSections}
+          selected={allowedSections.filter(
+            (id) => !preferences.hiddenSections.includes(id),
+          )}
+          onSections={(selected) => {
+            const saved = updatePreferences(
+              { hiddenSections: sectionsHiddenBySelection(selected) },
+              { requirePersistence: true },
+            )
+            if (saved) setShowAll(false)
+            return saved
+          }}
+          onRestart={
+            canPersonalize
+              ? () => {
+                  setPersonalDialog('onboarding')
+                }
+              : undefined
+          }
+        />
+      )}
+      {canPersonalize && personalDialog === 'onboarding' && (
+        <WorkspaceOnboarding
+          preferences={preferences}
+          available={allowedSections}
+          onFinish={finishOnboarding}
+          onSkip={skipOnboarding}
+        />
+      )}
     </div>
   )
 }

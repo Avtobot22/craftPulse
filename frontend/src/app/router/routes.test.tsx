@@ -44,6 +44,7 @@ import { createAppRuntime } from '../initialization/runtime'
 import type { AppRuntime } from '../initialization/runtime'
 import { createAppRoutes } from './routes'
 import { deferred } from '../../../test/deferred'
+import { chooseOption } from '../../../test/choose-option'
 
 beforeAll(async () => {
   // Keep the first transform of the lazy route outside DOM assertion timeouts.
@@ -206,6 +207,152 @@ afterEach(() => {
   localStorage.clear()
   focusManager.setFocused(undefined)
   vi.restoreAllMocks()
+})
+
+it('keeps the saved theme when personal settings cannot be written', async () => {
+  const key =
+    'craftpulse.workspace-preferences.' +
+    JSON.stringify([currentUser.user.id, currentUser.organization.id])
+  localStorage.setItem(key, JSON.stringify({ version: 1, theme: 'light' }))
+  const write = Reflect.get(Storage.prototype, 'setItem')
+  const storage = vi
+    .spyOn(Storage.prototype, 'setItem')
+    .mockImplementation(function (this: Storage, name, value) {
+      if (name === key)
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      write.call(this, name, value)
+    })
+  mount('/', mockApi())
+  fireEvent.click(await screen.findByRole('button', { name: 'Настройки' }))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Личные настройки' }),
+  )
+  const [dark] = dialog.getAllByRole('radio', { name: 'Тёмная' })
+  if (!dark) throw new Error('Expected the dark theme control')
+
+  fireEvent.click(dark)
+  expect(dialog.getByRole('alert')).toHaveTextContent(
+    'Не удалось сохранить настройки на этом устройстве',
+  )
+  expect(dark).not.toBeChecked()
+  expect(localStorage.getItem(key)).toContain('"theme":"light"')
+
+  storage.mockRestore()
+  fireEvent.click(dark)
+  expect(dialog.queryByRole('alert')).not.toBeInTheDocument()
+  expect(dark).toBeChecked()
+  expect(localStorage.getItem(key)).toContain('"theme":"dark"')
+})
+
+it('keeps the overview preset when storage rejects selection and lets the user retry', async () => {
+  const key =
+    'craftpulse.workspace-preferences.' +
+    JSON.stringify([currentUser.user.id, currentUser.organization.id])
+  const original = JSON.stringify({
+    version: 1,
+    onboardingDone: true,
+    preset: 'original',
+  })
+  localStorage.setItem(key, original)
+  const write = Reflect.get(Storage.prototype, 'setItem')
+  const storage = vi
+    .spyOn(Storage.prototype, 'setItem')
+    .mockImplementation(function (this: Storage, name, value) {
+      if (name === key)
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      write.call(this, name, value)
+    })
+  mount(
+    `/?team_id=${team.id}&project_id=${project.id}&view=tasks`,
+    mockApi({
+      ...currentUser,
+      actions: [...currentUser.actions, 'findings.read'],
+    }),
+  )
+  const picker = await screen.findByLabelText('Пресет обзора')
+  const epics = { name: 'Эпики проекта' }
+  const error = 'Не удалось сохранить пресет на этом устройстве.'
+  expect(await screen.findByRole('heading', epics)).toBeVisible()
+
+  await chooseOption(picker, 'Техлид')
+  expect(screen.getByText(error, { exact: false })).toHaveAttribute(
+    'role',
+    'alert',
+  )
+  expect(picker).toHaveTextContent('Исходный обзор')
+  expect(screen.getByRole('heading', epics)).toBeVisible()
+  expect(localStorage.getItem(key)).toBe(original)
+
+  storage.mockRestore()
+  await chooseOption(picker, 'Техлид')
+  expect(screen.queryByText(error, { exact: false })).not.toBeInTheDocument()
+  expect(picker).toHaveTextContent('Техлид')
+  expect(screen.queryByRole('heading', epics)).not.toBeInTheDocument()
+  expect(localStorage.getItem(key)).toContain('"preset":"tech_lead"')
+})
+
+it('preserves a long custom preset name after reopening and changing the theme', async () => {
+  const name =
+    'Еженедельный обзор задач, сборок и проверок для команды разработки craftPulse'
+  const key =
+    'craftpulse.workspace-preferences.' +
+    JSON.stringify([currentUser.user.id, currentUser.organization.id])
+  const path = `/?team_id=${team.id}&project_id=${project.id}&view=tasks`
+  const { dispose } = mount(path, mockApi())
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Создать свой пресет' }),
+  )
+  const editor = within(
+    await screen.findByRole('dialog', { name: 'Свой пресет обзора' }),
+  )
+  fireEvent.change(editor.getByRole('textbox', { name: 'Название' }), {
+    target: { value: name },
+  })
+  fireEvent.click(editor.getByRole('button', { name: 'Сохранить пресет' }))
+  expect(screen.getByLabelText('Пресет обзора')).toHaveTextContent(name)
+  dispose()
+
+  mount(path, mockApi())
+  expect(await screen.findByLabelText('Пресет обзора')).toHaveTextContent(name)
+  fireEvent.click(screen.getByRole('button', { name: 'Настройки' }))
+  const settings = within(
+    await screen.findByRole('dialog', { name: 'Личные настройки' }),
+  )
+  const [light] = settings.getAllByRole('radio', { name: 'Светлая' })
+  if (!light) throw new Error('Expected the light theme control')
+
+  fireEvent.click(light)
+  expect(light).toBeChecked()
+  expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toMatchObject({
+    customPreset: { name },
+    preset: 'custom',
+    theme: 'light',
+  })
+})
+
+it('keeps the legacy overview view and direct chart link with a role preset', async () => {
+  const overviewPath = `/?team_id=${team.id}&project_id=${project.id}&view=tasks`
+  const fetcher = mockApi({
+    ...currentUser,
+    actions: [...currentUser.actions, 'findings.read'],
+  })
+  const { router } = mount(overviewPath, fetcher)
+  const preset = await screen.findByLabelText('Пресет обзора')
+  await chooseOption(preset, 'Техлид')
+  expect(router.state.location.search).toContain('view=tasks')
+  expect(
+    screen.queryByRole('heading', { name: 'Эпики проекта' }),
+  ).not.toBeInTheDocument()
+
+  await act(async () => {
+    await router.navigate(overviewPath + '#project-epics')
+  })
+  expect(
+    await screen.findByRole('heading', { name: 'Эпики проекта' }),
+  ).toBeVisible()
+  expect(router.state.location.hash).toBe('#project-epics')
+  expect(router.state.location.search).toContain('view=tasks')
 })
 
 describe('application routes', () => {
