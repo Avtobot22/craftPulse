@@ -2178,10 +2178,9 @@ describe('UI-20 cross metrics and MR queue', () => {
     const card = await screen.findByRole('link', {
       name: 'Карточка задачи CORE-15',
     })
-    expect(screen.getByRole('link', { name: taskTitle })).toHaveAttribute(
-      'href',
-      taskReference.source_url,
-    )
+    expect(
+      screen.getByRole('link', { name: 'CORE-15 · Перенести отчёт' }),
+    ).toHaveAttribute('href', taskReference.source_url)
     card.focus()
     expect(card).toHaveFocus()
     fireEvent.click(card, { detail: 0 })
