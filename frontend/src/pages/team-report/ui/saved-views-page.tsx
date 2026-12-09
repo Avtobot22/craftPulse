@@ -1,15 +1,21 @@
-import { Button, Text } from '@gravity-ui/uikit'
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query'
-import type { InfiniteData } from '@tanstack/react-query'
+import { Bookmark } from '@gravity-ui/icons'
+import { Button, Label } from '@gravity-ui/uikit'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router'
-import type { ApiClient } from '@/shared/api'
+import { Link, useLocation, useOutletContext } from 'react-router'
+import { isUnavailableError, type ApiClient } from '@/shared/api'
+import type { CurrentUser } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
-import { DialogFrame, ErrorState, LoadingState } from '@/shared/ui'
+import {
+  CursorPagination,
+  DataTable,
+  DialogFrame,
+  ErrorState,
+  LoadingState,
+  PageHeading,
+  UnavailableRedirect,
+  useCursorSearch,
+} from '@/shared/ui'
 import { listSavedViews, savedViewKey, savedViewsKey } from '../api/saved-views'
 import type { SavedView } from '../api/saved-views'
 import { formatTime } from '../model/metrics'
@@ -17,105 +23,129 @@ import { savedViewPath } from '../model/saved-view-links'
 import { CopySavedView } from './copy-saved-view'
 import './team-report.css'
 
+const pagingKeys = { cursor: 'views_cursor', limit: 'views_limit' }
+
 export function SavedViewsPage({ api }: { api: ApiClient }) {
-  const { search } = useLocation()
+  const { search, page } = useCursorSearch(pagingKeys)
+  const { cursor, limit, previous, goTo } = page
+  const { search: listSearch } = useLocation()
+  const { areas } = useOutletContext<CurrentUser>()
   const [announcement, setAnnouncement] = useState('')
-  const [selection, setSelection] = useState<{
-    view: SavedView
-  }>()
-  const list = useInfiniteQuery({
-    queryKey: savedViewsKey,
-    queryFn: ({ pageParam, signal }) =>
-      listSavedViews(api, pageParam || undefined, signal),
-    initialPageParam: '',
-    getNextPageParam: (last, _pages, _cursor, visited) =>
-      last.next_cursor && !visited.includes(last.next_cursor)
-        ? last.next_cursor
-        : undefined,
+  const [selection, setSelection] = useState<SavedView>()
+  const list = useQuery({
+    queryKey: [...savedViewsKey, cursor, limit],
+    queryFn: ({ signal }) => listSavedViews(api, cursor, limit, signal),
     refetchOnMount: 'always',
   })
-  const rows = [
-    ...new Map(
-      list.data?.pages.flatMap((page) =>
-        page.data.map((view) => [view.id, view] as const),
-      ),
-    ).values(),
-  ]
+  const rows = list.isSuccess && list.isFetchedAfterMount ? list.data.data : []
+  const reportSearch = new URLSearchParams(search)
+  reportSearch.delete(pagingKeys.cursor)
+  reportSearch.delete(pagingKeys.limit)
+
+  if (isUnavailableError(list.error))
+    return <UnavailableRedirect error={list.error} />
 
   return (
     <section className="cp-team-report">
-      <h1 tabIndex={-1}>Сохранённые срезы</h1>
-      <Link to={{ pathname: routePaths.teamReport, search }}>
+      <PageHeading title="Сохранённые срезы" icon={Bookmark} />
+      <Link
+        to={{
+          pathname: routePaths.teamReport,
+          search: reportSearch.toString(),
+        }}
+      >
         К отчёту команды
       </Link>
       {announcement && <p role="status">{announcement}</p>}
-      {list.isPending && <LoadingState />}
-      {(list.isRefetchError || list.isLoadingError) && (
+      {list.isError ? (
         <ErrorState
           reason="Не удалось прочитать список срезов"
           onRetry={() => void list.refetch()}
         />
+      ) : !list.isFetchedAfterMount ? (
+        <LoadingState />
+      ) : rows.length === 0 ? (
+        <p>
+          {cursor
+            ? 'На этой странице нет сохранённых срезов.'
+            : 'Сохраните срез из отчёта команды, чтобы он появился в списке.'}
+        </p>
+      ) : (
+        <DataTable
+          className="cp-team-report__saved-table"
+          label="Сохранённые срезы"
+        >
+          <thead>
+            <tr>
+              <th scope="col">Название</th>
+              <th scope="col">Область</th>
+              <th scope="col">Период (UTC)</th>
+              <th scope="col">Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((view) => (
+              <tr key={view.id}>
+                <td>
+                  <Link
+                    to={savedViewPath(view.id)}
+                    state={{
+                      savedViewsSearch: listSearch,
+                      pageCursors: previous,
+                    }}
+                  >
+                    {view.name}
+                  </Link>
+                  <div className="cp-team-report__saved-revision">
+                    <Label size="s">
+                      {view.pinned_revision_id
+                        ? 'Закреплённая ревизия'
+                        : 'Актуальная ревизия'}
+                    </Label>
+                  </div>
+                </td>
+                <td>{savedArea(view.filters, areas)}</td>
+                <td>
+                  <SavedPeriod filters={view.filters} />
+                </td>
+                <td>
+                  <div className="cp-team-report__actions">
+                    <CopySavedView id={view.id} name={view.name} />
+                    <Button
+                      size="l"
+                      view="flat-secondary"
+                      aria-label={`Удалить срез «${view.name}»`}
+                      onClick={() => {
+                        setAnnouncement('')
+                        setSelection(view)
+                      }}
+                    >
+                      Удалить
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
       )}
-      {list.isSuccess && rows.length === 0 && (
-        <p>Сохраните срез из отчёта команды, чтобы он появился в списке.</p>
-      )}
-      {rows.length > 0 && (
-        <ul className="cp-team-report__saved-list">
-          {rows.map((view) => (
-            <li className="cp-surface cp-team-report__panel" key={view.id}>
-              <Text as="h2" variant="subheader-2">
-                <Link
-                  to={savedViewPath(view.id)}
-                  state={{ savedViewsSearch: search }}
-                >
-                  {view.name}
-                </Link>
-              </Text>
-              <div className="cp-team-report__saved-meta">
-                <span>
-                  {view.pinned_revision_id
-                    ? 'Закреплённая ревизия'
-                    : 'Актуальная ревизия'}
-                </span>
-                <span>
-                  Создан{' '}
-                  <time dateTime={view.created_at}>
-                    {formatTime(view.created_at, 'UTC')} UTC
-                  </time>
-                </span>
-              </div>
-              <div className="cp-team-report__actions">
-                <CopySavedView id={view.id} name={view.name} />
-                <Button
-                  size="l"
-                  view="flat-secondary"
-                  aria-label={`Удалить срез «${view.name}»`}
-                  onClick={() => {
-                    setAnnouncement('')
-                    setSelection({ view })
-                  }}
-                >
-                  Удалить
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {list.isFetchNextPageError && (
-        <p role="alert">Не удалось загрузить следующую страницу.</p>
-      )}
-      {list.hasNextPage && (
-        <div>
-          <Button
-            size="xl"
-            loading={list.isFetchingNextPage}
-            disabled={list.isFetching}
-            onClick={() => void list.fetchNextPage()}
-          >
-            {list.isFetchNextPageError ? 'Повторить загрузку' : 'Показать ещё'}
-          </Button>
-        </div>
+      {(rows.length > 0 || cursor) && (
+        <CursorPagination
+          label="Страницы сохранённых срезов"
+          cursor={cursor}
+          limit={limit}
+          previous={previous}
+          next={
+            list.isSuccess && list.isFetchedAfterMount
+              ? list.data.next_cursor
+              : null
+          }
+          loading={list.isFetching}
+          received={
+            list.isSuccess && list.isFetchedAfterMount ? rows.length : undefined
+          }
+          goTo={goTo}
+        />
       )}
       {selection && (
         <DeleteViewDialog
@@ -125,11 +155,38 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
             setSelection(undefined)
           }}
           onDeleted={() => {
+            if (cursor && rows.length === 1)
+              goTo(previous.at(-1) ?? '', previous.slice(0, -1), String(limit))
             setAnnouncement('Срез удалён')
           }}
         />
       )}
     </section>
+  )
+}
+
+function savedArea(filters: SavedView['filters'], areas: CurrentUser['areas']) {
+  const team = areas.teams.find(({ id }) => id === filters.scope_team_id)?.name
+  const projects = filters.project_id?.map(
+    (id) =>
+      areas.projects.find((project) => project.id === id)?.name ??
+      'Недоступный проект',
+  )
+  if (projects?.length)
+    return [...(team ? [team] : []), ...new Set(projects)].join(' / ')
+  if (team) return team
+  return filters.scope_team_id ? 'Недоступная команда' : 'Команда отчёта'
+}
+
+function SavedPeriod({ filters }: { filters: SavedView['filters'] }) {
+  if (!filters.from || !filters.to)
+    return `${String(filters.period_days ?? 90)} дн. до даты ревизии`
+  return (
+    <>
+      <time dateTime={filters.from}>{formatTime(filters.from, 'UTC')}</time>
+      {' - '}
+      <time dateTime={filters.to}>{formatTime(filters.to, 'UTC')}</time>
+    </>
   )
 }
 
@@ -140,28 +197,23 @@ function DeleteViewDialog({
   onDeleted,
 }: {
   api: ApiClient
-  selection: { view: SavedView }
+  selection: SavedView
   onClose: () => void
   onDeleted: () => void
 }) {
   const queryClient = useQueryClient()
   const mutation = useMutation({
-    mutationFn: () => api.deleteSavedView(selection.view.id),
+    mutationFn: () => api.deleteSavedView(selection.id),
     onSuccess: () => {
-      queryClient.setQueryData<
-        InfiniteData<Awaited<ReturnType<typeof listSavedViews>>>
-      >(
-        savedViewsKey,
+      queryClient.setQueriesData<Awaited<ReturnType<typeof listSavedViews>>>(
+        { queryKey: savedViewsKey },
         (data) =>
           data && {
             ...data,
-            pages: data.pages.map((page) => ({
-              ...page,
-              data: page.data.filter(({ id }) => id !== selection.view.id),
-            })),
+            data: data.data.filter(({ id }) => id !== selection.id),
           },
       )
-      queryClient.removeQueries({ queryKey: savedViewKey(selection.view.id) })
+      queryClient.removeQueries({ queryKey: savedViewKey(selection.id) })
       void queryClient.invalidateQueries({ queryKey: savedViewsKey })
       onDeleted()
       onClose()
@@ -170,7 +222,7 @@ function DeleteViewDialog({
   return (
     <DialogFrame
       title="Удалить сохранённый срез?"
-      description={`Срез «${selection.view.name}» исчезнет из списка, его ссылка перестанет открываться.`}
+      description={`Срез «${selection.name}» исчезнет из списка, его ссылка перестанет открываться.`}
       onCancel={() => {
         if (!mutation.isPending) onClose()
       }}

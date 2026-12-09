@@ -16,11 +16,28 @@ type Schemas = components['schemas']
 export type SavedViewInput = Schemas['SavedViewInput']
 type SavedFilters = Schemas['SavedViewFilters']
 
-function readFilters(value: unknown): SavedFilters {
+function readFilters(
+  value: unknown,
+): SavedFilters & { scope_team_id?: string } {
   const filters = readRecord(value)
   const step = readEnum(filters.step ?? '', ['day', 'week', 'month'])
   const group = readEnum(filters.group_by ?? '', ['task_type', 'size_label'])
   return {
+    ...(typeof filters.from === 'string' && isDateTime(filters.from)
+      ? { from: filters.from }
+      : {}),
+    ...(typeof filters.to === 'string' && isDateTime(filters.to)
+      ? { to: filters.to }
+      : {}),
+    ...(typeof filters.period_days === 'number' &&
+    Number.isInteger(filters.period_days) &&
+    filters.period_days >= 1 &&
+    filters.period_days <= 3660
+      ? { period_days: filters.period_days }
+      : {}),
+    ...(typeof filters.scope_team_id === 'string'
+      ? { scope_team_id: filters.scope_team_id }
+      : {}),
     ...(step === 'unknown' ? {} : { step }),
     ...(filters.min_task_age_seconds === undefined
       ? {}
@@ -60,7 +77,8 @@ export const savedViewKey = (id: string) => ['saved-view', id] as const
 
 export async function listSavedViews(
   api: ApiClient,
-  cursor: string | undefined,
+  cursor: string,
+  limit: number,
   signal: AbortSignal,
 ) {
   const { data } = await api.read(
@@ -72,7 +90,7 @@ export async function listSavedViews(
         next_cursor: readNullableString(raw.next_cursor),
       }
     },
-    { query: { cursor, limit: 20 }, signal },
+    { query: { cursor: cursor || undefined, limit }, signal },
   )
   return data
 }

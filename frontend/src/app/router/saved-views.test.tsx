@@ -218,46 +218,70 @@ afterEach(() => {
   localStorage.clear()
 })
 
-it('возвращает из списка срезов к тем же фильтрам и ревизии отчёта', async () => {
-  const search = new URLSearchParams(reportSearch)
-  search.set('revision_id', firstRevision)
-  const pathname = '/reports/team'
-  const view = descriptor()
-  const { fetcher, router } = mount(
-    pathname + '?' + search.toString(),
-    (url) =>
-      url.pathname === savedApi
-        ? jsonResponse({ data: [view], next_cursor: null })
-        : jsonResponse({ ...view, report: report() }),
-  )
-  await screen.findByRole(
-    'region',
-    { name: 'Ревизия отчёта' },
-    { timeout: 3_000 },
-  )
-  fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
-  await screen.findByRole('heading', { name: 'Сохранённые срезы' })
-  fireEvent.click(await screen.findByRole('link', { name: view.name }))
-  await screen.findByRole('heading', { name: 'Отчёт команды', level: 1 })
-  await screen.findByRole('heading', { name: view.name })
-  expect(router.state.location.search).toBe('')
-  fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
-  await screen.findByRole('heading', { name: 'Сохранённые срезы' })
+it.each(['ссылка на странице', 'хлебные крошки'])(
+  'возвращает из списка срезов к тем же фильтрам и ревизии отчёта (%s)',
+  async (returnLink) => {
+    const search = new URLSearchParams(reportSearch)
+    search.set('revision_id', firstRevision)
+    const pathname = '/reports/team'
+    const view = descriptor()
+    const { fetcher, router } = mount(
+      pathname + '?' + search.toString(),
+      (url) =>
+        url.pathname === savedApi
+          ? url.searchParams.has('cursor')
+            ? jsonResponse({ data: [view], next_cursor: null })
+            : jsonResponse({
+                data: [descriptor(otherId, { ...view, name: 'Другой срез' })],
+                next_cursor: 'next-page',
+              })
+          : jsonResponse({ ...view, report: report() }),
+    )
+    await screen.findByRole(
+      'region',
+      { name: 'Ревизия отчёта' },
+      { timeout: 3_000 },
+    )
+    fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
+    await screen.findByRole('heading', { name: 'Сохранённые срезы' })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Следующая страница' }),
+    )
+    fireEvent.click(await screen.findByRole('link', { name: view.name }))
+    await screen.findByRole('heading', { name: 'Отчёт команды', level: 1 })
+    await screen.findByRole('heading', { name: view.name })
+    expect(router.state.location.search).toBe('')
+    const returnArea = screen.getByRole(
+      returnLink === 'хлебные крошки' ? 'navigation' : 'main',
+      returnLink === 'хлебные крошки' ? { name: 'Хлебные крошки' } : undefined,
+    )
+    fireEvent.click(
+      within(returnArea).getByRole('link', { name: 'Сохранённые срезы' }),
+    )
+    await screen.findByRole('heading', { name: 'Сохранённые срезы' })
+    await screen.findByRole('link', { name: view.name })
+    expect(
+      new URLSearchParams(router.state.location.search).get('views_cursor'),
+    ).toBe('next-page')
+    fireEvent.click(screen.getByRole('button', { name: 'Предыдущая страница' }))
+    await screen.findByRole('link', { name: 'Другой срез' })
 
-  fetcher.mockClear()
-  fireEvent.click(screen.getByRole('link', { name: 'К отчёту команды' }))
-  await screen.findByRole('region', { name: 'Ревизия отчёта' })
-  expect(router.state.location.pathname).toBe(pathname)
-  expect(new URLSearchParams(router.state.location.search)).toEqual(search)
-  const request = fetcher.mock.calls.find(
-    ([url]) => typeof url === 'string' && url.startsWith(reportApi + '?'),
-  )?.[0]
-  if (typeof request !== 'string') throw new Error('Expected a report request')
-  const params = new URL(request, 'https://craftpulse.test').searchParams
-  expect(params.getAll('project_id')).toEqual(filters.project_id)
-  expect(params.get('task_type')).toBe(filters.task_type)
-  expect(params.get('revision_id')).toBe(firstRevision)
-})
+    fetcher.mockClear()
+    fireEvent.click(screen.getByRole('link', { name: 'К отчёту команды' }))
+    await screen.findByRole('region', { name: 'Ревизия отчёта' })
+    expect(router.state.location.pathname).toBe(pathname)
+    expect(new URLSearchParams(router.state.location.search)).toEqual(search)
+    const request = fetcher.mock.calls.find(
+      ([url]) => typeof url === 'string' && url.startsWith(reportApi + '?'),
+    )?.[0]
+    if (typeof request !== 'string')
+      throw new Error('Expected a report request')
+    const params = new URL(request, 'https://craftpulse.test').searchParams
+    expect(params.getAll('project_id')).toEqual(filters.project_id)
+    expect(params.get('task_type')).toBe(filters.task_type)
+    expect(params.get('revision_id')).toBe(firstRevision)
+  },
+)
 
 it('возвращает в исходный отчёт после смены вида панели в сохранённом срезе', async () => {
   const search = new URLSearchParams(reportSearch)
@@ -284,7 +308,11 @@ it('возвращает в исходный отчёт после смены в
   fireEvent.click(await screen.findByRole('option', { name: 'Обзор' }))
   fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
   expect(router.state.location.search).toBe('?view=overview')
-  fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
+  fireEvent.click(
+    within(screen.getByRole('main')).getByRole('link', {
+      name: 'Сохранённые срезы',
+    }),
+  )
   const backToReport = await screen.findByRole('link', {
     name: 'К отчёту команды',
   })
@@ -407,7 +435,10 @@ it('сохраняет открытый черновик при перечиты
   const request = reads.mock.calls[0]?.[1]
   expect(request?.method).toBe('POST')
   if (typeof request?.body !== 'string') throw new Error('Expected a JSON body')
-  expect(JSON.parse(request.body)).toEqual(input)
+  expect(JSON.parse(request.body)).toEqual({
+    ...input,
+    filters: { ...input.filters, scope_team_id: teamId },
+  })
 })
 
 it('сохраняет открытый черновик среза при добавлении роли владельца процесса', async () => {
@@ -464,7 +495,10 @@ it('сохраняет открытый черновик среза при до�
   const request = reads.mock.calls[0]?.[1]
   expect(request?.method).toBe('POST')
   if (typeof request?.body !== 'string') throw new Error('Expected a JSON body')
-  expect(JSON.parse(request.body)).toEqual(input)
+  expect(JSON.parse(request.body)).toEqual({
+    ...input,
+    filters: { ...input.filters, scope_team_id: teamId },
+  })
 })
 
 it.each([false, true])(
@@ -536,7 +570,10 @@ it.each([false, true])(
     expect(new Headers(request?.headers).has('If-Match')).toBe(false)
     if (typeof request?.body !== 'string')
       throw new Error('Expected a JSON body')
-    expect(JSON.parse(request.body)).toEqual(input)
+    expect(JSON.parse(request.body)).toEqual({
+      ...input,
+      filters: { ...input.filters, scope_team_id: teamId },
+    })
     expect(open).toHaveAttribute('href', savedPath + '/' + savedId)
     fireEvent.click(open)
     expect(await screen.findByRole('heading', { name })).toBeVisible()
@@ -757,8 +794,13 @@ it('открывает следующую страницу, копирует с�
   })
   try {
     await screen.findByRole('link', { name: first.name })
-    fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
     await screen.findByRole('link', { name: second.name })
+    expect(
+      screen.queryByRole('link', { name: first.name }),
+    ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Предыдущая страница' }))
+    await screen.findByRole('link', { name: first.name })
     fireEvent.click(
       screen.getByRole('button', {
         name: 'Скопировать ссылку на срез «' + first.name + '»',

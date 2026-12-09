@@ -302,6 +302,35 @@ function TeamReportContent({
     Boolean(query.task_type ?? query.size_label ?? query.group_by) ||
     query.min_task_age_seconds !== undefined ||
     query.over_target !== undefined
+  const saveActions = (
+    <SaveReportActions
+      api={api}
+      current={
+        snapshot && visible && snapshot.step === params.step
+          ? {
+              seriesId: snapshot.revision.series_id,
+              revisionId: snapshot.revision.id,
+              filters: {
+                ...technicalReportFilters(params),
+                from: params.from,
+                to: params.to,
+                step: params.step,
+                scope_team_id: teamId,
+                ...(query.project_id ? { project_id: query.project_id } : {}),
+                ...(query.task_type ? { task_type: query.task_type } : {}),
+                ...(query.size_label ? { size_label: query.size_label } : {}),
+                ...(query.group_by ? { group_by: query.group_by } : {}),
+              },
+              projectNames: (query.project_id ?? []).map(
+                (id) =>
+                  scope.projects.find((project) => project.id === id)?.name ??
+                  'Недоступный проект',
+              ),
+            }
+          : undefined
+      }
+    />
+  )
   const controls = (
     <ReportControls
       key={JSON.stringify([teamId, scope.project?.id])}
@@ -311,6 +340,7 @@ function TeamReportContent({
         </PageHeading>
       }
       applied={historicalStep ? { ...params, step: historicalStep } : params}
+      saveActions={saveActions}
       projects={scope.projects}
       scopeProject={scope.project}
       onApply={(next) => {
@@ -359,7 +389,6 @@ function TeamReportContent({
       <>
         {controls}
         <p role="alert">{invalidPeriod}</p>
-        <SaveReportActions api={api} current={undefined} />
       </>
     )
   if (!snapshot || readingMetadata || unsafeMetadata)
@@ -382,12 +411,6 @@ function TeamReportContent({
         ) : (
           <ReportLoading />
         )}
-        {/* Preserve a draft while the next revision's metadata loads. */}
-        <SaveReportActions
-          key={readingMetadata ? teamId : undefined}
-          api={api}
-          current={undefined}
-        />
       </>
     )
 
@@ -496,33 +519,6 @@ function TeamReportContent({
       ) : (
         results
       )}
-      <SaveReportActions
-        key={teamId}
-        api={api}
-        current={
-          snapshot.step === params.step
-            ? {
-                seriesId: snapshot.revision.series_id,
-                revisionId: snapshot.revision.id,
-                filters: {
-                  ...technicalReportFilters(params),
-                  from: params.from,
-                  to: params.to,
-                  step: params.step,
-                  ...(query.project_id ? { project_id: query.project_id } : {}),
-                  ...(query.task_type ? { task_type: query.task_type } : {}),
-                  ...(query.size_label ? { size_label: query.size_label } : {}),
-                  ...(query.group_by ? { group_by: query.group_by } : {}),
-                },
-                projectNames: (query.project_id ?? []).map(
-                  (id) =>
-                    scope.projects.find((project) => project.id === id)?.name ??
-                    'Недоступный проект',
-                ),
-              }
-            : undefined
-        }
-      />
     </>
   )
 }

@@ -1,3 +1,5 @@
+import { routePaths } from './routes'
+
 export interface ReportPointFocus {
   locationKey: string
   targetId: string
@@ -19,3 +21,21 @@ export interface TeamReportScope {
 }
 
 export const teamReportReturnState = { fromTeamReport: true }
+
+export function savedViewsReturnLink(state: unknown) {
+  if (
+    !state ||
+    typeof state !== 'object' ||
+    !('savedViewsSearch' in state) ||
+    typeof state.savedViewsSearch !== 'string'
+  ) {
+    return undefined
+  }
+
+  return {
+    to: { pathname: routePaths.savedViews, search: state.savedViewsSearch },
+    state: {
+      pageCursors: 'pageCursors' in state ? state.pageCursors : undefined,
+    },
+  }
+}

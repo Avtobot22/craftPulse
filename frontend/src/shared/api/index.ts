@@ -115,7 +115,10 @@ export type {
   ExceptionScope,
   ExceptionVersion,
 } from './exception-queries'
-export { getComponentOverview } from './component-queries'
+export {
+  getComponentOverview,
+  loadComponentOverview,
+} from './component-queries'
 export {
   createCheckProfileVersion,
   createUploadToken,

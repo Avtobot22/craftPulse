@@ -132,22 +132,28 @@ function readComponentOverview(
   }
 }
 
+export async function loadComponentOverview(
+  api: ApiClient,
+  componentId: operations['getComponentOverview']['parameters']['path']['component_id'],
+  signal: AbortSignal,
+) {
+  const { data } = await api.read(
+    '/components/{component_id}/overview',
+    readComponentOverview,
+    {
+      pathParams: { component_id: componentId },
+      signal,
+    },
+  )
+  return data
+}
+
 export function getComponentOverview(
   api: ApiClient,
   componentId: operations['getComponentOverview']['parameters']['path']['component_id'],
 ) {
   return queryOptions({
     queryKey: ['components', 'overview', componentId],
-    queryFn: async ({ signal }) =>
-      (
-        await api.read(
-          '/components/{component_id}/overview',
-          readComponentOverview,
-          {
-            pathParams: { component_id: componentId },
-            signal,
-          },
-        )
-      ).data,
+    queryFn: ({ signal }) => loadComponentOverview(api, componentId, signal),
   })
 }

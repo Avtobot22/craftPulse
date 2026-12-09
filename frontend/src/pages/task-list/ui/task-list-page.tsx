@@ -1,5 +1,6 @@
 import { ListCheck } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import {
   useLocation,
   NavigationType,
@@ -7,6 +8,7 @@ import {
   useOutletContext,
   useSearchParams,
 } from 'react-router'
+import { FilterPresets } from '@/features/filter-presets'
 import { ApiError, listTasks } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { readTaskReturnFocus } from '@/shared/config'
@@ -23,6 +25,8 @@ import {
   readPreviousCursors,
   readTaskListSearch,
   taskAgingFilterLabel,
+  taskPresetFilters,
+  validateTaskPreset,
 } from '../model/task-list-search'
 import { TaskFilters } from './task-filters'
 import { TaskListResults } from './task-list-results'
@@ -30,7 +34,8 @@ import './task-list-page.css'
 
 export function TaskListPage({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
-  const { actions } = useOutletContext<CurrentUser>()
+  const [presetApplied, setPresetApplied] = useState(0)
+  const current = useOutletContext<CurrentUser>()
   const location = useLocation()
   const returning =
     useNavigationType() === NavigationType.Pop &&
@@ -85,13 +90,17 @@ export function TaskListPage({ api }: { api: ApiClient }) {
   function update(
     values: Record<string, string>,
     taskListCursors: string[] = [],
+    keepScroll = false,
   ) {
     const next = new URLSearchParams(search)
     for (const [name, value] of Object.entries(values)) {
       if (value === '') next.delete(name)
       else next.set(name, value)
     }
-    setSearch(next, { state: { taskListCursors } })
+    setSearch(next, {
+      state: { taskListCursors },
+      preventScrollReset: keepScroll,
+    })
   }
 
   function apply(status: string, target: string) {
@@ -106,7 +115,7 @@ export function TaskListPage({ api }: { api: ApiClient }) {
     <TaskListResults
       page={page}
       scope={scope}
-      canOpenOrganization={actions.includes('org.manage')}
+      canOpenOrganization={current.actions.includes('org.manage')}
       sort={sort}
       onSort={(nextSort) => {
         update({ sort: nextSort, cursor: '' })
@@ -148,12 +157,51 @@ export function TaskListPage({ api }: { api: ApiClient }) {
           </button>
         </div>
       )}
-      <TaskFilters
-        key={JSON.stringify([team_id, project_id, status, deadline])}
-        status={status}
-        overTarget={deadline}
-        onApply={apply}
-      />
+      <div className="cp-filter-panel cp-task-list__filter-panel">
+        <TaskFilters
+          key={JSON.stringify([
+            team_id,
+            project_id,
+            status,
+            deadline,
+            presetApplied,
+          ])}
+          status={status}
+          overTarget={deadline}
+          onApply={apply}
+        />
+        <FilterPresets
+          current={current}
+          page="tasks"
+          teamId={team_id ?? ''}
+          projectId={project_id ?? ''}
+          search={search}
+          capture={
+            params.task_type || params.untyped || aging
+              ? 'Снимите отбор по типу и возрасту, чтобы сохранить набор.'
+              : taskPresetFilters(params)
+          }
+          validate={validateTaskPreset}
+          onApply={(values) => {
+            setPresetApplied((count) => count + 1)
+            update(
+              {
+                status_meaning: values.get('status_meaning') ?? '',
+                over_target: values.get('over_target') ?? '',
+                sort: values.get('sort') ?? '',
+                task_type: '',
+                untyped: '',
+                aging_stage: '',
+                age_band: '',
+                aging_snapshot: '',
+                cursor: '',
+              },
+              [],
+              true,
+            )
+          }}
+        />
+      </div>
       {waiting ? (
         <LoadingState
           minHeight={360}

@@ -8,6 +8,11 @@
   margin: 0;
 }
 
+.cp-task-list__filter-panel {
+  display: grid;
+  gap: var(--g-spacing-3);
+}
+
 .cp-task-list__filters,
 .cp-task-list__applied {
   display: flex;
