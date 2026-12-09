@@ -590,3 +590,7 @@
   flex: none;
   margin: 4px 8px;
 }
+
+.cp-shell__structure-link {
+  margin-block-start: var(--g-spacing-4);
+}

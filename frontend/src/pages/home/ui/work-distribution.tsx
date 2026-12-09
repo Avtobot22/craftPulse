@@ -1,11 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Link } from 'react-router'
-import type { ApiClient, Team } from '@/shared/api'
+import type { ApiClient } from '@/shared/api'
 import { listTasks } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable, PaginatedContent } from '@/shared/ui'
-import { operationsLink, shortDate } from '../model/operations'
+import { shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
 function projectWork(api: ApiClient, project?: string, team?: string) {
@@ -15,103 +13,6 @@ function projectWork(api: ApiClient, project?: string, team?: string) {
     work_mix: true,
     limit: 1,
   })
-}
-
-function ProjectRow({ api, project }: { api: ApiClient; project: Team }) {
-  const query = useQuery(projectWork(api, project.id))
-  const data = query.isError ? undefined : query.data
-  const mix = data?.work_mix
-  const link = operationsLink(project.id)
-  return (
-    <tr>
-      <th scope="row">
-        <Link to={link(routePaths.home)}>{project.name}</Link>
-      </th>
-      {mix && mix.total > 0 ? (
-        <>
-          <td>
-            <Link
-              aria-label={'Все задачи проекта ' + project.name}
-              to={link(routePaths.taskList)}
-            >
-              {mix.total}
-            </Link>
-          </td>
-          <td>{mix.in_progress}</td>
-          <td>
-            {mix.assessed_targets > 0 ? (
-              <Link
-                aria-label={'Задачи за сроком в проекте ' + project.name}
-                to={link(routePaths.taskList, { over_target: 'true' })}
-              >
-                {mix.over_target} из {mix.assessed_targets}
-              </Link>
-            ) : (
-              'Сроки не оценены'
-            )}
-          </td>
-        </>
-      ) : (
-        <td colSpan={3}>
-          {query.isPending
-            ? 'Загружаем…'
-            : query.isError
-              ? 'Не удалось получить сводку.'
-              : data?.empty_reason === 'source_not_configured'
-                ? 'К проекту ещё не подключён трекер.'
-                : data?.empty_reason === 'history_not_received'
-                  ? 'Ожидаем первую загрузку задач.'
-                  : 'Нет доступных задач.'}
-        </td>
-      )}
-    </tr>
-  )
-}
-
-export function ProjectPortfolio({
-  api,
-  projects,
-}: {
-  api: ApiClient
-  projects: Team[]
-}) {
-  const [page, setPage] = useState(1)
-  const size = 5
-  const current = Math.min(page, Math.max(1, Math.ceil(projects.length / size)))
-  const start = (current - 1) * size
-  return (
-    <section className="cp-ops__panel">
-      <h2>Портфель проектов</h2>
-      <p>
-        Откройте число, чтобы увидеть задачи проекта. В последнем столбце
-        показаны превышения среди задач с известным началом работы и заданным
-        целевым сроком.
-      </p>
-      <PaginatedContent
-        label="Страницы портфеля проектов"
-        page={current}
-        pageSize={size}
-        total={projects.length}
-        onPageChange={setPage}
-      >
-        <DataTable label="Портфель проектов" bounded>
-          <thead>
-            <tr>
-              <th>Проект</th>
-              <th>Задач</th>
-              <th>В работе и ожидании</th>
-              <th>За целевым сроком</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.slice(start, start + size).map((project) => (
-              <ProjectRow key={project.id} api={api} project={project} />
-            ))}
-          </tbody>
-        </DataTable>
-      </PaginatedContent>
-    </section>
-  )
 }
 
 export function WorkDistribution({
