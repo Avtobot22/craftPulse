@@ -45,28 +45,28 @@ function JobAttempts({ attempts }: { attempts: Attempt[] }) {
         {attempts.map((attempt) => (
           <li key={attempt.id}>
             <SourceLink url={attempt.source_url}>
-              Попытка {attempt.attempt_no} · {job.job_key}
+              Попытка {attempt.attempt_no} ({job.job_key})
             </SourceLink>
-            {' · '}
+            {', '}
             {contractLabel(contractLabels.ciOutcome, attempt.outcome)}
-            {' · '}
+            {', '}
             {attempt.duration_seconds === null
               ? 'Длительность неизвестна'
               : `${String(attempt.duration_seconds)} с`}
-            {' · '}
+            {', '}
             {attempt.queued_duration_seconds == null
               ? 'Очередь неизвестна'
               : `Очередь ${String(attempt.queued_duration_seconds)} с`}
             {attempt.outcome === 'failed' && (
               <>
-                {' · '}
+                {', '}
                 {attempt.failure_kind
                   ? contractLabel(
                       contractLabels.failureKind,
                       attempt.failure_kind,
                     )
                   : 'Причина неизвестна'}
-                {attempt.allow_failure && ' · Разрешённое падение'}
+                {attempt.allow_failure && ', разрешённое падение'}
               </>
             )}
           </li>

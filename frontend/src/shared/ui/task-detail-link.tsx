@@ -49,7 +49,7 @@ export function TaskDetailLink({
   const opening = useRef(false)
   const state: unknown = location.state
   const position =
-    preserveTableScroll &&
+    (preserveTableScroll || restoreFocusOnReturn) &&
     readTaskReturnFocus(state) === focusId &&
     state &&
     typeof state === 'object' &&
@@ -100,11 +100,11 @@ export function TaskDetailLink({
             ...(typeof state === 'object' && state !== null ? state : {}),
             ...returnState,
             taskReturnFocus: returnFocusId,
-            ...(table
+            ...(table || restoreFocusOnReturn
               ? {
                   taskTablePosition: {
-                    top: table.scrollTop,
-                    left: table.scrollLeft,
+                    top: table?.scrollTop ?? 0,
+                    left: table?.scrollLeft ?? 0,
                     windowTop: window.scrollY,
                   },
                 }

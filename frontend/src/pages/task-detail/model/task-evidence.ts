@@ -5,7 +5,7 @@ export type Observation = TaskDetail['observations'][number]
 export type Basis = Observation['basis'][number]
 
 export function basisLabel(basis: Basis) {
-  return [basis.display_key, basis.title].filter(Boolean).join(' · ')
+  return [basis.display_key, basis.title].filter(Boolean).join(' ')
 }
 
 export function atEvidenceTime(

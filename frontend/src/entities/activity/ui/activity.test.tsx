@@ -18,7 +18,7 @@ it.each([
 
 it('shows the event and ingestion clocks with both provenance badges', () => {
   render(<EventRow event={lateTimelineEvent} sourceName="Jira Cloud" />)
-  expect(screen.getByText('CORE-15 · Перенести отчёт')).toBeVisible()
+  expect(screen.getByText('CORE-15 Перенести отчёт')).toBeVisible()
   expect(screen.getByText('Изменение поля')).toBeVisible()
   expect(screen.getByText('status: Open → In Progress')).toBeVisible()
   expect(screen.getByText('Анна Смирнова')).toBeVisible()

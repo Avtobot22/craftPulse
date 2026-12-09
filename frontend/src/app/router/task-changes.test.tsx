@@ -172,7 +172,7 @@ it('shows a branch-key candidate separately and reloads the confirmed link and o
   ).not.toBeInTheDocument()
   const { dialog, submit } = await openDecision()
   expect(dialog.getByText(taskTitle)).toBeVisible()
-  expect(dialog.getByText('!42 · Перенос отчёта')).toBeVisible()
+  expect(dialog.getByText('!42 Перенос отчёта')).toBeVisible()
   expect(
     dialog.getByText('MR станет основанием наблюдений задачи.'),
   ).toBeVisible()
@@ -190,7 +190,7 @@ it('shows a branch-key candidate separately and reloads the confirmed link and o
   )
   expect(
     observations.getByRole('link', {
-      name: '!42 · Перенос отчёта · gitlab.example',
+      name: '!42 Перенос отчёта, gitlab.example',
     }),
   ).toBeVisible()
   await waitFor(() => {
@@ -431,9 +431,10 @@ it('renders the merged MR and unknown review state using the task project for UI
   ).toBeVisible()
   expect(mr.getByText('Build Bot', { exact: false })).toBeVisible()
   expect(mr.getByText('Бот')).toBeVisible()
-  expect(
-    mr.getByRole('link', { name: '!42 · Перенос отчёта' }),
-  ).toHaveAttribute('href', mrReference.source_url)
+  expect(mr.getByRole('link', { name: '!42 Перенос отчёта' })).toHaveAttribute(
+    'href',
+    mrReference.source_url,
+  )
   expect(
     mr.getByRole('link', { name: 'Очередь ревью проекта' }),
   ).toHaveAttribute(
@@ -465,6 +466,7 @@ it('shows paginated attempts by configuration, fail-to-pass, missing reports and
   expect(pipelineLink).toHaveAttribute('href', pipeline.source_url)
   pipelineLink.focus()
   expect(pipelineLink).toHaveFocus()
+  fireEvent.click(ci.getByText('Сводка попыток и отчётов CI'))
   expect(ci.getByText('Неполная')).toBeVisible()
   expect(ci.getByText(/Не получен/)).toBeVisible()
   expect(await ci.findByText(/Не менее/)).toBeVisible()

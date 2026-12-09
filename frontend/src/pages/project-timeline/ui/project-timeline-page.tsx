@@ -1,4 +1,4 @@
-import { Text } from '@gravity-ui/uikit'
+import { Clock } from '@gravity-ui/icons'
 import { useState } from 'react'
 import {
   Link,
@@ -9,7 +9,7 @@ import {
 } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, PageHeading } from '@/shared/ui'
 import { readTimelineSearch } from '../model/timeline-search'
 import { TimelineForm } from './timeline-form'
 import { TimelineResults } from './timeline-results'
@@ -66,42 +66,41 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-timeline" aria-labelledby="project-timeline-heading">
-      <Text
-        as="h1"
-        variant="header-1"
-        id="project-timeline-heading"
-        tabIndex={-1}
-      >
-        {daily ? 'Что обсудить на дейли' : 'Таймлайн проекта'}
-      </Text>
-      {project ? (
-        <>
-          <Link to={{ pathname, search: toggle.toString() }}>
-            {daily ? 'Все события периода' : 'Что обсудить на дейли'}
-          </Link>
-          {daily && (
-            <p>
-              До трёх изменений за выбранный день UTC. В первую очередь показаны
-              сбои проверок, изменения связей, сроков и ответственных за ревью.
-            </p>
+      <header className="cp-filter-panel cp-timeline__header">
+        <div className="cp-timeline__heading">
+          <PageHeading
+            title={daily ? 'Что обсудить на дейли' : 'Таймлайн проекта'}
+            icon={Clock}
+            id="project-timeline-heading"
+          >
+            {project?.name}
+          </PageHeading>
+          {project && (
+            <Link to={{ pathname, search: toggle.toString() }}>
+              {daily ? 'Все события периода' : 'Что обсудить на дейли'}
+            </Link>
           )}
+        </div>
+        {project && (
           <TimelineForm
             key={search.toString()}
             draft={draft}
             issue={issue}
             apply={update}
           />
-          {params && (
-            <TimelineResults
-              key={JSON.stringify([project.id, params, daily])}
-              api={api}
-              projectId={project.id}
-              params={daily ? { ...params, daily: true } : params}
-              canReadRevision={scope.actions.includes('report.read')}
-              canReadCI={scope.actions.includes('ci.read')}
-            />
-          )}
-        </>
+        )}
+      </header>
+      {project ? (
+        params && (
+          <TimelineResults
+            key={JSON.stringify([project.id, params, daily])}
+            api={api}
+            projectId={project.id}
+            params={daily ? { ...params, daily: true } : params}
+            canReadRevision={scope.actions.includes('report.read')}
+            canReadCI={scope.actions.includes('ci.read')}
+          />
+        )
       ) : (
         <EmptyState
           reason="filters"

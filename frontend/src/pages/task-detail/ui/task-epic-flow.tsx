@@ -4,7 +4,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import type { TaskEpic } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
-import { TaskDetailLink } from '@/shared/ui'
+import { DataTable, TaskDetailLink } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import {
   epicEventKinds,
@@ -136,112 +136,107 @@ export function TaskEpicFlow({
               choosePeriod(bucket.from, slice)
             }}
           />
-          <div
-            className="cp-epic-flow-grid"
-            role="region"
-            aria-label="Таблица динамики состава"
-            tabIndex={0}
+          <DataTable
+            className="cp-epic-flow-grid cp-epic-periods"
+            label="Динамика состава по периодам"
+            bounded
           >
-            <table aria-label="Динамика состава по периодам">
-              <thead>
-                <tr>
-                  <th scope="col">Период</th>
-                  {epicEventKinds.map((event) => (
-                    <th key={event} scope="col">
-                      {epicEventLabels[event]}
+            <thead>
+              <tr>
+                <th scope="col">Период</th>
+                {epicEventKinds.map((event) => (
+                  <th key={event} scope="col">
+                    {epicEventLabels[event]}
+                  </th>
+                ))}
+                <th scope="col">Готовность к концу периода</th>
+                <th scope="col">Открыто на конец периода</th>
+                <th scope="col">Переоткрыты за 30 дней</th>
+              </tr>
+            </thead>
+            <tbody>
+              {periods.map((row) => {
+                const label = epicPeriodLabel(row.from, row.to)
+                return (
+                  <tr key={row.from}>
+                    <th scope="row">
+                      {row.events.length ? (
+                        <button
+                          type="button"
+                          aria-pressed={row.from === period?.from && !kind}
+                          onClick={() => {
+                            choosePeriod(row.from)
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ) : (
+                        label
+                      )}
+                      {row.partial && (
+                        <span className="cp-epic-meta">История неполная</span>
+                      )}
+                      {isCurrentEpicPeriod(row.to, flow.to, step) && (
+                        <span className="cp-epic-meta">Текущий период</span>
+                      )}
                     </th>
-                  ))}
-                  <th scope="col">Готовность к концу периода</th>
-                  <th scope="col">Открыто на конец периода</th>
-                  <th scope="col">Переоткрыты за 30 дней</th>
-                </tr>
-              </thead>
-              <tbody>
-                {periods.map((row) => {
-                  const label = epicPeriodLabel(row.from, row.to)
-                  return (
-                    <tr key={row.from}>
-                      <th scope="row">
-                        {row.events.length ? (
-                          <button
-                            type="button"
-                            aria-pressed={row.from === period?.from && !kind}
-                            onClick={() => {
-                              choosePeriod(row.from)
-                            }}
-                          >
-                            {label}
-                          </button>
-                        ) : (
-                          label
-                        )}
-                        {row.partial && (
-                          <span className="cp-epic-meta">История неполная</span>
-                        )}
-                        {isCurrentEpicPeriod(row.to, flow.to, step) && (
-                          <span className="cp-epic-meta">Текущий период</span>
-                        )}
-                      </th>
-                      {epicEventKinds.map((event) => {
-                        const count = row[event]
-                        const text = row.partial && count === 0 ? '—' : count
-                        const hasDetails =
-                          count > 0 &&
-                          row.events.some((item) => item.kind === event)
-                        return (
-                          <td key={event}>
-                            {hasDetails ? (
-                              <button
-                                type="button"
-                                aria-label={`${label} · ${epicEventLabels[event]} ${String(count)}`}
-                                aria-pressed={
-                                  row.from === period?.from && kind === event
-                                }
-                                onClick={() => {
-                                  choosePeriod(row.from, event)
-                                }}
-                              >
-                                {text}
-                              </button>
-                            ) : (
-                              text
-                            )}
-                          </td>
-                        )
-                      })}
-                      <td>
-                        <PeriodReadiness
-                          period={row}
-                          label={label}
-                          selected={
-                            row.from === period?.from && kind === 'readiness'
-                          }
-                          onOpen={() => {
-                            choosePeriod(row.from, 'readiness')
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <PeriodOpen
-                          period={row}
-                          label={label}
-                          selected={
-                            row.from === period?.from && kind === 'open'
-                          }
-                          onOpen={() => {
-                            choosePeriod(row.from, 'open')
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <PeriodReopenRate rate={row.reopen_rate} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                    {epicEventKinds.map((event) => {
+                      const count = row[event]
+                      const text = row.partial && count === 0 ? '—' : count
+                      const hasDetails =
+                        count > 0 &&
+                        row.events.some((item) => item.kind === event)
+                      return (
+                        <td key={event}>
+                          {hasDetails ? (
+                            <button
+                              type="button"
+                              aria-label={`${label}, ${epicEventLabels[event]} ${String(count)}`}
+                              aria-pressed={
+                                row.from === period?.from && kind === event
+                              }
+                              onClick={() => {
+                                choosePeriod(row.from, event)
+                              }}
+                            >
+                              {text}
+                            </button>
+                          ) : (
+                            text
+                          )}
+                        </td>
+                      )
+                    })}
+                    <td>
+                      <PeriodReadiness
+                        period={row}
+                        label={label}
+                        selected={
+                          row.from === period?.from && kind === 'readiness'
+                        }
+                        onOpen={() => {
+                          choosePeriod(row.from, 'readiness')
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <PeriodOpen
+                        period={row}
+                        label={label}
+                        selected={row.from === period?.from && kind === 'open'}
+                        onOpen={() => {
+                          choosePeriod(row.from, 'open')
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <PeriodReopenRate rate={row.reopen_rate} />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </DataTable>
           {period && (
             <EpicPeriodEvidence
               period={period}
@@ -275,7 +270,7 @@ function PeriodOpen({
   return count > 0 ? (
     <button
       type="button"
-      aria-label={`${label} · Открыто на конец периода ${String(count)}`}
+      aria-label={`${label}, Открыто на конец периода ${String(count)}`}
       aria-pressed={selected}
       onClick={onOpen}
     >
@@ -291,15 +286,15 @@ function PeriodReopenRate({ rate }: { rate: EpicPeriod['reopen_rate'] }) {
     <>
       {rate.value === null
         ? '—'
-        : `${String(rate.numerator)} из ${String(rate.denominator)} · ${readinessPercent.format(rate.value)}`}
+        : `${String(rate.numerator)} из ${String(rate.denominator)} (${readinessPercent.format(rate.value)})`}
       {rate.immature > 0 && (
         <span className="cp-epic-meta">
-          Наблюдение продолжается · {rate.immature}
+          Наблюдение продолжается ({rate.immature})
         </span>
       )}
       {rate.incomplete > 0 && (
         <span className="cp-epic-meta">
-          Неполная история · {rate.incomplete}
+          Неполная история ({rate.incomplete})
         </span>
       )}
       {rate.value === null && rate.immature === 0 && rate.incomplete === 0 && (
@@ -330,7 +325,7 @@ function PeriodReadiness({
       {period.snapshot_members?.length ? (
         <button
           type="button"
-          aria-label={`${label} · Готовность ${count}`}
+          aria-label={`${label}, Готовность ${count}`}
           aria-pressed={selected}
           onClick={onOpen}
         >
@@ -385,7 +380,7 @@ function EpicPeriodEvidence({
   return (
     <section aria-labelledby="task-epic-evidence">
       <h4 id="task-epic-evidence" tabIndex={-1} ref={headingRef}>
-        {title ? title + ' · ' : ''}
+        {title ? title + ', ' : ''}
         {epicPeriodLabel(period.from, period.to)}
       </h4>
       {kind === 'readiness' && (
@@ -486,6 +481,7 @@ function EpicEvidenceRow({
           params={scope}
           focusId={id}
           preserveHistoryState
+          restoreFocusOnReturn
         >
           {basisLabel(task) || 'Открыть задачу'}
         </TaskDetailLink>
@@ -494,7 +490,7 @@ function EpicEvidenceRow({
           {event && (
             <>
               {' '}
-              · <ActivityTime instant={event.at} />
+              , <ActivityTime instant={event.at} />
             </>
           )}
         </span>
@@ -506,6 +502,7 @@ function EpicEvidenceRow({
         focusId={`${id}-history`}
         fragment={taskHistoryFragment(event?.event_id)}
         preserveHistoryState
+        restoreFocusOnReturn
       >
         История задачи
       </TaskDetailLink>

@@ -31,7 +31,7 @@ function BasisItem({
       <SourceLink url={basis.source_url}>
         {[label, activitySourceName(basis.source_url)]
           .filter(Boolean)
-          .join(' · ')}
+          .join(', ')}
       </SourceLink>
       {basis.kind === 'finding' && <span> (косвенная связь через MR)</span>}
       {evidence.length > 0 && (
@@ -44,9 +44,9 @@ function BasisItem({
                   activitySourceName(event.object.source_url),
                 ]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .join(', ')}
               </SourceLink>
-              {' · '}
+              {', '}
               <ActivityTime instant={event.event_time} />
             </li>
           ))}
@@ -69,6 +69,7 @@ export function TaskObservations({
       {task.observations.length === 0 ? (
         <EmptyState
           reason="history"
+          align="center"
           description="Доступных наблюдений пока нет."
         />
       ) : (

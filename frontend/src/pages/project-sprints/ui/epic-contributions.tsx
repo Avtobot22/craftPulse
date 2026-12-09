@@ -1,5 +1,5 @@
 import type { SprintRow } from '@/shared/api'
-import { TaskDetailLink } from '@/shared/ui'
+import { DataTable, TaskDetailLink } from '@/shared/ui'
 
 type Epic = NonNullable<SprintRow['tasks'][number]['epic']>
 export function EpicContributions({
@@ -29,9 +29,9 @@ export function EpicContributions({
   }
   if (!epics.size) return null
   return (
-    <section>
+    <section className="cp-surface cp-sprints__panel">
       <h2>Работа команд по эпикам</h2>
-      <table>
+      <DataTable label="Задачи спринтов по эпикам" bounded>
         <thead>
           <tr>
             <th>Эпик</th>
@@ -47,21 +47,23 @@ export function EpicContributions({
                   params={{ project_id: project }}
                   focusId={'sprint-epic-' + epic.id}
                   preserveHistoryState
+                  preserveTableScroll
+                  restoreFocusOnReturn
                 >
-                  {epic.key} · {epic.title}
+                  {epic.key} {epic.title}
                 </TaskDetailLink>
               </th>
               <td>
                 {[...teams].map(([name, ids]) => (
                   <div key={name}>
-                    {name} · {ids.size}
+                    {name} ({ids.size})
                   </div>
                 ))}
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
     </section>
   )
 }

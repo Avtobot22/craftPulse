@@ -1,4 +1,4 @@
-import { Text } from '@gravity-ui/uikit'
+import { Label, Text } from '@gravity-ui/uikit'
 import { generatePath, Link } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { contractLabel, contractLabels, routePaths } from '@/shared/config'
@@ -11,7 +11,9 @@ export function TaskHeader({
   task: TaskDetail | undefined
   teamName: string | undefined
 }) {
-  const heading = [task?.key, task?.title].filter(Boolean).join(' · ')
+  const status =
+    task && contractLabel(contractLabels.taskStatus, task.status.meaning)
+  const heading = [task?.key, task?.title].filter(Boolean).join(' ')
   return (
     <header className="cp-surface cp-record-header">
       <Text as="h1" id="task-detail-heading" variant="header-2" tabIndex={-1}>
@@ -21,6 +23,17 @@ export function TaskHeader({
       </Text>
       {task && (
         <dl className="cp-task-detail__meta">
+          <div>
+            <dt>Статус</dt>
+            <dd>
+              <Label size="m">{status}</Label>
+              {task.status.name && task.status.name !== status && (
+                <span className="cp-task-detail__native-status">
+                  {task.status.name}
+                </span>
+              )}
+            </dd>
+          </div>
           {task.import_receipt_id && (
             <div>
               <dt>Источник</dt>
@@ -35,13 +48,6 @@ export function TaskHeader({
               </dd>
             </div>
           )}
-          <div>
-            <dt>Статус</dt>
-            <dd>
-              {contractLabel(contractLabels.taskStatus, task.status.meaning)}
-              {task.status.name && ` · ${task.status.name}`}
-            </dd>
-          </div>
           <div>
             <dt>Тип</dt>
             <dd>{task.task_type ?? 'Неизвестен'}</dd>

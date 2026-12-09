@@ -203,10 +203,6 @@
   margin-top: 3px;
   font-weight: 600;
 }
-.cp-task-detail .cp-task-detail__cards > li {
-  background: var(--cp-surface);
-  border-inline-start: 3px solid var(--cp-divider);
-}
 .cp-shell__main
   :is(.cp-documentation, .cp-doc-finding, .cp-ci-result, .cp-metric-passport)
   dd {

@@ -64,7 +64,11 @@ export function useInspectionPageCount(prefix = '') {
   return position?.id.startsWith(prefix) ? position.pageCount : 1
 }
 
-export function useInspectionReturn(ready: boolean, prefix = '') {
+export function useInspectionReturn(
+  ready: boolean,
+  prefix = '',
+  restoreFocus = false,
+) {
   const { hash } = useLocation()
   const candidate = useHistoryReturnPosition()
   const position = candidate?.id.startsWith(prefix) ? candidate : undefined
@@ -80,6 +84,8 @@ export function useInspectionReturn(ready: boolean, prefix = '') {
           table.scrollTop = position.tableTop
           table.scrollLeft = position.tableLeft
         }
+        if (restoreFocus && document.activeElement === document.body)
+          link.focus({ preventScroll: true })
         window.scrollTo({ top: position.top })
       } else if (hash) {
         document.getElementById(hash.slice(1))?.scrollIntoView()
@@ -88,7 +94,7 @@ export function useInspectionReturn(ready: boolean, prefix = '') {
     return () => {
       window.cancelAnimationFrame(frame)
     }
-  }, [position, hash, ready])
+  }, [position, hash, ready, restoreFocus])
 }
 
 export function InspectionBack({

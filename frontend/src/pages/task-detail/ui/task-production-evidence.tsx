@@ -21,8 +21,8 @@ export function TaskProductionEvidence({
           >
             из связанного MR
           </Link>{' '}
-          (<code>{release.sha.slice(0, 8)}</code>) · {release.environment} ·{' '}
-          <ActivityTime instant={release.occurred_at} /> ·{' '}
+          (<code>{release.sha.slice(0, 8)}</code>), {release.environment},{' '}
+          <ActivityTime instant={release.occurred_at} />,{' '}
           <SourceLink url={release.source_url}>Открыть выпуск</SourceLink>
         </p>
       ) : (
@@ -33,7 +33,7 @@ export function TaskProductionEvidence({
         </p>
       )}
       <p>
-        Период поиска · <ActivityTime instant={from} /> —{' '}
+        Период поиска, <ActivityTime instant={from} /> —{' '}
         <ActivityTime instant={to} />
       </p>
     </div>

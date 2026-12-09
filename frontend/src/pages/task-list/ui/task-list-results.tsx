@@ -1,5 +1,6 @@
 import { RestrictedResults } from '@/entities/result-access'
 import type { components, OpenCodes } from '@/shared/api'
+import { routePaths } from '@/shared/config'
 import type { TaskDetailSearch } from '@/shared/config'
 import { EmptyState } from '@/shared/ui'
 import type { Sort } from '../model/task-list-search'
@@ -11,14 +12,14 @@ export function TaskListResults({
   sort,
   onSort,
   resetFilters,
-  openOrganization,
+  canOpenOrganization,
 }: {
   page: OpenCodes<components['schemas']['TaskPage']>
   scope: TaskDetailSearch
   sort: Sort
   onSort: (sort: Sort) => void
   resetFilters?: () => void
-  openOrganization?: () => void
+  canOpenOrganization: boolean
 }) {
   const limited = page.access_limited || page.access_notes.length > 0
   const sourceLost = page.access_notes.some(
@@ -59,16 +60,17 @@ export function TaskListResults({
       ) : page.empty_reason === 'source_not_configured' ? (
         <EmptyState
           reason="source"
+          align="center"
           description={
-            openOrganization
+            canOpenOrganization
               ? 'Проверьте, какие области источников назначены проекту.'
               : 'Попросите администратора проверить назначенные проекту области источников.'
           }
-          {...(openOrganization
+          {...(canOpenOrganization
             ? {
                 action: {
                   label: 'Открыть структуру организации',
-                  onClick: openOrganization,
+                  to: routePaths.organization,
                 },
               }
             : {})}
@@ -76,12 +78,14 @@ export function TaskListResults({
       ) : page.empty_reason === 'history_not_received' ? (
         <EmptyState
           reason="history"
+          align="center"
           description="Проверьте, завершился ли первый сбор задач и их истории. Для импорта проверьте квитанцию приёма."
         />
       ) : (
         <EmptyState
           reason="filters"
           title="Нет задач по фильтрам"
+          align="center"
           {...(resetFilters
             ? { action: { label: 'Сбросить фильтры', onClick: resetFilters } }
             : {})}

@@ -10,12 +10,15 @@ import {
 import {
   Alert,
   Box,
+  Button,
   Flex,
   Icon,
   PlaceholderContainer,
   Text,
 } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import type { To } from 'react-router'
 import { layoutSizes } from '@/shared/config'
 
 const emptyReasons = {
@@ -27,12 +30,14 @@ const emptyReasons = {
 export interface EmptyStateProps {
   reason: keyof typeof emptyReasons
   title?: string
+  align?: 'left' | 'center'
   description?: string
-  action?: { label: string; onClick: () => void }
+  action?: { label: string } & ({ onClick: () => void } | { to: To })
 }
 export function EmptyState({
   reason,
   title,
+  align = 'left',
   description,
   action,
 }: EmptyStateProps) {
@@ -43,7 +48,7 @@ export function EmptyState({
       <PlaceholderContainer
         className="cp-empty-state"
         size="s"
-        align="left"
+        align={align}
         direction="column"
         title={heading}
         {...(description
@@ -61,15 +66,26 @@ export function EmptyState({
           </span>
         }
         actions={
-          action
-            ? [
-                {
-                  text: action.label,
-                  view: 'outlined',
-                  onClick: action.onClick,
-                },
-              ]
-            : undefined
+          action && 'to' in action ? (
+            <Box marginBlockStart="spacing-5">
+              <Button
+                component={Link}
+                to={action.to}
+                role="link"
+                view="outlined"
+              >
+                {action.label}
+              </Button>
+            </Box>
+          ) : action ? (
+            [
+              {
+                text: action.label,
+                view: 'outlined',
+                onClick: action.onClick,
+              },
+            ]
+          ) : undefined
         }
       />
     </Box>

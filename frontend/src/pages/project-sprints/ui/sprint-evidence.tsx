@@ -1,7 +1,7 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { SprintMetrics, SprintRow } from '@/shared/api'
-import { adminLinks } from '@/shared/config'
-import { TaskDetailLink } from '@/shared/ui'
+import { adminLinks, readTaskReturnFocus } from '@/shared/config'
+import { DataTable, TaskDetailLink } from '@/shared/ui'
 import { SprintDaily } from './sprint-daily'
 
 const outcomes: Record<string, string> = {
@@ -98,7 +98,7 @@ export function Scorecard({
 }) {
   const count = (n: number | null) => (n === null ? '—' : int.format(n))
   const fraction = (n: number | null, ratio: number | null) =>
-    count(n) + ' / ' + count(summary.planned) + ' · ' + percent(ratio)
+    count(n) + ' / ' + count(summary.planned) + ' (' + percent(ratio) + ')'
   const values = {
     planned: count(summary.planned),
     completed: fraction(summary.completed, summary.ratio),
@@ -122,18 +122,18 @@ export function Scorecard({
           {cohorts[key]}
           <strong>{values[key]}</strong>
           {key === 'added' && (
-            <small>Операций добавления · {count(summary.adds)}</small>
+            <small>Операций добавления: {count(summary.adds)}</small>
           )}
           {key === 'changed' && (
             <small>
-              Всего операций ·{' '}
+              Всего операций:{' '}
               {summary.adds === null || summary.removals === null
                 ? '—'
                 : count(summary.adds + summary.removals)}
             </small>
           )}
           {key === 'removed' && (
-            <small>Операций снятия · {count(summary.removals)}</small>
+            <small>Операций снятия: {count(summary.removals)}</small>
           )}
         </button>
       ))}
@@ -182,7 +182,7 @@ function ScopeChart({ sprint }: { sprint: SprintRow }) {
       <small>Сплошная линия — состав, пунктир — готовые задачи.</small>
       <details>
         <summary>Числа по времени</summary>
-        <table>
+        <DataTable label="Числа по времени">
           <thead>
             <tr>
               <th>Время доски</th>
@@ -201,7 +201,7 @@ function ScopeChart({ sprint }: { sprint: SprintRow }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </details>
     </figure>
   )
@@ -220,6 +220,7 @@ export function SprintEvidence({
   cohort: Cohort
   receipts: boolean
 }) {
+  const returnId = readTaskReturnFocus(useLocation().state)
   const timezone = s.timezone ?? 'UTC'
   function taskLink(t: Pick<SprintTask, 'id' | 'key' | 'title'>, id: string) {
     return (
@@ -228,8 +229,10 @@ export function SprintEvidence({
         params={{ project_id: project }}
         focusId={id}
         preserveHistoryState
+        preserveTableScroll
+        restoreFocusOnReturn
       >
-        {t.key} · {t.title}
+        {t.key} {t.title}
       </TaskDetailLink>
     )
   }
@@ -238,10 +241,9 @@ export function SprintEvidence({
   return (
     <article className="cp-sprints__board">
       <h3>
-        {s.name} · {s.teamName ?? 'Без команды'}
+        {s.name} ({s.teamName ?? 'Без команды'})
       </h3>
       {s.goal && <p>{s.goal}</p>}
-      <SprintDaily sprint={s} project={project} />
       <dl className="cp-sprints__dates">
         <div>
           <dt>Старт</dt>
@@ -257,11 +259,11 @@ export function SprintEvidence({
         </div>
       </dl>
       <p>
-        {stateNames[s.state] ?? s.state} · {timezone} · Доска {s.board}, спринт{' '}
-        {s.native} ·{' '}
+        {stateNames[s.state] ?? s.state}, {timezone}, доска {s.board}, спринт{' '}
+        {s.native},{' '}
         {s.source === 'import' ? 'Исторический импорт' : 'Коннектор'}
-        {s.provider && ' · ' + s.provider}
-        {s.snapshot && ' · Состав прочитан ' + when(s.snapshot, timezone)}{' '}
+        {s.provider && ', ' + s.provider}
+        {s.snapshot && ', состав прочитан ' + when(s.snapshot, timezone)}{' '}
         {receipts && s.receipt && (
           <Link to={adminLinks.receipt(s.receipt)}>Квитанция</Link>
         )}
@@ -290,67 +292,80 @@ export function SprintEvidence({
       )}
       <ScopeChart sprint={s} />
       <h4>
-        {cohorts[cohort]} · {tasks.length}
+        {cohorts[cohort]} ({tasks.length})
       </h4>
-      {tasks.length > 0 && (
-        <div className="cp-sprints__scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Задача</th>
-                <th>Тип и эпик</th>
-                <th>Состав</th>
-                <th>Оценка на старте</th>
-                <th>Исход</th>
+      {tasks.length > 0 ? (
+        <DataTable label="Задачи спринта" bounded>
+          <thead>
+            <tr>
+              <th>Задача</th>
+              <th>Тип и эпик</th>
+              <th>Состав</th>
+              <th>Оценка на старте</th>
+              <th>Исход</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tasks.map((t) => (
+              <tr key={t.id}>
+                <th>{taskLink(t, 'sprint-' + s.id + '-' + t.id)}</th>
+                <td>
+                  {relations[t.relation] ?? t.relation}
+                  {t.epic && (
+                    <>
+                      <br />
+                      {taskLink(t.epic, 'epic-' + s.id + '-' + t.id)}
+                    </>
+                  )}
+                </td>
+                <td>
+                  {[
+                    t.planned ? 'Исходный план' : null,
+                    t.added ? 'Добавляли' : null,
+                    t.removed ? 'Снимали' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || '—'}
+                </td>
+                <td>{t.estimate ?? '—'}</td>
+                <td>{outcomes[t.outcome] ?? t.outcome}</td>
               </tr>
-            </thead>
-            <tbody>
-              {tasks.map((t) => (
-                <tr key={t.id}>
-                  <th>{taskLink(t, 'sprint-' + s.id + '-' + t.id)}</th>
-                  <td>
-                    {relations[t.relation] ?? t.relation}
-                    {t.epic && (
-                      <>
-                        <br />
-                        {taskLink(t.epic, 'epic-' + s.id + '-' + t.id)}
-                      </>
-                    )}
-                  </td>
-                  <td>
-                    {[
-                      t.planned ? 'Исходный план' : null,
-                      t.added ? 'Добавляли' : null,
-                      t.removed ? 'Снимали' : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || '—'}
-                  </td>
-                  <td>{t.estimate ?? '—'}</td>
-                  <td>{outcomes[t.outcome] ?? t.outcome}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </DataTable>
+      ) : (
+        <p>В этой группе нет доступных задач спринта.</p>
       )}
-      <details>
-        <summary>История изменений · {s.events.length}</summary>
-        <ol>
-          {s.events.map((e) => {
-            const task = visible.get(e.task)
-            return (
-              <li key={e.id}>
-                {when(e.at, timezone)} ·{' '}
-                {task && taskLink(task, 'event-' + s.id + '-' + e.id)} ·{' '}
-                {kinds[e.kind] ?? e.kind} {e.status ?? ''} {e.estimate ?? ''}{' '}
-                {receipts && e.receipt && (
-                  <Link to={adminLinks.receipt(e.receipt)}>Квитанция</Link>
-                )}
-              </li>
-            )
-          })}
-        </ol>
+      <SprintDaily sprint={s} project={project} />
+      <details
+        open={returnId?.startsWith('event-' + s.id + '-') ? true : undefined}
+      >
+        <summary>История изменений ({s.events.length})</summary>
+        {s.events.length > 0 ? (
+          <ol>
+            {s.events.map((e) => {
+              const task = visible.get(e.task)
+              return (
+                <li key={e.id}>
+                  {when(e.at, timezone)}
+                  {', '}
+                  {task && (
+                    <>
+                      {taskLink(task, 'event-' + s.id + '-' + e.id)}
+                      {', '}
+                    </>
+                  )}
+                  {kinds[e.kind] ?? e.kind} {e.status ?? ''} {e.estimate ?? ''}{' '}
+                  {receipts && e.receipt && (
+                    <Link to={adminLinks.receipt(e.receipt)}>Квитанция</Link>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+        ) : (
+          <p>Нет доступных событий спринта.</p>
+        )}
       </details>
     </article>
   )

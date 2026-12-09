@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ActivityTime } from '@/entities/activity'
 import type { ProjectTimelineParams, TimelineEvent } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
+import type { TimelineReturn } from '../model/timeline-return'
+import { useTimelineReturnPosition } from '../model/use-timeline-return-position'
 import { objectLabel } from '../model/timeline-search'
 import { TimelineEventDetails } from './timeline-event-details'
 
@@ -28,27 +30,30 @@ export function DailyBrief({
   events,
   projectId,
   params,
+  returnPosition,
 }: {
   events: TimelineEvent[]
   projectId: string
   params: ProjectTimelineParams
+  returnPosition: TimelineReturn
 }) {
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(returnPosition?.focusId ?? '')
+  useTimelineReturnPosition(returnPosition)
   return (
-    <ol aria-label="Изменения для обсуждения">
+    <ol className="cp-timeline__groups" aria-label="Изменения для обсуждения">
       {events.map((e) => {
         const rowId = 'daily-' + e.id
         return (
-          <li key={e.id}>
-            <strong>{objectLabel(e.object)}</strong> ·{' '}
+          <li key={e.id} className="cp-timeline__row cp-timeline__brief">
+            <strong>{objectLabel(e.object)}</strong>
             <ActivityTime instant={e.event_time} />
             <p>
               {contractLabel(contractLabels.eventKind, e.event_kind)}
-              {e.field && ' · ' + e.field}
+              {e.field && ': ' + e.field}
               {(e.before_value !== null || e.after_value !== null) && (
                 <>
-                  {' '}
-                  · {e.before_value ?? '—'} → {e.after_value ?? '—'}
+                  {': '}
+                  {e.before_value ?? '—'} → {e.after_value ?? '—'}
                 </>
               )}
             </p>

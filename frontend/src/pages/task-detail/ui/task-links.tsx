@@ -83,7 +83,7 @@ export function TaskLinks({
             {confirmed.map((link) => (
               <li key={link.to.id}>
                 <LinkReference link={link} />
-                {' · '}
+                {', '}
                 {contractLabel(contractLabels.linkMethod, link.method)}
                 {confirmedBasis(link) && <p>{confirmedBasis(link)}</p>}
               </li>
@@ -101,7 +101,7 @@ export function TaskLinks({
               return (
                 <li key={link.id}>
                   <LinkReference link={link} />
-                  {' · '}
+                  {', '}
                   {contractLabel(contractLabels.linkMethod, link.method)}
                   {basis && <p>{basis}</p>}
                   {canDecide && !forbidden && (
@@ -122,7 +122,7 @@ export function TaskLinks({
           api={api}
           selection={selection}
           taskLabel={
-            [task.key, task.title].filter(Boolean).join(' · ') ||
+            [task.key, task.title].filter(Boolean).join(' ') ||
             'Карточка задачи'
           }
           refreshTask={refreshTask}

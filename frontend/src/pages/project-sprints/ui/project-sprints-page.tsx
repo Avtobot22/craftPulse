@@ -1,3 +1,5 @@
+import { Calendar } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useOutletContext, useSearchParams } from 'react-router'
 import { lazy, Suspense } from 'react'
@@ -15,7 +17,7 @@ import {
 import type { Cohort } from './sprint-evidence'
 import { EpicContributions } from './epic-contributions'
 import './sprints.css'
-import { SingleSelect } from '@/shared/ui'
+import { DataTable, EmptyState, PageHeading, SingleSelect } from '@/shared/ui'
 
 const ProjectPlanning = lazy(async () => ({
   default: (await import('@/features/project-planning')).ProjectPlanning,
@@ -167,8 +169,10 @@ function Report({
   )?.[0]
   return (
     <>
-      <p>{project.name}</p>
-      <div className="cp-sprints__filters">
+      <section
+        className="cp-filter-panel cp-sprints__filters"
+        aria-label="Период спринтов"
+      >
         <label>
           Команда спринта
           <SingleSelect
@@ -196,9 +200,11 @@ function Report({
                   cohort: '',
                 })
               }}
-              options={boards.map(([id, rows]) => ({
+              options={boards.map(([id, [row]]) => ({
                 value: id,
-                content: `${rows[0]?.teamName ?? rows[0]?.board ?? ''} · ${rows[0]?.board ?? ''}`,
+                content: row?.teamName
+                  ? `${row.teamName} (${row.board})`
+                  : (row?.board ?? ''),
               }))}
             />
           </label>
@@ -221,7 +227,7 @@ function Report({
                 value: key,
                 content:
                   key === 'all'
-                    ? 'Весь период · ' + periodName(p.from, p.to)
+                    ? 'Весь период (' + periodName(p.from, p.to) + ')'
                     : periodName(p.from, p.to),
               })),
             ]}
@@ -243,19 +249,19 @@ function Report({
               { value: '', content: 'Все спринты интервала' },
               ...sprints.map((s) => ({
                 value: s.id,
-                content: `${s.name} · ${s.teamName ?? s.board}`,
+                content: `${s.name} (${s.teamName ?? s.board})`,
               })),
             ]}
           />
         </label>
-      </div>
-      {calendar && !exact && (
-        <p>
-          Интервалы по календарю доски {calendarRows[0]?.board}. Спринт
-          относится к интервалу по середине срока между стартом и плановым
-          концом.
-        </p>
-      )}
+        {calendar && !exact && (
+          <p className="cp-sprints__calendar">
+            Интервалы по календарю доски {calendarRows[0]?.board}. Спринт
+            относится к интервалу по середине срока между стартом и плановым
+            концом.
+          </p>
+        )}
+      </section>
       {index.isError && (
         <p role="alert">
           Не удалось загрузить доступные спринты.{' '}
@@ -285,7 +291,7 @@ function Report({
       )}
       {data && (
         <>
-          <section>
+          <section className="cp-surface cp-sprints__panel">
             <h2>
               {exact ? 'Результат спринта' : 'Результат за выбранные спринты'}
             </h2>
@@ -311,23 +317,12 @@ function Report({
               </p>
             )}
           </section>
-          <EpicContributions sprints={data.data} project={project.id} />
-          {data.data.map((sprint) => (
-            <SprintEvidence
-              key={sprint.id}
-              sprint={sprint}
-              project={project.id}
-              cohort={cohort}
-              receipts={receipts}
-              exclude={exclude}
-            />
-          ))}
         </>
       )}
       {sprints.length > 0 && (
-        <section>
+        <section className="cp-surface cp-sprints__panel">
           <h2>Выполнение исходного плана по спринтам</h2>
-          <table>
+          <DataTable label="Выполнение исходного плана" bounded>
             <thead>
               <tr>
                 <th>Спринт</th>
@@ -340,14 +335,16 @@ function Report({
               {[...sprints].reverse().map((s) => (
                 <tr key={s.id}>
                   <th>
-                    <button
+                    <Button
+                      view="flat"
+                      size="l"
                       type="button"
                       onClick={() => {
                         apply({ ...periodOf(s), sprint_id: s.id, cohort: '' })
                       }}
                     >
                       {s.name}
-                    </button>
+                    </Button>
                   </th>
                   <td>{s.teamName ?? '—'}</td>
                   <td>
@@ -368,8 +365,23 @@ function Report({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </section>
+      )}
+      {data && (
+        <>
+          <EpicContributions sprints={data.data} project={project.id} />
+          {data.data.map((sprint) => (
+            <SprintEvidence
+              key={sprint.id}
+              sprint={sprint}
+              project={project.id}
+              cohort={cohort}
+              receipts={receipts}
+              exclude={exclude}
+            />
+          ))}
+        </>
       )}
     </>
   )
@@ -390,30 +402,32 @@ export function ProjectSprintsPage({ api }: { api: ApiClient }) {
   }
   return (
     <section className="cp-sprints">
-      <h1>Спринты проекта</h1>
-      {project && (
-        <nav aria-label="Работа со спринтом">
-          <Link to={section('')} aria-current={!mode ? 'page' : undefined}>
-            Отчёт
-          </Link>
-          {' · '}
-          <Link
-            to={section('plans')}
-            aria-current={mode === 'plans' ? 'page' : undefined}
-          >
-            Сравнить планы
-          </Link>
-          {' · '}
-          <Link
-            to={section('decisions')}
-            aria-current={mode === 'decisions' ? 'page' : undefined}
-          >
-            Очередь решений
-          </Link>
-          {actions.includes('mr.read') && (
-            <>
-              {' '}
-              ·{' '}
+      <header className="cp-surface cp-sprints__panel">
+        <PageHeading
+          title="Спринты проекта"
+          icon={Calendar}
+          id="project-sprints-heading"
+        >
+          {project?.name}
+        </PageHeading>
+        {project && (
+          <nav className="cp-sprints__nav" aria-label="Работа со спринтом">
+            <Link to={section('')} aria-current={!mode ? 'page' : undefined}>
+              Отчёт
+            </Link>
+            <Link
+              to={section('plans')}
+              aria-current={mode === 'plans' ? 'page' : undefined}
+            >
+              Сравнить планы
+            </Link>
+            <Link
+              to={section('decisions')}
+              aria-current={mode === 'decisions' ? 'page' : undefined}
+            >
+              Очередь решений
+            </Link>
+            {actions.includes('mr.read') && (
               <Link
                 to={{
                   pathname: routePaths.mergeRequestQueue,
@@ -425,10 +439,10 @@ export function ProjectSprintsPage({ api }: { api: ApiClient }) {
               >
                 Эксперименты ретро
               </Link>
-            </>
-          )}
-        </nav>
-      )}
+            )}
+          </nav>
+        )}
+      </header>
       {project && (mode === 'plans' || mode === 'decisions') ? (
         <Suspense fallback={<p role="status">Загружаем варианты и решения…</p>}>
           <ProjectPlanning
@@ -447,7 +461,11 @@ export function ProjectSprintsPage({ api }: { api: ApiClient }) {
           receipts={actions.includes('receipts.read')}
         />
       ) : (
-        <p>Выберите проект в верхней панели.</p>
+        <EmptyState
+          reason="filters"
+          title="Выберите проект"
+          description="Проект можно выбрать в верхней панели."
+        />
       )}
     </section>
   )

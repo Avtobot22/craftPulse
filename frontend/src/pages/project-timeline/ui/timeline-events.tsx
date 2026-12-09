@@ -1,5 +1,5 @@
 import { Text } from '@gravity-ui/uikit'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, generatePath, useSearchParams } from 'react-router'
 import {
   ActivityTime,
@@ -16,6 +16,7 @@ import {
   technicalScope,
 } from '@/shared/config'
 import type { TimelineReturn } from '../model/timeline-return'
+import { useTimelineReturnPosition } from '../model/use-timeline-return-position'
 import { objectLabel } from '../model/timeline-search'
 import { TimelineEventDetails } from './timeline-event-details'
 
@@ -66,7 +67,7 @@ export function CompletedPipelineRows({
             Сборка {object.display_key ?? object.title ?? ''}
           </Text>
           <Text as="p" color="secondary">
-            {pipelineCompletionLabels[outcome]} ·{' '}
+            {pipelineCompletionLabels[outcome]},{' '}
             <ActivityTime instant={event_time} />
           </Text>
           <div className="cp-timeline__actions">
@@ -108,18 +109,8 @@ export function TimelineEvents({
   returnPosition: TimelineReturn
   pageCount: number
 }) {
-  const returnId = returnPosition?.focusId
-  const scrollTop = returnPosition?.scrollTop
-  const [selected, setSelected] = useState(returnId)
-  useEffect(() => {
-    if (scrollTop === undefined) return
-    const frame = requestAnimationFrame(() => {
-      window.scrollTo({ top: scrollTop })
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-    }
-  }, [scrollTop])
+  const [selected, setSelected] = useState(returnPosition?.focusId)
+  useTimelineReturnPosition(returnPosition)
 
   return (
     <ol

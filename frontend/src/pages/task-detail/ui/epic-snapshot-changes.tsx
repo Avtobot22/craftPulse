@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router'
+import { readTaskReturnFocus } from '@/shared/config'
 import type { TaskDetailSearch } from '@/shared/config'
 import { TaskDetailLink } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
@@ -22,6 +24,7 @@ export function EpicSnapshotChanges({
   period: EpicPeriod
   scope: TaskDetailSearch
 }) {
+  const returnId = readTaskReturnFocus(useLocation().state)
   if (previous?.to !== period.from) return null
   const before = snapshot(previous)
   const after = snapshot(period)
@@ -60,9 +63,15 @@ export function EpicSnapshotChanges({
         groups
           .filter((group) => group.rows.length > 0)
           .map(({ label, rows }) => (
-            <details key={label}>
+            <details
+              key={label}
+              open={
+                rows.some(({ task }) => returnId === 'epic-diff-' + task.id) ||
+                undefined
+              }
+            >
               <summary>
-                {label} · {rows.length}
+                {label} ({rows.length})
               </summary>
               <ul>
                 {rows.map(({ task }) => (
@@ -72,6 +81,7 @@ export function EpicSnapshotChanges({
                       params={scope}
                       focusId={'epic-diff-' + task.id}
                       preserveHistoryState
+                      restoreFocusOnReturn
                     >
                       {basisLabel(task) || 'Открыть задачу'}
                     </TaskDetailLink>

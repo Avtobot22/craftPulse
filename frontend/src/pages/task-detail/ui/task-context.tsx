@@ -1,8 +1,15 @@
+import type { TaskDetailSearch } from '@/shared/config'
 import { TaskDetailLink } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import type { TaskDetail } from '../model/task-evidence'
 
-export function TaskContext({ task }: { task: TaskDetail }) {
+export function TaskContext({
+  task,
+  scope,
+}: {
+  task: TaskDetail
+  scope: TaskDetailSearch
+}) {
   const related = task.related_tasks ?? []
   return (
     <>
@@ -14,24 +21,29 @@ export function TaskContext({ task }: { task: TaskDetail }) {
           <p>Описание недоступно в полученных данных.</p>
         )}
       </section>
-      {related.length > 0 && (
-        <section aria-labelledby="task-related">
-          <h2 id="task-related">Связанные задачи</h2>
-          <ul className="cp-task-detail__cards">
-            {related.map(({ to, kind, label }, index) => (
+      <section aria-labelledby="task-related">
+        <h2 id="task-related">Связанные задачи</h2>
+        {related.length > 0 ? (
+          <ul className="cp-task-detail__related">
+            {related.map(({ to, kind, label }) => (
               <li key={`${kind}-${to.id}-${label}`}>
-                <p>{label}</p>
                 <TaskDetailLink
                   taskId={to.id}
-                  focusId={`task-related-${String(index)}`}
+                  params={scope}
+                  focusId={`task-related-${kind}-${to.id}-${encodeURIComponent(label)}`}
+                  preserveHistoryState
+                  restoreFocusOnReturn
                 >
                   {basisLabel(to) || 'Открыть задачу'}
                 </TaskDetailLink>
+                <span>{label}</span>
               </li>
             ))}
           </ul>
-        </section>
-      )}
+        ) : (
+          <p>Нет доступных связанных задач.</p>
+        )}
+      </section>
     </>
   )
 }

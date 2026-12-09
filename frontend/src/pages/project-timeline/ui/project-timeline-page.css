@@ -84,13 +84,8 @@
 
 .cp-timeline__row {
   padding: var(--g-spacing-3);
-  border-inline-start: 3px solid var(--g-color-line-generic);
   background: var(--g-color-base-generic);
   border-radius: var(--g-border-radius-m);
-}
-
-.cp-timeline__event[data-open='true'] .cp-timeline__row {
-  border-inline-start-color: var(--g-color-line-brand);
 }
 
 .cp-timeline__event-button {
@@ -124,7 +119,8 @@
 }
 
 .cp-timeline__actions a,
-.cp-timeline__row a {
+.cp-timeline__row a,
+.cp-timeline__heading a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -136,7 +132,7 @@
 }
 
 @media (min-width: 1280px) {
-  .cp-timeline__event {
+  .cp-timeline__event[data-open='true'] {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
@@ -153,9 +149,25 @@
 .cp-timeline__fields label {
   min-width: 0;
 }
-.cp-timeline__coverage li {
-  padding-inline-start: 10px;
-  border-inline-start: 2px solid var(--cp-divider);
+.cp-timeline__revision {
+  display: grid;
+  justify-items: start;
+  gap: var(--g-spacing-2);
+  margin-block: var(--g-spacing-3);
+}
+
+.cp-timeline__revision label {
+  display: grid;
+  gap: var(--g-spacing-2);
+  font-weight: 600;
+}
+
+.cp-timeline__revision > div {
+  inline-size: min(100%, 24rem);
+}
+
+.cp-timeline__revision input {
+  inline-size: 100%;
 }
 @media (max-width: 600px) {
   .cp-timeline__fields {
@@ -165,8 +177,7 @@
     gap: 9px;
   }
   .cp-timeline__fields label:has(input[type='date']),
-  .cp-timeline__fields label:has(input[type='datetime-local']),
-  .cp-timeline__fields label:has(input[name='revision_id']) {
+  .cp-timeline__fields label:has(input[type='datetime-local']) {
     grid-column: 1/-1;
   }
   .cp-timeline__fields label {
@@ -181,4 +192,36 @@
   .cp-timeline__controls details[open] {
     padding-block-end: 10px;
   }
+}
+
+.cp-timeline__header,
+.cp-timeline__brief {
+  display: grid;
+  gap: var(--g-spacing-3);
+}
+
+.cp-timeline__heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--g-spacing-3);
+}
+
+.cp-timeline__header .cp-timeline__controls {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.cp-timeline__results {
+  padding: var(--g-spacing-4);
+  border: 1px solid var(--cp-divider);
+  border-radius: var(--cp-panel-radius);
+  background: var(--cp-surface);
+}
+
+.cp-timeline__brief > button {
+  justify-self: start;
+  min-block-size: 44px;
 }

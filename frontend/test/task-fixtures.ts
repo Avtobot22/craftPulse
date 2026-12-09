@@ -4,7 +4,7 @@ import { lateTimelineEvent } from './fixtures'
 type Schema = components['schemas']
 
 export const taskId = '0193a5b0-f000-7000-8000-000000000002'
-export const taskTitle = 'CORE-15 · Перенести отчёт'
+export const taskTitle = 'CORE-15 Перенести отчёт'
 export const readyAt = '2026-11-06T12:00:00Z'
 export const taskReference = {
   kind: 'task',

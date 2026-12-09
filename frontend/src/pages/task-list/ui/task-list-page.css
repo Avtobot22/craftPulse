@@ -22,7 +22,23 @@
 }
 
 .cp-task-list__scroll table {
-  min-inline-size: 1040px;
+  min-inline-size: 1120px;
+}
+
+.cp-task-list__scroll tr > :is(th, td) {
+  padding-inline: 16px;
+}
+
+.cp-task-list__scroll tr > :is(:first-child, :last-child) {
+  padding-inline: 20px;
+}
+
+.cp-task-list__scroll tr > :is(:nth-child(3), :nth-child(4)) {
+  padding-inline: 12px;
+}
+
+.cp-task-list__scroll thead th {
+  text-align: center;
 }
 
 .cp-task-list__scroll thead th:first-child {
@@ -35,7 +51,7 @@
 }
 
 .cp-task-list__scroll thead th:nth-child(5) {
-  inline-size: 13%;
+  inline-size: 12%;
 }
 
 .cp-task-list__scroll thead th:nth-child(6) {
@@ -44,6 +60,10 @@
 
 .cp-task-list__scroll thead th:nth-child(7) {
   inline-size: 13%;
+}
+
+.cp-task-list__scroll thead th:last-child {
+  inline-size: 11%;
 }
 
 .cp-task-list__scroll td > .g-label {
@@ -55,15 +75,17 @@
 }
 
 .cp-task-list__scroll th > button {
+  --g-button-padding: 8px;
+  align-items: center;
+  vertical-align: middle;
   max-inline-size: 100%;
   min-block-size: 44px;
   height: auto;
-  margin-inline-start: -8px;
 }
 
 .cp-task-list__scroll th > button .g-button__text {
   white-space: normal;
-  text-align: start;
+  text-align: center;
   line-height: 1.2;
 }
 
@@ -92,5 +114,14 @@
   .cp-task-list__filters > .cp-form-field {
     flex-basis: 100%;
     max-inline-size: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .cp-task-list__scroll thead th:first-child {
+    inline-size: min(45vw, 11rem);
+  }
+  .cp-task-list__scroll thead th:nth-child(2) {
+    inline-size: min(35vw, 8rem);
   }
 }
