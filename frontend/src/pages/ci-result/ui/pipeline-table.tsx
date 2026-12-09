@@ -27,7 +27,7 @@ export function PipelineTable({
       </thead>
       <tbody>
         {rows.map(({ key, cells, current }) => (
-          <tr key={key} aria-current={current || undefined}>
+          <tr key={key} aria-current={current ? 'true' : undefined}>
             {columns.map((column, index) =>
               index === 0 ? (
                 <th key={column} scope="row">

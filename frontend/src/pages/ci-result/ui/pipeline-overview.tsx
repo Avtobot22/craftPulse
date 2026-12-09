@@ -84,8 +84,10 @@ function useRelatedMergeRequest(api: ApiClient, id: string | null) {
     query.data.id === id
       ? query.data
       : undefined
+  const name = request?.area.display_name
   return {
     request,
+    repositoryName: name?.length ? name : 'Репозиторий не указан',
     canRead: enabled && !isAccessError(query.error),
   }
 }
@@ -97,8 +99,11 @@ export function PipelineRepository({
   api: ApiClient
   pipeline: Pipeline
 }) {
-  const { request } = useRelatedMergeRequest(api, pipeline.merge_request_id)
-  return request?.area.display_name || 'Репозиторий не указан'
+  const { repositoryName } = useRelatedMergeRequest(
+    api,
+    pipeline.merge_request_id,
+  )
+  return repositoryName
 }
 
 export function PipelineOverview({
@@ -113,7 +118,7 @@ export function PipelineOverview({
   refreshing: boolean
 }) {
   const mr = pipeline.merge_request_id
-  const { request, canRead } = useRelatedMergeRequest(api, mr)
+  const { request, repositoryName, canRead } = useRelatedMergeRequest(api, mr)
   const duration = pipelineDuration(pipeline)
   return (
     <Card className="cp-surface cp-ci-panel">
@@ -148,7 +153,7 @@ export function PipelineOverview({
         </div>
         <div>
           <dt>Репозиторий</dt>
-          <dd>{request?.area.display_name || 'Репозиторий не указан'}</dd>
+          <dd>{repositoryName}</dd>
         </div>
         <div>
           <dt>Ветка или тег</dt>

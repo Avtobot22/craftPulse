@@ -2,6 +2,7 @@ import { Button, Card, Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
+import type { Attempt } from '@/entities/check-report'
 import { testExecutionPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
@@ -18,7 +19,7 @@ import {
   testOutcomeLabels,
   testOutcomeParam,
 } from '../model/pipeline'
-import type { Attempt, Pipeline } from '../model/pipeline'
+import type { Pipeline } from '../model/pipeline'
 import { PipelineTable } from './pipeline-table'
 import { PipelineTechnicalValue } from './pipeline-technical-value'
 
