@@ -113,6 +113,15 @@ export function FindingResults({
             }
           />
         )}
+        {query.hasNextPage && !query.isFetchNextPageError && (
+          <LoadMoreRows
+            label="Страницы находок"
+            buttonLabel="Ещё"
+            received={limited ? undefined : findings.length}
+            loading={query.isFetching}
+            onLoad={loadMore}
+          />
+        )}
       </div>
       {query.isError && (
         <ErrorState
@@ -125,15 +134,6 @@ export function FindingResults({
           onRetry={
             query.isFetchNextPageError ? loadMore : () => void query.refetch()
           }
-        />
-      )}
-      {query.hasNextPage && !query.isFetchNextPageError && (
-        <LoadMoreRows
-          label="Страницы находок"
-          buttonLabel="Ещё"
-          received={limited ? undefined : findings.length}
-          loading={query.isFetching}
-          onLoad={loadMore}
         />
       )}
     </>

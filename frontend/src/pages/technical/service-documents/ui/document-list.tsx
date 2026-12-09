@@ -19,7 +19,7 @@ function DocumentStatus({ document }: { document: ServiceDocument }) {
   if (count > 0)
     return (
       <StatusLabel
-        text={`Открытые нарушения: ${count}`}
+        text={`Открытые нарушения: ${String(count)}`}
         icon={Clock}
         theme="warning"
       />

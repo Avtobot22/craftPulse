@@ -196,7 +196,7 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
                 </tbody>
               </DataTable>
               <HistoryDisclosure
-                disclosureId={`git-history-${r.sha}-${r.language}-${index}`}
+                disclosureId={`git-history-${r.sha}-${r.language}-${String(index)}`}
               >
                 <summary>Как рассчитаны показатели</summary>
                 <p>

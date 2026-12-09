@@ -5,10 +5,14 @@
   overflow-wrap: anywhere;
 }
 
-.cp-service-docs nav {
+.cp-service-docs > .cp-detail-panel > nav {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
+}
+
+.cp-service-docs section > :is(h2, h3, p):has(+ .cp-pagination-bar--load-more) {
+  margin-block-end: 0;
 }
 
 .cp-service-docs .cp-data-table h3 {

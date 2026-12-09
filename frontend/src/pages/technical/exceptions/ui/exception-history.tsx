@@ -135,7 +135,7 @@ export function ExceptionHistory({
           {versions.map((version) => (
             <li key={version.version_no}>
               <HistoryDisclosure
-                disclosureId={`exception-version-${version.version_no}`}
+                disclosureId={`exception-version-${String(version.version_no)}`}
               >
                 <summary className="cp-exceptions__version-summary">
                   <Icon

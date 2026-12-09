@@ -16,8 +16,11 @@ export function LoadMoreRows({
 }) {
   return (
     <PaginationBar
+      className="cp-pagination-bar--load-more"
       label={label}
-      summary={received === undefined ? null : `Показано строк: ${received}`}
+      summary={
+        received === undefined ? null : `Показано строк: ${String(received)}`
+      }
     >
       <Button size="m" view="outlined" loading={loading} onClick={onLoad}>
         {buttonLabel}

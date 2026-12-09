@@ -13,6 +13,14 @@
   min-inline-size: 0;
 }
 
+.cp-pagination-bar--load-more {
+  margin-block-start: var(--g-spacing-3);
+}
+
+.cp-pagination-bar--load-more > button {
+  margin-inline-start: auto;
+}
+
 .cp-paginated-content__mobile {
   display: none;
 }

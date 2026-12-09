@@ -34,13 +34,20 @@ export function PaginationBar({
   label,
   summary,
   children,
+  className,
 }: {
   label: string
   summary: ReactNode
   children: ReactNode
+  className?: string
 }) {
   return (
-    <nav className="cp-pagination-bar" aria-label={label}>
+    <nav
+      className={
+        className ? `cp-pagination-bar ${className}` : 'cp-pagination-bar'
+      }
+      aria-label={label}
+    >
       <Text variant="caption-2" color="secondary" role="status">
         {summary}
       </Text>
