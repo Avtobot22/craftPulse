@@ -41,6 +41,7 @@ export {
 export type { ReportParams } from './report-params'
 export {
   baselineContext,
+  mergeRequestScope,
   readTechnicalId,
   technicalIdPattern,
   technicalScope,

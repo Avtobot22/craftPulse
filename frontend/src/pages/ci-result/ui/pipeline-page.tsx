@@ -1,4 +1,3 @@
-import { Button } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router'
 import { testExecutionPages } from '@/shared/api'
@@ -22,7 +21,7 @@ export function PipelinePage({ api }: { api: ApiClient }) {
     <PipelineResult
       api={api}
       pipelineId={pipelineId}
-      title="Pipeline"
+      title="Сборка CI"
       navigation={<InspectionBack />}
     >
       {(pipeline, refresh, refreshing) => (
@@ -51,7 +50,10 @@ function PipelineContent({
   const client = useQueryClient()
   const [params] = useSearchParams()
   const attempts = usePipelineAttempts(api, pipeline.id)
-  useInspectionReturn(!attempts.isPending)
+  useInspectionReturn(
+    !attempts.isPending &&
+      (!attempts.isFetching || attempts.isFetchedAfterMount),
+  )
   const junit = pipeline.reports.find(
     ({ analysis_kind }) => analysis_kind === 'junit',
   )
@@ -77,21 +79,17 @@ function PipelineContent({
 
   return (
     <>
-      <div className="cp-ci-actions">
-        <Button
-          size="xl"
-          view="outlined"
-          onClick={refreshAll}
-          disabled={refreshing}
-        >
-          Обновить
-        </Button>
-      </div>
+      <PipelineOverview
+        api={api}
+        pipeline={pipeline}
+        refresh={refreshAll}
+        refreshing={refreshing}
+      />
+      <PipelineJobs pipeline={pipeline} query={attempts} />
       <div className="cp-ci-summary">
         <PipelineTests tests={pipeline.tests} junit={junit?.state} />
         <PipelineCoverage coverage={pipeline.coverage} />
       </div>
-      <PipelineOverview api={api} pipeline={pipeline} />
       {canListExecutions && (
         <PipelineTestExecutions
           api={api}
@@ -103,7 +101,6 @@ function PipelineContent({
           }
         />
       )}
-      <PipelineJobs pipeline={pipeline} query={attempts} />
       <PipelineReports pipeline={pipeline} />
     </>
   )

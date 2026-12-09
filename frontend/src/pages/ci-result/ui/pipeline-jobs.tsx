@@ -1,19 +1,19 @@
 import { Card, Text } from '@gravity-ui/uikit'
 import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
-import { contractLabel, contractLabels } from '@/shared/config'
+import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
+import type { Job } from '@/entities/check-report'
 import { InspectionLink } from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
   configParam,
-  groupJobs,
   isAccessError,
   jobPath,
   jobPipelineParam,
   secondsText,
 } from '../model/pipeline'
-import type { Job, Pipeline } from '../model/pipeline'
+import type { Pipeline } from '../model/pipeline'
 import type { usePipelineAttempts } from '../model/use-pipeline-attempts'
 import { PipelineAttemptList } from './pipeline-attempt-list'
 import { AttemptTotals } from './pipeline-overview'
@@ -39,13 +39,16 @@ export function PipelineJobs({
   return (
     <Card className="cp-surface cp-ci-panel">
       <Text as="h2" variant="subheader-2">
-        Задания и повторы
+        Этапы сборки и попытки
       </Text>
-      <AttemptTotals
-        pipeline={pipeline}
-        usage={pages?.[0]?.usage_seconds}
-        {...(pages ? { retryUsage: attemptUsage(retries, partial) } : {})}
-      />
+      <details className="cp-ci-technical">
+        <summary>Статистика попыток</summary>
+        <AttemptTotals
+          pipeline={pipeline}
+          usage={pages?.[0]?.usage_seconds}
+          {...(pages ? { retryUsage: attemptUsage(retries, partial) } : {})}
+        />
+      </details>
       <PipelineAttemptList query={query}>
         {({ hasNextPage }) =>
           jobs.length > 0 ? (
@@ -83,6 +86,7 @@ function PipelineJobTable({
     const search = new URLSearchParams(params)
     search.set(configParam, first.config_fingerprint)
     search.set(jobPipelineParam, job.pipelineId)
+    search.set('attempt_id', last.id)
     const firstFailure = job.attempts.find(
       ({ outcome }) => outcome === 'failed',
     )
@@ -97,60 +101,62 @@ function PipelineJobTable({
     return {
       key: job.key,
       cells: [
-        <InspectionLink
-          key="job"
-          id={`pipeline-job-${first.id}`}
-          to={{
-            pathname: jobPath(pipelineId, first.job_key),
-            search: search.toString(),
-          }}
-        >
-          {first.job_key}
-        </InspectionLink>,
-        <PipelineTechnicalValue
-          key="config"
-          label="Отпечаток конфигурации"
-          value={first.config_fingerprint}
-        />,
-        first.attempt_no === 1
-          ? contractLabel(contractLabels.ciOutcome, first.outcome)
-          : 'Неизвестен',
-        <div key="outcome">
-          {contractLabel(contractLabels.ciOutcome, last.outcome)}
-          {failure && <div>{failure}</div>}
-        </div>,
-        <div key="duration">
-          {last.duration_seconds === null
-            ? 'Нет данных'
-            : secondsText(last.duration_seconds)}
-          <div>
-            <SourceLink url={last.source_url}>
-              Попытка № {last.attempt_no}
-            </SourceLink>
-          </div>
-          {last.runner_class && (
-            <span className="cp-ci-runner">{last.runner_class}</span>
+        <div key="job">
+          <InspectionLink
+            id={`pipeline-job-${first.id}`}
+            to={{
+              pathname: jobPath(pipelineId, first.job_key),
+              search: search.toString(),
+            }}
+          >
+            {first.job_key}
+          </InspectionLink>
+          <span className="cp-ci-runner">
+            {job.pipelineId === pipelineId
+              ? 'Основная сборка'
+              : 'Дочерняя сборка'}
+          </span>
+          <PipelineTechnicalValue
+            label="Отпечаток конфигурации"
+            value={first.config_fingerprint}
+          />
+          {job.pipelineId !== pipelineId && (
+            <PipelineTechnicalValue
+              label="ID дочерней сборки"
+              value={job.pipelineId}
+            />
           )}
+        </div>,
+        first.attempt_no === 1 ? (
+          <CIOutcome outcome={first.outcome} />
+        ) : (
+          'Неизвестен'
+        ),
+        <div key="outcome">
+          <CIOutcome outcome={last.outcome} />
+          {failure && <div>{failure}</div>}
+          {passedAfterFailure && <div>Сбой → успех после повтора</div>}
+          {allowedFailure && <div>Разрешённое падение</div>}
+        </div>,
+        <div key="where">
+          <SourceLink url={last.source_url}>
+            Попытка № {last.attempt_no}
+          </SourceLink>
+          <span className="cp-ci-runner">
+            {last.runner_class ?? 'Раннер неизвестен'}
+          </span>
+        </div>,
+        <div key="timing">
+          <AttemptWhen started={last.started_at} finished={last.finished_at} />
+          <span className="cp-ci-runner">
+            {last.duration_seconds === null
+              ? 'Нет данных'
+              : secondsText(last.duration_seconds)}
+          </span>
         </div>,
         last.queued_duration_seconds == null
           ? 'Очередь неизвестна'
           : secondsText(last.queued_duration_seconds),
-        <>
-          {passedAfterFailure && <div>Сбой → успех после повтора</div>}
-          {allowedFailure && <div>Разрешённое падение</div>}
-          {!passedAfterFailure && !allowedFailure && 'Нет'}
-        </>,
-        job.pipelineId === pipelineId ? (
-          'Текущий pipeline'
-        ) : (
-          <>
-            <div>Дочерний pipeline</div>
-            <PipelineTechnicalValue
-              label="ID дочернего pipeline"
-              value={job.pipelineId}
-            />
-          </>
-        ),
       ],
     }
   })
@@ -159,13 +165,11 @@ function PipelineJobTable({
       label="Задания CI"
       columns={[
         'Задание',
-        'Конфигурация',
         'Первый исход',
         partial ? 'Последний известный исход' : 'Итоговый исход',
-        'Исполнение последней попытки',
-        'Очередь последней попытки',
-        'Оговорки',
-        'Pipeline',
+        'Последняя попытка',
+        'Время',
+        'Очередь',
       ]}
       rows={rows}
     />

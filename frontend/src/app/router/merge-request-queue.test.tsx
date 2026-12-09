@@ -294,6 +294,7 @@ it('renders the order returned by the API after switching wait direction', async
     screen.getByRole('combobox', { name: 'Сортировка' }),
     'Сначала самые короткие',
   )
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
   await waitFor(() => {
     expect(titles()).toEqual(['!43 · Проверка очереди', '!42 · Перенос отчёта'])
   })
@@ -415,6 +416,7 @@ it('restores wait kind, sort and cursor from the address in a fresh router', asy
     screen.getByRole('combobox', { name: 'Сортировка' }),
     'Сначала самые короткие',
   )
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
   await noReviewerGroup().findByRole('link', { name: /!42/ })
   fireEvent.click(
     noReviewerGroup().getByRole('button', { name: 'Следующая страница' }),
@@ -428,6 +430,7 @@ it('restores wait kind, sort and cursor from the address in a fresh router', asy
   expect(screen.getByLabelText('Сортировка')).toHaveTextContent(
     'Сначала самые короткие',
   )
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
   expect(screen.getByLabelText('Вид ожидания')).toHaveTextContent(
     'Нет ревьюера',
   )
@@ -500,6 +503,7 @@ it('returns from the task project queue to the original card after changing sort
     screen.getByRole('combobox', { name: 'Сортировка' }),
     'Сначала самые короткие',
   )
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
   fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
   expect(
     await screen.findByRole('heading', { name: new RegExp(taskTitle) }),

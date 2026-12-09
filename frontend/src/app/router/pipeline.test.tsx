@@ -33,7 +33,7 @@ import { createAppRoutes } from './routes'
 
 type Schema = components['schemas']
 const path = `/pipelines/${pipelineId}`
-const job = `${path}/jobs/test:%20matrix%2Fbuild`
+const job = `${path}/jobs/${encodeURIComponent(jobKey)}`
 const originalUrl = window.location.href
 const originalState: unknown = window.history.state
 const apiPath = `/api/v1${path}`
@@ -154,6 +154,9 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   expect(
     screen.getByText('Статус в источнике').nextElementSibling,
   ).toHaveTextContent('passed')
+  fireEvent.click(
+    screen.getByText('Технические сведения', { selector: 'summary' }),
+  )
   showTechnicalValue(screen.getByText(v28.sha), `SHA ${v28.sha.slice(0, 12)}`)
   expect(
     await screen.findByRole('link', { name: '!42 · Перенос отчёта' }),
@@ -168,7 +171,7 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   expect(
     screen.getByText('Первый исход запуска').nextElementSibling,
   ).toHaveTextContent('Сбой')
-  expect(within(failedJob.row).getAllByRole('cell').slice(1, 3)).toEqual([
+  expect(within(failedJob.row).getAllByRole('cell').slice(0, 2)).toEqual([
     expect.toHaveTextContent('Сбой'),
     expect.toHaveTextContent('Успешно'),
   ])
@@ -176,7 +179,7 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
     within(failedJob.row).getByText('Сбой → успех после повтора'),
   ).toBeVisible()
   expect(within(failedJob.row).getByText('linux-medium')).toBeVisible()
-  expect(within(parallelJob.row).getAllByRole('cell').slice(1, 3)).toEqual([
+  expect(within(parallelJob.row).getAllByRole('cell').slice(0, 2)).toEqual([
     expect.toHaveTextContent('Успешно'),
     expect.toHaveTextContent('Успешно'),
   ])
@@ -283,8 +286,8 @@ it('разделяет одноимённые задания родительс�
   })
 
   for (const { origin, outcome, usage } of [
-    { origin: 'Текущий pipeline', outcome: 'Сбой', usage: '60 с' },
-    { origin: 'Дочерний pipeline', outcome: 'Успешно', usage: '40 с' },
+    { origin: 'Основная сборка', outcome: 'Сбой', usage: '60 с' },
+    { origin: 'Дочерняя сборка', outcome: 'Успешно', usage: '40 с' },
   ]) {
     const jobs = await screen.findByRole('table', { name: 'Задания CI' })
     expect(within(jobs).getAllByRole('rowheader')).toHaveLength(2)
@@ -304,9 +307,7 @@ it('разделяет одноимённые задания родительс�
       screen.getByText('Расход задания').nextElementSibling?.textContent,
     ).toBe(usage)
 
-    activateFromKeyboard(
-      screen.getByRole('button', { name: 'Назад к pipeline' }),
-    )
+    activateFromKeyboard(screen.getByRole('button', { name: 'Назад к сборке' }))
     await waitFor(() => {
       const returnedRow = screen.getByText(origin).closest('tr')
       if (!returnedRow) throw new Error('Expected a job row on return')
@@ -327,7 +328,7 @@ it.each([
     '',
   ],
 ] as const)(
-  'возвращает фокус к исходной конфигурации для %s',
+  'открывает попытки выбранной конфигурации и возвращается к сборке для %s',
   async (_, pipeline, config, outcome) => {
     const search = outcome
       ? `?org_slug=example&test_outcome=${outcome}`
@@ -341,7 +342,9 @@ it.each([
       name: 'Попытки задания CI',
     })
     expect(title).toBeVisible()
-    expect(router.state.location.pathname).toBe(job)
+    expect(
+      router.state.location.pathname.split('/').map(decodeURIComponent),
+    ).toEqual(['', 'pipelines', pipelineId, 'jobs', jobKey])
     expect(
       new URLSearchParams(router.state.location.search).get(
         'config_fingerprint',
@@ -365,9 +368,7 @@ it.each([
       ).toHaveTextContent('90 с')
     }
 
-    activateFromKeyboard(
-      screen.getByRole('button', { name: 'Назад к pipeline' }),
-    )
+    activateFromKeyboard(screen.getByRole('button', { name: 'Назад к сборке' }))
     const returned = await jobFor(config)
     await waitFor(() => {
       expect(returned.link).toBeVisible()
@@ -496,6 +497,9 @@ it('показывает нижнюю границу при усечённой �
       } satisfies Schema['AttemptPage']),
   })
   const { link } = await jobFor(linux)
+  fireEvent.click(
+    screen.getByText('Статистика попыток', { selector: 'summary' }),
+  )
   expect(screen.getByText('Известны не все повторы')).toBeVisible()
   expect(
     screen.getByText('Общий расход CI').nextElementSibling,
@@ -594,9 +598,10 @@ it('догружает попытки по курсору после сбоя и
   expect(
     screen.getByText('Расход задания').nextElementSibling,
   ).toHaveTextContent(/^90 с$/u)
-  expect(
-    screen.getByRole('link', { name: 'Назад к pipeline' }),
-  ).toHaveAttribute('href', path + '?test_outcome=failed')
+  expect(screen.getByRole('link', { name: 'Назад к сборке' })).toHaveAttribute(
+    'href',
+    path + '?test_outcome=failed',
+  )
 })
 
 it('открывает только тесты отмеченного требования и снимает фильтр', async () => {

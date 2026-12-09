@@ -17,7 +17,7 @@ import {
   contractLabel,
   routePaths,
   technicalLabels,
-  technicalScope,
+  mergeRequestScope,
 } from '@/shared/config'
 import { InspectionLink } from '@/shared/ui'
 import { SummaryReviewEvidence } from './summary-review-evidence'
@@ -55,7 +55,7 @@ export function SummaryHeader({
       ? query.data
       : undefined
   const params = new URLSearchParams(location.search)
-  const scope = technicalScope(params)
+  const scope = mergeRequestScope(params)
   const tasks = new Map(
     (mr?.links ?? []).flatMap(({ status, to }) =>
       status === 'confirmed' && to.kind === 'task'
@@ -104,11 +104,11 @@ export function SummaryHeader({
             {[
               mr.area.display_name,
               mr.iid === null ? null : `!${String(mr.iid)}`,
-              mr.author.display_name,
             ]
               .filter(Boolean)
               .join(' · ')}
           </strong>
+          <span>Автор · {mr.author.display_name ?? 'Имя не передано'}</span>
           {mr.source_url && (
             <SourceLink url={mr.source_url}>Открыть MR в источнике</SourceLink>
           )}

@@ -15,6 +15,13 @@ export function technicalScope(search: URLSearchParams) {
   return scope
 }
 
+export function mergeRequestScope(search: URLSearchParams) {
+  const scope = technicalScope(search)
+  const area = readTechnicalId(search.get('area_id'))
+  if (area) scope.set('area_id', area)
+  return scope
+}
+
 export function baselineContext(search: URLSearchParams) {
   const context = technicalScope(search)
   const mr = readTechnicalId(search.get('mr_id'))

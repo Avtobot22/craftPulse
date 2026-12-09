@@ -15,11 +15,11 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
   baselineContext,
+  mergeRequestScope,
   contractLabel,
   readTechnicalId,
   routePaths,
   technicalLabels,
-  technicalScope,
 } from '@/shared/config'
 import {
   DataStateBadge,
@@ -82,12 +82,16 @@ function SummaryContent({
   revision: number | undefined
   head: string | undefined
 }) {
-  const query = useQuery(getSummaryQuery(api, mr, revision, head))
+  const query = useQuery({
+    ...getSummaryQuery(api, mr, revision, head),
+    refetchOnMount: 'always',
+  })
   const { pathname, search, hash } = useLocation()
   const user = useOutletContext<CurrentUser | undefined>()
   const [params] = useSearchParams()
-  useInspectionReturn(query.isSuccess)
-  if (query.isPending) return <LoadingState />
+  const validating = query.isFetching && !query.isFetchedAfterMount
+  useInspectionReturn(query.isSuccess && !validating)
+  if (query.isPending || (validating && !query.isError)) return <LoadingState />
   if (query.isError) {
     if (query.error instanceof ApiError && query.error.kind === 'not-found')
       return (
@@ -114,7 +118,7 @@ function SummaryContent({
   const s = query.data
   const canReadFindings = user?.actions.includes('findings.read') ?? false
   const canReadCI = user?.actions.includes('ci.read') ?? false
-  const scope = technicalScope(params)
+  const scope = mergeRequestScope(params)
   const comparisonSearch = new URLSearchParams(scope)
   comparisonSearch.set('head_sha', s.head_sha)
   if (s.base_sha) comparisonSearch.set('base_sha', s.base_sha)
@@ -146,15 +150,15 @@ function SummaryContent({
 
   return (
     <article className="cp-mr-summary">
+      <InspectionBack />
       <SummaryHeader
         api={api}
         summary={s}
         refresh={() => void query.refetch({ cancelRefetch: false })}
         refreshing={query.isFetching}
       />
-      <div className="cp-summary-line cp-summary-nav">
-        <InspectionBack />
-        {canReadCI && (
+      {canReadCI && (
+        <div className="cp-summary-line">
           <InspectionLink
             id="summary-baselines"
             to={{
@@ -166,76 +170,77 @@ function SummaryContent({
           >
             Базовые линии
           </InspectionLink>
+        </div>
+      )}
+      <section
+        className="cp-summary-card cp-surface"
+        aria-labelledby="summary-ci"
+      >
+        <h2 id="summary-ci">Проверки и структура изменения</h2>
+        {canReadCI && s.access_limited && !s.ci && (
+          <Link
+            to={routePaths.sourceLinks}
+            state={{ deniedFrom: pathname + search + hash }}
+          >
+            Доступ к источникам
+          </Link>
         )}
-      </div>
-      <div className="cp-summary-columns">
-        <section>
-          <h2>
-            {s.base_sha
-              ? 'Находки относительно базового коммита'
-              : 'Наблюдения без сопоставимой базы'}
-          </h2>
-          <RestrictedResults
-            access_limited={s.access_limited}
-            access_notes={s.access_notes}
-            redactions={s.redactions}
-          />
-          {canReadFindings && (
-            <InspectionLink
-              id="summary-comparison"
-              to={summaryComparisonLink(comparisonSearch, comparisonItem)}
-            >
-              Причины изменения результата
-            </InspectionLink>
-          )}
-          <SummarySignals
-            items={s.items}
-            hasBase={s.base_sha !== null}
-            canReadFindings={canReadFindings}
-            comparisonSearch={comparisonSearch}
-            findingSearch={findingSearch}
-          />
-          {(s.not_evaluated.length > 0 ||
-            s.redactions.includes('not_evaluated')) && (
-            <section>
-              <h2>Непроверенные области</h2>
-              {s.redactions.includes('not_evaluated') && (
-                <p>Часть непроверенных областей скрыта.</p>
-              )}
-              <ul>
-                {s.not_evaluated.map(({ analysis_kind, reason_code }, i) => (
-                  <li key={`${analysis_kind}-${reason_code}-${String(i)}`}>
-                    {contractLabel(technicalLabels.analysisKind, analysis_kind)}{' '}
-                    <DataStateBadge
-                      state="NOT_EVALUATED"
-                      reason={contractLabel(notEvaluatedReasons, reason_code)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </section>
-        <section>
-          <h2>Проверки и структура изменения</h2>
-          {canReadCI && s.access_limited && !s.ci && (
-            <Link
-              to={routePaths.sourceLinks}
-              state={{ deniedFrom: pathname + search + hash }}
-            >
-              Доступ к источникам
-            </Link>
-          )}
-          <SummaryAttempts
-            api={api}
-            ci={s.ci}
-            canReadCI={canReadCI}
-            showLiveAttempts={revision === undefined && s.status === 'ready'}
-            scope={scope}
-          />
-          <SummaryMetrics api={api} summary={s} canReadCI={canReadCI} />
-        </section>
-      </div>
+        <SummaryAttempts
+          api={api}
+          ci={s.ci}
+          canReadCI={canReadCI}
+          showLiveAttempts={revision === undefined && s.status === 'ready'}
+          scope={scope}
+        />
+        <SummaryMetrics api={api} summary={s} canReadCI={canReadCI} />
+      </section>
+      <section className="cp-summary-card cp-surface cp-summary-findings">
+        <h2>
+          {s.base_sha
+            ? 'Находки относительно базового коммита'
+            : 'Наблюдения без сопоставимой базы'}
+        </h2>
+        <RestrictedResults
+          access_limited={s.access_limited}
+          access_notes={s.access_notes}
+          redactions={s.redactions}
+        />
+        {canReadFindings && (
+          <InspectionLink
+            id="summary-comparison"
+            to={summaryComparisonLink(comparisonSearch, comparisonItem)}
+          >
+            Причины изменения результата
+          </InspectionLink>
+        )}
+        <SummarySignals
+          items={s.items}
+          hasBase={s.base_sha !== null}
+          canReadFindings={canReadFindings}
+          comparisonSearch={comparisonSearch}
+          findingSearch={findingSearch}
+        />
+        {(s.not_evaluated.length > 0 ||
+          s.redactions.includes('not_evaluated')) && (
+          <section>
+            <h2>Непроверенные области</h2>
+            {s.redactions.includes('not_evaluated') && (
+              <p>Часть непроверенных областей скрыта.</p>
+            )}
+            <ul>
+              {s.not_evaluated.map(({ analysis_kind, reason_code }, i) => (
+                <li key={`${analysis_kind}-${reason_code}-${String(i)}`}>
+                  {contractLabel(technicalLabels.analysisKind, analysis_kind)}{' '}
+                  <DataStateBadge
+                    state="NOT_EVALUATED"
+                    reason={contractLabel(notEvaluatedReasons, reason_code)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </section>
     </article>
   )
 }
@@ -258,7 +263,7 @@ function UnpublishedSummary({
     refetchOnMount: 'always',
   })
   const [params] = useSearchParams()
-  const search = technicalScope(params).toString()
+  const search = mergeRequestScope(params).toString()
   if (current.isPending || (!current.isFetchedAfterMount && current.isFetching))
     return <LoadingState />
   if (current.isError) {
@@ -283,19 +288,17 @@ function UnpublishedSummary({
       : []
   return (
     <section className="cp-surface cp-summary-unpublished">
+      <InspectionBack />
       <h1>{item.title ?? 'Запрос на слияние'}</h1>
       <p>
         {item.area.display_name}
         {item.iid != null && ` · !${String(item.iid)}`}
       </p>
-      <p>
-        Текущий head SHA <code>{item.head_sha}</code>
-      </p>
       <p className="cp-summary-unpublished__state" role="status">
         {revision
           ? `Сводка №${String(revision)} недоступна.`
           : requestedHead && requestedHead !== item.head_sha
-            ? `Сводка для коммита ${requestedHead} недоступна.`
+            ? 'Сводка для выбранного коммита недоступна.'
             : 'Для текущего коммита пока нет доступной сводки проверок.'}
       </p>
       {item.source_url && (
@@ -338,7 +341,20 @@ function UnpublishedSummary({
           Обновить сводку
         </Button>
       </p>
-      <Link to={routePaths.mergeRequestQueue}>К очереди запросов</Link>
+      <details className="cp-summary-technical">
+        <summary>Технические сведения</summary>
+        <p>
+          Текущий коммит <code>{item.head_sha}</code>
+        </p>
+        {requestedHead && requestedHead !== item.head_sha && (
+          <p>
+            Запрошенный коммит <code>{requestedHead}</code>
+          </p>
+        )}
+      </details>
+      <Link to={{ pathname: routePaths.mergeRequestQueue, search }}>
+        К очереди ревью
+      </Link>
     </section>
   )
 }

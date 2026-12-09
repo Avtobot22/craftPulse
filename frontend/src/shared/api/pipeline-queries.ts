@@ -166,7 +166,10 @@ export function pipelineAttemptPages(api: ApiClient, pipelineId: string) {
         },
         signal,
       ),
-    getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
+    getNextPageParam: (last, _, __, cursors) =>
+      last.next_cursor && !cursors.includes(last.next_cursor)
+        ? last.next_cursor
+        : undefined,
     retry: false,
   })
 }

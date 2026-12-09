@@ -50,7 +50,7 @@ export function QueueGroup({
     pending || (query.isError && (!stale || sourceLost))
       ? undefined
       : query.data
-  useInspectionReturn(page !== undefined)
+  useInspectionReturn(page !== undefined, id)
   if (error?.kind === 'forbidden' || error?.kind === 'not-found') {
     return <UnavailableRedirect error={error} />
   }
@@ -67,7 +67,7 @@ export function QueueGroup({
   )
   const results = page && (
     <>
-      <p>
+      <p className="cp-mr-queue__updated">
         Получено <ActivityTime instant={refreshedAt} />
       </p>
       <RestrictedResults access_limited={Boolean(limited)} />
@@ -84,7 +84,7 @@ export function QueueGroup({
       ) : limited ? (
         <p role="status">На странице нет доступных MR.</p>
       ) : (
-        <EmptyState reason="filters" title="Нет MR в ожидании" />
+        <EmptyState reason="filters" title="Нет MR в ожидании" align="center" />
       )}
     </>
   )
