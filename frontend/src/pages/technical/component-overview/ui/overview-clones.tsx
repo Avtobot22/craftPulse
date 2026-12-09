@@ -30,8 +30,11 @@ const languages = {
 
 export function OverviewClones({ reports }: { reports: readonly Report[] }) {
   return (
-    <section aria-labelledby="overview-clones-heading">
-      <h2 id="overview-clones-heading">Дублирование кода · jscpd</h2>
+    <section
+      className="cp-surface cp-detail-panel cp-component-overview__section"
+      aria-labelledby="overview-clones-heading"
+    >
+      <h2 id="overview-clones-heading">Дублирование кода (jscpd)</h2>
       {reports.length === 0 ? (
         <p>Нет доступного отчёта штатной проверки jscpd.</p>
       ) : (

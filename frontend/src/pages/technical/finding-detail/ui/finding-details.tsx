@@ -72,8 +72,8 @@ export function FindingDetails({
           )}
           {finding.package && !secret && (
             <p>
-              Пакет · <code>{finding.package.purl}</code>
-              {finding.package.version && ` · ${finding.package.version}`}
+              Пакет: <code>{finding.package.purl}</code>
+              {finding.package.version && `, ${finding.package.version}`}
             </p>
           )}
         </section>

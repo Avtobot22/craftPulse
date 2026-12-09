@@ -44,7 +44,7 @@ export function OverviewDetails({
 
   return (
     <>
-      <dl className="cp-component-overview__context">
+      <dl className="cp-surface cp-detail-panel cp-component-overview__context">
         <div>
           <dt>Компонент</dt>
           <dd>
@@ -72,7 +72,7 @@ export function OverviewDetails({
         redactions={overview.redactions}
       />
       <nav
-        className="cp-component-overview__links"
+        className="cp-surface cp-detail-panel cp-component-overview__links"
         aria-label="Данные компонента"
       >
         <InspectionLink
@@ -129,7 +129,7 @@ export function OverviewDetails({
         facts={overview.facts}
         reason={overview.facts_reason}
       />
-      <details>
+      <details className="cp-surface cp-detail-panel">
         <summary>Технические сведения</summary>
         <dl className="cp-component-overview__context">
           <div>

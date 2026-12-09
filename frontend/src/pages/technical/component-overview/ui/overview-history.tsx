@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { SourceLink } from '@/entities/activity'
 import type { components } from '@/shared/api'
-import { SingleSelect } from '@/shared/ui'
+import { DataTable, HistoryDisclosure, SingleSelect } from '@/shared/ui'
 
 type History = components['schemas']['ComponentGitHistory']
 type Measure = components['schemas']['GitHistoryMeasure']
@@ -71,7 +71,11 @@ function Measurement({ report, row }: { report: History; row: Measure }) {
       <td>{formatted}</td>
       <td>
         {row.samples}
-        {row.missing > 0 && <small> · без классификации: {row.missing}</small>}
+        {row.missing > 0 && (
+          <div className="cp-component-overview__note">
+            Без классификации: {row.missing}
+          </div>
+        )}
       </td>
       <td>
         {row.evidence.length > 0 && (
@@ -89,8 +93,7 @@ function Measurement({ report, row }: { report: History; row: Measure }) {
                   )}
                   {e.value !== undefined && (
                     <>
-                      {' '}
-                      ·{' '}
+                      {': '}
                       {(row.id === 'C19' || row.id === 'A17'
                         ? fmt
                         : row.id === 'C20' ||
@@ -101,12 +104,11 @@ function Measurement({ report, row }: { report: History; row: Measure }) {
                       ).format(e.value)}
                     </>
                   )}
-                  {e.detail && <> · {evidenceDetail(e.detail)}</>}
+                  {e.detail && <div>{evidenceDetail(e.detail)}</div>}
                   {e.sha && (
-                    <>
-                      {' '}
-                      · <Commit report={report} sha={e.sha} label="Ревизия" />
-                    </>
+                    <div>
+                      <Commit report={report} sha={e.sha} label="Ревизия" />
+                    </div>
                   )}
                 </li>
               ))}
@@ -122,7 +124,7 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
   const [days, setDays] = useState(90)
   if (!reports.length)
     return (
-      <section>
+      <section className="cp-surface cp-detail-panel cp-component-overview__section">
         <h2>История изменений Git</h2>
         <p>
           История появится после штатной проверки кода новой версией профиля на
@@ -131,7 +133,7 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
       </section>
     )
   return (
-    <section>
+    <section className="cp-surface cp-detail-panel cp-component-overview__section">
       <h2>История изменений Git</h2>
       <label>
         Период до проверенной ревизии{' '}
@@ -147,14 +149,21 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
         />
       </label>
       {reports.map((r, index) => (
-        <article key={[r.sha, r.language, index].join('-')}>
+        <article
+          className="cp-component-overview__history-report"
+          key={[r.sha, r.language, index].join('-')}
+        >
           <h3>
-            {r.language} ·{' '}
-            {new Date((r.end - 1) * 1000).toLocaleDateString('ru-RU', {
-              timeZone: 'UTC',
-            })}
+            {r.language}{' '}
+            <span className="cp-component-overview__note">
+              {new Date((r.end - 1) * 1000).toLocaleDateString('ru-RU', {
+                timeZone: 'UTC',
+              })}
+            </span>
           </h3>
-          <Commit report={r} sha={r.sha} label="Проверенная ревизия" />
+          <div>
+            <Commit report={r} sha={r.sha} label="Проверенная ревизия" />
+          </div>
           {r.partial ? (
             <p>
               {r.reason === 'shallow_history'
@@ -165,34 +174,38 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
             </p>
           ) : (
             <>
-              <p>
-                Область — файлы компонента в проверенной ревизии. Для долей по
-                участникам учитываются подтверждённые учётные записи. Для
-                горячих точек и совместных изменений используется окно 90 дней.
-              </p>
-              <div className="cp-history-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Показатель</th>
-                      <th>Значение</th>
-                      <th>Размер выборки</th>
-                      <th>Основание</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {r.rows
-                      .filter((row) => row.days === days)
-                      .map((row) => (
-                        <Measurement
-                          key={row.id + row.measure}
-                          report={r}
-                          row={row}
-                        />
-                      ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable label="Измерения Git">
+                <thead>
+                  <tr>
+                    <th>Показатель</th>
+                    <th>Значение</th>
+                    <th>Размер выборки</th>
+                    <th>Основание</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {r.rows
+                    .filter((row) => row.days === days)
+                    .map((row) => (
+                      <Measurement
+                        key={row.id + row.measure}
+                        report={r}
+                        row={row}
+                      />
+                    ))}
+                </tbody>
+              </DataTable>
+              <HistoryDisclosure
+                disclosureId={`git-history-${r.sha}-${r.language}-${String(index)}`}
+              >
+                <summary>Как рассчитаны показатели</summary>
+                <p>
+                  Область — файлы компонента в проверенной ревизии. Для долей по
+                  участникам учитываются подтверждённые учётные записи. Для
+                  горячих точек и совместных изменений используется окно 90
+                  дней.
+                </p>
+              </HistoryDisclosure>
               <h4>Явные откаты за 90 дней</h4>
               {r.reverts.length === 30 && (
                 <p>Показаны первые 30 откатов в порядке обхода истории Git.</p>
@@ -201,17 +214,18 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
                 <ul>
                   {r.reverts.map((v) => (
                     <li key={v.sha + v.original}>
-                      <code>{v.path}</code> ·{' '}
+                      <code>{v.path}</code>
+                      {': '}
                       <Commit
                         report={r}
                         sha={v.original}
                         label="Исходное изменение"
-                      />{' '}
-                      · <Commit report={r} sha={v.sha} label="Откат" />
+                      />
+                      {', '}
+                      <Commit report={r} sha={v.sha} label="Откат" />
                       {v.fix ? (
                         <>
-                          {' '}
-                          ·{' '}
+                          {', '}
                           <Commit
                             report={r}
                             sha={v.fix}
@@ -220,8 +234,8 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
                         </>
                       ) : (
                         <>
-                          {' '}
-                          · Связанного исправления в просмотренной истории пока
+                          {'. '}
+                          Связанного исправления в просмотренной истории пока
                           нет. Проверьте перед релизом.
                         </>
                       )}

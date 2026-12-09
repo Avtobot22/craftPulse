@@ -134,7 +134,7 @@ export function MatrixEditor({
 
   return (
     <>
-      <p>
+      <p className="cp-surface cp-detail-panel">
         {version
           ? `Подтверждённая версия ${String(version.version_no)}`
           : 'Подтвердите первую матрицу проверок проекта'}

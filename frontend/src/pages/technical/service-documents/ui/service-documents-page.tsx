@@ -47,14 +47,15 @@ function reviewState(state: string | undefined): DataState {
 
 export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
   const { serviceId } = useParams()
-  const id = readTechnicalId(serviceId)
+  const [search] = useSearchParams()
+  const selected = serviceId ?? search.get('service_id')
+  const id = readTechnicalId(selected)
   const current = useOutletContext<CurrentUser>()
   const activeServices = current.areas.services.filter(
     (area) => area.status === 'active',
   )
-  const [search] = useSearchParams()
 
-  if (serviceId && !id) return <Navigate to={routePaths.unavailable} replace />
+  if (selected && !id) return <Navigate to={routePaths.unavailable} replace />
 
   return (
     <article className="cp-service-docs">
@@ -141,18 +142,32 @@ function ServiceCorpus({
   const loadMore = () => void query.fetchNextPage({ cancelRefetch: false })
   return (
     <>
-      <nav aria-label="Документация сервиса">
-        <Link to={documentationCorpus(search)}>Все сервисы</Link>
-        {canManageDocumentation(current, serviceId) && (
-          <Link to={documentationRoots(search, serviceId)}>
-            Настроить корни документации
-          </Link>
+      <div className="cp-surface cp-detail-panel">
+        <nav aria-label="Документация сервиса">
+          <Link to={documentationCorpus(search)}>Все сервисы</Link>
+          {canManageDocumentation(current, serviceId) && (
+            <Link to={documentationRoots(search, serviceId)}>
+              Настроить корни документации
+            </Link>
+          )}
+        </nav>
+        <Text as="h2" variant="subheader-2">
+          {current.areas.services.find(({ id }) => id === serviceId)?.name ??
+            'Сервис'}
+        </Text>
+        {pages.length > 0 && (
+          <>
+            <DataStateBadge state={state} />
+            {disconnected && <p>Документация не подключена.</p>}
+            <RestrictedResults access_limited={limited} />
+            {limited && (
+              <Link to={routePaths.sourceLinks}>
+                Подключить учётную запись источника
+              </Link>
+            )}
+          </>
         )}
-      </nav>
-      <p>
-        {current.areas.services.find(({ id }) => id === serviceId)?.name ??
-          'Сервис'}
-      </p>
+      </div>
       {waiting && (
         <LoadingState
           minHeight={360}
@@ -172,37 +187,24 @@ function ServiceCorpus({
           }
         />
       )}
-      {pages.length > 0 && (
+      {pages.length > 0 && !disconnected && (
         <>
-          <div>
-            <DataStateBadge state={state} />
-            {disconnected && <p>Документация не подключена.</p>}
-            <RestrictedResults access_limited={limited} />
-            {limited && (
-              <Link to={routePaths.sourceLinks}>
-                Подключить учётную запись источника
-              </Link>
-            )}
-          </div>
-          {!disconnected && (
-            <>
-              {quality && quality.length > 0 && (
-                <DocumentationQuality roots={quality} />
-              )}
-              <DocumentList
-                documents={documents}
-                hasMore={query.hasNextPage}
-                loading={query.isFetching}
-                loadMore={loadMore}
-              />
-              {current.actions.includes('findings.read') && (
-                <DocumentationViolations
-                  api={api}
-                  serviceId={serviceId}
-                  search={search}
-                />
-              )}
-            </>
+          {current.actions.includes('findings.read') && (
+            <DocumentationViolations
+              api={api}
+              serviceId={serviceId}
+              search={search}
+            />
+          )}
+          <DocumentList
+            documents={documents}
+            hasMore={query.hasNextPage}
+            loading={query.isFetching}
+            limited={limited}
+            loadMore={loadMore}
+          />
+          {quality && quality.length > 0 && (
+            <DocumentationQuality roots={quality} />
           )}
         </>
       )}

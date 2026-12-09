@@ -1,4 +1,4 @@
-import { Button } from '@gravity-ui/uikit'
+import { Button, Label } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { generatePath, Link, useSearchParams } from 'react-router'
@@ -9,11 +9,15 @@ import {
   exceptionStatus,
   formatExceptionDate,
 } from '@/entities/exception'
-import { listExceptions } from '@/shared/api'
+import { isUnavailableError, listExceptions } from '@/shared/api'
 import type { ApiClient, ExceptionListParams } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import {
   SingleSelect,
+  DataTable,
+  EmptyState,
+  UnavailableRedirect,
+  useCursorSearch,
   CursorPagination,
   ErrorState,
   InspectionLink,
@@ -30,16 +34,18 @@ import {
 export function ExceptionList({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
   const filters = readExceptionSearch(search)
-  const page = useQuery(listExceptions(api, filters))
-  useInspectionReturn(page.isSuccess)
+  const { page: pagination } = useCursorSearch()
+  const page = useQuery({
+    ...listExceptions(api, filters),
+    refetchOnMount: 'always',
+  })
+  const waiting = !page.isFetchedAfterMount
+  const ready = page.isSuccess && !waiting
+  useInspectionReturn(ready)
   const origin = exceptionOrigin(search, filters.finding_id)
 
-  function goTo(cursor: string | null) {
-    const next = new URLSearchParams(search)
-    if (cursor) next.set('cursor', cursor)
-    else next.delete('cursor')
-    setSearch(next)
-  }
+  if (isUnavailableError(page.error))
+    return <UnavailableRedirect error={page.error} />
 
   return (
     <>
@@ -53,10 +59,10 @@ export function ExceptionList({ api }: { api: ApiClient }) {
             if (value) next.set(key, value)
             else next.delete(key)
           }
-          setSearch(next)
+          setSearch(next, { state: null })
         }}
       />
-      {page.isPending && <LoadingState />}
+      {waiting && <LoadingState />}
       {page.isError && (
         <ErrorState
           reason="Не удалось загрузить список исключений"
@@ -64,59 +70,96 @@ export function ExceptionList({ api }: { api: ApiClient }) {
           retrying={page.isFetching}
         />
       )}
-      {page.isSuccess && (
+      {ready && (
         <>
           <RestrictedResults
             access_notes={page.data.access_notes}
             access_limited={page.data.access_limited}
           />
-          {page.data.data.length === 0 && (
-            <p>Исключений по этим фильтрам нет.</p>
-          )}
-          <ul className="cp-exceptions__list">
-            {page.data.data.map(({ id, state, current_version: version }) => (
-              <li key={id}>
-                <InspectionLink
-                  id={`exception-${id}`}
-                  to={{
-                    pathname: generatePath(routePaths.exceptions, {
-                      exceptionId: id,
-                    }),
-                    search: search.toString(),
-                  }}
-                >
-                  {contractLabel(
-                    technicalLabels.exceptionDecisionType,
-                    version.decision_type,
-                  )}{' '}
-                  · {version.reason}
-                </InspectionLink>
-                <p>{exceptionStatus(state)}</p>
-                {version.status === 'pending' && state === 'active' && (
-                  <p>Новая версия ждёт подтверждения ревьюером.</p>
+          {page.data.data.length === 0 ? (
+            <EmptyState
+              reason="filters"
+              title={
+                page.data.access_limited || page.data.access_notes.length
+                  ? 'Нет доступных исключений по этим фильтрам.'
+                  : 'Исключений по этим фильтрам нет.'
+              }
+            />
+          ) : (
+            <DataTable label="Исключения">
+              <thead>
+                <tr>
+                  <th scope="col">Решение</th>
+                  <th scope="col">Состояние</th>
+                  <th scope="col">Область</th>
+                  <th scope="col">Срок пересмотра</th>
+                </tr>
+              </thead>
+              <tbody>
+                {page.data.data.map(
+                  ({ id, state, current_version: version }) => (
+                    <tr key={id}>
+                      <th scope="row">
+                        <InspectionLink
+                          id={`exception-${id}`}
+                          to={{
+                            pathname: generatePath(routePaths.exceptions, {
+                              exceptionId: id,
+                            }),
+                            search: search.toString(),
+                          }}
+                        >
+                          {contractLabel(
+                            technicalLabels.exceptionDecisionType,
+                            version.decision_type,
+                          )}
+                          {', '}
+                          {version.reason}
+                        </InspectionLink>
+                      </th>
+                      <td>
+                        <Label
+                          theme={
+                            state === 'active'
+                              ? 'success'
+                              : state === 'pending'
+                                ? 'warning'
+                                : 'normal'
+                          }
+                        >
+                          {exceptionStatus(state)}
+                        </Label>
+                        {version.status === 'pending' && state === 'active' && (
+                          <p>Новая версия ждёт подтверждения ревьюером.</p>
+                        )}
+                      </td>
+                      <td>{describeExceptionScope(version.scope)}</td>
+                      <td>
+                        {state === 'expired' && 'Срок истёк '}
+                        <time dateTime={version.expires_at}>
+                          {formatExceptionDate(version.expires_at)}
+                        </time>
+                      </td>
+                    </tr>
+                  ),
                 )}
-                <p>{describeExceptionScope(version.scope)}</p>
-                <p>
-                  {state === 'expired' ? 'Срок истёк ' : 'Срок пересмотра '}
-                  <time dateTime={version.expires_at}>
-                    {formatExceptionDate(version.expires_at)}
-                  </time>
-                </p>
-              </li>
-            ))}
-          </ul>
+              </tbody>
+            </DataTable>
+          )}
           {Boolean(filters.cursor ?? page.data.next_cursor) && (
             <CursorPagination
               label="Страницы истории"
               cursor={filters.cursor ?? ''}
-              previous={[]}
+              previous={pagination.previous}
               next={page.data.next_cursor}
               limit={filters.limit ?? 25}
               received={
-                page.data.access_limited ? undefined : page.data.data.length
+                page.data.access_limited || page.data.access_notes.length
+                  ? undefined
+                  : page.data.data.length
               }
               fixedSize
-              goTo={goTo}
+              goTo={pagination.goTo}
             />
           )}
         </>
@@ -141,6 +184,7 @@ function ExceptionFilters({
   return (
     <form
       className="cp-filter-panel cp-exceptions__filters"
+      aria-label="Фильтры исключений"
       onSubmit={(event) => {
         event.preventDefault()
         onFilter({
@@ -200,7 +244,7 @@ function ExceptionFilters({
           }))}
         />
       </label>
-      <Button type="submit" view="outlined">
+      <Button type="submit" view="action" size="xl">
         Применить фильтры
       </Button>
     </form>

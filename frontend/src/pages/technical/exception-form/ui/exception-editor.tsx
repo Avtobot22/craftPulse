@@ -1,4 +1,4 @@
-import { Alert, Button } from '@gravity-ui/uikit'
+import { Alert, Button, Text } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { generatePath, Link, useSearchParams } from 'react-router'
@@ -61,12 +61,14 @@ export function ExceptionEditor({
   const [issues, setIssues] = useState<FormIssues>({})
   const [proposal, setProposal] = useState<ChangeProposal<ExceptionDraft>>()
   const [result, setResult] = useState<ExceptionDetail>()
-  const form = useRef<HTMLFormElement>(null)
   // Keep the original key if the user closes an uncertain confirmation
   // and submits the same draft again.
   const createKeys = useRef(new Map<string, string>())
 
   const exceptionId = baseline?.data.id
+  const hasFieldIssues = Object.keys(issues).some(
+    (field) => field !== 'general',
+  )
   const dirty = Object.keys(initial).some(
     (key) => fields[key as keyof Fields] !== initial[key as keyof Fields],
   )
@@ -88,21 +90,23 @@ export function ExceptionEditor({
   const origin = exceptionOrigin(search, findingId)
   const history = (id: string) => {
     const params = new URLSearchParams(search)
-    if (findingId) params.set('origin_finding', findingId)
+    if (!exceptionId && findingId) params.set('origin_finding', findingId)
     return {
       pathname: generatePath(routePaths.exceptions, { exceptionId: id }),
       search: params.toString(),
     }
   }
 
+  const cancelTo = exceptionId ? history(exceptionId) : origin
+
   if (result) {
     const pending =
       result.current_version.status === 'pending' && result.state !== 'expired'
     return (
-      <section>
-        <h2 tabIndex={-1}>
+      <section className="cp-exception-form__card cp-surface cp-detail-panel">
+        <Text as="h2" variant="subheader-2">
           {exceptionStatus(pending ? 'pending' : result.state)}
-        </h2>
+        </Text>
         {pending && (
           <p>
             Эта версия начнёт действовать после подтверждения и наступления
@@ -120,7 +124,7 @@ export function ExceptionEditor({
   return (
     <>
       <form
-        ref={form}
+        className="cp-exception-form__card cp-surface cp-detail-panel"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -128,22 +132,32 @@ export function ExceptionEditor({
         }}
       >
         {Object.keys(issues).length > 0 && (
-          <div id="exception-issues" tabIndex={-1} role="alert">
-            {issues.general && <p>{issues.general}</p>}
-            <ul>
-              {Object.entries(fieldNames).map(([name, label]) => {
-                const message = issues[name as keyof typeof fieldNames]
-                return (
-                  message && (
-                    <li key={name}>
-                      <a href={'#' + name}>{label}</a>
-                      {' · '}
-                      {message}
-                    </li>
-                  )
-                )
-              })}
-            </ul>
+          <div role="alert">
+            <Alert
+              theme="danger"
+              title="Не удалось сохранить исключение"
+              message={
+                <>
+                  {issues.general && <p>{issues.general}</p>}
+                  {hasFieldIssues && (
+                    <ul className="cp-exception-form__issues">
+                      {Object.entries(fieldNames).map(([name, label]) => {
+                        const message = issues[name as keyof typeof fieldNames]
+                        return (
+                          message && (
+                            <li key={name}>
+                              <a href={'#' + name}>{label}</a>
+                              {', '}
+                              {message}
+                            </li>
+                          )
+                        )
+                      })}
+                    </ul>
+                  )}
+                </>
+              }
+            />
           </div>
         )}
         <ExceptionFields
@@ -155,15 +169,22 @@ export function ExceptionEditor({
             setIssues({})
           }}
         />
-        <div className="cp-exception-form__actions">
+        <footer className="cp-exception-form__actions">
           <Button type="submit" view="action" size="l">
             Сохранить
           </Button>
-          {origin && <Link to={origin}>Отмена</Link>}
-          {!origin && exceptionId && (
-            <Link to={history(exceptionId)}>Отмена</Link>
+          {cancelTo && (
+            <Button
+              component={Link}
+              to={cancelTo}
+              role="link"
+              view="outlined"
+              size="l"
+            >
+              Отмена
+            </Button>
           )}
-        </div>
+        </footer>
       </form>
       {proposal && (
         <ChangeConfirmationDialog

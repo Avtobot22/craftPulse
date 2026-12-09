@@ -7,7 +7,7 @@
   min-width: 0;
 }
 
-.cp-exceptions :is(p, dd, li) {
+.cp-exceptions :is(h2, p, dd, li) {
   margin-block: 0;
   overflow-wrap: anywhere;
 }
@@ -35,23 +35,73 @@
 
 .cp-exceptions__list {
   margin-block: 0;
-  padding-inline-start: var(--g-spacing-6);
+  padding: 0;
+  list-style: none;
 }
 
-.cp-exceptions__list > li,
+.cp-exceptions__version-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-2);
+}
+
+.cp-exceptions__list {
+  gap: var(--g-spacing-2);
+}
+
+.cp-exceptions__list details {
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: var(--g-border-radius-l);
+  background: var(--cp-table-head);
+}
+
+.cp-exceptions__version-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-2);
+  padding: var(--g-spacing-3) var(--g-spacing-4);
+  cursor: pointer;
+}
+
+.cp-exceptions__version-summary::-webkit-details-marker {
+  display: none;
+}
+
+.cp-exceptions__version-chevron {
+  flex: none;
+  rotate: -90deg;
+  color: var(--g-color-text-secondary);
+}
+
+.cp-exceptions__list details[open] .cp-exceptions__version-chevron {
+  rotate: 0deg;
+}
+
+.cp-exceptions__list .cp-exceptions__version {
+  border: 0;
+  border-block-start: 1px solid var(--g-color-line-generic);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  background: var(--cp-surface);
+}
+
 .cp-exceptions__version {
+  display: grid;
+  align-content: start;
+  gap: var(--g-spacing-2);
   padding: var(--g-spacing-4);
   border: 1px solid var(--g-color-line-generic);
   border-radius: var(--g-border-radius-l);
 }
 
-.cp-exceptions__version h3 {
-  margin-block-start: 0;
+.cp-exceptions__version :is(h3, dl) {
+  margin: 0;
 }
 
 .cp-exceptions__version dd {
   margin-inline-start: 0;
-  margin-block-end: var(--g-spacing-2);
 }
 
 @media (max-width: 600px) {
@@ -62,4 +112,14 @@
   .cp-exceptions__filters :is(input, select) {
     width: 100%;
   }
+}
+
+.cp-exceptions__versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--g-spacing-4);
+}
+
+.cp-exceptions > section > button {
+  justify-self: start;
 }

@@ -9,7 +9,10 @@ export function OverviewFunctions({
 }) {
   if (!functions.length) return null
   return (
-    <section aria-labelledby="overview-function-heading">
+    <section
+      className="cp-surface cp-detail-panel cp-component-overview__section"
+      aria-labelledby="overview-function-heading"
+    >
       <h2 id="overview-function-heading">Измеренные функции</h2>
       <ul className="cp-component-overview__function-list">
         {functions.map((item, index) => {
@@ -28,7 +31,7 @@ export function OverviewFunctions({
                   <dd>
                     {item.ccn}
                     {item.ccn_threshold !== undefined &&
-                      ` · порог ${String(item.ccn_threshold)}`}
+                      ` (порог ${String(item.ccn_threshold)})`}
                   </dd>
                 </div>
                 <div>
@@ -36,7 +39,7 @@ export function OverviewFunctions({
                   <dd>
                     {item.nloc}
                     {item.nloc_threshold !== undefined &&
-                      ` · порог ${String(item.nloc_threshold)}`}
+                      ` (порог ${String(item.nloc_threshold)})`}
                   </dd>
                 </div>
               </dl>
@@ -44,7 +47,7 @@ export function OverviewFunctions({
                 {aboveComplexity || aboveLength
                   ? 'Порог превышен'
                   : 'Пример измерения'}{' '}
-                · {item.producer}
+                ({item.producer})
               </p>
             </li>
           )

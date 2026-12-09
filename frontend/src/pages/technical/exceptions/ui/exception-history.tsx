@@ -1,4 +1,5 @@
-import { Text } from '@gravity-ui/uikit'
+import { ChevronDown } from '@gravity-ui/icons'
+import { Icon, Label, Text } from '@gravity-ui/uikit'
 import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import {
   describeExceptionScope,
@@ -15,7 +16,7 @@ import type {
 } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { DataTable, HistoryDisclosure, InspectionLink } from '@/shared/ui'
 import { ExceptionReview } from './exception-review'
 
 export function ExceptionHistory({
@@ -73,7 +74,7 @@ export function ExceptionHistory({
 
   return (
     <>
-      <section>
+      <section className="cp-surface cp-detail-panel">
         <Text as="h2" variant="header-2" tabIndex={-1}>
           {state === 'pending' && current.status === 'approved'
             ? 'Начало действия ещё не наступило'
@@ -82,25 +83,27 @@ export function ExceptionHistory({
         {current.external_authority && (
           <p>Источник решения: {current.external_authority}</p>
         )}
-        {active && (
-          <VersionCard
-            title={`Действующая версия ${String(active.version_no)}`}
-            version={active}
-          />
-        )}
-        {pending && !expired && (
-          <VersionCard
-            title={`Ожидающая версия ${String(current.version_no)}`}
-            version={current}
-          />
-        )}
-        {(expired || !pending) && !active && (
-          <VersionCard
-            title={`Текущая версия ${String(current.version_no)}`}
-            version={current}
-            expired={expired}
-          />
-        )}
+        <div className="cp-exceptions__versions">
+          {active && (
+            <VersionCard
+              title={`Действующая версия ${String(active.version_no)}`}
+              version={active}
+            />
+          )}
+          {pending && !expired && (
+            <VersionCard
+              title={`Ожидающая версия ${String(current.version_no)}`}
+              version={current}
+            />
+          )}
+          {(expired || !pending) && !active && (
+            <VersionCard
+              title={`Текущая версия ${String(current.version_no)}`}
+              version={current}
+              expired={expired}
+            />
+          )}
+        </div>
         {manageable && (
           <InspectionLink
             id="exception-extend"
@@ -124,70 +127,94 @@ export function ExceptionHistory({
           withdraw={mayWithdraw}
         />
       </section>
-      <section>
+      <section className="cp-surface cp-detail-panel">
         <Text as="h2" variant="header-2">
           Версии
         </Text>
-        <ol className="cp-exceptions__list">
+        <ul className="cp-exceptions__list">
           {versions.map((version) => (
             <li key={version.version_no}>
-              <details>
-                <summary>
-                  Версия {version.version_no}
-                  {version.version_no === current.version_no
-                    ? ' · последняя'
-                    : ''}
-                  {' · '}
-                  {contractLabel(
-                    technicalLabels.exceptionVersionStatus,
-                    version.status,
-                  )}
-                  {version.status === 'approved' &&
-                    Date.parse(version.expires_at) <= asOf && (
-                      <>
-                        {' '}
-                        · Срок истёк{' '}
-                        <time dateTime={version.expires_at}>
-                          {formatExceptionDate(version.expires_at)}
-                        </time>
-                      </>
+              <HistoryDisclosure
+                disclosureId={`exception-version-${String(version.version_no)}`}
+              >
+                <summary className="cp-exceptions__version-summary">
+                  <Icon
+                    className="cp-exceptions__version-chevron"
+                    data={ChevronDown}
+                    size={16}
+                  />
+                  <Text variant="subheader-1">Версия {version.version_no}</Text>
+                  <span className="cp-exceptions__version-meta">
+                    {version.version_no === current.version_no && (
+                      <Label theme="info">Последняя</Label>
                     )}
+                    <Label>
+                      {contractLabel(
+                        technicalLabels.exceptionVersionStatus,
+                        version.status,
+                      )}
+                    </Label>
+                    {version.status === 'approved' &&
+                      Date.parse(version.expires_at) <= asOf && (
+                        <Text color="secondary" variant="caption-2">
+                          Срок истёк{' '}
+                          <time dateTime={version.expires_at}>
+                            {formatExceptionDate(version.expires_at)}
+                          </time>
+                        </Text>
+                      )}
+                  </span>
                 </summary>
                 <VersionCard
                   version={version}
                   expired={Date.parse(version.expires_at) <= asOf}
                 />
-              </details>
+              </HistoryDisclosure>
             </li>
           ))}
-        </ol>
+        </ul>
       </section>
-      <section>
+      <section className="cp-surface cp-detail-panel">
         <Text as="h2" variant="header-2">
           Переходы
         </Text>
         {data.transitions.length ? (
-          <ol className="cp-exceptions__list">
-            {[...data.transitions]
-              .sort(
-                (a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at),
-              )
-              .map((event, index) => (
-                <li key={index}>
-                  Версия {event.version_no} ·{' '}
-                  {contractLabel(
-                    technicalLabels.exceptionVersionStatus,
-                    event.status,
-                  )}
-                  {' · '}
-                  {event.actor_user_id}
-                  {' · '}
-                  <time dateTime={event.occurred_at}>
-                    {formatExceptionDate(event.occurred_at)}
-                  </time>
-                </li>
-              ))}
-          </ol>
+          <DataTable label="Переходы между состояниями">
+            <thead>
+              <tr>
+                <th scope="col">Версия</th>
+                <th scope="col">Состояние</th>
+                <th scope="col">Кто изменил</th>
+                <th scope="col">Когда</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...data.transitions]
+                .sort(
+                  (a, b) =>
+                    Date.parse(b.occurred_at) - Date.parse(a.occurred_at),
+                )
+                .map((event, index) => (
+                  <tr key={index}>
+                    <th scope="row">{event.version_no}</th>
+                    <td>
+                      <Label>
+                        {contractLabel(
+                          technicalLabels.exceptionVersionStatus,
+                          event.status,
+                        )}
+                      </Label>
+                    </td>
+                    <td>{event.actor_user_id}</td>
+                    <td>
+                      <time dateTime={event.occurred_at}>
+                        {formatExceptionDate(event.occurred_at)}
+                      </time>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </DataTable>
         ) : (
           <p>Переходов пока нет.</p>
         )}
@@ -212,13 +239,15 @@ function VersionCard({
           {title}
         </Text>
       )}
-      <p>
-        {contractLabel(
-          technicalLabels.exceptionDecisionType,
-          version.decision_type,
-        )}{' '}
-        · {version.reason}
-      </p>
+      <div>
+        <Label>
+          {contractLabel(
+            technicalLabels.exceptionDecisionType,
+            version.decision_type,
+          )}
+        </Label>
+      </div>
+      <p>{version.reason}</p>
       <p>{describeExceptionScope(version.scope)}</p>
       <p>Автор: {version.author_user_id}</p>
       <ExceptionPeriod

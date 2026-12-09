@@ -147,12 +147,11 @@ function BaselineContent({
       query.data.components === undefined,
     retry: false,
   })
-  const waiting =
-    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
+  const waiting = !query.isFetchedAfterMount && !query.isError
   const ready = query.isSuccess && !waiting
   useInspectionReturn(ready)
 
-  if (waiting) return <LoadingState />
+  if (waiting || query.isPending) return <LoadingState />
   if (query.isError) {
     if (isUnavailableError(query.error))
       return <UnavailableRedirect error={query.error} />

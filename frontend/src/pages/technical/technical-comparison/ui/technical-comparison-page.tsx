@@ -5,6 +5,7 @@ import {
   compareTechnicalResults,
   getFinding,
   InvalidResponse,
+  isUnavailableError,
 } from '@/shared/api'
 import type { ApiClient, TechnicalComparisonParams } from '@/shared/api'
 import { technicalLabels } from '@/shared/config'
@@ -14,6 +15,7 @@ import {
   PageHeading,
   LoadingState,
   useInspectionReturn,
+  UnavailableRedirect,
 } from '@/shared/ui'
 import { ComparisonForm } from './comparison-form'
 import { ComparisonResult } from './comparison-result'
@@ -60,14 +62,20 @@ export function TechnicalComparisonPage({ api }: { api: ApiClient }) {
   const finding = useQuery({
     ...getFinding(api, findingId),
     enabled: resolveComponent,
+    refetchOnMount: 'always',
     retry: false,
   })
   const findingComponent =
-    finding.isSuccess && finding.data.id === findingId
+    finding.isSuccess &&
+    finding.isFetchedAfterMount &&
+    finding.data.id === findingId
       ? finding.data.component_id
       : null
   const componentId = routeComponent ?? findingComponent ?? ''
   const coordinates = readParams(params, componentId)
+
+  if (resolveComponent && isUnavailableError(finding.error))
+    return <UnavailableRedirect error={finding.error} />
 
   return (
     <article className="cp-technical-comparison">
@@ -76,7 +84,7 @@ export function TechnicalComparisonPage({ api }: { api: ApiClient }) {
         появились или исчезли между проверками.
       </PageHeading>
       <InspectionBack />
-      {resolveComponent && finding.isPending ? (
+      {resolveComponent && !finding.isFetchedAfterMount ? (
         <LoadingState />
       ) : (
         <ComparisonForm
@@ -85,7 +93,7 @@ export function TechnicalComparisonPage({ api }: { api: ApiClient }) {
           params={params}
         />
       )}
-      {resolveComponent && !finding.isPending && !findingComponent && (
+      {resolveComponent && finding.isFetchedAfterMount && !findingComponent && (
         <p>Не удалось определить компонент по находке. Укажите его ID.</p>
       )}
       {params.get('head_sha') && !params.get('base_sha') && (
@@ -108,6 +116,7 @@ function ComparisonContent({
 }) {
   const query = useQuery({
     ...compareTechnicalResults(api, coordinates),
+    refetchOnMount: 'always',
     retry: false,
     select: (result) => {
       if (
@@ -118,8 +127,10 @@ function ComparisonContent({
       return result
     },
   })
-  useInspectionReturn(query.isSuccess)
-  if (query.isPending) return <LoadingState />
+  useInspectionReturn(query.isSuccess && query.isFetchedAfterMount)
+  if (isUnavailableError(query.error))
+    return <UnavailableRedirect error={query.error} />
+  if (!query.isFetchedAfterMount || query.isPending) return <LoadingState />
   if (query.isError)
     return (
       <ErrorState

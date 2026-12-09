@@ -1,4 +1,5 @@
 import { Card } from '@gravity-ui/uikit'
+import { FindingStatus } from '@/entities/finding'
 import { MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
@@ -29,7 +30,10 @@ export function OverviewFindings({
   search: URLSearchParams
 }) {
   return (
-    <section aria-labelledby="overview-findings-heading">
+    <section
+      className="cp-surface cp-detail-panel cp-component-overview__section"
+      aria-labelledby="overview-findings-heading"
+    >
       <h2 id="overview-findings-heading">Находки по видам и состояниям</h2>
       {rows.length === 0 ? (
         <p>
@@ -40,7 +44,15 @@ export function OverviewFindings({
         <ul className="cp-component-overview__cards">
           {rows.map(({ finding_kind, state, count }) => {
             const id = `overview-count-${finding_kind}-${state}`
-            const label = `${contractLabel(technicalLabels.findingKind, finding_kind)} · ${contractLabel(technicalLabels.findingState, state)}`
+            const kindLabel = contractLabel(
+              technicalLabels.findingKind,
+              finding_kind,
+            )
+            const stateLabel = contractLabel(
+              technicalLabels.findingState,
+              state,
+            )
+            const label = `${kindLabel}, ${stateLabel}`
             const metric = countMetric(finding_kind, state)
             const filter = new URLSearchParams(search)
             filter.set('finding_kind', finding_kind)
@@ -56,7 +68,10 @@ export function OverviewFindings({
             return (
               <li key={id}>
                 <Card className="cp-surface cp-component-overview__card">
-                  <h3>{label}</h3>
+                  <div className="cp-component-overview__finding-title">
+                    <h3>{kindLabel}</h3>
+                    <FindingStatus state={state} />
+                  </div>
                   <MetricValue
                     value={count}
                     {...(canDrillDown
@@ -71,8 +86,8 @@ export function OverviewFindings({
                             >
                               {display}
                               <span className="cp-component-overview__sr-only">
-                                {' '}
-                                · {label}
+                                {', '}
+                                {label}
                               </span>
                             </InspectionLink>
                           ),

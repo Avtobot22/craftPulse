@@ -1,11 +1,18 @@
-import { Text } from '@gravity-ui/uikit'
+import { ClockArrowRotateLeft } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link, useParams, useSearchParams } from 'react-router'
 import { exceptionOrigin } from '@/entities/exception'
-import { getException } from '@/shared/api'
+import { getException, isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ErrorState, InspectionBack, LoadingState } from '@/shared/ui'
+import {
+  ErrorState,
+  InspectionBack,
+  LoadingState,
+  PageHeading,
+  UnavailableRedirect,
+  useInspectionReturn,
+} from '@/shared/ui'
 import { ExceptionList } from './exception-list'
 import { ExceptionHistory } from './exception-history'
 import './exceptions.css'
@@ -14,9 +21,7 @@ export function ExceptionsPage({ api }: { api: ApiClient }) {
   const { exceptionId } = useParams()
   return (
     <article className="cp-exceptions">
-      <Text as="h1" variant="header-1">
-        История исключений
-      </Text>
+      <PageHeading title="История исключений" icon={ClockArrowRotateLeft} />
       {exceptionId ? (
         <ExceptionCard
           key={exceptionId}
@@ -24,7 +29,10 @@ export function ExceptionsPage({ api }: { api: ApiClient }) {
           id={exceptionId.toLowerCase()}
         />
       ) : (
-        <ExceptionList api={api} />
+        <>
+          <InspectionBack />
+          <ExceptionList api={api} />
+        </>
       )}
     </article>
   )
@@ -34,12 +42,18 @@ function ExceptionCard({ api, id }: { api: ApiClient; id: string }) {
   const [search] = useSearchParams()
   const query = useQuery({ ...getException(api, id), refetchOnMount: 'always' })
   const waiting =
-    query.isPending || (query.isFetching && !query.isFetchedAfterMount)
-  const origin = exceptionOrigin(
-    search,
-    query.data?.data.current_version.scope.finding_id ??
-      search.get('finding_id'),
-  )
+    query.isPending || (!query.isFetchedAfterMount && !query.isError)
+  const ready = query.isSuccess && !waiting
+  useInspectionReturn(ready)
+  const origin = ready
+    ? exceptionOrigin(
+        search,
+        query.data.data.current_version.scope.finding_id ??
+          search.get('finding_id'),
+      )
+    : undefined
+  if (isUnavailableError(query.error))
+    return <UnavailableRedirect error={query.error} />
 
   return (
     <>

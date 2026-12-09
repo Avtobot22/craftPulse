@@ -61,7 +61,7 @@ export function InitialRowPicker({
           }}
           options={options.components.map(({ id, path_prefix }) => ({
             value: id,
-            content: `${path_prefix || 'Корень репозитория'} · ${id}`,
+            content: `${path_prefix || 'Корень репозитория'}, ${id}`,
           }))}
         />
       </label>

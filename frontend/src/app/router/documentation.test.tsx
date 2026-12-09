@@ -1,4 +1,6 @@
+import { focusManager } from '@tanstack/react-query'
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -65,6 +67,7 @@ beforeAll(() => {
 const cleanup: (() => void)[] = []
 afterEach(() => {
   for (const dispose of cleanup.splice(0)) dispose()
+  focusManager.setFocused(undefined)
 })
 
 function mount(
@@ -235,7 +238,7 @@ it('добавляет корневую страницу Confluence рядом �
   const group = within(screen.getByRole('group', { name: 'Корень 2' }))
   fireEvent.click(group.getByRole('combobox', { name: 'Профиль проверки' }))
   fireEvent.click(
-    await screen.findByRole('option', { name: 'Confluence · страницы' }),
+    await screen.findByRole('option', { name: 'Confluence (страницы)' }),
   )
   fireEvent.change(group.getByLabelText('Область Confluence (ID)'), {
     target: { value: wikiRoot.area_id },
@@ -251,7 +254,7 @@ it('добавляет корневую страницу Confluence рядом �
       name: 'Подтверждение корней документации',
     }),
   )
-  expect(dialog.getByText(/Confluence · страницы/u)).toBeVisible()
+  expect(dialog.getByText(/Confluence \(страницы\)/u)).toBeVisible()
   expect(dialog.getByText(/3571713/u)).toBeVisible()
   fireEvent.click(dialog.getByRole('button', { name: 'Подтвердить' }))
   expect(await screen.findByText('Руководство Billing')).toBeVisible()
@@ -283,8 +286,8 @@ it('показывает происхождение документов, пря
       : undefined,
   )
   const wiki = await screen.findByRole('heading', { name: wikiDocument.title })
-  const wikiCard = wiki.closest('li')
-  if (!wikiCard) throw new Error('Missing Confluence document card')
+  const wikiCard = wiki.closest('tr')
+  if (!wikiCard) throw new Error('Missing Confluence document row')
   const card = within(wikiCard)
   expect(card.getByText('Confluence')).toBeVisible()
   expect(card.getByText('Нет результата')).toBeVisible()
@@ -488,6 +491,44 @@ it('показывает актуальный набор после 412 и тр�
   )
 })
 
+it.each([
+  ['ответе 500', () => problemResponse('internal_error', 500)],
+  [
+    'некорректном JSON',
+    () =>
+      new Response('{', {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  ],
+])(
+  'сохраняет черновик корней при %s после возврата на вкладку и повторной загрузке',
+  async (_failure, errorResponse) => {
+    let failRefresh = false
+    mount(rootsPath, (url) =>
+      url.pathname === rootsApi && failRefresh ? errorResponse() : undefined,
+    )
+    const path = await screen.findByLabelText('Путь в репозитории')
+    fireEvent.change(path, { target: { value: 'docs/draft' } })
+
+    failRefresh = true
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    const error = await screen.findByRole('alert', { name: 'Ошибка' })
+    expect(path).toHaveValue('docs/draft')
+    expect(path).toBeVisible()
+
+    failRefresh = false
+    fireEvent.click(within(error).getByRole('button', { name: 'Повторить' }))
+    await waitFor(() => {
+      expect(error).not.toBeInTheDocument()
+    })
+    expect(path).toHaveValue('docs/draft')
+    expect(path).toBeVisible()
+  },
+)
+
 it('показывает причину 422 и сохраняет черновик под защитой UI-18', async () => {
   mount(rootsPath, (url, request) => {
     if (url.pathname !== rootsApi || request?.method !== 'PUT') return undefined
@@ -548,7 +589,7 @@ it('удаляет последний корень только после по�
   const dialog = await screen.findByRole('dialog', {
     name: 'Подтверждение корней документации',
   })
-  expect(within(dialog).getByText(/Удаление ·/u)).toBeVisible()
+  expect(within(dialog).getByText(/Удаление,/u)).toBeVisible()
   expect(saved).toBe(false)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
   expect(await screen.findByText('Документация не подключена.')).toBeVisible()

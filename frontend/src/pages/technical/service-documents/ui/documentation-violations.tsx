@@ -1,18 +1,15 @@
-import { Button } from '@gravity-ui/uikit'
 import { useEffect } from 'react'
-import { NavigationType, useNavigationType } from 'react-router'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { formatFindingLocation } from '@/entities/finding'
+import { FindingStatus, formatFindingLocation } from '@/entities/finding'
 import { RestrictedResults } from '@/entities/result-access'
 import { ApiError, findingPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
+import { documentationFinding } from '@/shared/config'
 import {
-  contractLabel,
-  documentationFinding,
-  technicalLabels,
-} from '@/shared/config'
-import {
+  DataTable,
+  EmptyState,
   ErrorState,
+  LoadMoreRows,
   InspectionLink,
   LoadingState,
   useInspectionReturn,
@@ -49,13 +46,15 @@ function ViolationList({
     ...findingPages(api, { service_id: serviceId, finding_kind: kind }),
     refetchOnMount: 'always',
   })
-  const returning = useNavigationType() === NavigationType.Pop
   const prefix = `documentation-violation-${kind}-`
   const returnPageCount = useInspectionPageCount(prefix)
   const { fetchNextPage, isFetching } = query
   const pageCount = query.data?.pages.length ?? 0
   const restoringPages =
-    query.hasNextPage && !query.isError && pageCount < returnPageCount
+    query.isFetchedAfterMount &&
+    query.hasNextPage &&
+    !query.isError &&
+    pageCount < returnPageCount
   useEffect(() => {
     if (restoringPages && !isFetching) {
       void fetchNextPage({ cancelRefetch: false })
@@ -63,11 +62,7 @@ function ViolationList({
   }, [restoringPages, isFetching, fetchNextPage])
 
   const waiting =
-    query.isPending ||
-    (query.isFetching &&
-      !query.isFetchedAfterMount &&
-      !(returning && query.data)) ||
-    restoringPages
+    query.isPending || !query.isFetchedAfterMount || restoringPages
   const unavailable =
     query.error instanceof ApiError &&
     ['forbidden', 'not-found'].includes(query.error.kind)
@@ -95,7 +90,8 @@ function ViolationList({
     <section aria-labelledby={`documentation-findings-${kind}`}>
       <h3 id={`documentation-findings-${kind}`}>{title}</h3>
       {waiting && <LoadingState />}
-      {query.isError && (
+      {unavailable && <p role="status">Нарушения недоступны.</p>}
+      {query.isError && !unavailable && (
         <ErrorState
           reason={
             query.isFetchNextPageError
@@ -110,32 +106,62 @@ function ViolationList({
       )}
       <RestrictedResults access_limited={limited} />
       {findings.length > 0 && (
-        <ul>
-          {findings.map((finding) => (
-            <li key={finding.id}>
-              <InspectionLink
-                id={prefix + finding.id}
-                pageCount={pageCount}
-                to={documentationFinding(search, serviceId, finding.id)}
-              >
-                {finding.rule_id} ·{' '}
-                {finding.location
-                  ? formatFindingLocation(finding.location)
-                  : 'Место неизвестно'}
-              </InspectionLink>
-              {' · '}
-              {contractLabel(technicalLabels.findingState, finding.state)}
-            </li>
-          ))}
-        </ul>
+        <DataTable label={`Нарушения, ${title}`}>
+          <thead>
+            <tr>
+              <th scope="col">Правило</th>
+              <th scope="col">Место</th>
+              <th scope="col">Состояние</th>
+              <th scope="col">Основание</th>
+            </tr>
+          </thead>
+          <tbody>
+            {findings.map((finding) => (
+              <tr key={finding.id}>
+                <th scope="row">
+                  <code>{finding.rule_id}</code>
+                </th>
+                <td>
+                  {finding.location
+                    ? formatFindingLocation(finding.location)
+                    : 'Место неизвестно'}
+                </td>
+                <td>
+                  <FindingStatus state={finding.state} />
+                </td>
+                <td>
+                  <InspectionLink
+                    id={prefix + finding.id}
+                    pageCount={pageCount}
+                    to={documentationFinding(search, serviceId, finding.id)}
+                  >
+                    Открыть основание
+                    <span className="cp-service-docs__sr-only">
+                      {', '}
+                      {finding.rule_id}
+                    </span>
+                  </InspectionLink>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
       )}
       {pages.length > 0 && !findings.length && !query.hasNextPage && (
-        <p>Нет доступных нарушений.</p>
+        <EmptyState
+          reason="filters"
+          align="center"
+          title={limited ? 'Нет доступных нарушений.' : 'Нарушений нет.'}
+        />
       )}
-      {query.hasNextPage && !query.isFetchNextPageError && (
-        <Button size="l" disabled={query.isFetching} onClick={loadMore}>
-          Ещё нарушения {title}
-        </Button>
+      {query.hasNextPage && !query.isFetchNextPageError && !waiting && (
+        <LoadMoreRows
+          label={`Страницы нарушений, ${title}`}
+          buttonLabel={`Ещё нарушения ${title}`}
+          received={limited ? undefined : findings.length}
+          loading={query.isFetching}
+          onLoad={loadMore}
+        />
       )}
     </section>
   )

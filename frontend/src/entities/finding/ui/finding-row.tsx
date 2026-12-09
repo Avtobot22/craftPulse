@@ -1,5 +1,6 @@
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, technicalLabels } from '@/shared/config'
+import { FindingStatus } from './finding-status'
 import { formatFindingLocation } from '../lib/finding-location'
 import { findingRuleTitle, findingSeverity } from '../lib/finding-presentation'
 
@@ -26,8 +27,8 @@ export function FindingRow({
         </strong>
         {ruleTitle !== finding.rule_id && (
           <>
-            {' '}
-            · <code>{finding.rule_id}</code>
+            {', '}
+            <code>{finding.rule_id}</code>
           </>
         )}
       </div>
@@ -45,25 +46,25 @@ export function FindingRow({
           )}
         </div>
       )}
-      {mapped && <div>Серьёзность craftPulse · {mapped}</div>}
+      {mapped && <div>Серьёзность craftPulse: {mapped}</div>}
       {native && (
         <div>
-          Уровень инструмента · {native}
+          Уровень инструмента: {native}
           {severity.native !== native && (
             <>
-              {' '}
-              · <code>{severity.native}</code>
+              {', '}
+              <code>{severity.native}</code>
             </>
           )}
         </div>
       )}
       {!native && !mapped && <div>Уровень не указан</div>}
       {severity.mapping_version != null && mapped && (
-        <div>Версия сопоставления · {severity.mapping_version}</div>
+        <div>Версия сопоставления: {severity.mapping_version}</div>
       )}
-      {finding.confidence && <div>Уверенность · {finding.confidence}</div>}
+      {finding.confidence && <div>Уверенность: {finding.confidence}</div>}
       <div>
-        Состояние: {contractLabel(technicalLabels.findingState, finding.state)}
+        <FindingStatus state={finding.state} prefix="Состояние: " />
       </div>
     </div>
   )

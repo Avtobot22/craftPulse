@@ -137,7 +137,7 @@ export function DocumentationRecheck({
                   { value: '', content: 'Выберите корень' },
                   ...candidates.map(({ id, path_prefix, profile_id }) => ({
                     value: id,
-                    content: `${path_prefix || 'Весь репозиторий'} · ${profile_id}`,
+                    content: `${path_prefix || 'Весь репозиторий'}, ${profile_id}`,
                   })),
                 ]}
               />

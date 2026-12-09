@@ -2036,7 +2036,7 @@ describe('MR summary and technical comparison', () => {
       expect(link).toHaveFocus()
       fireEvent.click(link, { detail: 0 })
       expect(
-        await screen.findByText('Уровень инструмента · Высокий ·'),
+        await screen.findByText('Уровень инструмента: Высокий,'),
       ).toBeVisible()
       expect(
         await screen.findByRole('link', { name: 'src/handler.ts:7' }),
@@ -2081,19 +2081,22 @@ describe('MR summary and technical comparison', () => {
           detail: 0,
         })
       }
+      const factors = await screen.findByRole('table', {
+        name: 'Факторы изменения',
+      })
       expect(
-        await screen.findByRole('heading', {
+        within(factors).getByRole('rowheader', {
           name: 'Изменилась база уязвимостей',
         }),
       ).toBeVisible()
-      const factorLink = screen.getByRole('link', {
+      const factorLink = within(factors).getByRole('link', {
         name: 'Находка ' + findingId,
       })
       factorLink.focus()
       expect(factorLink).toHaveFocus()
       fireEvent.click(factorLink, { detail: 0 })
       expect(
-        await screen.findByText('Уровень инструмента · Высокий ·'),
+        await screen.findByText('Уровень инструмента: Высокий,'),
       ).toBeVisible()
       await act(() => router.navigate(-1))
       const restoredFactor = await screen.findByRole('link', {

@@ -1,11 +1,14 @@
-import { Button } from '@gravity-ui/uikit'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { useOutletContext } from 'react-router'
 import { RestrictedResults } from '@/entities/result-access'
-import { ApiError, findingPages } from '@/shared/api'
+import { ApiError, findingPages, listBaselines } from '@/shared/api'
 import type { ApiClient, FindingListParams } from '@/shared/api'
+import type { CurrentUser } from '@/shared/auth'
 import {
+  EmptyState,
   ErrorState,
+  LoadMoreRows,
   LoadingState,
   useInspectionPageCount,
   useInspectionReturn,
@@ -25,6 +28,18 @@ export function FindingResults({
     ...findingPages(api, params),
     refetchOnMount: 'always',
   })
+  const current = useOutletContext<CurrentUser>()
+  const catalog = useQuery({
+    ...listBaselines(api, params.project_id ?? ''),
+    enabled: Boolean(params.project_id) && current.actions.includes('ci.read'),
+    refetchOnMount: 'always',
+  })
+  const componentNames = new Map(
+    (catalog.isSuccess && catalog.isFetchedAfterMount
+      ? (catalog.data.components ?? [])
+      : []
+    ).map(({ id, path_prefix }) => [id, path_prefix || 'Весь репозиторий']),
+  )
   const returnPageCount = useInspectionPageCount()
   const { error, fetchNextPage, isFetching } = query
   const pageCount = query.data?.pages.length ?? 0
@@ -81,14 +96,31 @@ export function FindingResults({
       )}
       <div tabIndex={-1} aria-label="Результаты поиска">
         {findings.length > 0 && (
-          <FindingTable findings={findings} pageCount={pageCount} />
+          <FindingTable
+            findings={findings}
+            pageCount={pageCount}
+            componentNames={componentNames}
+          />
         )}
         {pages && !findings.length && !query.hasNextPage && (
-          <p>
-            {limited
-              ? 'Нет доступных находок по фильтру'
-              : 'По фильтру находок нет'}
-          </p>
+          <EmptyState
+            reason="filters"
+            align="center"
+            title={
+              limited
+                ? 'Нет доступных находок по фильтру'
+                : 'По фильтру находок нет'
+            }
+          />
+        )}
+        {query.hasNextPage && !query.isFetchNextPageError && (
+          <LoadMoreRows
+            label="Страницы находок"
+            buttonLabel="Ещё"
+            received={limited ? undefined : findings.length}
+            loading={query.isFetching}
+            onLoad={loadMore}
+          />
         )}
       </div>
       {query.isError && (
@@ -103,13 +135,6 @@ export function FindingResults({
             query.isFetchNextPageError ? loadMore : () => void query.refetch()
           }
         />
-      )}
-      {query.hasNextPage && !query.isFetchNextPageError && (
-        <div>
-          <Button size="xl" disabled={query.isFetching} onClick={loadMore}>
-            {query.isFetchingNextPage ? 'Загрузка' : 'Ещё'}
-          </Button>
-        </div>
       )}
     </>
   )

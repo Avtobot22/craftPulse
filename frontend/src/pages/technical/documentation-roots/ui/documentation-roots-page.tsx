@@ -23,7 +23,12 @@ import {
   readTechnicalId,
   routePaths,
 } from '@/shared/config'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  DataTable,
+  ErrorState,
+  LoadingState,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import {
   audienceLabel,
   noOwner,
@@ -107,7 +112,16 @@ function ServiceRoots({
     return <UnavailableRedirect error={query.error} />
   }
 
-  const rootSet = query.data?.data
+  const canEdit = canManageDocumentation(current, serviceId)
+  const keepDraft =
+    canEdit &&
+    query.isRefetchError &&
+    query.error instanceof ApiError &&
+    (query.error.kind === 'network' ||
+      (query.error.kind === 'invalid-response' &&
+        query.error.status === undefined) ||
+      (query.error.status ?? 0) >= 500)
+  const roots = query.isSuccess || keepDraft ? query.data : undefined
   const loading =
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
   return (
@@ -115,70 +129,71 @@ function ServiceRoots({
       <Text as="h1" variant="header-1">
         Корни документации
       </Text>
-      <p>{serviceName}</p>
-      <Link to={corpus}>К документам сервиса</Link>
+      <div className="cp-surface cp-detail-panel">
+        <Text as="h2" variant="subheader-2">
+          {serviceName}
+        </Text>
+        <Link to={corpus}>К документам сервиса</Link>
+      </div>
       {loading && <LoadingState />}
       {query.isError && (
         <ErrorState
-          reason="Не удалось загрузить корни документации"
+          reason={
+            keepDraft
+              ? 'Не удалось обновить корни документации'
+              : 'Не удалось загрузить корни документации'
+          }
           onRetry={() => void query.refetch()}
           retrying={query.isFetching}
         />
       )}
       {!loading &&
-        query.data &&
-        (canManageDocumentation(current, serviceId) ? (
+        roots &&
+        (canEdit ? (
           <RootEditor
             api={api}
             serviceId={serviceId}
             serviceName={serviceName}
-            initial={query.data}
+            initial={roots}
             repositories={repositoryNames}
             wikiAreas={wikiAreas}
             owners={owners}
             onSaved={() => void navigate(corpus)}
           />
-        ) : (
-          query.isSuccess &&
-          (rootSet?.data.length ? (
-            <ul className="cp-doc-roots__list">
-              {rootSet.data.map((root) => (
-                <li key={root.id}>
-                  <dl>
-                    <dt>
-                      {root.profile_id === wikiProfile
-                        ? 'Область Confluence'
-                        : 'Репозиторий'}
-                    </dt>
-                    <dd>
-                      {(root.profile_id === wikiProfile
-                        ? wikiAreas.get(root.area_id)
-                        : repositoryNames?.get(root.area_id)) ?? root.area_id}
-                    </dd>
-                    <dt>
-                      {root.profile_id === wikiProfile
-                        ? 'Корневая страница'
-                        : 'Путь'}
-                    </dt>
-                    <dd>{rootLocation(root)}</dd>
-                    <dt>Профиль</dt>
-                    <dd>{profileLabel(root.profile_id)}</dd>
-                    <dt>Владелец</dt>
-                    <dd>
-                      {root.owner_person_id
-                        ? (owners.get(root.owner_person_id) ??
-                          'Владелец назначен')
-                        : noOwner}
-                    </dd>
-                    <dt>Аудитория</dt>
-                    <dd>{audienceLabel(root.audience)}</dd>
-                  </dl>
-                </li>
+        ) : roots.data.data.length ? (
+          <DataTable label="Корни документации сервиса">
+            <thead>
+              <tr>
+                <th scope="col">Корень</th>
+                <th scope="col">Источник</th>
+                <th scope="col">Профиль</th>
+                <th scope="col">Владелец</th>
+                <th scope="col">Аудитория</th>
+              </tr>
+            </thead>
+            <tbody>
+              {roots.data.data.map((root) => (
+                <tr key={root.id}>
+                  <th scope="row">{rootLocation(root)}</th>
+                  <td>
+                    {(root.profile_id === wikiProfile
+                      ? wikiAreas.get(root.area_id)
+                      : repositoryNames?.get(root.area_id)) ?? root.area_id}
+                  </td>
+                  <td>{profileLabel(root.profile_id)}</td>
+                  <td>
+                    {root.owner_person_id
+                      ? (owners.get(root.owner_person_id) ??
+                        'Владелец назначен')
+                      : noOwner}
+                  </td>
+                  <td>{audienceLabel(root.audience)}</td>
+                </tr>
               ))}
-            </ul>
-          ) : (
-            <p>Корни документации не подключены.</p>
-          ))
+            </tbody>
+          </DataTable>
+        ) : (
+          <p>Корни документации не подключены.</p>
         ))}
     </article>
   )

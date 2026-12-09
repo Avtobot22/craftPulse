@@ -1,7 +1,6 @@
 import { Alert, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { generatePath, useParams, useSearchParams } from 'react-router'
-import { exceptionOrigin } from '@/entities/exception'
+import { useParams } from 'react-router'
 import {
   ApiError,
   getException,
@@ -10,13 +9,7 @@ import {
   isUnavailableError,
 } from '@/shared/api'
 import type { ApiClient, ExceptionScope } from '@/shared/api'
-import { routePaths } from '@/shared/config'
-import {
-  ErrorState,
-  InspectionBack,
-  LoadingState,
-  UnavailableRedirect,
-} from '@/shared/ui'
+import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
 import { scopeOptions } from '../model/exception-draft'
 import { ExceptionEditor } from './exception-editor'
 import './exception-form.css'
@@ -25,8 +18,6 @@ export function ExceptionFormPage({ api }: { api: ApiClient }) {
   const params = useParams()
   const findingId = params.findingId?.toLowerCase()
   const exceptionId = params.exceptionId?.toLowerCase()
-  const [search] = useSearchParams()
-  const requestedFinding = exceptionOrigin(search, findingId)
   const existing = useQuery({
     ...getException(api, exceptionId ?? ''),
     enabled: Boolean(exceptionId),
@@ -61,12 +52,6 @@ export function ExceptionFormPage({ api }: { api: ApiClient }) {
         }
       : version?.scope
 
-  const fallback = exceptionId
-    ? {
-        pathname: generatePath(routePaths.exceptions, { exceptionId }),
-        search: search.toString(),
-      }
-    : (requestedFinding ?? routePaths.findings)
   const query = exceptionId ? existing : finding
   const waiting =
     query.isPending ||
@@ -81,10 +66,16 @@ export function ExceptionFormPage({ api }: { api: ApiClient }) {
 
   return (
     <article className="cp-exception-form">
-      <Text as="h1" variant="header-1">
-        {exceptionId ? 'Продлить исключение' : 'Оформить исключение'}
-      </Text>
-      <InspectionBack fallbackTo={fallback} />
+      <header className="cp-exception-form__header">
+        <Text as="h1" variant="header-1">
+          {exceptionId ? 'Продлить исключение' : 'Оформить исключение'}
+        </Text>
+        {!waiting && canEdit && source?.rule_id && (
+          <Text as="p" color="secondary">
+            {source.rule_id}
+          </Text>
+        )}
+      </header>
       {!waiting && query.isError && (
         <ErrorState
           reason={

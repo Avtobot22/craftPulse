@@ -211,7 +211,7 @@ it('переходит из распределения в точный отбо�
     await screen.findByRole('link', { name: 'Неиспользуемый импорт Python' }),
   ).toBeVisible()
   expect(
-    screen.getByText('F401 · Ruff · Открытые и впервые замеченные'),
+    screen.getByText('F401, Ruff, Открытые и впервые замеченные'),
   ).toBeVisible()
   fireEvent.click(
     screen.getByRole('button', { name: 'Снять отбор по правилу' }),
@@ -241,7 +241,7 @@ it('показывает правило, строки и метаданные о
     screen.queryByRole('link', { name: 'deploy/config.yaml:12-14' }),
   ).toBeNull()
   expect(screen.queryByText(/Уверенность/u)).toBeNull()
-  expect(screen.getByText('Версия сопоставления · 2')).toBeVisible()
+  expect(screen.getByText('Версия сопоставления: 2')).toBeVisible()
   for (const text of [
     'gitleaks',
     '8.28.0',
@@ -321,7 +321,7 @@ it('показывает принятую находку, срок исключ�
     await screen.findByText('Состояние: Принята (принят риск)'),
   ).toBeVisible()
   expect(screen.queryByText('Состояние: Исправлена')).toBeNull()
-  expect(screen.getByText('Действует · Срок:', { exact: false })).toBeVisible()
+  expect(screen.getByText('Действует, Срок:', { exact: false })).toBeVisible()
   expect(screen.getByText(/09\.12\.2026/u)).toHaveAttribute(
     'datetime',
     acceptedDetail.exceptions[0]?.expires_at,
@@ -659,7 +659,7 @@ it('показывает историю в выбранном периоде и 
     name: 'Показатели истории находок',
   })
   expect(
-    within(table).getByText(/Возраст открытых находок безопасности · p90/),
+    within(table).getByText(/Возраст открытых находок безопасности, p90/),
   ).toBeVisible()
   fireEvent.click(within(table).getByText('Открыть находки'))
   fireEvent.click(
@@ -700,7 +700,7 @@ it('записывает подтверждение для отчёта из к�
       screen.queryByRole('dialog', { name: 'Подтвердить находку' }),
     ).not.toBeInTheDocument()
   })
-  expect(await screen.findByText(/^Находка подтверждена ·/)).toBeVisible()
+  expect(await screen.findByText(/^Находка подтверждена:/)).toBeVisible()
   expect(
     screen.queryByRole('button', { name: 'Подтвердить находку' }),
   ).not.toBeInTheDocument()

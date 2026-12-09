@@ -1,13 +1,24 @@
-import { generatePath } from 'react-router'
+import { generatePath, useSearchParams } from 'react-router'
 import { CommitSha } from '@/entities/check-report'
 import { RestrictedResults } from '@/entities/result-access'
 import type { components, OpenCodes } from '@/shared/api'
-import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import {
+  contractLabel,
+  routePaths,
+  technicalLabels,
+  technicalScope,
+} from '@/shared/config'
+import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
 
 type Comparison = OpenCodes<components['schemas']['TechnicalComparison']>
 
 export function ComparisonResult({ comparison }: { comparison: Comparison }) {
+  const [search] = useSearchParams()
+  const context = technicalScope(search)
+  context.set('base_sha', comparison.base.sha)
+  context.set('head_sha', comparison.head.sha)
+  const kind = search.get('analysis_kind')
+  if (kind) context.set('analysis_kind', kind)
   const { base, head, comparable, incomparable_reasons, factors } = comparison
 
   return (
@@ -15,7 +26,7 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
       <div className="cp-comparison-reports">
         {[
           { label: 'База', report: base },
-          { label: 'Head', report: head },
+          { label: 'Текущая версия', report: head },
         ].map(({ label, report }) => (
           <section key={label} className="cp-surface cp-detail-panel">
             <h2>{label}</h2>
@@ -37,7 +48,7 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
         access_notes={comparison.access_notes}
       />
       {!comparable ? (
-        <section>
+        <section className="cp-surface cp-detail-panel">
           <h2>Результаты несопоставимы</h2>
           {incomparable_reasons.length === 0 && <p>Причина не указана.</p>}
           <ul>
@@ -51,36 +62,61 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
       ) : (
         <section>
           <h2>Факторы изменения</h2>
-          {factors.length === 0 && <p>Нет доступных факторов изменения.</p>}
-          {factors.map((factor) => (
-            <section key={factor.factor} className="cp-surface cp-detail-panel">
-              <h3>
-                {contractLabel(technicalLabels.comparisonFactor, factor.factor)}
-              </h3>
-              <dl>
-                <dt>Новые</dt>
-                <dd>{factor.new_count ?? 'Нет данных'}</dd>
-                <dt>Устранённые</dt>
-                <dd>{factor.resolved_count ?? 'Нет данных'}</dd>
-              </dl>
-              {factor.finding_ids.length > 0 && (
-                <ul>
-                  {factor.finding_ids.map((id) => (
-                    <li key={id}>
-                      <InspectionLink
-                        id={`factor-${factor.factor}-${id}`}
-                        to={generatePath(routePaths.findingDetail, {
-                          findingId: encodeURIComponent(id),
-                        })}
-                      >
-                        Находка {id}
-                      </InspectionLink>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ))}
+          {factors.length === 0 ? (
+            <EmptyState
+              reason="filters"
+              title="Нет доступных факторов изменения."
+            />
+          ) : (
+            <DataTable label="Факторы изменения">
+              <thead>
+                <tr>
+                  <th scope="col">Фактор</th>
+                  <th scope="col">Новые</th>
+                  <th scope="col">Устранённые</th>
+                  <th scope="col">Находки</th>
+                </tr>
+              </thead>
+              <tbody>
+                {factors.map((factor) => (
+                  <tr key={factor.factor}>
+                    <th scope="row">
+                      {contractLabel(
+                        technicalLabels.comparisonFactor,
+                        factor.factor,
+                      )}
+                    </th>
+                    <td>{factor.new_count ?? 'Нет данных'}</td>
+                    <td>{factor.resolved_count ?? 'Нет данных'}</td>
+                    <td>
+                      {factor.finding_ids.length ? (
+                        <ul>
+                          {factor.finding_ids.map((id) => (
+                            <li key={id}>
+                              <InspectionLink
+                                id={`factor-${factor.factor}-${id}`}
+                                to={{
+                                  pathname: generatePath(
+                                    routePaths.findingDetail,
+                                    { findingId: encodeURIComponent(id) },
+                                  ),
+                                  search: context.toString(),
+                                }}
+                              >
+                                Находка {id}
+                              </InspectionLink>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        'Нет доступных находок'
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          )}
         </section>
       )}
     </>
