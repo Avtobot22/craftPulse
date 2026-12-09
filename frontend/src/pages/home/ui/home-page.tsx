@@ -63,6 +63,7 @@ import { useWorkspacePreferences } from '../model/workspace-preferences'
 import type { WorkspacePreferences } from '../model/workspace-preferences'
 import { navigationSection, sectionIds } from '../model/workspace-sections'
 import type { SectionId } from '../model/workspace-sections'
+import type { WorkspaceStructureContext } from '../model/workspace-structure'
 import { WorkspaceAppearance } from './workspace-appearance'
 import {
   WorkspaceOnboarding,
@@ -197,7 +198,26 @@ function WorkspaceContent({
   )
   const storageKey = `craftpulse.scope.${current.organization.id}.${current.user.id}`
   const isUnavailable = location.pathname === routePaths.unavailable
+  const isStructure =
+    matchPath(routePaths.workspaceStructure, location.pathname) !== null
   const params = new URLSearchParams(isUnavailable ? '' : location.search)
+  let removedScope = false
+  if (isStructure) {
+    for (const [param, areas] of [
+      [teamParam, current.areas.teams],
+      [projectParam, current.areas.projects],
+      [serviceParam, current.areas.services],
+    ] as const) {
+      if (
+        params
+          .getAll(param)
+          .some((id) => !areas.some((area) => area.id === id.toLowerCase()))
+      ) {
+        params.delete(param)
+        removedScope = true
+      }
+    }
+  }
   const routeParams = useMatches().at(-1)?.params
   const projectId = routeParams?.projectId
   const usesService = usesServiceScope(location.pathname)
@@ -206,7 +226,7 @@ function WorkspaceContent({
     : undefined
   const service = current.areas.services.find(({ id }) => id === serviceId)
   const serviceChoices = current.areas.services.filter(
-    (area) => area.status === 'active' || area.id === serviceId,
+    (area) => isStructure || area.status === 'active' || area.id === serviceId,
   )
   const docsIndex = generatePath(routePaths.serviceDocuments)
 
@@ -258,9 +278,11 @@ function WorkspaceContent({
     selection,
     restore,
     current.areas,
-    Boolean(analysisSection ?? technicalAction) ||
+    isStructure ||
+      Boolean(analysisSection ?? technicalAction) ||
       (isHome && Boolean(service ?? params.get(projectParam))),
     areaDenied || isUnavailable,
+    isStructure,
   )
   const active = settingRoutes.find(
     ({ path }) =>
@@ -315,6 +337,7 @@ function WorkspaceContent({
     Boolean(scope.team) &&
     !scope.projects.isSuccess
   const checkingTechnicalScope =
+    !isStructure &&
     usesService &&
     hasTeamParam &&
     (!scope.teams.isSuccess ||
@@ -340,12 +363,22 @@ function WorkspaceContent({
     isUnavailableError,
   )
   const missing = areaDenied || (!restore && scope.invalid)
-  const noArea = !hasAreas && !currentSetting && !isWelcome && !isUnavailable
+  const noArea =
+    !hasAreas && !currentSetting && !isWelcome && !isUnavailable && !isStructure
   const unavailableReturn = useUnavailableReturn(
     current,
     storageKey,
     location,
-    !missing && !forbidden && !noArea && !checkingScope && !scopeFailure,
+    !removedScope &&
+      !missing &&
+      !forbidden &&
+      !noArea &&
+      !checkingScope &&
+      !scopeFailure,
+  )
+  const lastScope = readLastScope(storageKey)
+  const lastService = current.areas.services.find(
+    ({ id }) => id === lastScope.get(serviceParam),
   )
   const outlet = useOutlet({
     ...current,
@@ -357,9 +390,23 @@ function WorkspaceContent({
     focus: reportFocus?.locationKey === location.key ? reportFocus : undefined,
     rememberPoint: setReportFocus,
     unavailableReturn,
+    ...(isStructure
+      ? {
+          workspaceStructure: {
+            scope,
+            service,
+            serviceChoices,
+            storageKey,
+            onArea: updateArea,
+            onService: updateService,
+            overview: goTo(routePaths.home),
+          },
+        }
+      : {}),
   } satisfies CurrentUser &
     TeamReportScope & {
       teams: Team[] | undefined
+      workspaceStructure?: WorkspaceStructureContext
       unavailableReturn: typeof unavailableReturn
     })
   const stateMessage =
@@ -369,11 +416,17 @@ function WorkspaceContent({
     typeof state.scopeMessage === 'string'
       ? state.scopeMessage
       : null
-  const lastScope = readLastScope(storageKey)
-  const lastService = current.areas.services.find(
-    ({ id }) => id === lastScope.get(serviceParam),
-  )
+  const rememberDirectory =
+    isStructure &&
+    scope.ready &&
+    !scope.invalid &&
+    !removedScope &&
+    (scope.team !== undefined ||
+      scope.project !== undefined ||
+      service !== undefined ||
+      Boolean(skipScopeRestore))
   const rememberArea =
+    !isStructure &&
     !restore &&
     !isUnavailable &&
     !missing &&
@@ -382,6 +435,7 @@ function WorkspaceContent({
     (scope.team !== undefined || scope.project !== undefined) &&
     (!active || isProcessSetting)
   const rememberService =
+    !isStructure &&
     !restore &&
     !missing &&
     !forbidden &&
@@ -389,7 +443,13 @@ function WorkspaceContent({
       location.pathname === routePaths.findings ||
       location.pathname === docsIndex)
   useEffect(() => {
-    if (rememberArea || rememberService) {
+    if (rememberDirectory) {
+      rememberScope(storageKey, {
+        team: scope.team?.id ?? '',
+        project: scope.project?.id ?? '',
+        service: service?.id ?? '',
+      })
+    } else if (rememberArea || rememberService) {
       rememberScope(storageKey, {
         ...(rememberArea
           ? { team: scope.team?.id ?? '', project: scope.project?.id ?? '' }
@@ -399,6 +459,7 @@ function WorkspaceContent({
     }
   }, [
     rememberArea,
+    rememberDirectory,
     rememberService,
     scope.team,
     scope.project,
@@ -436,22 +497,27 @@ function WorkspaceContent({
 
   function updateArea(team: string, project?: string) {
     const settingPath = parentPath ? parentSetting?.path : active?.path
-    const nextPath = analysisSection
-      ? isTaskDetail
-        ? routePaths.taskList
-        : location.pathname
-      : routeParams?.serviceId
-        ? generatePath(routePaths.serviceDocuments, { serviceId: service?.id })
-        : isFindingsList
-          ? routePaths.findings
-          : (settingPath ??
-            (isReport ? routePaths.teamReport : routePaths.home))
+    const nextPath = isStructure
+      ? location.pathname
+      : analysisSection
+        ? isTaskDetail
+          ? routePaths.taskList
+          : location.pathname
+        : routeParams?.serviceId
+          ? generatePath(routePaths.serviceDocuments, {
+              serviceId: service?.id,
+            })
+          : isFindingsList
+            ? routePaths.findings
+            : (settingPath ??
+              (isReport ? routePaths.teamReport : routePaths.home))
     const { params: next, reset } = changeScope(params, team, project, {
       projectOnly:
         analysisSection !== undefined ||
         isFindingsList ||
         nextPath === docsIndex ||
-        isHome,
+        isHome ||
+        isStructure,
       keepDate: nextPath === routePaths.projectTimeline,
     })
     if (nextPath === routePaths.findings && service) {
@@ -460,12 +526,13 @@ function WorkspaceContent({
     rememberScope(storageKey, {
       team,
       project: project ?? '',
-      ...(nextPath === routePaths.home ? { service: '' } : {}),
+      ...(nextPath === routePaths.home || isStructure ? { service: '' } : {}),
     })
     void navigate(
       { pathname: nextPath, search: next.toString() },
       {
         state: {
+          ...(isStructure ? { skipScopeRestore: true } : {}),
           scopeMessage:
             reset || location.hash || nextPath !== location.pathname
               ? 'Несовместимые параметры сброшены при смене области.'
@@ -483,15 +550,17 @@ function WorkspaceContent({
       ? generatePath(routePaths.serviceDocuments, {
           serviceId: id || undefined,
         })
-      : isFindingsList
-        ? routePaths.findings
-        : routePaths.home
+      : isStructure
+        ? location.pathname
+        : isFindingsList
+          ? routePaths.findings
+          : routePaths.home
     const previous = new URLSearchParams(params)
     previous.delete(serviceParam)
     const { params: next, reset } = changeScope(
       previous,
-      scope.team?.id ?? '',
-      scope.project?.id ?? '',
+      (isStructure ? params.get(teamParam) : scope.team?.id) ?? '',
+      (isStructure ? params.get(projectParam) : scope.project?.id) ?? '',
       { projectOnly: true },
     )
     if (id && !onDocumentation) next.set(serviceParam, id)
@@ -565,15 +634,18 @@ function WorkspaceContent({
     )
     const targetReport = reportPaths.some((path) => matchPath(path, pathname))
     const canRestoreArea =
-      !hasTeamParam && !hasProjectParam && (active !== undefined || usesService)
-    const pendingReportScope =
+      !isStructure &&
+      !hasTeamParam &&
+      !hasProjectParam &&
+      (active !== undefined || usesService)
+    const pendingScope =
       isHome &&
-      targetReport &&
+      (targetReport || pathname === routePaths.workspaceStructure) &&
       ((hasTeamParam && scope.teams.isPending) ||
         (checkingProject && scope.projects.isPending))
     const requestedArea = canRestoreArea
       ? lastScope
-      : pendingReportScope
+      : pendingScope
         ? params
         : null
     const team = scope.team?.id ?? requestedArea?.get(teamParam)
@@ -595,6 +667,27 @@ function WorkspaceContent({
       pathname,
       next,
       service?.id ?? (!usesService ? (lastService?.id ?? '') : ''),
+    )
+  }
+
+  if (isStructure && (removedScope || scope.invalid)) {
+    const next = new URLSearchParams(params)
+    if (scope.invalid) {
+      if (!scope.team) next.delete(teamParam)
+      if (!scope.project) next.delete(projectParam)
+    }
+    return (
+      <Navigate
+        to={{
+          pathname: routePaths.workspaceStructure,
+          search: next.toString(),
+        }}
+        state={{
+          skipScopeRestore: true,
+          scopeMessage: 'Часть выбранной области больше недоступна.',
+        }}
+        replace
+      />
     )
   }
 
@@ -652,6 +745,7 @@ function WorkspaceContent({
       label: 'Рабочее пространство',
       pages: [
         ...(overview ? [{ path: routePaths.home, label: 'Обзор' }] : []),
+        { path: routePaths.workspaceStructure, label: 'Структура' },
         ...(overview && current.areas.teams.length ? [report] : []),
         ...analysisNavigation.flatMap(({ path, label, children }) => [
           { path, label },
@@ -840,6 +934,9 @@ function WorkspaceContent({
             onArea={updateArea}
             onService={updateService}
             onView={updateView}
+            structure={
+              isStructure ? undefined : goTo(routePaths.workspaceStructure)
+            }
             open={scopeOpen}
             onOpenChange={setScopeOpen}
             error={scopeError}
@@ -928,21 +1025,13 @@ function WorkspaceContent({
                         { requirePersistence: true },
                       )
                     }
-                    teams={scope.teamChoices}
-                    projects={scope.projectChoices}
                     team={scope.team}
                     project={scope.project}
                     service={service}
                     report={
                       overview && scope.team ? goTo(report.path) : undefined
                     }
-                    onTeam={(id) => {
-                      updateArea(id)
-                    }}
-                    onProject={(id) => {
-                      updateArea(scope.team?.id ?? '', id)
-                    }}
-                    onService={updateService}
+                    structure={goTo(routePaths.workspaceStructure)}
                   />
                 ))
               )}

@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { PipelineJobPage, PipelinePage } from '@/pages/ci-result'
-import { HomePage } from '@/pages/home'
+import { HomePage, WorkspaceStructure } from '@/pages/home'
 import { MergeRequestSummaryPage } from '@/pages/merge-request-summary'
 import {
   AccountEntry,
@@ -66,6 +66,10 @@ export function createAppRoutes(runtime: AppRuntime): RouteObject[] {
               path: routePaths.home,
               element: <HomePage api={runtime.api} session={runtime.session} />,
               children: [
+                {
+                  path: routePaths.workspaceStructure,
+                  element: <WorkspaceStructure api={runtime.api} />,
+                },
                 {
                   path: routePaths.unavailable,
                   element: <UnavailablePage api={runtime.api} />,

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { allTeamProjects, allTeams } from '@/shared/api'
+import { allProjects, allTeamProjects, allTeams } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { outsideAreas, projectParam, readLastScope, teamParam } from './scope'
@@ -13,6 +13,7 @@ export function useScope(
   areas: CurrentUser['areas'],
   standalone: boolean,
   blocked: boolean,
+  directory: boolean,
 ) {
   const remembered = restore ? readLastScope(storageKey) : null
   const requested =
@@ -35,20 +36,36 @@ export function useScope(
     ...allTeamProjects(api, storageKey, team?.id ?? ''),
     enabled: Boolean(team),
   })
-  const projectChoices = requestedTeam
+  const directoryProjects = useQuery({
+    ...allProjects(api, storageKey),
+    enabled: directory && areas.projects.length > 0,
+  })
+  const accessibleProjects = directoryProjects.isSuccess
+    ? directoryProjects.data.filter(({ id }) =>
+        areas.projects.some((area) => area.id === id),
+      )
+    : []
+  const useTeamProjects = requestedTeam && (!directory || team)
+  const projectChoices = useTeamProjects
     ? projects.isSuccess
       ? projects.data.filter(({ id }) =>
           areas.projects.some((area) => area.id === id),
         )
       : undefined
     : standalone || restore
-      ? areas.projects
+      ? directory
+        ? accessibleProjects
+        : areas.projects
       : undefined
   const project = projectChoices?.find(({ id }) => id === requestedProject)
-  const ready =
-    ((standalone || restore) && requestedTeam === '') ||
-    !hasAreas ||
-    (teams.isSuccess && (!team || projects.isSuccess))
+  const ready = directory
+    ? (!requestedTeam || areas.teams.length === 0 || teams.isSuccess) &&
+      (!requestedProject ||
+        areas.projects.length === 0 ||
+        (team ? projects.isSuccess : directoryProjects.isSuccess))
+    : ((standalone || restore) && requestedTeam === '') ||
+      !hasAreas ||
+      (teams.isSuccess && (!team || projects.isSuccess))
   const invalid =
     ready &&
     ((requestedTeam !== '' && !team) || (requestedProject !== '' && !project))
@@ -56,14 +73,17 @@ export function useScope(
   return {
     teams,
     teamChoices: teamChoices?.filter(
-      (area) => area.status === 'active' || area.id === team?.id,
+      (area) => directory || area.status === 'active' || area.id === team?.id,
     ),
     team,
     projects,
     project,
     projectChoices: projectChoices?.filter(
-      (area) => area.status === 'active' || area.id === project?.id,
+      (area) =>
+        directory || area.status === 'active' || area.id === project?.id,
     ),
+    directoryProjects,
+    accessibleProjects,
     remembered,
     ready,
     invalid,

@@ -7,6 +7,7 @@ const paths = routePaths
 export function usesServiceScope(pathname: string) {
   return [
     paths.home,
+    paths.workspaceStructure,
     paths.findings,
     paths.findingDetail,
     paths.exceptionCreate,

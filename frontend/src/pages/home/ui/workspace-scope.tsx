@@ -1,6 +1,8 @@
 import { ChevronRight, Layers } from '@gravity-ui/icons'
 import { Button, Icon, Select } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import type { To } from 'react-router'
 import type { CurrentUser } from '@/shared/auth'
 import { FormField } from '@/shared/ui'
 import { teamParam } from '../model/scope'
@@ -161,9 +163,11 @@ export function WorkspaceScope({
   error,
   open,
   onOpenChange,
+  structure,
   ...props
 }: WorkspaceScopeProps & {
   open: boolean
+  structure: To | undefined
   onOpenChange: (open: boolean) => void
 }) {
   const names = [
@@ -203,6 +207,20 @@ export function WorkspaceScope({
         <div className="cp-shell__scope-body">
           <p className="cp-shell__scope-summary">{summary}</p>
           <ScopeFields {...props} error={error} />
+          {structure && (
+            <Button
+              className="cp-shell__structure-link"
+              component={Link}
+              role="link"
+              to={structure}
+              onClick={() => {
+                onOpenChange(false)
+              }}
+              view="outlined"
+            >
+              Открыть структуру
+            </Button>
+          )}
         </div>
       </WorkspacePanel>
     </>

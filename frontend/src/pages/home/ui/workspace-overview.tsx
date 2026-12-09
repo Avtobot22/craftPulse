@@ -1,5 +1,6 @@
-import { ArrowRight, Folder, Persons, Server } from '@gravity-ui/icons'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { ArrowRight } from '@gravity-ui/icons'
+import { Button, Icon } from '@gravity-ui/uikit'
+import { lazy, Suspense, useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
@@ -20,7 +21,7 @@ import { OverviewPresetPicker } from './overview-presets'
 import { TaskFlow, QualityChecks } from './operational-review'
 import { ProjectActivity } from './project-activity'
 import './workspace-overview.css'
-import { ProjectPortfolio, WorkDistribution } from './work-distribution'
+import { WorkDistribution } from './work-distribution'
 import { ProjectDocuments } from './project-documents'
 import { TaskDelivery } from './task-delivery'
 import { TestHistoryPanel } from './test-history'
@@ -36,14 +37,6 @@ const ProjectPlanning = lazy(async () => ({
   default: (await import('@/features/project-planning')).ProjectPlanning,
 }))
 
-const directories = [
-  { key: 'teams', title: 'Команды', icon: Persons },
-  { key: 'projects', title: 'Проекты', icon: Folder },
-  { key: 'services', title: 'Сервисы', icon: Server },
-] as const
-
-type Directory = (typeof directories)[number]['key']
-
 interface OverviewProps {
   api: ApiClient
   current: CurrentUser
@@ -54,12 +47,8 @@ interface OverviewProps {
   team: Team | undefined
   project: Team | undefined
   service: Team | undefined
-  teams: Team[] | undefined
-  projects: Team[] | undefined
   report: To | undefined
-  onTeam: (id: string) => void
-  onProject: (id: string) => void
-  onService: (id: string) => void
+  structure: To
 }
 
 export function WorkspaceOverview({
@@ -72,12 +61,8 @@ export function WorkspaceOverview({
   team,
   project,
   service,
-  teams,
-  projects,
   report,
-  onTeam,
-  onProject,
-  onService,
+  structure,
 }: OverviewProps) {
   const location = useLocation()
   const testScope = service
@@ -92,13 +77,6 @@ export function WorkspaceOverview({
   const canMR = current.actions.includes('mr.read')
   const canFindings = current.actions.includes('findings.read')
   const canDocs = current.actions.includes('docs.read')
-  const activeAreas = {
-    teams: current.areas.teams.filter((area) => area.status === 'active'),
-    projects: current.areas.projects.filter((area) => area.status === 'active'),
-    services: current.areas.services.filter((area) => area.status === 'active'),
-  }
-  const hasPortfolio =
-    !project && !team && !service && canTasks && activeAreas.projects.length > 0
   const hasTaskFlow = Boolean(team && report)
   const hasTaskPanels = Boolean((project ?? team) && canTasks)
   const hasReview = Boolean(project && canMR)
@@ -106,7 +84,7 @@ export function WorkspaceOverview({
   const hasQualityChecks = Boolean(project && canFindings)
   const hasProjectDocs = Boolean(project && canDocs)
   const capabilities = {
-    flow: hasPortfolio || hasTaskFlow || hasTaskPanels,
+    flow: hasTaskFlow || hasTaskPanels,
     delivery: hasReview || hasTestHistory,
     quality: hasQualityChecks,
     docs: hasProjectDocs || hasQualityChecks,
@@ -195,34 +173,8 @@ export function WorkspaceOverview({
       cancelAnimationFrame(frame)
     }
   }, [selectedSection, project?.id])
-  const preferred = service
-    ? 'services'
-    : team || project || activeAreas.projects.length
-      ? 'projects'
-      : (directories.find(({ key }) => activeAreas[key].length > 0)?.key ??
-        'teams')
-  const [picked, setPicked] = useState<Directory>()
-  const directory = picked ?? preferred
-  const items =
-    directory === 'teams'
-      ? teams
-      : directory === 'projects'
-        ? team
-          ? projects
-          : activeAreas.projects
-        : activeAreas.services
   const link = operationsLink(project?.id, team?.id)
-  const selected =
-    directory === 'teams' ? team : directory === 'projects' ? project : service
-  const category =
-    directories.find(({ key }) => key === directory) ?? directories[0]
-  const open =
-    directory === 'teams'
-      ? onTeam
-      : directory === 'projects'
-        ? onProject
-        : onService
-  const showPortfolio = hasPortfolio && allows('flow')
+  const hasSelection = Boolean(team ?? project ?? service)
 
   return (
     <section className="cp-overview">
@@ -235,6 +187,19 @@ export function WorkspaceOverview({
             current.organization.name}
         </span>
       </header>
+      {!selectedSection && (
+        <div>
+          <Button
+            component={Link}
+            role="link"
+            to={structure}
+            view={hasSelection ? 'outlined' : 'action'}
+          >
+            {hasSelection ? 'Открыть структуру' : 'Выбрать рабочую область'}
+            <Icon data={ArrowRight} size={16} />
+          </Button>
+        </div>
+      )}
       {available.length > 0 && !selectedSection && (
         <OverviewPresetPicker
           preset={activePreset}
@@ -244,9 +209,6 @@ export function WorkspaceOverview({
           onSelect={onPreset}
           onSave={onSavePreset}
         />
-      )}
-      {showPortfolio && (
-        <ProjectPortfolio api={api} projects={activeAreas.projects} />
       )}
       {project &&
         permittedSections.some(
@@ -444,70 +406,6 @@ export function WorkspaceOverview({
           canTasks={canTasks}
           {...testScope}
         />
-      )}
-      {!project && !showPortfolio && (
-        <div className="cp-overview">
-          <div
-            className="cp-overview__counts"
-            role="group"
-            aria-label="Доступные области организации"
-          >
-            {directories.map(({ key, title, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={key === directory}
-                aria-controls="overview-directory"
-                onClick={() => {
-                  setPicked(key)
-                }}
-              >
-                <Icon aria-hidden="true" />
-                <span>{title}</span>
-                <strong>
-                  {activeAreas[key].length.toLocaleString('ru-RU')}
-                </strong>
-              </button>
-            ))}
-          </div>
-          <div className="cp-overview__panel" id="overview-directory">
-            <h2 tabIndex={-1}>
-              {directory === 'projects' && team
-                ? 'Проекты команды'
-                : category.title}
-            </h2>
-            {items?.length ? (
-              <ul>
-                {items.map(({ id, name }) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      aria-pressed={selected?.id === id}
-                      onClick={() => {
-                        open(id)
-                        setPicked(undefined)
-                      }}
-                    >
-                      <span className="cp-overview__tile">
-                        <category.icon aria-hidden="true" />
-                      </span>
-                      <span>{name}</span>
-                      <ArrowRight aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="cp-overview__empty">
-                {items === undefined
-                  ? 'Список пока недоступен.'
-                  : directory === 'projects' && team
-                    ? 'У команды пока нет доступных проектов.'
-                    : 'В этой категории пока нет доступных областей.'}
-              </p>
-            )}
-          </div>
-        </div>
       )}
     </section>
   )

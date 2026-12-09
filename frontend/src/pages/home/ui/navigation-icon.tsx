@@ -28,6 +28,7 @@ import { routePaths } from '@/shared/config'
 
 const icons: Readonly<Record<string, typeof Folder>> = {
   [routePaths.home]: House,
+  [routePaths.workspaceStructure]: BranchesDown,
   [routePaths.teamReport]: ChartLine,
   [routePaths.taskList]: ListUl,
   [routePaths.projectTimeline]: Timeline,
