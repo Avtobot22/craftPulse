@@ -328,7 +328,7 @@ it.each([
     '',
   ],
 ] as const)(
-  'возвращает фокус к исходной конфигурации для %s',
+  'открывает попытки выбранной конфигурации и возвращается к сборке для %s',
   async (_, pipeline, config, outcome) => {
     const search = outcome
       ? `?org_slug=example&test_outcome=${outcome}`
@@ -342,7 +342,9 @@ it.each([
       name: 'Попытки задания CI',
     })
     expect(title).toBeVisible()
-    expect(router.state.location.pathname).toBe(job)
+    expect(
+      router.state.location.pathname.split('/').map(decodeURIComponent),
+    ).toEqual(['', 'pipelines', pipelineId, 'jobs', jobKey])
     expect(
       new URLSearchParams(router.state.location.search).get(
         'config_fingerprint',

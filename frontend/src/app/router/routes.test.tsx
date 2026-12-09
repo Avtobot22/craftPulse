@@ -2452,9 +2452,15 @@ describe('MR summary and technical comparison', () => {
       new URLSearchParams(router.state.location.search).get('head_sha'),
     ).toBe(head)
     fireEvent.click(pipelineLink)
-    const shortSha = await screen.findByText('SHA ' + head.slice(0, 12))
-    fireEvent.click(shortSha)
-    expect(await screen.findByText(head)).toBeVisible()
+    fireEvent.click(
+      await screen.findByText('Технические сведения', { selector: 'summary' }),
+    )
+    const fullSha = screen.getByText(head, { selector: 'code' })
+    expect(fullSha).not.toBeVisible()
+    fireEvent.click(
+      screen.getByText('SHA ' + head.slice(0, 12), { selector: 'summary' }),
+    )
+    expect(fullSha).toBeVisible()
     expect(router.state.location.pathname).toBe(pipelinePath)
     expect(
       new URLSearchParams(router.state.location.search).get('project_id'),
