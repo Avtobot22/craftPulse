@@ -17,12 +17,12 @@ export function ContributionInterval({
     <dl>
       <dt>Начало</dt>
       <dd>
-        <ActivityTime instant={interval.from} />
+        <ActivityTime instant={interval.from} useSourceTime />
       </dd>
       <dt>Завершение</dt>
       <dd>
         {interval.to ? (
-          <ActivityTime instant={interval.to} />
+          <ActivityTime instant={interval.to} useSourceTime />
         ) : (
           'Открыт на дату среза'
         )}

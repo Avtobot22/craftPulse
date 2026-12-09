@@ -4,3 +4,13 @@ const dateTime =
 export function isDateTime(value: string) {
   return dateTime.test(value) && Number.isFinite(Date.parse(value))
 }
+
+export function isDisplayTimeZone(value: unknown): value is string {
+  if (typeof value !== 'string' || !value) return false
+  try {
+    new Intl.DateTimeFormat('ru-RU', { timeZone: value })
+    return true
+  } catch {
+    return false
+  }
+}

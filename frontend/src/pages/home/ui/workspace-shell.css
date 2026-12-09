@@ -584,3 +584,9 @@
     flex: none;
   }
 }
+
+.cp-sidebar__visibility {
+  width: auto;
+  flex: none;
+  margin: 4px 8px;
+}

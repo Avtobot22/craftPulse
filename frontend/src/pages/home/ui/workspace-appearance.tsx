@@ -1,15 +1,21 @@
 import { Display, Moon, Sun } from '@gravity-ui/icons'
 import {
+  Button,
   Checkbox,
   Dialog,
   Icon,
   RadioGroup,
   SegmentedRadioGroup,
+  Select,
   Text,
 } from '@gravity-ui/uikit'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
-import { routePaths, selectTheme, useThemePreference } from '@/shared/config'
+import { isThemePreference, routePaths } from '@/shared/config'
+import type { ThemePreference } from '@/shared/config'
+import { isDisplayTimeZone } from '@/shared/lib/date-time'
+import type { SectionId } from '../model/workspace-sections'
+import { WorkspaceSectionChoices } from './workspace-section-choices'
 
 const appearances = [
   { value: 'system', label: 'Системная', icon: Display },
@@ -17,9 +23,14 @@ const appearances = [
   { value: 'dark', label: 'Тёмная', icon: Moon },
 ] as const
 
-function WorkspaceTheme() {
+function WorkspaceTheme({
+  theme,
+  onTheme,
+}: {
+  theme: ThemePreference
+  onTheme: (theme: ThemePreference) => void
+}) {
   const id = useId()
-  const theme = useThemePreference()
   const mode = theme.startsWith('dark')
     ? 'dark'
     : theme.startsWith('light')
@@ -37,7 +48,8 @@ function WorkspaceTheme() {
   }))
 
   function updateTheme(value: string) {
-    selectTheme(highContrast && value !== 'system' ? value + '-hc' : value)
+    const next = highContrast && value !== 'system' ? value + '-hc' : value
+    if (isThemePreference(next)) onTheme(next)
   }
 
   return (
@@ -74,7 +86,8 @@ function WorkspaceTheme() {
         checked={highContrast}
         disabled={mode === 'system'}
         onUpdate={(checked) => {
-          selectTheme(checked ? mode + '-hc' : mode)
+          const next = checked ? mode + '-hc' : mode
+          if (isThemePreference(next)) onTheme(next)
         }}
       >
         Повышенная контрастность
@@ -83,34 +96,123 @@ function WorkspaceTheme() {
   )
 }
 
+const timeZones = [
+  { value: 'source', content: 'По умолчанию' },
+  { value: 'UTC', content: 'UTC' },
+  ...Intl.supportedValuesOf('timeZone').map((zone) => ({
+    value: zone,
+    content: zone,
+  })),
+]
+
 export function WorkspaceAppearance({
-  open,
-  onOpenChange,
-  onNavigate,
+  onClose,
+  theme,
+  onTheme,
+  timeZone,
+  onTimeZone,
+  available,
+  selected,
+  onSections,
+  onRestart,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onNavigate?: () => void
+  onClose: () => void
+  theme: ThemePreference
+  onTheme: (theme: ThemePreference) => boolean
+  timeZone: string
+  onTimeZone: (timeZone: string) => boolean
+  available: SectionId[]
+  selected: SectionId[]
+  onSections: (selected: SectionId[]) => boolean
+  onRestart: (() => void) | undefined
 }) {
   const id = useId()
+  const timeId = useId()
+  const [saveFailed, setSaveFailed] = useState(false)
+  const options = timeZones.some(({ value }) => value === timeZone)
+    ? timeZones
+    : [...timeZones, { value: timeZone, content: timeZone }]
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open
+      onOpenChange={onClose}
       aria-labelledby={id}
       maxWidth="m"
       fullWidth
+      contentOverflow="auto"
       hasCloseButton
       disableTransition
       modalClassName="cp-workspace-chrome cp-appearance-modal"
     >
-      <Dialog.Header caption="Настройки" id={id} />
+      <Dialog.Header caption="Личные настройки" id={id} />
       <Dialog.Body>
-        <WorkspaceTheme />
-        <Link to={routePaths.about} onClick={onNavigate}>
-          О craftPulse
-        </Link>
+        <div className="cp-preferences__stack">
+          <WorkspaceTheme
+            theme={theme}
+            onTheme={(value) => {
+              setSaveFailed(!onTheme(value))
+            }}
+          />
+          <section className="cp-preferences__stack">
+            <Text as="h2" variant="subheader-2" id={timeId}>
+              Часовой пояс
+            </Text>
+            <Select
+              aria-labelledby={timeId}
+              filterable
+              filterPlaceholder="Найти часовой пояс"
+              options={options}
+              value={[timeZone]}
+              onUpdate={([value]) => {
+                if (value === 'source' || isDisplayTimeZone(value)) {
+                  setSaveFailed(!onTimeZone(value))
+                }
+              }}
+            />
+            <Text color="secondary">
+              Для времени событий. Отчёты рассчитываются в часовом поясе отчёта.
+            </Text>
+          </section>
+          {available.length > 0 && (
+            <section className="cp-preferences__stack">
+              <Text as="h2" variant="subheader-2">
+                Разделы меню
+              </Text>
+              <WorkspaceSectionChoices
+                label="Разделы меню"
+                available={available}
+                selected={selected}
+                onChange={(value) => {
+                  setSaveFailed(!onSections(value))
+                }}
+              />
+            </section>
+          )}
+          <div className="cp-preferences__settings-links">
+            <Link to="/account/security" onClick={onClose}>
+              Способы входа
+            </Link>
+            <Link to={routePaths.about} onClick={onClose}>
+              О craftPulse
+            </Link>
+          </div>
+        </div>
       </Dialog.Body>
+      {(saveFailed || onRestart) && (
+        <div className="cp-preferences__footer">
+          {saveFailed && (
+            <Text color="danger" role="alert">
+              Не удалось сохранить настройки на этом устройстве. Попробуйте ещё
+              раз.
+            </Text>
+          )}
+          {onRestart && (
+            <Button aria-haspopup="dialog" onClick={onRestart}>
+              Повторить первый запуск
+            </Button>
+          )}
+        </div>
+      )}
     </Dialog>
   )
 }

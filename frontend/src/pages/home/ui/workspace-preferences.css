@@ -1,0 +1,118 @@
+.cp-preferences__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+
+.cp-preferences__offer-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--g-border-radius-l);
+  background: var(--g-color-base-selection);
+  color: var(--g-color-text-brand-heavy);
+}
+
+.cp-preferences__offer h2,
+.cp-preferences__offer p,
+.cp-preferences__stack h2 {
+  margin: 0;
+}
+
+.cp-preferences__offer .cp-preferences__actions {
+  margin-inline-start: auto;
+}
+
+.cp-preferences__stack {
+  display: grid;
+  gap: 12px;
+}
+
+.cp-preferences__stack > .cp-appearance {
+  margin-bottom: 0;
+}
+
+.cp-preferences__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 8px;
+}
+
+.cp-preferences__choice.g-checkbox {
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: var(--g-border-radius-l);
+}
+
+.cp-preferences__choice:hover {
+  background: var(--g-color-base-simple-hover);
+}
+
+.cp-preferences__choice:has(input:checked) {
+  border-color: var(--g-color-line-brand);
+  background: var(--g-color-base-selection);
+}
+
+.cp-preferences__choice-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.cp-preferences__description {
+  grid-column: 2;
+}
+
+.cp-preferences__footer,
+.cp-preferences__actions,
+.cp-preferences__settings-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cp-preferences__footer {
+  justify-content: space-between;
+  padding: var(--g-spacing-2) var(--g-spacing-8) var(--g-spacing-4);
+}
+
+.cp-preferences__settings-links {
+  gap: 16px;
+  margin-block-start: 4px;
+}
+
+.cp-preferences__sources {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.cp-preferences__sources li > span {
+  display: block;
+}
+
+.cp-overview__personalization {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cp-overview__preset-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .cp-preferences__offer .cp-preferences__actions {
+    margin-inline-start: 0;
+  }
+}

@@ -1,3 +1,5 @@
+import { Eye, EyeSlash } from '@gravity-ui/icons'
+import { Icon } from '@gravity-ui/uikit'
 import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router'
 import type { To } from 'react-router'
@@ -9,6 +11,10 @@ import { WorkspaceSidebarFooter } from './workspace-sidebar-footer'
 
 export function WorkspaceSidebar({
   groups,
+  settingsOpen,
+  onSettings,
+  showAll,
+  onToggleAll,
   active,
   isPage,
   goTo,
@@ -21,6 +27,10 @@ export function WorkspaceSidebar({
   compact = false,
 }: {
   groups: NavigationGroup[]
+  settingsOpen: boolean
+  onSettings: () => void
+  showAll: boolean
+  onToggleAll: (() => void) | undefined
   active: string | undefined
   isPage: boolean
   goTo: (path: string) => To
@@ -58,6 +68,7 @@ export function WorkspaceSidebar({
       resize.disconnect()
     }
   }, [active])
+  const visibilityLabel = showAll ? 'Скрыть разделы' : 'Показать всё'
   const toggleLabel = compact ? 'Развернуть навигацию' : 'Свернуть навигацию'
   return (
     <div className={compact ? 'cp-sidebar cp-sidebar--compact' : 'cp-sidebar'}>
@@ -77,6 +88,7 @@ export function WorkspaceSidebar({
       <nav
         ref={navigation}
         className="cp-sidebar__links"
+        id={groupId}
         aria-label="Основная навигация"
       >
         {groups.map(
@@ -119,11 +131,29 @@ export function WorkspaceSidebar({
             ),
         )}
       </nav>
+      {onToggleAll && (
+        <button
+          type="button"
+          className="cp-sidebar__item cp-sidebar__visibility"
+          title={visibilityLabel}
+          aria-label={visibilityLabel}
+          aria-expanded={showAll}
+          aria-controls={groupId}
+          onClick={onToggleAll}
+        >
+          <span className="cp-sidebar__icon">
+            <Icon data={showAll ? EyeSlash : Eye} size={18} />
+          </span>
+          <span className="cp-sidebar__label">{visibilityLabel}</span>
+        </button>
+      )}
       <WorkspaceSidebarFooter
         organization={organization}
         name={name}
         logout={logout}
         signOut={signOut}
+        settingsOpen={settingsOpen}
+        onSettings={onSettings}
         {...(onNavigate ? { onNavigate } : {})}
       />
       {onToggleCompact && (

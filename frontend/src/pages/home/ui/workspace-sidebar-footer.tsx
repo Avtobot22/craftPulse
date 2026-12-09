@@ -2,22 +2,24 @@ import { Gear, Person } from '@gravity-ui/icons'
 import { Avatar, Button, Icon, Popup, Text, User } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { WorkspaceAppearance } from './workspace-appearance'
 
 export function WorkspaceSidebarFooter({
   organization,
   name,
   logout,
   signOut,
+  settingsOpen,
+  onSettings,
   onNavigate,
 }: {
   organization: string
   name: string
   logout: 'idle' | 'pending' | 'failed'
   signOut: () => void
+  settingsOpen: boolean
+  onSettings: () => void
   onNavigate?: () => void
 }) {
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [account, setAccount] = useState<HTMLButtonElement | null>(null)
 
@@ -30,9 +32,7 @@ export function WorkspaceSidebarFooter({
         aria-label="Настройки"
         aria-haspopup="dialog"
         aria-expanded={settingsOpen}
-        onClick={() => {
-          setSettingsOpen(true)
-        }}
+        onClick={onSettings}
       >
         <span className="cp-sidebar__icon">
           <Icon data={Gear} size={18} />
@@ -56,11 +56,6 @@ export function WorkspaceSidebarFooter({
         </span>
         <span className="cp-sidebar__label">{name}</span>
       </button>
-      <WorkspaceAppearance
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        {...(onNavigate ? { onNavigate } : {})}
-      />
       <Popup
         anchorElement={account}
         placement={onNavigate ? 'top-start' : 'right-end'}
