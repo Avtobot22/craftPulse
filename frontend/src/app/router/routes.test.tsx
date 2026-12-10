@@ -998,9 +998,7 @@ describe('UI-01', () => {
     expect(
       screen.getByRole('link', { name: 'Диагностика установки' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Структура' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Структура' })).toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: 'Структура организации' }),
     ).toBeNull()
