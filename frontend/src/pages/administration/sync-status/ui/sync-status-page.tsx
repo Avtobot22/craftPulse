@@ -1,7 +1,8 @@
-import { Text } from '@gravity-ui/uikit'
+import { PageHeading, EmptyState } from '@/shared/ui'
+import { Pulse } from '@gravity-ui/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect } from 'react'
-import { Link, useOutletContext, useParams } from 'react-router'
+import { generatePath, useOutletContext, useParams } from 'react-router'
 import { SyncDataKind } from '@/entities/sync'
 import {
   ApiError,
@@ -11,10 +12,11 @@ import {
   type ApiClient,
 } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { adminLinks, readTechnicalId } from '@/shared/config'
+import { adminLinks, readTechnicalId, routePaths } from '@/shared/config'
 import {
   ErrorState,
   LoadingState,
+  SectionNavigation,
   StatusTime,
   UnavailableRedirect,
 } from '@/shared/ui'
@@ -141,46 +143,71 @@ function SyncStatusContent({
     sync.error instanceof ApiError
       ? sync.error.problem?.correlation_id
       : undefined
+  const source = resource?.data
+  const navigation = [
+    ...(source?.adapter_kind === 'builtin' &&
+    effectiveStatus &&
+    effectiveStatus !== 'disconnected'
+      ? [
+          {
+            id: 'configure',
+            label: 'Настроить подключение и области',
+            to: generatePath(routePaths.connectionDetail, {
+              connectionId: encodeURIComponent(source.id),
+            }),
+          },
+        ]
+      : []),
+    ...(effectiveStatus &&
+    canAssign &&
+    source?.scopes.some(({ area_id }) => area_id)
+      ? [
+          {
+            id: 'assign',
+            label: 'Назначить области проектам',
+            to: routePaths.organization,
+          },
+        ]
+      : []),
+    ...(canReadSync
+      ? [
+          {
+            id: 'receipts',
+            label: 'Журнал приёма сбора',
+            to: adminLinks.receiptJournal({
+              connection_id: connectionId,
+              channel: 'sync',
+            }),
+          },
+          {
+            id: 'conflicts',
+            label: 'Конфликты приёма организации',
+            to: adminLinks.ingestConflicts(),
+          },
+        ]
+      : []),
+  ]
 
   return (
     <section className="cp-sync-status" aria-label="Состояние сбора">
-      {resource && effectiveStatus ? (
-        <ConnectionHeader
-          connection={resource.data}
-          status={effectiveStatus}
-          canAssign={canAssign}
-        />
-      ) : (
-        <Text as="h1" variant="header-1">
-          Состояние сбора
-        </Text>
+      <PageHeading
+        title="Состояние сбора"
+        icon={Pulse}
+        description="Синхронизация, полнота истории и состояние подключения к источнику."
+        footer={
+          navigation.length > 0 && (
+            <SectionNavigation
+              label={
+                canReadSync ? 'Диагностика приёма' : 'Действия с подключением'
+              }
+              items={navigation}
+            />
+          )
+        }
+      />
+      {resource && effectiveStatus && (
+        <ConnectionHeader connection={resource.data} status={effectiveStatus} />
       )}
-      <nav
-        className="cp-sync-status__diagnostics"
-        aria-label="Диагностика приёма"
-      >
-        <ul>
-          {canReadSync && (
-            <li>
-              <Link
-                to={adminLinks.receiptJournal({
-                  connection_id: connectionId,
-                  channel: 'sync',
-                })}
-              >
-                Журнал приёма сбора
-              </Link>
-            </li>
-          )}
-          {canReadSync && (
-            <li>
-              <Link to={adminLinks.ingestConflicts()}>
-                Конфликты приёма организации
-              </Link>
-            </li>
-          )}
-        </ul>
-      </nav>
       {!resource && effectiveStatus === 'access_lost' && (
         <p role="status">
           Доступ к источнику потерян. Текущие результаты этого источника
@@ -230,7 +257,9 @@ function SyncStatusContent({
           status={effectiveStatus}
         />
       )}
-      {!canReadSync && <p>Недостаточно прав для чтения состояния сбора</p>}
+      {!canReadSync && (
+        <EmptyState title="Недостаточно прав для чтения состояния сбора" />
+      )}
       {canReadSync && sync.isPending && <LoadingState />}
       {canReadSync && sync.isError && (
         <ErrorState
@@ -259,7 +288,7 @@ function SyncStatusContent({
           <SyncDataKind key={kind.data_kind} data={kind} />
         ))}
       {data?.data_kinds.length === 0 && (
-        <p>Состояние по видам данных ещё не получено</p>
+        <EmptyState title="Состояние по видам данных ещё не получено" />
       )}
       {data && <ReconcileSummary reconcile={data.last_reconcile} />}
     </section>

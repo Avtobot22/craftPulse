@@ -8,24 +8,6 @@
   margin: 0;
 }
 
-.cp-connections__header,
-.cp-connections__actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--g-spacing-4);
-}
-
-.cp-connections__header {
-  justify-content: space-between;
-}
-
-.cp-connections__actions a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
 .cp-connections__filter {
   display: grid;
   justify-self: start;
@@ -40,8 +22,8 @@
 
 .cp-connections__scroll {
   overflow-x: auto;
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: 8px;
+  background: var(--cp-surface);
+  border-radius: var(--cp-panel-radius);
 }
 
 .cp-connections__table {

@@ -233,7 +233,7 @@ export function RoleEditor({
         </Button>
         <Button
           size="xl"
-          view="action"
+          view="normal"
           disabled={
             !changed ||
             !versionAvailable ||

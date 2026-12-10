@@ -147,7 +147,7 @@ export function ImportEditor({
           <Button
             type="submit"
             size="xl"
-            view="action"
+            view="normal"
             disabled={confirmationOpen}
           >
             Передать файл

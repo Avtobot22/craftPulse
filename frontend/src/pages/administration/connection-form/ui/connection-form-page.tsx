@@ -50,10 +50,15 @@ function ConnectionForm({
     return <UnavailableRedirect error={accessError} />
 
   return (
-    <section className="cp-connection">
+    <section>
       <PageHeading
-        icon={PlugConnection}
         title={id ? 'Настройки подключения' : 'Новое подключение'}
+        icon={PlugConnection}
+        description={
+          id
+            ? 'Параметры подключения и области сбора данных.'
+            : 'Подключение трекера, репозитория или другого источника данных.'
+        }
       />
       {error ? (
         <ErrorState

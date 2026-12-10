@@ -90,7 +90,9 @@ function ViolationList({
     <section aria-labelledby={`documentation-findings-${kind}`}>
       <h3 id={`documentation-findings-${kind}`}>{title}</h3>
       {waiting && <LoadingState />}
-      {unavailable && <p role="status">Нарушения недоступны.</p>}
+      {unavailable && (
+        <EmptyState reason="inapplicable" title="Нарушения недоступны." />
+      )}
       {query.isError && !unavailable && (
         <ErrorState
           reason={
@@ -150,7 +152,6 @@ function ViolationList({
       {pages.length > 0 && !findings.length && !query.hasNextPage && (
         <EmptyState
           reason="filters"
-          align="center"
           title={limited ? 'Нет доступных нарушений.' : 'Нарушений нет.'}
         />
       )}

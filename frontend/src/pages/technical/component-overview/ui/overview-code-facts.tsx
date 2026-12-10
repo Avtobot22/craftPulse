@@ -2,7 +2,7 @@ import { Card } from '@gravity-ui/uikit'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
-import { StatusTime } from '@/shared/ui'
+import { StatusTime, EmptyState } from '@/shared/ui'
 
 type Fact = OpenCodes<
   components['schemas']['ComponentOverview']['facts'][number]
@@ -85,11 +85,14 @@ export function OverviewCodeFacts({
     >
       <h2 id="overview-facts-heading">Структура кода</h2>
       {groups.length === 0 ? (
-        <p>
-          {reason && Object.hasOwn(emptyReasons, reason)
-            ? emptyReasons[reason]
-            : 'Пока нет доступных измерений. Проверьте матрицу и отчёт анализа компонента.'}
-        </p>
+        <EmptyState
+          title={
+            (reason && Object.hasOwn(emptyReasons, reason)
+              ? emptyReasons[reason]
+              : undefined) ??
+            'Пока нет доступных измерений. Проверьте матрицу и отчёт анализа компонента.'
+          }
+        />
       ) : (
         <ul className="cp-component-overview__cards">
           {groups.map(({ id, title, group }) => (

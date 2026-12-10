@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--g-spacing-4);
-  margin-block: var(--g-spacing-4);
+  margin-block-start: var(--g-spacing-4);
   overflow-wrap: anywhere;
 }
 

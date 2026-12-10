@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { Button } from '@gravity-ui/uikit'
 import type { Choice } from '../api/structure'
 import { editRow, sections } from '../model/structure-draft'
@@ -62,7 +63,10 @@ export function RecordEditor({
         tabIndex={-1}
       >
         <h2>Редактирование</h2>
-        <p>Выберите запись в списке или добавьте новую.</p>
+        <EmptyState
+          reason="selection"
+          title="Выберите запись в списке или добавьте новую."
+        />
         <RowErrors issues={errors} />
       </section>
     )

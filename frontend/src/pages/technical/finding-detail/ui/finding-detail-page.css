@@ -15,9 +15,8 @@
   align-content: start;
   gap: 12px;
   min-width: 0;
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: 8px;
-  padding: 16px;
+  border-radius: var(--cp-panel-radius);
+  padding: var(--cp-panel-padding);
 }
 
 .cp-finding-detail__columns {
@@ -48,13 +47,7 @@
   justify-self: start;
 }
 
-.cp-finding-detail nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-}
-
-.cp-finding-detail a {
+.cp-finding-detail a:where(:not(.g-button)) {
   color: var(--g-color-text-link);
 }
 

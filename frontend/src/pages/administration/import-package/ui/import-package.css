@@ -1,10 +1,7 @@
-.cp-import {
-  max-inline-size: 720px;
-}
-
 .cp-import__form {
   display: grid;
   gap: 16px;
+  max-inline-size: 720px;
   margin-block-start: 24px;
 }
 
@@ -84,7 +81,7 @@
 }
 
 .cp-import__summary {
-  padding: 16px;
+  padding: var(--cp-panel-padding);
   border-radius: 8px;
   background: var(--g-color-base-danger-light);
 }

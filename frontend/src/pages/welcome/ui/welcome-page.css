@@ -2,10 +2,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
-  border: 1px solid var(--ws-line);
-  border-radius: 12px;
-  background: var(--ws-surface);
+  padding: var(--cp-panel-padding);
+  border-radius: var(--cp-panel-radius);
+  background: var(--cp-surface);
 }
 .cp-welcome__role > svg {
   flex: none;

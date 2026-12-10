@@ -102,7 +102,7 @@ export function UploadTokenAction({
         description="Скопируйте токен сейчас. После закрытия окна его значение нельзя посмотреть повторно."
         onCancel={close}
         actions={
-          <Button view="action" onClick={close}>
+          <Button view="normal" onClick={close}>
             Закрыть
           </Button>
         }

@@ -1,10 +1,10 @@
-import { ChevronRight } from '@gravity-ui/icons'
-import { Button, Text } from '@gravity-ui/uikit'
+import { PageHeading, EmptyState } from '@/shared/ui'
+import { CodeFork } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
+import type { ComponentProps, ReactNode } from 'react'
 import {
   generatePath,
-  Link,
-  useLocation,
   useOutletContext,
   useParams,
   useSearchParams,
@@ -26,56 +26,66 @@ import {
 import {
   ErrorState,
   InspectionBack,
-  InspectionLink,
   LoadingState,
+  SectionNavigation,
   UnavailableRedirect,
   useInspectionReturn,
 } from '@/shared/ui'
 import { BaselineMatrix, BaselineReport } from './baseline-matrix'
 import './baselines.css'
 
+type HeadingSlots = Pick<ComponentProps<typeof PageHeading>, 'actions'> &
+  Pick<ComponentProps<typeof SectionNavigation>, 'items'>
+
 export function BaselinesPage({ api }: { api: ApiClient }) {
   const route = useParams()
-  const state: unknown = useLocation().state
-  const fromInspection =
-    state !== null &&
-    typeof state === 'object' &&
-    'fromInspection' in state &&
-    state.fromInspection === true
   const [search] = useSearchParams()
   const { actions, areas } = useOutletContext<CurrentUser>()
   const projectId = readTechnicalId(route.projectId ?? search.get('project_id'))
-  const activeProjects = areas.projects.filter(
-    (area) => area.status === 'active',
-  )
-  const projectName = activeProjects.find(({ id }) => id === projectId)?.name
   const context = baselineContext(search)
   const matrixPath = generatePath(routePaths.baselines, {
     projectId: projectId ?? null,
   })
   const reportId = readTechnicalId(route.reportId)
+  const invalidReport = route.reportId !== undefined && !reportId
   if (projectId) context.set('project_id', projectId)
   else context.delete('project_id')
 
+  const renderHeading = ({ actions, items }: HeadingSlots = {}) => (
+    <PageHeading
+      title={
+        route.reportId === undefined ? 'Базовые линии' : 'Отчёт базовой линии'
+      }
+      icon={CodeFork}
+      description={
+        route.reportId
+          ? 'Результаты проверки, закреплённые как точка сравнения.'
+          : 'Результаты проверок, с которыми сравниваются изменения проекта.'
+      }
+      id="baselines-heading"
+      actions={actions}
+      footer={
+        <SectionNavigation label="Проверки и сводка MR" items={items ?? []}>
+          <InspectionBack
+            outlined
+            {...(route.reportId !== undefined
+              ? {
+                  fallbackTo: {
+                    pathname: matrixPath,
+                    search: context.toString(),
+                  },
+                }
+              : {})}
+          />
+        </SectionNavigation>
+      }
+    />
+  )
+
   return (
     <article className="cp-baselines">
-      <Text as="h1" id="baselines-heading" tabIndex={-1} variant="header-1">
-        {route.reportId === undefined ? 'Базовые линии' : 'Отчёт базовой линии'}
-      </Text>
-      {projectName && <p>{projectName}</p>}
-      <div>
-        <InspectionBack
-          {...(route.reportId !== undefined
-            ? {
-                fallbackTo: {
-                  pathname: matrixPath,
-                  search: context.toString(),
-                },
-              }
-            : {})}
-        />
-      </div>
-      {route.reportId !== undefined && !reportId ? (
+      {(!projectId || invalidReport) && renderHeading()}
+      {invalidReport ? (
         <p role="alert">Некорректный ID отчёта.</p>
       ) : projectId ? (
         <BaselineContent
@@ -85,35 +95,20 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
           reportId={reportId}
           context={context}
           actions={actions}
+          renderHeading={renderHeading}
         />
       ) : (
-        <section aria-labelledby="baseline-project-heading">
+        <>
           {route.projectId && <p role="alert">Некорректный ID проекта.</p>}
-          <h2 id="baseline-project-heading">Проект</h2>
-          {activeProjects.length === 0 ? (
-            <p>Нет доступных проектов.</p>
-          ) : (
-            <ul className="cp-scope-options">
-              {activeProjects.map(({ id, name }) => (
-                <li key={id}>
-                  <Link
-                    replace={fromInspection}
-                    state={fromInspection ? state : null}
-                    to={{
-                      pathname: generatePath(routePaths.baselines, {
-                        projectId: id,
-                      }),
-                      search: context.toString(),
-                    }}
-                  >
-                    <span>{name}</span>
-                    <ChevronRight aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          <EmptyState
+            reason="selection"
+            title={
+              areas.projects.some(({ status }) => status === 'active')
+                ? 'Выберите проект в области просмотра справа вверху.'
+                : 'Нет доступных проектов.'
+            }
+          />
+        </>
       )}
     </article>
   )
@@ -125,12 +120,14 @@ function BaselineContent({
   reportId,
   context,
   actions,
+  renderHeading,
 }: {
   api: ApiClient
   projectId: string
   reportId: string | undefined
   context: URLSearchParams
   actions: CurrentUser['actions']
+  renderHeading: (slots?: HeadingSlots) => ReactNode
 }) {
   const query = useQuery({
     ...listBaselines(api, projectId, {
@@ -151,16 +148,25 @@ function BaselineContent({
   const ready = query.isSuccess && !waiting
   useInspectionReturn(ready)
 
-  if (waiting || query.isPending) return <LoadingState />
+  if (waiting || query.isPending)
+    return (
+      <>
+        {renderHeading()}
+        <LoadingState />
+      </>
+    )
   if (query.isError) {
     if (isUnavailableError(query.error))
       return <UnavailableRedirect error={query.error} />
     return (
-      <ErrorState
-        reason="Не удалось загрузить базовые линии"
-        retrying={query.isFetching}
-        onRetry={() => void query.refetch()}
-      />
+      <>
+        {renderHeading()}
+        <ErrorState
+          reason="Не удалось загрузить базовые линии"
+          retrying={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
+      </>
     )
   }
   const components = new Map(
@@ -175,10 +181,18 @@ function BaselineContent({
 
   if (reportId) {
     const rows = rowsWithPaths.filter(({ report_id }) => report_id === reportId)
-    return rows.length ? (
-      <BaselineReport reportId={reportId} rows={rows} />
-    ) : (
-      <p role="status">Отчёт базовой линии недоступен.</p>
+    return (
+      <>
+        {renderHeading()}
+        {rows.length ? (
+          <BaselineReport reportId={reportId} rows={rows} />
+        ) : (
+          <EmptyState
+            reason="inapplicable"
+            title="Отчёт базовой линии недоступен."
+          />
+        )}
+      </>
     )
   }
 
@@ -189,57 +203,62 @@ function BaselineContent({
     const value = context.get(key)
     if (value) summary.set(key, value)
   }
-
-  return (
-    <>
-      <div className="cp-baselines__controls">
-        <Button
-          size="xl"
-          aria-disabled={query.isFetching}
-          onClick={() => {
-            if (!query.isFetching) void query.refetch()
-          }}
-        >
-          Обновить
-        </Button>
-        {actions.includes('check_profiles.manage') && (
-          <>
-            <InspectionLink
-              id="baseline-profile"
-              to={{
-                pathname: generatePath(routePaths.checkProfile, { projectId }),
-                search: scope.toString(),
-              }}
-            >
-              Матрица проверок
-            </InspectionLink>
-            <InspectionLink
-              id="baseline-setup"
-              to={{
-                pathname: generatePath(routePaths.ciConfiguration, {
-                  projectId,
-                }),
-                search: scope.toString(),
-              }}
-            >
-              Настройка шага CI
-            </InspectionLink>
-          </>
-        )}
-        {actions.includes('mr.read') && (
-          <InspectionLink
-            id="baseline-summary"
-            to={{
+  const navigation = [
+    ...(actions.includes('check_profiles.manage')
+      ? [
+          {
+            id: 'baseline-profile',
+            label: 'Матрица проверок',
+            to: {
+              pathname: generatePath(routePaths.checkProfile, { projectId }),
+              search: scope.toString(),
+            },
+            inspection: true,
+          },
+          {
+            id: 'baseline-setup',
+            label: 'Настройка шага CI',
+            to: {
+              pathname: generatePath(routePaths.ciConfiguration, { projectId }),
+              search: scope.toString(),
+            },
+            inspection: true,
+          },
+        ]
+      : []),
+    ...(actions.includes('mr.read')
+      ? [
+          {
+            id: 'baseline-summary',
+            label: mr ? 'Открыть сводку MR' : 'Выбрать MR для просмотра сводки',
+            to: {
               pathname: mr
                 ? generatePath(routePaths.mergeRequestSummary, { mr })
                 : routePaths.mergeRequestQueue,
               search: (mr ? summary : scope).toString(),
+            },
+            inspection: true,
+          },
+        ]
+      : []),
+  ]
+
+  return (
+    <>
+      {renderHeading({
+        actions: (
+          <Button
+            size="xl"
+            aria-disabled={query.isFetching}
+            onClick={() => {
+              if (!query.isFetching) void query.refetch()
             }}
           >
-            {mr ? 'Открыть сводку MR' : 'Выбрать MR для просмотра сводки'}
-          </InspectionLink>
-        )}
-      </div>
+            Обновить
+          </Button>
+        ),
+        items: navigation,
+      })}
       <p>
         Базовая линия — последний полный отчёт основной ветки для каждой
         проверки. С ним сравниваются результаты изменений.

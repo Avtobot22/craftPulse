@@ -16,7 +16,7 @@ import {
   ValueRules,
 } from './mapping-fields'
 import type { SourceRules } from './mapping-fields'
-import { SingleSelect } from '@/shared/ui'
+import { SingleSelect, EmptyState } from '@/shared/ui'
 
 export function MappingSource({
   instance,
@@ -60,7 +60,7 @@ export function MappingSource({
       {groups.map(({ kind, title, entries, meanings }) => (
         <fieldset key={kind}>
           <legend>{title}</legend>
-          {!entries.length && <p>Нет значений в справочнике</p>}
+          {!entries.length && <EmptyState title="Нет значений в справочнике" />}
           {entries.map((entry) => {
             const index = rules.findIndex(
               (rule) =>

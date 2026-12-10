@@ -398,6 +398,26 @@ it('paginates at 25, restores the cursor after details and resets it on status c
   ).toBe(true)
 })
 
+it('changes the page size without keeping the previous cursor', async () => {
+  const list = vi.fn((_search: URLSearchParams) =>
+    connectionPage([connectionExample]),
+  )
+  const { router } = mount({
+    path: routePaths.connections + '?status=all&cursor=old',
+    list,
+  })
+  const pagination = await screen.findByRole('navigation', {
+    name: 'Страницы подключений',
+  })
+  fireEvent.click(within(pagination).getByLabelText('Строк на странице'))
+  fireEvent.click(await screen.findByRole('option', { name: '50' }))
+  await waitFor(() => {
+    expect(list.mock.lastCall?.[0].get('limit')).toBe('50')
+  })
+  expect(list.mock.lastCall?.[0].has('cursor')).toBe(false)
+  expect(router.state.location.search).toBe('?status=all&limit=50')
+})
+
 it('refreshes list and sync status on tab return and remount', async () => {
   const list = vi.fn(() => connectionPage([connectionExample]))
   const sync = vi.fn(() => jsonResponse(healthySync))

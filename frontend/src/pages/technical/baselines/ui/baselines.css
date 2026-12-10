@@ -9,14 +9,7 @@
   margin: 0;
 }
 
-.cp-baselines__controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.cp-baselines a {
+.cp-baselines a:where(:not(.g-button)) {
   color: var(--g-color-text-link);
 }
 

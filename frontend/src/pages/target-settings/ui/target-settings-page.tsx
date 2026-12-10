@@ -34,9 +34,15 @@ export function TargetSettingsPage({ api }: { api: ApiClient }) {
     useOutletContext<TeamReportScope>()
   return (
     <section className="cp-targets">
-      <PageHeading title="Целевые сроки" icon={Target}>
-        {team && canManageProcess ? 'Команда ' + team.name : undefined}
-      </PageHeading>
+      <PageHeading
+        title="Целевые сроки"
+        icon={Target}
+        description={
+          team && canManageProcess
+            ? `Сроки выполнения задач команды «${team.name}».`
+            : 'Целевые сроки выполнения задач команды.'
+        }
+      />
       {team && canManageProcess ? (
         <TargetSettings
           key={team.id}
@@ -45,7 +51,10 @@ export function TargetSettingsPage({ api }: { api: ApiClient }) {
           projectId={project?.id}
         />
       ) : (
-        <p>Выберите команду, в которой вы управляете процессом.</p>
+        <EmptyState
+          reason="selection"
+          title="Выберите команду, в которой вы управляете процессом."
+        />
       )}
     </section>
   )

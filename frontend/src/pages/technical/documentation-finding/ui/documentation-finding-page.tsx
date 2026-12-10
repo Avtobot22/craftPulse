@@ -1,7 +1,10 @@
-import { Button, Text } from '@gravity-ui/uikit'
+import { PageHeading } from '@/shared/ui'
+import { FileText } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
   InspectionBack,
+  SectionNavigation,
   ErrorState,
   LoadingState,
   UnavailableRedirect,
@@ -68,15 +71,20 @@ function FindingView({
 
   return (
     <article className="cp-doc-finding">
-      <Text as="h1" variant="header-1">
-        Нарушение документации
-      </Text>
-      <div>
-        <InspectionBack
-          label="К документам сервиса"
-          fallbackTo={documentationCorpus(search, serviceId)}
-        />
-      </div>
+      <PageHeading
+        title="Нарушение документации"
+        icon={FileText}
+        description="Документ, место нарушения и правило, которое его обнаружило."
+        footer={
+          <SectionNavigation label="Возврат">
+            <InspectionBack
+              outlined
+              label="К документам сервиса"
+              fallbackTo={documentationCorpus(search, serviceId)}
+            />
+          </SectionNavigation>
+        }
+      />
       {waiting && <LoadingState />}
       {query.isError && (
         <ErrorState
@@ -98,7 +106,7 @@ function FindingView({
           )}
           <div>
             <Button
-              size="l"
+              size="xl"
               disabled={query.isFetching}
               onClick={() => void query.refetch()}
             >

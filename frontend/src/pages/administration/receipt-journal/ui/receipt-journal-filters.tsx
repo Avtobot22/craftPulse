@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { allConnections, allProjects } from '@/shared/api'
+import { allConnections } from '@/shared/api'
 import type { ApiClient, ReceiptListParams } from '@/shared/api'
 import { adminLabels, readTechnicalId } from '@/shared/config'
 import { SingleSelect } from '@/shared/ui'
@@ -70,25 +70,18 @@ function ReceiptScopeOptions({
 export function ReceiptJournalFilters({
   api,
   actions,
-  identity,
   filters,
   onChange,
 }: {
   api: ApiClient
   actions: readonly string[]
-  identity: string
   filters: ReceiptListParams
   onChange: (name: string, value: string) => void
 }) {
   const canReadConnections = actions.includes('connections.manage')
-  const canReadProjects = actions.includes('org.read')
   const connections = useQuery({
     ...allConnections(api),
     enabled: canReadConnections,
-  })
-  const projects = useQuery({
-    ...allProjects(api, identity),
-    enabled: canReadProjects,
   })
 
   return (
@@ -138,19 +131,6 @@ export function ReceiptJournalFilters({
         failed={!canReadConnections || connections.isError}
         onChange={(value) => {
           onChange('connection_id', value)
-        }}
-      />
-      <ReceiptScopeOptions
-        label="Проект"
-        all="Все проекты"
-        value={filters.project_id}
-        entries={
-          canReadProjects && !projects.isError ? (projects.data ?? []) : []
-        }
-        pending={canReadProjects && projects.isPending}
-        failed={!canReadProjects || projects.isError}
-        onChange={(value) => {
-          onChange('project_id', value)
         }}
       />
     </div>

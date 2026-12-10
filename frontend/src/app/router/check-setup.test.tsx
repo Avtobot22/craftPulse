@@ -224,8 +224,19 @@ function body(request: RequestInit | undefined): unknown {
 }
 
 it('shows imported code, builtin security checks and the uncovered language', async () => {
-  mount({ at: '/checks/profile' })
-  fireEvent.click(await screen.findByRole('link', { name: 'Core' }))
+  const { router } = mount({ at: '/checks/profile' })
+  expect(
+    await screen.findByText(
+      'Выберите проект в области просмотра справа вверху.',
+    ),
+  ).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /Область просмотра/u }))
+  const scope = within(
+    await screen.findByRole('dialog', { name: 'Выбор области' }),
+  )
+  await chooseOption('Проект', 'Core')
+  fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
+  expect(router.state.location.pathname).toBe(matrixPath)
   expect(
     await screen.findByRole('combobox', { name: codeMode }),
   ).toHaveTextContent(/^Импорт$/u)

@@ -1,6 +1,11 @@
 import { Button } from '@gravity-ui/uikit'
 import type { CheckProfileVersion } from '@/shared/api'
-import { SingleSelect, ContractReason, DataTable } from '@/shared/ui'
+import {
+  SingleSelect,
+  ContractReason,
+  DataTable,
+  EmptyState,
+} from '@/shared/ui'
 import { modeLabels, profileOptions, rowKey, rowLabel } from '../model/matrix'
 import type { ProfileDraft, ProfileMode, ProfileRow } from '../model/matrix'
 
@@ -164,7 +169,7 @@ export function MatrixTable({
           </tbody>
         </DataTable>
       ) : (
-        <p>В матрице пока нет строк.</p>
+        <EmptyState title="В матрице пока нет строк." />
       )}
       {version && (
         <section aria-label="Непокрытые области">

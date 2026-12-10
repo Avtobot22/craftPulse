@@ -11,7 +11,7 @@ import {
   serviceDocumentPages,
 } from '@/shared/api'
 import type { ApiClient, DocumentationRoot, FindingDetail } from '@/shared/api'
-import { SingleSelect, ErrorState, LoadingState } from '@/shared/ui'
+import { SingleSelect, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 
 function containsFinding(root: DocumentationRoot, finding: FindingDetail) {
   const path = finding.location?.path
@@ -113,7 +113,7 @@ export function DocumentationRecheck({
         />
       )}
       {!loading && roots.isSuccess && !candidates.length && (
-        <p>Подходящий Git-корень сервиса не найден.</p>
+        <EmptyState title="Подходящий Git-корень сервиса не найден." />
       )}
       {candidates.length > 0 && (
         <form
@@ -152,8 +152,8 @@ export function DocumentationRecheck({
             запускает CI.
           </p>
           <Button
-            size="l"
-            view="action"
+            size="xl"
+            view="normal"
             type="submit"
             disabled={!selected || active || check.isPending}
           >

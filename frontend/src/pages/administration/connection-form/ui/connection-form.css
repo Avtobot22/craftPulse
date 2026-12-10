@@ -1,7 +1,3 @@
-.cp-connection {
-  max-inline-size: 1080px;
-}
-
 .cp-connection__form,
 .cp-connection__settings {
   display: grid;
@@ -11,6 +7,7 @@
 }
 
 .cp-connection__form {
+  max-inline-size: 1080px;
   margin-block-start: 16px;
   align-items: start;
 }
@@ -43,7 +40,7 @@
   gap: 16px;
   min-inline-size: 0;
   margin: 0;
-  padding: 16px;
+  padding: var(--cp-panel-padding);
   border: 0;
 }
 
@@ -119,7 +116,7 @@
 }
 
 .cp-connection__summary {
-  padding: 16px;
+  padding: var(--cp-panel-padding);
   border-radius: 8px;
   background: var(--g-color-base-danger-light);
 }

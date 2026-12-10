@@ -201,7 +201,7 @@ export function RootEditor({
         <div className="cp-doc-roots__actions">
           <Button
             type="button"
-            size="l"
+            size="xl"
             disabled={rows.length >= 100}
             onClick={() => {
               edit([...rows, newRow()])
@@ -209,7 +209,7 @@ export function RootEditor({
           >
             Добавить корень
           </Button>
-          <Button type="submit" size="l" view="action" disabled={!dirty}>
+          <Button type="submit" size="xl" view="normal" disabled={!dirty}>
             Сохранить набор
           </Button>
         </div>

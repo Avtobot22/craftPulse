@@ -74,7 +74,7 @@ export function ConnectionProbePanel({
           <Button
             type="button"
             size="xl"
-            view="action"
+            view="normal"
             disabled={blocked || !probe.ready}
             onClick={open}
           >

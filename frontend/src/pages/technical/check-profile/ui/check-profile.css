@@ -4,12 +4,6 @@
   gap: var(--g-spacing-4);
 }
 
-.cp-check-matrix nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
 .cp-check-matrix form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

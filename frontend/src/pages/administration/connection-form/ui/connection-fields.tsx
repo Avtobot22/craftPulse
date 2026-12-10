@@ -245,7 +245,7 @@ export function CredentialFields({
           {Boolean(adapter?.credential_fields.length) && (
             <Button
               type="button"
-              size="l"
+              size="xl"
               view="outlined"
               onClick={editing ? cancel : start}
               disabled={disabled}

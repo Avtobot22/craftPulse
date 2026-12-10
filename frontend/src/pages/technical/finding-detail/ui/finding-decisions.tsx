@@ -6,7 +6,11 @@ import { ActivityTime, SourceLink } from '@/entities/activity'
 import { confirmFinding, getFinding, readFindingById } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { ChangeConfirmationDialog, InspectionLink } from '@/shared/ui'
+import {
+  ChangeConfirmationDialog,
+  InspectionLink,
+  EmptyState,
+} from '@/shared/ui'
 import type { FindingDetail } from '../model/finding-links'
 
 const triageStates = {
@@ -68,7 +72,7 @@ export function FindingDecisions({
             ))}
           </ul>
         ) : !confirmation ? (
-          <p>Решений пока нет.</p>
+          <EmptyState title="Решений пока нет." />
         ) : null}
       </section>
       <section>
@@ -84,7 +88,7 @@ export function FindingDecisions({
             ))}
           </ul>
         ) : (
-          <p>Данные внешнего триажа отсутствуют.</p>
+          <EmptyState title="Данные внешнего триажа отсутствуют." />
         )}
       </section>
     </>

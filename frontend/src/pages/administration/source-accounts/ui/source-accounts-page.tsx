@@ -1,4 +1,6 @@
-import { Button, Text } from '@gravity-ui/uikit'
+import { PageHeading } from '@/shared/ui'
+import { Persons } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import {
@@ -85,10 +87,12 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-accounts" aria-labelledby="accounts-heading">
-      <Text as="h1" id="accounts-heading" variant="header-1" tabIndex={-1}>
-        Учётные записи источников
-      </Text>
-      <p>Сопоставьте аккаунты источников с участниками организации.</p>
+      <PageHeading
+        title="Учётные записи источников"
+        icon={Persons}
+        description="Сопоставьте аккаунты источников с участниками организации."
+        id="accounts-heading"
+      />
       <form
         ref={form}
         className="cp-accounts"
@@ -148,7 +152,7 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
         )}
         <div className="cp-accounts__bar">
           <Button
-            view="action"
+            view="normal"
             size="xl"
             disabled={batch.refreshing || reviewable.length === 0}
             onClick={inspect}

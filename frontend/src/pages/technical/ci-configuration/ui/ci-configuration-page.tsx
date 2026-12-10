@@ -3,7 +3,7 @@ import { generatePath, Link, useSearchParams } from 'react-router'
 import { ApiError, getCiConfiguration } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { SingleSelect, ErrorState, LoadingState } from '@/shared/ui'
+import { SingleSelect, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 import { CopyButton } from './copy-button'
 import { UploadTokens } from './upload-tokens'
 import './ci-configuration.css'
@@ -55,16 +55,6 @@ export function CiConfigurationPage({
 
   return (
     <div className="cp-ci-setup">
-      <nav aria-label="Проверки проекта">
-        <Link to={generatePath(routePaths.checkProfile, { projectId })}>
-          К матрице проверок
-        </Link>
-        {canReadBaselines && (
-          <Link to={generatePath(routePaths.baselines, { projectId })}>
-            Базовые линии
-          </Link>
-        )}
-      </nav>
       <label>
         Система CI
         <SingleSelect
@@ -96,9 +86,10 @@ export function CiConfigurationPage({
           canReadBaselines={canReadBaselines}
         />
       ) : (
-        <p role="status">
-          Для выбранной системы CI инструкция пока недоступна.
-        </p>
+        <EmptyState
+          reason="inapplicable"
+          title="Для выбранной системы CI инструкция пока недоступна."
+        />
       )}
       {canManageTokens ? (
         <UploadTokens api={api} projectId={projectId} />
@@ -149,18 +140,20 @@ function Configuration({
   const configuration = query.data
   if (configuration.ci_system !== system)
     return (
-      <p role="status">Для выбранной системы CI инструкция пока недоступна.</p>
+      <EmptyState
+        reason="inapplicable"
+        title="Для выбранной системы CI инструкция пока недоступна."
+      />
     )
 
   if (!configuration.snippet.trim()) {
     return (
       <section aria-label={`Инструкция ${platform.name}`}>
-        <h2>Пока нет заданий для CI</h2>
-        <p>
-          В матрице версии {configuration.profile_version_no} нет активных
-          проверок для запуска. Выберите профиль или импорт готового отчёта,
-          затем подтвердите матрицу.
-        </p>
+        <EmptyState
+          titleAs="h2"
+          title="Пока нет заданий для CI"
+          description={`В матрице версии ${String(configuration.profile_version_no)} нет активных проверок для запуска. Выберите профиль или импорт готового отчёта, затем подтвердите матрицу.`}
+        />
         <Link to={generatePath(routePaths.checkProfile, { projectId })}>
           Настроить матрицу проверок
         </Link>

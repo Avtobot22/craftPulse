@@ -7,7 +7,12 @@ import {
 } from '@gravity-ui/icons'
 import { Flex, Text } from '@gravity-ui/uikit'
 import type { ComponentProps } from 'react'
-import { StatusLabel, StatusTime, TechnicalValue } from '@/shared/ui'
+import {
+  StatusLabel,
+  StatusTime,
+  TechnicalValue,
+  EmptyState,
+} from '@/shared/ui'
 import type { InstallationProtocol } from '../api/installation-protocol'
 import './installation-page.css'
 
@@ -73,7 +78,7 @@ export function ProtocolDetails({
           Проверки
         </Text>
         {protocol.checks.length === 0 ? (
-          <Text as="p">Результатов проверок пока нет.</Text>
+          <EmptyState title="Результатов проверок пока нет." />
         ) : (
           <table
             className="cp-installation__checks"

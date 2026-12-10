@@ -16,7 +16,12 @@ import type {
 } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { DataTable, HistoryDisclosure, InspectionLink } from '@/shared/ui'
+import {
+  DataTable,
+  HistoryDisclosure,
+  InspectionLink,
+  EmptyState,
+} from '@/shared/ui'
 import { ExceptionReview } from './exception-review'
 
 export function ExceptionHistory({
@@ -216,7 +221,7 @@ export function ExceptionHistory({
             </tbody>
           </DataTable>
         ) : (
-          <p>Переходов пока нет.</p>
+          <EmptyState title="Переходов пока нет." />
         )}
       </section>
     </>

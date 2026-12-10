@@ -382,11 +382,15 @@ it('opens the journal from UI-11 with a connection filter and combines all four 
     screen.getByRole('combobox', { name: 'Статус пакета' }),
     'Принят частично',
   )
-  const journalProject = within(screen.getByRole('main')).getByRole(
-    'combobox',
-    { name: 'Проект' },
+  fireEvent.click(screen.getByRole('button', { name: /Область просмотра/u }))
+  const scope = within(
+    await screen.findByRole('dialog', { name: 'Выбор области' }),
   )
-  await chooseOption(journalProject, project.name)
+  await chooseOption(
+    scope.getByRole('combobox', { name: 'Проект' }),
+    project.name,
+  )
+  fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
   await waitFor(() => {
     const query = requests
       .filter(({ pathname }) => pathname === journalApi)

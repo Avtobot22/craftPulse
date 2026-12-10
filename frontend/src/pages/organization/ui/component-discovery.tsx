@@ -136,7 +136,7 @@ export function ComponentDiscovery({
           </Button>
           <Button
             type="button"
-            view="action"
+            view="normal"
             disabled={!service || !repository || !snapshot.etag}
             loading={pending}
             onClick={() => {

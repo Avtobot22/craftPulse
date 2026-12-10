@@ -74,7 +74,7 @@ export function ConnectionActions({
           </Button>
         )}
         <Button
-          view="outlined-danger"
+          view="outlined"
           onClick={() => {
             open({ kind: 'disconnect' })
           }}

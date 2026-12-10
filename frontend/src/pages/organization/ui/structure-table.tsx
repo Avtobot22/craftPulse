@@ -1,7 +1,7 @@
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { DataTable, PaginatedContent } from '@/shared/ui'
+import { DataTable, PaginatedContent, EmptyState } from '@/shared/ui'
 
 export interface TableRow {
   index: number
@@ -55,12 +55,10 @@ export function StructureTable({
           onPageChange={(nextPage) => {
             setPage(nextPage)
           }}
-          {...(rows.length > 25 && {
-            onPageSizeChange: (size: 25 | 50 | 100) => {
-              setPage(1)
-              setPageSize(size)
-            },
-          })}
+          onPageSizeChange={(size) => {
+            setPage(1)
+            setPageSize(size)
+          }}
         >
           <DataTable className="cp-org__table" label={title}>
             <thead>
@@ -88,11 +86,7 @@ export function StructureTable({
                       <div className="cp-org__row-actions">
                         <Button
                           type="button"
-                          view={
-                            row.index === activeIndex
-                              ? 'outlined-action'
-                              : 'flat'
-                          }
+                          view={row.index === activeIndex ? 'outlined' : 'flat'}
                           aria-label={row.actionLabel}
                           onClick={row.onEdit}
                         >
@@ -107,7 +101,7 @@ export function StructureTable({
           </DataTable>
         </PaginatedContent>
       ) : (
-        <p>{empty}</p>
+        <EmptyState title={empty} />
       )}
     </section>
   )

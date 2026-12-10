@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { affectedReports, expiryWarning } from '@/entities/connection'
@@ -105,7 +106,9 @@ export function CredentialValidity({
             }}
           />
         </label>
-        <button
+        <Button
+          view="normal"
+          size="m"
           type="submit"
           disabled={
             !etag ||
@@ -114,7 +117,7 @@ export function CredentialValidity({
           }
         >
           Сохранить срок
-        </button>
+        </Button>
         {save.isError && (
           <p role="alert">
             {save.error instanceof ApiError &&

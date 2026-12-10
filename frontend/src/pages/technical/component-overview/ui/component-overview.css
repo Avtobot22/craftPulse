@@ -51,7 +51,6 @@
   display: grid;
   gap: 8px;
   height: 100%;
-  padding: 12px;
 }
 
 .cp-component-overview__finding-title {
@@ -61,8 +60,7 @@
   gap: var(--g-spacing-2);
 }
 
-.cp-component-overview__selector,
-.cp-component-overview__links {
+.cp-component-overview__selector {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -74,7 +72,7 @@
   gap: 4px;
 }
 
-.cp-component-overview a {
+.cp-component-overview a:where(:not(.g-button)) {
   color: var(--g-color-text-link);
 }
 

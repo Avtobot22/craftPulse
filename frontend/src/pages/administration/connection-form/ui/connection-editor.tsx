@@ -6,7 +6,7 @@ import { generatePath, useNavigate } from 'react-router'
 import { getConnection, isStrongETag } from '@/shared/api'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { PendingStatus, UnsavedChangesDialog } from '@/shared/ui'
+import { PendingStatus, UnsavedChangesDialog, EmptyState } from '@/shared/ui'
 import {
   canActivateConnection,
   useConnectionProbe,
@@ -291,9 +291,7 @@ export function ConnectionEditor({
             </p>
           )}
           {!connection && !adapters.length && (
-            <p role="status">
-              В этой установке нет доступных встроенных адаптеров.
-            </p>
+            <EmptyState title="В этой установке нет доступных встроенных адаптеров." />
           )}
           <fieldset
             className="cp-surface cp-connection__section"
@@ -394,7 +392,7 @@ export function ConnectionEditor({
               type={createUncertain ? 'button' : 'submit'}
               onClick={createUncertain ? saveDraft : undefined}
               size="xl"
-              view={replacing ? 'outlined-danger' : 'action'}
+              view={replacing ? 'outlined' : 'normal'}
               loading={mutation.isPending}
               disabled={
                 busy ||

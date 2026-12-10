@@ -1,9 +1,15 @@
 import { ArrowUpFromLine } from '@gravity-ui/icons'
-import { Link, useLocation, useOutletContext } from 'react-router'
+import { useLocation, useOutletContext } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { adminLinks, readTechnicalId, routePaths } from '@/shared/config'
-import { EmptyState, ErrorState, LoadingState, PageHeading } from '@/shared/ui'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeading,
+  SectionNavigation,
+} from '@/shared/ui'
 import { useImportProjects } from '../api/import-projects'
 import { initialDraft } from '../model/import-draft'
 import { ImportEditor } from './import-editor'
@@ -39,17 +45,27 @@ export function ImportPackagePage({ api }: { api: ApiClient }) {
       : routePaths.home
 
   return (
-    <section className="cp-import">
-      <PageHeading title="Импорт" icon={ArrowUpFromLine} id="import-heading">
-        Загрузите файл по выбранной схеме. Итог обработки будет в квитанции.
-      </PageHeading>
-      {current.actions.includes('sync.read') && (
-        <div>
-          <Link to={adminLinks.receiptJournal({ channel: 'import' })}>
-            Журнал импорта
-          </Link>
-        </div>
-      )}
+    <section>
+      <PageHeading
+        title="Импорт"
+        icon={ArrowUpFromLine}
+        description="Загрузите файл по выбранной схеме. Итог обработки будет в квитанции."
+        id="import-heading"
+        footer={
+          current.actions.includes('sync.read') && (
+            <SectionNavigation
+              label="Приём импортов"
+              items={[
+                {
+                  id: 'import-journal',
+                  label: 'Журнал импорта',
+                  to: adminLinks.receiptJournal({ channel: 'import' }),
+                },
+              ]}
+            />
+          )
+        }
+      />
       {loading ? (
         <LoadingState />
       ) : error && !projects.length ? (
@@ -77,7 +93,7 @@ export function ImportPackagePage({ api }: { api: ApiClient }) {
           />
         </>
       ) : (
-        <EmptyState reason="filters" title="Нет проектов для импорта" />
+        <EmptyState icon={ArrowUpFromLine} title="Нет проектов для импорта" />
       )}
     </section>
   )

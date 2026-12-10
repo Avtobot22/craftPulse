@@ -16,8 +16,6 @@ export const connectionStatusLabels = {
   deleted: 'Удалено',
 } satisfies Record<ConnectionStatus, string>
 
-export const connectionPageSize = 25
-
 export function readConnectionCursorHistory(state: unknown): string[] {
   if (
     typeof state !== 'object' ||

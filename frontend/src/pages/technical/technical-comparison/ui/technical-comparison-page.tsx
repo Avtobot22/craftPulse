@@ -14,6 +14,7 @@ import {
   InspectionBack,
   PageHeading,
   LoadingState,
+  SectionNavigation,
   useInspectionReturn,
   UnavailableRedirect,
 } from '@/shared/ui'
@@ -79,11 +80,16 @@ export function TechnicalComparisonPage({ api }: { api: ApiClient }) {
 
   return (
     <article className="cp-technical-comparison">
-      <PageHeading title="Сравнение результатов проверок" icon={CodeFork}>
-        Укажите ID компонента и SHA двух версий кода. Вы увидите, какие находки
-        появились или исчезли между проверками.
-      </PageHeading>
-      <InspectionBack />
+      <PageHeading
+        title="Сравнение результатов проверок"
+        icon={CodeFork}
+        description="Находки, которые появились или исчезли между двумя версиями кода."
+        footer={
+          <SectionNavigation label="Возврат">
+            <InspectionBack outlined />
+          </SectionNavigation>
+        }
+      />
       {resolveComponent && !finding.isFetchedAfterMount ? (
         <LoadingState />
       ) : (

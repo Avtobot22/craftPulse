@@ -1,5 +1,5 @@
 import { Button, Text } from '@gravity-ui/uikit'
-import { StatusTime } from '@/shared/ui'
+import { StatusTime, EmptyState } from '@/shared/ui'
 import type { TargetVersion } from '../api/target-api'
 import { basisLabel, formatDuration } from '../model/target-settings'
 
@@ -18,7 +18,7 @@ export function TargetHistory({
         История версий
       </Text>
       {versions.length === 0 ? (
-        <p>У группы пока нет подтверждённых сроков.</p>
+        <EmptyState title="У группы пока нет подтверждённых сроков." />
       ) : (
         <div
           className="cp-targets__table"

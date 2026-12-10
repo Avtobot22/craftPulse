@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { generatePath, useSearchParams } from 'react-router'
 import {
   ApiError,
   getCheckProfile,
@@ -7,11 +6,8 @@ import {
   isUnavailableError,
 } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
-import { baselineContext, routePaths } from '@/shared/config'
 import {
   ErrorState,
-  InspectionBack,
-  InspectionLink,
   LoadingState,
   UnavailableRedirect,
   useInspectionReturn,
@@ -22,14 +18,10 @@ import './check-profile.css'
 export function CheckProfilePage({
   api,
   projectId,
-  canReadBaselines,
 }: {
   api: ApiClient
   projectId: string
-  canReadBaselines: boolean
 }) {
-  const [search] = useSearchParams()
-  const context = baselineContext(search).toString()
   const query = useQuery({
     ...getCheckProfile(api, projectId),
     refetchOnMount: 'always',
@@ -59,29 +51,6 @@ export function CheckProfilePage({
 
   return (
     <div className="cp-check-matrix">
-      <InspectionBack />
-      <nav aria-label="Проверки проекта">
-        <InspectionLink
-          id="profile-ci"
-          to={{
-            pathname: generatePath(routePaths.ciConfiguration, { projectId }),
-            search: context,
-          }}
-        >
-          Инструкция CI
-        </InspectionLink>
-        {canReadBaselines && (
-          <InspectionLink
-            id="profile-baselines"
-            to={{
-              pathname: generatePath(routePaths.baselines, { projectId }),
-              search: context,
-            }}
-          >
-            Базовые линии
-          </InspectionLink>
-        )}
-      </nav>
       {loading ? (
         <LoadingState />
       ) : canEdit ? (

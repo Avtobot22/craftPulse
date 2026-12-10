@@ -11,7 +11,12 @@ import {
   findingPresetFilters,
   validateFindingPreset,
 } from '../model/finding-presets'
-import { SingleSelect, PageHeading, InspectionBack } from '@/shared/ui'
+import {
+  SingleSelect,
+  PageHeading,
+  InspectionBack,
+  SectionNavigation,
+} from '@/shared/ui'
 import { readFindingSearch, scopeFilterKeys } from '../model/finding-search'
 import { FindingFilters } from './finding-filters'
 import { FindingResults } from './finding-results'
@@ -42,7 +47,15 @@ export function FindingsPage({ api }: { api: ApiClient }) {
 
   function apply(values: URLSearchParams) {
     const next = new URLSearchParams()
-    for (const key of ['org_slug', 'team_id', 'limit', 'history_days']) {
+    for (const key of [
+      'org_slug',
+      'team_id',
+      'project_id',
+      'service_id',
+      'limit',
+      'history_days',
+      'view',
+    ]) {
       const value = search.get(key)
       if (value) next.set(key, value)
     }
@@ -64,16 +77,17 @@ export function FindingsPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-findings">
-      <header>
-        <PageHeading
-          title="Находки кода и безопасности"
-          icon={ShieldCheck}
-          id="findings-heading"
-        >
-          Откройте правило, чтобы увидеть место, отчёт и доступные действия.
-        </PageHeading>
-        <InspectionBack />
-      </header>
+      <PageHeading
+        title="Находки кода и безопасности"
+        icon={ShieldCheck}
+        id="findings-heading"
+        description="Замечания автоматических проверок, связанные правила и исключения."
+        footer={
+          <SectionNavigation label="Возврат">
+            <InspectionBack outlined />
+          </SectionNavigation>
+        }
+      />
       {hasRuleScope && (
         <div className="cp-findings__rule-scope">
           <p>

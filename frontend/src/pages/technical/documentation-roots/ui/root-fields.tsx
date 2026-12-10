@@ -135,7 +135,7 @@ export function RootFields({
       <div>
         <Button
           type="button"
-          size="l"
+          size="xl"
           aria-label={`Удалить корень ${String(index + 1)}`}
           onClick={remove}
         >
