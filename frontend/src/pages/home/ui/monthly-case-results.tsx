@@ -22,18 +22,26 @@ export function MonthlyCaseResults({
 }) {
   if (!report.cases_seen) return null
   return (
-    <section aria-label="Надёжность и скорость тестов">
+    <section
+      className="cp-test-history__reliability"
+      aria-label="Надёжность и скорость тестов"
+    >
       <h3>Надёжность и скорость тестов</h3>
-      <meter
-        aria-label="Доля тест-кейсов с построчным измерением"
-        max={report.cases_seen}
-        value={report.mapped_cases}
-      />
-      <p>
-        CI передал построчное измерение для {report.mapped_cases} из{' '}
-        {report.cases_seen} тест-кейсов (
-        {percent.format(report.mapped_cases / report.cases_seen)}).
-      </p>
+      <div className="cp-test-history__mapped">
+        <p>
+          Построчное измерение для {report.mapped_cases} из {report.cases_seen}{' '}
+          тест-кейсов
+        </p>
+        <meter
+          aria-label="Доля тест-кейсов с построчным измерением"
+          min={0}
+          max={report.cases_seen}
+          value={report.mapped_cases}
+        />
+        <strong>
+          {percent.format(report.mapped_cases / report.cases_seen)}
+        </strong>
+      </div>
       {report.case_profiles.length > 0 && (
         <details>
           <summary>Частота падений и самые медленные тесты</summary>

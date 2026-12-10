@@ -1,7 +1,7 @@
 import { Alert, Button, Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useCallback, useEffect } from 'react'
+import { useLocation } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
 import {
@@ -9,126 +9,19 @@ import {
   loadMetricRevision,
   projectTimelinePages,
 } from '@/shared/api'
-import type {
-  ApiClient,
-  ProjectTimelineParams,
-  TimelineEvent,
-} from '@/shared/api'
+import type { ApiClient, ProjectTimelineParams } from '@/shared/api'
 import {
-  DataTable,
   EmptyState,
   ErrorState,
   LoadingState,
   StaleState,
   UnavailableRedirect,
 } from '@/shared/ui'
-import { objects } from '../model/timeline-search'
+import { TimelineLanes } from './timeline-lanes'
 import { readTimelineReturn } from '../model/timeline-return'
 import { DailyBrief } from './daily-brief'
 import { TimelineCoverage, timelineCoverage } from './timeline-coverage'
 import { CompletedPipelineRows, TimelineEvents } from './timeline-events'
-
-const timeframe = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'UTC',
-})
-
-function TimelineLanes({
-  events,
-  params,
-  partial,
-}: {
-  events: TimelineEvent[]
-  params: ProjectTimelineParams
-  partial: boolean
-}) {
-  const [search] = useSearchParams()
-  const start = Date.parse(params.from)
-  const end = Date.parse(params.to)
-  if (end - start < 3600000) return null
-  const windows = Array.from({ length: 6 }, (_, index) => {
-    const from = Math.round(start + ((end - start) * index) / 6)
-    const to = Math.round(start + ((end - start) * (index + 1)) / 6)
-    const counts = new Map<string, number>()
-    for (const event of events) {
-      const time = Date.parse(event.event_time)
-      if (time < from || time >= to) continue
-      const kind =
-        event.object.kind === 'attempt' ? 'pipeline' : event.object.kind
-      counts.set(kind, (counts.get(kind) ?? 0) + 1)
-    }
-    return { from, to, counts }
-  })
-  const lanes = Object.entries(objects).filter(
-    ([kind]) => !params.object_kind || params.object_kind === kind,
-  )
-  return (
-    <DataTable
-      className="cp-timeline__lanes"
-      label="События на общей оси времени"
-      bounded
-    >
-      <caption>
-        События по времени UTC{partial ? ' · по загруженным страницам' : ''}.
-        Выберите интервал, чтобы отфильтровать ленту.
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Вид</th>
-          {windows.map(({ from, to }) => (
-            <th scope="col" key={from}>
-              <time dateTime={new Date(from).toISOString()}>
-                {timeframe.format(from)}
-              </time>
-              <small>до {timeframe.format(to)}</small>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {lanes.map(([kind, label]) => (
-          <tr key={kind}>
-            <th scope="row">{label}</th>
-            {windows.map(({ from, to, counts }) => {
-              const count = counts.get(kind) ?? 0
-              const query = new URLSearchParams(search)
-              query.delete('date')
-              query.delete('cursor')
-              query.set('from', new Date(from).toISOString())
-              query.set('to', new Date(to).toISOString())
-              query.set('object_kind', kind)
-              return (
-                <td key={from} data-has-events={count > 0}>
-                  {count > 0 ? (
-                    <Link
-                      to={{ search: query.toString() }}
-                      aria-label={
-                        label +
-                        ' · ' +
-                        timeframe.format(from) +
-                        ' · ' +
-                        String(count)
-                      }
-                    >
-                      {count}
-                    </Link>
-                  ) : partial ? (
-                    '—'
-                  ) : (
-                    0
-                  )}
-                </td>
-              )
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </DataTable>
-  )
-}
 
 export function TimelineResults({
   api,
@@ -147,7 +40,15 @@ export function TimelineResults({
     ...projectTimelinePages(api, projectId, params),
     refetchOnMount: 'always',
   })
-  const returnPosition = readTimelineReturn(useLocation().state)
+  const location = useLocation()
+  const returnPosition = readTimelineReturn(location.state)
+  const focusEvents = useCallback(
+    (heading: HTMLHeadingElement | null) => {
+      if (location.hash === '#timeline-results' && !returnPosition)
+        heading?.focus()
+    },
+    [location.hash, returnPosition],
+  )
   const pageCount = query.data?.pages.length ?? 0
   const { fetchNextPage, isFetching } = query
   const restoringPages =
@@ -257,26 +158,34 @@ export function TimelineResults({
           }
         />
       )}
-      <TimelineCoverage page={page} from={params.from} to={params.to} />
-      <RestrictedResults access_limited={limited} />
-      {events.length > 0 && !params.daily && !completion && (
+      {!params.daily && !completion && (
         <TimelineLanes
           events={events}
           params={params}
+          hasMore={query.hasNextPage}
           partial={
             query.hasNextPage ||
             !!params.cursor ||
             limited ||
             historyMissing ||
+            noSources ||
             historyUncertain
           }
         />
       )}
+      <TimelineCoverage page={page} from={params.from} to={params.to} />
+      <RestrictedResults access_limited={limited} />
       <section
         className="cp-timeline__results"
         aria-labelledby="timeline-results"
       >
-        <Text as="h2" variant="header-2" id="timeline-results" tabIndex={-1}>
+        <Text
+          as="h2"
+          variant="header-2"
+          id="timeline-results"
+          ref={focusEvents}
+          tabIndex={-1}
+        >
           {params.daily
             ? 'Изменения плана и проверок'
             : completion

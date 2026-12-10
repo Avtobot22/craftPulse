@@ -110,12 +110,79 @@
   font-size: 0.8rem;
   margin: 6px 0 0;
 }
-.cp-ops__headline {
-  display: inline-block;
-  font-size: 1.18rem;
-  margin-top: 12px;
+.cp-ops__latest-ci {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.cp-ops__latest-ci h2 {
+  font-size: 1rem;
+}
+
+.cp-ops__latest-ci-header,
+.cp-ops__latest-ci-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 4px 10px;
+}
+
+.cp-ops__latest-ci-run {
+  flex: 1 1 auto;
+}
+
+.cp-ops__latest-ci-link {
+  min-width: 0;
   font-weight: 650;
 }
+
+.cp-ops__latest-ci-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cp-ops__latest-ci details[open] {
+  flex-basis: 100%;
+  padding-top: 6px;
+  border-top: 1px solid var(--ws-line);
+}
+
+.cp-ops__latest-ci summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--ws-accent);
+}
+
+.cp-ops__latest-ci li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-block: 4px;
+}
+
+@media (max-width: 600px) {
+  .cp-ops__latest-ci {
+    padding-block: 12px;
+  }
+
+  .cp-ops__latest-ci-header,
+  .cp-ops__latest-ci-run {
+    flex-basis: 100%;
+  }
+
+  .cp-ops__latest-ci-header {
+    justify-content: space-between;
+  }
+
+  .cp-ops__latest-ci-link {
+    font-size: 0.9rem;
+  }
+}
+
 .cp-ops__facts {
   align-items: start;
   gap: 10px 24px;
@@ -288,4 +355,62 @@
 .cp-history__month time {
   color: var(--g-color-text-secondary);
   font-size: 13px;
+}
+
+.cp-quality-checks .cp-quality-checks__counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.cp-quality-checks__counts > li {
+  --state-fill: var(--g-color-base-generic);
+}
+
+.cp-quality-checks__counts > li[data-state='open']:not([data-empty]) {
+  --state-fill: var(--g-color-base-warning-light);
+}
+
+.cp-quality-checks__counts > li[data-state='resolved'] {
+  --state-fill: var(--g-color-base-positive-light);
+}
+
+.cp-quality-checks__counts > li[data-state='newly_observed'] {
+  --state-fill: var(--g-color-base-info-light);
+}
+
+.cp-quality-checks .cp-quality-checks__counts > li {
+  min-width: 0;
+  border: 0;
+}
+
+.cp-quality-checks .cp-quality-checks__counts a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: 6px;
+  color: var(--g-color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.cp-quality-checks .cp-quality-checks__counts a:hover {
+  background: var(--g-color-base-simple-hover);
+}
+
+.cp-quality-checks .cp-quality-checks__counts strong {
+  min-width: 24px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: var(--state-fill);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }

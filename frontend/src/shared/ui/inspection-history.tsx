@@ -53,6 +53,7 @@ export function useInspectionEntry() {
 
 type DisclosureProps = Omit<ComponentProps<'details'>, 'onToggle' | 'open'> & {
   disclosureId: string
+  initiallyOpen?: boolean
 }
 
 export function HistoryDisclosure(props: DisclosureProps) {
@@ -60,10 +61,14 @@ export function HistoryDisclosure(props: DisclosureProps) {
   return <EntryDisclosure key={key} {...props} />
 }
 
-function EntryDisclosure({ disclosureId, ...props }: DisclosureProps) {
+function EntryDisclosure({
+  disclosureId,
+  initiallyOpen = false,
+  ...props
+}: DisclosureProps) {
   const { entry, save } = useInspectionEntry()
   const [open, setOpen] = useState(
-    () => entry?.disclosures.get(disclosureId) ?? false,
+    () => entry?.disclosures.get(disclosureId) ?? initiallyOpen,
   )
   return (
     <details

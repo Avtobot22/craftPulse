@@ -2,7 +2,8 @@ import { Calendar } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useOutletContext, useSearchParams } from 'react-router'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { routePaths } from '@/shared/config'
 import { projectSprints } from '@/shared/api'
 import type { ApiClient, SprintRow, Team } from '@/shared/api'
@@ -69,6 +70,8 @@ function periodName(from: string, to: string) {
     String(new Date(to).getUTCFullYear())
   )
 }
+const matrixPageSize = 8
+
 function SprintMatrix({
   rows,
   calendar,
@@ -80,6 +83,7 @@ function SprintMatrix({
   selected: string
   pick: (sprint: SprintRow) => void
 }) {
+  const [offset, setOffset] = useState<number>()
   const columns = new Map<string, { anchor: SprintRow; rows: SprintRow[] }>()
   const teamNames = new Map<string, string>()
   const anchors = calendar.map((anchor) => ({
@@ -110,100 +114,175 @@ function SprintMatrix({
       a.anchor.name.localeCompare(b.anchor.name),
   )
 
+  const selectedSlot = slots.findIndex(({ rows }) =>
+    rows.some(({ id }) => id === selected),
+  )
+  const selectedOffset =
+    selectedSlot < 0
+      ? 0
+      : Math.floor((slots.length - 1 - selectedSlot) / matrixPageSize)
+  const lastOffset = Math.max(0, Math.ceil(slots.length / matrixPageSize) - 1)
+  const page = Math.min(offset ?? selectedOffset, lastOffset)
+  const end = slots.length - page * matrixPageSize
+  const start = Math.max(0, end - matrixPageSize)
+  const visible = slots.slice(start, end)
+
   return (
-    <DataTable
-      label="Выполнение исходного плана"
-      bounded
-      className="cp-sprints__matrix"
+    <div
+      className="cp-sprints__matrix-layout"
+      style={{ '--iteration-count': visible.length } as CSSProperties}
     >
-      <caption>
-        Готово из исходного плана / задач в плане. Спринты сопоставлены по
-        середине планового периода.
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Команда</th>
-          {slots.map(({ anchor }) => (
-            <th scope="col" key={anchor.id}>
-              {anchor.name}
-              {anchor.start && <small>{when(anchor.start, 'UTC', true)}</small>}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {[...teamNames].map(([team, name]) => (
-          <tr key={team}>
-            <th scope="row">{name}</th>
-            {slots.map(({ anchor, rows: candidates }) => (
-              <td key={anchor.id}>
-                {candidates.some((row) => teamKey(row) === team) ? (
-                  candidates
-                    .filter((row) => teamKey(row) === team)
-                    .map((row) => {
-                      const { ratio, planned, completed } = row.metrics
-                      const counted = planned !== null && completed !== null
-                      const details = [
-                        name,
-                        row.name,
-                        counted
-                          ? String(completed) + ' / ' + String(planned)
-                          : 'Нет данных',
-                        coverageReason(row.reason),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')
-                      return (
-                        <button
-                          type="button"
-                          key={row.id}
-                          className="cp-sprints__matrix-cell"
-                          aria-label={details}
-                          aria-pressed={selected === row.id}
-                          data-empty={ratio === null}
-                          style={
-                            ratio === null
-                              ? {}
-                              : {
-                                  backgroundColor:
-                                    'color-mix(in srgb, var(--g-color-base-positive-medium) ' +
-                                    String(
-                                      Math.max(8, Math.min(1, ratio) * 70),
-                                    ) +
-                                    '%, var(--g-color-base-generic))',
-                                }
-                          }
-                          onClick={() => {
-                            pick(row)
-                          }}
-                        >
-                          <strong>
-                            {counted
-                              ? String(completed) + ' / ' + String(planned)
-                              : 'Нет данных'}
-                          </strong>
-                          {ratio !== null && <small>{percent(ratio)}</small>}
-                          {ratio === null && planned === 0 && (
-                            <small>План пуст</small>
-                          )}
-                          {row.resultKind === 'forecast' && (
-                            <small>Прогноз</small>
-                          )}
-                          {candidates.length > 1 && <small>{row.name}</small>}
-                        </button>
-                      )
-                    })
-                ) : (
-                  <span className="cp-sprints__matrix-cell" data-empty="true">
-                    Нет данных
-                  </span>
+      <div className="cp-sprints__matrix-heading">
+        <p>
+          Готово из исходного плана / задач в плане. Спринты сопоставлены по
+          середине планового периода.
+        </p>
+        {lastOffset > 0 && (
+          <div
+            className="cp-sprints__matrix-pager"
+            role="group"
+            aria-label="Итерации в матрице"
+          >
+            <Button
+              view="outlined"
+              size="m"
+              type="button"
+              disabled={page >= lastOffset}
+              onClick={() => {
+                setOffset(page + 1)
+              }}
+            >
+              Раньше
+            </Button>
+            <span role="status">
+              {start + 1}–{end} из {slots.length}
+            </span>
+            <Button
+              view="outlined"
+              size="m"
+              type="button"
+              disabled={page === 0}
+              onClick={() => {
+                setOffset(page - 1)
+              }}
+            >
+              Позже
+            </Button>
+          </div>
+        )}
+      </div>
+      <DataTable
+        label="Выполнение исходного плана"
+        bounded
+        className="cp-sprints__matrix"
+      >
+        <colgroup>
+          <col className="cp-sprints__matrix-team" />
+          <col span={visible.length} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Команда</th>
+            {visible.map(({ anchor }) => (
+              <th scope="col" key={anchor.id}>
+                {anchor.name}
+                {anchor.start && (
+                  <small>{when(anchor.start, 'UTC', true)}</small>
                 )}
-              </td>
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </DataTable>
+        </thead>
+        <tbody>
+          {[...teamNames].map(([team, name]) => (
+            <tr key={team}>
+              <th scope="row">{name}</th>
+              {visible.map(({ anchor, rows: candidates }) => {
+                const teamRows = candidates.filter(
+                  (row) => teamKey(row) === team,
+                )
+                return (
+                  <td key={anchor.id}>
+                    {teamRows.length ? (
+                      teamRows.map((row) => (
+                        <SprintMatrixCell
+                          key={row.id}
+                          row={row}
+                          team={name}
+                          selected={selected === row.id}
+                          showName={
+                            teamRows.length > 1 || row.name !== anchor.name
+                          }
+                          pick={pick}
+                        />
+                      ))
+                    ) : (
+                      <span
+                        className="cp-sprints__matrix-cell"
+                        data-empty="true"
+                      >
+                        Нет данных
+                      </span>
+                    )}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </div>
+  )
+}
+
+function SprintMatrixCell({
+  row,
+  team,
+  selected,
+  showName,
+  pick,
+}: {
+  row: SprintRow
+  team: string
+  selected: boolean
+  showName: boolean
+  pick: (sprint: SprintRow) => void
+}) {
+  const { ratio, planned, completed } = row.metrics
+  const count =
+    planned !== null && completed !== null
+      ? String(completed) + ' / ' + String(planned)
+      : 'Нет данных'
+  const details = [team, row.name, count, coverageReason(row.reason)]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <button
+      type="button"
+      className="cp-sprints__matrix-cell"
+      aria-label={details}
+      aria-pressed={selected}
+      data-empty={ratio === null}
+      style={
+        ratio === null
+          ? {}
+          : {
+              backgroundColor:
+                'color-mix(in srgb, var(--g-color-base-positive-medium) ' +
+                String(Math.max(8, Math.min(1, ratio) * 62)) +
+                '%, var(--g-color-base-generic))',
+            }
+      }
+      onClick={() => {
+        pick(row)
+      }}
+    >
+      <strong>{count}</strong>
+      {ratio !== null && <small>{percent(ratio)}</small>}
+      {ratio === null && planned === 0 && <small>План пуст</small>}
+      {row.resultKind === 'forecast' && <small>Прогноз</small>}
+      {showName && <small>{row.name}</small>}
+    </button>
   )
 }
 
@@ -476,6 +555,7 @@ function Report({
         <section className="cp-surface cp-sprints__panel">
           <h2>Выполнение исходного плана по спринтам</h2>
           <SprintMatrix
+            key={JSON.stringify([calendar?.[0], team])}
             rows={sprints}
             calendar={calendarRows}
             selected={exact}
@@ -493,7 +573,10 @@ function Report({
       )}
       {data && (
         <>
-          <EpicContributions sprints={data.data} project={project.id} />
+          <EpicContributions
+            sprints={data.data}
+            scope={{ project_id: project.id, ...(valid && { from, to }) }}
+          />
           {data.data.map((sprint) => (
             <SprintEvidence
               key={sprint.id}

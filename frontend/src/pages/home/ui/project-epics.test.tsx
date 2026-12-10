@@ -1,16 +1,40 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApiClient } from '@/shared/api'
 import { jsonResponse } from '../../../../test/fixtures'
+import { epicTask, epicSubtaskId } from '../../../../test/epic-fixtures'
 import { taskDetail, taskPage } from '../../../../test/task-fixtures'
-import { operationsLink } from '../model/operations'
 import { ProjectEpics } from './project-epics'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
-it('открывает эпик в выбранном проекте и догружает следующую страницу', async () => {
+it('открывает эпик в выбранном проекте и догружает следующую страницу при прокрутке', async () => {
+  let scrolledToEnd: (() => void) | undefined
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(
+        onIntersection: (items: { isIntersecting: boolean }[]) => void,
+      ) {
+        scrolledToEnd = () => {
+          onIntersection([{ isIntersecting: true }])
+        }
+      }
+
+      observe() {
+        // The test controls when the sentinel enters the viewport.
+      }
+
+      disconnect() {
+        // No DOM observer was registered.
+      }
+    },
+  )
   const project = '0193a5b0-5555-7000-8000-000000000001'
   const fetcher = vi
     .fn<typeof fetch>()
@@ -35,11 +59,7 @@ it('открывает эпик в выбранном проекте и догр
           new QueryClient({ defaultOptions: { queries: { retry: false } } })
         }
       >
-        <ProjectEpics
-          api={new ApiClient(fetcher)}
-          project={project}
-          link={operationsLink(project)}
-        />
+        <ProjectEpics api={new ApiClient(fetcher)} project={project} />
       </QueryClientProvider>
     </MemoryRouter>,
   )
@@ -49,7 +69,11 @@ it('открывает эпик в выбранном проекте и догр
     'href',
     '/tasks/' + taskDetail.id + '?project_id=' + project,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Ещё эпики' }))
+  expect(screen.queryByRole('button', { name: 'Ещё эпики' })).toBeNull()
+  expect(scrolledToEnd).toBeDefined()
+  act(() => {
+    scrolledToEnd?.()
+  })
   expect(
     await screen.findByRole('link', { name: 'CORE-18 · Выплаты' }),
   ).toBeVisible()
@@ -71,4 +95,39 @@ it('открывает эпик в выбранном проекте и догр
     [project, 'true', null],
     [project, 'true', 'page-2'],
   ])
+})
+
+it('запрашивает состав только при раскрытии и показывает связи с подзадачами', async () => {
+  const project = '0193a5b0-5555-7000-8000-000000000001'
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(jsonResponse({ ...taskPage, data: [epicTask] }))
+    .mockResolvedValueOnce(jsonResponse(epicTask))
+  render(
+    <MemoryRouter>
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <ProjectEpics api={new ApiClient(fetcher)} project={project} />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  )
+  const expand = await screen.findByRole('button', {
+    name: /Раскрыть состав: PAY-50/u,
+  })
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  fireEvent.click(expand)
+  expect(
+    await screen.findByRole('list', { name: 'Задачи в составе' }),
+  ).toBeVisible()
+  expect(screen.getByRole('link', { name: /PAY-75 /u })).toBeVisible()
+  expect(screen.getByText(/PAY-76 /u)).not.toBeVisible()
+  fireEvent.click(screen.getByText(/Подзадачи · 0 из 1 завершено/u))
+  expect(screen.getByRole('link', { name: /PAY-76 /u })).toHaveAttribute(
+    'href',
+    '/tasks/' + epicSubtaskId + '?project_id=' + project,
+  )
+  expect(fetcher).toHaveBeenCalledTimes(2)
 })

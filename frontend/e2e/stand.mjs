@@ -195,7 +195,7 @@ export async function ensureFixture(page, run, org) {
 
 export async function editorVersion(page) {
   await expect(
-    page.getByRole('heading', { name: 'Структура организации' }),
+    page.getByRole('heading', { name: 'Структура рабочего пространства' }),
   ).toBeVisible()
   const version = page.getByText(/^Сохранённая версия структуры: \d+$/)
   await expect(version).toBeVisible()

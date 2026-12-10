@@ -27,6 +27,11 @@ export type WorkspaceCrumb = NavigationPage & {
 const pages = [
   ...adminDetailRoutes,
   {
+    path: paths.organization,
+    label: 'Настройка структуры',
+    parent: paths.workspaceStructure,
+  },
+  {
     path: paths.users + '/:userId',
     label: 'Карточка пользователя',
     parent: paths.users,

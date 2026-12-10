@@ -1,0 +1,127 @@
+.cp-timeplot {
+  container: timeplot / inline-size;
+  --lane-label: 10rem;
+  display: grid;
+  gap: var(--g-spacing-2);
+  margin: 0;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cp-timeplot__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--g-spacing-3);
+}
+.cp-timeplot__heading p,
+.cp-timeplot__hint,
+.cp-timeplot__axis {
+  color: var(--g-color-text-secondary);
+  font-size: 0.875rem;
+}
+.cp-timeplot__axis,
+.cp-timeplot__lane {
+  display: grid;
+  grid-template-columns: var(--lane-label) minmax(0, 1fr);
+  align-items: center;
+}
+.cp-timeplot__axis {
+  margin-top: var(--g-spacing-2);
+  font-size: 0.8rem;
+}
+.cp-timeplot__axis small {
+  display: block;
+}
+.cp-timeplot__slots {
+  display: grid;
+  grid-template-columns: repeat(var(--time-columns), minmax(0, 1fr));
+  align-items: center;
+  text-align: center;
+}
+.cp-timeplot__lane {
+  --ink: var(--g-color-text-info);
+  --wash: var(--g-color-base-info-light);
+  padding-block: 4px;
+  border-top: 1px solid var(--cp-divider);
+}
+.cp-timeplot__lane[data-kind='merge_request'] {
+  --ink: var(--g-color-text-misc);
+  --wash: var(--g-color-base-misc-light);
+}
+.cp-timeplot__lane[data-kind='pipeline'] {
+  --ink: var(--g-color-text-positive);
+  --wash: var(--g-color-base-positive-light);
+}
+.cp-timeplot__lane[data-kind='document'] {
+  --ink: var(--g-color-text-warning-heavy);
+  --wash: var(--g-color-base-warning-light);
+}
+.cp-timeplot__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.cp-timeplot__label svg {
+  color: var(--ink);
+}
+.cp-timeplot__track {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  background: linear-gradient(
+      var(--g-color-line-generic),
+      var(--g-color-line-generic)
+    )
+    center / 100% 1px no-repeat;
+}
+.cp-timeplot__track li {
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+}
+.cp-timeplot a.cp-timeplot__point,
+.cp-timeplot__empty {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  line-height: 1;
+  border-radius: 50%;
+}
+.cp-timeplot a.cp-timeplot__point {
+  width: min(96%, var(--diameter));
+  aspect-ratio: 1;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--wash);
+  background: color-mix(in srgb, var(--ink) 11%, var(--cp-surface));
+  border: 1px solid var(--ink);
+}
+.cp-timeplot a.cp-timeplot__point:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.cp-timeplot__empty {
+  min-width: 1.25rem;
+  color: var(--g-color-text-secondary);
+  font-size: 0.75rem;
+  background: var(--cp-surface);
+}
+@container timeplot (max-width: 39rem) {
+  .cp-timeplot__axis,
+  .cp-timeplot__lane {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .cp-timeplot__axis > span {
+    text-align: start;
+  }
+  .cp-timeplot__axis .cp-timeplot__slots {
+    font-size: 0.72rem;
+  }
+  .cp-timeplot__lane {
+    padding-block: 6px;
+  }
+}

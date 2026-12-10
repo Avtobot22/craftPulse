@@ -144,7 +144,7 @@ describe('administrator start', () => {
     expect(next).toHaveFocus()
     fireEvent.click(next)
     await screen.findByRole('heading', {
-      name: 'Структура организации',
+      name: 'Структура рабочего пространства',
       level: 1,
     })
     expect(router.state.location.pathname).toBe(routePaths.organization)
@@ -383,9 +383,9 @@ describe('installation protocol', () => {
     const { fetcher, router } = mount(routePaths.home, {
       user: { ...currentUser, actions: [...currentUser.actions, 'org.manage'] },
     })
-    const settings = await screen.findByRole('group', { name: 'Организация' })
+    await screen.findByRole('link', { name: 'Структура' })
     expect(
-      within(settings).queryByRole('link', { name: 'Диагностика установки' }),
+      screen.queryByRole('link', { name: 'Диагностика установки' }),
     ).not.toBeInTheDocument()
     await act(() => router.navigate(routePaths.installation))
     await screen.findByRole('heading', {

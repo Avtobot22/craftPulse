@@ -377,7 +377,7 @@ describe('application routes', () => {
     ['/session-expired', 'Сессия завершилась'],
     ['/access-denied', 'Объект или область недоступны'],
     ['/installation', 'Диагностика установки'],
-    ['/organization/structure', 'Структура организации'],
+    ['/organization/structure', 'Структура рабочего пространства'],
     ['/users', 'Пользователи и роли'],
     ['/users/123', 'Пользователи и роли'],
     [`/settings/process?team_id=${team.id}`, 'Настройки процесса'],
@@ -998,9 +998,10 @@ describe('UI-01', () => {
     expect(
       screen.getByRole('link', { name: 'Диагностика установки' }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Структура' })).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Структура организации' }),
-    ).toBeInTheDocument()
+      screen.queryByRole('link', { name: 'Структура организации' }),
+    ).toBeNull()
     expect(
       screen.queryByRole('link', { name: 'Пользователи и роли' }),
     ).not.toBeInTheDocument()
