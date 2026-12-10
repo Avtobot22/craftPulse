@@ -1,4 +1,5 @@
-import { Flex, Text } from '@gravity-ui/uikit'
+import { ShieldCheck } from '@gravity-ui/icons'
+import { Button, Flex } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router'
@@ -7,7 +8,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { SourceLinkAccess } from './source-link-access'
 import { routePaths } from '@/shared/config'
-import { ErrorState } from '@/shared/ui'
+import { PageHeading } from '@/shared/ui'
 
 interface UnavailableReturn {
   to: To
@@ -74,36 +75,49 @@ export function UnavailablePage({
       : undefined
   return (
     <Flex direction="column" gap="spacing-4">
-      {sourceLinks ? (
-        <Text as="h1" variant="header-1" tabIndex={-1}>
-          Доступ к источникам
-        </Text>
-      ) : (
-        <ErrorState
-          title={
-            <Text as="h1" variant="header-1" tabIndex={-1}>
-              Объект или область недоступны
-            </Text>
-          }
-          reason={reason}
-          {...(code ? { correlationId: code } : {})}
-          action={{
-            label: back ? 'К списку' : 'К обзору',
-            onClick: () => {
-              if (back?.viaHistory) {
-                void navigate(-1)
-                return
-              }
-              void navigate(back?.to ?? routePaths.home, {
-                replace: true,
-                state: back?.focusId
-                  ? { taskReturnFocus: back.focusId }
-                  : undefined,
-              })
-            },
-          }}
-        />
-      )}
+      <PageHeading
+        title={
+          sourceLinks ? 'Доступ к источникам' : 'Объект или область недоступны'
+        }
+        icon={ShieldCheck}
+        description={
+          sourceLinks ? (
+            'Связь учётной записи CraftPulse с подключёнными источниками.'
+          ) : (
+            <span role="alert" aria-label="Ошибка">
+              {reason}
+              {code && (
+                <>
+                  <br />
+                  <span className="cp-technical-value__text">
+                    Код диагностики (correlation_id): {code}
+                  </span>
+                </>
+              )}
+            </span>
+          )
+        }
+        actions={
+          !sourceLinks && (
+            <Button
+              onClick={() => {
+                if (back?.viaHistory) {
+                  void navigate(-1)
+                  return
+                }
+                void navigate(back?.to ?? routePaths.home, {
+                  replace: true,
+                  state: back?.focusId
+                    ? { taskReturnFocus: back.focusId }
+                    : undefined,
+                })
+              }}
+            >
+              {back ? 'К списку' : 'К обзору'}
+            </Button>
+          )
+        }
+      />
       <SourceLinkAccess
         key={location.key}
         api={api}

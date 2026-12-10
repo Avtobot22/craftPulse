@@ -1,12 +1,5 @@
 import { Bars, Layers } from '@gravity-ui/icons'
-import {
-  Button,
-  Container,
-  Grid,
-  Icon,
-  Text,
-  ThemeProvider,
-} from '@gravity-ui/uikit'
+import { Box, Button, Icon, ThemeProvider } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -23,18 +16,22 @@ import { reportHistoryDepth } from '@/entities/metric'
 import { isUnavailableError } from '@/shared/api'
 import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser, SessionController } from '@/shared/auth'
-import {
-  contentGridProps,
-  layoutSizes,
-  readTaskReturnFocus,
-  routePaths,
-} from '@/shared/config'
+import { layoutSizes, readTaskReturnFocus, routePaths } from '@/shared/config'
 import type { ReportPointFocus, TeamReportScope } from '@/shared/config'
 import {
   createDisplayTimeFormatter,
   DisplayTimeFormatter,
 } from '@/shared/lib/display-time-zone'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  setWorkspaceScrollTop,
+  workspaceScrollId,
+} from '@/shared/lib/workspace-scroll'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  UnavailableRedirect,
+} from '@/shared/ui'
 import { organizationStructureVersion } from '../api/organization-structure'
 import { adminDetailRoutes, adminNavigation } from '../model/admin-navigation'
 import {
@@ -59,9 +56,19 @@ import { useUnavailableReturn } from '../model/unavailable-return'
 import { useScope } from '../model/use-scope'
 import { workspaceTrail } from '../model/workspace-trail'
 import type { NavigationGroup } from '../model/workspace-trail'
-import { useWorkspacePreferences } from '../model/workspace-preferences'
-import type { WorkspacePreferences } from '../model/workspace-preferences'
-import { navigationSection, sectionIds } from '../model/workspace-sections'
+import {
+  menuPresetForSections,
+  useWorkspacePreferences,
+} from '../model/workspace-preferences'
+import type {
+  WorkspacePreferences,
+  WorkspacePresetId,
+} from '../model/workspace-preferences'
+import {
+  navigationSection,
+  overviewRoles,
+  sectionIds,
+} from '../model/workspace-sections'
 import type { SectionId } from '../model/workspace-sections'
 import type { WorkspaceStructureContext } from '../model/workspace-structure'
 import { WorkspaceAppearance } from './workspace-appearance'
@@ -74,7 +81,6 @@ import { WorkspacePanel } from './workspace-panel'
 import { WorkspaceScope } from './workspace-scope'
 import { WorkspaceSidebar } from './workspace-sidebar'
 import { WorkspaceOverview } from './workspace-overview'
-import './home-page.css'
 import './workspace-shell.css'
 import './workspace-preferences.css'
 
@@ -91,6 +97,16 @@ const reportPaths = [
   routePaths.savedView,
   routePaths.savedViews,
 ]
+
+const findingFilters = [
+  'org_slug',
+  'finding_kind',
+  'state',
+  'severity',
+  'sort',
+  'limit',
+]
+const receiptFilters = ['channel', 'status', 'connection_id', 'limit']
 
 const settings = [
   {
@@ -264,6 +280,7 @@ function WorkspaceContent({
   const analysisSection = taskAnalysisSection(location.pathname)
   const technicalAction = technicalRouteAction(location.pathname)
   const isFindingsList = location.pathname === routePaths.findings
+  const isReceiptJournal = location.pathname === routePaths.receiptJournal
   const technicalLinks = hasAreas
     ? technicalNavigation.filter(({ action }) =>
         current.actions.includes(action),
@@ -278,9 +295,10 @@ function WorkspaceContent({
     selection,
     restore,
     current.areas,
-    isStructure ||
-      Boolean(analysisSection ?? technicalAction) ||
-      (isHome && Boolean(service ?? params.get(projectParam))),
+    isHome ||
+      isStructure ||
+      isReceiptJournal ||
+      Boolean(analysisSection ?? technicalAction),
     areaDenied || isUnavailable,
     isStructure,
   )
@@ -399,7 +417,6 @@ function WorkspaceContent({
             storageKey,
             onArea: updateArea,
             onService: updateService,
-            overview: goTo(routePaths.home),
           },
         }
       : {}),
@@ -481,8 +498,7 @@ function WorkspaceContent({
   useEffect(() => {
     const pageChanged = previousPath.current !== location.pathname
     previousPath.current = location.pathname
-    if (pageChanged && !focusId && !location.hash && document.scrollingElement)
-      document.scrollingElement.scrollTop = 0
+    if (pageChanged && !focusId && !location.hash) setWorkspaceScrollTop(0)
   }, [focusId, location.hash, location.key, location.pathname])
 
   useEffect(() => {
@@ -497,29 +513,60 @@ function WorkspaceContent({
 
   function updateArea(team: string, project?: string) {
     const settingPath = parentPath ? parentSetting?.path : active?.path
+    const projectPage = [
+      routePaths.checkProfile,
+      routePaths.ciConfiguration,
+      routePaths.baselines,
+      routePaths.baselineReport,
+    ].find((path) => matchPath(path, location.pathname))
+    const componentPage = matchPath(
+      routePaths.componentOverview,
+      location.pathname,
+    )
+    const onDocumentation =
+      matchPath(routePaths.serviceDocuments, location.pathname) ??
+      routeParams?.serviceId
+    const technicalPath = projectPage
+      ? generatePath(
+          projectPage === routePaths.baselineReport
+            ? routePaths.baselines
+            : projectPage,
+          { projectId: project },
+        )
+      : componentPage
+        ? generatePath(routePaths.componentOverview)
+        : onDocumentation
+          ? generatePath(routePaths.serviceDocuments, {
+              serviceId: service?.id,
+            })
+          : isFindingsList
+            ? routePaths.findings
+            : undefined
     const nextPath = isStructure
       ? location.pathname
       : analysisSection
         ? isTaskDetail
           ? routePaths.taskList
           : location.pathname
-        : routeParams?.serviceId
-          ? generatePath(routePaths.serviceDocuments, {
-              serviceId: service?.id,
-            })
-          : isFindingsList
-            ? routePaths.findings
-            : (settingPath ??
-              (isReport ? routePaths.teamReport : routePaths.home))
+        : (technicalPath ??
+          settingPath ??
+          (isReport ? routePaths.teamReport : routePaths.home))
     const { params: next, reset } = changeScope(params, team, project, {
       projectOnly:
         analysisSection !== undefined ||
         isFindingsList ||
-        nextPath === docsIndex ||
+        Boolean(componentPage ?? onDocumentation) ||
         isHome ||
-        isStructure,
+        isStructure ||
+        nextPath === routePaths.receiptJournal,
       keepDate: nextPath === routePaths.projectTimeline,
+      keepFilters: isFindingsList
+        ? findingFilters
+        : isReceiptJournal
+          ? receiptFilters
+          : [],
     })
+    if (projectPage) next.delete(projectParam)
     if (nextPath === routePaths.findings && service) {
       next.set(serviceParam, service.id)
     }
@@ -561,7 +608,7 @@ function WorkspaceContent({
       previous,
       (isStructure ? params.get(teamParam) : scope.team?.id) ?? '',
       (isStructure ? params.get(projectParam) : scope.project?.id) ?? '',
-      { projectOnly: true },
+      { projectOnly: true, keepFilters: isFindingsList ? findingFilters : [] },
     )
     if (id && !onDocumentation) next.set(serviceParam, id)
     rememberScope(storageKey, { service: id })
@@ -659,7 +706,9 @@ function WorkspaceContent({
       validArea ? (team ?? '') : '',
       validArea ? (project ?? '') : '',
       {
-        projectOnly: !targetSetting && !targetReport,
+        projectOnly:
+          pathname === routePaths.receiptJournal ||
+          (!targetSetting && !targetReport),
         keepDate: pathname === routePaths.projectTimeline,
       },
     )
@@ -803,6 +852,30 @@ function WorkspaceContent({
     )
   }
 
+  function applyMenuPreset(
+    menuPreset: WorkspacePresetId,
+    customMenuPreset?: WorkspacePreferences['customMenuPreset'],
+  ) {
+    const sections =
+      menuPreset === 'original'
+        ? sectionIds
+        : menuPreset === 'custom'
+          ? (customMenuPreset ?? preferences.customMenuPreset)?.sections
+          : overviewRoles[menuPreset].sections
+    if (!sections) return false
+
+    const saved = updatePreferences(
+      {
+        menuPreset,
+        ...(customMenuPreset ? { customMenuPreset } : {}),
+        hiddenSections: sectionIds.filter((id) => !sections.includes(id)),
+      },
+      { requirePersistence: true },
+    )
+    if (saved) setShowAll(false)
+    return saved
+  }
+
   function isHidden(path: string, pattern?: string) {
     const section = navigationSection(pattern ?? path)
     return (
@@ -874,12 +947,18 @@ function WorkspaceContent({
     role: WorkspacePreferences['role'],
     selected: SectionId[],
   ) {
+    const hiddenSections = sectionsHiddenBySelection(selected)
     const saved = updatePreferences(
       {
         onboardingDone: true,
         role,
-        hiddenSections: sectionsHiddenBySelection(selected),
+        hiddenSections,
         preset: role === 'neutral' ? 'original' : role,
+        ...menuPresetForSections(
+          hiddenSections,
+          role,
+          preferences.customMenuPreset,
+        ),
       },
       { requirePersistence: true },
     )
@@ -892,7 +971,7 @@ function WorkspaceContent({
 
   return (
     <div className={sidebarCompact ? 'cp-shell cp-shell--compact' : 'cp-shell'}>
-      <a className="cp-shell__skip" href="#main-content">
+      <a className="cp-shell__skip" href={'#' + workspaceScrollId}>
         К содержимому
       </a>
       <aside className="cp-shell__navigation cp-workspace-chrome">
@@ -908,7 +987,7 @@ function WorkspaceContent({
         <Button
           className="cp-shell__menu"
           view="flat"
-          size="s"
+          size="m"
           aria-label="Разделы"
           title="Разделы"
           aria-haspopup="dialog"
@@ -958,86 +1037,69 @@ function WorkspaceContent({
           }}
         />
       </WorkspacePanel>
-      <main id="main-content" tabIndex={-1} className="cp-shell__main">
-        <Container
-          maxWidth={layoutSizes.content}
-          paddingBlock={{
-            xs: 'spacing-4',
-            m: 'spacing-6',
-            xl: 'spacing-8',
-          }}
-        >
-          <Grid {...contentGridProps}>
-            <div className="cp-shell__content">
-              {canPersonalize &&
-                !preferences.onboardingDone &&
-                personalDialog !== 'onboarding' && (
-                  <WorkspaceOnboardingOffer
-                    onStart={() => {
-                      setPersonalDialog('onboarding')
-                    }}
-                    onSkip={skipOnboarding}
-                  />
-                )}
-              {areaMessage && <p role="status">{areaMessage}</p>}
-              {!scopeOpen && scopeError}
-              {checkingSetup ? (
-                <LoadingState />
-              ) : setupError ? (
-                <ErrorState
-                  reason="Не удалось проверить структуру организации"
-                  retrying={structure.isFetching}
-                  onRetry={() => {
-                    void structure.refetch()
-                  }}
-                />
-              ) : checkingScope ? (
-                teamError || projectError ? null : (
-                  <LoadingState
-                    minHeight={360}
-                    blocks={[{ width: '100%', height: 360 }]}
-                  />
-                )
-              ) : noArea ? (
-                <section className="cp-shell__empty">
-                  <Layers aria-hidden="true" />
-                  <Text as="h1" variant="header-1">
-                    Нет доступной области
-                  </Text>
-                  <p>Обратитесь к администратору.</p>
-                </section>
-              ) : (
-                (outlet ?? (
-                  <WorkspaceOverview
-                    api={api}
-                    current={current}
-                    preset={preferences.preset}
-                    customPreset={preferences.customPreset}
-                    onPreset={(preset) =>
-                      updatePreferences(
-                        { preset },
-                        { requirePersistence: true },
-                      )
-                    }
-                    onSavePreset={(customPreset) =>
-                      updatePreferences(
-                        { preset: 'custom', customPreset },
-                        { requirePersistence: true },
-                      )
-                    }
-                    team={scope.team}
-                    project={scope.project}
-                    service={service}
-                    report={
-                      overview && scope.team ? goTo(report.path) : undefined
-                    }
-                    structure={goTo(routePaths.workspaceStructure)}
-                  />
-                ))
-              )}
-            </div>
-          </Grid>
-        </Container>
+      <main id={workspaceScrollId} tabIndex={-1} className="cp-shell__main">
+        <Box className="cp-shell__content" maxWidth={layoutSizes.content}>
+          {canPersonalize &&
+            !preferences.onboardingDone &&
+            personalDialog !== 'onboarding' && (
+              <WorkspaceOnboardingOffer
+                onStart={() => {
+                  setPersonalDialog('onboarding')
+                }}
+                onSkip={skipOnboarding}
+              />
+            )}
+          {areaMessage && <p role="status">{areaMessage}</p>}
+          {!scopeOpen && scopeError}
+          {checkingSetup ? (
+            <LoadingState />
+          ) : setupError ? (
+            <ErrorState
+              reason="Не удалось проверить структуру организации"
+              retrying={structure.isFetching}
+              onRetry={() => {
+                void structure.refetch()
+              }}
+            />
+          ) : checkingScope ? (
+            teamError || projectError ? null : (
+              <LoadingState
+                minHeight={360}
+                blocks={[{ width: '100%', height: 360 }]}
+              />
+            )
+          ) : noArea ? (
+            <EmptyState
+              reason="inapplicable"
+              titleAs="h1"
+              title="Нет доступной области"
+              icon={Layers}
+              description="Обратитесь к администратору."
+            />
+          ) : (
+            (outlet ?? (
+              <WorkspaceOverview
+                api={api}
+                current={current}
+                preset={preferences.preset}
+                customPreset={preferences.customPreset}
+                onPreset={(preset) =>
+                  updatePreferences({ preset }, { requirePersistence: true })
+                }
+                onSavePreset={(customPreset) =>
+                  updatePreferences(
+                    { preset: 'custom', customPreset },
+                    { requirePersistence: true },
+                  )
+                }
+                team={scope.team}
+                project={scope.project}
+                service={service}
+                report={overview && scope.team ? goTo(report.path) : undefined}
+              />
+            ))
+          )}
+        </Box>
       </main>
       {personalDialog === 'settings' && (
         <WorkspaceAppearance
@@ -1053,17 +1115,15 @@ function WorkspaceContent({
             updatePreferences({ timeZone }, { requirePersistence: true })
           }
           available={allowedSections}
+          preset={preferences.menuPreset}
+          customPreset={preferences.customMenuPreset}
           selected={allowedSections.filter(
             (id) => !preferences.hiddenSections.includes(id),
           )}
-          onSections={(selected) => {
-            const saved = updatePreferences(
-              { hiddenSections: sectionsHiddenBySelection(selected) },
-              { requirePersistence: true },
-            )
-            if (saved) setShowAll(false)
-            return saved
-          }}
+          onPreset={applyMenuPreset}
+          onSavePreset={(customPreset) =>
+            applyMenuPreset('custom', customPreset)
+          }
           onRestart={
             canPersonalize
               ? () => {

@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link } from 'react-router'
 import { SourceLink } from '@/entities/activity'
@@ -49,7 +50,7 @@ function WaitingGroup({
       ) : (
         <>
           {result.data.length === 0 ? (
-            <p>В доступной очереди таких изменений сейчас нет.</p>
+            <EmptyState title="В доступной очереди таких изменений сейчас нет." />
           ) : (
             <ol>
               {result.data.map((mr) => {

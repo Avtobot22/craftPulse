@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link } from 'react-router'
 import { findingRuleTitle, formatFindingLocation } from '@/entities/finding'
@@ -87,14 +88,14 @@ export function QualityChecks({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : query.isError || query.isPending ? (
         <p role="status">
           {query.isError
             ? 'Не удалось загрузить замечания.'
-            : query.isPending
-              ? 'Загружаем проверки…'
-              : 'В доступных результатах нет открытых замечаний этого вида.'}
+            : 'Загружаем проверки…'}
         </p>
+      ) : (
+        <EmptyState title="В доступных результатах нет открытых замечаний этого вида." />
       )}
       <Link
         className="cp-ops__more"
@@ -197,14 +198,14 @@ export function TaskFlow({
             })}
           </dl>
         </>
-      ) : (
+      ) : report.isPending || report.isError ? (
         <p>
           {report.isPending
             ? 'Загружаем недельный расчёт…'
-            : report.isError
-              ? 'Опубликованный расчёт сейчас недоступен.'
-              : 'За период пока нет рассчитанных значений.'}
+            : 'Опубликованный расчёт сейчас недоступен.'}
         </p>
+      ) : (
+        <EmptyState title="За период пока нет рассчитанных значений." />
       )}
       <Link
         className="cp-ops__more"

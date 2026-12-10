@@ -1,10 +1,11 @@
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { generatePath, Link, useSearchParams } from 'react-router'
 import { testHistory } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable } from '@/shared/ui'
+import { DataTable, EmptyState } from '@/shared/ui'
 import { MonthlyCaseResults } from './monthly-case-results'
 import { TestAttention } from './test-attention'
 
@@ -93,7 +94,9 @@ export function TestHistoryPanel({
       {query.isError ? (
         <p role="status">
           Не удалось загрузить историю.{' '}
-          <button onClick={() => void query.refetch()}>Повторить</button>
+          <Button view="outlined" size="m" onClick={() => void query.refetch()}>
+            Повторить
+          </Button>
         </p>
       ) : !result ? (
         <p role="status">Загружаем отчёты CI…</p>
@@ -128,7 +131,7 @@ export function TestHistoryPanel({
               </p>
             </>
           ) : (
-            <p>За месяц нет доступных сборок с JUnit.</p>
+            <EmptyState title="За месяц нет доступных сборок с JUnit." />
           )}
           <MonthlyCaseResults report={result} />
           <TestAttention
@@ -145,14 +148,16 @@ export function TestHistoryPanel({
               <ul>
                 {result.months.map((m) => (
                   <li key={m.month}>
-                    <button
+                    <Button
+                      view="flat"
+                      size="m"
                       type="button"
                       onClick={() => {
                         setMonth(m.month)
                       }}
                     >
                       {m.month}
-                    </button>{' '}
+                    </Button>{' '}
                     {m.runs ? (
                       <>
                         <meter
@@ -176,10 +181,7 @@ export function TestHistoryPanel({
           )}
           <h3>Как изменилось покрытие строк</h3>
           {result.coverage.length === 0 ? (
-            <p>
-              Нет полного измерения покрытия за месяц. Для расчёта нужен отчёт
-              CI с покрытием исполняемых строк.
-            </p>
+            <EmptyState title="Нет полного измерения покрытия за месяц. Для расчёта нужен отчёт CI с покрытием исполняемых строк." />
           ) : (
             <>
               <p>
@@ -227,14 +229,16 @@ export function TestHistoryPanel({
                 </tbody>
               </DataTable>
               {result.coverage.length > limit && (
-                <button
+                <Button
+                  view="flat"
+                  size="m"
                   type="button"
                   onClick={() => {
                     setLimit((n) => n + 20)
                   }}
                 >
                   Ещё измерения ({result.coverage.length - limit})
-                </button>
+                </Button>
               )}
             </>
           )}

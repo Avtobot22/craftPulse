@@ -1,6 +1,6 @@
 import { Folder, Persons, Server } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { generatePath } from 'react-router'
 import type { Team } from '@/shared/api'
 import { routePaths } from '@/shared/config'
@@ -11,6 +11,10 @@ import type {
   WorkspaceStructureContext,
 } from '../model/workspace-structure'
 
+function areaName(area: Team) {
+  return area.status === 'archived' ? `${area.name} (архив)` : area.name
+}
+
 function ScopeChoice({
   area,
   icon,
@@ -18,22 +22,21 @@ function ScopeChoice({
   onSelect,
 }: {
   area: Team
-  icon?: typeof Folder
+  icon?: ComponentProps<typeof Icon>['data']
   selected: boolean
   onSelect: () => void
 }) {
   return (
     <Button
       className="cp-structure__choice"
-      view={selected ? 'outlined-action' : 'flat'}
+      type="button"
+      size="m"
+      view="outlined"
       selected={selected}
       onClick={onSelect}
     >
       {icon && <Icon data={icon} size={16} />}
-      <span>
-        {area.name}
-        {area.status === 'archived' && ' (архив)'}
-      </span>
+      <span>{areaName(area)}</span>
     </Button>
   )
 }
@@ -67,7 +70,7 @@ function SectionTable({
 }
 
 function Names({ areas }: { areas: Team[] | ReadonlyMap<string, Team> }) {
-  const names = Array.from(areas.values(), ({ name }) => name)
+  const names = Array.from(areas.values(), areaName)
   return names.length ? names.join(', ') : '—'
 }
 
@@ -117,13 +120,11 @@ export function WorkspaceStructureTables({
                     area={team}
                     icon={Persons}
                     selected={scope.team?.id === team.id}
-                    onSelect={() => {
-                      onArea(team.id)
-                    }}
+                    onSelect={() => onArea(team.id)}
                   />
                 </th>
                 <td>
-                  {projects.length ? (
+                  {projects.length > 0 ? (
                     <div className="cp-structure__choices">
                       {projects.map((project) => (
                         <ScopeChoice
@@ -133,9 +134,7 @@ export function WorkspaceStructureTables({
                             scope.team?.id === team.id &&
                             scope.project?.id === project.id
                           }
-                          onSelect={() => {
-                            onArea(team.id, project.id)
-                          }}
+                          onSelect={() => onArea(team.id, project.id)}
                         />
                       ))}
                     </div>
@@ -159,9 +158,7 @@ export function WorkspaceStructureTables({
                     area={project}
                     icon={Folder}
                     selected={scope.project?.id === project.id}
-                    onSelect={() => {
-                      onArea('', project.id)
-                    }}
+                    onSelect={() => onArea('', project.id)}
                   />
                 </th>
                 {canReadCatalog && (
@@ -190,9 +187,7 @@ export function WorkspaceStructureTables({
                   area={row.service}
                   icon={Server}
                   selected={service?.id === row.service.id}
-                  onSelect={() => {
-                    onService(row.service.id)
-                  }}
+                  onSelect={() => onService(row.service.id)}
                 />
               </th>
               {canReadCatalog && (
@@ -251,7 +246,6 @@ export function WorkspaceStructureTables({
         teams.length + projects.length + services.length === 0 && (
           <EmptyState
             reason="filters"
-            align="center"
             title="По вашему запросу ничего не найдено."
             description="Попробуйте другое название."
           />

@@ -34,7 +34,7 @@ export function EmailLogin({
   onSuccess: () => void
   organization?: string
   children?: ReactNode
-  description: ReactNode
+  description?: ReactNode
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
@@ -89,7 +89,7 @@ export function EmailLogin({
         />
       </label>
       <div className="cp-login-submit">
-        <Button view="contrast" size="xl" type="submit" loading={busy}>
+        <Button view="normal" size="xl" type="submit" loading={busy}>
           Войти по email
         </Button>
         {children}
@@ -147,6 +147,18 @@ export function AccountEntry({
     return (
       <LoginShell
         title="Вход"
+        description={
+          intent.kind === 'invite' ? (
+            <>
+              Войдите по почте, чтобы принять приглашение в организацию{' '}
+              <strong>{intent.slug}</strong>.
+            </>
+          ) : intent.kind === 'create' ? (
+            'Войдите по почте, и вы сможете создать организацию и стать её первым администратором.'
+          ) : (
+            'Войдите в личный аккаунт, чтобы выбрать свою организацию.'
+          )
+        }
         {...(intent.kind === 'invite'
           ? { backTo: '/account/choose' }
           : intent.kind === 'create'
@@ -154,21 +166,7 @@ export function AccountEntry({
             : {})}
       >
         {githubMessage && <p role="alert">{githubMessage}</p>}
-        <EmailLogin
-          onSuccess={complete}
-          description={
-            intent.kind === 'invite' ? (
-              <>
-                Войдите по почте, чтобы принять приглашение в организацию{' '}
-                <strong>{intent.slug}</strong>.
-              </>
-            ) : intent.kind === 'create' ? (
-              'Войдите по почте, и вы сможете создать организацию и стать её первым администратором.'
-            ) : (
-              'Войдите в личный аккаунт, чтобы выбрать свою организацию.'
-            )
-          }
-        >
+        <EmailLogin onSuccess={complete}>
           <div className="cp-login-actions">
             <Link to={continuation('/recover', params)}>Забыли пароль?</Link>
             <Link
@@ -224,7 +222,8 @@ export function AccountEntry({
       <LoginShell
         title="Восстановить доступ"
         backTo={backTo}
-        icon={<Key width={27} height={27} />}
+        icon={Key}
+        description="Задайте новый пароль для существующей учётной записи."
       >
         {options.data?.email && (
           <EmailFlow
@@ -244,22 +243,31 @@ export function AccountEntry({
     const invitation = invitationFromLink(params, location.hash)
     if (invitation?.kind !== 'invite')
       return (
-        <LoginShell title="Проверьте приглашение" backTo={login}>
-          <p role="alert">
-            Откройте полную ссылку, которую вам передал администратор.
-          </p>
+        <LoginShell
+          title="Проверьте приглашение"
+          backTo={login}
+          description={
+            <span role="alert">
+              Откройте полную ссылку, которую вам передал администратор.
+            </span>
+          }
+        >
           <Link to="/login">Перейти ко входу</Link>
         </LoginShell>
       )
     return (
-      <LoginShell title="Принять приглашение" backTo={login}>
+      <LoginShell
+        title="Принять приглашение"
+        backTo={login}
+        description="Подтверждение доступа к рабочему пространству по приглашению."
+      >
         <p>
           Вас пригласили в организацию <strong>{invitation.slug}</strong> под
           логином <strong>{invitation.username}</strong>. Роль уже выбрал
           администратор.
         </p>
         <Button
-          view="contrast"
+          view="normal"
           size="xl"
           onClick={() => {
             rememberAccountIntent(invitation)
@@ -285,6 +293,11 @@ export function AccountEntry({
         intent.kind === 'create'
           ? 'Создать организацию'
           : 'Создать учётную запись'
+      }
+      description={
+        intent.kind === 'create'
+          ? 'Первый шаг к созданию рабочего пространства.'
+          : 'Регистрация с подтверждением адреса электронной почты.'
       }
     >
       {intent.kind === 'create' && (

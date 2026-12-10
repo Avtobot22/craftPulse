@@ -52,7 +52,7 @@
   --segment: var(--g-color-text-warning);
 }
 .cp-doc-checks__bar i,
-.cp-doc-checks__legend button::before {
+.cp-doc-checks__marker {
   background: var(--segment);
 }
 .cp-doc-checks__legend {
@@ -60,23 +60,7 @@
   gap: 4px 12px;
   flex-wrap: wrap;
 }
-.cp-doc-checks button {
-  appearance: none;
-  background: transparent;
-  color: var(--ws-ink);
-  border: 0;
-  padding: 4px 0;
-  cursor: pointer;
-  font: inherit;
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.cp-doc-checks button[aria-pressed='true'] {
-  font-weight: 700;
-}
-.cp-doc-checks__legend button::before {
-  content: '';
+.cp-doc-checks__marker {
   display: inline-block;
   width: 8px;
   height: 8px;
@@ -85,8 +69,8 @@
 }
 .cp-doc-checks__detail {
   margin-top: 14px;
-  padding: 12px;
-  border: 1px solid var(--ws-line);
+  padding: var(--cp-panel-padding);
+  background: var(--cp-canvas);
   border-radius: 8px;
 }
 .cp-doc-checks__detail small {
@@ -98,13 +82,4 @@
   gap: var(--g-spacing-2);
   align-items: center;
   flex-wrap: wrap;
-}
-
-.cp-wiki-review button {
-  padding: var(--g-spacing-1) var(--g-spacing-2);
-  color: inherit;
-  background: var(--g-color-base-background);
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-m);
-  font: inherit;
 }

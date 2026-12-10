@@ -17,7 +17,7 @@ export function LoginModes({
     <div className="cp-login-modes" role="group" aria-label="Режим входа">
       <Button
         type="button"
-        size="l"
+        size="xl"
         view="flat"
         selected={mode === 'account'}
         onClick={() => {
@@ -28,7 +28,7 @@ export function LoginModes({
       </Button>
       <Button
         type="button"
-        size="l"
+        size="xl"
         view="flat"
         selected={mode === 'address'}
         onClick={() => {

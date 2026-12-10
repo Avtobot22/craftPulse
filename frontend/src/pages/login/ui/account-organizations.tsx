@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { formValue } from '../model/form-value'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { QueryClient, useQuery } from '@tanstack/react-query'
@@ -104,16 +105,16 @@ export function AccountOrganizations() {
             ? 'Вход по приглашению'
             : 'Войдите в учётную запись'
         }
-      >
-        <p>
-          {intent.kind === 'invite'
+        description={
+          intent.kind === 'invite'
             ? 'Чтобы принять приглашение в организацию ' +
               intent.slug +
               ', войдите или создайте учётную запись.'
-            : 'Чтобы открыть список своих организаций, войдите по подтверждённой почте.'}
-        </p>
+            : 'Чтобы открыть список своих организаций, войдите по подтверждённой почте.'
+        }
+      >
         <Button
-          view="contrast"
+          view="normal"
           size="xl"
           onClick={() => void navigate('/login?continue=1')}
         >
@@ -124,7 +125,11 @@ export function AccountOrganizations() {
     )
   if (organizations.isPending || organizations.isError)
     return (
-      <LoginShell title="Ваши организации" backTo="/login?continue=1">
+      <LoginShell
+        title="Ваши организации"
+        description="Рабочие пространства, доступные вашей учётной записи."
+        backTo="/login?continue=1"
+      >
         {organizations.isPending ? (
           <p role="status">Загружаем организации…</p>
         ) : (
@@ -142,6 +147,11 @@ export function AccountOrganizations() {
     return (
       <LoginShell
         title={joining ? 'Принять приглашение' : 'Создать организацию'}
+        description={
+          joining
+            ? 'Подтверждение доступа к рабочему пространству.'
+            : 'Название и адрес нового рабочего пространства.'
+        }
         backTo="/login?continue=1"
       >
         <form onSubmit={(event) => void submit(event)}>
@@ -199,7 +209,7 @@ export function AccountOrganizations() {
               controlProps={{ required: true, maxLength: 200 }}
             />
           </label>
-          <Button view="contrast" size="xl" type="submit" loading={pending}>
+          <Button view="normal" size="xl" type="submit" loading={pending}>
             {joining ? 'Принять приглашение' : 'Создать организацию'}
           </Button>
         </form>
@@ -219,16 +229,24 @@ export function AccountOrganizations() {
       </LoginShell>
     )
   return (
-    <LoginShell title="Ваши организации" backTo="/login?continue=1">
+    <LoginShell
+      title="Ваши организации"
+      description="Рабочие пространства, доступные вашей учётной записи."
+      backTo="/login?continue=1"
+    >
       <FormFeedback
         error={error}
         pending={pending}
-        description={
-          organizations.data.organizations.length
-            ? 'Выберите рабочее пространство для входа.'
-            : 'У вас пока нет организаций. Если вас уже пригласили, откройте ссылку от администратора.'
-        }
+        {...(organizations.data.organizations.length
+          ? { description: 'Выберите рабочее пространство для входа.' }
+          : {})}
       />
+      {organizations.data.organizations.length === 0 && (
+        <EmptyState
+          title="У вас пока нет организаций"
+          description="Если вас уже пригласили, откройте ссылку от администратора."
+        />
+      )}
       {organizations.data.organizations.length > 0 && (
         <ul className="cp-account__organizations">
           {organizations.data.organizations.map((org) => (
@@ -255,7 +273,7 @@ export function AccountOrganizations() {
       )}
       {organizations.data.emailVerified ? (
         <Button
-          view="contrast"
+          view="normal"
           size="xl"
           disabled={pending}
           onClick={() => {

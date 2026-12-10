@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import type { CSSProperties } from 'react'
@@ -5,7 +6,7 @@ import { Link } from 'react-router'
 import { listTasks } from '@/shared/api'
 import type { ApiClient, TaskWorkAging } from '@/shared/api'
 import { routePaths, taskAgeBands, taskAgingStages } from '@/shared/config'
-import { DataTable } from '@/shared/ui'
+import { DataTable, EmptyState } from '@/shared/ui'
 import { operationsLink } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import './task-aging.css'
@@ -46,22 +47,29 @@ export function TaskAging({ api, project, team }: Props) {
         query.isError ? (
           <p role="status">
             Не удалось загрузить возраст задач.{' '}
-            <button type="button" onClick={() => void query.refetch()}>
+            <Button
+              view="outlined"
+              size="m"
+              type="button"
+              onClick={() => void query.refetch()}
+            >
               Повторить
-            </button>
+            </Button>
           </p>
+        ) : waiting ? (
+          <p role="status">Загружаем возраст задач…</p>
         ) : (
-          <p role="status">
-            {waiting
-              ? 'Загружаем возраст задач…'
-              : data?.empty_reason === 'source_not_configured'
+          <EmptyState
+            title={
+              data?.empty_reason === 'source_not_configured'
                 ? 'Подключите трекер, чтобы увидеть возраст задач.'
                 : data?.empty_reason === 'history_not_received'
                   ? 'Ожидаем первую загрузку задач и истории статусов.'
                   : data?.access_limited
                     ? 'В этой области нет задач с доступным источником.'
-                    : 'Данные о возрасте задач недоступны.'}
-          </p>
+                    : 'Данные о возрасте задач недоступны.'
+            }
+          />
         )
       ) : (
         <>
@@ -88,10 +96,7 @@ export function TaskAging({ api, project, team }: Props) {
           {aging.in_progress > 0 ? (
             <AgingTable aging={aging} link={link} />
           ) : (
-            <p>
-              В доступной выборке нет задач на сопоставленных стадиях работы,
-              ожидания и блокировки.
-            </p>
+            <EmptyState title="В доступной выборке нет задач на сопоставленных стадиях работы, ожидания и блокировки." />
           )}
           <UnmappedStatuses aging={aging} link={link} />
         </>

@@ -1,3 +1,5 @@
+import { EmptyState } from '@/shared/ui'
+import { Button } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { routePaths } from '@/shared/config'
@@ -32,15 +34,20 @@ export function FilteredDocuments({
       aria-live="polite"
     >
       <h4>{title}</h4>
-      <button type="button" onClick={onClose}>
+      <Button view="flat" size="m" type="button" onClick={onClose}>
         Закрыть список
-      </button>
+      </Button>
       {query.isError ? (
         <p>
           Не удалось загрузить документы.{' '}
-          <button type="button" onClick={() => void query.refetch()}>
+          <Button
+            view="outlined"
+            size="m"
+            type="button"
+            onClick={() => void query.refetch()}
+          >
             Повторить
-          </button>
+          </Button>
         </p>
       ) : pages.length === 0 ? (
         <p>Загружаем документы…</p>
@@ -50,7 +57,7 @@ export function FilteredDocuments({
             <p>Подходящих документов: {pages[0].matched_count}</p>
           )}
           {pages[0]?.data.length === 0 && (
-            <p>В этой группе больше нет доступных документов.</p>
+            <EmptyState title="В этой группе больше нет доступных документов." />
           )}
           <ul>
             {pages
@@ -76,13 +83,15 @@ export function FilteredDocuments({
               ))}
           </ul>
           {query.hasNextPage && (
-            <button
+            <Button
+              view="flat"
+              size="m"
               type="button"
               disabled={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
             >
               Ещё документы
-            </button>
+            </Button>
           )}
           {pages[0]?.access_limited && 'modified_before' in filter && (
             <p>

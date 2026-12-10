@@ -1,9 +1,10 @@
+import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { projectProduction } from '@/shared/api'
 import type { ApiClient, ProjectProductionReport } from '@/shared/api'
-import { DataTable } from '@/shared/ui'
+import { DataTable, EmptyState } from '@/shared/ui'
 
 type Report = ProjectProductionReport
 type Observation = Report['cohorts'][number]['releases'][number]
@@ -61,9 +62,14 @@ export function ProjectProduction({
         (query.isError ? (
           <p role="status">
             Не удалось загрузить данные production.{' '}
-            <button type="button" onClick={() => void query.refetch()}>
+            <Button
+              view="outlined"
+              size="m"
+              type="button"
+              onClick={() => void query.refetch()}
+            >
               Повторить
-            </button>
+            </Button>
           </p>
         ) : query.isPending ? (
           <p role="status">Загружаем данные production…</p>
@@ -79,7 +85,7 @@ function ProductionResults({ report }: { report: Report }) {
     <>
       {report.limited && <p>Показаны данные из источников, доступных вам.</p>}
       {report.cohorts.length === 0 && report.incidents.length === 0 ? (
-        <p>За период нет доступных наблюдений production.</p>
+        <EmptyState title="За период нет доступных наблюдений production." />
       ) : (
         <>
           {report.incidents.length > 0 && (
@@ -122,7 +128,7 @@ function ProductionResults({ report }: { report: Report }) {
                       </p>
                     )}
                     {candidates.length === 0 ? (
-                      <p>Доступных предыдущих деплоев в этом окне нет.</p>
+                      <EmptyState title="Доступных предыдущих деплоев в этом окне нет." />
                     ) : (
                       <details>
                         <summary>

@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { ApiError, listSourceLinks } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { EmptyState } from '@/shared/ui'
 import {
   readSourceLinkResult,
   rememberSourceLinkRetry,
@@ -154,12 +155,10 @@ export function SourceLinkAccess({
     if (location.pathname !== routePaths.sourceLinks) return null
     if (links.isError)
       return <Text role="alert">Не удалось загрузить подключения.</Text>
-    return (
-      <Text role="status">
-        {links.isPending
-          ? 'Загружаем подключения.'
-          : 'Нет источников, которым требуется личное разрешение.'}
-      </Text>
+    return links.isPending ? (
+      <Text role="status">Загружаем подключения.</Text>
+    ) : (
+      <EmptyState title="Нет источников, которым требуется личное разрешение." />
     )
   }
 
@@ -181,7 +180,7 @@ export function SourceLinkAccess({
           }
           actions={
             <Alert.Actions>
-              <Alert.Action view="outlined" onClick={retryTransition}>
+              <Alert.Action view="outlined" size="m" onClick={retryTransition}>
                 Повторить переход
               </Alert.Action>
             </Alert.Actions>
@@ -199,6 +198,7 @@ export function SourceLinkAccess({
               <Alert.Actions>
                 <Alert.Action
                   view="outlined"
+                  size="m"
                   loading={links.isFetching}
                   onClick={() => {
                     void links.refetch()
@@ -280,6 +280,7 @@ export function SourceLinkAccess({
                   <Alert.Actions>
                     <Alert.Action
                       view="outlined"
+                      size="m"
                       loading={pending === connection_id}
                       disabled={pending !== undefined}
                       onClick={() => {

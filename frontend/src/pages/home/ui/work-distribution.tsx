@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import type { ApiClient } from '@/shared/api'
@@ -69,18 +70,22 @@ export function WorkDistribution({
             })}
           </ul>
         </>
-      ) : (
+      ) : query.isPending || query.isError ? (
         <p>
           {query.isPending
             ? 'Загружаем состав работ…'
-            : query.isError
-              ? 'Не удалось получить распределение задач.'
-              : query.data.empty_reason === 'source_not_configured'
-                ? 'К этой области ещё не подключён трекер.'
-                : query.data.empty_reason === 'history_not_received'
-                  ? 'Состав работ появится после первой загрузки задач.'
-                  : 'В этой области пока нет доступных задач для расчёта.'}
+            : 'Не удалось получить распределение задач.'}
         </p>
+      ) : (
+        <EmptyState
+          title={
+            query.data.empty_reason === 'source_not_configured'
+              ? 'К этой области ещё не подключён трекер.'
+              : query.data.empty_reason === 'history_not_received'
+                ? 'Состав работ появится после первой загрузки задач.'
+                : 'В этой области пока нет доступных задач для расчёта.'
+          }
+        />
       )}
     </section>
   )

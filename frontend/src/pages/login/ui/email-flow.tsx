@@ -98,7 +98,7 @@ export function EmailFlow({
             controlProps={{ required: true }}
           />
         </label>
-        <Button view="contrast" size="xl" type="submit" loading={busy}>
+        <Button view="normal" size="xl" type="submit" loading={busy}>
           Получить код на почту
         </Button>
       </form>
@@ -157,7 +157,7 @@ export function EmailFlow({
             'Если вы уже входите в craftPulse по этому адресу, введите действующий пароль. Для нового адреса придумайте пароль. '}
           От 12 до 72 байт. Латинские буквы и цифры занимают по одному байту.
         </p>
-        <Button view="contrast" size="xl" type="submit" loading={busy}>
+        <Button view="normal" size="xl" type="submit" loading={busy}>
           {reset
             ? 'Сохранить новый пароль'
             : purpose === 'link'

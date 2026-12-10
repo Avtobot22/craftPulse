@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
@@ -108,14 +109,14 @@ export function ProjectDocuments({
             Confluence доступны в каталоге.
           </p>
         </>
-      ) : (
+      ) : query.isError || loading ? (
         <p role="status">
           {query.isError
             ? 'Не удалось загрузить документы.'
-            : loading
-              ? 'Загружаем документы…'
-              : 'Доступных документов в корнях проекта пока нет.'}
+            : 'Загружаем документы…'}
         </p>
+      ) : (
+        <EmptyState title="Доступных документов в корнях проекта пока нет." />
       )}
       {data && (
         <RestrictedResults

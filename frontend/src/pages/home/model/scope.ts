@@ -10,12 +10,24 @@ export function changeScope(
   current: URLSearchParams,
   team: string,
   project = '',
-  { projectOnly = false, keepDate = false } = {},
+  {
+    projectOnly = false,
+    keepDate = false,
+    keepFilters = [],
+  }: {
+    projectOnly?: boolean
+    keepDate?: boolean
+    keepFilters?: readonly string[]
+  } = {},
 ) {
   const params = new URLSearchParams()
   let reset = current.has(projectParam) && current.get(projectParam) !== project
   for (const [key, value] of current) {
-    if (compatible.has(key) || (keepDate && key === 'date'))
+    if (
+      compatible.has(key) ||
+      keepFilters.includes(key) ||
+      (keepDate && key === 'date')
+    )
       params.append(key, value)
     else if (key !== teamParam && key !== projectParam) reset = true
   }

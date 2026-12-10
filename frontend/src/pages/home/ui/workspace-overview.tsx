@@ -1,5 +1,5 @@
-import { ArrowRight } from '@gravity-ui/icons'
-import { Button, Icon } from '@gravity-ui/uikit'
+import { EmptyState, PageHeading, SectionNavigation } from '@/shared/ui'
+import { ChartLine } from '@gravity-ui/icons'
 import { lazy, Suspense, useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
@@ -15,9 +15,9 @@ import {
 import type { SectionId } from '../model/workspace-sections'
 import type {
   CustomPreset,
-  OverviewPresetId,
+  WorkspacePresetId,
 } from '../model/workspace-preferences'
-import { OverviewPresetPicker } from './overview-presets'
+import { WorkspacePresetPicker } from './workspace-presets'
 import { TaskFlow, QualityChecks } from './operational-review'
 import { ProjectActivity } from './project-activity'
 import './workspace-overview.css'
@@ -40,15 +40,14 @@ const ProjectPlanning = lazy(async () => ({
 interface OverviewProps {
   api: ApiClient
   current: CurrentUser
-  preset: OverviewPresetId
+  preset: WorkspacePresetId
   customPreset: CustomPreset | null
-  onPreset: (preset: OverviewPresetId) => boolean
+  onPreset: (preset: WorkspacePresetId) => boolean
   onSavePreset: (preset: CustomPreset) => boolean
   team: Team | undefined
   project: Team | undefined
   service: Team | undefined
   report: To | undefined
-  structure: To
 }
 
 export function WorkspaceOverview({
@@ -62,7 +61,6 @@ export function WorkspaceOverview({
   project,
   service,
   report,
-  structure,
 }: OverviewProps) {
   const location = useLocation()
   const testScope = service
@@ -158,108 +156,87 @@ export function WorkspaceOverview({
   const selectedSection =
     project &&
     permittedSections.find(({ id }) => location.hash === '#' + id)?.id
+  const navigationSections = permittedSections.filter(
+    ({ id, categories }) => id === selectedSection || categories.some(allows),
+  )
+  const overviewPath = { pathname: location.pathname, search: location.search }
   const show = (id: string, category: SectionId) =>
     selectedSection ? selectedSection === id : allows(category)
   useEffect(() => {
     if (!selectedSection) return
     const frame = requestAnimationFrame(() => {
-      const section = document.getElementById(selectedSection)
-      if (section)
-        window.scrollTo({
-          top: window.scrollY + section.getBoundingClientRect().top - 16,
-        })
+      document.getElementById(selectedSection)?.scrollIntoView()
     })
     return () => {
       cancelAnimationFrame(frame)
     }
   }, [selectedSection, project?.id])
   const link = operationsLink(project?.id, team?.id)
-  const hasSelection = Boolean(team ?? project ?? service)
-
-  return (
-    <section className="cp-overview">
-      <header className="cp-overview__heading">
-        <h1>Обзор</h1>
-        <span>
-          {project?.name ??
-            service?.name ??
-            team?.name ??
-            current.organization.name}
-        </span>
-      </header>
-      {!selectedSection && (
-        <div>
-          <Button
-            component={Link}
-            role="link"
-            to={structure}
-            view={hasSelection ? 'outlined' : 'action'}
-          >
-            {hasSelection ? 'Открыть структуру' : 'Выбрать рабочую область'}
-            <Icon data={ArrowRight} size={16} />
-          </Button>
-        </div>
-      )}
-      {available.length > 0 && !selectedSection && (
-        <OverviewPresetPicker
-          preset={activePreset}
-          available={available}
-          sections={visible}
-          custom={customPreset}
-          onSelect={onPreset}
-          onSave={onSavePreset}
-        />
-      )}
-      {project &&
-        permittedSections.some(
-          ({ id, categories }) =>
-            id === selectedSection || categories.some(allows),
-        ) && (
-          <nav className="cp-project-sections" aria-label="Графики проекта">
-            <Link
-              to={{
-                pathname: location.pathname,
-                search: location.search,
-                hash: '',
-              }}
-              aria-current={!selectedSection ? 'page' : undefined}
-            >
-              {activePreset === 'original' ? 'Все графики' : 'Обзор по пресету'}
-            </Link>
-            {canTasks && (allows('flow') || selectedSection) && (
-              <Link
-                to={{
+  const navigation = project && navigationSections.length > 0 && (
+    <SectionNavigation
+      label="Графики проекта"
+      items={[
+        {
+          id: 'overview',
+          label:
+            activePreset === 'original' ? 'Все графики' : 'Обзор по пресету',
+          to: overviewPath,
+          current: !selectedSection,
+        },
+        ...(canTasks && (allows('flow') || selectedSection)
+          ? [
+              {
+                id: 'daily',
+                label: 'Что обсудить на дейли',
+                to: {
                   pathname: routePaths.projectTimeline,
                   search: new URLSearchParams({
                     project_id: project.id,
                     daily: 'true',
                     ...(team ? { team_id: team.id } : {}),
                   }).toString(),
-                }}
-              >
-                Что обсудить на дейли
-              </Link>
-            )}
-            {permittedSections
-              .filter(
-                ({ id, categories }) =>
-                  id === selectedSection || categories.some(allows),
-              )
-              .map(({ id, label }) => (
-                <Link
-                  key={id}
-                  to={{
-                    pathname: location.pathname,
-                    search: location.search,
-                    hash: '#' + id,
-                  }}
-                  aria-current={selectedSection === id ? 'page' : undefined}
-                >
-                  {label}
-                </Link>
-              ))}
-          </nav>
-        )}
+                },
+              },
+            ]
+          : []),
+        ...navigationSections.map(({ id, label }) => ({
+          id,
+          label,
+          to: { ...overviewPath, hash: '#' + id },
+          current: selectedSection === id,
+        })),
+      ]}
+    />
+  )
+
+  return (
+    <section className="cp-overview">
+      <PageHeading
+        title="Обзор"
+        icon={ChartLine}
+        description={`${project?.name ?? service?.name ?? team?.name ?? current.organization.name}: задачи, ревью, сборки и качество кода.`}
+        actions={
+          available.length > 0 &&
+          !selectedSection && (
+            <WorkspacePresetPicker
+              kind="overview"
+              preset={activePreset}
+              available={available}
+              sections={visible}
+              custom={customPreset}
+              onSelect={onPreset}
+              onSave={onSavePreset}
+            />
+          )
+        }
+        footer={navigation}
+      />
+      {!team && !project && !service && (
+        <EmptyState
+          reason="selection"
+          description="Команду, проект или сервис можно выбрать справа вверху."
+        />
+      )}
       {(project ?? team) &&
         (Boolean(selectedSection) || visible.length > 0) && (
           <div className="cp-ops">

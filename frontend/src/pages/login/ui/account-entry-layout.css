@@ -9,7 +9,7 @@
   font-size: var(--g-text-subheader-3-font-size);
 }
 .cp-account__alternative--first {
-  padding: 16px;
+  padding: var(--cp-panel-padding);
   border: 0;
   border-radius: 12px;
   background: var(--g-color-base-generic);
@@ -22,18 +22,12 @@
   align-content: start;
   gap: var(--g-spacing-5);
   padding-block: clamp(24px, 7vw, 72px);
+  background-color: var(--cp-canvas);
   background-image: none;
 }
 
 .cp-account--entry .cp-account__card {
   width: min(100%, 500px);
-  border-color: var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-xl);
-  box-shadow: none;
-}
-
-.cp-account--entry .cp-account__body {
-  padding: clamp(16px, 5vw, 28px);
 }
 
 .cp-login-nav,
@@ -68,8 +62,6 @@
 
 .cp-login-modes .g-button[aria-pressed='true'] {
   --g-button-text-color: var(--g-color-text-primary);
-  --g-button-background-color: var(--g-color-base-background);
-  --g-button-background-color-hover: var(--g-color-base-generic-hover);
   --g-button-border-width: 1px;
   --g-button-border-color: var(--g-color-line-generic);
   font-weight: var(--g-text-subheader-font-weight);
