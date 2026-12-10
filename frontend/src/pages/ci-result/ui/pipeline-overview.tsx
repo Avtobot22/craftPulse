@@ -19,7 +19,7 @@ import {
   technicalLabels,
   mergeRequestScope,
 } from '@/shared/config'
-import { DataStateBadge, InspectionLink } from '@/shared/ui'
+import { DataStateBadge, InspectionLink, EmptyState } from '@/shared/ui'
 import type { Pipeline, Usage } from '../model/pipeline'
 import { isAccessError, pipelineDuration, secondsText } from '../model/pipeline'
 import { PipelineTechnicalValue } from './pipeline-technical-value'
@@ -127,7 +127,7 @@ export function PipelineOverview({
           Запуск CI
         </Text>
         <Button
-          size="l"
+          size="xl"
           view="outlined"
           disabled={refreshing}
           onClick={refresh}
@@ -291,7 +291,7 @@ export function PipelineReports({ pipeline }: { pipeline: Pipeline }) {
         Отчёты проверок
       </Text>
       {pipeline.reports.length === 0 ? (
-        <p>Нет сведений об отчётах.</p>
+        <EmptyState title="Нет сведений об отчётах." />
       ) : (
         <dl className="cp-ci-facts">
           {pipeline.reports.map(({ analysis_kind, state }) => (

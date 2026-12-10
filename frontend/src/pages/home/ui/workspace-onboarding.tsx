@@ -54,7 +54,7 @@ export function WorkspaceOnboardingOffer({
         <Button view="flat" onClick={onSkip}>
           Пропустить
         </Button>
-        <Button view="action" aria-haspopup="dialog" onClick={onStart}>
+        <Button view="normal" aria-haspopup="dialog" onClick={onStart}>
           Начать настройку
         </Button>
       </div>
@@ -194,7 +194,7 @@ export function WorkspaceOnboarding({
           )}
           {step < 2 ? (
             <Button
-              view="action"
+              view="normal"
               onClick={() => {
                 setStep(step + 1)
               }}
@@ -203,7 +203,7 @@ export function WorkspaceOnboarding({
             </Button>
           ) : (
             <Button
-              view="action"
+              view="normal"
               onClick={() => {
                 if (!onFinish(role, selected)) setSaveFailed(true)
               }}

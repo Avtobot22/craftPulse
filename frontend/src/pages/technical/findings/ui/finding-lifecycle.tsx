@@ -2,7 +2,7 @@ import { generatePath, useSearchParams } from 'react-router'
 import { MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { routePaths, technicalLabels, technicalScope } from '@/shared/config'
-import { HistoryDisclosure, InspectionLink } from '@/shared/ui'
+import { HistoryDisclosure, InspectionLink, EmptyState } from '@/shared/ui'
 
 type Lifecycle = OpenCodes<components['schemas']['FindingLifecycle']>
 const labels: Readonly<Record<string, string>> = {
@@ -82,7 +82,7 @@ export function FindingLifecycle({
         (UTC)
       </p>
       {lifecycle.metrics.length === 0 ? (
-        <p>Нет доступных находок для расчёта.</p>
+        <EmptyState title="Нет доступных находок для расчёта." />
       ) : (
         <table aria-label="Показатели истории находок">
           <thead>

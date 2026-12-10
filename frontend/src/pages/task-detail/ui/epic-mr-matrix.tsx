@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { DataTable } from '@/shared/ui'
 import {
   epicStatus,
@@ -59,16 +60,18 @@ export function EpicMRMatrix({
                 {(['linked', 'unlinked'] as const).map((col) => (
                   <td key={col}>
                     {row[col] ? (
-                      <button
+                      <Button
+                        view="flat"
+                        size="m"
                         type="button"
                         aria-label={`${epicStatusLabels[status]}, ${columns[col]}, ${String(row[col])}`}
-                        aria-pressed={selected === status && mr === col}
+                        selected={selected === status && mr === col}
                         onClick={() => {
                           choose(status, col)
                         }}
                       >
                         {row[col]}
-                      </button>
+                      </Button>
                     ) : (
                       0
                     )}

@@ -16,10 +16,9 @@ import { accessLost, WorkflowEditor } from './workflow-editor'
 import './workflow-settings.css'
 
 type Team = NonNullable<TeamReportScope['team']>
-type WorkflowScope = Pick<
-  TeamReportScope,
-  'team' | 'canManageProcess' | 'projects'
-> & { teams?: readonly Team[] }
+type WorkflowScope = Pick<TeamReportScope, 'team' | 'canManageProcess'> & {
+  teams?: readonly Team[]
+}
 
 export function WorkflowSettingsPage({ api }: { api: ApiClient }) {
   const scope = useOutletContext<WorkflowScope>()
@@ -31,7 +30,6 @@ export function WorkflowSettingsPage({ api }: { api: ApiClient }) {
       api={api}
       team={scope.team}
       teams={scope.teams ?? [scope.team]}
-      projects={scope.projects}
     />
   )
 }
@@ -40,12 +38,10 @@ function WorkflowSettings({
   api,
   team,
   teams,
-  projects,
 }: {
   api: ApiClient
   team: Team
   teams: readonly Team[]
-  projects: WorkflowScope['projects']
 }) {
   const resource = workflowApi(api, team.id)
   const query = useQuery({
@@ -62,12 +58,11 @@ function WorkflowSettings({
 
   return (
     <section className="cp-workflow-page">
-      <PageHeading title="Настройки процесса" icon={Gear}>
-        Команда {team.name}
-        {projects.length
-          ? ` · Проекты: ${projects.map((project) => project.name).join(', ')}`
-          : ''}
-      </PageHeading>
+      <PageHeading
+        title="Настройки процесса"
+        icon={Gear}
+        description={`Статусы, типы и размеры задач команды «${team.name}».`}
+      />
       {query.isPending && <LoadingState />}
       {query.error && (
         <ErrorState

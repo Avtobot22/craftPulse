@@ -23,10 +23,12 @@ export function SessionExpiredPage({
   return (
     <AccountShell
       title="Сессия завершилась"
-      icon={<Clock width={27} height={27} />}
+      icon={Clock}
+      description={
+        <span role="alert">После входа вы вернётесь на прежнюю страницу.</span>
+      }
     >
-      <p role="alert">После входа вы вернётесь на прежнюю страницу.</p>
-      <Button href={login} view="action" size="xl" width="max">
+      <Button href={login} view="normal" size="xl" width="max">
         Войти снова
       </Button>
       <div className="cp-account__return-links">

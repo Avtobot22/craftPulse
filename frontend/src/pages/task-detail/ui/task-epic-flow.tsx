@@ -1,10 +1,11 @@
+import { Button } from '@gravity-ui/uikit'
 import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import type { TaskEpic } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
-import { DataTable, TaskDetailLink } from '@/shared/ui'
+import { DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import {
   epicEventKinds,
@@ -93,7 +94,7 @@ export function TaskEpicFlow({
     <section aria-labelledby="task-epic-flow">
       <h3 id="task-epic-flow">Динамика состава</h3>
       {!flow || !periods.length ? (
-        <p>Недостаточно данных об изменениях состава.</p>
+        <EmptyState title="Недостаточно данных об изменениях состава." />
       ) : (
         <>
           <p>
@@ -111,24 +112,28 @@ export function TaskEpicFlow({
             role="group"
             aria-label="Разбивка динамики"
           >
-            <button
+            <Button
+              view="flat"
+              size="m"
               type="button"
-              aria-pressed={step === 'month'}
+              selected={step === 'month'}
               onClick={() => {
                 chooseStep('month')
               }}
             >
               По месяцам
-            </button>
-            <button
+            </Button>
+            <Button
+              view="flat"
+              size="m"
               type="button"
-              aria-pressed={step === 'week'}
+              selected={step === 'week'}
               onClick={() => {
                 chooseStep('week')
               }}
             >
               По неделям
-            </button>
+            </Button>
           </div>
           <EpicProgressChart
             periods={periods}
@@ -161,15 +166,17 @@ export function TaskEpicFlow({
                   <tr key={row.from}>
                     <th scope="row">
                       {row.events.length ? (
-                        <button
+                        <Button
+                          view="flat"
+                          size="m"
                           type="button"
-                          aria-pressed={row.from === period?.from && !kind}
+                          selected={row.from === period?.from && !kind}
                           onClick={() => {
                             choosePeriod(row.from)
                           }}
                         >
                           {label}
-                        </button>
+                        </Button>
                       ) : (
                         label
                       )}
@@ -189,10 +196,12 @@ export function TaskEpicFlow({
                       return (
                         <td key={event}>
                           {hasDetails ? (
-                            <button
+                            <Button
+                              view="flat"
+                              size="m"
                               type="button"
                               aria-label={`${label}, ${epicEventLabels[event]} ${String(count)}`}
-                              aria-pressed={
+                              selected={
                                 row.from === period?.from && kind === event
                               }
                               onClick={() => {
@@ -200,7 +209,7 @@ export function TaskEpicFlow({
                               }}
                             >
                               {text}
-                            </button>
+                            </Button>
                           ) : (
                             text
                           )}
@@ -268,14 +277,16 @@ function PeriodOpen({
   if (!members) return '—'
   const count = members.length
   return count > 0 ? (
-    <button
+    <Button
+      view="flat"
+      size="m"
       type="button"
       aria-label={`${label}, Открыто на конец периода ${String(count)}`}
-      aria-pressed={selected}
+      selected={selected}
       onClick={onOpen}
     >
       {count}
-    </button>
+    </Button>
   ) : (
     count
   )
@@ -323,14 +334,16 @@ function PeriodReadiness({
   return (
     <>
       {period.snapshot_members?.length ? (
-        <button
+        <Button
+          view="flat"
+          size="m"
           type="button"
           aria-label={`${label}, Готовность ${count}`}
-          aria-pressed={selected}
+          selected={selected}
           onClick={onOpen}
         >
           {count}
-        </button>
+        </Button>
       ) : (
         count
       )}
@@ -419,13 +432,15 @@ function EpicPeriodEvidence({
           )}
         </ul>
       ) : snapshot ? (
-        <p>
-          {kind === 'open'
-            ? 'На конец периода открытых задач нет.'
-            : 'Состав к концу периода пуст.'}
-        </p>
+        <EmptyState
+          title={
+            kind === 'open'
+              ? 'На конец периода открытых задач нет.'
+              : 'Состав к концу периода пуст.'
+          }
+        />
       ) : isSnapshot ? (
-        <p>Состав к концу периода недоступен.</p>
+        <EmptyState title="Состав к концу периода недоступен." />
       ) : events.length ? (
         <>
           {kind && events.length < period[kind] && (
@@ -452,7 +467,7 @@ function EpicPeriodEvidence({
           </ul>
         </>
       ) : (
-        <p>Подробности событий недоступны.</p>
+        <EmptyState title="Подробности событий недоступны." />
       )}
     </section>
   )

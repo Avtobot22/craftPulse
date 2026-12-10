@@ -1,4 +1,4 @@
-import { DataTable, HistoryDisclosure } from '@/shared/ui'
+import { DataTable, HistoryDisclosure, EmptyState } from '@/shared/ui'
 import { MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import './documentation-quality.css'
@@ -129,15 +129,17 @@ function SourceFile({ impact }: { impact: Impact }) {
 function Instructions({ root }: { root: Quality }) {
   if (root.impact_state !== 'compared') {
     const message = root.impact_state && unavailableLabels[root.impact_state]
-    return message ? <p>{message}</p> : null
+    return message ? <EmptyState title={message} /> : null
   }
   if (root.impact.length === 0) {
     return (
-      <p>
-        {root.impact_limited
-          ? 'Нет доступных изменений инструкций.'
-          : 'У настроенных пар файлов и инструкций нет изменений.'}
-      </p>
+      <EmptyState
+        title={
+          root.impact_limited
+            ? 'Нет доступных изменений инструкций.'
+            : 'У настроенных пар файлов и инструкций нет изменений.'
+        }
+      />
     )
   }
   return (

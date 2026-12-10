@@ -200,7 +200,6 @@ export function TimelineResults({
         ) : (
           !query.hasNextPage && (
             <EmptyState
-              align={historyMissing || historyUncertain ? 'center' : 'left'}
               reason={
                 historyMissing || historyUncertain
                   ? 'history'

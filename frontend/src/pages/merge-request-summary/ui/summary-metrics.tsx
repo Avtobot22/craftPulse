@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ActivityTime } from '@/entities/activity'
 import { formatValue, MetricValue, metricReason } from '@/entities/metric'
@@ -103,7 +104,7 @@ function MetricGroup<K extends string>({
           ))}
         </dl>
       ) : (
-        <p>{empty}</p>
+        <EmptyState title={empty} />
       )}
       {values && unavailable.length > 0 && (
         <details className="cp-summary-technical">
@@ -241,7 +242,12 @@ function SummaryCoverage({
   value: Summary['coverage_changed_lines']
 }) {
   if (value.state === 'NOT_APPLICABLE')
-    return <p>Неприменимо. В изменении нет исполняемых строк.</p>
+    return (
+      <EmptyState
+        reason="inapplicable"
+        title="Неприменимо. В изменении нет исполняемых строк."
+      />
+    )
   if (!isMeasured(value))
     return (
       <p>

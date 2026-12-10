@@ -15,6 +15,7 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { readTaskReturnFocus, routePaths } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
+import { setWorkspaceScrollTop } from '@/shared/lib/workspace-scroll'
 import {
   PageHeading,
   EmptyState,
@@ -133,8 +134,15 @@ export function TeamReportPage({ api }: { api: ApiClient }) {
     <section className="cp-team-report">
       {!scope.team ? (
         <>
-          <PageHeading title="Отчёт команды" icon={ChartLine} />
-          <p>Выберите команду в области отчёта.</p>
+          <PageHeading
+            title="Отчёт команды"
+            icon={ChartLine}
+            description="Поток задач, сроки и результаты работы команды за выбранный период."
+          />
+          <EmptyState
+            reason="selection"
+            title="Выберите команду в области отчёта."
+          />
           <SaveReportActions api={api} current={undefined} />
         </>
       ) : needsDefaults ? (
@@ -256,7 +264,7 @@ function TeamReportContent({
       if (!target) return false
       if (restoreKeyboardFocus) target.focus({ preventScroll: true })
       if (scrollTop === undefined) target.scrollIntoView({ block: 'nearest' })
-      else window.scrollTo({ top: scrollTop, behavior: 'instant' })
+      else setWorkspaceScrollTop(scrollTop)
       restoredPoint.current = location.key
       return true
     }
@@ -334,11 +342,7 @@ function TeamReportContent({
   const controls = (
     <ReportControls
       key={JSON.stringify([teamId, scope.project?.id])}
-      heading={
-        <PageHeading title="Отчёт команды" icon={ChartLine}>
-          {[scope.team?.name, scope.project?.name].filter(Boolean).join(' / ')}
-        </PageHeading>
-      }
+
       applied={historicalStep ? { ...params, step: historicalStep } : params}
       saveActions={saveActions}
       projects={scope.projects}

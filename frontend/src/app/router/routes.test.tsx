@@ -300,6 +300,10 @@ it('preserves a long custom preset name after reopening and changing the theme',
   const path = `/?team_id=${team.id}&project_id=${project.id}&view=tasks`
   const { dispose } = mount(path, mockApi())
 
+  expect(
+    screen.queryByRole('button', { name: 'Создать свой пресет' }),
+  ).not.toBeInTheDocument()
+  fireEvent.click(await screen.findByLabelText('Пресет обзора'))
   fireEvent.click(
     await screen.findByRole('button', { name: 'Создать свой пресет' }),
   )
@@ -314,7 +318,17 @@ it('preserves a long custom preset name after reopening and changing the theme',
   dispose()
 
   mount(path, mockApi())
-  expect(await screen.findByLabelText('Пресет обзора')).toHaveTextContent(name)
+  const picker = await screen.findByLabelText('Пресет обзора')
+  expect(picker).toHaveTextContent(name)
+  fireEvent.click(picker)
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Изменить свой пресет' }),
+  )
+  const reopened = within(
+    await screen.findByRole('dialog', { name: 'Свой пресет обзора' }),
+  )
+  expect(reopened.getByRole('textbox', { name: 'Название' })).toHaveValue(name)
+  fireEvent.click(reopened.getByRole('button', { name: 'Отмена' }))
   fireEvent.click(screen.getByRole('button', { name: 'Настройки' }))
   const settings = within(
     await screen.findByRole('dialog', { name: 'Личные настройки' }),
@@ -2146,10 +2160,6 @@ describe('MR summary and technical comparison', () => {
     'переходит из сводки %s к находке и причинам, восстанавливая фокус и прокрутку',
     async (mode) => {
       const hasBase = mode === 'с базой'
-      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {
-        // jsdom does not implement viewport scrolling.
-      })
-      vi.spyOn(window, 'scrollY', 'get').mockReturnValue(430)
       const { router } = mount(
         summaryPath + '?revision_no=3&org_slug=example',
         technicalApi({
@@ -2161,6 +2171,7 @@ describe('MR summary and technical comparison', () => {
         }),
       )
       const link = await screen.findByRole('link', { name: finding.rule_id })
+      screen.getByRole('main').scrollTop = 430
       if (hasBase) {
         expect(
           screen.getByRole('heading', { name: 'Приоритетные находки' }),
@@ -2203,7 +2214,7 @@ describe('MR summary and technical comparison', () => {
       })
       await waitFor(() => {
         expect(restored).toBeVisible()
-        expect(scrollTo).toHaveBeenCalledWith({ top: 430 })
+        expect(screen.getByRole('main').scrollTop).toBe(430)
       })
       expect(router.state.location.search).toBe(
         '?revision_no=3&org_slug=example',

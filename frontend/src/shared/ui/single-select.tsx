@@ -19,7 +19,6 @@ interface SingleSelectProps extends AriaAttributes {
   className?: string
   disabled?: boolean
   required?: boolean
-  size?: 'm' | 'xl'
   width?: 'max' | 'auto'
 }
 
@@ -31,7 +30,6 @@ export function SingleSelect({
   className,
   disabled,
   required,
-  size = 'xl',
   width = 'max',
   id,
   'aria-label': ariaLabel,
@@ -69,7 +67,7 @@ export function SingleSelect({
         popupClassName="cp-select-popup"
         disabled={disabled ?? false}
         title={selected ? String(selected.content) : ''}
-        size={size}
+        size="xl"
         width={width}
         options={options.map((option) => ({
           ...option,

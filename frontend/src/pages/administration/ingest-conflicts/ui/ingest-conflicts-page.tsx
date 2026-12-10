@@ -1,4 +1,5 @@
-import { Text } from '@gravity-ui/uikit'
+import { PageHeading } from '@/shared/ui'
+import { TriangleExclamation } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useOutletContext, useSearchParams } from 'react-router'
 import { ApiError, isUnavailableError, listIngestConflicts } from '@/shared/api'
@@ -79,14 +80,12 @@ export function IngestConflictsPage({ api }: { api: ApiClient }) {
       className="cp-ingest-conflicts"
       aria-labelledby="ingest-conflicts-heading"
     >
-      <Text
-        as="h1"
+      <PageHeading
+        title="Конфликты приёма"
+        icon={TriangleExclamation}
+        description="Записи, которые требуют внимания при приёме данных из источников."
         id="ingest-conflicts-heading"
-        variant="header-1"
-        tabIndex={-1}
-      >
-        Конфликты приёма
-      </Text>
+      />
       <label className="cp-ingest-conflicts__filter">
         Статус конфликта
         <SingleSelect

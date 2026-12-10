@@ -57,16 +57,11 @@
     gap: 24px;
   }
 }
-.cp-users__header,
 .cp-invitation__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-
-.cp-users__header {
-  justify-content: space-between;
 }
 
 .cp-invitation {
@@ -86,8 +81,4 @@
 .cp-invitation label {
   display: grid;
   gap: 6px;
-}
-
-.cp-shell__main .cp-users__panel {
-  padding: clamp(14px, 2vw, 22px);
 }

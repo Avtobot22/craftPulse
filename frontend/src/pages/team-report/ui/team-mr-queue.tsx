@@ -7,7 +7,7 @@ import { listMergeRequests } from '@/shared/api'
 import type { ApiClient, TeamReport } from '@/shared/api'
 import { taskAnalysisLinks } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { DataTable, ErrorState, LoadingState } from '@/shared/ui'
+import { DataTable, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 
 const groups = [
   { kind: 'no_reviewer', label: 'Нет ревьюера' },
@@ -161,7 +161,9 @@ function QueueGroup({
           </tbody>
         </DataTable>
       ) : (
-        failed.length === 0 && <p>В доступной очереди нет MR.</p>
+        failed.length === 0 && (
+          <EmptyState title="В доступной очереди нет MR." />
+        )
       )}
     </section>
   )

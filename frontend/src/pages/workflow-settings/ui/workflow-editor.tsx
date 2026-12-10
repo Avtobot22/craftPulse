@@ -295,7 +295,7 @@ export function WorkflowEditor({
           <div className="cp-workflow__row">
             <Button
               type="button"
-              view="action"
+              view="normal"
               size="xl"
               onClick={() => {
                 confirmMapping()

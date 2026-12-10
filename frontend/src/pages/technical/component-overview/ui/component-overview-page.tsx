@@ -1,4 +1,6 @@
-import { Button, Text } from '@gravity-ui/uikit'
+import { PageHeading } from '@/shared/ui'
+import { Layers } from '@gravity-ui/icons'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import type { SubmitEvent } from 'react'
 import {
@@ -21,12 +23,14 @@ import {
   readTechnicalId,
   routePaths,
   technicalIdPattern,
+  technicalScope,
 } from '@/shared/config'
 import {
   EmptyState,
   ErrorState,
   InspectionBack,
   LoadingState,
+  SectionNavigation,
   UnavailableRedirect,
   useInspectionReturn,
 } from '@/shared/ui'
@@ -84,37 +88,109 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
   if (isUnavailableError(query.error))
     return <UnavailableRedirect error={query.error} />
 
+  const scope = technicalScope(search)
+  const findingsSearch = new URLSearchParams(scope)
+  // The overview API has no project filter, so the detail count is component-scoped.
+  findingsSearch.delete('project_id')
+  if (componentId) findingsSearch.set('component_id', componentId)
+  const comparisonSearch = new URLSearchParams(scope)
+  for (const key of ['base_sha', 'head_sha', 'analysis_kind']) {
+    const value = search.get(key)
+    if (value) comparisonSearch.set(key, value)
+  }
+
   return (
     <article className="cp-component-overview">
-      <Text
-        as="h1"
+      <PageHeading
+        title="Технический обзор компонента"
+        icon={Layers}
+        description="Находки, базовые линии и результаты анализа выбранного компонента."
         id="component-overview-heading"
-        tabIndex={-1}
-        variant="header-1"
-      >
-        Технический обзор компонента
-      </Text>
-      <InspectionBack
-        {...(componentId
-          ? {
-              fallbackTo: {
-                pathname: generatePath(routePaths.componentOverview),
-                search: baselineContext(search).toString(),
-              },
+        footer={
+          <SectionNavigation
+            label="Данные компонента"
+            items={
+              ready && componentId
+                ? [
+                    {
+                      id: 'component-findings',
+                      label: 'Все находки компонента',
+                      to: {
+                        pathname: routePaths.findings,
+                        search: findingsSearch.toString(),
+                      },
+                      inspection: true,
+                    },
+                    {
+                      id: 'component-comparison',
+                      label: 'Причины изменения результата',
+                      to: {
+                        pathname: generatePath(routePaths.technicalComparison, {
+                          componentId,
+                        }),
+                        search: comparisonSearch.toString(),
+                      },
+                      inspection: true,
+                    },
+                    ...(current.actions.includes('check_profiles.manage')
+                      ? [
+                          {
+                            id: 'component-profile',
+                            label: 'Матрица проверок',
+                            to: {
+                              pathname: generatePath(routePaths.checkProfile, {
+                                projectId: projectId ?? null,
+                              }),
+                              search: scope.toString(),
+                            },
+                            inspection: true,
+                          },
+                        ]
+                      : []),
+                    ...(current.actions.includes('ci.read')
+                      ? [
+                          {
+                            id: 'component-baselines',
+                            label: 'Базовые линии',
+                            to: {
+                              pathname: generatePath(routePaths.baselines, {
+                                projectId: projectId ?? null,
+                              }),
+                              search: baselineContext(search).toString(),
+                            },
+                            inspection: true,
+                          },
+                        ]
+                      : []),
+                  ]
+                : []
             }
-          : {})}
+          >
+            <InspectionBack
+              outlined
+              {...(componentId
+                ? {
+                    fallbackTo: {
+                      pathname: generatePath(routePaths.componentOverview),
+                      search: baselineContext(search).toString(),
+                    },
+                  }
+                : {})}
+            />
+          </SectionNavigation>
+        }
       />
       {!componentId && (
         <>
           <section className="cp-surface cp-detail-panel cp-component-overview__section">
             <h2>Компоненты проекта</h2>
             {!projectId ? (
-              <p>
-                Выберите проект в области просмотра, чтобы открыть его
-                компоненты.
-              </p>
+              <EmptyState
+                reason="selection"
+                title="Выберите проект в области просмотра, чтобы открыть его компоненты."
+              />
             ) : !canList ? (
-              <p>Каталог компонентов проекта недоступен.</p>
+              <EmptyState title="Каталог компонентов проекта недоступен." />
             ) : catalog.isError ? (
               <ErrorState
                 reason="Не удалось загрузить компоненты проекта"
@@ -124,7 +200,7 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
             ) : catalogWaiting ? (
               <LoadingState />
             ) : !components ? (
-              <p>Каталог компонентов проекта недоступен.</p>
+              <EmptyState title="Каталог компонентов проекта недоступен." />
             ) : components.length ? (
               <ComponentCatalog
                 components={components}
@@ -155,7 +231,7 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
                   pattern={technicalIdPattern}
                 />
               </label>
-              <Button type="submit" size="xl" view="action">
+              <Button type="submit" size="xl" view="normal">
                 Открыть компонент
               </Button>
             </form>
@@ -173,7 +249,7 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
       {ready && (
         <OverviewDetails
           overview={query.data}
-          search={search}
+          findingsSearch={findingsSearch}
           current={current}
         />
       )}

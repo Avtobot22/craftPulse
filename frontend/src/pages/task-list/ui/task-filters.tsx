@@ -64,7 +64,7 @@ export function TaskFilters({ status, overTarget, onApply }: TaskFiltersProps) {
             />
           )}
         </FormField>
-        <Button size="xl" view="action" type="submit">
+        <Button size="xl" view="normal" type="submit">
           Применить
         </Button>
         <Button

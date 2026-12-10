@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
+import { PageHeading } from '@/shared/ui'
+import { ChartLine, ChevronDown, ChevronUp } from '@gravity-ui/icons'
 import {
   Button,
   Icon,
@@ -36,7 +37,6 @@ const groupLabels = {
 
 export function ReportControls({
   applied,
-  heading,
   saveActions,
   projects,
   scopeProject,
@@ -45,7 +45,6 @@ export function ReportControls({
   onStep,
 }: {
   applied: ReportParams
-  heading: ReactNode
   saveActions: ReactNode
   projects: readonly Project[]
   scopeProject: Project | undefined
@@ -90,7 +89,7 @@ export function ReportControls({
   }
 
   const appliedProjects = scopeProject
-    ? [scopeProject.name]
+    ? []
     : applied.projects.map(
         (id) =>
           projects.find((project) => project.id === id)?.name ??
@@ -106,46 +105,47 @@ export function ReportControls({
   ]
 
   return (
-    <section
-      className="cp-surface cp-team-report__panel"
-      aria-label="Период и фильтры"
-    >
-      <header className="cp-team-report__heading">
-        {heading}
-        <div className="cp-team-report__local-controls">
-          <fieldset className="cp-team-report__steps">
-            <legend>Масштаб</legend>
-            <SegmentedRadioGroup<ReportParams['step']>
-              name="report-step"
-              size="m"
-              value={applied.step}
-              onUpdate={onStep}
-              options={[
-                { value: 'day', content: 'День' },
-                { value: 'week', content: 'Неделя' },
-                { value: 'month', content: 'Месяц' },
-              ]}
-            />
-          </fieldset>
-          <div className="cp-team-report__filter-toggle">
-            <Button
-              size="xl"
-              view="outlined"
-              aria-controls={formId}
-              aria-expanded={expanded}
-              onClick={() => {
-                setExpanded(!expanded)
-              }}
-            >
-              <Icon data={expanded ? ChevronUp : ChevronDown} />
-              {expanded ? 'Скрыть фильтры' : 'Показать фильтры'}
-              {labels.length > 0 && ` (${String(labels.length)})`}
-            </Button>
+    <section className="cp-team-report__controls" aria-label="Период и фильтры">
+      <PageHeading
+        title="Отчёт команды"
+        icon={ChartLine}
+        description="Поток задач, сроки и результаты работы команды за выбранный период."
+        actions={
+          <div className="cp-team-report__local-controls">
+            <fieldset className="cp-team-report__steps">
+              <legend>Масштаб</legend>
+              <SegmentedRadioGroup<ReportParams['step']>
+                name="report-step"
+                size="m"
+                value={applied.step}
+                onUpdate={onStep}
+                options={[
+                  { value: 'day', content: 'День' },
+                  { value: 'week', content: 'Неделя' },
+                  { value: 'month', content: 'Месяц' },
+                ]}
+              />
+            </fieldset>
+            <div className="cp-team-report__filter-toggle">
+              <Button
+                size="xl"
+                view="outlined"
+                aria-controls={formId}
+                aria-expanded={expanded}
+                onClick={() => {
+                  setExpanded(!expanded)
+                }}
+              >
+                <Icon data={expanded ? ChevronUp : ChevronDown} />
+                {expanded ? 'Скрыть фильтры' : 'Показать фильтры'}
+                {labels.length > 0 && ` (${String(labels.length)})`}
+              </Button>
+            </div>
           </div>
-        </div>
-      </header>
+        }
+      />
       <form
-        className="cp-team-report__filters"
+        className="cp-surface cp-team-report__panel cp-team-report__filters"
         id={formId}
         data-expanded={expanded}
         onSubmit={submit}
@@ -261,7 +261,7 @@ export function ReportControls({
           )}
         </FormField>
         <div className="cp-team-report__actions">
-          <Button type="submit" view="action" size="xl">
+          <Button type="submit" view="normal" size="xl">
             Применить
           </Button>
           <Button

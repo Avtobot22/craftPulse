@@ -22,7 +22,7 @@ export function SavePresetDialog({
           <Button size="xl" onClick={onCancel}>
             Отмена
           </Button>
-          <Button type="submit" form={formId} size="xl" view="action">
+          <Button type="submit" form={formId} size="xl" view="normal">
             Сохранить набор
           </Button>
         </>

@@ -36,7 +36,7 @@ export function ConnectionDialog({
             Отмена
           </Button>
           <Button
-            view={conflict ? 'contrast' : 'outlined-danger'}
+            view={conflict ? 'normal' : 'outlined'}
             size="xl"
             onClick={accept}
             loading={busy}

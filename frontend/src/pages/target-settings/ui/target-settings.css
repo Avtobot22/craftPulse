@@ -18,16 +18,13 @@
   min-width: 0;
 }
 
-.cp-shell__main .cp-targets__panel {
-  padding: clamp(12px, 2vw, 24px);
-}
-
 .cp-targets fieldset {
   min-width: 0;
   margin: 0;
-  padding: var(--g-spacing-3);
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-m);
+  padding: var(--cp-panel-padding);
+  border: 0;
+  background: var(--cp-surface);
+  border-radius: var(--cp-panel-radius);
 }
 
 .cp-targets input,

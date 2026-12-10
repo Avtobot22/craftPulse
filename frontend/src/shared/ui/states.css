@@ -1,7 +1,4 @@
 /* Product content only; controls, feedback, layout and timers belong to UIKit. */
-.cp-empty-state {
-  padding: var(--g-spacing-6);
-}
 .cp-error-state {
   --g-alert-padding: 24px;
   --g-alert-title-font-size: 1rem;
@@ -12,6 +9,7 @@
 .cp-technical-value {
   background: var(--g-color-base-generic);
   min-width: 0;
+  padding: var(--cp-panel-padding, 16px);
 }
 .cp-technical-value__text {
   overflow-wrap: anywhere;

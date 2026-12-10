@@ -5,7 +5,7 @@ import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { SingleSelect, InspectionLink } from '@/shared/ui'
+import { SingleSelect, InspectionLink, EmptyState } from '@/shared/ui'
 import {
   readDemoFeedback,
   releaseReadinessKey,
@@ -53,7 +53,7 @@ export function TaskReleaseReadiness({
       )}
       {query.isError && (
         <div role="alert">
-          <p>Данные о выбранной версии недоступны.</p>
+          <EmptyState title="Данные о выбранной версии недоступны." />
           {selected ? (
             <Button
               onClick={() => {
@@ -225,7 +225,9 @@ function DemoFeedback({
   return (
     <section aria-labelledby="task-demo-feedback">
       <h3 id="task-demo-feedback">Отзывы о демо-версии</h3>
-      {rows.length === 0 && <p>Для этой версии ещё нет отзывов.</p>}
+      {rows.length === 0 && (
+        <EmptyState title="Для этой версии ещё нет отзывов." />
+      )}
       {rows.length > 0 && (
         <ul className="task-release-readiness__feedback">
           {rows.map((entry) => (
@@ -269,7 +271,7 @@ function DemoFeedback({
           {save.isSuccess && <p role="status">Отзыв сохранён.</p>}
           <Button
             type="submit"
-            view="action"
+            view="normal"
             disabled={!draft.trim()}
             loading={save.isPending}
           >

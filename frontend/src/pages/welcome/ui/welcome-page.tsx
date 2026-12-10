@@ -1,3 +1,4 @@
+import { PageHeading } from '@/shared/ui'
 import {
   ArrowRight,
   ChartLine,
@@ -45,17 +46,11 @@ export function WelcomePage() {
   const { organization } = useOutletContext<CurrentUser>()
   return (
     <section className="cp-welcome">
-      <header className="cp-workspace-intro">
-        <div className="cp-workspace-intro__context">
-          <Layers aria-hidden="true" />
-          Организация: {organization.name}
-        </div>
-        <h1 tabIndex={-1}>Результат первого входа</h1>
-        <p>
-          Пространство готово. Начните со структуры, чтобы связать будущие
-          отчёты с вашей командой.
-        </p>
-      </header>
+      <PageHeading
+        title="Результат первого входа"
+        icon={Layers}
+        description={`Организация: ${organization.name}`}
+      />
       <div className="cp-welcome__role">
         <CircleCheck aria-hidden="true" />
         <div>

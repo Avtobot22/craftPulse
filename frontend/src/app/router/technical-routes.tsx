@@ -1,3 +1,4 @@
+import { BranchesDown, ShieldCheck } from '@gravity-ui/icons'
 import type { RouteObject } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import { ComponentOverviewPage } from '@/pages/technical/component-overview'
@@ -51,16 +52,13 @@ export const technicalRoutes = (api: ApiClient) =>
       path: routePaths.checkProfile,
       element: (
         <CheckProjectRoute
+          section="profile"
           title="Матрица проверок"
-          path={routePaths.checkProfile}
+          icon={ShieldCheck}
+          description="Проверки, правила и условия, действующие в выбранном проекте."
         >
-          {(projectId, actions) => (
-            <CheckProfilePage
-              key={projectId}
-              api={api}
-              projectId={projectId}
-              canReadBaselines={actions.includes('ci.read')}
-            />
+          {(projectId) => (
+            <CheckProfilePage key={projectId} api={api} projectId={projectId} />
           )}
         </CheckProjectRoute>
       ),
@@ -69,8 +67,10 @@ export const technicalRoutes = (api: ApiClient) =>
       path: routePaths.ciConfiguration,
       element: (
         <CheckProjectRoute
+          section="ci"
           title="Подключение шага CI"
-          path={routePaths.ciConfiguration}
+          icon={BranchesDown}
+          description="Настройка передачи результатов сборок и проверок из CI."
         >
           {(projectId, actions) => (
             <CiConfigurationPage

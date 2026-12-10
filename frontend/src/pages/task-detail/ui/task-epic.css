@@ -9,31 +9,6 @@
   gap: var(--g-spacing-2);
 }
 
-.cp-epic-controls button,
-.cp-epic-flow-grid button {
-  min-block-size: 2rem;
-  padding: 3px 8px;
-  border: 1px solid var(--epic-border);
-  border-radius: var(--g-border-radius-m);
-  background: var(--epic-surface);
-  color: var(--g-color-text-link);
-  font: inherit;
-  cursor: pointer;
-}
-
-.cp-epic-controls button[aria-pressed='true'],
-.cp-epic-flow-grid button[aria-pressed='true'] {
-  border-color: var(--g-color-text-link);
-  background: var(--g-color-base-info-light);
-  color: var(--g-color-text-primary);
-}
-
-.cp-epic-controls button:focus-visible,
-.cp-epic-flow-grid button:focus-visible {
-  outline: 2px solid var(--g-color-text-link);
-  outline-offset: -2px;
-}
-
 .cp-epic-meta {
   display: block;
   color: var(--g-color-text-secondary);

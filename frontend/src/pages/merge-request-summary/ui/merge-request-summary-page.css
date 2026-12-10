@@ -26,27 +26,20 @@
 
 .cp-summary-notice,
 .cp-summary-priority {
-  padding: var(--g-spacing-3) var(--g-spacing-4);
+  padding: var(--cp-panel-padding);
   border-radius: var(--g-border-radius-m);
   background: var(--g-color-base-warning-light);
 }
 
 .cp-summary-priority {
-  padding-inline-start: var(--g-spacing-8);
+  padding-inline-start: calc(var(--cp-panel-padding) + var(--g-spacing-4));
 }
 
 .cp-summary-header {
-  padding: clamp(16px, 2vw, 26px);
+  padding: var(--cp-panel-padding);
   background: var(--cp-surface);
-  border: 1px solid var(--cp-divider);
   border-radius: var(--cp-panel-radius);
 }
-.cp-summary-header h1 {
-  margin-block-start: 0;
-  font-size: 1rem;
-  color: var(--g-color-text-secondary);
-}
-
 .cp-summary-title {
   margin: 0;
   font-size: clamp(1.45rem, 3vw, 2rem);
@@ -100,7 +93,7 @@
 }
 
 .cp-summary-overall-coverage {
-  padding: var(--g-spacing-3);
+  padding: var(--cp-panel-padding);
   border-radius: var(--g-border-radius-m);
   background: var(--g-color-base-generic);
 }
@@ -127,7 +120,6 @@
   font-size: 0.84rem;
 }
 .cp-summary-unpublished {
-  padding: clamp(16px, 2.4vw, 28px);
   overflow-wrap: anywhere;
 }
 .cp-summary-unpublished h1 {
@@ -139,7 +131,7 @@
 }
 .cp-summary-unpublished__state {
   margin-block: 16px;
-  padding: 12px 14px;
+  padding: var(--cp-panel-padding);
   border-radius: var(--g-border-radius-m);
   background: var(--cp-table-head);
 }
@@ -156,7 +148,6 @@
 
 .cp-summary-card {
   min-width: 0;
-  padding: clamp(16px, 2vw, 24px);
 }
 
 .cp-summary-card > h2 {

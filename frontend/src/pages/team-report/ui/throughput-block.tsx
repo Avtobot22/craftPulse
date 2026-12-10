@@ -3,7 +3,7 @@ import { Button, Icon } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { ApiClient } from '@/shared/api'
-import { SingleSelect, ErrorState, LoadingState } from '@/shared/ui'
+import { SingleSelect, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 import { loadOutcomeReasons } from '../api/report-api'
 import type { ReportSeries } from '@/shared/api'
 import type { OutcomeFilters } from '../api/report-api'
@@ -87,7 +87,7 @@ function OutcomeReasons({
               )}
             </>
           ) : (
-            <p>Нет доступных причин закрытия.</p>
+            <EmptyState title="Нет доступных причин закрытия." />
           ))}
       </div>
     </>

@@ -65,6 +65,7 @@ export function LoginPage({ session }: { session: SessionController }) {
     return (
       <LoginShell
         title="Не удалось войти"
+        description="Вход прерван. Можно повторить попытку или выбрать другой способ."
         backTo={valid ? createLoginPageUrl(organization, returnTo) : personal}
       >
         <div role="alert">
@@ -73,7 +74,7 @@ export function LoginPage({ session }: { session: SessionController }) {
         </div>
         {error.retry && valid && (
           <>
-            <Button view="contrast" loading={redirecting} onClick={begin}>
+            <Button view="normal" loading={redirecting} onClick={begin}>
               {error.action}
             </Button>
             <PendingStatus
@@ -115,7 +116,11 @@ export function LoginPage({ session }: { session: SessionController }) {
     )
     const create = register + (register.includes('?') ? '&' : '?') + 'create=1'
     return (
-      <LoginShell title="Вход по адресу организации" backTo={personal}>
+      <LoginShell
+        title="Вход по адресу организации"
+        backTo={personal}
+        description="Переход к форме входа конкретной организации."
+      >
         <form
           onSubmit={(event) => {
             event.preventDefault()
@@ -147,7 +152,7 @@ export function LoginPage({ session }: { session: SessionController }) {
             Введите короткий адрес из ссылки для входа. В /o/design-team это
             design-team.
           </p>
-          <Button view="contrast" size="xl" type="submit">
+          <Button view="normal" size="xl" type="submit">
             Продолжить
           </Button>
         </form>
@@ -158,16 +163,16 @@ export function LoginPage({ session }: { session: SessionController }) {
   }
   if (!valid || methods.data === null)
     return (
-      <LoginShell title="Проверьте адрес организации" backTo={choose}>
-        <p>
-          По этой ссылке вход не настроен. Уточните адрес у администратора или
-          введите другой.
-        </p>
+      <LoginShell
+        title="Проверьте адрес организации"
+        backTo={choose}
+        description="По этой ссылке вход не настроен. Уточните адрес у администратора или введите другой."
+      >
         <Button
           component={Link}
           to={choose}
           role="link"
-          view="contrast"
+          view="normal"
           size="xl"
         >
           Указать другой адрес
@@ -176,10 +181,15 @@ export function LoginPage({ session }: { session: SessionController }) {
       </LoginShell>
     )
   return (
-    <LoginShell title="Вход" backTo={choose}>
-      <p>
-        Организация <strong>{organization}</strong>
-      </p>
+    <LoginShell
+      title="Вход"
+      backTo={choose}
+      description={
+        <>
+          Организация <strong>{organization}</strong>
+        </>
+      }
+    >
       {githubMessage && <p role="alert">{githubMessage}</p>}
       {params.get('recovered') === '1' && (
         <p role="status">

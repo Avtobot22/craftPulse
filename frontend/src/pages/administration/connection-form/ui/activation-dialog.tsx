@@ -57,7 +57,7 @@ export function ActivationDialog({
             Отмена
           </Button>
           <Button
-            view="action"
+            view="normal"
             size="xl"
             disabled={busy}
             loading={busy}

@@ -127,7 +127,6 @@ export function TaskHistory({
       ) : (
         <EmptyState
           reason={actor === '' ? 'history' : 'filters'}
-          align={actor === '' ? 'center' : 'left'}
           description={
             more
               ? 'На загруженных страницах таких событий нет. Можно загрузить ещё.'
@@ -147,7 +146,7 @@ export function TaskHistory({
       )}
       {more && (
         <Button
-          size="l"
+          size="xl"
           loading={fetching}
           disabled={Boolean(failure)}
           onClick={loadMore}

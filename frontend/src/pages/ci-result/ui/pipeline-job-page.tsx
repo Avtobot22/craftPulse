@@ -5,7 +5,7 @@ import { ActivityTime, SourceLink } from '@/entities/activity'
 import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
 import type { Attempt, Job } from '@/entities/check-report'
 import type { ApiClient } from '@/shared/api'
-import { InspectionBack } from '@/shared/ui'
+import { InspectionBack, EmptyState } from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
@@ -41,6 +41,7 @@ export function PipelineJobPage({ api }: { api: ApiClient }) {
       title="Попытки задания CI"
       navigation={
         <InspectionBack
+          outlined
           label="Назад к сборке"
           fallbackTo={{
             pathname: pipelinePath(pipelineId),
@@ -96,7 +97,7 @@ function JobContent({
   }, [attemptId, selected, hasNextPage, isFetching, isError, fetchNextPage])
 
   if (isAccessError(query.error))
-    return <p role="status">Попытки CI недоступны.</p>
+    return <EmptyState title="Попытки CI недоступны." />
   return (
     <>
       <header className="cp-surface cp-ci-job-heading">
@@ -112,7 +113,7 @@ function JobContent({
         </p>
       </header>
       {attemptId && !selected && query.isSuccess && !hasNextPage && (
-        <p role="status">Выбранная попытка недоступна.</p>
+        <EmptyState title="Выбранная попытка недоступна." />
       )}
       <PipelineAttemptList query={query}>
         {({ attempts, hasNextPage }) => {
@@ -128,11 +129,13 @@ function JobContent({
           )
           if (jobs.length === 0) {
             return (
-              <p>
-                {hasNextPage
-                  ? 'Среди загруженных попыток совпадений пока нет.'
-                  : 'Нет известных попыток для выбранного задания.'}
-              </p>
+              <EmptyState
+                title={
+                  hasNextPage
+                    ? 'Среди загруженных попыток совпадений пока нет.'
+                    : 'Нет известных попыток для выбранного задания.'
+                }
+              />
             )
           }
           const incomplete =

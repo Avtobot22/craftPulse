@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import { generatePath } from 'react-router'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { InspectionLink, EmptyState } from '@/shared/ui'
 import './component-complexity-chart.css'
 
 export type ComponentComplexityRow = OpenCodes<
@@ -103,7 +103,7 @@ export function ComponentComplexityChart({
             <Button
               key={item}
               size="m"
-              view={selected === item ? 'outlined-info' : 'flat'}
+              view={selected === item ? 'outlined' : 'flat'}
               selected={selected === item}
               onClick={() => {
                 setLanguage(item)
@@ -158,7 +158,9 @@ export function ComponentComplexityChart({
           </ul>
         </div>
       )}
-      {rows.length === 0 && <p>Нет доступных компонентов для сравнения.</p>}
+      {rows.length === 0 && (
+        <EmptyState title="Нет доступных компонентов для сравнения." />
+      )}
     </figure>
   )
 }

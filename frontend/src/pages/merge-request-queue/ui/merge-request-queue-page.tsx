@@ -10,7 +10,12 @@ import {
   reportQuery,
 } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { PageHeading, InspectionBack } from '@/shared/ui'
+import {
+  PageHeading,
+  InspectionBack,
+  EmptyState,
+  SectionNavigation,
+} from '@/shared/ui'
 import {
   queueSearchForUpdate,
   readGroup,
@@ -81,12 +86,22 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-mr-queue" aria-labelledby="mr-queue-heading">
-      <InspectionBack />
-      <PageHeading title="MR и CI" icon={CodePullRequest} id="mr-queue-heading">
-        Очередь ревью выбранного проекта
-      </PageHeading>
+      <PageHeading
+        title="MR и CI"
+        icon={CodePullRequest}
+        description="Очередь ревью и результаты проверок выбранного проекта."
+        id="mr-queue-heading"
+        footer={
+          <SectionNavigation label="Возврат">
+            <InspectionBack outlined />
+          </SectionNavigation>
+        }
+      />
       {!project ? (
-        <p>Выберите проект в области просмотра.</p>
+        <EmptyState
+          reason="selection"
+          title="Выберите проект в области просмотра."
+        />
       ) : (
         <>
           <QueueFilters
@@ -147,9 +162,15 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
           >
             <h2 id="mr-review-report">Полученные ответы на ревью</h2>
             {!actions.includes('report.read') ? (
-              <p role="status">Отчёт команды недоступен.</p>
+              <EmptyState
+                reason="inapplicable"
+                title="Отчёт команды недоступен."
+              />
             ) : !team ? (
-              <p>Выберите команду, чтобы увидеть показатели за период.</p>
+              <EmptyState
+                reason="selection"
+                title="Выберите команду, чтобы увидеть показатели за период."
+              />
             ) : invalidPeriod ? (
               <p role="alert">{invalidPeriod}</p>
             ) : (

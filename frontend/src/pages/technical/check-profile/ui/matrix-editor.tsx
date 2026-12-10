@@ -210,7 +210,7 @@ export function MatrixEditor({
         <Button
           type="submit"
           disabled={!dirty || !isStrongETag(etag)}
-          view="action"
+          view="normal"
         >
           Подтвердить профиль
         </Button>

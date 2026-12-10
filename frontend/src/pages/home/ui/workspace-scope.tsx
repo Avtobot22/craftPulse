@@ -183,7 +183,7 @@ export function WorkspaceScope({
       <Button
         className="cp-shell__scope-toggle"
         view="flat"
-        size="s"
+        size="m"
         aria-haspopup="dialog"
         aria-label={'Область просмотра: ' + summary}
         title={summary}

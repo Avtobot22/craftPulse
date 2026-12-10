@@ -23,10 +23,12 @@ export function UsersPage({
 
   return (
     <section>
-      <header className="cp-users__header">
-        <PageHeading title="Пользователи и роли" icon={Persons} />
-        {!userId && <InviteMember slug={current.organization.slug} />}
-      </header>
+      <PageHeading
+        title="Пользователи и роли"
+        icon={Persons}
+        description="Участники организации, приглашения и права доступа."
+        actions={!userId && <InviteMember slug={current.organization.slug} />}
+      />
       <div className={userId ? 'cp-users cp-users_split' : 'cp-users'}>
         <UserList api={api} selected={userId} />
         {userId && (

@@ -101,7 +101,7 @@ function UnsavedPrompt({
       onCancel={() => onKeepEditing?.()}
       actions={
         <>
-          <Button view="action" size="xl" onClick={onKeepEditing}>
+          <Button view="normal" size="xl" onClick={onKeepEditing}>
             Продолжить редактирование
           </Button>
           <Button view="outlined" size="xl" onClick={discard}>

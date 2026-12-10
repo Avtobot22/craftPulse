@@ -484,12 +484,12 @@ it('keeps the queue available when the team report is forbidden', async () => {
 })
 
 it('returns from the task project queue to the original card after changing sort', async () => {
-  const scrollTo = vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
   const path = taskAnalysisLinks.taskDetail(taskId, period)
   const { router, requests } = mount({ path })
   const queueLink = await screen.findByRole('link', {
     name: 'Очередь ревью проекта',
   })
+  screen.getByRole('main').scrollTop = 320
   queueLink.focus()
   fireEvent.click(queueLink)
   await screen.findByRole('link', { name: /!42/ })
@@ -516,8 +516,8 @@ it('returns from the task project queue to the original card after changing sort
   })
   await waitFor(() => {
     expect(restoredLink).toBeVisible()
+    expect(screen.getByRole('main').scrollTop).toBe(320)
   })
-  expect(scrollTo).toHaveBeenCalled()
 })
 
 it('records a review experiment from a queue row and publishes its decision in the project', async () => {

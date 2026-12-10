@@ -34,7 +34,7 @@ export function FindingFilters({
   apply: (values: URLSearchParams) => void
 }) {
   const current = useOutletContext<CurrentUser>()
-  const [project, setProject] = useState(params.project_id ?? '')
+  const project = params.project_id ?? ''
   const [component, setComponent] = useState(params.component_id ?? '')
   const catalog = useQuery({
     ...listBaselines(api, project),
@@ -96,38 +96,6 @@ export function FindingFilters({
         </label>
       ))}
       <label>
-        Проект
-        <SingleSelect
-          name="project_id"
-          value={project}
-          onValueChange={(value) => {
-            setProject(value)
-            setComponent('')
-          }}
-          options={[
-            { value: '', content: 'Все доступные проекты' },
-            ...current.areas.projects.map((p) => ({
-              value: p.id,
-              content: p.name,
-            })),
-          ]}
-        />
-      </label>
-      <label>
-        Сервис
-        <SingleSelect
-          name="service_id"
-          defaultValue={params.service_id ?? ''}
-          options={[
-            { value: '', content: 'Все доступные сервисы' },
-            ...current.areas.services.map((s) => ({
-              value: s.id,
-              content: s.name,
-            })),
-          ]}
-        />
-      </label>
-      <label>
         Компонент
         <SingleSelect
           name="component_id"
@@ -166,7 +134,7 @@ export function FindingFilters({
           ]}
         />
       </label>
-      <Button type="submit" size="xl" view="action">
+      <Button type="submit" size="xl" view="normal">
         Применить
       </Button>
     </form>

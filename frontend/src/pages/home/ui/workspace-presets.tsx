@@ -1,16 +1,39 @@
-import { Sliders } from '@gravity-ui/icons'
-import { Button, Dialog, Icon, Text, TextInput } from '@gravity-ui/uikit'
+import { Plus, Sliders } from '@gravity-ui/icons'
+import {
+  Button,
+  Dialog,
+  Icon,
+  Select,
+  Text,
+  TextInput,
+} from '@gravity-ui/uikit'
 import { useId, useState } from 'react'
-import { SingleSelect } from '@/shared/ui'
 import { overviewRoleIds, overviewRoles } from '../model/workspace-sections'
 import type { SectionId } from '../model/workspace-sections'
 import type {
   CustomPreset,
-  OverviewPresetId,
+  WorkspacePresetId,
 } from '../model/workspace-preferences'
 import { WorkspaceSectionChoices } from './workspace-section-choices'
 
-export function OverviewPresetPicker({
+const presetLabels = {
+  overview: {
+    picker: 'Пресет обзора',
+    original: 'Исходный обзор',
+    editor: 'Свой пресет обзора',
+    sections: 'Разделы обзора',
+  },
+  menu: {
+    picker: 'Пресет меню',
+    original: 'Все разделы',
+    editor: 'Свой пресет меню',
+    sections: 'Разделы меню',
+  },
+}
+
+export function WorkspacePresetPicker({
+  kind,
+  descriptionId,
   preset,
   available,
   sections,
@@ -18,58 +41,81 @@ export function OverviewPresetPicker({
   onSelect,
   onSave,
 }: {
-  preset: OverviewPresetId
+  kind: keyof typeof presetLabels
+  descriptionId?: string
+  preset: WorkspacePresetId
   available: SectionId[]
   sections: SectionId[]
   custom: CustomPreset | null
-  onSelect: (preset: OverviewPresetId) => boolean
+  onSelect: (preset: WorkspacePresetId) => boolean
   onSave: (preset: CustomPreset) => boolean
 }) {
   const errorId = useId()
+  const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [selectionFailed, setSelectionFailed] = useState(false)
+  const description = [descriptionId, selectionFailed ? errorId : undefined]
+    .filter(Boolean)
+    .join(' ')
+  const labels = presetLabels[kind]
+  const isMenu = kind === 'menu'
   const options = [
-    { value: 'original', content: 'Исходный обзор' },
+    { value: 'original', content: labels.original },
     ...overviewRoleIds
-      .filter((id) =>
-        overviewRoles[id].sections.some((section) =>
-          available.includes(section),
-        ),
+      .filter(
+        (id) =>
+          (isMenu && id === preset) ||
+          overviewRoles[id].sections.some((section) =>
+            available.includes(section),
+          ),
       )
       .map((value) => ({ value, content: overviewRoles[value].title })),
-    ...(custom?.sections.some((section) => available.includes(section))
+    ...(custom &&
+    (isMenu || custom.sections.some((section) => available.includes(section)))
       ? [{ value: 'custom' as const, content: custom.name }]
       : []),
-  ] satisfies { value: OverviewPresetId; content: string }[]
-
+  ] satisfies { value: WorkspacePresetId; content: string }[]
   return (
-    <div className="cp-overview__personalization">
-      <SingleSelect
-        aria-label="Пресет обзора"
-        aria-describedby={selectionFailed ? errorId : undefined}
-        size="m"
-        width="auto"
+    <div className="cp-workspace-preset">
+      <Select<unknown, WorkspacePresetId>
+        aria-label={labels.picker}
+        {...(description ? { 'aria-describedby': description } : {})}
+        size="xl"
+        width={isMenu ? 'max' : 'auto'}
         options={options}
-        value={preset}
-        onValueChange={(value) => {
-          const option = options.find((item) => item.value === value)
-          if (option) setSelectionFailed(!onSelect(option.value))
+        value={[preset]}
+        title={options.find(({ value }) => value === preset)?.content ?? ''}
+        open={open}
+        onOpenChange={setOpen}
+        onUpdate={([value]) => {
+          if (value) setSelectionFailed(!onSelect(value))
         }}
+        renderPopup={({ renderList }) => (
+          <>
+            {renderList()}
+            <div className="cp-workspace-preset__action">
+              <Button
+                type="button"
+                view="flat"
+                size="xl"
+                width="max"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setOpen(false)
+                  setEditing(true)
+                }}
+              >
+                <Icon data={custom ? Sliders : Plus} size={16} />
+                {custom ? 'Изменить свой пресет' : 'Создать свой пресет'}
+              </Button>
+            </div>
+          </>
+        )}
       />
-      <Button
-        size="m"
-        aria-haspopup="dialog"
-        onClick={() => {
-          setEditing(true)
-        }}
-      >
-        <Icon data={Sliders} size={16} />
-        {custom ? 'Изменить свой пресет' : 'Создать свой пресет'}
-      </Button>
       {selectionFailed && (
         <Text
           as="p"
-          className="cp-overview__preset-error"
+          className="cp-workspace-preset__error"
           color="danger"
           id={errorId}
           role="alert"
@@ -79,6 +125,7 @@ export function OverviewPresetPicker({
       )}
       {editing && (
         <PresetEditor
+          kind={kind}
           initial={custom ?? { name: '', sections }}
           available={available}
           onClose={() => {
@@ -96,16 +143,19 @@ export function OverviewPresetPicker({
 }
 
 function PresetEditor({
+  kind,
   initial,
   available,
   onClose,
   onSave,
 }: {
+  kind: keyof typeof presetLabels
   initial: CustomPreset
   available: SectionId[]
   onClose: () => void
   onSave: (preset: CustomPreset) => boolean
 }) {
+  const labels = presetLabels[kind]
   const titleId = useId()
   const nameId = useId()
   const [name, setName] = useState(initial.name)
@@ -113,7 +163,7 @@ function PresetEditor({
   const [saveFailed, setSaveFailed] = useState(false)
   const valid =
     name.trim().length > 0 &&
-    selected.some((section) => available.includes(section))
+    (kind === 'menu' || selected.some((section) => available.includes(section)))
 
   return (
     <Dialog
@@ -126,7 +176,7 @@ function PresetEditor({
       disableTransition
       modalClassName="cp-workspace-chrome"
     >
-      <Dialog.Header caption="Свой пресет обзора" id={titleId} />
+      <Dialog.Header caption={labels.editor} id={titleId} />
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -144,10 +194,10 @@ function PresetEditor({
             <label htmlFor={nameId}>Название</label>
             <TextInput id={nameId} value={name} onUpdate={setName} />
             <Text as="h2" variant="subheader-2">
-              Разделы обзора
+              {labels.sections}
             </Text>
             <WorkspaceSectionChoices
-              label="Разделы обзора"
+              label={labels.sections}
               available={available}
               selected={selected}
               onChange={setSelected}
@@ -164,7 +214,7 @@ function PresetEditor({
           <Button type="button" onClick={onClose}>
             Отмена
           </Button>
-          <Button type="submit" view="action" disabled={!valid}>
+          <Button type="submit" view="normal" disabled={!valid}>
             Сохранить пресет
           </Button>
         </div>

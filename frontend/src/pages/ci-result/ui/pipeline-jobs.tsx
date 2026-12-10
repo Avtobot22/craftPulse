@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
 import type { Job } from '@/entities/check-report'
-import { InspectionLink } from '@/shared/ui'
+import { InspectionLink, EmptyState } from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
@@ -58,11 +58,13 @@ export function PipelineJobs({
               partial={partial}
             />
           ) : (
-            <p>
-              {hasNextPage
-                ? 'Среди загруженных попыток пока нет заданий.'
-                : 'Нет данных о заданиях CI.'}
-            </p>
+            <EmptyState
+              title={
+                hasNextPage
+                  ? 'Среди загруженных попыток пока нет заданий.'
+                  : 'Нет данных о заданиях CI.'
+              }
+            />
           )
         }
       </PipelineAttemptList>

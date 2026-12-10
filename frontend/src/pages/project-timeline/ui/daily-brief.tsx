@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { ActivityTime } from '@/entities/activity'
 import type { ProjectTimelineParams, TimelineEvent } from '@/shared/api'
@@ -58,7 +59,9 @@ export function DailyBrief({
               )}
             </p>
             <p>{discussion(e)}</p>
-            <button
+            <Button
+              view="flat"
+              size="m"
               id={rowId}
               type="button"
               aria-expanded={selected === rowId}
@@ -67,7 +70,7 @@ export function DailyBrief({
               }}
             >
               Открыть событие
-            </button>
+            </Button>
             {selected === rowId && (
               <TimelineEventDetails
                 id={rowId + '-details'}

@@ -105,7 +105,6 @@ export function FindingResults({
         {pages && !findings.length && !query.hasNextPage && (
           <EmptyState
             reason="filters"
-            align="center"
             title={
               limited
                 ? 'Нет доступных находок по фильтру'

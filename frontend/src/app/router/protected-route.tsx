@@ -57,7 +57,10 @@ function SessionGate({ runtime }: { runtime: AppRuntime }) {
       )
     }
     return (
-      <AccountShell title="Проверка сессии">
+      <AccountShell
+        title="Проверка сессии"
+        description="Проверяем доступ к рабочему пространству."
+      >
         <ErrorState
           reason="Не удалось проверить сессию"
           {...(error instanceof ApiError && error.problem

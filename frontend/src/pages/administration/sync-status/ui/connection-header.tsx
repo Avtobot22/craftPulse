@@ -8,23 +8,18 @@ import {
   providerLabel,
   routePaths,
 } from '@/shared/config'
-import { StatusTime } from '@/shared/ui'
+import { StatusTime, EmptyState } from '@/shared/ui'
 
 export function ConnectionHeader({
   connection,
   status,
-  canAssign,
 }: {
   connection: OpenCodes<components['schemas']['Connection']>
   status: string
-  canAssign: boolean
 }) {
   const { instance, scopes, capabilities } = connection
   return (
     <header className="cp-sync-status__header">
-      <Text as="h1" variant="header-1">
-        Состояние сбора
-      </Text>
       <Text as="h2" variant="header-2">
         {connection.name}
       </Text>
@@ -32,20 +27,6 @@ export function ConnectionHeader({
         Статус подключения:{' '}
         {contractLabel(adminLabels.connectionStatus, status)}
       </p>
-      <div className="cp-sync-status__links">
-        {connection.adapter_kind === 'builtin' && status !== 'disconnected' && (
-          <Link
-            to={generatePath(routePaths.connectionDetail, {
-              connectionId: encodeURIComponent(connection.id),
-            })}
-          >
-            Настроить подключение и области
-          </Link>
-        )}
-        {canAssign && scopes.some(({ area_id }) => area_id) && (
-          <Link to={routePaths.organization}>Назначить области проектам</Link>
-        )}
-      </div>
       <details>
         <summary>Сведения об источнике</summary>
         <dl className="cp-sync-status__details">
@@ -94,7 +75,7 @@ export function ConnectionHeader({
       )}
       <details>
         <summary>Области подключения ({scopes.length})</summary>
-        {scopes.length === 0 && <p>Области не указаны</p>}
+        {scopes.length === 0 && <EmptyState title="Области не указаны" />}
         {scopes.length > 0 && (
           <ul>
             {scopes.map((scope) => (
@@ -111,7 +92,7 @@ export function ConnectionHeader({
         {capabilities.length > 0 ? (
           <CapabilityList capabilities={capabilities} />
         ) : (
-          <p>Нет данных о возможностях</p>
+          <EmptyState title="Нет данных о возможностях" />
         )}
       </details>
     </header>

@@ -1,6 +1,7 @@
 import { ClockArrowRotateLeft } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
-import { generatePath, Link, useParams, useSearchParams } from 'react-router'
+import type { ReactNode } from 'react'
+import { generatePath, useParams, useSearchParams } from 'react-router'
 import { exceptionOrigin } from '@/entities/exception'
 import { getException, isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
@@ -10,6 +11,7 @@ import {
   InspectionBack,
   LoadingState,
   PageHeading,
+  SectionNavigation,
   UnavailableRedirect,
   useInspectionReturn,
 } from '@/shared/ui'
@@ -17,11 +19,21 @@ import { ExceptionList } from './exception-list'
 import { ExceptionHistory } from './exception-history'
 import './exceptions.css'
 
+function ExceptionHeading({ footer }: { footer?: ReactNode }) {
+  return (
+    <PageHeading
+      title="История исключений"
+      icon={ClockArrowRotateLeft}
+      description="Действующие, истёкшие и отозванные исключения для находок."
+      footer={footer}
+    />
+  )
+}
+
 export function ExceptionsPage({ api }: { api: ApiClient }) {
   const { exceptionId } = useParams()
   return (
     <article className="cp-exceptions">
-      <PageHeading title="История исключений" icon={ClockArrowRotateLeft} />
       {exceptionId ? (
         <ExceptionCard
           key={exceptionId}
@@ -30,7 +42,13 @@ export function ExceptionsPage({ api }: { api: ApiClient }) {
         />
       ) : (
         <>
-          <InspectionBack />
+          <ExceptionHeading
+            footer={
+              <SectionNavigation label="Возврат">
+                <InspectionBack outlined />
+              </SectionNavigation>
+            }
+          />
           <ExceptionList api={api} />
         </>
       )}
@@ -57,15 +75,26 @@ function ExceptionCard({ api, id }: { api: ApiClient; id: string }) {
 
   return (
     <>
-      <nav className="cp-exceptions__actions" aria-label="Возврат">
-        <InspectionBack
-          fallbackTo={{
-            pathname: generatePath(routePaths.exceptions),
-            search: search.toString(),
-          }}
-        />
-        {origin && <Link to={origin}>К исходной находке</Link>}
-      </nav>
+      <ExceptionHeading
+        footer={
+          <SectionNavigation
+            label="Возврат"
+            items={
+              origin
+                ? [{ id: 'finding', label: 'К исходной находке', to: origin }]
+                : []
+            }
+          >
+            <InspectionBack
+              outlined
+              fallbackTo={{
+                pathname: generatePath(routePaths.exceptions),
+                search: search.toString(),
+              }}
+            />
+          </SectionNavigation>
+        }
+      />
       {waiting ? (
         <LoadingState />
       ) : query.isError ? (

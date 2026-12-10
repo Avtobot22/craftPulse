@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router'
 import { isUnavailableError, listProjectTimeline } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ErrorState, FormField, SingleSelect } from '@/shared/ui'
+import { ErrorState, FormField, SingleSelect, EmptyState } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 import { HistoryReview } from './history-review'
 import { ProjectCITime } from './project-ci-time'
@@ -222,10 +222,12 @@ export function ProjectHistory({
             {activitySeries.map(({ key, label, action }) => {
               const allowed = actions.includes(action)
               return (
-                <button
+                <Button
+                  view="outlined"
+                  size="m"
                   type="button"
                   key={key}
-                  aria-pressed={key === picked.key}
+                  selected={key === picked.key}
                   disabled={!allowed}
                   onClick={() => {
                     const next = new URLSearchParams(search)
@@ -237,7 +239,7 @@ export function ProjectHistory({
                 >
                   {label}
                   {!allowed && ' · нет доступа'}
-                </button>
+                </Button>
               )
             })}
           </div>
@@ -362,7 +364,7 @@ export function ProjectHistory({
           )}
         </>
       )}
-      {!picked && <p>Нет доступа к истории проекта.</p>}
+      {!picked && <EmptyState title="Нет доступа к истории проекта." />}
     </section>
   )
 }

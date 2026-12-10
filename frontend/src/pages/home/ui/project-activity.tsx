@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, generatePath } from 'react-router'
@@ -9,7 +10,7 @@ import {
   pipelineCompletionLabels,
   routePaths,
 } from '@/shared/config'
-import { DataTable, SingleSelect } from '@/shared/ui'
+import { DataTable, SingleSelect, EmptyState } from '@/shared/ui'
 import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
@@ -42,10 +43,12 @@ function ActivityChart({
     <>
       <div className="cp-ops__series" role="group" aria-label="Вид событий">
         {kinds.map((k) => (
-          <button
+          <Button
+            view="outlined"
+            size="m"
             type="button"
             key={k.key}
-            aria-pressed={picked.key === k.key}
+            selected={picked.key === k.key}
             onClick={() => {
               setSelection(k)
             }}
@@ -54,7 +57,7 @@ function ActivityChart({
             <b>
               {weeks.reduce((n, w) => n + w[k.key], 0).toLocaleString('ru-RU')}
             </b>
-          </button>
+          </Button>
         ))}
       </div>
       <div
@@ -405,24 +408,28 @@ function RunOutcomes({
         role="group"
         aria-label="Режим графика исходов"
       >
-        <button
+        <Button
+          view="outlined"
+          size="m"
           type="button"
-          aria-pressed={mode === 'count'}
+          selected={mode === 'count'}
           onClick={() => {
             setMode('count')
           }}
         >
           Количество
-        </button>
-        <button
+        </Button>
+        <Button
+          view="outlined"
+          size="m"
           type="button"
-          aria-pressed={mode === 'share'}
+          selected={mode === 'share'}
           onClick={() => {
             setMode('share')
           }}
         >
           Доля
-        </button>
+        </Button>
       </div>
       <ul
         className="cp-build-outcomes__legend"
@@ -556,13 +563,17 @@ export function ProjectActivity({
         ) : (
           <section className="cp-ops__panel">
             <h2>Последний запуск CI</h2>
-            <p role="status">
-              {query.isPending
-                ? 'Загружаем запуски…'
-                : data
-                  ? 'В доступной истории за период запусков нет.'
-                  : 'Запуски за период недоступны.'}
-            </p>
+            {query.isPending ? (
+              <p role="status">Загружаем запуски…</p>
+            ) : (
+              <EmptyState
+                title={
+                  data
+                    ? 'В доступной истории за период запусков нет.'
+                    : 'Запуски за период недоступны.'
+                }
+              />
+            )}
           </section>
         ))}
       <section id="project-activity" className="cp-ops__panel cp-ops__activity">
@@ -576,7 +587,6 @@ export function ProjectActivity({
           </div>
           <SingleSelect
             width="auto"
-            size="m"
             aria-label="Период активности"
             value={weeks}
             onValueChange={(value) => {

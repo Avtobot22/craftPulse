@@ -170,7 +170,7 @@ export function ExceptionEditor({
           }}
         />
         <footer className="cp-exception-form__actions">
-          <Button type="submit" view="action" size="l">
+          <Button type="submit" view="normal" size="xl">
             Сохранить
           </Button>
           {cancelTo && (
@@ -179,7 +179,7 @@ export function ExceptionEditor({
               to={cancelTo}
               role="link"
               view="outlined"
-              size="l"
+              size="xl"
             >
               Отмена
             </Button>

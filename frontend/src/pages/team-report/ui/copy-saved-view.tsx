@@ -18,7 +18,7 @@ export function CopySavedView({ id, name }: { id: string; name: string }) {
   return (
     <>
       <Button
-        size="l"
+        size="xl"
         view="outlined"
         aria-label={`Скопировать ссылку на срез «${name}»`}
         onClick={() => void copy()}

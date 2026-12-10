@@ -11,6 +11,7 @@ import {
   InspectionLink,
   LoadingState,
   useInspectionReturn,
+  EmptyState,
 } from '@/shared/ui'
 
 type CI = NonNullable<
@@ -38,7 +39,7 @@ function LiveAttempts({
     query.error instanceof ApiError &&
     ['forbidden', 'not-found', 'auth-required'].includes(query.error.kind)
   )
-    return <p role="status">Попытки CI недоступны.</p>
+    return <EmptyState title="Попытки CI недоступны." />
   if (waiting) return <LoadingState />
 
   const jobs = groupJobs(
@@ -121,7 +122,9 @@ function LiveAttempts({
           })}
         </DataTable>
       )}
-      {query.isSuccess && jobs.length === 0 && <p>Нет доступных попыток.</p>}
+      {query.isSuccess && jobs.length === 0 && (
+        <EmptyState title="Нет доступных попыток." />
+      )}
       {query.isError && (
         <ErrorState
           reason="Не удалось загрузить попытки CI"
@@ -187,7 +190,7 @@ export function SummaryAttempts({
           )}
         </>
       ) : (
-        <p>Нет данных о запуске CI.</p>
+        <EmptyState title="Нет данных о запуске CI." />
       )}
     </section>
   )

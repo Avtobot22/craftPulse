@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { Alert, Button, Spin, Text } from '@gravity-ui/uikit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
@@ -93,11 +94,13 @@ export function ProjectPlanning({ api, projectId, sprintId, mode }: Props) {
               />
             ))
           ) : (
-            <Text as="p" color="secondary">
-              {plans
-                ? 'Сохранённых вариантов пока нет.'
-                : 'В очереди пока нет вопросов.'}
-            </Text>
+            <EmptyState
+              title={
+                plans
+                  ? 'Сохранённых вариантов пока нет.'
+                  : 'В очереди пока нет вопросов.'
+              }
+            />
           )}
         </>
       )}

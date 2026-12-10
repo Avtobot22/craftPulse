@@ -110,10 +110,10 @@ export function PublicHome() {
               запросу на слияние или проверке.
             </p>
             <div className="cp-landing__actions">
-              <Button view="contrast" size="l" href="/register?create=1">
+              <Button view="normal" size="xl" href="/register?create=1">
                 Создать организацию
               </Button>
-              <Button view="outlined" size="l" href="/login?choose=1">
+              <Button view="outlined" size="xl" href="/login?choose=1">
                 Войти в организацию
               </Button>
             </div>
@@ -148,7 +148,7 @@ export function PublicHome() {
         </section>
 
         <section
-          className="cp-landing__section cp-landing__section--roles"
+          className="cp-landing__section"
           id="teams"
           aria-labelledby="landing-teams"
         >
@@ -170,7 +170,7 @@ export function PublicHome() {
         >
           <div className="cp-landing__start-heading">
             <h2 id="landing-start">Как начать</h2>
-            <Button view="contrast-light" size="l" href="/register?create=1">
+            <Button view="normal" size="xl" href="/register?create=1">
               Создать организацию
             </Button>
           </div>

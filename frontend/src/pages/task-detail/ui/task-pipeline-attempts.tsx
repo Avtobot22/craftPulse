@@ -5,7 +5,7 @@ import { MetricValue } from '@/entities/metric'
 import { pipelineAttemptPages } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 
 type Attempt = OpenCodes<components['schemas']['Attempt']>
 
@@ -117,7 +117,7 @@ export function TaskPipelineAttempts({
         </ul>
       )}
       {attempts.isSuccess && jobs.length === 0 && !attempts.hasNextPage && (
-        <p>Нет данных о попытках.</p>
+        <EmptyState title="Нет данных о попытках." />
       )}
       {attempts.hasNextPage && !attempts.isFetchNextPageError && (
         <Button

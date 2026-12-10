@@ -1,4 +1,6 @@
-import { Alert, Text } from '@gravity-ui/uikit'
+import { PageHeading } from '@/shared/ui'
+import { ShieldCheck } from '@gravity-ui/icons'
+import { Alert } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import {
@@ -66,16 +68,15 @@ export function ExceptionFormPage({ api }: { api: ApiClient }) {
 
   return (
     <article className="cp-exception-form">
-      <header className="cp-exception-form__header">
-        <Text as="h1" variant="header-1">
-          {exceptionId ? 'Продлить исключение' : 'Оформить исключение'}
-        </Text>
-        {!waiting && canEdit && source?.rule_id && (
-          <Text as="p" color="secondary">
-            {source.rule_id}
-          </Text>
-        )}
-      </header>
+      <PageHeading
+        title={exceptionId ? 'Продлить исключение' : 'Оформить исключение'}
+        icon={ShieldCheck}
+        description={
+          !waiting && canEdit && source?.rule_id
+            ? `Исключение для правила ${source.rule_id}`
+            : 'Область действия, основание и срок исключения.'
+        }
+      />
       {!waiting && query.isError && (
         <ErrorState
           reason={

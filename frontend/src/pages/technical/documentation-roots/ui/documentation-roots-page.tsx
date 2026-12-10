@@ -1,3 +1,5 @@
+import { PageHeading } from '@/shared/ui'
+import { Folder } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -126,9 +128,11 @@ function ServiceRoots({
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
   return (
     <article className="cp-doc-roots">
-      <Text as="h1" variant="header-1">
-        Корни документации
-      </Text>
+      <PageHeading
+        title="Корни документации"
+        icon={Folder}
+        description="Расположение документов, которые CraftPulse проверяет для сервиса."
+      />
       <div className="cp-surface cp-detail-panel">
         <Text as="h2" variant="subheader-2">
           {serviceName}

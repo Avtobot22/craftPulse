@@ -122,7 +122,7 @@ export function UserAccess({
               </Button>
               <Button
                 size="xl"
-                view={pending === 'unblock' ? 'action' : 'outlined-danger'}
+                view={pending === 'unblock' ? 'normal' : 'outlined'}
                 disabled={mutation.isPending}
                 onClick={() => {
                   mutation.mutate(pending)

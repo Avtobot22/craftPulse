@@ -1,5 +1,5 @@
 import { Button } from '@gravity-ui/uikit'
-import { ErrorState, StatusTime } from '@/shared/ui'
+import { ErrorState, StatusTime, EmptyState } from '@/shared/ui'
 
 export function VersionHistory({
   title,
@@ -21,7 +21,9 @@ export function VersionHistory({
   return (
     <details>
       <summary>{title}</summary>
-      {!versions.length && <p>Подтверждённых версий пока нет.</p>}
+      {!versions.length && (
+        <EmptyState title="Подтверждённых версий пока нет." />
+      )}
       <ul>
         {versions.map((version, index) => (
           <li key={version.version_no}>

@@ -34,10 +34,6 @@
   padding-inline: 16px;
 }
 
-.cp-task-list__scroll tr > :is(:first-child, :last-child) {
-  padding-inline: 20px;
-}
-
 .cp-task-list__scroll tr > :is(:nth-child(3), :nth-child(4)) {
   padding-inline: 12px;
 }

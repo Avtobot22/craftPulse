@@ -1,13 +1,7 @@
 import { PlugConnection } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useOutletContext,
-  useSearchParams,
-} from 'react-router'
+import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import { ApiError, listConnections } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
@@ -19,10 +13,11 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  SectionNavigation,
   UnavailableRedirect,
+  useCursorSearch,
 } from '@/shared/ui'
 import {
-  connectionPageSize,
   connectionStatuses,
   connectionStatusLabels,
   readConnectionCursorHistory,
@@ -34,7 +29,8 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
   const { actions } = useOutletContext<CurrentUser>()
   const allowed = actions.includes('connections.manage')
   const canReadSync = actions.includes('sync.read')
-  const [search, setSearch] = useSearchParams()
+  const { search, filter: updateFilter, page } = useCursorSearch()
+  const { cursor, limit, goTo } = page
   const location = useLocation()
   const navigate = useNavigate()
   const filter = search.get('status')
@@ -42,11 +38,13 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
     filter === 'all'
       ? undefined
       : (connectionStatuses.find((value) => value === filter) ?? 'active')
-  const cursor = search.get('cursor') ?? ''
-  const previous = cursor ? readConnectionCursorHistory(location.state) : []
+  const previous =
+    cursor && !page.previous.length
+      ? readConnectionCursorHistory(location.state)
+      : page.previous
   const query = useQuery({
     ...listConnections(api, {
-      limit: connectionPageSize,
+      limit,
       ...(status ? { status } : {}),
       ...(cursor ? { cursor } : {}),
     }),
@@ -64,53 +62,52 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
   // Keep this page's rows mounted during a background refresh to preserve focus.
   const connections = query.isError
     ? undefined
-    : query.data?.data.slice(0, connectionPageSize)
+    : query.data?.data.slice(0, limit)
   const nextCursor = connections ? (query.data?.next_cursor ?? null) : null
 
-  function update(
-    nextStatus: string,
-    nextCursor: string,
-    connectionCursors: string[] = [],
-  ) {
-    const next = new URLSearchParams(search)
-    if (nextStatus) next.set('status', nextStatus)
-    else next.delete('status')
-    if (nextCursor) next.set('cursor', nextCursor)
-    else next.delete('cursor')
-    setSearch(next, { state: { connectionCursors } })
-  }
-
   const addConnection = () => void navigate(routePaths.connectionNew)
+  const navigation = [
+    ...(actions.includes('imports.create')
+      ? [{ id: 'import', label: 'Импорт', to: routePaths.importPackage }]
+      : []),
+    ...(canReadSync
+      ? [
+          {
+            id: 'receipts',
+            label: 'Журнал приёма',
+            to: routePaths.receiptJournal,
+          },
+        ]
+      : []),
+  ]
 
   return (
     <section className="cp-connections" aria-labelledby="connections-heading">
-      <header className="cp-connections__header">
-        <PageHeading
-          title="Подключения"
-          icon={PlugConnection}
-          id="connections-heading"
-        >
-          Источники организации, области сбора и результаты последней
-          синхронизации.
-        </PageHeading>
-        <div className="cp-connections__actions">
-          <Button view="action" size="xl" onClick={addConnection}>
+      <PageHeading
+        title="Подключения"
+        icon={PlugConnection}
+        id="connections-heading"
+        description="Источники организации, области сбора и результаты последней синхронизации."
+        actions={
+          <Button view="normal" size="xl" onClick={addConnection}>
             Добавить подключение
           </Button>
-          {actions.includes('imports.create') && (
-            <Link to={routePaths.importPackage}>Импорт</Link>
-          )}
-          {canReadSync && (
-            <Link to={routePaths.receiptJournal}>Журнал приёма</Link>
-          )}
-        </div>
-      </header>
+        }
+        footer={
+          navigation.length > 0 && (
+            <SectionNavigation
+              label="Импорт и приём данных"
+              items={navigation}
+            />
+          )
+        }
+      />
       <label className="cp-connections__filter">
         Статус подключения
         <SingleSelect
           value={status ?? 'all'}
           onValueChange={(value) => {
-            update(value, '')
+            updateFilter('status', value)
           }}
           options={[
             { value: 'all', content: 'Все статусы' },
@@ -164,12 +161,9 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
           cursor={cursor}
           previous={previous}
           next={nextCursor}
-          limit={connectionPageSize}
+          limit={limit}
           received={connections?.length}
-          fixedSize
-          goTo={(targetCursor, history) => {
-            update(filter ?? '', targetCursor, history)
-          }}
+          goTo={goTo}
         />
       ) : null}
     </section>

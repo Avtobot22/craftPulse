@@ -14,10 +14,9 @@
 .cp-timeline__coverage,
 .cp-timeline__details {
   min-width: 0;
-  padding: var(--g-spacing-4);
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-l);
-  background: var(--g-color-base-background);
+  padding: var(--cp-panel-padding);
+  border-radius: var(--cp-panel-radius);
+  background: var(--cp-surface);
 }
 
 .cp-timeline__controls {
@@ -83,28 +82,24 @@
 }
 
 .cp-timeline__row {
-  padding: var(--g-spacing-3);
+  padding: var(--cp-panel-padding);
   background: var(--g-color-base-generic);
   border-radius: var(--g-border-radius-m);
 }
 
-.cp-timeline__event-button {
+.g-button.cp-timeline__event-button {
+  height: auto;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 var(--g-spacing-2);
-  background: var(--g-color-base-background);
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-m);
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
+  align-items: center;
+  justify-content: flex-start;
+  line-height: 1.4;
   text-align: start;
-  overflow-wrap: anywhere;
 }
 
-.cp-timeline__event-button:hover {
-  background: var(--g-color-base-generic-hover);
+.cp-timeline__event-button .g-button__text {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .cp-timeline__details dl {
@@ -119,8 +114,7 @@
 }
 
 .cp-timeline__actions a,
-.cp-timeline__row a,
-.cp-timeline__heading a {
+.cp-timeline__row a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -194,29 +188,13 @@
   }
 }
 
-.cp-timeline__header,
 .cp-timeline__brief {
   display: grid;
   gap: var(--g-spacing-3);
 }
 
-.cp-timeline__heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--g-spacing-3);
-}
-
-.cp-timeline__header .cp-timeline__controls {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
 .cp-timeline__results {
-  padding: var(--g-spacing-4);
-  border: 1px solid var(--cp-divider);
+  padding: var(--cp-panel-padding);
   border-radius: var(--cp-panel-radius);
   background: var(--cp-surface);
 }

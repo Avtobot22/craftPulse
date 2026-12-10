@@ -1,8 +1,7 @@
+import { EmptyState } from '@/shared/ui'
 import { RestrictedResults } from '@/entities/result-access'
 import type { components, OpenCodes } from '@/shared/api'
-import { routePaths } from '@/shared/config'
 import type { TaskDetailSearch } from '@/shared/config'
-import { EmptyState } from '@/shared/ui'
 import type { Sort } from '../model/task-list-search'
 import { TaskTable } from './task-table'
 
@@ -56,36 +55,25 @@ export function TaskListResults({
           onSort={onSort}
         />
       ) : limited ? (
-        <p role="status">На странице нет доступных задач.</p>
+        <EmptyState title="На странице нет доступных задач." />
       ) : page.empty_reason === 'source_not_configured' ? (
         <EmptyState
           reason="source"
-          align="center"
           description={
             canOpenOrganization
               ? 'Проверьте, какие области источников назначены проекту.'
               : 'Попросите администратора проверить назначенные проекту области источников.'
           }
-          {...(canOpenOrganization
-            ? {
-                action: {
-                  label: 'Открыть структуру организации',
-                  to: routePaths.organization,
-                },
-              }
-            : {})}
         />
       ) : page.empty_reason === 'history_not_received' ? (
         <EmptyState
           reason="history"
-          align="center"
           description="Проверьте, завершился ли первый сбор задач и их истории. Для импорта проверьте квитанцию приёма."
         />
       ) : (
         <EmptyState
           reason="filters"
           title="Нет задач по фильтрам"
-          align="center"
           {...(resetFilters
             ? { action: { label: 'Сбросить фильтры', onClick: resetFilters } }
             : {})}

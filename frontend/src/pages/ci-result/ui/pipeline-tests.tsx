@@ -11,6 +11,7 @@ import {
   DataStateBadge,
   ErrorState,
   LoadingState,
+  EmptyState,
 } from '@/shared/ui'
 import type { DataState } from '@/shared/ui'
 import {
@@ -222,7 +223,9 @@ export function PipelineTestExecutions({
               <div key="case">
                 <code>{execution.test_case.key}</code>
                 {execution.requirement_keys?.map((key) => (
-                  <button
+                  <Button
+                    view="flat"
+                    size="m"
                     key={key}
                     type="button"
                     className="cp-ci-requirement"
@@ -232,7 +235,7 @@ export function PipelineTestExecutions({
                     }}
                   >
                     {key}
-                  </button>
+                  </Button>
                 ))}
                 {execution.line_files?.length ? (
                   <details>
@@ -286,7 +289,9 @@ export function PipelineTestExecutions({
         Выполнения тестов
       </h2>
       {caseId && (
-        <button
+        <Button
+          view="flat"
+          size="m"
           type="button"
           onClick={() => {
             const next = new URLSearchParams(params)
@@ -295,19 +300,21 @@ export function PipelineTestExecutions({
           }}
         >
           Все тест-кейсы сборки
-        </button>
+        </Button>
       )}
       {requirement && (
         <p>
           Требование из разметки JUnit: <strong>{requirement}</strong>{' '}
-          <button
+          <Button
+            view="flat"
+            size="m"
             type="button"
             onClick={() => {
               selectRequirement()
             }}
           >
             Все требования
-          </button>
+          </Button>
         </p>
       )}
       <label className="cp-ci-filter">
@@ -328,7 +335,7 @@ export function PipelineTestExecutions({
       </label>
       {query.isPending && <LoadingState />}
       {denied ? (
-        <p>Выполнения тестов недоступны.</p>
+        <EmptyState title="Выполнения тестов недоступны." />
       ) : (
         <>
           {query.isError && (
@@ -356,13 +363,16 @@ export function PipelineTestExecutions({
             />
           )}
           {query.isSuccess && rows.length === 0 && !query.hasNextPage && (
-            <p>
-              {requirement && !filter
-                ? 'В доступных отчётах этой сборки нет выполнений с такой отметкой.'
-                : filter
-                  ? 'Нет выполнений с выбранным исходом.'
-                  : 'Нет данных о выполнениях тестов.'}
-            </p>
+            <EmptyState
+              reason="filters"
+              title={
+                requirement && !filter
+                  ? 'В доступных отчётах этой сборки нет выполнений с такой отметкой.'
+                  : filter
+                    ? 'Нет выполнений с выбранным исходом.'
+                    : 'Нет данных о выполнениях тестов.'
+              }
+            />
           )}
           {query.hasNextPage && !query.isFetchNextPageError && (
             <Button

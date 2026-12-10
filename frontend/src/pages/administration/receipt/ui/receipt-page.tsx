@@ -1,5 +1,5 @@
 import { FileText } from '@gravity-ui/icons'
-import { Button, Flex } from '@gravity-ui/uikit'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useOutletContext, useParams } from 'react-router'
 import { ApiError, getReceipt, isUnavailableError } from '@/shared/api'
@@ -35,27 +35,24 @@ export function ReceiptPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-receipt" aria-labelledby="receipt-heading">
-      <Flex
-        alignItems="center"
-        justifyContent="space-between"
-        gap="spacing-3"
-        wrap="wrap"
-      >
-        <PageHeading
-          title="Квитанция приёма"
-          icon={FileText}
-          id="receipt-heading"
-        />
-        {receipt && !query.isError && (
-          <Button
-            size="xl"
-            loading={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            Обновить
-          </Button>
-        )}
-      </Flex>
+      <PageHeading
+        title="Квитанция приёма"
+        icon={FileText}
+        id="receipt-heading"
+        description="Состояние обработки и записи, полученные от источника."
+        actions={
+          receipt &&
+          !query.isError && (
+            <Button
+              size="xl"
+              loading={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              Обновить
+            </Button>
+          )
+        }
+      />
       {query.isPending && <LoadingState />}
       {query.isError && (
         <ErrorState

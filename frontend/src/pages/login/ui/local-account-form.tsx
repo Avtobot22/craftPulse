@@ -130,7 +130,12 @@ export function LocalAccountForm({
   if (code) {
     const login = createLoginPageUrl(resultSlug, returnTo)
     return (
-      <LoginShell title="Пароль изменён" backTo={login}>
+      <LoginShell
+        title="Пароль изменён"
+        backTo={login}
+        description="Обновление доступа к учётной записи организации."
+        icon={Key}
+      >
         <p aria-live="polite">
           {blocker.state === 'blocked' && codeNeedsSaving
             ? 'Сначала сохраните резервный код и отметьте это ниже.'
@@ -166,7 +171,7 @@ export function LocalAccountForm({
           onClick={() => {
             void navigate(login)
           }}
-          view="contrast"
+          view="normal"
           size="xl"
         >
           Перейти ко входу
@@ -243,7 +248,7 @@ export function LocalAccountForm({
         />
       </label>
       {mode !== 'login' && <p>Используйте пароль длиной от 12 символов.</p>}
-      <Button view="contrast" size="xl" type="submit" loading={busy}>
+      <Button view="normal" size="xl" type="submit" loading={busy}>
         {actions[mode]}
       </Button>
     </form>
@@ -253,7 +258,8 @@ export function LocalAccountForm({
     <LoginShell
       title="Восстановить доступ"
       backTo={backTo ?? createLoginPageUrl(slug, returnTo)}
-      icon={<Key width={27} height={27} />}
+      icon={Key}
+      description="Восстановление пароля по резервному коду организации."
     >
       {form}
     </LoginShell>

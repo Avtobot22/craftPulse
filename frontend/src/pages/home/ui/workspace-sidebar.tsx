@@ -1,5 +1,5 @@
 import { Eye, EyeSlash } from '@gravity-ui/icons'
-import { Icon } from '@gravity-ui/uikit'
+import { Button, Icon } from '@gravity-ui/uikit'
 import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router'
 import type { To } from 'react-router'
@@ -132,7 +132,9 @@ export function WorkspaceSidebar({
         )}
       </nav>
       {onToggleAll && (
-        <button
+        <Button
+          view="flat"
+          size="xl"
           type="button"
           className="cp-sidebar__item cp-sidebar__visibility"
           title={visibilityLabel}
@@ -145,7 +147,7 @@ export function WorkspaceSidebar({
             <Icon data={showAll ? EyeSlash : Eye} size={18} />
           </span>
           <span className="cp-sidebar__label">{visibilityLabel}</span>
-        </button>
+        </Button>
       )}
       <WorkspaceSidebarFooter
         organization={organization}
@@ -157,7 +159,9 @@ export function WorkspaceSidebar({
         {...(onNavigate ? { onNavigate } : {})}
       />
       {onToggleCompact && (
-        <button
+        <Button
+          view="flat"
+          size="m"
           type="button"
           className="cp-sidebar__collapse"
           aria-label={toggleLabel}
@@ -165,8 +169,8 @@ export function WorkspaceSidebar({
           aria-expanded={!compact}
           onClick={onToggleCompact}
         >
-          <span aria-hidden="true" />
-        </button>
+          <span className="cp-sidebar__collapse-icon" aria-hidden="true" />
+        </Button>
       )}
     </div>
   )

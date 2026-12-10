@@ -21,17 +21,9 @@
 }
 .cp-account__card {
   width: min(100%, 540px);
-  border-radius: 18px;
-  background: var(--g-color-base-background);
-  border-color: color-mix(
-    in srgb,
-    var(--g-color-text-primary) 16%,
-    transparent
-  );
-  box-shadow: 0 15px 48px -23px rgba(37, 22, 23, 0.27);
 }
 .cp-account__body {
-  padding: clamp(20px, 5vw, 36px);
+  padding: var(--cp-panel-padding, 16px);
 }
 .cp-account__brand {
   display: inline-flex;
@@ -92,15 +84,6 @@
   .cp-account {
     padding: 12px;
   }
-}
-.cp-account__icon {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  border-radius: 15px;
-  background: var(--cp-accent-wash);
-  color: var(--g-color-text-brand);
 }
 .cp-account__return-links {
   display: flex;

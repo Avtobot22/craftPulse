@@ -157,8 +157,7 @@
   display: grid;
   align-items: center;
   min-height: clamp(290px, 29vw, 410px);
-  padding: clamp(14px, 3vw, 46px);
-  border: 1px solid var(--landing-line);
+  padding: var(--cp-panel-padding);
   border-radius: var(--g-border-radius-xl);
   background:
     linear-gradient(var(--landing-grid-line) 1px, transparent 1px) 0 0 / 24px
@@ -170,13 +169,9 @@
 
 .cp-landing__section {
   min-width: 0;
-  padding: clamp(16px, 3vw, 36px);
-  border: 1px solid var(--landing-line);
-  border-radius: var(--g-border-radius-xl);
-}
-
-.cp-landing__section--roles {
-  background: var(--g-color-base-generic);
+  padding: var(--cp-panel-padding);
+  border-radius: var(--cp-panel-radius);
+  background: var(--cp-canvas);
 }
 
 .cp-landing__cards {
@@ -209,10 +204,9 @@
   justify-items: start;
   gap: var(--g-spacing-3);
   min-width: 0;
-  padding: var(--g-spacing-5);
-  border: 1px solid var(--landing-line);
-  border-radius: var(--g-border-radius-l);
-  background: var(--g-color-base-background);
+  padding: var(--cp-panel-padding);
+  border-radius: var(--cp-panel-radius);
+  background: var(--cp-surface);
   overflow-wrap: anywhere;
 }
 
@@ -249,7 +243,7 @@
 .cp-landing__report {
   margin: 0;
   gap: var(--g-spacing-4);
-  padding: clamp(16px, 2.5vw, 32px);
+  padding: var(--cp-panel-padding);
 }
 
 .cp-landing__report h2 {

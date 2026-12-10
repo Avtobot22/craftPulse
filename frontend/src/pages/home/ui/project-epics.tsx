@@ -1,10 +1,11 @@
+import { Button } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { generatePath, Link } from 'react-router'
 import { RestrictedResults } from '@/entities/result-access'
 import { projectEpics } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable } from '@/shared/ui'
+import { DataTable, EmptyState } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 
 export function ProjectEpics({
@@ -64,20 +65,20 @@ export function ProjectEpics({
             </tbody>
           </DataTable>
         </>
-      ) : (
-        !query.isError && (
-          <p role="status">
-            {pages.length
-              ? 'Среди доступных задач проекта эпики пока не найдены.'
-              : 'Загружаем эпики…'}
-          </p>
+      ) : !query.isError ? (
+        pages.length ? (
+          <EmptyState title="Среди доступных задач проекта эпики пока не найдены." />
+        ) : (
+          <p role="status">Загружаем эпики…</p>
         )
-      )}
+      ) : null}
       {query.isError && (
         <p role="status">
           Не удалось загрузить{' '}
           {query.isFetchNextPageError ? 'следующую страницу' : 'эпики'}.{' '}
-          <button
+          <Button
+            view="outlined"
+            size="m"
             type="button"
             onClick={() => {
               void (query.isFetchNextPageError
@@ -86,11 +87,13 @@ export function ProjectEpics({
             }}
           >
             Повторить
-          </button>
+          </Button>
         </p>
       )}
       {query.hasNextPage && !query.isFetchNextPageError && (
-        <button
+        <Button
+          view="flat"
+          size="m"
           type="button"
           disabled={query.isFetchingNextPage}
           onClick={() => {
@@ -98,7 +101,7 @@ export function ProjectEpics({
           }}
         >
           Ещё эпики
-        </button>
+        </Button>
       )}
       {pages.some((page) => page.access_limited) && (
         <RestrictedResults access_limited />

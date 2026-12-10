@@ -5,7 +5,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { SubmitEvent } from 'react'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ChangeConfirmationDialog, UnsavedChangesDialog } from '@/shared/ui'
+import {
+  ChangeConfirmationDialog,
+  SectionNavigation,
+  UnsavedChangesDialog,
+} from '@/shared/ui'
 import type { Structure } from '../api/structure'
 import { recordKey, readSelection, tabFor, tabs } from '../model/selection'
 import {
@@ -29,6 +33,7 @@ import { RecordEditor } from './record-editor'
 import { StructureErrors } from './structure-errors'
 import { fieldId } from './structure-fields'
 import { StructureTable } from './structure-table'
+import { OrganizationHeading } from './organization-heading'
 
 export function StructureEditor({
   api,
@@ -364,6 +369,22 @@ export function StructureEditor({
 
   return (
     <>
+      <OrganizationHeading
+        footer={
+          <SectionNavigation
+            label="Разделы структуры"
+            items={tabs.map((item) => ({
+              id: item.id,
+              label: item.label,
+              current: tab.id === item.id,
+              onSelect: () => {
+                setFilter('')
+                select(item.section)
+              },
+            }))}
+          />
+        }
+      />
       {editor.recovery && (
         <section role="status">
           <p>{editor.recovery.message}</p>
@@ -386,22 +407,6 @@ export function StructureEditor({
         <p>Добавьте команду и проект, чтобы настроить срезы отчётов.</p>
       )}
       <form className="cp-org" onSubmit={submit} noValidate>
-        <nav className="cp-org__bar" aria-label="Разделы структуры">
-          {tabs.map((item) => (
-            <Button
-              key={item.id}
-              type="button"
-              view={tab.id === item.id ? 'outlined-action' : 'flat'}
-              aria-current={tab.id === item.id ? 'page' : undefined}
-              onClick={() => {
-                setFilter('')
-                select(item.section)
-              }}
-            >
-              {item.label}
-            </Button>
-          ))}
-        </nav>
         <StructureErrors issues={editor.issues} showIssue={showIssue} />
         <div className="cp-org__toolbar">
           {tab.id !== 'links' && (
@@ -485,7 +490,7 @@ export function StructureEditor({
           </div>
         )}
         <div className="cp-org__bar cp-org__actions">
-          <Button type="submit" view="action" disabled={!editor.dirty}>
+          <Button type="submit" view="normal" disabled={!editor.dirty}>
             Просмотреть изменения
           </Button>
           <Button

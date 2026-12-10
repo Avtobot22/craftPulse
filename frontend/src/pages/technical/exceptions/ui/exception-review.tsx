@@ -125,7 +125,7 @@ export function ExceptionReview({
               }}
             />
           </label>
-          <Button type="submit" view="action" disabled={!canSubmit}>
+          <Button type="submit" view="normal" disabled={!canSubmit}>
             Проверить решение
           </Button>
         </form>

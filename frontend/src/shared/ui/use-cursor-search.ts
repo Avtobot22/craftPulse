@@ -1,5 +1,5 @@
 import { useLocation, useSearchParams } from 'react-router'
-import { pageSizes } from './paginated-content'
+import { pageSizes } from './pagination-page-size'
 
 function readHistory(state: unknown): string[] {
   const cursors =

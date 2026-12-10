@@ -3,7 +3,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
   margin-bottom: 16px;
 }
 
@@ -19,7 +18,8 @@
 
 .cp-preferences__offer h2,
 .cp-preferences__offer p,
-.cp-preferences__stack h2 {
+.cp-preferences__stack h2,
+.cp-appearance__section h2 {
   margin: 0;
 }
 
@@ -32,8 +32,34 @@
   gap: 12px;
 }
 
-.cp-preferences__stack > .cp-appearance {
-  margin-bottom: 0;
+.cp-appearance__sections,
+.cp-appearance__section {
+  display: grid;
+  gap: var(--g-spacing-2);
+  min-inline-size: 0;
+}
+
+.cp-appearance__sections {
+  gap: var(--g-spacing-6);
+}
+
+.cp-appearance__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: var(--g-spacing-6) var(--g-spacing-4);
+}
+
+.cp-appearance__theme-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-2) var(--g-spacing-4);
+}
+
+.cp-appearance__contrast.g-checkbox {
+  align-items: center;
+  min-block-size: var(--g-spacing-7);
 }
 
 .cp-preferences__choices {
@@ -44,7 +70,7 @@
 
 .cp-preferences__choice.g-checkbox {
   align-items: flex-start;
-  padding: 12px;
+  padding: var(--cp-panel-padding);
   border: 1px solid var(--g-color-line-generic);
   border-radius: var(--g-border-radius-l);
 }
@@ -84,8 +110,11 @@
 }
 
 .cp-preferences__settings-links {
-  gap: 16px;
-  margin-block-start: 4px;
+  gap: var(--g-spacing-2) var(--g-spacing-4);
+}
+
+.cp-preferences__settings-links .g-button {
+  margin-inline-start: auto;
 }
 
 .cp-preferences__sources {
@@ -99,19 +128,40 @@
   display: block;
 }
 
-.cp-overview__personalization {
+.cp-workspace-preset {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   gap: 8px;
   align-items: center;
 }
 
-.cp-overview__preset-error {
+.cp-workspace-preset__action {
+  flex: none;
+  padding: var(--g-spacing-1);
+  border-block-start: 1px solid var(--cp-divider);
+}
+
+.cp-workspace-preset__action .g-button {
+  justify-content: flex-start;
+  text-align: start;
+  --g-button-font-size: var(--g-text-body-2-font-size);
+  font-weight: var(--g-text-body-font-weight);
+  --g-button-padding: var(--g-spacing-4);
+  --g-button-icon-space: 16px;
+}
+
+.cp-workspace-preset__error {
   flex-basis: 100%;
   margin: 0;
 }
 
 @media (max-width: 640px) {
+  .cp-preferences__settings-links .g-button {
+    margin-inline-start: 0;
+  }
+
   .cp-preferences__offer .cp-preferences__actions {
     margin-inline-start: 0;
   }

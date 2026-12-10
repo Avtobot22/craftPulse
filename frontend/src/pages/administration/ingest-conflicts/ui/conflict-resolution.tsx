@@ -144,7 +144,7 @@ export function ConflictResolution({
                 )}
                 <Button
                   size="xl"
-                  view="action"
+                  view="normal"
                   disabled={!choice}
                   onClick={() => {
                     if (!selection) return

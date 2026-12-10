@@ -1,10 +1,11 @@
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { generatePath, Link } from 'react-router'
 import { projectCITime } from '@/shared/api'
 import type { ApiClient, ProjectCITime as CITime } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable, SingleSelect } from '@/shared/ui'
+import { DataTable, SingleSelect, EmptyState } from '@/shared/ui'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import { CIDiagnostics } from './project-ci-diagnostics'
@@ -81,9 +82,14 @@ export function ProjectCITime({
       {query.isError ? (
         <p role="status">
           Не удалось загрузить время заданий.{' '}
-          <button type="button" onClick={() => void query.refetch()}>
+          <Button
+            view="outlined"
+            size="m"
+            type="button"
+            onClick={() => void query.refetch()}
+          >
             Повторить
-          </button>
+          </Button>
         </p>
       ) : waiting ? (
         <p role="status">Загружаем время заданий…</p>
@@ -112,7 +118,7 @@ function CITimeResults({ result, link }: { result: CITime; link: ScopeLink }) {
         />
       )}
       {result.attempts === 0 ? (
-        <p>За этот период нет доступных выполненных заданий CI.</p>
+        <EmptyState title="За этот период нет доступных выполненных заданий CI." />
       ) : (
         <>
           <p>

@@ -21,6 +21,24 @@
   margin-inline-start: auto;
 }
 
+.cp-pagination-bar__announcement {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cp-paginated-content__desktop,
+.cp-paginated-content__mobile {
+  margin-inline-start: auto;
+}
+
+.cp-paginated-content .g-pagination__pagination-item:last-child {
+  margin-inline-end: 0;
+}
+
 .cp-paginated-content__mobile {
   display: none;
 }
@@ -32,10 +50,7 @@
 
   .cp-paginated-content__mobile {
     display: flex;
-    inline-size: 100%;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--g-spacing-2);
   }
 }
 
@@ -43,6 +58,5 @@
   display: flex;
   align-items: center;
   gap: var(--g-spacing-2);
-  margin-inline-start: auto;
   font-size: var(--g-text-caption-2-font-size);
 }

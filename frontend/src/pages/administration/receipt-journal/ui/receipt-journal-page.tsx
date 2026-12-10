@@ -1,7 +1,6 @@
 import { FileText } from '@gravity-ui/icons'
-import { Flex } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useOutletContext } from 'react-router'
+import { useOutletContext } from 'react-router'
 import { ApiError, isUnavailableError, listReceipts } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
@@ -12,6 +11,7 @@ import {
   ErrorState,
   LoadingState,
   PageHeading,
+  SectionNavigation,
   UnavailableRedirect,
   useCursorSearch,
 } from '@/shared/ui'
@@ -23,8 +23,7 @@ import { ReceiptJournalTable } from './receipt-journal-table'
 import './receipt-journal.css'
 
 export function ReceiptJournalPage({ api }: { api: ApiClient }) {
-  const { actions, organization, user } = useOutletContext<CurrentUser>()
-  const identity = organization.id + ':' + user.id
+  const { actions } = useOutletContext<CurrentUser>()
   const allowed = actions.includes('sync.read')
   const { search, filter, page } = useCursorSearch()
   const filters = readJournalFilters(search)
@@ -51,30 +50,36 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
       className="cp-receipt-journal"
       aria-labelledby="receipt-journal-heading"
     >
-      <Flex
-        alignItems="center"
-        justifyContent="space-between"
-        gap="spacing-3"
-        wrap="wrap"
-      >
-        <PageHeading
-          title="Журнал приёма"
-          icon={FileText}
-          id="receipt-journal-heading"
-        />
-        <Flex gap="spacing-3" wrap="wrap">
-          {actions.includes('imports.create') && (
-            <Link to={routePaths.importPackage}>Импортировать файл</Link>
-          )}
-          <Link to={adminLinks.ingestConflicts()}>
-            Конфликты приёма организации
-          </Link>
-        </Flex>
-      </Flex>
+      <PageHeading
+        title="Журнал приёма"
+        icon={FileText}
+        id="receipt-journal-heading"
+        description="Импорты, синхронизации и итоги обработки данных."
+        footer={
+          <SectionNavigation
+            label="Импорт и конфликты приёма"
+            items={[
+              ...(actions.includes('imports.create')
+                ? [
+                    {
+                      id: 'import',
+                      label: 'Импортировать файл',
+                      to: routePaths.importPackage,
+                    },
+                  ]
+                : []),
+              {
+                id: 'conflicts',
+                label: 'Конфликты приёма организации',
+                to: adminLinks.ingestConflicts(),
+              },
+            ]}
+          />
+        }
+      />
       <ReceiptJournalFilters
         api={api}
         actions={actions}
-        identity={identity}
         filters={filters}
         onChange={filter}
       />

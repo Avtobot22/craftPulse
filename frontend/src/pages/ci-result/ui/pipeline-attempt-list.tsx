@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 import { isAccessError } from '../model/pipeline'
 import type { Attempt } from '@/entities/check-report'
 import type { usePipelineAttempts } from '../model/use-pipeline-attempts'
@@ -17,7 +17,8 @@ export function PipelineAttemptList({
     (query.isFetching && !query.isFetchedAfterMount && !query.isError)
   )
     return <LoadingState />
-  if (isAccessError(query.error)) return <p>Попытки CI недоступны.</p>
+  if (isAccessError(query.error))
+    return <EmptyState title="Попытки CI недоступны." />
   const pages = query.data?.pages ?? []
   const firstPage = pages[0]
   return (

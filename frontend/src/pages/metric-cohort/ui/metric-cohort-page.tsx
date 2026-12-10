@@ -1,5 +1,6 @@
-import { Button, Text } from '@gravity-ui/uikit'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { PageHeading } from '@/shared/ui'
+import { ListCheck } from '@gravity-ui/icons'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   InspectionReturn,
   isRevisionAccessDenied,
@@ -15,6 +16,7 @@ import {
   SingleSelect,
   ErrorState,
   LoadingState,
+  SectionNavigation,
   UnavailableRedirect,
 } from '@/shared/ui'
 import { parseRole } from '@/shared/api'
@@ -40,31 +42,35 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-cohort">
-      <Text as="h1" variant="header-1">
-        Когорта точки
-      </Text>
-      <nav aria-label="Навигация по показателю">
-        <InspectionReturn selection={selection} />
-        {depth > 1 ? (
-          <Button size="xl" onClick={() => void navigate(-1)}>
-            Паспорт показателя
-          </Button>
-        ) : (
-          <Link
-            to={metricDetailsLink(selection, 'metricPassport')}
-            state={
-              depth
-                ? {
-                    reportHistoryDepth: depth + 1,
-                    cohortRevision: selection.revisionId,
-                  }
-                : undefined
-            }
+      <PageHeading
+        title="Когорта точки"
+        icon={ListCheck}
+        description="Задачи и события, которые вошли в выбранную точку отчёта."
+        footer={
+          <SectionNavigation
+            label="Навигация по показателю"
+            items={[
+              {
+                id: 'passport',
+                label: 'Паспорт показателя',
+                ...(depth > 1
+                  ? { onSelect: () => void navigate(-1) }
+                  : {
+                      to: metricDetailsLink(selection, 'metricPassport'),
+                      state: depth
+                        ? {
+                            reportHistoryDepth: depth + 1,
+                            cohortRevision: selection.revisionId,
+                          }
+                        : undefined,
+                    }),
+              },
+            ]}
           >
-            Паспорт показателя
-          </Link>
-        )}
-      </nav>
+            <InspectionReturn selection={selection} outlined />
+          </SectionNavigation>
+        }
+      />
       {!selection.validPoint ? (
         <p role="alert">Укажите дату начала точки.</p>
       ) : revision.isPending ? (

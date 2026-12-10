@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { MetricTime } from '@/entities/metric'
 import type { MetricRevision } from '@/shared/api'
 
@@ -116,7 +117,7 @@ export function RevisionInputs({
             ))}
           </ul>
         ) : (
-          <p>Нет сведений о версиях входов.</p>
+          <EmptyState title="Нет сведений о версиях входов." />
         )}
       </section>
       <section aria-labelledby="metric-watermarks">
@@ -150,7 +151,7 @@ export function RevisionInputs({
             ))}
           </ul>
         ) : (
-          <p>Нет сведений о полноте подключений.</p>
+          <EmptyState title="Нет сведений о полноте подключений." />
         )}
       </section>
     </>

@@ -6,7 +6,7 @@ import {
 } from '@/entities/finding'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { InspectionLink, EmptyState } from '@/shared/ui'
 import { summaryComparisonLink } from '../model/comparison-link'
 
 type Item = OpenCodes<components['schemas']['SummaryItem']>
@@ -81,10 +81,10 @@ export function SummarySignals({
     if (group.length === 0) {
       if (kind === (hasBase ? 'new' : 'newly_observed') && !hasFindingRows)
         return (
-          <p key={kind}>
-            В доступных результатах нет находок для разбора. Состав проверок
-            указан рядом.
-          </p>
+          <EmptyState
+            key={kind}
+            title="В доступных результатах нет находок для разбора. Состав проверок указан рядом."
+          />
         )
       return null
     }

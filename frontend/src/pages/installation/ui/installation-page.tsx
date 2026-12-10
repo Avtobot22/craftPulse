@@ -1,4 +1,6 @@
-import { Flex, Text } from '@gravity-ui/uikit'
+import { PageHeading } from '@/shared/ui'
+import { Pulse } from '@gravity-ui/icons'
+import { Flex } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router'
 import { ApiError } from '@/shared/api'
@@ -21,9 +23,11 @@ export function InstallationPage({ api }: { api: ApiClient }) {
 
   return (
     <Flex as="section" direction="column" gap="spacing-4">
-      <Text as="h1" variant="header-1">
-        Диагностика установки
-      </Text>
+      <PageHeading
+        title="Диагностика установки"
+        icon={Pulse}
+        description="Состояние компонентов установки и доступность подключённых служб."
+      />
       {query.isPending ? (
         <LoadingState />
       ) : error?.kind === 'not-found' ? (

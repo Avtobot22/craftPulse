@@ -53,7 +53,7 @@ export function QueueFilters({
           />
         )}
       </FormField>
-      <Button size="xl" view="action" type="submit">
+      <Button size="xl" view="normal" type="submit">
         Применить
       </Button>
       <Button

@@ -48,7 +48,7 @@ export function ChangeConfirmationDialog<Draft, Result>(
       onCancel={cancel}
       actions={
         outcome ? (
-          <Button view="action" size="xl" onClick={cancel}>
+          <Button view="normal" size="xl" onClick={cancel}>
             Готово
           </Button>
         ) : (
@@ -62,12 +62,12 @@ export function ChangeConfirmationDialog<Draft, Result>(
               Отмена
             </Button>
             {status.kind === 'check-failed' ? (
-              <Button view="action" size="xl" onClick={retryCheck}>
+              <Button view="normal" size="xl" onClick={retryCheck}>
                 Перечитать ресурс
               </Button>
             ) : (
               <Button
-                view="action"
+                view="normal"
                 size="xl"
                 disabled={!canSubmit}
                 onClick={confirm}

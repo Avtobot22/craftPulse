@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { setWorkspaceScrollTop } from '@/shared/lib/workspace-scroll'
 import type { TimelineReturn } from './timeline-return'
 
 export function useTimelineReturnPosition(returnPosition: TimelineReturn) {
@@ -8,7 +9,7 @@ export function useTimelineReturnPosition(returnPosition: TimelineReturn) {
     if (!returnId || scrollTop === undefined) return
     const frame = requestAnimationFrame(() => {
       document.getElementById(returnId)?.focus({ preventScroll: true })
-      window.scrollTo({ top: scrollTop })
+      setWorkspaceScrollTop(scrollTop)
     })
     return () => {
       cancelAnimationFrame(frame)

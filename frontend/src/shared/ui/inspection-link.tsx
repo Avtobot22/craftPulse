@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useEffect } from 'react'
 import type { MouseEvent } from 'react'
 import {
@@ -8,6 +9,10 @@ import {
   useNavigationType,
 } from 'react-router'
 import type { LinkProps } from 'react-router'
+import {
+  readWorkspaceScrollTop,
+  setWorkspaceScrollTop,
+} from '../lib/workspace-scroll'
 
 import { useInspectionEntry } from './inspection-history'
 
@@ -17,7 +22,20 @@ export function InspectionLink({
   id,
   pageCount = 1,
   ...props
-}: Pick<LinkProps, 'to' | 'children'> & { id: string; pageCount?: number }) {
+}: Pick<
+  LinkProps,
+  | 'to'
+  | 'children'
+  | 'className'
+  | 'role'
+  | 'tabIndex'
+  | 'aria-current'
+  | 'aria-disabled'
+  | 'onClickCapture'
+> & {
+  id: string
+  pageCount?: number
+}) {
   const { pathname, search, hash } = useLocation()
   const { save } = useInspectionEntry()
 
@@ -34,7 +52,7 @@ export function InspectionLink({
     save((entry) => {
       entry.position = {
         id,
-        top: window.scrollY,
+        top: readWorkspaceScrollTop(),
         pageCount,
         tableTop: table?.scrollTop ?? 0,
         tableLeft: table?.scrollLeft ?? 0,
@@ -86,7 +104,7 @@ export function useInspectionReturn(
         }
         if (restoreFocus && document.activeElement === document.body)
           link.focus({ preventScroll: true })
-        window.scrollTo({ top: position.top })
+        setWorkspaceScrollTop(position.top)
       } else if (hash) {
         document.getElementById(hash.slice(1))?.scrollIntoView()
       }
@@ -100,7 +118,8 @@ export function useInspectionReturn(
 export function InspectionBack({
   label = 'Назад',
   fallbackTo,
-}: { label?: string; fallbackTo?: LinkProps['to'] } = {}) {
+  outlined = false,
+}: { label?: string; fallbackTo?: LinkProps['to']; outlined?: boolean } = {}) {
   const state: unknown = useLocation().state
   const navigate = useNavigate()
   if (
@@ -108,12 +127,31 @@ export function InspectionBack({
     typeof state !== 'object' ||
     !('fromInspection' in state) ||
     state.fromInspection !== true
-  )
-    return fallbackTo ? <Link to={fallbackTo}>{label}</Link> : null
+  ) {
+    if (!fallbackTo) return null
+    return outlined ? (
+      <Button
+        component={Link}
+        to={fallbackTo}
+        role="link"
+        size="m"
+        view="outlined"
+      >
+        {label}
+      </Button>
+    ) : (
+      <Link to={fallbackTo}>{label}</Link>
+    )
+  }
 
   return (
-    <button type="button" onClick={() => void navigate(-1)}>
+    <Button
+      view="outlined"
+      size="m"
+      type="button"
+      onClick={() => void navigate(-1)}
+    >
       {label}
-    </button>
+    </Button>
   )
 }

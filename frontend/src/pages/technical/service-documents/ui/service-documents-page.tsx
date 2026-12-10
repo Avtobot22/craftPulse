@@ -1,5 +1,5 @@
-import { ChevronRight } from '@gravity-ui/icons'
-import { Text } from '@gravity-ui/uikit'
+import { PageHeading, EmptyState } from '@/shared/ui'
+import { FileText } from '@gravity-ui/icons'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import {
   Link,
@@ -14,7 +14,6 @@ import type { ApiClient } from '@/shared/api'
 import { canManageDocumentation } from '@/shared/auth'
 import type { CurrentUser } from '@/shared/auth'
 import {
-  documentationCorpus,
   documentationRoots,
   readTechnicalId,
   routePaths,
@@ -51,17 +50,16 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
   const selected = serviceId ?? search.get('service_id')
   const id = readTechnicalId(selected)
   const current = useOutletContext<CurrentUser>()
-  const activeServices = current.areas.services.filter(
-    (area) => area.status === 'active',
-  )
 
   if (selected && !id) return <Navigate to={routePaths.unavailable} replace />
 
   return (
     <article className="cp-service-docs">
-      <Text as="h1" variant="header-1">
-        Документация сервиса
-      </Text>
+      <PageHeading
+        title="Документация сервиса"
+        icon={FileText}
+        description="Документы выбранного сервиса и результаты их проверки."
+      />
       {id ? (
         <ServiceCorpus
           key={id}
@@ -71,23 +69,14 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
           search={search}
         />
       ) : (
-        <section aria-labelledby="docs-service-choice">
-          <h2 id="docs-service-choice">Выбор сервиса</h2>
-          {activeServices.length ? (
-            <ul className="cp-scope-options">
-              {activeServices.map(({ id, name }) => (
-                <li key={id}>
-                  <Link to={documentationCorpus(search, id)}>
-                    <span>{name}</span>
-                    <ChevronRight aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Нет доступных сервисов.</p>
-          )}
-        </section>
+        <EmptyState
+          reason="selection"
+          title={
+            current.areas.services.some(({ status }) => status === 'active')
+              ? 'Выберите сервис в области просмотра справа вверху.'
+              : 'Нет доступных сервисов.'
+          }
+        />
       )}
     </article>
   )
@@ -140,34 +129,30 @@ function ServiceCorpus({
   }
 
   const loadMore = () => void query.fetchNextPage({ cancelRefetch: false })
+  const canEditRoots = canManageDocumentation(current, serviceId)
   return (
     <>
-      <div className="cp-surface cp-detail-panel">
-        <nav aria-label="Документация сервиса">
-          <Link to={documentationCorpus(search)}>Все сервисы</Link>
-          {canManageDocumentation(current, serviceId) && (
+      {(canEditRoots || pages.length > 0) && (
+        <div className="cp-surface cp-detail-panel">
+          {canEditRoots && (
             <Link to={documentationRoots(search, serviceId)}>
               Настроить корни документации
             </Link>
           )}
-        </nav>
-        <Text as="h2" variant="subheader-2">
-          {current.areas.services.find(({ id }) => id === serviceId)?.name ??
-            'Сервис'}
-        </Text>
-        {pages.length > 0 && (
-          <>
-            <DataStateBadge state={state} />
-            {disconnected && <p>Документация не подключена.</p>}
-            <RestrictedResults access_limited={limited} />
-            {limited && (
-              <Link to={routePaths.sourceLinks}>
-                Подключить учётную запись источника
-              </Link>
-            )}
-          </>
-        )}
-      </div>
+          {pages.length > 0 && (
+            <>
+              <DataStateBadge state={state} />
+              {disconnected && <p>Документация не подключена.</p>}
+              <RestrictedResults access_limited={limited} />
+              {limited && (
+                <Link to={routePaths.sourceLinks}>
+                  Подключить учётную запись источника
+                </Link>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {waiting && (
         <LoadingState
           minHeight={360}

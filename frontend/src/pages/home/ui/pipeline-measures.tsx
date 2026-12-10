@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import type { components, OpenCodes } from '@/shared/api'
 
 type Pipeline = OpenCodes<components['schemas']['Pipeline']>
@@ -48,7 +49,7 @@ export function PipelineMeasures({ pipeline }: { pipeline: Pipeline }) {
         </dl>
       )}
       {tests.length === 0 && (
-        <p>В этом запуске нет доступного результата тестов JUnit.</p>
+        <EmptyState title="В этом запуске нет доступного результата тестов JUnit." />
       )}
     </>
   )

@@ -1,7 +1,6 @@
 import { Clock } from '@gravity-ui/icons'
 import { useState } from 'react'
 import {
-  Link,
   Navigate,
   useLocation,
   useOutletContext,
@@ -9,7 +8,7 @@ import {
 } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { EmptyState, PageHeading } from '@/shared/ui'
+import { EmptyState, PageHeading, SectionNavigation } from '@/shared/ui'
 import { readTimelineSearch } from '../model/timeline-search'
 import { TimelineForm } from './timeline-form'
 import { TimelineResults } from './timeline-results'
@@ -66,30 +65,42 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-timeline" aria-labelledby="project-timeline-heading">
-      <header className="cp-filter-panel cp-timeline__header">
-        <div className="cp-timeline__heading">
-          <PageHeading
-            title={daily ? 'Что обсудить на дейли' : 'Таймлайн проекта'}
-            icon={Clock}
-            id="project-timeline-heading"
-          >
-            {project?.name}
-          </PageHeading>
-          {project && (
-            <Link to={{ pathname, search: toggle.toString() }}>
-              {daily ? 'Все события периода' : 'Что обсудить на дейли'}
-            </Link>
-          )}
-        </div>
-        {project && (
+      <PageHeading
+        title={daily ? 'Что обсудить на дейли' : 'Таймлайн проекта'}
+        icon={Clock}
+        id="project-timeline-heading"
+        description={
+          daily
+            ? 'События, которые требуют внимания команды.'
+            : 'История задач, ревью, сборок и документов проекта.'
+        }
+        footer={
+          project && (
+            <SectionNavigation
+              label="Режим таймлайна"
+              items={[
+                {
+                  id: 'timeline-mode',
+                  label: daily
+                    ? 'Все события периода'
+                    : 'Что обсудить на дейли',
+                  to: { pathname, search: toggle.toString() },
+                },
+              ]}
+            />
+          )
+        }
+      />
+      {project && (
+        <div>
           <TimelineForm
             key={search.toString()}
             draft={draft}
             issue={issue}
             apply={update}
           />
-        )}
-      </header>
+        </div>
+      )}
       {project ? (
         params && (
           <TimelineResults

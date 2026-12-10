@@ -1,11 +1,6 @@
-.cp-cursor-pagination__controls,
 .cp-cursor-pagination__arrows {
   display: flex;
   align-items: center;
   gap: var(--g-spacing-2);
-}
-
-.cp-cursor-pagination__controls {
-  flex-wrap: wrap;
   margin-inline-start: auto;
 }

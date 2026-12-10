@@ -4,7 +4,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router'
 import type { CurrentUser } from '@/shared/auth'
 import { useAccountOptions, useOrganizationMethods } from '../api/account'
 import { githubError } from '../model/account-errors'
-import { AccountShell } from '@/shared/ui'
+import { AccountShell, EmptyState } from '@/shared/ui'
 import { EmailFlow } from './email-flow'
 import { GitHubButton } from './github-button'
 
@@ -20,13 +20,10 @@ export function AccountSecurity() {
       ? 'Сначала подтвердите почту этой учётной записи, затем повторите привязку GitHub.'
       : githubError(reason)
   return (
-    <AccountShell title="Способы входа">
-      {(options.data?.email === true || methods.data?.github === true) && (
-        <p>
-          Здесь вы можете добавить способы входа для текущей учётной записи.
-          Ваши права и история работы в организации сохранятся.
-        </p>
-      )}
+    <AccountShell
+      title="Способы входа"
+      description="Подключение способов входа для текущей учётной записи."
+    >
       {message && <p role="alert">{message}</p>}
       {params.get('linked') === 'github' && (
         <p role="status">
@@ -81,9 +78,7 @@ export function AccountSecurity() {
         !options.data.email &&
         methods.isSuccess &&
         !methods.data?.github && (
-          <p>
-            Дополнительные способы входа в этой установке пока не настроены.
-          </p>
+          <EmptyState title="Дополнительные способы входа в этой установке пока не настроены." />
         )}
       <Link to="/account/choose">Выбрать организацию</Link>
       <Link to="/">Вернуться в рабочее пространство</Link>

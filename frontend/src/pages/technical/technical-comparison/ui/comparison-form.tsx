@@ -83,7 +83,7 @@ export function ComparisonForm({
           ]}
         />
       </label>
-      <Button type="submit" view="action" size="xl">
+      <Button type="submit" view="normal" size="xl">
         Сравнить
       </Button>
     </form>

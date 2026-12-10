@@ -143,7 +143,7 @@ function SaveViewDialog({
           </Button>
           <Button
             size="xl"
-            view="action"
+            view="normal"
             form={formId}
             type="submit"
             loading={mutation.isPending}

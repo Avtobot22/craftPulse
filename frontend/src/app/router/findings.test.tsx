@@ -378,15 +378,26 @@ it('применяет фильтры и сортировку через URL, с
         : undefined,
   )
   await screen.findByRole('link', { name: secretFinding.rule_id })
+  fireEvent.click(screen.getByRole('button', { name: /Область просмотра/u }))
+  const scope = within(
+    await screen.findByRole('dialog', { name: 'Выбор области' }),
+  )
+  await chooseOption(
+    scope.getByRole('combobox', { name: 'Проект' }),
+    project.name,
+  )
+  await chooseOption(
+    scope.getByRole('combobox', { name: 'Сервис' }),
+    service.name,
+  )
+  fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
   const form = screen.getByRole('form', { name: 'Фильтры находок' })
   for (const [name, option] of [
     ['Вид', 'Безопасность'],
     ['Состояние', 'Принята (принят риск)'],
     ['Серьёзность craftPulse', 'Высокая'],
     ['Сортировка', 'Сначала новые'],
-    ['Проект', project.name],
     ['Компонент', /payments-api/u],
-    ['Сервис', service.name],
   ] as const) {
     await chooseOption(within(form).getByRole('combobox', { name }), option)
   }

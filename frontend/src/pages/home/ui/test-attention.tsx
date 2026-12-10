@@ -1,3 +1,5 @@
+import { EmptyState } from '@/shared/ui'
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { generatePath, Link } from 'react-router'
@@ -31,10 +33,11 @@ function RelatedWork({
     enabled: Boolean(mr),
   })
   if (pipeline.isError || change.isError)
-    return <p>Сведения об изменении недоступны.</p>
+    return <EmptyState title="Сведения об изменении недоступны." />
   if (pipeline.isPending || (mr && change.isPending))
     return <p>Ищем изменение сборки…</p>
-  if (!mr || !change.data) return <p>У сборки нет доступной связи с MR.</p>
+  if (!mr || !change.data)
+    return <EmptyState title="У сборки нет доступной связи с MR." />
   const tasks =
     change.data.links?.filter(
       (link) => link.status === 'confirmed' && link.to.kind === 'task',
@@ -59,7 +62,7 @@ function RelatedWork({
             ))}
           </ul>
         ) : (
-          <p>У изменения нет доступных подтверждённых задач.</p>
+          <EmptyState title="У изменения нет доступных подтверждённых задач." />
         ))}
     </div>
   )
@@ -111,7 +114,9 @@ export function TestAttention({
             )}
             {canMR && (
               <div>
-                <button
+                <Button
+                  view="flat"
+                  size="m"
                   type="button"
                   aria-expanded={expanded === row.case_id}
                   onClick={() => {
@@ -121,7 +126,7 @@ export function TestAttention({
                   }}
                 >
                   Изменение и задачи
-                </button>
+                </Button>
                 {expanded === row.case_id && (
                   <RelatedWork
                     api={api}

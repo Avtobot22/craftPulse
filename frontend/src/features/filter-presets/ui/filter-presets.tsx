@@ -206,7 +206,6 @@ function PresetControls({
         <>
           <SingleSelect
             aria-label="Личный набор фильтров"
-            size="m"
             width="auto"
             value={selected?.name ?? ''}
             disabled={applying}
@@ -230,7 +229,7 @@ function PresetControls({
           </Button>
           <Button
             size="m"
-            view="flat-secondary"
+            view="flat"
             disabled={!selected || applying}
             onClick={remove}
           >

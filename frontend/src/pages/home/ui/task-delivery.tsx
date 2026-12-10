@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { generatePath, Link } from 'react-router'
@@ -9,7 +10,7 @@ import {
   providerLabel,
   routePaths,
 } from '@/shared/config'
-import { DataTable } from '@/shared/ui'
+import { DataTable, EmptyState } from '@/shared/ui'
 import { operationsLink } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
@@ -50,9 +51,14 @@ export function TaskDelivery({ api, project, team }: Props) {
       ) : query.isError ? (
         <p role="status">
           Не удалось загрузить связи задач.{' '}
-          <button type="button" onClick={() => void query.refetch()}>
+          <Button
+            view="outlined"
+            size="m"
+            type="button"
+            onClick={() => void query.refetch()}
+          >
             Повторить
-          </button>
+          </Button>
         </p>
       ) : data?.rows.length ? (
         <>
@@ -76,15 +82,17 @@ export function TaskDelivery({ api, project, team }: Props) {
           />
         </>
       ) : (
-        <p>
-          {page?.empty_reason === 'source_not_configured'
-            ? 'Подключите трекер, чтобы видеть путь задачи к MR и проверке.'
-            : page?.empty_reason === 'history_not_received'
-              ? 'Ожидаем первую загрузку задач из трекера.'
-              : page?.access_limited || data?.access_limited
-                ? 'Доступ к данным о связях ограничен.'
-                : 'За последние 90 дней нет доступных задач.'}
-        </p>
+        <EmptyState
+          title={
+            page?.empty_reason === 'source_not_configured'
+              ? 'Подключите трекер, чтобы видеть путь задачи к MR и проверке.'
+              : page?.empty_reason === 'history_not_received'
+                ? 'Ожидаем первую загрузку задач из трекера.'
+                : page?.access_limited || data?.access_limited
+                  ? 'Доступ к данным о связях ограничен.'
+                  : 'За последние 90 дней нет доступных задач.'
+          }
+        />
       )}
     </section>
   )

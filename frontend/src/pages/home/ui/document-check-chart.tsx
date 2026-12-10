@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { FilteredDocuments } from './filtered-documents'
 import type { ApiClient, components, DocumentCheckFilter } from '@/shared/api'
@@ -61,14 +62,16 @@ export function DocumentCheckChart({
                 .filter((k) => row[k] > 0)
                 .map((k) =>
                   knownFormat(format) ? (
-                    <button
+                    <Button
+                      view="flat"
+                      size="m"
                       type="button"
                       key={k}
                       data-state={k}
                       aria-label={
                         title + ' · ' + states[k] + ' · ' + String(row[k])
                       }
-                      aria-pressed={
+                      selected={
                         picked?.doc_format === format &&
                         picked.check_state === k
                       }
@@ -76,8 +79,12 @@ export function DocumentCheckChart({
                         setPicked({ doc_format: format, check_state: k })
                       }}
                     >
+                      <span
+                        className="cp-doc-checks__marker"
+                        aria-hidden="true"
+                      />
                       {states[k]} <b>{row[k]}</b>
-                    </button>
+                    </Button>
                   ) : (
                     <span key={k}>
                       {states[k]} · {row[k]}

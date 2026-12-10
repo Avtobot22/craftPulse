@@ -1,7 +1,8 @@
-import { ArrowRight, Layers } from '@gravity-ui/icons'
-import { Button, Icon, Text, TextInput } from '@gravity-ui/uikit'
+import { PageHeading } from '@/shared/ui'
+import { Layers } from '@gravity-ui/icons'
+import { TextInput } from '@gravity-ui/uikit'
 import { useState } from 'react'
-import { Link, useOutletContext } from 'react-router'
+import { useOutletContext } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
@@ -20,8 +21,7 @@ export function WorkspaceStructure({ api }: { api: ApiClient }) {
   const current = useOutletContext<
     CurrentUser & { workspaceStructure: WorkspaceStructureContext }
   >()
-  const { scope, service, serviceChoices, storageKey, overview } =
-    current.workspaceStructure
+  const { scope, serviceChoices, storageKey } = current.workspaceStructure
   const [search, setSearch] = useState('')
   const canReadCatalog = current.actions.includes('ci.read')
   const teams = scope.teams.isSuccess ? (scope.teamChoices ?? []) : []
@@ -38,9 +38,6 @@ export function WorkspaceStructure({ api }: { api: ApiClient }) {
     (current.areas.projects.length > 0 && scope.directoryProjects.isPending)
   useInspectionReturn(!loading && !links.pending, 'workspace-component-')
 
-  const names = [scope.team?.name, scope.project?.name, service?.name].filter(
-    Boolean,
-  )
   const hasChoices =
     teams.length > 0 ||
     scope.accessibleProjects.length > 0 ||
@@ -48,28 +45,11 @@ export function WorkspaceStructure({ api }: { api: ApiClient }) {
   const failed = scope.teams.isError || scope.directoryProjects.isError
   return (
     <section className="cp-structure">
-      <Text as="h1" variant="header-1">
-        Структура рабочего пространства
-      </Text>
-      <div className="cp-structure__selection">
-        <span className="cp-structure__selection-icon">
-          <Icon data={Layers} size={22} />
-        </span>
-        <div className="cp-structure__selection-copy">
-          <Text as="p" variant="caption-2" color="secondary">
-            Текущая область
-          </Text>
-          <Text as="p" variant="subheader-2">
-            {names.join(' / ') || 'Область не выбрана'}
-          </Text>
-        </div>
-        {names.length > 0 && scope.ready && (
-          <Button component={Link} role="link" to={overview} view="action">
-            Перейти к обзору
-            <Icon data={ArrowRight} size={16} />
-          </Button>
-        )}
-      </div>
+      <PageHeading
+        title="Структура рабочего пространства"
+        icon={Layers}
+        description="Команды, проекты, сервисы и компоненты, доступные в рабочем пространстве."
+      />
       {(hasChoices || loading) && (
         <div className="cp-structure__search">
           <FormField label="Поиск по структуре">
@@ -112,7 +92,6 @@ export function WorkspaceStructure({ api }: { api: ApiClient }) {
         !loading && (
           <EmptyState
             reason="inapplicable"
-            align="center"
             title="Нет доступной рабочей области"
             description="Попросите администратора предоставить доступ к команде, проекту или сервису."
           />

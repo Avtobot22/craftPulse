@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { ApiClient } from '@/shared/api'
 import { FilteredDocuments } from './filtered-documents'
@@ -39,7 +40,9 @@ export function WikiReview({
             }}
           />
         </label>
-        <button type="submit">Показать страницы</button>
+        <Button view="normal" size="m" type="submit">
+          Показать страницы
+        </Button>
       </form>
       {cutoff && (
         <FilteredDocuments

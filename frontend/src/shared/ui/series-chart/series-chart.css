@@ -40,14 +40,7 @@
   min-width: 96px;
 }
 
-.cp-series-chart__table button {
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.cp-series-chart__table:focus-visible,
-.cp-series-chart__table button:focus-visible,
-.cp-series-chart__table button[aria-pressed='true'] {
+.cp-series-chart__table:focus-visible {
   outline: 2px solid var(--g-color-line-focus);
   outline-offset: 2px;
 }

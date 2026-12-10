@@ -37,7 +37,7 @@ export function ImportConfirmation({
           </Button>
           <Button
             size="xl"
-            view="action"
+            view="normal"
             onClick={() => {
               onConfirm()
             }}

@@ -14,8 +14,12 @@ import { Link } from 'react-router'
 import { isThemePreference, routePaths } from '@/shared/config'
 import type { ThemePreference } from '@/shared/config'
 import { isDisplayTimeZone } from '@/shared/lib/date-time'
+import type {
+  CustomPreset,
+  WorkspacePresetId,
+} from '../model/workspace-preferences'
 import type { SectionId } from '../model/workspace-sections'
-import { WorkspaceSectionChoices } from './workspace-section-choices'
+import { WorkspacePresetPicker } from './workspace-presets'
 
 const appearances = [
   { value: 'system', label: 'Системная', icon: Display },
@@ -53,45 +57,48 @@ function WorkspaceTheme({
   }
 
   return (
-    <section className="cp-appearance">
+    <section className="cp-appearance__section">
       <Text as="h2" variant="subheader-2">
         Оформление
       </Text>
+      <div className="cp-appearance__theme-controls">
+        <div className="cp-appearance__desktop">
+          <SegmentedRadioGroup
+            name={id + '-desktop'}
+            aria-labelledby={id}
+            size="l"
+            value={mode}
+            options={options}
+            onUpdate={updateTheme}
+          />
+        </div>
+        <div className="cp-appearance__mobile">
+          <RadioGroup
+            name={id + '-mobile'}
+            aria-labelledby={id}
+            direction="vertical"
+            optionClassName="cp-appearance__radio"
+            size="l"
+            value={mode}
+            options={options}
+            onUpdate={updateTheme}
+          />
+        </div>
+        <Checkbox
+          className="cp-appearance__contrast"
+          checked={highContrast}
+          disabled={mode === 'system'}
+          onUpdate={(checked) => {
+            const next = checked ? mode + '-hc' : mode
+            if (isThemePreference(next)) onTheme(next)
+          }}
+        >
+          Повышенная контрастность
+        </Checkbox>
+      </div>
       <Text id={id} color="secondary">
         Тема интерфейса
       </Text>
-      <div className="cp-appearance__desktop">
-        <SegmentedRadioGroup
-          name={id + '-desktop'}
-          aria-labelledby={id}
-          size="l"
-          value={mode}
-          options={options}
-          onUpdate={updateTheme}
-        />
-      </div>
-      <div className="cp-appearance__mobile">
-        <RadioGroup
-          name={id + '-mobile'}
-          aria-labelledby={id}
-          direction="vertical"
-          optionClassName="cp-appearance__radio"
-          size="l"
-          value={mode}
-          options={options}
-          onUpdate={updateTheme}
-        />
-      </div>
-      <Checkbox
-        checked={highContrast}
-        disabled={mode === 'system'}
-        onUpdate={(checked) => {
-          const next = checked ? mode + '-hc' : mode
-          if (isThemePreference(next)) onTheme(next)
-        }}
-      >
-        Повышенная контрастность
-      </Checkbox>
     </section>
   )
 }
@@ -112,8 +119,11 @@ export function WorkspaceAppearance({
   timeZone,
   onTimeZone,
   available,
+  preset,
+  customPreset,
   selected,
-  onSections,
+  onPreset,
+  onSavePreset,
   onRestart,
 }: {
   onClose: () => void
@@ -122,12 +132,16 @@ export function WorkspaceAppearance({
   timeZone: string
   onTimeZone: (timeZone: string) => boolean
   available: SectionId[]
+  preset: WorkspacePresetId
+  customPreset: CustomPreset | null
   selected: SectionId[]
-  onSections: (selected: SectionId[]) => boolean
+  onPreset: (preset: WorkspacePresetId) => boolean
+  onSavePreset: (preset: CustomPreset) => boolean
   onRestart: (() => void) | undefined
 }) {
   const id = useId()
   const timeId = useId()
+  const menuDescriptionId = useId()
   const [saveFailed, setSaveFailed] = useState(false)
   const options = timeZones.some(({ value }) => value === timeZone)
     ? timeZones
@@ -146,48 +160,58 @@ export function WorkspaceAppearance({
     >
       <Dialog.Header caption="Личные настройки" id={id} />
       <Dialog.Body>
-        <div className="cp-preferences__stack">
+        <div className="cp-appearance__sections">
           <WorkspaceTheme
             theme={theme}
             onTheme={(value) => {
               setSaveFailed(!onTheme(value))
             }}
           />
-          <section className="cp-preferences__stack">
-            <Text as="h2" variant="subheader-2" id={timeId}>
-              Часовой пояс
-            </Text>
-            <Select
-              aria-labelledby={timeId}
-              filterable
-              filterPlaceholder="Найти часовой пояс"
-              options={options}
-              value={[timeZone]}
-              onUpdate={([value]) => {
-                if (value === 'source' || isDisplayTimeZone(value)) {
-                  setSaveFailed(!onTimeZone(value))
-                }
-              }}
-            />
-            <Text color="secondary">
-              Для времени событий. Отчёты рассчитываются в часовом поясе отчёта.
-            </Text>
-          </section>
-          {available.length > 0 && (
-            <section className="cp-preferences__stack">
-              <Text as="h2" variant="subheader-2">
-                Разделы меню
+          <div className="cp-appearance__fields">
+            <section className="cp-appearance__section">
+              <Text as="h2" variant="subheader-2" id={timeId}>
+                Часовой пояс
               </Text>
-              <WorkspaceSectionChoices
-                label="Разделы меню"
-                available={available}
-                selected={selected}
-                onChange={(value) => {
-                  setSaveFailed(!onSections(value))
+              <Select
+                aria-labelledby={timeId}
+                size="xl"
+                width="max"
+                filterable
+                filterPlaceholder="Найти часовой пояс"
+                options={options}
+                value={[timeZone]}
+                onUpdate={([value]) => {
+                  if (value === 'source' || isDisplayTimeZone(value)) {
+                    setSaveFailed(!onTimeZone(value))
+                  }
                 }}
               />
+              <Text color="secondary">
+                Для времени событий. Отчёты рассчитываются в часовом поясе
+                отчёта.
+              </Text>
             </section>
-          )}
+            {available.length > 0 && (
+              <section className="cp-appearance__section">
+                <Text as="h2" variant="subheader-2">
+                  Разделы меню
+                </Text>
+                <WorkspacePresetPicker
+                  kind="menu"
+                  descriptionId={menuDescriptionId}
+                  preset={preset}
+                  available={available}
+                  sections={selected}
+                  custom={customPreset}
+                  onSelect={onPreset}
+                  onSave={onSavePreset}
+                />
+                <Text id={menuDescriptionId} color="secondary">
+                  Пресет определяет, какие разделы видны в боковом меню.
+                </Text>
+              </section>
+            )}
+          </div>
           <div className="cp-preferences__settings-links">
             <Link to="/account/security" onClick={onClose}>
               Способы входа
@@ -195,24 +219,25 @@ export function WorkspaceAppearance({
             <Link to={routePaths.about} onClick={onClose}>
               О craftPulse
             </Link>
+            {onRestart && (
+              <Button
+                size="xl"
+                view="outlined"
+                aria-haspopup="dialog"
+                onClick={onRestart}
+              >
+                Повторить первый запуск
+              </Button>
+            )}
           </div>
-        </div>
-      </Dialog.Body>
-      {(saveFailed || onRestart) && (
-        <div className="cp-preferences__footer">
           {saveFailed && (
             <Text color="danger" role="alert">
               Не удалось сохранить настройки на этом устройстве. Попробуйте ещё
               раз.
             </Text>
           )}
-          {onRestart && (
-            <Button aria-haspopup="dialog" onClick={onRestart}>
-              Повторить первый запуск
-            </Button>
-          )}
         </div>
-      )}
+      </Dialog.Body>
     </Dialog>
   )
 }

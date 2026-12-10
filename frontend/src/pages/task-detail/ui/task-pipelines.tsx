@@ -17,6 +17,7 @@ import {
   InspectionLink,
   LoadingState,
   useInspectionReturn,
+  EmptyState,
 } from '@/shared/ui'
 import type { TaskLink } from '../model/task-links'
 import { TaskPipelineAttempts } from './task-pipeline-attempts'
@@ -210,9 +211,7 @@ export function TaskPipelines({
       ) : (
         !waitingForHead &&
         !headUnavailable && (
-          <p>
-            Нет доступных запусков CI для подтверждённых MR на текущем head.
-          </p>
+          <EmptyState title="Нет доступных запусков CI для подтверждённых MR на текущем head." />
         )
       )}
     </section>

@@ -210,7 +210,7 @@ export function TimelineForm({
         </div>
         <div className="cp-timeline__revision">
           <Button
-            size="l"
+            size="xl"
             view="outlined"
             type="button"
             aria-expanded={revisionOpen}
@@ -234,7 +234,7 @@ export function TimelineForm({
         </div>
       </details>
       <div className="cp-timeline__actions">
-        <Button size="xl" view="action" type="submit">
+        <Button size="xl" view="normal" type="submit">
           Применить
         </Button>
         <Button size="xl" type="submit" value="reset">

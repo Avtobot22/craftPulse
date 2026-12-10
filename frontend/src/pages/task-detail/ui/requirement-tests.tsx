@@ -2,7 +2,7 @@ import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import type { components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { EmptyState, InspectionLink } from '@/shared/ui'
 
 export function RequirementTests({
   taskKey,
@@ -49,10 +49,9 @@ export function RequirementTests({
           </ul>
         </>
       ) : (
-        <p>
-          В доступных сборках проекта пока нет однозначно связанных выполнений
-          для {taskKey}.
-        </p>
+        <EmptyState
+          title={`В доступных сборках проекта пока нет однозначно связанных выполнений для ${taskKey}.`}
+        />
       )}
       <details>
         <summary>Как указать требование в автотесте</summary>

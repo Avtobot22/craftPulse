@@ -146,7 +146,8 @@ export function ExceptionList({ api }: { api: ApiClient }) {
               </tbody>
             </DataTable>
           )}
-          {Boolean(filters.cursor ?? page.data.next_cursor) && (
+          {(page.data.data.length > 0 ||
+            Boolean(filters.cursor ?? page.data.next_cursor)) && (
             <CursorPagination
               label="Страницы истории"
               cursor={filters.cursor ?? ''}
@@ -158,7 +159,6 @@ export function ExceptionList({ api }: { api: ApiClient }) {
                   ? undefined
                   : page.data.data.length
               }
-              fixedSize
               goTo={pagination.goTo}
             />
           )}
@@ -244,7 +244,7 @@ function ExceptionFilters({
           }))}
         />
       </label>
-      <Button type="submit" view="action" size="xl">
+      <Button type="submit" view="normal" size="xl">
         Применить фильтры
       </Button>
     </form>

@@ -1,3 +1,5 @@
+import { InspectionBack, PageHeading, SectionNavigation } from '@/shared/ui'
+import { CodePullRequest } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import type { SubmitEvent } from 'react'
@@ -28,12 +30,12 @@ export function SummaryHeader({
   api,
   summary,
   refresh,
-  refreshing,
+  refreshing = false,
 }: {
   api: ApiClient
-  summary: Summary
-  refresh: () => void
-  refreshing: boolean
+  summary?: Summary
+  refresh?: () => void
+  refreshing?: boolean
 }) {
   const location = useLocation()
   const user = useOutletContext<CurrentUser | undefined>()
@@ -45,13 +47,14 @@ export function SummaryHeader({
     origin.fromInspection === true
   const navigate = useNavigate()
   const query = useQuery({
-    ...getMergeRequest(api, summary.merge_request_id),
+    ...getMergeRequest(api, summary?.merge_request_id ?? ''),
+    enabled: summary !== undefined,
     retry: false,
   })
   const mr =
     query.isSuccess &&
     !(query.isFetching && !query.isFetchedAfterMount) &&
-    query.data.id === summary.merge_request_id
+    query.data.id === summary?.merge_request_id
       ? query.data
       : undefined
   const params = new URLSearchParams(location.search)
@@ -65,10 +68,12 @@ export function SummaryHeader({
   )
   const pinned = params.has('revision_no') || params.has('head_sha')
   const currentHead = mr?.head_sha
-  const newHead = currentHead !== undefined && currentHead !== summary.head_sha
-  const headChanged = newHead || summary.stale_reason === 'new_head'
+  const newHead = currentHead !== undefined && currentHead !== summary?.head_sha
+  const headChanged = newHead || summary?.stale_reason === 'new_head'
   const historical =
-    summary.status === 'stale' || summary.status === 'superseded' || headChanged
+    summary?.status === 'stale' ||
+    summary?.status === 'superseded' ||
+    headChanged
   const currentParams = new URLSearchParams(params)
   currentParams.delete('head_sha')
   currentParams.delete('revision_no')
@@ -87,225 +92,256 @@ export function SummaryHeader({
     void navigate({ search: next.toString() }, { replace, state: origin })
   }
 
-  const lastGood = summary.last_good
+  const lastGood = summary?.last_good
   const lastGoodParams = new URLSearchParams(params)
   if (lastGood) {
     lastGoodParams.set('head_sha', lastGood.head_sha)
     lastGoodParams.set('revision_no', String(lastGood.revision_no))
   }
 
-  return (
-    <header className="cp-summary-header">
-      <h1>Сводка MR, ревизия {summary.revision_no}</h1>
-      {mr?.title && <h2 className="cp-summary-title">{mr.title}</h2>}
-      {mr && (
-        <div className="cp-summary-line">
-          <strong>
-            {[
-              mr.area.display_name,
-              mr.iid === null ? null : `!${String(mr.iid)}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </strong>
-          <span>Автор · {mr.author.display_name ?? 'Имя не передано'}</span>
-          {mr.source_url && (
-            <SourceLink url={mr.source_url}>Открыть MR в источнике</SourceLink>
-          )}
-          {mr.import_receipt_id && (
-            <Link
-              to={generatePath(routePaths.receipt, {
-                receiptId: mr.import_receipt_id,
-              })}
-            >
-              Квитанция импорта MR
-            </Link>
-          )}
-        </div>
-      )}
-      {mr && (
-        <SummaryReviewEvidence mr={mr} scope={scope} current={!historical} />
-      )}
-      {tasks.size > 0 && (
-        <ul className="cp-summary-task-list" aria-label="Подтверждённые задачи">
-          {[...tasks.values()].map((task) => {
-            const title = [task.display_key, task.title]
-              .filter(Boolean)
-              .join(' · ')
-            if (!title) return null
-            return (
-              <li key={task.id}>
-                {user?.actions.includes('tasks.read') ? (
-                  <InspectionLink
-                    id={`summary-task-${task.id}`}
-                    to={{
-                      pathname: generatePath(routePaths.taskDetail, {
-                        taskId: task.id,
-                      }),
-                      search: scope.toString(),
-                    }}
-                  >
-                    {title}
-                  </InspectionLink>
-                ) : (
-                  title
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      <div className="cp-summary-line">
-        <div>
-          Отчёты по матрице ·{' '}
-          <span>
-            {contractLabel(
-              technicalLabels.pipelineState,
-              summary.pipeline_state,
+  const heading = (
+    <PageHeading
+      title={
+        summary
+          ? `Сводка MR, ревизия ${String(summary.revision_no)}`
+          : 'Сводка MR'
+      }
+      icon={CodePullRequest}
+      description="Проверки, изменения кода и результаты ревью для этой ревизии."
+      actions={
+        summary && (
+          <>
+            {canOpenCurrent && (
+              <Link
+                to={{ search: currentParams.toString(), hash: '' }}
+                replace={replace}
+                state={origin}
+              >
+                Открыть актуальную сводку
+              </Link>
             )}
-          </span>
-        </div>
-        {!summary.base_sha && <span>Сопоставимой базы нет</span>}
-      </div>
-      {historical && (
-        <div className="cp-summary-notice" role="status">
-          <strong>Историческая сводка</strong>
-          {headChanged && (
-            <p>
-              В MR появился новый коммит. Сводка относится к предыдущему
-              изменению.
-            </p>
-          )}
-          {summary.stale_reason && summary.stale_reason !== 'new_head' && (
-            <p>
-              Откройте актуальную сводку, чтобы проверить последнее изменение.
-            </p>
-          )}
-        </div>
-      )}
-      <div className="cp-summary-line">
-        {canOpenCurrent && (
-          <Link
-            to={{ search: currentParams.toString(), hash: '' }}
-            replace={replace}
-            state={origin}
-          >
-            Открыть актуальную сводку
-          </Link>
-        )}
-        <Button
-          type="button"
-          size="m"
-          view="outlined"
-          aria-disabled={refreshing}
-          onClick={() => {
-            if (refreshing) return
-            refresh()
-            void query.refetch({ cancelRefetch: false })
-          }}
-        >
-          Обновить сводку
-        </Button>
-      </div>
-      {lastGood && lastGood.revision_no !== summary.revision_no && (
-        <aside aria-label="Последний хороший результат">
-          <LastGoodResult result={lastGood} />
-          <Link
-            to={{ search: lastGoodParams.toString(), hash: '' }}
-            replace={replace}
-            state={origin}
-          >
-            Открыть ревизию {lastGood.revision_no}
-          </Link>
-        </aside>
-      )}
-      <div className="cp-summary-line cp-summary-note">
-        <span>
-          {contractLabel(
-            technicalLabels.publicationStatus,
-            summary.publication.status,
-          )}
-        </span>
-        {summary.publication.error_code && (
-          <span>
-            {contractLabel(
-              technicalLabels.publicationError,
-              summary.publication.error_code,
-            )}
-          </span>
-        )}
-        {summary.publication.published_at && (
-          <span>
-            Опубликован{' '}
-            <ActivityTime instant={summary.publication.published_at} />
-          </span>
-        )}
-      </div>
-      <details className="cp-summary-technical">
-        <summary>Технические сведения</summary>
-        {lastGood?.revision_no === summary.revision_no && (
-          <LastGoodResult result={lastGood} />
-        )}
-        <dl>
-          <dt>ID запроса на слияние</dt>
-          <dd>
-            <code>{summary.merge_request_id}</code>
-          </dd>
-          <dt>Проверенный коммит</dt>
-          <dd>
-            <CommitSha sha={summary.head_sha} />
-          </dd>
-          {summary.base_sha && (
-            <>
-              <dt>Коммит сравнения</dt>
-              <dd>
-                <CommitSha sha={summary.base_sha} />
-              </dd>
-            </>
-          )}
-          <dt>Режим</dt>
-          <dd>Только предупреждения</dd>
-          <dt>Состояние сводки</dt>
-          <dd>
-            {contractLabel(technicalLabels.summaryStatus, summary.status)}
-          </dd>
-          {summary.built_at && (
-            <>
-              <dt>Сводка построена</dt>
-              <dd>
-                <ActivityTime instant={summary.built_at} />
-              </dd>
-            </>
-          )}
-        </dl>
-        {summary.publication.external_id && (
-          <p>
-            ID комментария <code>{summary.publication.external_id}</code>
-          </p>
-        )}
-        <form className="cp-summary-revision" onSubmit={openRevision}>
-          <label>
-            Номер ревизии{' '}
-            <input
-              key={summary.revision_no}
-              name="revision_no"
-              required
-              inputMode="numeric"
-              pattern="[1-9][0-9]{0,9}"
-              onChange={(event) => {
-                const input = event.currentTarget
-                input.setCustomValidity(
-                  Number(input.value) > 2147483647
-                    ? 'Номер ревизии выходит за допустимый диапазон.'
-                    : '',
-                )
+            <Button
+              type="button"
+              size="m"
+              view="outlined"
+              aria-disabled={refreshing}
+              onClick={() => {
+                if (refreshing) return
+                refresh?.()
+                void query.refetch({ cancelRefetch: false })
               }}
-              defaultValue={summary.revision_no}
-            />
-          </label>
-          <button type="submit">Открыть ревизию</button>
-        </form>
-      </details>
-    </header>
+            >
+              Обновить сводку
+            </Button>
+          </>
+        )
+      }
+      footer={
+        <SectionNavigation label="Возврат">
+          <InspectionBack outlined />
+        </SectionNavigation>
+      }
+    />
+  )
+  if (!summary) return <>{heading}</>
+
+  return (
+    <>
+      {heading}
+      <div className="cp-summary-header">
+        {mr?.title && <h2 className="cp-summary-title">{mr.title}</h2>}
+        {mr && (
+          <div className="cp-summary-line">
+            <strong>
+              {[
+                mr.area.display_name,
+                mr.iid === null ? null : `!${String(mr.iid)}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </strong>
+            <span>Автор · {mr.author.display_name ?? 'Имя не передано'}</span>
+            {mr.source_url && (
+              <SourceLink url={mr.source_url}>
+                Открыть MR в источнике
+              </SourceLink>
+            )}
+            {mr.import_receipt_id && (
+              <Link
+                to={generatePath(routePaths.receipt, {
+                  receiptId: mr.import_receipt_id,
+                })}
+              >
+                Квитанция импорта MR
+              </Link>
+            )}
+          </div>
+        )}
+        {mr && (
+          <SummaryReviewEvidence mr={mr} scope={scope} current={!historical} />
+        )}
+        {tasks.size > 0 && (
+          <ul
+            className="cp-summary-task-list"
+            aria-label="Подтверждённые задачи"
+          >
+            {[...tasks.values()].map((task) => {
+              const title = [task.display_key, task.title]
+                .filter(Boolean)
+                .join(' · ')
+              if (!title) return null
+              return (
+                <li key={task.id}>
+                  {user?.actions.includes('tasks.read') ? (
+                    <InspectionLink
+                      id={`summary-task-${task.id}`}
+                      to={{
+                        pathname: generatePath(routePaths.taskDetail, {
+                          taskId: task.id,
+                        }),
+                        search: scope.toString(),
+                      }}
+                    >
+                      {title}
+                    </InspectionLink>
+                  ) : (
+                    title
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <div className="cp-summary-line">
+          <div>
+            Отчёты по матрице ·{' '}
+            <span>
+              {contractLabel(
+                technicalLabels.pipelineState,
+                summary.pipeline_state,
+              )}
+            </span>
+          </div>
+          {!summary.base_sha && <span>Сопоставимой базы нет</span>}
+        </div>
+        {historical && (
+          <div className="cp-summary-notice" role="status">
+            <strong>Историческая сводка</strong>
+            {headChanged && (
+              <p>
+                В MR появился новый коммит. Сводка относится к предыдущему
+                изменению.
+              </p>
+            )}
+            {summary.stale_reason && summary.stale_reason !== 'new_head' && (
+              <p>
+                Откройте актуальную сводку, чтобы проверить последнее изменение.
+              </p>
+            )}
+          </div>
+        )}
+        {lastGood && lastGood.revision_no !== summary.revision_no && (
+          <aside aria-label="Последний хороший результат">
+            <LastGoodResult result={lastGood} />
+            <Link
+              to={{ search: lastGoodParams.toString(), hash: '' }}
+              replace={replace}
+              state={origin}
+            >
+              Открыть ревизию {lastGood.revision_no}
+            </Link>
+          </aside>
+        )}
+        <div className="cp-summary-line cp-summary-note">
+          <span>
+            {contractLabel(
+              technicalLabels.publicationStatus,
+              summary.publication.status,
+            )}
+          </span>
+          {summary.publication.error_code && (
+            <span>
+              {contractLabel(
+                technicalLabels.publicationError,
+                summary.publication.error_code,
+              )}
+            </span>
+          )}
+          {summary.publication.published_at && (
+            <span>
+              Опубликован{' '}
+              <ActivityTime instant={summary.publication.published_at} />
+            </span>
+          )}
+        </div>
+        <details className="cp-summary-technical">
+          <summary>Технические сведения</summary>
+          {lastGood?.revision_no === summary.revision_no && (
+            <LastGoodResult result={lastGood} />
+          )}
+          <dl>
+            <dt>ID запроса на слияние</dt>
+            <dd>
+              <code>{summary.merge_request_id}</code>
+            </dd>
+            <dt>Проверенный коммит</dt>
+            <dd>
+              <CommitSha sha={summary.head_sha} />
+            </dd>
+            {summary.base_sha && (
+              <>
+                <dt>Коммит сравнения</dt>
+                <dd>
+                  <CommitSha sha={summary.base_sha} />
+                </dd>
+              </>
+            )}
+            <dt>Режим</dt>
+            <dd>Только предупреждения</dd>
+            <dt>Состояние сводки</dt>
+            <dd>
+              {contractLabel(technicalLabels.summaryStatus, summary.status)}
+            </dd>
+            {summary.built_at && (
+              <>
+                <dt>Сводка построена</dt>
+                <dd>
+                  <ActivityTime instant={summary.built_at} />
+                </dd>
+              </>
+            )}
+          </dl>
+          {summary.publication.external_id && (
+            <p>
+              ID комментария <code>{summary.publication.external_id}</code>
+            </p>
+          )}
+          <form className="cp-summary-revision" onSubmit={openRevision}>
+            <label>
+              Номер ревизии{' '}
+              <input
+                key={summary.revision_no}
+                name="revision_no"
+                required
+                inputMode="numeric"
+                pattern="[1-9][0-9]{0,9}"
+                onChange={(event) => {
+                  const input = event.currentTarget
+                  input.setCustomValidity(
+                    Number(input.value) > 2147483647
+                      ? 'Номер ревизии выходит за допустимый диапазон.'
+                      : '',
+                  )
+                }}
+                defaultValue={summary.revision_no}
+              />
+            </label>
+            <Button view="normal" size="m" type="submit">
+              Открыть ревизию
+            </Button>
+          </form>
+        </details>
+      </div>
+    </>
   )
 }

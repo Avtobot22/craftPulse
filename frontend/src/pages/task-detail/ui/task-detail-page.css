@@ -1,6 +1,7 @@
 .cp-task-detail {
+  --cp-page-stack-gap: var(--g-spacing-5);
   display: grid;
-  gap: var(--g-spacing-5);
+  gap: var(--cp-page-stack-gap);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -40,7 +41,7 @@
 .cp-task-detail__cards > li {
   background: var(--g-color-base-generic);
   border-radius: var(--g-border-radius-l);
-  padding: var(--g-spacing-4);
+  padding: var(--cp-panel-padding);
 }
 
 .cp-task-detail__filter {
@@ -58,9 +59,8 @@
 
 .cp-task-detail > section {
   min-width: 0;
-  padding: clamp(14px, 2vw, 22px);
+  padding: var(--cp-panel-padding);
   background: var(--cp-surface);
-  border: 1px solid var(--cp-divider);
   border-radius: var(--cp-panel-radius);
 }
 .cp-task-detail > section > h2:first-child {

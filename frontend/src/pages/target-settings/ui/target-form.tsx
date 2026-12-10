@@ -130,7 +130,7 @@ export function TargetForm({
             </Button>
           </div>
         )}
-        <Button size="xl" view="action" type="submit" disabled={disabled}>
+        <Button size="xl" view="normal" type="submit" disabled={disabled}>
           Сохранить срок
         </Button>
       </fieldset>

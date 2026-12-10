@@ -75,8 +75,8 @@ export function InviteMember({ slug }: { slug: string }) {
   return (
     <>
       <Button
-        view="action"
-        size="l"
+        view="normal"
+        size="xl"
         onClick={() => {
           setOpen(true)
         }}
@@ -154,7 +154,7 @@ export function InviteMember({ slug }: { slug: string }) {
               {link ? (
                 <Button
                   type="button"
-                  view="action"
+                  view="normal"
                   onClick={() =>
                     void navigator.clipboard.writeText(link).catch(() => {
                       setError('Выделите ссылку в поле и скопируйте вручную.')
@@ -164,7 +164,7 @@ export function InviteMember({ slug }: { slug: string }) {
                   Скопировать ссылку
                 </Button>
               ) : (
-                <Button view="action" type="submit" loading={busy}>
+                <Button view="normal" type="submit" loading={busy}>
                   Создать ссылку приглашения
                 </Button>
               )}

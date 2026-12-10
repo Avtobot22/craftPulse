@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { SourceLink } from '@/entities/activity'
 import type { components } from '@/shared/api'
-import { DataTable, HistoryDisclosure, SingleSelect } from '@/shared/ui'
+import {
+  DataTable,
+  HistoryDisclosure,
+  SingleSelect,
+  EmptyState,
+} from '@/shared/ui'
 
 type History = components['schemas']['ComponentGitHistory']
 type Measure = components['schemas']['GitHistoryMeasure']
@@ -243,7 +248,7 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
                   ))}
                 </ul>
               ) : (
-                <p>В этом окне у файлов компонента явных откатов не найдено.</p>
+                <EmptyState title="В этом окне у файлов компонента явных откатов не найдено." />
               )}
             </>
           )}

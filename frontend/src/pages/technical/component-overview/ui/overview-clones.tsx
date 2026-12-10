@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { SourceLink } from '@/entities/activity'
 import { formatFindingLocation } from '@/entities/finding'
 import type { components, OpenCodes } from '@/shared/api'
@@ -36,7 +37,7 @@ export function OverviewClones({ reports }: { reports: readonly Report[] }) {
     >
       <h2 id="overview-clones-heading">Дублирование кода (jscpd)</h2>
       {reports.length === 0 ? (
-        <p>Нет доступного отчёта штатной проверки jscpd.</p>
+        <EmptyState title="Нет доступного отчёта штатной проверки jscpd." />
       ) : (
         <ul className="cp-component-overview__function-list">
           {reports.map((report, index) => (

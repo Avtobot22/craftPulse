@@ -1,43 +1,19 @@
 import { Pagination, Text } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
-import { SingleSelect } from './single-select'
+import { PaginationPageSize } from './pagination-page-size'
+import type { PageSize } from './pagination-page-size'
 import './paginated-content.css'
-
-export const pageSizes = [25, 50, 100] as const
-
-export function PaginationPageSize({
-  value,
-  onChange,
-}: {
-  value: number
-  onChange: (size: (typeof pageSizes)[number]) => void
-}) {
-  return (
-    <label className="cp-pagination-size">
-      Строк на странице
-      <SingleSelect
-        value={value}
-        onValueChange={(value) => {
-          const selected = value
-          const size = pageSizes.find((option) => String(option) === selected)
-          if (size !== undefined) onChange(size)
-        }}
-        size="m"
-        width="auto"
-        options={pageSizes.map((size) => ({ value: size, content: size }))}
-      />
-    </label>
-  )
-}
 
 export function PaginationBar({
   label,
   summary,
+  sizeControl,
   children,
   className,
 }: {
   label: string
   summary: ReactNode
+  sizeControl?: ReactNode
   children: ReactNode
   className?: string
 }) {
@@ -48,7 +24,13 @@ export function PaginationBar({
       }
       aria-label={label}
     >
-      <Text variant="caption-2" color="secondary" role="status">
+      {sizeControl}
+      <Text
+        variant="caption-2"
+        color="secondary"
+        role="status"
+        className={sizeControl ? 'cp-pagination-bar__announcement' : ''}
+      >
         {summary}
       </Text>
       {children}
@@ -70,23 +52,24 @@ export function PaginatedContent({
   pageSize: number
   total: number
   onPageChange: (page: number) => void
-  onPageSizeChange?: (size: (typeof pageSizes)[number]) => void
+  onPageSizeChange: (size: PageSize) => void
   children: ReactNode
 }) {
   return (
     <div className="cp-paginated-content">
       <PaginationBar
         label={label}
+        sizeControl={
+          <PaginationPageSize value={pageSize} onChange={onPageSizeChange} />
+        }
         summary={
           <>
+            Страница {page} из {Math.max(1, Math.ceil(total / pageSize))}.{' '}
             Показано {total === 0 ? 0 : (page - 1) * pageSize + 1}–
             {Math.min(page * pageSize, total)} из {total}
           </>
         }
       >
-        {onPageSizeChange && (
-          <PaginationPageSize value={pageSize} onChange={onPageSizeChange} />
-        )}
         {total > pageSize && (
           <>
             <Pagination
@@ -98,9 +81,6 @@ export function PaginatedContent({
               onUpdate={onPageChange}
             />
             <div className="cp-paginated-content__mobile">
-              <Text variant="caption-2" color="secondary">
-                Страница {page} из {Math.ceil(total / pageSize)}
-              </Text>
               <Pagination
                 page={page}
                 pageSize={pageSize}

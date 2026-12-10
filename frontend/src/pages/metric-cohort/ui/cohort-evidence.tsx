@@ -5,7 +5,7 @@ import { isRevisionAccessDenied } from '@/entities/metric'
 import { RestrictedResults } from '@/entities/result-access'
 import { getTask, taskEventPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
-import { ErrorState, LoadingState } from '@/shared/ui'
+import { ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 import type { CohortItem } from '@/shared/api'
 
 export function ContributionInterval({
@@ -53,7 +53,7 @@ export function CohortEvidence({
     isRevisionAccessDenied(task.error) ||
     isRevisionAccessDenied(history.error)
   )
-    return <p role="status">История задачи недоступна.</p>
+    return <EmptyState title="История задачи недоступна." />
 
   if (task.isPending) return <LoadingState />
   if (task.isError)
@@ -110,7 +110,7 @@ export function CohortEvidence({
           ))}
         </ul>
       ) : (
-        <p>Зафиксированных блокировок до даты среза нет.</p>
+        <EmptyState title="Зафиксированных блокировок до даты среза нет." />
       )}
       {!history.isError && statusChanges.length > 0 && (
         <>
@@ -155,7 +155,7 @@ export function CohortEvidence({
               ))}
             </ol>
           ) : (
-            <p>На загруженных страницах событий до даты среза нет.</p>
+            <EmptyState title="На загруженных страницах событий до даты среза нет." />
           )}
           {history.hasNextPage && (
             <Button

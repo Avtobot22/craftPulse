@@ -8,6 +8,7 @@ import {
   ErrorState,
   LoadingState,
   StatusTime,
+  EmptyState,
 } from '@/shared/ui'
 import { UploadTokenAction } from './upload-token-action'
 import type { TokenAction } from './upload-token-action'
@@ -66,7 +67,7 @@ export function UploadTokens({
               ))}
             </ul>
           ) : (
-            <p>На этой странице нет токенов.</p>
+            <EmptyState title="На этой странице нет токенов." />
           )}
           {(cursor || query.data.next_cursor) && (
             <CursorPagination
@@ -82,7 +83,7 @@ export function UploadTokens({
             />
           )}
           <Button
-            view="action"
+            view="normal"
             onClick={() => {
               start({ kind: 'create' })
             }}

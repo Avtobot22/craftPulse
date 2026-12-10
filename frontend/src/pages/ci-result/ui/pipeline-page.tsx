@@ -22,7 +22,7 @@ export function PipelinePage({ api }: { api: ApiClient }) {
       api={api}
       pipelineId={pipelineId}
       title="Сборка CI"
-      navigation={<InspectionBack />}
+      navigation={<InspectionBack outlined />}
     >
       {(pipeline, refresh, refreshing) => (
         <PipelineContent

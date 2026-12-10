@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import type { CheckProfileOptions } from '@/shared/api'
 import { analysisKinds, catalogProfiles, rowKey } from '../model/matrix'
 import type { ProfileRow } from '../model/matrix'
-import { SingleSelect } from '@/shared/ui'
+import { SingleSelect, EmptyState } from '@/shared/ui'
 
 export function InitialRowPicker({
   options,
@@ -22,9 +22,10 @@ export function InitialRowPicker({
   const component =
     options.components.find(({ id }) => id === selectedComponent) ??
     options.components[0]
-  if (!component) return <p>У проекта пока нет подтверждённых компонентов.</p>
+  if (!component)
+    return <EmptyState title="У проекта пока нет подтверждённых компонентов." />
   if (!options.profiles.length)
-    return <p>В каталоге пока нет профилей проверок.</p>
+    return <EmptyState title="В каталоге пока нет профилей проверок." />
 
   const component_id = component.id
   const language = inputLanguage.trim()

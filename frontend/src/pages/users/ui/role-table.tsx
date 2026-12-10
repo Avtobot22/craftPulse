@@ -1,5 +1,5 @@
 import { Button } from '@gravity-ui/uikit'
-import { DataTable, StatusTime } from '@/shared/ui'
+import { DataTable, StatusTime, EmptyState } from '@/shared/ui'
 import type { RoleInput } from '../api/users-api'
 import {
   areaFields,
@@ -25,7 +25,7 @@ export function RoleTable({
   rowIdPrefix: string
   onRemove: (role: RoleInput) => void
 }) {
-  if (!draft.length) return <p>Нет назначений ролей</p>
+  if (!draft.length) return <EmptyState title="Нет назначений ролей" />
   return (
     <DataTable label="Роли и области" className="cp-users__table">
       <thead>

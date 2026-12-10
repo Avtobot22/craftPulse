@@ -25,7 +25,9 @@ export function WorkspaceSidebarFooter({
 
   return (
     <div className="cp-sidebar__footer">
-      <button
+      <Button
+        view="flat"
+        size="xl"
         type="button"
         className="cp-sidebar__item"
         title="Настройки"
@@ -38,8 +40,10 @@ export function WorkspaceSidebarFooter({
           <Icon data={Gear} size={18} />
         </span>
         <span className="cp-sidebar__label">Настройки</span>
-      </button>
-      <button
+      </Button>
+      <Button
+        view="flat"
+        size="xl"
         ref={setAccount}
         type="button"
         className="cp-sidebar__item"
@@ -55,7 +59,7 @@ export function WorkspaceSidebarFooter({
           <Avatar size="xs" text={name} />
         </span>
         <span className="cp-sidebar__label">{name}</span>
-      </button>
+      </Button>
       <Popup
         anchorElement={account}
         placement={onNavigate ? 'top-start' : 'right-end'}
@@ -84,7 +88,7 @@ export function WorkspaceSidebarFooter({
           </Link>
           <Button
             size="m"
-            view="action"
+            view="normal"
             loading={logout === 'pending'}
             onClick={signOut}
           >

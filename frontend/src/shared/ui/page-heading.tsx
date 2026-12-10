@@ -1,29 +1,43 @@
 import type { ComponentType, ReactNode, Ref, SVGProps } from 'react'
+import './page-heading.css'
 
 export function PageHeading({
   title,
   icon: Icon,
-  children,
+  description,
+  actions,
+  footer,
   id,
   headingRef,
 }: {
-  title: string
+  title: ReactNode
   icon: ComponentType<SVGProps<SVGSVGElement>>
-  children?: ReactNode
+  description: ReactNode
+  actions?: ReactNode
+  footer?: ReactNode
   id?: string
   headingRef?: Ref<HTMLHeadingElement>
 }) {
   return (
-    <div className="cp-page-heading">
-      <span className="cp-page-heading__icon" aria-hidden="true">
-        <Icon width={24} height={24} />
-      </span>
-      <div>
-        <h1 id={id} ref={headingRef} tabIndex={-1}>
-          {title}
-        </h1>
-        {children && <p>{children}</p>}
+    <header className="cp-page-heading">
+      <div className="cp-page-heading__copy">
+        <span className="cp-page-heading__icon" aria-hidden="true">
+          <Icon width={24} height={24} />
+        </span>
+        <div className="cp-page-heading__text">
+          <h1
+            className="cp-page-heading__title"
+            id={id}
+            ref={headingRef}
+            tabIndex={-1}
+          >
+            {title}
+          </h1>
+          <p className="cp-page-heading__description">{description}</p>
+        </div>
       </div>
-    </div>
+      {actions && <div className="cp-page-heading__actions">{actions}</div>}
+      {footer && <div className="cp-page-heading__footer">{footer}</div>}
+    </header>
   )
 }

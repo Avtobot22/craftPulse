@@ -4,12 +4,6 @@
   gap: 1rem;
 }
 
-.cp-ci-setup nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
 .cp-ci-setup select {
   margin-inline-start: 0.5rem;
 }
@@ -31,8 +25,8 @@
 }
 
 .cp-ci-setup__tokens > li {
-  padding: 1rem;
-  border: 1px solid var(--g-color-line-generic);
+  padding: var(--cp-panel-padding);
+  background: var(--cp-canvas);
   border-radius: 0.5rem;
 }
 

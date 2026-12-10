@@ -3,7 +3,7 @@ import { FindingStatus } from '@/entities/finding'
 import { MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { InspectionLink, EmptyState } from '@/shared/ui'
 
 type Count = OpenCodes<
   components['schemas']['ComponentOverview']['findings_by_state'][number]
@@ -36,10 +36,7 @@ export function OverviewFindings({
     >
       <h2 id="overview-findings-heading">Находки по видам и состояниям</h2>
       {rows.length === 0 ? (
-        <p>
-          У компонента нет доступных находок. Состав проведённых проверок можно
-          посмотреть в базовых линиях.
-        </p>
+        <EmptyState title="У компонента нет доступных находок. Состав проведённых проверок можно посмотреть в базовых линиях." />
       ) : (
         <ul className="cp-component-overview__cards">
           {rows.map(({ finding_kind, state, count }) => {

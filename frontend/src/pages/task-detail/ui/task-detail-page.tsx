@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
   Link,
@@ -99,9 +100,16 @@ function TaskDetailContent({
   const back = origin ? (
     <TaskReturnLink origin={origin} />
   ) : (
-    <Link to={taskAnalysisLinks.taskList(taskScope)} replace>
+    <Button
+      component={Link}
+      to={taskAnalysisLinks.taskList(taskScope)}
+      replace
+      role="link"
+      size="m"
+      view="outlined"
+    >
       Назад
-    </Link>
+    </Button>
   )
   const correlationId =
     task.error instanceof ApiError
@@ -192,8 +200,8 @@ function TaskDetailContent({
   )
   return (
     <article className="cp-task-detail">
-      {back}
       <TaskHeader
+        navigation={back}
         task={waiting ? undefined : detail}
         teamName={team?.name ?? detail?.team_id ?? undefined}
       />

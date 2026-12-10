@@ -1,5 +1,4 @@
 import { useQueries } from '@tanstack/react-query'
-import type { To } from 'react-router'
 import { allTeamProjects, listBaselines } from '@/shared/api'
 import type { ApiClient, Team } from '@/shared/api'
 import type { useScope } from './use-scope'
@@ -9,7 +8,6 @@ export interface WorkspaceStructureContext {
   service: Team | undefined
   serviceChoices: Team[]
   storageKey: string
-  overview: To
   onArea: (team: string, project?: string) => void
   onService: (service: string) => void
 }

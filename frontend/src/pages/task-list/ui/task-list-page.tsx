@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { ListCheck } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -132,29 +133,33 @@ export function TaskListPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-task-list" aria-labelledby="task-list-heading">
-      <PageHeading title="Задачи" icon={ListCheck} id="task-list-heading">
-        Отберите задачи по статусу и целевому сроку. Откройте задачу, чтобы
-        посмотреть её историю.
-      </PageHeading>
+      <PageHeading
+        title="Задачи"
+        icon={ListCheck}
+        description="Задачи команды, их статусы и целевые сроки."
+        id="task-list-heading"
+      />
       {(params.task_type ?? params.untyped) && (
         <div className="cp-filter-panel">
           <strong>Тип задач: {params.task_type ?? 'Без типа'}</strong>
-          <button
+          <Button
+            view="flat"
+            size="m"
             type="button"
             onClick={() => {
               update({ task_type: '', untyped: '', cursor: '' })
             }}
           >
             Показать все типы
-          </button>
+          </Button>
         </div>
       )}
       {aging && (
         <div className="cp-filter-panel">
           <strong>Возраст работы: {aging}</strong>
-          <button type="button" onClick={clearAging}>
+          <Button view="flat" size="m" type="button" onClick={clearAging}>
             Снять фильтр возраста
-          </button>
+          </Button>
         </div>
       )}
       <div className="cp-filter-panel cp-task-list__filter-panel">

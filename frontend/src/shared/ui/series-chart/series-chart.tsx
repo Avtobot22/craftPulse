@@ -1,3 +1,5 @@
+import { EmptyState } from '../empty-state'
+import { Button } from '@gravity-ui/uikit'
 import { useId, useState } from 'react'
 import { Chart } from '@gravity-ui/charts'
 import type {
@@ -213,7 +215,10 @@ export function SeriesChart({
               <Chart data={chart} lang="ru" />
             </div>
           ) : (
-            <p role="status">Нет рассчитанных значений для выбранных серий</p>
+            <EmptyState
+              reason="filters"
+              title="Нет рассчитанных значений для выбранных серий"
+            />
           )}
           <div
             className="cp-series-chart__table"
@@ -249,7 +254,9 @@ export function SeriesChart({
                         <tr key={JSON.stringify([id, point_start])}>
                           <td>{name}</td>
                           <td>
-                            <button
+                            <Button
+                              view="flat"
+                              size="xl"
                               id={pointId?.({
                                 series_id: id,
                                 metric_id,
@@ -258,7 +265,7 @@ export function SeriesChart({
                               type="button"
                               aria-label={details}
                               aria-describedby={detailsId}
-                              aria-pressed={active}
+                              selected={active}
                               onClick={() => {
                                 selectPoint({
                                   series_id: id,
@@ -268,7 +275,7 @@ export function SeriesChart({
                               }}
                             >
                               <time dateTime={point_start}>{date}</time>
-                            </button>
+                            </Button>
                             <ul
                               id={detailsId}
                               className="cp-series-chart__details"
@@ -289,7 +296,7 @@ export function SeriesChart({
           </div>
         </>
       ) : (
-        <p role="status">Нет точек для выбранных серий</p>
+        <EmptyState reason="filters" title="Нет точек для выбранных серий" />
       )}
     </section>
   )
