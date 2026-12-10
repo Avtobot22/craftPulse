@@ -1,7 +1,7 @@
 import { CodePullRequest } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import {
   generatePath,
   Link,
@@ -52,19 +52,13 @@ const notEvaluatedReasons = {
   scan_incomplete: 'Анализ выполнен частично',
 }
 
-function SummaryState({ children }: { children: ReactNode }) {
+function SummaryState({
+  children,
+  ...header
+}: ComponentProps<typeof SummaryHeader> & { children: ReactNode }) {
   return (
     <article className="cp-mr-summary">
-      <PageHeading
-        title="Сводка MR"
-        icon={CodePullRequest}
-        description="Проверки, изменения кода и результаты ревью."
-        footer={
-          <SectionNavigation label="Возврат">
-            <InspectionBack outlined />
-          </SectionNavigation>
-        }
-      />
+      <SummaryHeader {...header} />
       {children}
     </article>
   )
@@ -83,7 +77,7 @@ export function MergeRequestSummaryPage({ api }: { api: ApiClient }) {
     (revision !== undefined && revision > 2147483647)
   ) {
     return (
-      <SummaryState>
+      <SummaryState api={api}>
         <p role="alert">Некорректная ссылка на сводку MR</p>
       </SummaryState>
     )
@@ -120,7 +114,7 @@ function SummaryContent({
   useInspectionReturn(query.isSuccess && !validating)
   if (query.isPending || (validating && !query.isError))
     return (
-      <SummaryState>
+      <SummaryState api={api}>
         <LoadingState />
       </SummaryState>
     )
@@ -138,7 +132,7 @@ function SummaryContent({
     if (isUnavailableError(query.error))
       return <UnavailableRedirect error={query.error} />
     return (
-      <SummaryState>
+      <SummaryState api={api}>
         <ErrorState
           reason="Не удалось загрузить сводку MR"
           retrying={query.isFetching}
@@ -183,13 +177,12 @@ function SummaryContent({
     )
 
   return (
-    <article className="cp-mr-summary">
-      <SummaryHeader
-        api={api}
-        summary={s}
-        refresh={() => void query.refetch({ cancelRefetch: false })}
-        refreshing={query.isFetching}
-      />
+    <SummaryState
+      api={api}
+      summary={s}
+      refresh={() => void query.refetch({ cancelRefetch: false })}
+      refreshing={query.isFetching}
+    >
       {canReadCI && (
         <div className="cp-summary-line">
           <InspectionLink
@@ -274,7 +267,7 @@ function SummaryContent({
           </section>
         )}
       </section>
-    </article>
+    </SummaryState>
   )
 }
 
@@ -299,7 +292,7 @@ function UnpublishedSummary({
   const search = mergeRequestScope(params).toString()
   if (current.isPending || (!current.isFetchedAfterMount && current.isFetching))
     return (
-      <SummaryState>
+      <SummaryState api={api}>
         <LoadingState />
       </SummaryState>
     )
@@ -307,7 +300,7 @@ function UnpublishedSummary({
     if (isUnavailableError(current.error))
       return <UnavailableRedirect error={current.error} />
     return (
-      <SummaryState>
+      <SummaryState api={api}>
         <ErrorState
           reason="Не удалось загрузить запрос на слияние"
           onRetry={() => void current.refetch()}

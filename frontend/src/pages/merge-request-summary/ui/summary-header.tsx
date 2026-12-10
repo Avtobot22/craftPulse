@@ -30,12 +30,12 @@ export function SummaryHeader({
   api,
   summary,
   refresh,
-  refreshing,
+  refreshing = false,
 }: {
   api: ApiClient
-  summary: Summary
-  refresh: () => void
-  refreshing: boolean
+  summary?: Summary
+  refresh?: () => void
+  refreshing?: boolean
 }) {
   const location = useLocation()
   const user = useOutletContext<CurrentUser | undefined>()
@@ -47,13 +47,14 @@ export function SummaryHeader({
     origin.fromInspection === true
   const navigate = useNavigate()
   const query = useQuery({
-    ...getMergeRequest(api, summary.merge_request_id),
+    ...getMergeRequest(api, summary?.merge_request_id ?? ''),
+    enabled: summary !== undefined,
     retry: false,
   })
   const mr =
     query.isSuccess &&
     !(query.isFetching && !query.isFetchedAfterMount) &&
-    query.data.id === summary.merge_request_id
+    query.data.id === summary?.merge_request_id
       ? query.data
       : undefined
   const params = new URLSearchParams(location.search)
@@ -67,10 +68,12 @@ export function SummaryHeader({
   )
   const pinned = params.has('revision_no') || params.has('head_sha')
   const currentHead = mr?.head_sha
-  const newHead = currentHead !== undefined && currentHead !== summary.head_sha
-  const headChanged = newHead || summary.stale_reason === 'new_head'
+  const newHead = currentHead !== undefined && currentHead !== summary?.head_sha
+  const headChanged = newHead || summary?.stale_reason === 'new_head'
   const historical =
-    summary.status === 'stale' || summary.status === 'superseded' || headChanged
+    summary?.status === 'stale' ||
+    summary?.status === 'superseded' ||
+    headChanged
   const currentParams = new URLSearchParams(params)
   currentParams.delete('head_sha')
   currentParams.delete('revision_no')
@@ -89,20 +92,24 @@ export function SummaryHeader({
     void navigate({ search: next.toString() }, { replace, state: origin })
   }
 
-  const lastGood = summary.last_good
+  const lastGood = summary?.last_good
   const lastGoodParams = new URLSearchParams(params)
   if (lastGood) {
     lastGoodParams.set('head_sha', lastGood.head_sha)
     lastGoodParams.set('revision_no', String(lastGood.revision_no))
   }
 
-  return (
-    <>
-      <PageHeading
-        title={`Сводка MR, ревизия ${String(summary.revision_no)}`}
-        icon={CodePullRequest}
-        description="Проверки, изменения кода и результаты ревью для этой ревизии."
-        actions={
+  const heading = (
+    <PageHeading
+      title={
+        summary
+          ? `Сводка MR, ревизия ${String(summary.revision_no)}`
+          : 'Сводка MR'
+      }
+      icon={CodePullRequest}
+      description="Проверки, изменения кода и результаты ревью для этой ревизии."
+      actions={
+        summary && (
           <>
             {canOpenCurrent && (
               <Link
@@ -120,20 +127,27 @@ export function SummaryHeader({
               aria-disabled={refreshing}
               onClick={() => {
                 if (refreshing) return
-                refresh()
+                refresh?.()
                 void query.refetch({ cancelRefetch: false })
               }}
             >
               Обновить сводку
             </Button>
           </>
-        }
-        footer={
-          <SectionNavigation label="Возврат">
-            <InspectionBack outlined />
-          </SectionNavigation>
-        }
-      />
+        )
+      }
+      footer={
+        <SectionNavigation label="Возврат">
+          <InspectionBack outlined />
+        </SectionNavigation>
+      }
+    />
+  )
+  if (!summary) return <>{heading}</>
+
+  return (
+    <>
+      {heading}
       <div className="cp-summary-header">
         {mr?.title && <h2 className="cp-summary-title">{mr.title}</h2>}
         {mr && (
