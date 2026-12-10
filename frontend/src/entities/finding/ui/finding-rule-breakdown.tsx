@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { components, OpenCodes } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { InspectionLink, EmptyState } from '@/shared/ui'
 import {
   findingProducerTitle,
   findingRuleTitle,
@@ -84,9 +84,7 @@ export function FindingRuleBreakdown({
           </tbody>
         </table>
       ) : (
-        <p>
-          Нет доступных открытых замечаний с указанным анализатором и правилом.
-        </p>
+        <EmptyState title="Нет доступных открытых замечаний с указанным анализатором и правилом." />
       )}
       {total_groups > groups.length && (
         <p>

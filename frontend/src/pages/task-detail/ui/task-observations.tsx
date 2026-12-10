@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import {
   ActivityTime,
   activitySourceName,
@@ -5,7 +6,6 @@ import {
 } from '@/entities/activity'
 import type { TimelineEvent } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
-import { EmptyState } from '@/shared/ui'
 import {
   observationAction,
   observationEvents,
@@ -69,7 +69,6 @@ export function TaskObservations({
       {task.observations.length === 0 ? (
         <EmptyState
           reason="history"
-          align="center"
           description="Доступных наблюдений пока нет."
         />
       ) : (

@@ -1,8 +1,9 @@
+import { Button } from '@gravity-ui/uikit'
 import { useLocation, useSearchParams } from 'react-router'
 import type { TaskEpic as Epic } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
 import type { TaskDetailSearch } from '@/shared/config'
-import { TaskDetailLink } from '@/shared/ui'
+import { TaskDetailLink, EmptyState } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import {
   epicStatus,
@@ -101,29 +102,33 @@ export function TaskEpic({
             role="group"
             aria-label="Состав по статусам"
           >
-            <button
+            <Button
+              view="flat"
+              size="m"
               type="button"
-              aria-pressed={!selected}
+              selected={!selected}
               onClick={() => {
                 chooseStatus('')
               }}
             >
               Все ({epic.members.length})
-            </button>
+            </Button>
             {epicStatuses.map((status) => {
               const count = totals.get(status) ?? 0
               return (
                 count > 0 && (
-                  <button
+                  <Button
+                    view="flat"
+                    size="m"
                     key={status}
                     type="button"
-                    aria-pressed={!mr && selected === status}
+                    selected={!mr && selected === status}
                     onClick={() => {
                       chooseStatus(status)
                     }}
                   >
                     {epicStatusLabels[status]} ({count})
-                  </button>
+                  </Button>
                 )
               )
             })}
@@ -185,7 +190,10 @@ export function TaskEpic({
               })}
             </ul>
           ) : (
-            <p>Для выбранного статуса нет доступных задач.</p>
+            <EmptyState
+              reason="filters"
+              title="Для выбранного статуса нет доступных задач."
+            />
           )}
           {showMatrix && (
             <EpicMRMatrix
@@ -197,11 +205,13 @@ export function TaskEpic({
           )}
         </>
       ) : (
-        <p>
-          {epic.access_limited
-            ? 'Состав пока недоступен.'
-            : 'В составе пока нет задач.'}
-        </p>
+        <EmptyState
+          title={
+            epic.access_limited
+              ? 'Состав пока недоступен.'
+              : 'В составе пока нет задач.'
+          }
+        />
       )}
       <TaskEpicFlow epic={epic} scope={scope} canReadMR={canReadMR} />
     </section>

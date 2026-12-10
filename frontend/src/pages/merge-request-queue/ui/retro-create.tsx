@@ -9,7 +9,7 @@ import type {
   RetroPeriodInput,
   SprintRow,
 } from '@/shared/api'
-import { SingleSelect, LoadingState } from '@/shared/ui'
+import { SingleSelect, LoadingState, EmptyState } from '@/shared/ui'
 
 export interface RetroEvidenceSelection {
   id: string
@@ -136,16 +136,14 @@ export function RetroCreate({
             Спринты не загрузились. Повторите выбор или задайте даты.
           </p>
         ) : available.length === 0 ? (
-          <p role="status">
-            В проекте нет доступных спринтов с плановыми датами.
-          </p>
+          <EmptyState title="В проекте нет доступных спринтов с плановыми датами." />
         ) : null)}
       <p>
         Граница окончания не входит в период. Спринт использует плановые даты.
       </p>
       {create.isError && <p role="alert">{createFailure(create.error)}</p>}
       <div className="cp-retro__actions">
-        <Button type="submit" view="action" loading={create.isPending}>
+        <Button type="submit" view="normal" loading={create.isPending}>
           {create.isPending ? 'Сохраняем эксперимент…' : 'Создать эксперимент'}
         </Button>
         <Button type="button" onClick={onCancel} disabled={create.isPending}>

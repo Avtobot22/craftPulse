@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { formatTime, latestPoint, seriesKey } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
 import { MetricCard } from './metric-block'
@@ -31,7 +32,7 @@ export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
             ))}
           </div>
         ) : (
-          <p>Нет данных о полноте за этот период.</p>
+          <EmptyState title="Нет данных о полноте за этот период." />
         )}
       </section>
       <section
@@ -88,7 +89,7 @@ export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
             })}
           </div>
         ) : (
-          <p>Нет измерений свежести за этот период.</p>
+          <EmptyState title="Нет измерений свежести за этот период." />
         )}
       </section>
     </>

@@ -22,8 +22,8 @@ export function LinkDecisionActions({
       {(['confirm', 'reject'] as const).map((decision) => (
         <Button
           key={decision}
-          size="l"
-          view={decision === 'reject' ? 'outlined-danger' : 'outlined'}
+          size="xl"
+          view="outlined"
           onClick={() => {
             onSelect({
               linkId,
@@ -183,7 +183,7 @@ export function LinkDecisionDialog({
             status.kind === 'sending') && (
             <Button
               size="xl"
-              view="action"
+              view="normal"
               disabled={working}
               onClick={() => {
                 run(submit)
@@ -195,7 +195,7 @@ export function LinkDecisionDialog({
           {status.kind === 'refresh-failed' && (
             <Button
               size="xl"
-              view="action"
+              view="normal"
               onClick={() => {
                 run(() => refresh(status.reason))
               }}

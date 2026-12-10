@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import type { components, OpenCodes } from '@/shared/api'
 
 type Value = OpenCodes<components['schemas']['MetricValue']>
@@ -75,11 +76,13 @@ export function MetricContext({
     return <p>{nextSteps[reason]}</p>
   if (value.unit === 'ratio' && denominator === 0) {
     return (
-      <p>
-        {missing > 0
-          ? 'Среди полученных данных пока нет подходящих объектов.'
-          : 'В этом периоде ни один объект не вошёл в расчёт доли.'}
-      </p>
+      <EmptyState
+        title={
+          missing > 0
+            ? 'Среди полученных данных пока нет подходящих объектов.'
+            : 'В этом периоде ни один объект не вошёл в расчёт доли.'
+        }
+      />
     )
   }
   return null

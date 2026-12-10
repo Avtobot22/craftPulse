@@ -7,7 +7,9 @@ import {
   ErrorState,
   LoadingState,
   PageHeading,
+  SectionNavigation,
   UnavailableRedirect,
+  EmptyState,
 } from '@/shared/ui'
 import { isAccessError } from '../model/pipeline'
 import type { Pipeline } from '../model/pipeline'
@@ -39,16 +41,21 @@ export function PipelineResult({
     return <UnavailableRedirect error={query.error} />
   return (
     <article className="cp-ci-result">
-      <div className="cp-ci-heading">
-        <PageHeading title={title} icon={BranchesDown} id="pipeline-heading" />
-        {navigation}
-      </div>
+      <PageHeading
+        title={title}
+        icon={BranchesDown}
+        id="pipeline-heading"
+        description="Результаты сборки, задания и история повторных запусков."
+        footer={
+          <SectionNavigation label="Возврат">{navigation}</SectionNavigation>
+        }
+      />
       {query.isPending ||
       (query.isFetching && !query.isFetchedAfterMount && !query.isError) ? (
         <LoadingState />
       ) : query.isError ? (
         isAccessError(query.error) ? (
-          <p role="status">Сборка недоступна или ещё не получена.</p>
+          <EmptyState title="Сборка недоступна или ещё не получена." />
         ) : (
           <ErrorState
             reason="Не удалось загрузить сборку"

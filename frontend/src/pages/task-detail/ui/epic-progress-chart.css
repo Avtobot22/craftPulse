@@ -1,7 +1,7 @@
 .cp-epic-chart {
   margin: 1.25rem 0;
-  padding: 1rem;
-  border: 1px solid var(--cp-border, #d6d3d1);
+  padding: var(--cp-panel-padding);
+  background: var(--cp-canvas);
   border-radius: 0.75rem;
 }
 .cp-epic-chart figcaption {
@@ -15,18 +15,6 @@
   gap: 0.45rem 1rem;
   align-items: center;
   margin: 0.65rem 0;
-}
-.cp-epic-chart__switch button {
-  padding: 0.25rem 0.4rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.cp-epic-chart__switch [aria-pressed='true'] {
-  border-bottom-color: #b93738;
-  font-weight: 650;
 }
 .cp-epic-chart__key,
 .cp-epic-chart__tick {
@@ -66,19 +54,15 @@
   position: relative;
   width: 100%;
   height: 6rem;
+  line-height: 1;
   padding: 0;
-  border: 0;
-  border-radius: 0;
   border-bottom: 1px solid #806c69;
-  background: transparent;
-  color: inherit;
 }
-.cp-epic-chart__bar[aria-disabled='false'] {
-  cursor: pointer;
+.cp-epic-chart__bar .g-button__text {
+  display: contents;
 }
-.cp-epic-chart__bar:hover,
-.cp-epic-chart__bar:focus-visible {
-  background: #ab444412;
+.cp-epic-chart__bar[aria-disabled='true'] {
+  cursor: default;
 }
 .cp-epic-chart__base,
 .cp-epic-chart__value {

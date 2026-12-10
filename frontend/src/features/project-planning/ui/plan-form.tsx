@@ -302,7 +302,7 @@ export function PlanForm({
         <div>
           <Button
             type="submit"
-            view="action"
+            view="normal"
             disabled={!canSubmit}
             loading={preview.isPending}
           >
@@ -315,7 +315,7 @@ export function PlanForm({
           <Comparison comparison={proposed.comparison} />
           <div>
             <Button
-              view="action"
+              view="normal"
               loading={save.isPending}
               onClick={() => {
                 save.mutate(proposed)

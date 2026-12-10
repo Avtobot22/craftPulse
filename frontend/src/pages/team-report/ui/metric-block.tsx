@@ -1,4 +1,5 @@
-import { Card } from '@gravity-ui/uikit'
+import { EmptyState } from '@/shared/ui'
+import { Button, Card } from '@gravity-ui/uikit'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 import {
@@ -50,7 +51,8 @@ export function FlowChart({
   const series = block.report.metrics.filter(({ metric_id }) =>
     metricIds.includes(metric_id),
   )
-  if (!series.length) return <p>Нет рядов для графика «{title}».</p>
+  if (!series.length)
+    return <EmptyState title={`Нет рядов для графика «${title}».`} />
   const entries = new Map(series.map((item) => [seriesKey(item), item]))
   const pointId = ({ series_id, point_start }: ChartPointSelection) =>
     `chart-${chartId}-${encodeURIComponent(series_id)}-${point_start}`
@@ -143,7 +145,9 @@ export function MetricCard({
             value={point.value}
             sampleLabel="Объектов в выборке"
             renderValue={(display) => (
-              <button
+              <Button
+                view="flat"
+                size="xl"
                 type="button"
                 className="cp-team-report__point-link"
                 id={id}
@@ -153,12 +157,12 @@ export function MetricCard({
                 }}
               >
                 {display}
-              </button>
+              </Button>
             )}
           />
         </>
       ) : (
-        <p>Нет точек за этот период.</p>
+        <EmptyState reason="filters" title="Нет точек за этот период." />
       )}
       {point && <MetricContext metric={series.metric_id} value={point.value} />}
       {children}

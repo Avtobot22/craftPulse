@@ -169,7 +169,7 @@ export function PlanningItem({
             <div className="project-planning__item-heading">
               <Button
                 type="submit"
-                view="action"
+                view="normal"
                 disabled={!canOpen}
                 loading={decision.isPending}
               >
@@ -233,7 +233,7 @@ export function PlanningItem({
           <div>
             <Button
               type="submit"
-              view="action"
+              view="normal"
               disabled={!choice}
               loading={decision.isPending}
             >

@@ -61,9 +61,8 @@
   display: grid;
   align-content: start;
   gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-m);
+  background: var(--cp-surface);
+  border-radius: var(--cp-panel-radius);
 }
 
 .cp-mr-queue__metric dl {
@@ -161,9 +160,10 @@
 .cp-retro__card,
 .cp-retro__form,
 .cp-retro__period {
-  padding: clamp(0.75rem, 3vw, 1.25rem);
-  border: 1px solid var(--g-color-line-generic);
-  border-radius: var(--g-border-radius-m);
+  padding: var(--cp-panel-padding);
+  border: 0;
+  background: var(--cp-surface);
+  border-radius: var(--cp-panel-radius);
 }
 
 .cp-retro__periods {

@@ -1,4 +1,6 @@
-import { Button, Card, Text } from '@gravity-ui/uikit'
+import { PageHeading, EmptyState, SectionNavigation } from '@/shared/ui'
+import { ChartLine } from '@gravity-ui/icons'
+import { Button, Card } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router'
 import {
@@ -108,10 +110,16 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-metric-passport">
-      <Text as="h1" variant="header-1">
-        Паспорт показателя
-      </Text>
-      <InspectionReturn selection={selection} />
+      <PageHeading
+        title="Паспорт показателя"
+        icon={ChartLine}
+        description="Определение показателя, параметры расчёта и источники данных."
+        footer={
+          <SectionNavigation label="Навигация по показателю">
+            <InspectionReturn selection={selection} outlined />
+          </SectionNavigation>
+        }
+      />
       {revision.isPending ? (
         <LoadingState />
       ) : revision.isError ? (
@@ -215,10 +223,7 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                         />
                       </>
                     ) : (
-                      <p>
-                        В выбранном срезе нет значения этой точки. Проверьте
-                        период и фильтры отчёта.
-                      </p>
+                      <EmptyState title="В выбранном срезе нет значения этой точки. Проверьте период и фильтры отчёта." />
                     )}
                   </>
                 ))}

@@ -1,3 +1,5 @@
+import { PageHeading, EmptyState } from '@/shared/ui'
+import { Bookmark } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useOutletContext, useParams } from 'react-router'
@@ -42,9 +44,11 @@ export function SavedViewPage({ api }: { api: ApiClient }) {
     return <UnavailableRedirect error={view.error} />
   return (
     <section className="cp-team-report">
-      <Text as="h1" variant="header-1">
-        Отчёт команды
-      </Text>
+      <PageHeading
+        title="Отчёт команды"
+        icon={Bookmark}
+        description="Показатели команды с фильтрами и периодом из сохранённого среза."
+      />
       <Link {...(returnLink ?? { to: routePaths.savedViews })}>
         Сохранённые срезы
       </Link>
@@ -159,7 +163,10 @@ function SavedViewReport({
         <p role="status">Доступ к одному или нескольким источникам потерян.</p>
       )}
       {report.metrics.length === 0 && (
-        <p>Нет данных за выбранный период в доступной области.</p>
+        <EmptyState
+          reason="filters"
+          title="Нет данных за выбранный период в доступной области."
+        />
       )}
       <ReportBlocks
         api={api}

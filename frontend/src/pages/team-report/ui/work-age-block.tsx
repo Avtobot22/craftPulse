@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
-import { DataTable } from '@/shared/ui'
+import { DataTable, EmptyState } from '@/shared/ui'
 import type { TaskContribution } from '../api/metric-details'
 import {
   reportSteps,
@@ -158,7 +158,7 @@ function BlockedTimeTable({
     ({ role, value }) => role === 'numerator' && value !== null && value > 0,
   )
   if (!blocked.length)
-    return <p>В доступных данных за этот шаг блокировок нет.</p>
+    return <EmptyState title="В доступных данных за этот шаг блокировок нет." />
   return (
     <DataTable label="Блокировки за шаг" bounded>
       <caption>Блокировки за шаг</caption>
@@ -261,7 +261,7 @@ export function WorkAgeBlock({
           reason="Не удалось прочитать отношение возраста к сроку"
         />
         {!tasks.length && age.isSuccess && (
-          <p>Нет задач с известным возрастом текущего эпизода.</p>
+          <EmptyState title="Нет задач с известным возрастом текущего эпизода." />
         )}
         <DetailsStatus
           query={blocked}

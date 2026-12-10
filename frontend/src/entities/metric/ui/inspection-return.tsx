@@ -19,15 +19,21 @@ export function reportHistoryDepth(state: unknown) {
 
 export function InspectionReturn({
   selection,
+  outlined = false,
 }: {
   selection: MetricInspection
+  outlined?: boolean
 }) {
   const location = useLocation()
   const navigate = useNavigate()
   const depth = reportHistoryDepth(location.state)
   if (depth) {
     return (
-      <Button size="xl" onClick={() => void navigate(-depth)}>
+      <Button
+        size={outlined ? 'm' : 'xl'}
+        view={outlined ? 'outlined' : 'normal'}
+        onClick={() => void navigate(-depth)}
+      >
         Вернуться к отчёту
       </Button>
     )
@@ -50,20 +56,31 @@ export function InspectionReturn({
   ])
     search.delete(key)
   search.set('revision_id', selection.revisionId)
-  return (
-    <Link
-      to={{ pathname: routePaths.teamReport, search: search.toString() }}
-      state={
-        focusTarget
-          ? {
-              focusTarget,
-              focusSeries,
-              pointStart: selection.point,
-              seriesId: focusCard,
-            }
-          : undefined
+  const to = { pathname: routePaths.teamReport, search: search.toString() }
+  const state = focusTarget
+    ? {
+        focusTarget,
+        focusSeries,
+        pointStart: selection.point,
+        seriesId: focusCard,
       }
-    >
+    : undefined
+  if (outlined) {
+    return (
+      <Button
+        component={Link}
+        to={to}
+        state={state}
+        role="link"
+        size="m"
+        view="outlined"
+      >
+        Вернуться к отчёту
+      </Button>
+    )
+  }
+  return (
+    <Link to={to} state={state}>
       Вернуться к отчёту
     </Link>
   )

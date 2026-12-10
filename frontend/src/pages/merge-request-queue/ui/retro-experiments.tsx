@@ -18,6 +18,7 @@ import {
   ErrorState,
   InspectionLink,
   LoadingState,
+  EmptyState,
 } from '@/shared/ui'
 import { waitGroups } from '../model/queue-search'
 import { RetroCreate } from './retro-create'
@@ -161,7 +162,7 @@ export function RetroExperiments({
                     />
                   ))
                 ) : (
-                  <p>Доступных экспериментов пока нет.</p>
+                  <EmptyState title="Доступных экспериментов пока нет." />
                 )}
                 {query.hasNextPage && (
                   <div>
@@ -451,7 +452,7 @@ function RetroDecisionForm({
         </p>
       )}
       <div>
-        <Button type="submit" view="action" loading={write.isPending}>
+        <Button type="submit" view="normal" loading={write.isPending}>
           Зафиксировать решение
         </Button>
         {write.isError && (

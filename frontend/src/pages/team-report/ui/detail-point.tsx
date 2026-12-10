@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
 import { SingleSelect, ErrorState, LoadingState } from '@/shared/ui'
 import type { ReportSeries } from '@/shared/api'
@@ -23,7 +24,9 @@ export function DetailPoint({
 }) {
   if (!series) return children
   return (
-    <button
+    <Button
+      view="flat"
+      size="xl"
       type="button"
       className="cp-team-report__point-link"
       id={id}
@@ -39,7 +42,7 @@ export function DetailPoint({
       }}
     >
       {children}
-    </button>
+    </Button>
   )
 }
 

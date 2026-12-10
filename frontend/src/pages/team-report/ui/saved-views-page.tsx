@@ -15,6 +15,7 @@ import {
   PageHeading,
   UnavailableRedirect,
   useCursorSearch,
+  EmptyState,
 } from '@/shared/ui'
 import { listSavedViews, savedViewKey, savedViewsKey } from '../api/saved-views'
 import type { SavedView } from '../api/saved-views'
@@ -47,7 +48,11 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
 
   return (
     <section className="cp-team-report">
-      <PageHeading title="Сохранённые срезы" icon={Bookmark} />
+      <PageHeading
+        title="Сохранённые срезы"
+        icon={Bookmark}
+        description="Фильтры и периоды отчётов, которые можно открыть повторно."
+      />
       <Link
         to={{
           pathname: routePaths.teamReport,
@@ -65,11 +70,13 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
       ) : !list.isFetchedAfterMount ? (
         <LoadingState />
       ) : rows.length === 0 ? (
-        <p>
-          {cursor
-            ? 'На этой странице нет сохранённых срезов.'
-            : 'Сохраните срез из отчёта команды, чтобы он появился в списке.'}
-        </p>
+        <EmptyState
+          title={
+            cursor
+              ? 'На этой странице нет сохранённых срезов.'
+              : 'Сохраните срез из отчёта команды, чтобы он появился в списке.'
+          }
+        />
       ) : (
         <DataTable
           className="cp-team-report__saved-table"
@@ -112,8 +119,8 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
                   <div className="cp-team-report__actions">
                     <CopySavedView id={view.id} name={view.name} />
                     <Button
-                      size="l"
-                      view="flat-secondary"
+                      size="xl"
+                      view="flat"
                       aria-label={`Удалить срез «${view.name}»`}
                       onClick={() => {
                         setAnnouncement('')
@@ -233,7 +240,7 @@ function DeleteViewDialog({
           </Button>
           <Button
             size="xl"
-            view="outlined-danger"
+            view="outlined"
             loading={mutation.isPending}
             disabled={mutation.isPending}
             onClick={() => {

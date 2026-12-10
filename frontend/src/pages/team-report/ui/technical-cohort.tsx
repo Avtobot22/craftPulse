@@ -2,7 +2,12 @@ import { generatePath, useSearchParams } from 'react-router'
 import { RestrictedResults } from '@/entities/result-access'
 import type { ApiClient, CohortItem, ReportSeries } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable, InspectionLink, useInspectionReturn } from '@/shared/ui'
+import {
+  DataTable,
+  InspectionLink,
+  useInspectionReturn,
+  EmptyState,
+} from '@/shared/ui'
 import type { ReportBlockProps } from '../model/metrics'
 import {
   technicalGapLabel,
@@ -55,11 +60,13 @@ export function TechnicalCohort({
       />
       {data && <RestrictedResults access_limited={data.limited} />}
       {data?.items.length === 0 && (
-        <p role="status">
-          {gaps
-            ? 'В доступной когорте разрывов нет.'
-            : 'В доступной когорте совпадений нет.'}
-        </p>
+        <EmptyState
+          title={
+            gaps
+              ? 'В доступной когорте разрывов нет.'
+              : 'В доступной когорте совпадений нет.'
+          }
+        />
       )}
       {data && data.items.length > 0 && (
         <DataTable label={tableLabel} bounded>

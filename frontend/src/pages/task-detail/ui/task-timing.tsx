@@ -1,3 +1,4 @@
+import { EmptyState } from '@/shared/ui'
 import { generatePath, Link } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { MetricValue } from '@/entities/metric'
@@ -124,7 +125,7 @@ export function TaskBlocks({
     <section aria-labelledby="task-blocks">
       <h2 id="task-blocks">Блокировки</h2>
       {intervals.length === 0 ? (
-        <p>Зафиксированных блокировок нет</p>
+        <EmptyState title="Зафиксированных блокировок нет" />
       ) : (
         <ul className="cp-task-detail__cards">
           {intervals.map(({ from, to }, index) => {

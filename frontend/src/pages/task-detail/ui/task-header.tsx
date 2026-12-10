@@ -1,4 +1,7 @@
-import { Label, Text } from '@gravity-ui/uikit'
+import { PageHeading, SectionNavigation } from '@/shared/ui'
+import { ListCheck } from '@gravity-ui/icons'
+import { Label } from '@gravity-ui/uikit'
+import type { ReactNode } from 'react'
 import { generatePath, Link } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { contractLabel, contractLabels, routePaths } from '@/shared/config'
@@ -7,22 +10,32 @@ import type { TaskDetail } from '../model/task-evidence'
 export function TaskHeader({
   task,
   teamName,
+  navigation,
 }: {
   task: TaskDetail | undefined
   teamName: string | undefined
+  navigation: ReactNode
 }) {
   const status =
     task && contractLabel(contractLabels.taskStatus, task.status.meaning)
   const heading = [task?.key, task?.title].filter(Boolean).join(' ')
   return (
-    <header className="cp-surface cp-record-header">
-      <Text as="h1" id="task-detail-heading" variant="header-2" tabIndex={-1}>
-        <SourceLink url={task?.source_url ?? null}>
-          {heading || 'Карточка задачи'}
-        </SourceLink>
-      </Text>
+    <>
+      <PageHeading
+        id="task-detail-heading"
+        icon={ListCheck}
+        title={
+          <SourceLink url={task?.source_url ?? null}>
+            {heading || 'Карточка задачи'}
+          </SourceLink>
+        }
+        description="Статус задачи, связанные изменения и история работы."
+        footer={
+          <SectionNavigation label="Возврат">{navigation}</SectionNavigation>
+        }
+      />
       {task && (
-        <dl className="cp-task-detail__meta">
+        <dl className="cp-surface cp-detail-panel cp-task-detail__meta cp-task-detail__facts">
           <div>
             <dt>Статус</dt>
             <dd>
@@ -62,6 +75,6 @@ export function TaskHeader({
           </div>
         </dl>
       )}
-    </header>
+    </>
   )
 }

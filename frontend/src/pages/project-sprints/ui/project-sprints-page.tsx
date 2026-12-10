@@ -1,7 +1,7 @@
 import { Calendar } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { Link, Navigate, useOutletContext, useSearchParams } from 'react-router'
+import { Navigate, useOutletContext, useSearchParams } from 'react-router'
 import { lazy, Suspense } from 'react'
 import { routePaths } from '@/shared/config'
 import { projectSprints } from '@/shared/api'
@@ -17,7 +17,13 @@ import {
 import type { Cohort } from './sprint-evidence'
 import { EpicContributions } from './epic-contributions'
 import './sprints.css'
-import { DataTable, EmptyState, PageHeading, SingleSelect } from '@/shared/ui'
+import {
+  DataTable,
+  EmptyState,
+  PageHeading,
+  SectionNavigation,
+  SingleSelect,
+} from '@/shared/ui'
 
 const ProjectPlanning = lazy(async () => ({
   default: (await import('@/features/project-planning')).ProjectPlanning,
@@ -265,12 +271,17 @@ function Report({
       {index.isError && (
         <p role="alert">
           Не удалось загрузить доступные спринты.{' '}
-          <button onClick={() => void index.refetch()}>Повторить</button>
+          <Button view="outlined" size="m" onClick={() => void index.refetch()}>
+            Повторить
+          </Button>
         </p>
       )}
       {index.isPending && <p role="status">Загружаем спринты…</p>}
       {index.data && !all.length && !index.isFetching && (
-        <p role="status">Для проекта нет доступной истории спринтов.</p>
+        <EmptyState
+          reason="history"
+          title="Для проекта нет доступной истории спринтов."
+        />
       )}
       {(index.data?.limited === true || data?.limited === true) && (
         <p role="status">Показаны данные доступных источников.</p>
@@ -283,7 +294,13 @@ function Report({
       {(valid || exact) && result.isError && (
         <p role="alert">
           Не удалось загрузить расчёт.{' '}
-          <button onClick={() => void result.refetch()}>Повторить</button>
+          <Button
+            view="outlined"
+            size="m"
+            onClick={() => void result.refetch()}
+          >
+            Повторить
+          </Button>
         </p>
       )}
       {(valid || exact) && result.isPending && (
@@ -312,9 +329,7 @@ function Report({
               }}
             />
             {!data.data.length && (
-              <p>
-                В этом интервале нет доступных спринтов для выбранной команды.
-              </p>
+              <EmptyState title="В этом интервале нет доступных спринтов для выбранной команды." />
             )}
           </section>
         </>
@@ -337,7 +352,7 @@ function Report({
                   <th>
                     <Button
                       view="flat"
-                      size="l"
+                      size="xl"
                       type="button"
                       onClick={() => {
                         apply({ ...periodOf(s), sprint_id: s.id, cohort: '' })
@@ -402,47 +417,54 @@ export function ProjectSprintsPage({ api }: { api: ApiClient }) {
   }
   return (
     <section className="cp-sprints">
-      <header className="cp-surface cp-sprints__panel">
-        <PageHeading
-          title="Спринты проекта"
-          icon={Calendar}
-          id="project-sprints-heading"
-        >
-          {project?.name}
-        </PageHeading>
-        {project && (
-          <nav className="cp-sprints__nav" aria-label="Работа со спринтом">
-            <Link to={section('')} aria-current={!mode ? 'page' : undefined}>
-              Отчёт
-            </Link>
-            <Link
-              to={section('plans')}
-              aria-current={mode === 'plans' ? 'page' : undefined}
-            >
-              Сравнить планы
-            </Link>
-            <Link
-              to={section('decisions')}
-              aria-current={mode === 'decisions' ? 'page' : undefined}
-            >
-              Очередь решений
-            </Link>
-            {actions.includes('mr.read') && (
-              <Link
-                to={{
-                  pathname: routePaths.mergeRequestQueue,
-                  search: new URLSearchParams({
-                    project_id: project.id,
-                  }).toString(),
-                  hash: '#retro-experiments',
-                }}
-              >
-                Эксперименты ретро
-              </Link>
-            )}
-          </nav>
-        )}
-      </header>
+      <PageHeading
+        title="Спринты проекта"
+        icon={Calendar}
+        id="project-sprints-heading"
+        description="Планы спринтов, изменения состава задач и результаты."
+        footer={
+          project && (
+            <SectionNavigation
+              label="Работа со спринтом"
+              items={[
+                {
+                  id: 'report',
+                  label: 'Отчёт',
+                  to: section(''),
+                  current: !mode,
+                },
+                {
+                  id: 'plans',
+                  label: 'Сравнить планы',
+                  to: section('plans'),
+                  current: mode === 'plans',
+                },
+                {
+                  id: 'decisions',
+                  label: 'Очередь решений',
+                  to: section('decisions'),
+                  current: mode === 'decisions',
+                },
+                ...(actions.includes('mr.read')
+                  ? [
+                      {
+                        id: 'retro',
+                        label: 'Эксперименты ретро',
+                        to: {
+                          pathname: routePaths.mergeRequestQueue,
+                          search: new URLSearchParams({
+                            project_id: project.id,
+                          }).toString(),
+                          hash: '#retro-experiments',
+                        },
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          )
+        }
+      />
       {project && (mode === 'plans' || mode === 'decisions') ? (
         <Suspense fallback={<p role="status">Загружаем варианты и решения…</p>}>
           <ProjectPlanning

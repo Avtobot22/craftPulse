@@ -1,4 +1,4 @@
-import { Text } from '@gravity-ui/uikit'
+import { Button, Text } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { Link, generatePath, useSearchParams } from 'react-router'
 import {
@@ -143,7 +143,9 @@ export function TimelineEvents({
                       event={event}
                       sourceName={activitySourceName(event.object.source_url)}
                       eventHeading={
-                        <button
+                        <Button
+                          view="outlined"
+                          size="xl"
                           id={id}
                           type="button"
                           className="cp-timeline__event-button"
@@ -154,7 +156,7 @@ export function TimelineEvents({
                           }}
                         >
                           {kind}
-                        </button>
+                        </Button>
                       }
                       grouped
                       showSourceLink={!open}

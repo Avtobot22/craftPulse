@@ -1,7 +1,8 @@
+import { Button } from '@gravity-ui/uikit'
 import { Link, useLocation } from 'react-router'
 import type { SprintMetrics, SprintRow } from '@/shared/api'
 import { adminLinks, readTaskReturnFocus } from '@/shared/config'
-import { DataTable, TaskDetailLink } from '@/shared/ui'
+import { DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
 import { SprintDaily } from './sprint-daily'
 
 const outcomes: Record<string, string> = {
@@ -111,10 +112,12 @@ export function Scorecard({
   return (
     <div className="cp-sprints__metrics">
       {(Object.keys(values) as (keyof typeof values)[]).map((key) => (
-        <button
+        <Button
+          view="outlined"
+          size="xl"
           type="button"
           key={key}
-          aria-pressed={selected === key}
+          selected={selected === key}
           onClick={() => {
             select(key)
           }}
@@ -135,7 +138,7 @@ export function Scorecard({
           {key === 'removed' && (
             <small>Операций снятия: {count(summary.removals)}</small>
           )}
-        </button>
+        </Button>
       ))}
     </div>
   )
@@ -334,7 +337,7 @@ export function SprintEvidence({
           </tbody>
         </DataTable>
       ) : (
-        <p>В этой группе нет доступных задач спринта.</p>
+        <EmptyState title="В этой группе нет доступных задач спринта." />
       )}
       <SprintDaily sprint={s} project={project} />
       <details
@@ -364,7 +367,7 @@ export function SprintEvidence({
             })}
           </ol>
         ) : (
-          <p>Нет доступных событий спринта.</p>
+          <EmptyState title="Нет доступных событий спринта." />
         )}
       </details>
     </article>

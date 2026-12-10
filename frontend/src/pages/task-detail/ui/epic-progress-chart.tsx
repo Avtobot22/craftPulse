@@ -1,3 +1,4 @@
+import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { epicPeriodLabel } from '../model/task-epic'
 import type { EpicEventKind, EpicPeriod } from '../model/task-epic'
@@ -46,16 +47,18 @@ export function EpicProgressChart({
         aria-label="Показатель графика"
       >
         {(Object.keys(measures) as Measure[]).map((value) => (
-          <button
+          <Button
+            view="flat"
+            size="m"
             type="button"
             key={value}
-            aria-pressed={value === measure}
+            selected={value === measure}
             onClick={() => {
               setMeasure(value)
             }}
           >
             {measures[value]}
-          </button>
+          </Button>
         ))}
       </div>
       <p className="cp-epic-chart__key">
@@ -88,7 +91,9 @@ export function EpicProgressChart({
                 : row.events.some((item) => item.kind === measure)
             return (
               <div className="cp-epic-chart__column" key={row.from}>
-                <button
+                <Button
+                  view="flat"
+                  size="m"
                   className="cp-epic-chart__bar"
                   type="button"
                   aria-label={`${label}, ${detail}`}
@@ -122,7 +127,7 @@ export function EpicProgressChart({
                       )}
                     </>
                   )}
-                </button>
+                </Button>
                 <span className="cp-epic-chart__tick">
                   {(i % labelEvery === 0 || i === rows.length - 1) &&
                     day.format(new Date(row.from))}

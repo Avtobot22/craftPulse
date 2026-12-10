@@ -16,7 +16,7 @@ export function CommitSha({ sha }: { sha: GitSha }) {
       </code>{' '}
       <ClipboardButton
         text={sha}
-        size="s"
+        size="m"
         aria-label={`Скопировать SHA ${sha}`}
         tooltipInitialText="Скопировать SHA"
         tooltipSuccessText="Скопировано"

@@ -1,5 +1,7 @@
+import { CodePullRequest } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import {
   generatePath,
   Link,
@@ -27,8 +29,11 @@ import {
   InspectionBack,
   InspectionLink,
   LoadingState,
+  PageHeading,
+  SectionNavigation,
   useInspectionReturn,
   UnavailableRedirect,
+  EmptyState,
 } from '@/shared/ui'
 import { getSummaryQuery } from '../model/summary'
 import { summaryComparisonLink } from '../model/comparison-link'
@@ -47,6 +52,24 @@ const notEvaluatedReasons = {
   scan_incomplete: 'Анализ выполнен частично',
 }
 
+function SummaryState({ children }: { children: ReactNode }) {
+  return (
+    <article className="cp-mr-summary">
+      <PageHeading
+        title="Сводка MR"
+        icon={CodePullRequest}
+        description="Проверки, изменения кода и результаты ревью."
+        footer={
+          <SectionNavigation label="Возврат">
+            <InspectionBack outlined />
+          </SectionNavigation>
+        }
+      />
+      {children}
+    </article>
+  )
+}
+
 export function MergeRequestSummaryPage({ api }: { api: ApiClient }) {
   const { mr = '' } = useParams()
   const [params] = useSearchParams()
@@ -59,7 +82,11 @@ export function MergeRequestSummaryPage({ api }: { api: ApiClient }) {
     (raw !== null && !/^[1-9][0-9]{0,9}$/u.test(raw)) ||
     (revision !== undefined && revision > 2147483647)
   ) {
-    return <p role="alert">Некорректная ссылка на сводку MR</p>
+    return (
+      <SummaryState>
+        <p role="alert">Некорректная ссылка на сводку MR</p>
+      </SummaryState>
+    )
   }
   return (
     <SummaryContent
@@ -91,7 +118,12 @@ function SummaryContent({
   const [params] = useSearchParams()
   const validating = query.isFetching && !query.isFetchedAfterMount
   useInspectionReturn(query.isSuccess && !validating)
-  if (query.isPending || (validating && !query.isError)) return <LoadingState />
+  if (query.isPending || (validating && !query.isError))
+    return (
+      <SummaryState>
+        <LoadingState />
+      </SummaryState>
+    )
   if (query.isError) {
     if (query.error instanceof ApiError && query.error.kind === 'not-found')
       return (
@@ -106,13 +138,15 @@ function SummaryContent({
     if (isUnavailableError(query.error))
       return <UnavailableRedirect error={query.error} />
     return (
-      <ErrorState
-        reason="Не удалось загрузить сводку MR"
-        retrying={query.isFetching}
-        onRetry={() => {
-          void query.refetch()
-        }}
-      />
+      <SummaryState>
+        <ErrorState
+          reason="Не удалось загрузить сводку MR"
+          retrying={query.isFetching}
+          onRetry={() => {
+            void query.refetch()
+          }}
+        />
+      </SummaryState>
     )
   }
   const s = query.data
@@ -150,7 +184,6 @@ function SummaryContent({
 
   return (
     <article className="cp-mr-summary">
-      <InspectionBack />
       <SummaryHeader
         api={api}
         summary={s}
@@ -265,15 +298,21 @@ function UnpublishedSummary({
   const [params] = useSearchParams()
   const search = mergeRequestScope(params).toString()
   if (current.isPending || (!current.isFetchedAfterMount && current.isFetching))
-    return <LoadingState />
+    return (
+      <SummaryState>
+        <LoadingState />
+      </SummaryState>
+    )
   if (current.isError) {
     if (isUnavailableError(current.error))
       return <UnavailableRedirect error={current.error} />
     return (
-      <ErrorState
-        reason="Не удалось загрузить запрос на слияние"
-        onRetry={() => void current.refetch()}
-      />
+      <SummaryState>
+        <ErrorState
+          reason="Не удалось загрузить запрос на слияние"
+          onRetry={() => void current.refetch()}
+        />
+      </SummaryState>
     )
   }
   const item = current.data
@@ -287,20 +326,30 @@ function UnpublishedSummary({
         )
       : []
   return (
-    <section className="cp-surface cp-summary-unpublished">
-      <InspectionBack />
-      <h1>{item.title ?? 'Запрос на слияние'}</h1>
-      <p>
-        {item.area.display_name}
-        {item.iid != null && ` · !${String(item.iid)}`}
-      </p>
-      <p className="cp-summary-unpublished__state" role="status">
-        {revision
-          ? `Сводка №${String(revision)} недоступна.`
-          : requestedHead && requestedHead !== item.head_sha
-            ? 'Сводка для выбранного коммита недоступна.'
-            : 'Для текущего коммита пока нет доступной сводки проверок.'}
-      </p>
+    <section className="cp-summary-unpublished">
+      <PageHeading
+        title={item.title ?? 'Запрос на слияние'}
+        icon={CodePullRequest}
+        description={
+          item.iid == null
+            ? item.area.display_name
+            : `${item.area.display_name} · !${String(item.iid)}`
+        }
+        footer={
+          <SectionNavigation label="Возврат">
+            <InspectionBack outlined />
+          </SectionNavigation>
+        }
+      />
+      <EmptyState
+        title={
+          revision
+            ? `Сводка №${String(revision)} недоступна.`
+            : requestedHead && requestedHead !== item.head_sha
+              ? 'Сводка для выбранного коммита недоступна.'
+              : 'Для текущего коммита пока нет доступной сводки проверок.'
+        }
+      />
       {item.source_url && (
         <SourceLink url={item.source_url}>
           Открыть запрос на слияние в источнике
@@ -337,7 +386,7 @@ function UnpublishedSummary({
         </ul>
       )}
       <p>
-        <Button size="l" onClick={onRead}>
+        <Button size="xl" onClick={onRead}>
           Обновить сводку
         </Button>
       </p>

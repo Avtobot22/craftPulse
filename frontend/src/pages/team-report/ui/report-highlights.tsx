@@ -1,4 +1,4 @@
-import { Card } from '@gravity-ui/uikit'
+import { Button, Card } from '@gravity-ui/uikit'
 import { MetricValue } from '@/entities/metric'
 import { formatTime, latestPoint } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
@@ -44,7 +44,9 @@ export function ReportHighlights({ block }: { block: ReportBlockProps }) {
               <MetricValue
                 value={point.value}
                 renderValue={(display) => (
-                  <button
+                  <Button
+                    view="flat"
+                    size="xl"
                     type="button"
                     className="cp-team-report__point-link"
                     id={id}
@@ -54,7 +56,7 @@ export function ReportHighlights({ block }: { block: ReportBlockProps }) {
                     }}
                   >
                     {display}
-                  </button>
+                  </Button>
                 )}
               />
             </Card>

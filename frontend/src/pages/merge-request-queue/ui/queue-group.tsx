@@ -82,9 +82,9 @@ export function QueueGroup({
           {...(startRetro && !stale && { startRetro })}
         />
       ) : limited ? (
-        <p role="status">На странице нет доступных MR.</p>
+        <EmptyState title="На странице нет доступных MR." />
       ) : (
-        <EmptyState reason="filters" title="Нет MR в ожидании" align="center" />
+        <EmptyState reason="filters" title="Нет MR в ожидании" />
       )}
     </>
   )

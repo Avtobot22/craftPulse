@@ -24,6 +24,7 @@ import {
   LoadingState,
   UnavailableRedirect,
   pageSizes,
+  EmptyState,
 } from '@/shared/ui'
 import { loadCohort, parseRole } from '@/shared/api'
 import { readCohortPagination } from '../model/pagination'
@@ -193,18 +194,20 @@ export function CohortResults({
               pagination={pagination}
             />
           ) : (
-            <p role="status">
-              {limited
-                ? 'На странице нет доступных объектов.'
-                : page > 0 ||
-                    next ||
-                    role ||
-                    selection.group !== null ||
-                    selection.params.taskType ||
-                    selection.params.size
-                  ? 'На странице нет объектов по выбранным фильтрам.'
-                  : 'В точке нет объектов.'}
-            </p>
+            <EmptyState
+              title={
+                limited
+                  ? 'На странице нет доступных объектов.'
+                  : page > 0 ||
+                      next ||
+                      role ||
+                      selection.group !== null ||
+                      selection.params.taskType ||
+                      selection.params.size
+                    ? 'На странице нет объектов по выбранным фильтрам.'
+                    : 'В точке нет объектов.'
+              }
+            />
           )}
         </>
       )}

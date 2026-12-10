@@ -253,22 +253,25 @@ function Distribution({
   )
 }
 
-const pointPageSize = 25
-
 function ChartPointTable({ tasks }: { tasks: Duration[] }) {
   const [page, setPage] = useState(1)
-  const current = Math.min(page, Math.ceil(tasks.length / pointPageSize))
-  const visible = tasks.slice(
-    (current - 1) * pointPageSize,
-    current * pointPageSize,
+  const [pageSize, setPageSize] = useState(25)
+  const current = Math.min(
+    page,
+    Math.max(1, Math.ceil(tasks.length / pageSize)),
   )
+  const visible = tasks.slice((current - 1) * pageSize, current * pageSize)
   return (
     <PaginatedContent
       label="Страницы точек диаграммы"
       page={current}
-      pageSize={pointPageSize}
+      pageSize={pageSize}
       total={tasks.length}
       onPageChange={setPage}
+      onPageSizeChange={(size) => {
+        setPage(1)
+        setPageSize(size)
+      }}
     >
       <DataTable key={current} label="Точки диаграммы" bounded>
         <thead>

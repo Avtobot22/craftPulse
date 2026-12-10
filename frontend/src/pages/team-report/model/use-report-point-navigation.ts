@@ -1,5 +1,6 @@
 import { generatePath, useLocation, useNavigate } from 'react-router'
 import { routePaths, teamReportReturnState } from '@/shared/config'
+import { readWorkspaceScrollTop } from '@/shared/lib/workspace-scroll'
 import type { ReportBlockProps } from './metrics'
 import { seriesKey } from './metrics'
 import type { ReportParams, TeamReportScope } from '@/shared/config'
@@ -19,7 +20,7 @@ export function useReportPointNavigation(
       seriesId: seriesKey(series),
       pointStart,
       revisionId,
-      scrollTop: window.scrollY,
+      scrollTop: readWorkspaceScrollTop(),
       restoreKeyboardFocus: document.activeElement?.id === targetId,
       ...(chartSeries ? { chartSeries } : {}),
     })

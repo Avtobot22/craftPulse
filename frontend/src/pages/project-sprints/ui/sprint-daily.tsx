@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import type { SprintRow } from '@/shared/api'
 import { readTaskReturnFocus, routePaths } from '@/shared/config'
 
-import { TaskDetailLink } from '@/shared/ui'
+import { TaskDetailLink, EmptyState } from '@/shared/ui'
 
 const changeNames: Record<string, string> = {
   added: 'Добавлена в спринт',
@@ -113,7 +113,7 @@ function SprintChanges({ sprint, project }: Props) {
           </ol>
         </>
       ) : (
-        <p>За этот день нет видимых изменений состава, статусов или оценок.</p>
+        <EmptyState title="За этот день нет видимых изменений состава, статусов или оценок." />
       )}
       <Link
         to={{

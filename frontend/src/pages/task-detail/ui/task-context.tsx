@@ -1,5 +1,5 @@
 import type { TaskDetailSearch } from '@/shared/config'
-import { TaskDetailLink } from '@/shared/ui'
+import { TaskDetailLink, EmptyState } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import type { TaskDetail } from '../model/task-evidence'
 
@@ -18,7 +18,7 @@ export function TaskContext({
         {task.description ? (
           <p className="cp-task-detail__description">{task.description}</p>
         ) : (
-          <p>Описание недоступно в полученных данных.</p>
+          <EmptyState title="Описание недоступно в полученных данных." />
         )}
       </section>
       <section aria-labelledby="task-related">
@@ -41,7 +41,7 @@ export function TaskContext({
             ))}
           </ul>
         ) : (
-          <p>Нет доступных связанных задач.</p>
+          <EmptyState title="Нет доступных связанных задач." />
         )}
       </section>
     </>
