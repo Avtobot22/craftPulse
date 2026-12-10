@@ -11,12 +11,7 @@ export function TechnicalValue(props: TechnicalValueProps) {
   const current = !props.hidden && result?.value === props.value ? result : null
   return (
     <Card className="cp-technical-value">
-      <Flex
-        direction="column"
-        alignItems="flex-start"
-        gap="spacing-2"
-        padding="spacing-4"
-      >
+      <Flex direction="column" alignItems="flex-start" gap="spacing-2">
         <Text as="div" variant="caption-1">
           {props.label}
         </Text>

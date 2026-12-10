@@ -1,18 +1,15 @@
 export { PageHeading } from './page-heading'
+export { SectionNavigation } from './section-navigation'
 export { AccountShell } from './account-shell'
 export { Brand } from '@/shared/brand'
 export { DataStateBadge } from './data-state-badge'
 export type { DataState, DataStateBadgeProps } from './data-state-badge'
 export { LoadingState } from './loading-state'
 export type { LoadingStateProps } from './loading-state'
-export {
-  EmptyState,
-  ErrorState,
-  StaleState,
-  SuccessState,
-} from './result-states'
+export { EmptyState } from './empty-state'
+export type { EmptyStateProps } from './empty-state'
+export { ErrorState, StaleState, SuccessState } from './result-states'
 export type {
-  EmptyStateProps,
   ErrorStateProps,
   StaleStateProps,
   SuccessStateProps,
@@ -50,7 +47,8 @@ export { CursorPagination } from './cursor-pagination'
 
 export { UnavailableRedirect } from './unavailable-redirect'
 
-export { PaginatedContent, pageSizes } from './paginated-content'
+export { PaginatedContent } from './paginated-content'
+export { pageSizes } from './pagination-page-size'
 export { DataTable } from './data-table'
 export { useCursorSearch } from './use-cursor-search'
 

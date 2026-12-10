@@ -19,6 +19,26 @@
   --g-list-item-view-min-height: 44px;
   --g-toaster-width: min(400px, calc(100vw - 32px));
 }
+
+/* Match the app sizes for buttons created by UIKit components. */
+.g-root :is(.g-button_size_xs, .g-button_size_s) {
+  --g-button-height: 28px;
+  --g-button-border-radius: var(--g-border-radius-m);
+}
+
+.g-root .g-button_size_l {
+  --g-button-height: 44px;
+  --g-button-border-radius: var(--g-border-radius-xl);
+}
+
+.g-root .g-button_selected:where(:not(.g-button_disabled)) {
+  --g-button-background-color: var(
+    --cp-accent-wash,
+    var(--g-color-base-selection)
+  );
+  --g-button-background-color-hover: var(--g-button-background-color);
+}
+
 /* Match the regular UIKit fields while keeping native form controls. */
 .g-root
   :where(
@@ -77,12 +97,25 @@ td {
   font-variant-numeric: tabular-nums;
 }
 
-.g-root :where(a[href]:not(.cp-account .g-button, .cp-landing .g-button)) {
+.g-root
+  :where(
+    a[href]:not(
+        .cp-account .g-button,
+        .cp-landing .g-button,
+        .cp-section-navigation .g-button
+      )
+  ) {
   color: var(--g-color-text-link);
 }
 
 .g-root
-  :where(a[href]:not(.cp-account .g-button, .cp-landing .g-button)):hover {
+  :where(
+    a[href]:not(
+        .cp-account .g-button,
+        .cp-landing .g-button,
+        .cp-section-navigation .g-button
+      )
+  ):hover {
   color: var(--g-color-text-link-hover);
 }
 

@@ -1,0 +1,36 @@
+.cp-empty-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--g-spacing-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 144px;
+  padding: var(--cp-panel-padding, 16px);
+  border-radius: var(--cp-panel-radius, 16px);
+  background: var(--cp-surface, var(--g-color-base-background));
+  color: var(--g-color-text-primary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cp-empty-state__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 12px;
+  background: var(--cp-table-head, var(--g-color-base-generic));
+}
+
+.cp-empty-state__copy {
+  display: grid;
+  gap: var(--g-spacing-1);
+  min-inline-size: 0;
+  max-inline-size: 52ch;
+}
+
+.cp-empty-state__title {
+  margin: 0;
+}

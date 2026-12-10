@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
-import { PaginationBar, PaginationPageSize } from './paginated-content'
+import { PaginationBar } from './paginated-content'
+import { PaginationPageSize } from './pagination-page-size'
 import './cursor-pagination.css'
 
 export function CursorPagination({
@@ -42,6 +43,16 @@ export function CursorPagination({
   return (
     <PaginationBar
       label={label}
+      sizeControl={
+        !fixedSize && (
+          <PaginationPageSize
+            value={limit}
+            onChange={(size) => {
+              goTo('', [], String(size))
+            }}
+          />
+        )
+      }
       summary={
         <>
           <span aria-current="page">{pageLabel}</span>
@@ -49,37 +60,27 @@ export function CursorPagination({
         </>
       }
     >
-      <div className="cp-cursor-pagination__controls">
-        {!fixedSize && (
-          <PaginationPageSize
-            value={limit}
-            onChange={(size) => {
-              goTo('', [], String(size))
-            }}
-          />
-        )}
-        <div className="cp-cursor-pagination__arrows">
-          <Button
-            size="m"
-            view="outlined"
-            disabled={loading || !cursor}
-            aria-label={backLabel}
-            title={backLabel}
-            onClick={goBack}
-          >
-            <Icon data={first ? ChevronsLeft : ChevronLeft} size={16} />
-          </Button>
-          <Button
-            size="m"
-            view="outlined"
-            disabled={loading || !nextCursor}
-            aria-label={nextLabel}
-            title={nextLabel}
-            onClick={goForward}
-          >
-            <Icon data={ChevronRight} size={16} />
-          </Button>
-        </div>
+      <div className="cp-cursor-pagination__arrows">
+        <Button
+          size="m"
+          view="outlined"
+          disabled={loading || !cursor}
+          aria-label={backLabel}
+          title={backLabel}
+          onClick={goBack}
+        >
+          <Icon data={first ? ChevronsLeft : ChevronLeft} size={16} />
+        </Button>
+        <Button
+          size="m"
+          view="outlined"
+          disabled={loading || !nextCursor}
+          aria-label={nextLabel}
+          title={nextLabel}
+          onClick={goForward}
+        >
+          <Icon data={ChevronRight} size={16} />
+        </Button>
       </div>
     </PaginationBar>
   )

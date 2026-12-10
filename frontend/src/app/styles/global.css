@@ -5,3 +5,14 @@ body {
 .g-root {
   --cp-heading-tracking: -0.02em;
 }
+
+/* Scoped UIKit themes also control native form controls and scrollbars. */
+.g-root_theme_light,
+.g-root_theme_light-hc {
+  color-scheme: light;
+}
+
+.g-root_theme_dark,
+.g-root_theme_dark-hc {
+  color-scheme: dark;
+}

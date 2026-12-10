@@ -1,8 +1,13 @@
+import { Button } from '@gravity-ui/uikit'
 import { useEffect, useRef } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { readTaskReturnFocus, taskAnalysisLinks } from '@/shared/config'
 import type { TaskDetailSearch, TaskOrigin } from '@/shared/config'
+import {
+  readWorkspaceScrollTop,
+  setWorkspaceScrollTop,
+} from '../lib/workspace-scroll'
 
 const scrollContainer = '.cp-data-table'
 
@@ -76,8 +81,8 @@ export function TaskDetailLink({
       }
       if (restoreFocusOnReturn && document.activeElement === document.body)
         link.focus({ preventScroll: true })
-      if (window.scrollY !== position.windowTop)
-        window.scrollTo({ top: position.windowTop, behavior: 'instant' })
+      if (readWorkspaceScrollTop() !== position.windowTop)
+        setWorkspaceScrollTop(position.windowTop)
     }
   }, [position, restoreFocusOnReturn])
 
@@ -90,6 +95,7 @@ export function TaskDetailLink({
       const table = preserveTableScroll
         ? ref.current?.closest(scrollContainer)
         : null
+      const scrollTop = readWorkspaceScrollTop()
       // Save the list position on its history entry for both ways of going back.
       await navigate(
         { pathname, search: taskOrigin.search, hash },
@@ -105,13 +111,13 @@ export function TaskDetailLink({
                   taskTablePosition: {
                     top: table?.scrollTop ?? 0,
                     left: table?.scrollLeft ?? 0,
-                    windowTop: window.scrollY,
+                    windowTop: scrollTop,
                   },
                 }
               : {}),
             ...(returnFocusId !== focusId
               ? {
-                  taskReturnScrollTop: window.scrollY,
+                  taskReturnScrollTop: scrollTop,
                   taskReturnPageCount: returnPageCount,
                 }
               : {}),
@@ -144,7 +150,11 @@ export function TaskDetailLink({
 export function TaskReturnLink({ origin }: { origin: TaskOrigin }) {
   const navigate = useNavigate()
   return (
-    <Link
+    <Button
+      component={Link}
+      role="link"
+      size="m"
+      view="outlined"
       to={origin}
       replace
       state={{ taskReturnFocus: origin.focusId }}
@@ -155,7 +165,7 @@ export function TaskReturnLink({ origin }: { origin: TaskOrigin }) {
       }}
     >
       Назад
-    </Link>
+    </Button>
   )
 }
 
