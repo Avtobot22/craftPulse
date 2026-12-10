@@ -113,7 +113,9 @@ test('[01] UI-02, UI-03, UI-06: login, refusal and first setup', async ({
       await noPageOverflow(admin)
       await activate(admin, link(admin, 'Описать структуру организации'))
       await editorVersion(admin)
-      await expect(heading(admin, 'Структура организации')).toBeVisible()
+      await expect(
+        heading(admin, 'Структура рабочего пространства'),
+      ).toBeVisible()
       await noPageOverflow(admin)
     } finally {
       await context.close()
@@ -276,7 +278,8 @@ test('[04] UI-07, UI-17, UI-18: validation, concurrence and unsaved changes', as
 }) => {
   await keyboardLogin(page, 'adminA', orgA)
   const { team, project } = await ensureFixture(page, run, orgA)
-  await activate(page, link(page, 'Структура организации'))
+  await activate(page, link(page, 'Структура'))
+  await activate(page, link(page, 'Настроить структуру'))
   const version = await editorVersion(page)
   const name = page.getByRole('textbox', { name: 'Имя', exact: true })
   const review = button(page, 'Просмотреть изменения')
@@ -349,7 +352,7 @@ test('[04] UI-07, UI-17, UI-18: validation, concurrence and unsaved changes', as
         exact: true,
       }),
     ).toBeVisible()
-    await expect(heading(page, 'Структура организации')).toBeFocused()
+    await expect(heading(page, 'Структура рабочего пространства')).toBeFocused()
   })
 
   await test.step('cancel and then accept navigation away from the draft', async () => {
