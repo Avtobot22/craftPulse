@@ -3,3 +3,89 @@
   gap: 16px;
   min-width: 0;
 }
+
+.cp-task-flow {
+  margin: 0;
+  display: grid;
+  gap: var(--cp-space-2, 8px);
+}
+
+.cp-task-flow__key,
+.cp-task-flow__scales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.cp-task-flow__scales,
+.cp-task-flow small {
+  color: var(--g-color-text-secondary);
+}
+
+.cp-task-flow ol {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.cp-task-flow li {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 0.9fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-task-flow li small {
+  display: block;
+  font-size: 0.75em;
+}
+
+.cp-task-flow a {
+  position: relative;
+  min-height: 28px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  color: var(--g-color-text-primary);
+  background: var(--g-color-base-generic);
+  display: grid;
+  align-items: center;
+}
+
+.cp-task-flow a:hover {
+  text-decoration: underline;
+}
+
+.cp-task-flow__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--g-color-base-info-light);
+}
+
+.cp-task-flow a[data-metric='T05'] .cp-task-flow__bar {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--g-color-base-positive-light) 0 5px,
+    var(--g-color-base-positive-light-hover) 5px 8px
+  );
+}
+
+.cp-task-flow a[data-metric='T12'] .cp-task-flow__bar {
+  background: var(--g-color-base-warning-light);
+}
+
+.cp-task-flow strong {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-coverage-measurement {
+  display: grid;
+  gap: 2px;
+}
+
+.cp-coverage-measurement meter {
+  width: min(100%, 12rem);
+}

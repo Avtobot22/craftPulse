@@ -35,7 +35,11 @@ export function ReportBlocks({
       {block.report.metrics.length > 0 && (
         <>
           <ThroughputBlock block={block} api={api} />
-          <CycleTimeBlock block={block} api={api} />
+          <CycleTimeBlock
+            block={block}
+            api={api}
+            canReadTasks={canReadTasks ?? false}
+          />
           <FlowBalanceBlock block={block} />
           {canReadTasks && <WorkflowEvidenceBlock block={block} />}
           {canReadMRs && <WorkflowEvidenceBlock block={block} review />}

@@ -146,11 +146,15 @@ export function Scorecard({
 
 function ScopeChart({ sprint }: { sprint: SprintRow }) {
   const points = sprint.points
-  if (!points.length) return null
+  if (!points.length)
+    return <p>Нет подтверждённых снимков состава для графика спринта.</p>
   const times = points.map((p) => Date.parse(p.at))
   const start = Math.min(...times),
     span = Math.max(...times) - start || 1
-  const max = points.reduce((value, p) => Math.max(value, p.scope, p.done), 1)
+  const max = points.reduce(
+    (value, p) => Math.max(value, p.scope, p.done),
+    Math.max(1, sprint.metrics.planned ?? 0),
+  )
   const x = (i: number) => 12 + (((times[i] ?? start) - start) / span) * 576
   const y = (n: number) => 103 - (n / max) * 92
   function line(field: 'scope' | 'done') {
@@ -171,6 +175,12 @@ function ScopeChart({ sprint }: { sprint: SprintRow }) {
         aria-label="Изменение числа задач во времени. Значения доступны в таблице под графиком."
       >
         <path d="M 12 103 H 588" className="cp-sprints__axis" />
+        {sprint.metrics.planned !== null && (
+          <path
+            d={`M 12 ${String(y(sprint.metrics.planned))} H 588`}
+            className="cp-sprints__plan"
+          />
+        )}
         <path d={line('scope')} className="cp-sprints__scope" />
         <path d={line('done')} className="cp-sprints__done" />
       </svg>
@@ -182,7 +192,11 @@ function ScopeChart({ sprint }: { sprint: SprintRow }) {
           {when(points.at(-1)?.at ?? null, sprint.timezone ?? 'UTC', true)}
         </span>
       </div>
-      <small>Сплошная линия — состав, пунктир — готовые задачи.</small>
+      <small>
+        Сплошная линия — состав, пунктир — готовые задачи.
+        {sprint.metrics.planned !== null &&
+          ' Точки — исходный план (' + String(sprint.metrics.planned) + ').'}
+      </small>
       <details>
         <summary>Числа по времени</summary>
         <DataTable label="Числа по времени">

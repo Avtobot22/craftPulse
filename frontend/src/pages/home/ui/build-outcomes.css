@@ -208,3 +208,11 @@
     gap: 5px;
   }
 }
+
+.cp-build-outcomes__table td[data-empty='true'] {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    var(--g-color-base-generic) 5px 8px
+  );
+}

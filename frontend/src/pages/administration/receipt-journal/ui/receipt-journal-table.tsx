@@ -58,7 +58,23 @@ export function ReceiptJournalTable({
                 .join(' · ') || 'Не указана'}
             </td>
             <td>{receipt.record_count}</td>
-            <td>{receipt.accepted_count}</td>
+            <td>
+              {receipt.accepted_count}
+              {receipt.record_count > 0 && (
+                <meter
+                  className="cp-receipt-journal__coverage"
+                  aria-label={
+                    String(receipt.accepted_count) +
+                    ' из ' +
+                    String(receipt.record_count) +
+                    ' записей принято'
+                  }
+                  min={0}
+                  max={receipt.record_count}
+                  value={receipt.accepted_count}
+                />
+              )}
+            </td>
             <td>{receipt.rejected_count}</td>
           </tr>
         ))}

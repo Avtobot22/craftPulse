@@ -15,6 +15,7 @@ export interface TaskContribution {
   label: string
   sourceUrl: string | null
   taskType: string | null
+  intervalStart?: string
   size: string | null
   role: 'numerator' | 'denominator' | 'excluded' | 'missing'
   value: number | null
@@ -61,6 +62,11 @@ function readTask(value: unknown): TaskContribution | null {
       readNullableString(object.title) ??
       id,
     sourceUrl: readNullableString(object.source_url),
+    ...(raw.interval === undefined
+      ? {}
+      : {
+          intervalStart: readString(readRecord(raw.interval).from),
+        }),
     taskType: readNullableString(raw.task_type ?? null),
     size: readNullableString(raw.size_label ?? null),
     role,

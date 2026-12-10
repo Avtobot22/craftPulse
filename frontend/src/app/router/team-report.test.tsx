@@ -1002,7 +1002,10 @@ describe('UI-20: длительности, возраст, целевые сро
     expect(markers).toHaveLength(3)
     expect(
       within(chart).getByRole('link', { name: 'CORE-1 (3600 с)' }),
-    ).toHaveAttribute('href', 'https://jira.example/browse/CORE-1')
+    ).toHaveAttribute(
+      'href',
+      expect.stringContaining('/tasks/' + detailTask(1).object.id),
+    )
     expect(
       within(chart).getByRole('link', { name: 'CORE-4 (7200 с)' }),
     ).toBeVisible()

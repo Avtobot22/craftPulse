@@ -45,6 +45,12 @@ export function ProjectDocuments({
   const loading =
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
   const data = query.isError || loading ? undefined : query.data
+  const byFormat = new Map<string, NonNullable<typeof data>['data']>()
+  for (const row of data?.data ?? []) {
+    const rows = byFormat.get(row.document.doc_format) ?? []
+    rows.push(row)
+    byFormat.set(row.document.doc_format, rows)
+  }
   const services = new Map(
     data?.data.map(({ service_id, service_name }) => [
       service_id,
@@ -76,23 +82,35 @@ export function ProjectDocuments({
       {data && data.data.length > 0 ? (
         <>
           <h3>Доступные документы</h3>
-          <ul>
-            {data.data.map(({ document, service_name }) => (
-              <li key={document.id}>
-                <strong>
-                  <SourceLink url={document.source_url}>
-                    {document.title ?? document.path ?? 'Документ'}
-                  </SourceLink>
-                </strong>
-                <small className="cp-project-documents__details">
-                  {origins[document.doc_format] ?? 'Источник'} · {service_name}
-                </small>
-                <small className="cp-project-documents__details">
-                  <DocumentCheck document={document} />
-                </small>
-              </li>
-            ))}
-          </ul>
+          {[...byFormat].map(([format, rows]) => (
+            <section key={format} aria-label={origins[format] ?? format}>
+              <h4>{origins[format] ?? format}</h4>
+              <ul>
+                {rows.map(({ document, service_name }) => (
+                  <li key={document.id}>
+                    <strong>
+                      <SourceLink url={document.source_url}>
+                        {document.title ?? document.path ?? 'Документ'}
+                      </SourceLink>
+                    </strong>
+                    <small className="cp-project-documents__details">
+                      {service_name}
+                    </small>
+                    {document.doc_format === 'confluence' &&
+                      document.source_updated_at && (
+                        <small className="cp-project-documents__details">
+                          Страница изменена{' '}
+                          <ActivityTime instant={document.source_updated_at} />
+                        </small>
+                      )}
+                    <small className="cp-project-documents__details">
+                      <DocumentCheck document={document} />
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
           <div className="cp-project-documents__catalogs">
             {[...services].map(([id, name]) => (
               <Link

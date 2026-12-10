@@ -44,6 +44,12 @@ export function DailyBrief({
     <ol className="cp-timeline__groups" aria-label="Изменения для обсуждения">
       {events.map((e) => {
         const rowId = 'daily-' + e.id
+        const related = events.filter(
+          (other) =>
+            other.id !== e.id &&
+            other.object.id === e.object.id &&
+            other.object.kind === e.object.kind,
+        )
         return (
           <li key={e.id} className="cp-timeline__row cp-timeline__brief">
             <strong>{objectLabel(e.object)}</strong>
@@ -59,6 +65,16 @@ export function DailyBrief({
               )}
             </p>
             <p>{discussion(e)}</p>
+            {related.length > 0 && (
+              <p>
+                Другие события этого объекта{' '}
+                {related.map((other) => (
+                  <a key={other.id} href={'#daily-' + other.id}>
+                    <ActivityTime instant={other.event_time} />
+                  </a>
+                ))}
+              </p>
+            )}
             <Button
               view="flat"
               size="m"

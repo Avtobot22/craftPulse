@@ -172,6 +172,21 @@ function JobAttempts({
 }) {
   const { attempts } = job
   const retries = attempts.filter(({ attempt_no }) => attempt_no > 1)
+  const spans = new Map(
+    attempts.flatMap((attempt) => {
+      const from = Date.parse(attempt.started_at ?? '')
+      const to = Date.parse(attempt.finished_at ?? '')
+      return Number.isFinite(from) && Number.isFinite(to) && to >= from
+        ? [[attempt.id, { from, to }] as const]
+        : []
+    }),
+  )
+  const start = Math.min(...[...spans.values()].map(({ from }) => from))
+  const end = Math.max(...[...spans.values()].map(({ to }) => to))
+  const maxDuration = Math.max(
+    1,
+    ...attempts.map(({ duration_seconds }) => duration_seconds ?? 0),
+  )
   return (
     <Card className="cp-surface cp-ci-panel">
       <Text as="h3" variant="subheader-2">
@@ -201,6 +216,13 @@ function JobAttempts({
           <dd>{attemptUsage(retries, incomplete)}</dd>
         </div>
       </dl>
+      {spans.size > 0 && end > start && (
+        <p>
+          Дорожки от {<ActivityTime instant={new Date(start).toISOString()} />}{' '}
+          до {<ActivityTime instant={new Date(end).toISOString()} />}. Для
+          попыток без обеих меток показана только длительность.
+        </p>
+      )}
       <PipelineTable
         label="Попытки задания"
         columns={[
@@ -211,36 +233,66 @@ function JobAttempts({
           'Очередь',
           'Подробности',
         ]}
-        rows={attempts.map((attempt) => ({
-          key: attempt.id,
-          current: attempt.id === attemptId,
-          cells: [
-            <SourceLink key="source" url={attempt.source_url}>
-              № {attempt.attempt_no}
-            </SourceLink>,
-            <div key="outcome">
-              <CIOutcome outcome={attempt.outcome} />
-              {attempt.allow_failure && <div>Разрешённое падение</div>}
-              {attemptFailure(attempt) && <div>{attemptFailure(attempt)}</div>}
-            </div>,
-            attempt.runner_class ?? 'Раннер неизвестен',
-            <div key="timing">
-              <AttemptWhen
-                started={attempt.started_at}
-                finished={attempt.finished_at}
-              />
-              <span className="cp-ci-runner">
-                {attempt.duration_seconds === null
-                  ? 'Длительность неизвестна'
-                  : secondsText(attempt.duration_seconds)}
-              </span>
-            </div>,
-            attempt.queued_duration_seconds == null
-              ? 'Очередь неизвестна'
-              : secondsText(attempt.queued_duration_seconds),
-            <AttemptDetails key="details" attempt={attempt} />,
-          ],
-        }))}
+        rows={attempts.map((attempt) => {
+          const interval = spans.get(attempt.id)
+          return {
+            key: attempt.id,
+            current: attempt.id === attemptId,
+            cells: [
+              <SourceLink key="source" url={attempt.source_url}>
+                № {attempt.attempt_no}
+              </SourceLink>,
+              <div key="outcome">
+                <CIOutcome outcome={attempt.outcome} />
+                {attempt.allow_failure && <div>Разрешённое падение</div>}
+                {attemptFailure(attempt) && (
+                  <div>{attemptFailure(attempt)}</div>
+                )}
+              </div>,
+              attempt.runner_class ?? 'Раннер неизвестен',
+              <div key="timing">
+                <AttemptWhen
+                  started={attempt.started_at}
+                  finished={attempt.finished_at}
+                />
+                {interval && end > start ? (
+                  <span className="cp-ci-attempt-track" aria-hidden="true">
+                    <i
+                      style={{
+                        insetInlineStart:
+                          String(
+                            ((interval.from - start) / (end - start)) * 100,
+                          ) + '%',
+                        width:
+                          String(
+                            ((interval.to - interval.from) / (end - start)) *
+                              100,
+                          ) + '%',
+                      }}
+                    />
+                  </span>
+                ) : (
+                  attempt.duration_seconds !== null && (
+                    <meter
+                      aria-label="Длительность попытки"
+                      max={maxDuration}
+                      value={attempt.duration_seconds}
+                    />
+                  )
+                )}
+                <span className="cp-ci-runner">
+                  {attempt.duration_seconds === null
+                    ? 'Длительность неизвестна'
+                    : secondsText(attempt.duration_seconds)}
+                </span>
+              </div>,
+              attempt.queued_duration_seconds == null
+                ? 'Очередь неизвестна'
+                : secondsText(attempt.queued_duration_seconds),
+              <AttemptDetails key="details" attempt={attempt} />,
+            ],
+          }
+        })}
       />
     </Card>
   )

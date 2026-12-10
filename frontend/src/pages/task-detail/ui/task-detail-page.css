@@ -113,3 +113,17 @@
 .cp-task-detail__disclosure[open] > summary {
   margin-block-end: var(--g-spacing-2);
 }
+
+.cp-task-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-task-proof li + li::before {
+  content: '→';
+  margin-inline-end: 8px;
+  color: var(--g-color-text-secondary);
+}

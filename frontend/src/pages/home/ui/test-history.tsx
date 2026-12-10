@@ -1,11 +1,11 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { generatePath, Link, useSearchParams } from 'react-router'
+import { generatePath, useSearchParams } from 'react-router'
 import { testHistory } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
-import { routePaths } from '@/shared/config'
-import { DataTable, EmptyState } from '@/shared/ui'
+import { routePaths, technicalScope } from '@/shared/config'
+import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
 import { MonthlyCaseResults } from './monthly-case-results'
 import { TestAttention } from './test-attention'
 
@@ -24,20 +24,33 @@ const date = new Intl.DateTimeFormat('ru-RU', {
   year: 'numeric',
   timeZone: 'UTC',
 })
-function Measurement({ sample }: { sample: Sample }) {
+function Measurement({
+  sample,
+  context,
+  id,
+}: {
+  sample: Sample
+  context: URLSearchParams
+  id: string
+}) {
+  if (sample.total <= 0) return 'Нет измеренных строк'
   const value = sample.covered / sample.total
   return (
-    <div>
+    <InspectionLink
+      id={id}
+      className="cp-coverage-measurement"
+      to={{
+        pathname: generatePath(routePaths.pipeline, { pipelineId: sample.run }),
+        search: context.toString(),
+        hash: '#pipeline-coverage',
+      }}
+    >
       <meter aria-label="Доля покрытых строк" value={value} min={0} max={1} />
-      <div>
-        <Link
-          to={generatePath(routePaths.pipeline, { pipelineId: sample.run })}
-        >
-          {percent.format(value)} · {sample.covered}/{sample.total} строк ·{' '}
-          {date.format(new Date(sample.at))}
-        </Link>
-      </div>
-    </div>
+      <span>
+        {percent.format(value)} · {sample.covered}/{sample.total} строк ·{' '}
+        {date.format(new Date(sample.at))}
+      </span>
+    </InspectionLink>
   )
 }
 
@@ -72,6 +85,7 @@ export function TestHistoryPanel({
     testHistory(api, { scope_kind: kind, scope_id: id, month }),
   )
   const result = query.data
+  const context = technicalScope(params)
   return (
     <section
       id="test-history"
@@ -133,7 +147,7 @@ export function TestHistoryPanel({
           ) : (
             <EmptyState title="За месяц нет доступных сборок с JUnit." />
           )}
-          <MonthlyCaseResults report={result} />
+          <MonthlyCaseResults report={result} context={context} />
           <TestAttention
             key={id + month}
             api={api}
@@ -207,16 +221,26 @@ export function TestHistoryPanel({
                       </th>
                       <td>
                         {row.previous ? (
-                          <Measurement sample={row.previous} />
+                          <Measurement
+                            sample={row.previous}
+                            context={context}
+                            id={`coverage-previous-${String(index)}`}
+                          />
                         ) : (
                           'Нет сопоставимого замера'
                         )}
                       </td>
                       <td>
-                        <Measurement sample={row.current} />
+                        <Measurement
+                          sample={row.current}
+                          context={context}
+                          id={`coverage-current-${String(index)}`}
+                        />
                       </td>
                       <td>
-                        {row.previous
+                        {row.previous &&
+                        row.previous.total > 0 &&
+                        row.current.total > 0
                           ? points.format(
                               100 *
                                 (row.current.covered / row.current.total -

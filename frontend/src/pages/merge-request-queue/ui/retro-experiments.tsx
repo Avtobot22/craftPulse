@@ -318,8 +318,28 @@ function Comparison({
             </tr>
             <tr>
               <th scope="row">MR с ответом за {hours} ч</th>
-              <td>{responseText(data.baseline)}</td>
-              <td>{responseText(data.followUp)}</td>
+              <td>
+                {data.baseline.response !== undefined && (
+                  <meter
+                    min={0}
+                    max={1}
+                    value={data.baseline.response}
+                    aria-label="Доля ответов в базовом периоде"
+                  />
+                )}{' '}
+                {responseText(data.baseline)}
+              </td>
+              <td>
+                {data.followUp.response !== undefined && (
+                  <meter
+                    min={0}
+                    max={1}
+                    value={data.followUp.response}
+                    aria-label="Доля ответов в периоде проверки"
+                  />
+                )}{' '}
+                {responseText(data.followUp)}
+              </td>
               <td>
                 {data.responseDelta === undefined
                   ? '—'

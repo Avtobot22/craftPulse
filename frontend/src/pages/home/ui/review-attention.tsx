@@ -11,7 +11,7 @@ import type { ScopeLink } from '../model/operations'
 
 const groups = {
   no_reviewer: 'Нужен ревьюер',
-  awaiting_first_response: 'Нужен первый ответ',
+  awaiting_first_response: 'Нужен первый ответ человека',
 }
 interface Props {
   api: ApiClient
@@ -86,6 +86,7 @@ function WaitingGroup({
                       <ReviewWaitDetails
                         wait={mr.review_wait}
                         showKind={false}
+                        showBar
                       />
                       {mr.source_url && (
                         <small>
@@ -128,7 +129,7 @@ export function ReviewAttention(props: Props) {
       <h2>Что ждёт ревью</h2>
       <p>
         До пяти открытых изменений с самым долгим ожиданием в каждой группе.
-        Первая требует назначения ревьюера, вторая — ответа человека.
+        Шкала ожидания от 0 до 7 дней, точное время указано рядом.
       </p>
       <div className="cp-project-brief__review">
         <WaitingGroup {...props} group="no_reviewer" />
