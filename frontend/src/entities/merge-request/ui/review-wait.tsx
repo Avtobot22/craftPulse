@@ -1,6 +1,24 @@
 import { Text } from '@gravity-ui/uikit'
 import type { ReviewWait } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
+import './review-wait.css'
+
+const week = 7 * 86400
+
+function preciseDuration(seconds: number) {
+  const values = [
+    [Math.floor(seconds / 86400), 'д'],
+    [Math.floor((seconds % 86400) / 3600), 'ч'],
+    [Math.floor((seconds % 3600) / 60), 'мин'],
+    [Math.floor(seconds % 60), 'с'],
+  ] as const
+  return (
+    values
+      .filter(([value]) => value > 0)
+      .map(([value, unit]) => String(value) + ' ' + unit)
+      .join(' ') || '0 с'
+  )
+}
 
 function duration(seconds: number): string {
   if (seconds > 0 && seconds < 3600) return '< 1 ч'
@@ -14,9 +32,11 @@ function duration(seconds: number): string {
 export function ReviewWaitDetails({
   wait,
   showKind = true,
+  showBar = false,
 }: {
   wait: ReviewWait
   showKind?: boolean
+  showBar?: boolean
 }) {
   if (!wait) return <Text>Данные об ожидании ревью недоступны</Text>
   return (
@@ -28,9 +48,20 @@ export function ReviewWaitDetails({
         </>
       )}
       {wait.wait_seconds >= 0
-        ? duration(wait.wait_seconds)
+        ? showBar
+          ? preciseDuration(wait.wait_seconds)
+          : duration(wait.wait_seconds)
         : 'Длительность неизвестна'}
       {wait.fallback_open && ' (от открытия)'}
+      {showBar && wait.wait_seconds >= 0 && (
+        <meter
+          className="cp-review-wait"
+          min={0}
+          max={week}
+          value={Math.min(wait.wait_seconds, week)}
+          aria-label="Ожидание по шкале от 0 до 7 дней"
+        />
+      )}
     </Text>
   )
 }

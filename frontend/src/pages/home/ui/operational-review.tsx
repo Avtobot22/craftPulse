@@ -146,57 +146,129 @@ export function TaskFlow({
     (s) =>
       !s.estimator && !s.group && metrics.some(([id]) => id === s.metric_id),
   )
-  const starts = series?.flatMap((s) =>
-    s.points
-      .filter((p) => p.value.value !== null && p.value.state === 'ASSESSED')
-      .map((p) => p.point_start),
+  const weeks = [
+    ...new Set(
+      series?.flatMap((row) => row.points.map((point) => point.point_start)),
+    ),
+  ]
+    .sort()
+    .map((start) => ({
+      start,
+      values: metrics.map(
+        ([id]) =>
+          series
+            ?.find((row) => row.metric_id === id)
+            ?.points.find((point) => point.point_start === start)?.value,
+      ),
+    }))
+  const hasValue = weeks.some(({ values }) =>
+    values.some((value) => value?.state === 'ASSESSED' && value.value !== null),
   )
-  const start = starts?.sort().at(-1)
+  const maximum = (from: number, to: number) =>
+    Math.max(
+      1,
+      ...weeks.flatMap(({ values }) =>
+        values
+          .slice(from, to)
+          .map((value) =>
+            value?.state === 'ASSESSED' ? (value.value ?? 0) : 0,
+          ),
+      ),
+    )
+  const flowMax = maximum(0, 2)
+  const wipMax = maximum(2, 3)
+
   return (
     <section className="cp-ops__panel">
       <h2>Поток задач</h2>
-      {start && data ? (
+      {hasValue && data ? (
         <>
           <p>
-            Неделя с {shortDate(start)} · Расчёт на{' '}
-            {shortDate(data.revision.as_of)}
+            Задач за неделю · Расчёт на {shortDate(data.revision.as_of)}
+            {data.access_limited && ' · Только доступные источники'}
           </p>
-          <dl className="cp-ops__facts">
-            {metrics.map(([id, label]) => {
-              const point = series
-                ?.find((s) => s.metric_id === id)
-                ?.points.find((p) => p.point_start === start)
-              if (
-                point?.value.value == null ||
-                point.value.state !== 'ASSESSED'
-              )
-                return null
-              return (
-                <div key={id}>
-                  <dt>{label}</dt>
-                  <dd>
-                    <Link
-                      aria-label={label + ' · ' + String(point.value.value)}
-                      to={link(
-                        generatePath(routePaths.metricCohort, {
-                          revisionId: data.revision.id,
-                          metricId: id,
-                          pointStart: start,
-                        }),
-                        {
-                          ...period,
-                          step: 'week',
-                          revision_id: data.revision.id,
-                        },
-                      )}
-                    >
-                      {point.value.value}
-                    </Link>
-                  </dd>
-                </div>
-              )
-            })}
-          </dl>
+          {weeks.length === 1 && <p>Доступен один недельный снимок.</p>}
+          <figure className="cp-task-flow" aria-label="Недельный поток задач">
+            <figcaption className="cp-task-flow__key">
+              <span>■ Начали</span>
+              <span>▧ Впервые завершили</span>
+              <span>◆ В работе</span>
+            </figcaption>
+            <div className="cp-task-flow__scales">
+              <span>Начало и завершение · 0–{flowMax}</span>
+              <span>В работе · отдельная шкала 0–{wipMax}</span>
+            </div>
+            <ol>
+              {weeks.map(({ start, values }) => {
+                const end = Date.parse(start) + 7 * 86400000
+                const partial =
+                  Date.parse(start) < Date.parse(data.period.from) ||
+                  end >
+                    Math.min(
+                      Date.parse(data.period.to),
+                      Date.parse(data.revision.as_of),
+                    )
+                return (
+                  <li key={start}>
+                    <span>
+                      {shortDate(start)}
+                      {partial && <small>Неполная</small>}
+                    </span>
+                    {metrics.map(([id, label], index) => {
+                      const value = values[index]
+                      if (value?.value == null || value.state !== 'ASSESSED') {
+                        return (
+                          <span
+                            key={id}
+                            title={label + ' · Нет расчёта'}
+                            aria-label={label + ' · Нет расчёта'}
+                          >
+                            —
+                          </span>
+                        )
+                      }
+                      const limit = index === 2 ? wipMax : flowMax
+                      return (
+                        <Link
+                          key={id}
+                          data-metric={id}
+                          aria-label={
+                            label +
+                            ' · ' +
+                            shortDate(start) +
+                            ' · ' +
+                            String(value.value) +
+                            ' задач'
+                          }
+                          to={link(
+                            generatePath(routePaths.metricCohort, {
+                              revisionId: data.revision.id,
+                              metricId: id,
+                              pointStart: start,
+                            }),
+                            {
+                              ...period,
+                              step: 'week',
+                              revision_id: data.revision.id,
+                            },
+                          )}
+                        >
+                          <span
+                            className="cp-task-flow__bar"
+                            aria-hidden="true"
+                            style={{
+                              width: String((value.value / limit) * 100) + '%',
+                            }}
+                          />
+                          <strong>{value.value}</strong>
+                        </Link>
+                      )
+                    })}
+                  </li>
+                )
+              })}
+            </ol>
+          </figure>
         </>
       ) : report.isPending || report.isError ? (
         <p>

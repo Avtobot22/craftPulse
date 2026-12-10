@@ -27,3 +27,8 @@
 .cp-receipt-journal th[scope='row'] {
   min-width: 200px;
 }
+
+.cp-receipt-journal__coverage {
+  display: block;
+  width: min(100%, 6rem);
+}

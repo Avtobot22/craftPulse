@@ -1,0 +1,7 @@
+.cp-review-wait {
+  display: block;
+  width: min(100%, 12rem);
+  min-width: 4rem;
+  height: 0.75rem;
+  margin-top: 2px;
+}

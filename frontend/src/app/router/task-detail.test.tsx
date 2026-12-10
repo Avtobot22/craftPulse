@@ -290,6 +290,7 @@ it('opens an epic period count, loads the exact member history event, and return
   expect(
     within(epic).getByText(/Права в источниках ограничивают охват/u),
   ).toBeVisible()
+  fireEvent.click(within(epic).getByText(/Подзадачи · 0 из 1 завершено/u))
   expect(
     within(epic).getByText('Подзадача, PAY-75 Добавить сверку возврата'),
   ).toBeVisible()

@@ -33,6 +33,7 @@ import {
 
 export function ExceptionList({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
+  const [now] = useState(Date.now)
   const filters = readExceptionSearch(search)
   const { page: pagination } = useCursorSearch()
   const page = useQuery({
@@ -136,6 +137,14 @@ export function ExceptionList({ api }: { api: ApiClient }) {
                       <td>{describeExceptionScope(version.scope)}</td>
                       <td>
                         {state === 'expired' && 'Срок истёк '}
+                        {state === 'active' &&
+                          Date.parse(version.expires_at) > now &&
+                          Date.parse(version.expires_at) - now <=
+                            7 * 86400000 && (
+                            <Label size="s" theme="warning">
+                              В ближайшие 7 дней
+                            </Label>
+                          )}
                         <time dateTime={version.expires_at}>
                           {formatExceptionDate(version.expires_at)}
                         </time>

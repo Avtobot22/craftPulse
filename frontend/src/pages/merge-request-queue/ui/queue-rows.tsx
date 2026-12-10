@@ -49,7 +49,7 @@ export function QueueRows({
                   : undefined
             }
           >
-            Ожидание
+            Ожидание · шкала до 7 дней
           </th>
           <th scope="col">Источник</th>
         </tr>
@@ -108,9 +108,13 @@ export function QueueRows({
               </td>
               <td role="cell">
                 <span className="cp-mr-queue__mobile-label" aria-hidden="true">
-                  Ожидание
+                  Ожидание · шкала до 7 дней
                 </span>
-                <ReviewWaitDetails wait={mr.review_wait} showKind={false} />
+                <ReviewWaitDetails
+                  wait={mr.review_wait}
+                  showKind={false}
+                  showBar
+                />
               </td>
               <td role="cell">
                 {mr.source_url ? (

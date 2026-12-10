@@ -135,3 +135,45 @@
   display: flex;
   justify-content: space-between;
 }
+
+.cp-sprints__matrix th small,
+.cp-sprints__matrix-cell small {
+  display: block;
+  color: var(--g-color-text-secondary);
+}
+
+.cp-sprints__matrix-cell {
+  display: block;
+  width: 100%;
+  min-width: 6rem;
+  padding: 6px 8px;
+  border: 1px solid var(--g-color-line-generic);
+  border-radius: 6px;
+  text-align: left;
+  font: inherit;
+  color: var(--g-color-text-primary);
+}
+
+button.cp-sprints__matrix-cell {
+  cursor: pointer;
+}
+
+.cp-sprints__matrix-cell[aria-pressed='true'] {
+  border-color: var(--g-color-line-brand);
+}
+
+.cp-sprints__matrix-cell[data-empty='true'] {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    var(--g-color-base-generic) 5px 8px
+  );
+}
+
+.cp-sprints__plan {
+  fill: none;
+  stroke: var(--g-color-text-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 4;
+  stroke-linecap: round;
+}

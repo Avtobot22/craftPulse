@@ -68,8 +68,12 @@ it('показывает документы проекта с исходника
   expect(
     screen.getByRole('link', { name: 'Руководство Billing' }),
   ).toHaveAttribute('href', git.source_url)
-  expect(screen.getByText('Confluence · Billing')).toBeVisible()
-  expect(screen.getByText('Git · Markdown · Billing')).toBeVisible()
+  expect(screen.getByRole('region', { name: 'Confluence' })).toHaveTextContent(
+    'Billing',
+  )
+  expect(
+    screen.getByRole('region', { name: 'Git · Markdown' }),
+  ).toHaveTextContent('Billing')
   expect(screen.getByText(/Замечания: 1/u)).toBeVisible()
   expect(screen.getByText('Нет результата проверки')).toBeVisible()
   const catalog = screen.getByRole('link', {

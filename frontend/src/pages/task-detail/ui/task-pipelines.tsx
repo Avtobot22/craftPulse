@@ -33,13 +33,27 @@ function PipelineDetails({
   api,
   pipeline,
   reference,
+  matchedRequests,
 }: {
   api: ApiClient
   pipeline: Pipeline
   reference: TaskLink['to']
+  matchedRequests: string[]
 }) {
   const [params] = useSearchParams()
   const user = useOutletContext<CurrentUser | undefined>()
+  const context = technicalScope(params)
+  const summaryContext = new URLSearchParams(context)
+  summaryContext.set('head_sha', pipeline.sha)
+  const target = {
+    pathname: generatePath(routePaths.pipeline, { pipelineId: pipeline.id }),
+    search: context.toString(),
+  }
+  const hasTests = pipeline.reports.some(
+    ({ analysis_kind, state }) =>
+      analysis_kind === 'junit' &&
+      (state === 'received' || state === 'partial'),
+  )
   return (
     <>
       <h3>
@@ -49,6 +63,59 @@ function PipelineDetails({
             : `Pipeline (${pipeline.ref_name})`}
         </SourceLink>
       </h3>
+      <ol
+        className="cp-task-proof"
+        aria-label="Подтверждённая цепочка до результатов"
+      >
+        <li>
+          <a href="#task-merge-requests">Задача</a>
+        </li>
+        <li>
+          {user?.actions.includes('mr.read') && matchedRequests.length ? (
+            <InspectionLink
+              id={`task-proof-mr-${pipeline.id}`}
+              to={{
+                pathname: generatePath(routePaths.mergeRequestSummary, {
+                  mr: matchedRequests[0] ?? '',
+                }),
+                search: summaryContext.toString(),
+              }}
+            >
+              Связанный MR
+            </InspectionLink>
+          ) : (
+            'Связанный MR'
+          )}
+        </li>
+        <li>
+          head <code>{pipeline.sha.slice(0, 12)}</code>
+        </li>
+        <li>
+          {user?.actions.includes('ci.read') ? (
+            <InspectionLink id={`task-ci-${pipeline.id}`} to={target}>
+              Результаты pipeline
+            </InspectionLink>
+          ) : (
+            'CI'
+          )}{' '}
+          · {contractLabel(contractLabels.ciOutcome, pipeline.outcome)}
+        </li>
+        <li>
+          {user?.actions.includes('ci.read') && pipeline.reports.length ? (
+            <InspectionLink
+              id={`task-proof-results-${pipeline.id}`}
+              to={{
+                ...target,
+                hash: hasTests ? '#test-executions' : '#pipeline-reports',
+              }}
+            >
+              {hasTests ? 'Выполнения тестов' : 'Статусы отчётов'}
+            </InspectionLink>
+          ) : (
+            'Отчёты недоступны'
+          )}
+        </li>
+      </ol>
       <p>
         Сборка проверяла тот же коммит, который сейчас указан в подтверждённом
         MR <code>{pipeline.sha.slice(0, 12)}</code>.
@@ -73,21 +140,7 @@ function PipelineDetails({
           </dd>
         </div>
       </dl>
-      {user?.actions.includes('ci.read') && (
-        <p>
-          <InspectionLink
-            id={`task-ci-${pipeline.id}`}
-            to={{
-              pathname: generatePath(routePaths.pipeline, {
-                pipelineId: encodeURIComponent(pipeline.id),
-              }),
-              search: technicalScope(params).toString(),
-            }}
-          >
-            Результаты pipeline
-          </InspectionLink>
-        </p>
-      )}
+
       <details className="cp-task-detail__disclosure">
         <summary>Сводка попыток и отчётов CI</summary>
         <dl className="cp-task-detail__meta">
@@ -145,16 +198,16 @@ export function TaskPipelines({
 }) {
   const byPipeline = new Map<
     string,
-    { reference: TaskLink['to']; shas: Set<string> }
+    { reference: TaskLink['to']; requests: Map<string, string> }
   >()
   for (const { to, from_object_id } of links) {
     const head = heads.get(from_object_id)
     if (!head) continue
     const run = byPipeline.get(to.id) ?? {
       reference: to,
-      shas: new Set<string>(),
+      requests: new Map<string, string>(),
     }
-    run.shas.add(head)
+    run.requests.set(from_object_id, head)
     byPipeline.set(to.id, run)
   }
   const pipelines = [...byPipeline.entries()]
@@ -164,18 +217,22 @@ export function TaskPipelines({
   useInspectionReturn(
     mergeRequestsReady && queries.every((query) => !query.isPending),
   )
-  const items = pipelines.flatMap(([id, { reference, shas }], index) => {
+  const items = pipelines.flatMap(([id, { reference, requests }], index) => {
     const query = queries[index]
     if (!query) return []
     if (query.isSuccess) {
       const { data } = query
-      return shas.has(data.sha)
+      const matchedRequests = [...requests]
+        .filter(([, sha]) => sha === data.sha)
+        .map(([id]) => id)
+      return matchedRequests.length > 0
         ? [
             <li key={id}>
               <PipelineDetails
                 api={api}
                 pipeline={data}
                 reference={reference}
+                matchedRequests={matchedRequests}
               />
             </li>,
           ]

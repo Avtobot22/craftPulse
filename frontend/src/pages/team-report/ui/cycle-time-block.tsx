@@ -1,5 +1,6 @@
 import { Card } from '@gravity-ui/uikit'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
@@ -12,6 +13,7 @@ import {
 } from '../model/metric-details'
 import type { ReportBlockProps } from '../model/metrics'
 import { DetailPoint, DetailsStatus, StepSelect } from './detail-point'
+import { ReportTaskLink } from './report-task-link'
 
 type Duration = TaskContribution & { value: number }
 function isDuration(row: TaskContribution): row is Duration {
@@ -47,6 +49,7 @@ function ScatterColumn({
   sample,
   max,
   series,
+  canReadTasks,
 }: {
   block: ReportBlockProps
   step: string
@@ -54,6 +57,7 @@ function ScatterColumn({
   sample: Duration[]
   max: number
   series: ReportBlockProps['report']['metrics'][number] | undefined
+  canReadTasks: boolean
 }) {
   const lanes: number[] = []
   const points = [...sample]
@@ -83,11 +87,25 @@ function ScatterColumn({
             }}
             title={`${task.label} (${String(task.value)} с)`}
           >
-            <SourceLink url={task.sourceUrl}>
-              <span className="cp-team-report__sr-only">
-                {task.label} ({task.value} с)
-              </span>
-            </SourceLink>
+            {canReadTasks ? (
+              <ReportTaskLink
+                report={block.report}
+                point={step}
+                pointParam="cycle_point"
+                taskId={task.id}
+                focusId={`cycle-task-${task.id}`}
+              >
+                <span className="cp-team-report__sr-only">
+                  {task.label} ({task.value} с)
+                </span>
+              </ReportTaskLink>
+            ) : (
+              <SourceLink url={task.sourceUrl}>
+                <span className="cp-team-report__sr-only">
+                  {task.label} ({task.value} с)
+                </span>
+              </SourceLink>
+            )}
           </span>
         ))}
       </div>
@@ -111,10 +129,12 @@ function Distribution({
   block,
   step,
   tasks,
+  canReadTasks,
 }: {
   block: ReportBlockProps
   step: string
   tasks: Duration[]
+  canReadTasks: boolean
 }) {
   const { sizes, groups } = groupDurations(tasks)
   const series = block.report.metrics.filter(
@@ -220,7 +240,7 @@ function Distribution({
         aria-labelledby="team-report-scatter-caption"
       >
         <figcaption id="team-report-scatter-caption">
-          Длительность отдельных задач. Точка ведёт к задаче в источнике.
+          Длительность отдельных задач. Точка открывает карточку задачи.
         </figcaption>
         <div className="cp-team-report__scatter-scroll">
           <div className="cp-team-report__scatter-scale" aria-hidden="true">
@@ -238,6 +258,7 @@ function Distribution({
                 sample={sample}
                 max={max}
                 series={p50}
+                canReadTasks={canReadTasks}
               />
             ))}
         </div>
@@ -300,14 +321,22 @@ function ChartPointTable({ tasks }: { tasks: Duration[] }) {
 export function CycleTimeBlock({
   block,
   api,
+  canReadTasks,
 }: {
   block: ReportBlockProps
   api: ApiClient
+  canReadTasks: boolean
 }) {
   const steps = reportSteps(block, ['T08'])
-  const [selected, setSelected] = useState(
-    block.focus?.seriesId.startsWith('["T08"') ? block.focus.pointStart : '',
-  )
+  const [search, setSearch] = useSearchParams()
+  const selected =
+    search.get('cycle_point') ??
+    (block.focus?.seriesId.startsWith('["T08"') ? block.focus.pointStart : '')
+  function setSelected(point: string) {
+    const next = new URLSearchParams(search)
+    next.set('cycle_point', point)
+    setSearch(next, { replace: true, preventScrollReset: true })
+  }
   const step = (steps.includes(selected) ? selected : steps[0]) ?? ''
   const query = useTaskContributions(api, block, 'T08', step)
   if (!step) return null
@@ -356,7 +385,12 @@ export function CycleTimeBlock({
         )}
       </Card>
       {tasks.length > 0 && (
-        <Distribution block={block} step={step} tasks={tasks} />
+        <Distribution
+          block={block}
+          step={step}
+          tasks={tasks}
+          canReadTasks={canReadTasks}
+        />
       )}
     </section>
   )

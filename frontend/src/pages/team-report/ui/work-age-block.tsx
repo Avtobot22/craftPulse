@@ -1,7 +1,7 @@
-import { Card } from '@gravity-ui/uikit'
+import { Button, Card } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { SourceLink } from '@/entities/activity'
+import { ActivityTime, SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
 import { DataTable, EmptyState } from '@/shared/ui'
@@ -15,6 +15,26 @@ import type { ReportBlockProps } from '../model/metrics'
 import { DetailPoint, DetailsStatus, StepSelect } from './detail-point'
 import { OutcomePoints } from './outcome-metrics-block'
 import { ReportTaskLink } from './report-task-link'
+import './work-age-block.css'
+
+const snapshotDate = new Intl.DateTimeFormat('ru-RU', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+})
+
+const ageRanges = [
+  { id: 'under-7', label: 'До 7 дней', end: 7 },
+  { id: '7-29', label: '7–29 дней', end: 30 },
+  { id: '30-89', label: '30–89 дней', end: 90 },
+  { id: '90-179', label: '90–179 дней', end: 180 },
+  { id: '180-plus', label: 'От 180 дней', end: Infinity },
+]
+
+function ageRange(seconds: number | null | undefined) {
+  return seconds == null || seconds < 0
+    ? undefined
+    : ageRanges.find(({ end }) => seconds < end * 86400)?.id
+}
 
 interface WorkTask {
   task: TaskContribution
@@ -105,6 +125,12 @@ function AgeTable({
                 >
                   {displayDuration(episode)}
                 </DetailPoint>
+                {episode?.intervalStart && (
+                  <span className="cp-team-report__table-note">
+                    Начало эпизода{' '}
+                    <ActivityTime instant={episode.intervalStart} />
+                  </span>
+                )}
               </td>
               <td>
                 <DetailPoint
@@ -218,7 +244,7 @@ export function WorkAgeBlock({
   canReadTasks: boolean
 }) {
   const steps = reportSteps(block, ['T14', 'T11', 'T15'])
-  const [search] = useSearchParams()
+  const [search, setSearch] = useSearchParams()
   const focus = block.focus
   const [selected, setSelected] = useState(
     focus && /^\["T(14|11|15)"/u.test(focus.seriesId)
@@ -234,6 +260,27 @@ export function WorkAgeBlock({
     age.isError ? [] : (age.data ?? []),
     target.isError ? [] : (target.data ?? []),
   )
+  const selectedRange = ageRanges.find(
+    ({ id }) => id === search.get('work_age_range'),
+  )
+  const counted = new Map(ageRanges.map(({ id }) => [id, 0]))
+  for (const task of tasks) {
+    const range = ageRange(task.episode?.value)
+    if (range) counted.set(range, (counted.get(range) ?? 0) + 1)
+  }
+  const maximum = Math.max(1, ...counted.values())
+  const known = [...counted.values()].reduce((sum, count) => sum + count, 0)
+  const visible = selectedRange
+    ? tasks.filter((task) => ageRange(task.episode?.value) === selectedRange.id)
+    : tasks
+
+  function selectRange(id: string) {
+    const next = new URLSearchParams(search)
+    next.set('work_age_point', step)
+    if (id) next.set('work_age_range', id)
+    else next.delete('work_age_range')
+    setSearch(next, { replace: true, preventScrollReset: true })
+  }
 
   return (
     <section
@@ -260,7 +307,58 @@ export function WorkAgeBlock({
           query={target}
           reason="Не удалось прочитать отношение возраста к сроку"
         />
-        {!tasks.length && age.isSuccess && (
+        {age.isSuccess && known > 0 && (
+          <figure
+            className="cp-work-age"
+            aria-label="Распределение задач по возрасту"
+          >
+            <figcaption>
+              Текущий эпизод · {known} из {tasks.length} задач с известным
+              возрастом · Расчёт на{' '}
+              <time dateTime={block.report.revision.as_of}>
+                {snapshotDate.format(new Date(block.report.revision.as_of))}
+              </time>
+            </figcaption>
+            <div className="cp-work-age__ranges">
+              {ageRanges.map(({ id, label }) => {
+                const count = counted.get(id) ?? 0
+                return (
+                  <button
+                    className="cp-work-age__range"
+                    type="button"
+                    key={id}
+                    aria-pressed={id === selectedRange?.id}
+                    aria-label={label + ' · ' + String(count) + ' задач'}
+                    onClick={() => {
+                      selectRange(id === selectedRange?.id ? '' : id)
+                    }}
+                  >
+                    <strong>{count}</strong>
+                    <span className="cp-work-age__track" aria-hidden="true">
+                      <span
+                        style={{
+                          height: String((100 * count) / maximum) + '%',
+                        }}
+                      />
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {selectedRange && (
+              <Button
+                view="flat"
+                onClick={() => {
+                  selectRange('')
+                }}
+              >
+                Показать все задачи
+              </Button>
+            )}
+          </figure>
+        )}
+        {known === 0 && age.isSuccess && (
           <EmptyState title="Нет задач с известным возрастом текущего эпизода." />
         )}
         <DetailsStatus
@@ -268,11 +366,20 @@ export function WorkAgeBlock({
           reason="Не удалось прочитать время блокировок"
         />
       </Card>
-      {tasks.length > 0 && (
+      {selectedRange && !visible.length && age.isSuccess && (
+        <EmptyState
+          title={
+            'За выбранный шаг в диапазоне «' +
+            selectedRange.label +
+            '» нет задач.'
+          }
+        />
+      )}
+      {visible.length > 0 && (
         <AgeTable
           block={block}
           step={step}
-          tasks={tasks}
+          tasks={visible}
           canReadTasks={canReadTasks}
         />
       )}

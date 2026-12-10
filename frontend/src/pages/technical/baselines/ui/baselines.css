@@ -62,3 +62,16 @@
     font-size: 0.875rem;
   }
 }
+
+.cp-baselines__view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-2);
+  margin-block: var(--g-spacing-2);
+}
+
+.cp-baselines__cell {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}

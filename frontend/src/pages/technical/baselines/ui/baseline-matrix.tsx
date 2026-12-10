@@ -1,4 +1,5 @@
-import { Label } from '@gravity-ui/uikit'
+import { Button, Label } from '@gravity-ui/uikit'
+import { useState } from 'react'
 import type { ComponentProps } from 'react'
 import { generatePath } from 'react-router'
 import { CommitSha } from '@/entities/check-report'
@@ -40,7 +41,9 @@ const themes: Record<string, ComponentProps<typeof Label>['theme']> = {
   failed: 'danger',
 }
 
-function BaselineStatus({ state, reason_code }: Baseline) {
+function BaselineStatus({ state, reason_code, report_id }: Baseline) {
+  if (state === 'ready' && !report_id)
+    return <Label theme="warning">Нет отчёта для сравнения</Label>
   return (
     <>
       <Label
@@ -79,6 +82,15 @@ export function BaselineMatrix({
   context: URLSearchParams
   canReadFindings: boolean
 }) {
+  const [view, setView] = useState<'list' | 'matrix'>('list')
+  const checks = [...new Set(rows.map(({ analysis_kind }) => analysis_kind))]
+  const components = new Map<string, Baseline[]>()
+  for (const row of rows) {
+    const group = components.get(row.component_id) ?? []
+    group.push(row)
+    components.set(row.component_id, group)
+  }
+
   if (!rows.length)
     return (
       <EmptyState
@@ -88,100 +100,201 @@ export function BaselineMatrix({
       />
     )
   return (
-    <DataTable className="cp-baselines__matrix" label="Матрица базовых линий">
-      <thead role="rowgroup">
-        <tr role="row">
-          {[
-            'Компонент',
-            'Язык',
-            'Вид анализа',
-            'Состояние',
-            'Ветка',
-            'Отчёт',
-          ].map((label) => (
-            <th key={label} scope="col" role="columnheader">
-              {label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody role="rowgroup">
-        {rows.map((row) => {
-          const key = rowKey(row)
-          const component = componentTitle(row)
-          return (
-            <tr key={key} role="row">
-              <th scope="row" role="rowheader">
-                {canReadFindings ? (
-                  <InspectionLink
-                    id={`baseline-component-${key}`}
-                    to={{
-                      pathname: generatePath(routePaths.componentOverview, {
-                        componentId: encodeURIComponent(row.component_id),
-                      }),
-                      search: context.toString(),
-                    }}
-                  >
-                    {component}
-                  </InspectionLink>
-                ) : (
-                  component
-                )}
-              </th>
-              <td>
-                {row.language
-                  ? contractLabel(languages, row.language)
-                  : 'Все языки'}
-              </td>
-              <td>
-                {contractLabel(technicalLabels.analysisKind, row.analysis_kind)}
-              </td>
-              <td>
-                <BaselineStatus {...row} />
-              </td>
-              <td>
-                {row.branch ? (
-                  <code>{row.branch}</code>
-                ) : (
-                  'Основная ветка недоступна'
-                )}
-                {row.established_at && (
-                  <div>
-                    <StatusTime value={row.established_at} />
-                  </div>
-                )}
-              </td>
-              <td>
-                {row.report_id ? (
-                  <InspectionLink
-                    id={`baseline-report-${key}`}
-                    to={{
-                      pathname: generatePath(routePaths.baselineReport, {
-                        projectId,
-                        reportId: encodeURIComponent(row.report_id),
-                      }),
-                      search: context.toString(),
-                    }}
-                  >
-                    Открыть отчёт{' '}
-                    <span className="cp-baselines__sr-only">
-                      {row.component_path_prefix}
-                      {', '}
-                      {contractLabel(
-                        technicalLabels.analysisKind,
-                        row.analysis_kind,
-                      )}
-                    </span>
-                  </InspectionLink>
-                ) : (
-                  'Нет отчёта'
-                )}
-              </td>
+    <>
+      {checks.length > 1 && (
+        <div
+          role="group"
+          aria-label="Вид базовых линий"
+          className="cp-baselines__view"
+        >
+          <Button
+            size="m"
+            selected={view === 'list'}
+            onClick={() => {
+              setView('list')
+            }}
+          >
+            Список
+          </Button>
+          <Button
+            size="m"
+            selected={view === 'matrix'}
+            onClick={() => {
+              setView('matrix')
+            }}
+          >
+            Компоненты × проверки
+          </Button>
+        </div>
+      )}
+      {view === 'matrix' && checks.length > 1 ? (
+        <DataTable
+          className="cp-baselines__matrix"
+          label="Компоненты и проверки"
+          bounded
+        >
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              {checks.map((check) => (
+                <th scope="col" key={check}>
+                  {contractLabel(technicalLabels.analysisKind, check)}
+                </th>
+              ))}
             </tr>
-          )
-        })}
-      </tbody>
-    </DataTable>
+          </thead>
+          <tbody>
+            {[...components].map(([component, group]) => (
+              <tr key={component}>
+                <th scope="row">{group[0] && componentTitle(group[0])}</th>
+                {checks.map((check) => {
+                  const entries = group.filter(
+                    (row) => row.analysis_kind === check,
+                  )
+                  return (
+                    <td key={check}>
+                      {!entries.length
+                        ? 'Нет данных'
+                        : entries.map((row) => (
+                            <div
+                              key={rowKey(row)}
+                              className="cp-baselines__cell"
+                            >
+                              {row.language && (
+                                <small>
+                                  {contractLabel(languages, row.language)}
+                                </small>
+                              )}
+                              <BaselineStatus {...row} />
+                              {row.established_at && (
+                                <StatusTime value={row.established_at} />
+                              )}
+                              {row.report_id && (
+                                <InspectionLink
+                                  id={`matrix-baseline-${rowKey(row)}`}
+                                  to={{
+                                    pathname: generatePath(
+                                      routePaths.baselineReport,
+                                      { projectId, reportId: row.report_id },
+                                    ),
+                                    search: context.toString(),
+                                  }}
+                                >
+                                  Открыть отчёт
+                                </InspectionLink>
+                              )}
+                            </div>
+                          ))}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      ) : (
+        <DataTable
+          className="cp-baselines__matrix"
+          label="Матрица базовых линий"
+        >
+          <thead role="rowgroup">
+            <tr role="row">
+              {[
+                'Компонент',
+                'Язык',
+                'Вид анализа',
+                'Состояние',
+                'Ветка',
+                'Отчёт',
+              ].map((label) => (
+                <th key={label} scope="col" role="columnheader">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {rows.map((row) => {
+              const key = rowKey(row)
+              const component = componentTitle(row)
+              return (
+                <tr key={key} role="row">
+                  <th scope="row" role="rowheader">
+                    {canReadFindings ? (
+                      <InspectionLink
+                        id={`baseline-component-${key}`}
+                        to={{
+                          pathname: generatePath(routePaths.componentOverview, {
+                            componentId: encodeURIComponent(row.component_id),
+                          }),
+                          search: context.toString(),
+                        }}
+                      >
+                        {component}
+                      </InspectionLink>
+                    ) : (
+                      component
+                    )}
+                  </th>
+                  <td>
+                    {row.language
+                      ? contractLabel(languages, row.language)
+                      : 'Все языки'}
+                  </td>
+                  <td>
+                    {contractLabel(
+                      technicalLabels.analysisKind,
+                      row.analysis_kind,
+                    )}
+                  </td>
+                  <td>
+                    <BaselineStatus {...row} />
+                  </td>
+                  <td>
+                    {row.branch ? (
+                      <code>{row.branch}</code>
+                    ) : (
+                      'Основная ветка недоступна'
+                    )}
+                    {row.established_at && (
+                      <div>
+                        <StatusTime value={row.established_at} />
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    {row.report_id ? (
+                      <InspectionLink
+                        id={`baseline-report-${key}`}
+                        to={{
+                          pathname: generatePath(routePaths.baselineReport, {
+                            projectId,
+                            reportId: encodeURIComponent(row.report_id),
+                          }),
+                          search: context.toString(),
+                        }}
+                      >
+                        Открыть отчёт{' '}
+                        <span className="cp-baselines__sr-only">
+                          {row.component_path_prefix}
+                          {', '}
+                          {contractLabel(
+                            technicalLabels.analysisKind,
+                            row.analysis_kind,
+                          )}
+                        </span>
+                      </InspectionLink>
+                    ) : (
+                      'Нет отчёта'
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </DataTable>
+      )}
+    </>
   )
 }
 

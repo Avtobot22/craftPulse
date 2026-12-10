@@ -42,6 +42,9 @@ export function Comparison({ comparison }: { comparison: PlanComparison }) {
   const same =
     first?.tasks.length === second?.tasks.length &&
     first?.tasks.every((task, i) => task.id === second?.tasks[i]?.id)
+  const firstTasks = new Set(first?.tasks.map(({ id }) => id))
+  const secondTasks = new Set(second?.tasks.map(({ id }) => id))
+  const common = [...firstTasks].filter((id) => secondTasks.has(id)).length
   return (
     <div className="project-planning__body">
       {comparison.sprint && <Text as="p">Спринт {comparison.sprint.name}</Text>}
@@ -50,6 +53,13 @@ export function Comparison({ comparison }: { comparison: PlanComparison }) {
         <Text as="p">
           При выбранном составе, приоритетах и зависимостях порядок совпал.
         </Text>
+      )}
+      {first && second && (
+        <p>
+          Общих задач: {common} · Добавлено во второй вариант:{' '}
+          {secondTasks.size - common} · Исключено из второго:{' '}
+          {firstTasks.size - common}
+        </p>
       )}
       <div className="project-planning__alternatives">
         {comparison.options.map((option) => (
@@ -66,6 +76,22 @@ export function Comparison({ comparison }: { comparison: PlanComparison }) {
                 {option.tasks.map((task) => (
                   <li key={task.id}>
                     <TaskLink task={task} />
+                    {first && second && !same && (
+                      <Label
+                        size="s"
+                        theme={
+                          firstTasks.has(task.id) && secondTasks.has(task.id)
+                            ? 'normal'
+                            : 'info'
+                        }
+                      >
+                        {firstTasks.has(task.id) && secondTasks.has(task.id)
+                          ? 'Общая'
+                          : option.key === second.key
+                            ? 'Добавлена во второй'
+                            : 'Только в первом'}
+                      </Label>
+                    )}
                   </li>
                 ))}
               </ol>

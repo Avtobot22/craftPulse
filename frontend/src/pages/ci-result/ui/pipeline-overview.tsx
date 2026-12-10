@@ -287,7 +287,7 @@ export function AttemptTotals({
 export function PipelineReports({ pipeline }: { pipeline: Pipeline }) {
   return (
     <Card className="cp-surface cp-ci-panel">
-      <Text as="h2" variant="subheader-2">
+      <Text as="h2" variant="subheader-2" id="pipeline-reports" tabIndex={-1}>
         Отчёты проверок
       </Text>
       {pipeline.reports.length === 0 ? (
@@ -330,7 +330,7 @@ export function PipelineCoverage({
 }) {
   return (
     <Card className="cp-surface cp-ci-panel">
-      <Text as="h2" variant="subheader-2">
+      <Text as="h2" variant="subheader-2" id="pipeline-coverage" tabIndex={-1}>
         Покрытие
       </Text>
       <dl className="cp-ci-facts">

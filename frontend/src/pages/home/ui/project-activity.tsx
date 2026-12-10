@@ -1,7 +1,7 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, generatePath } from 'react-router'
+import { Link, generatePath, useSearchParams } from 'react-router'
 import { getPipeline, listProjectTimeline } from '@/shared/api'
 import type { ApiClient, ProjectTimelinePageData } from '@/shared/api'
 import {
@@ -10,7 +10,12 @@ import {
   pipelineCompletionLabels,
   routePaths,
 } from '@/shared/config'
-import { DataTable, SingleSelect, EmptyState } from '@/shared/ui'
+import {
+  DataTable,
+  SingleSelect,
+  EmptyState,
+  HistoryDisclosure,
+} from '@/shared/ui'
 import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
@@ -294,8 +299,17 @@ function OutcomeTable({
     mode === 'count'
       ? 'Число сборок по неделям, UTC'
       : 'Доля сборок по неделям, UTC'
+  const maximum = Math.max(
+    1,
+    ...weeks.flatMap((week) =>
+      buildOutcomes.map((outcome) => week.counts[outcome] ?? 0),
+    ),
+  )
   return (
-    <details className="cp-build-outcomes__details">
+    <HistoryDisclosure
+      disclosureId="build-outcomes-table"
+      className="cp-build-outcomes__details"
+    >
       <summary>Таблица по неделям</summary>
       <DataTable label={caption} className="cp-build-outcomes__table">
         <caption>{caption}</caption>
@@ -326,7 +340,25 @@ function OutcomeTable({
                       ? '—'
                       : buildShare.format(count / week.total)
                 return (
-                  <td key={outcome}>
+                  <td
+                    key={outcome}
+                    data-outcome={outcome}
+                    data-empty={week.total === 0}
+                    style={
+                      count > 0
+                        ? {
+                            backgroundColor:
+                              'color-mix(in srgb, var(--outcome-fill) ' +
+                              String(
+                                10 +
+                                  (25 * count) /
+                                    (mode === 'count' ? maximum : week.total),
+                              ) +
+                              '%, var(--g-color-base-background))',
+                          }
+                        : {}
+                    }
+                  >
                     {count > 0 ? (
                       <Link
                         to={outcomeLink(link, week.interval, outcome)}
@@ -345,7 +377,7 @@ function OutcomeTable({
           ))}
         </tbody>
       </DataTable>
-    </details>
+    </HistoryDisclosure>
   )
 }
 
@@ -358,9 +390,27 @@ function RunOutcomes({
   link: ScopeLink
   period: BuildPeriod
 }) {
-  const [mode, setMode] = useState<BuildChartMode>('count')
+  const [search, setSearch] = useSearchParams()
+  const mode: BuildChartMode =
+    search.get('build_mode') === 'share' ? 'share' : 'count'
+  function setMode(value: BuildChartMode) {
+    const next = new URLSearchParams(search)
+    if (value === 'share') next.set('build_mode', value)
+    else next.delete('build_mode')
+    setSearch(next, { replace: true, preventScrollReset: true })
+  }
   const bins = data.activity
-  if (!bins?.every((w) => w.finished_runs !== undefined)) return null
+  if (!bins?.every((w) => w.finished_runs !== undefined)) {
+    return (
+      <section
+        className="cp-ops__panel"
+        aria-labelledby="build-outcomes-heading"
+      >
+        <h2 id="build-outcomes-heading">Исходы сборок за период</h2>
+        <EmptyState title="Источник пока не передал недельную разбивку завершённых сборок." />
+      </section>
+    )
+  }
   const weeks = outcomeWeeks(bins, period)
   const finished = weeks.some((week) => week.total > 0)
   return (

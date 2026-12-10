@@ -165,6 +165,45 @@ export function ComponentComplexityChart({
   )
 }
 
+interface Tile {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+function divideTiles(
+  rows: readonly Measured[],
+  area: Tile,
+  total: number,
+): (Tile & { row: Measured })[] {
+  const first = rows[0]
+  if (!first) return []
+  if (rows.length === 1) return [{ ...area, row: first }]
+  let split = 1
+  let subtotal = first.measured_functions
+  for (const row of rows.slice(1, -1)) {
+    if (subtotal >= total / 2) break
+    subtotal += row.measured_functions
+    split++
+  }
+  const fraction = subtotal / total
+  const sideBySide = area.width * 2 >= area.height
+  const size = sideBySide ? area.width : area.height
+  const before = size * fraction
+  const after = size - before
+  const a = sideBySide
+    ? { ...area, width: before }
+    : { ...area, height: before }
+  const b = sideBySide
+    ? { ...area, left: area.left + before, width: after }
+    : { ...area, top: area.top + before, height: after }
+  return [
+    ...divideTiles(rows.slice(0, split), a, subtotal),
+    ...divideTiles(rows.slice(split), b, total - subtotal),
+  ]
+}
+
 function MeasuredGroup({
   threshold,
   rows,
@@ -174,9 +213,13 @@ function MeasuredGroup({
   rows: readonly Measured[]
   context: URLSearchParams
 }) {
+  const [sort, setSort] = useState<'share' | 'count'>('share')
   const ordered = [...rows].sort(
     (a, b) =>
-      b.functions_above_threshold - a.functions_above_threshold ||
+      (sort === 'share'
+        ? b.functions_above_threshold / b.measured_functions -
+          a.functions_above_threshold / a.measured_functions
+        : 0) ||
       b.measured_functions - a.measured_functions ||
       a.component_path.localeCompare(b.component_path),
   )
@@ -184,12 +227,83 @@ function MeasuredGroup({
     (value, row) => Math.max(value, row.measured_functions),
     1,
   )
+  const total = rows.reduce((sum, row) => sum + row.measured_functions, 0)
+  const tiles =
+    rows.length >= 4 && rows.length <= 12
+      ? divideTiles(
+          [...rows].sort((a, b) => b.measured_functions - a.measured_functions),
+          { top: 0, left: 0, width: 100, height: 100 },
+          total,
+        )
+      : []
+  const useTiles =
+    tiles.length > 0 &&
+    tiles.every(({ width, height }) => width >= 19 && height >= 19)
   return (
     <div className="cp-complexity-chart__group">
       <h3>
         Порог <abbr title="Цикломатическая сложность">CCN</abbr>{' '}
         {formatNumber.format(threshold)}
       </h3>
+      {useTiles && (
+        <figure className="cp-complexity-chart__treemap">
+          <figcaption>
+            Площадь по числу функций, цвет по доле выше порога.
+          </figcaption>
+          <div className="cp-complexity-chart__tiles">
+            {tiles.map(({ row, left, top, width, height }) => {
+              const share =
+                row.functions_above_threshold / row.measured_functions
+              return (
+                <div
+                  className="cp-complexity-chart__tile"
+                  key={rowKey(row)}
+                  style={{
+                    left: String(left) + '%',
+                    top: String(top) + '%',
+                    width: String(width) + '%',
+                    height: String(height) + '%',
+                    backgroundColor:
+                      'color-mix(in srgb, var(--g-color-base-warning-medium) ' +
+                      String(8 + 65 * share) +
+                      '%, var(--g-color-base-background))',
+                  }}
+                >
+                  <ComponentLink row={row} context={context} tile />
+                  <strong>
+                    {row.functions_above_threshold} / {row.measured_functions}
+                  </strong>
+                  <span>{formatFraction.format(share)}</span>
+                </div>
+              )
+            })}
+          </div>
+        </figure>
+      )}
+      <div
+        className="cp-complexity-chart__filters"
+        role="group"
+        aria-label="Порядок полос"
+      >
+        <Button
+          size="m"
+          selected={sort === 'share'}
+          onClick={() => {
+            setSort('share')
+          }}
+        >
+          По доле выше порога
+        </Button>
+        <Button
+          size="m"
+          selected={sort === 'count'}
+          onClick={() => {
+            setSort('count')
+          }}
+        >
+          По числу функций
+        </Button>
+      </div>
       <div className="cp-complexity-chart__axis" aria-hidden="true">
         <div>
           <span>0</span>
@@ -238,9 +352,11 @@ function rowKey(row: ComponentComplexityRow) {
 function ComponentLink({
   row,
   context,
+  tile = false,
 }: {
   row: ComponentComplexityRow
   context: URLSearchParams
+  tile?: boolean
 }) {
   const name = row.component_path || (row.repository_name ?? 'Весь репозиторий')
   const metadata = [
@@ -252,7 +368,7 @@ function ComponentLink({
   return (
     <div className="cp-complexity-chart__component">
       <InspectionLink
-        id={`component-complexity-${rowKey(row)}`}
+        id={`component-complexity-${tile ? 'tile-' : ''}${rowKey(row)}`}
         to={{
           pathname: generatePath(routePaths.componentOverview, {
             componentId: row.component_id,

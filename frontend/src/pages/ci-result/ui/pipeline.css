@@ -125,3 +125,21 @@
 .cp-ci-table tbody th a {
   color: var(--g-color-text-primary);
 }
+
+.cp-ci-attempt-track {
+  position: relative;
+  display: block;
+  width: min(100%, 12rem);
+  min-width: 6rem;
+  height: 8px;
+  margin-block: 4px;
+  border-radius: 4px;
+  background: var(--g-color-base-generic);
+}
+
+.cp-ci-attempt-track i {
+  position: absolute;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--g-color-base-info-medium);
+}

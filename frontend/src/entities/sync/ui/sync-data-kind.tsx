@@ -97,14 +97,10 @@ export function SyncDataKind({
         )}
         <dt>Отставание</dt>
         <dd>{formatLag(data.lag_seconds)}</dd>
-        {!summary && (
-          <>
-            <dt>История известна с</dt>
-            <dd>
-              <StatusTime value={data.history_from} />
-            </dd>
-          </>
-        )}
+        <dt>История известна с</dt>
+        <dd>
+          <StatusTime value={data.history_from} />
+        </dd>
         <dt>Полнота</dt>
         <dd>
           {data.completeness === 'partial' ? (

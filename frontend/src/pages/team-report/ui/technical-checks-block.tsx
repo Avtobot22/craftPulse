@@ -143,6 +143,59 @@ function TechnicalMetric({
     >
       <div className="cp-surface cp-team-report__panel cp-team-report__detail">
         <h3 id={captionId}>{metric.title}</h3>
+        {metricId === 'X05' && rows.length > 1 && (
+          <ul
+            className="cp-team-report__coverage-samples"
+            aria-label="Полнота отдельных выборок"
+          >
+            {rows.map((row) => {
+              const current = row.points.find(
+                ({ point_start }) => point_start === step,
+              )?.value
+              const id = seriesKey(row)
+              const numerator = current?.numerator
+              const denominator = current?.denominator
+              const measured =
+                current?.state === 'ASSESSED' &&
+                numerator != null &&
+                denominator != null &&
+                denominator > 0
+              return (
+                <li key={id}>
+                  <Button
+                    size="m"
+                    view="flat"
+                    selected={id === key}
+                    onClick={() => {
+                      select(id)
+                    }}
+                  >
+                    {technicalSeriesLabel(row, block.groupBy)}
+                  </Button>
+                  {measured ? (
+                    <>
+                      <meter
+                        aria-label={technicalSeriesLabel(row, block.groupBy)}
+                        min={0}
+                        max={denominator}
+                        value={numerator}
+                      />
+                      <span>
+                        {numerator} из {denominator}
+                      </span>
+                    </>
+                  ) : (
+                    <span>
+                      {denominator === 0
+                        ? 'Пустая выборка'
+                        : 'Нет полного расчёта'}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
         {rows.length > 1 ? (
           <label className="cp-team-report__point-period">
             {metricId === 'X05' ? 'Шаг цепочки или проверка' : 'Признак'}
