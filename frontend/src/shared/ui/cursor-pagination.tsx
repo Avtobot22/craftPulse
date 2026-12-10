@@ -11,7 +11,6 @@ export function CursorPagination({
   previous,
   limit,
   received,
-  fixedSize = false,
   loading = false,
   goTo,
 }: {
@@ -21,7 +20,6 @@ export function CursorPagination({
   previous: readonly string[]
   limit: number
   received: number | undefined
-  fixedSize?: boolean
   loading?: boolean
   goTo: (cursor: string, previous: string[], limit: string) => void
 }) {
@@ -44,14 +42,12 @@ export function CursorPagination({
     <PaginationBar
       label={label}
       sizeControl={
-        !fixedSize && (
-          <PaginationPageSize
-            value={limit}
-            onChange={(size) => {
-              goTo('', [], String(size))
-            }}
-          />
-        )
+        <PaginationPageSize
+          value={limit}
+          onChange={(size) => {
+            goTo('', [], String(size))
+          }}
+        />
       }
       summary={
         <>

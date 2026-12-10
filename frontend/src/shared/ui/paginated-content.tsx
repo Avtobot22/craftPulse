@@ -52,7 +52,7 @@ export function PaginatedContent({
   pageSize: number
   total: number
   onPageChange: (page: number) => void
-  onPageSizeChange?: (size: PageSize) => void
+  onPageSizeChange: (size: PageSize) => void
   children: ReactNode
 }) {
   return (
@@ -60,9 +60,7 @@ export function PaginatedContent({
       <PaginationBar
         label={label}
         sizeControl={
-          onPageSizeChange && (
-            <PaginationPageSize value={pageSize} onChange={onPageSizeChange} />
-          )
+          <PaginationPageSize value={pageSize} onChange={onPageSizeChange} />
         }
         summary={
           <>

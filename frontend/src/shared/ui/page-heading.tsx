@@ -5,7 +5,6 @@ export function PageHeading({
   title,
   icon: Icon,
   description,
-  children,
   actions,
   footer,
   id,
@@ -13,14 +12,12 @@ export function PageHeading({
 }: {
   title: ReactNode
   icon: ComponentType<SVGProps<SVGSVGElement>>
-  description?: ReactNode
-  children?: ReactNode
+  description: ReactNode
   actions?: ReactNode
   footer?: ReactNode
   id?: string
   headingRef?: Ref<HTMLHeadingElement>
 }) {
-  const copy = description ?? children
   return (
     <header className="cp-page-heading">
       <div className="cp-page-heading__copy">
@@ -36,7 +33,7 @@ export function PageHeading({
           >
             {title}
           </h1>
-          {copy && <p className="cp-page-heading__description">{copy}</p>}
+          <p className="cp-page-heading__description">{description}</p>
         </div>
       </div>
       {actions && <div className="cp-page-heading__actions">{actions}</div>}

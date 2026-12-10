@@ -23,7 +23,6 @@ const emptyReasons = {
 export interface EmptyStateProps {
   reason?: keyof typeof emptyReasons
   title?: string
-  align?: 'left' | 'center'
   titleAs?: 'h1' | 'h2' | 'span'
   icon?: ComponentProps<typeof Icon>['data']
   description?: ReactNode
