@@ -203,25 +203,3 @@
   justify-self: start;
   min-block-size: 44px;
 }
-
-.cp-timeline__lanes {
-  margin-block: 12px;
-}
-
-.cp-timeline__lanes th small {
-  display: block;
-  font-weight: normal;
-  color: var(--g-color-text-secondary);
-}
-
-.cp-timeline__lanes td {
-  text-align: center;
-}
-
-.cp-timeline__lanes td[data-has-events='true'] {
-  background: var(--g-color-base-info-light);
-}
-
-.cp-timeline__lanes td a {
-  display: block;
-}

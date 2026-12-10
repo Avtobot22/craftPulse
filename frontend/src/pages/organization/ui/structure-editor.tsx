@@ -1,7 +1,7 @@
 import { ComponentDiscovery } from './component-discovery'
 import { Button, TextInput } from '@gravity-ui/uikit'
 import { useId, useLayoutEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import type { SubmitEvent } from 'react'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import { routePaths } from '@/shared/config'
@@ -49,6 +49,7 @@ export function StructureEditor({
   onSaved: (result: ApiResponse<Structure>) => void
 }) {
   const [params, setParams] = useSearchParams()
+  const state: unknown = useLocation().state
   const navigate = useNavigate()
   const [filter, setFilter] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -112,7 +113,11 @@ export function StructureEditor({
       record: id,
     })
     return (
-      <Link to={{ search: '?' + search.toString() }} preventScrollReset>
+      <Link
+        to={{ search: '?' + search.toString() }}
+        state={state}
+        preventScrollReset
+      >
         {name}
       </Link>
     )
@@ -131,7 +136,7 @@ export function StructureEditor({
       section: nextSection,
     })
     if (record !== undefined) next.set('record', record)
-    setParams(next, { preventScrollReset: true })
+    setParams(next, { preventScrollReset: true, state })
     const target = fieldId(nextSection, field)
     setScrollTarget(target)
   }

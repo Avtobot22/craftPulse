@@ -1,14 +1,22 @@
-import { Button } from '@gravity-ui/uikit'
+import {
+  Check,
+  CircleQuestion,
+  Minus,
+  SquareFill,
+  Xmark,
+} from '@gravity-ui/icons'
+import { Button, Icon } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, generatePath, useSearchParams } from 'react-router'
+import { CheckReportState, CIOutcome } from '@/entities/check-report'
 import { getPipeline, listProjectTimeline } from '@/shared/api'
 import type { ApiClient, ProjectTimelinePageData } from '@/shared/api'
 import {
   contractLabel,
-  contractLabels,
   pipelineCompletionLabels,
   routePaths,
+  technicalLabels,
 } from '@/shared/config'
 import {
   DataTable,
@@ -135,6 +143,13 @@ const outcomeMarks: Record<BuildOutcome, string> = {
   skipped: '–',
   unknown: '?',
 }
+const legendIcons = {
+  success: Check,
+  failed: Xmark,
+  canceled: SquareFill,
+  skipped: Minus,
+  unknown: CircleQuestion,
+} satisfies Record<BuildOutcome, typeof Check>
 const buildCount = new Intl.NumberFormat('ru-RU')
 const buildShare = new Intl.NumberFormat('ru-RU', {
   style: 'percent',
@@ -489,9 +504,9 @@ function RunOutcomes({
         {buildOutcomes.map((outcome) => (
           <li key={outcome}>
             <span data-outcome={outcome} aria-hidden="true">
-              {outcomeMarks[outcome]}
+              <Icon data={legendIcons[outcome]} size={14} />
             </span>
-            {pipelineCompletionLabels[outcome]}
+            <span>{pipelineCompletionLabels[outcome]}</span>
           </li>
         ))}
       </ul>
@@ -531,50 +546,96 @@ function PipelineCard({
   link: ScopeLink
 }) {
   const query = useQuery(getPipeline(api, id))
-  const p = query.isError ? undefined : query.data
+  const pipeline = query.isError ? undefined : query.data
+  const to = link(generatePath(routePaths.pipeline, { pipelineId: id }))
+  const hasTests =
+    pipeline !== undefined &&
+    (pipeline.tests.passed !== null ||
+      pipeline.tests.failed !== null ||
+      (pipeline.tests.error ?? 0) > 0 ||
+      (pipeline.tests.skipped ?? 0) > 0)
+  const hasCoverage = [
+    pipeline?.coverage?.line,
+    pipeline?.coverage?.branch,
+  ].some((value) => value?.numerator != null && value.denominator != null)
+  const hasJUnit = pipeline?.reports.some(
+    ({ analysis_kind, state }) =>
+      analysis_kind === 'junit' &&
+      (state === 'received' || state === 'partial'),
+  )
+
   return (
-    <section className="cp-ops__panel">
-      <h2>Последний запуск CI</h2>
-      <Link
-        className="cp-ops__headline"
-        to={link(generatePath(routePaths.pipeline, { pipelineId: id }))}
-      >
-        Сборка {label} →
-      </Link>
-      {p ? (
-        <>
-          <p>
-            {contractLabel(contractLabels.ciOutcome, p.outcome)} · {p.ref_name}
-            {p.finished_at && ' · ' + shortDate(p.finished_at)}
-          </p>
-          <details>
-            <summary>Проверки запуска</summary>
-            <PipelineMeasures pipeline={p} />
-            {p.reports.some(
-              (report) =>
-                report.analysis_kind === 'junit' &&
-                (report.state === 'received' || report.state === 'partial'),
-            ) && (
-              <Link
-                className="cp-ops__more"
-                to={{
-                  ...link(
-                    generatePath(routePaths.pipeline, { pipelineId: id }),
-                  ),
-                  hash: '#test-executions',
-                }}
-              >
-                Посмотреть результаты отдельных тестов →
-              </Link>
+    <section
+      className="cp-ops__panel cp-ops__wide cp-ops__latest-ci"
+      aria-labelledby="latest-ci-title"
+    >
+      <header className="cp-ops__latest-ci-header">
+        <h2 id="latest-ci-title">Последний запуск CI</h2>
+        {pipeline && <CIOutcome outcome={pipeline.outcome} />}
+      </header>
+      <div className="cp-ops__latest-ci-run">
+        <Link
+          className="cp-ops__latest-ci-link"
+          to={to}
+          aria-label={'Открыть сборку ' + label}
+        >
+          {label} →
+        </Link>
+        {pipeline && (
+          <small className="cp-ops__latest-ci-meta">
+            {pipeline.ref_name}
+            {pipeline.finished_at && (
+              <>
+                {' '}
+                ·{' '}
+                <time dateTime={pipeline.finished_at}>
+                  {shortDate(pipeline.finished_at)}
+                </time>
+              </>
             )}
-          </details>
+          </small>
+        )}
+      </div>
+      {pipeline ? (
+        <>
+          {(pipeline.reports.length > 0 || hasTests || hasCoverage) && (
+            <HistoryDisclosure disclosureId={`latest-ci-${id}`}>
+              <summary>Проверки запуска</summary>
+              {pipeline.reports.length > 0 && (
+                <ul aria-label="Статусы отчётов">
+                  {pipeline.reports.map(({ analysis_kind, state }) => (
+                    <li key={analysis_kind}>
+                      <span>
+                        {contractLabel(
+                          technicalLabels.analysisKind,
+                          analysis_kind,
+                        )}
+                      </span>
+                      <CheckReportState state={state} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {(hasTests || hasCoverage) && (
+                <PipelineMeasures pipeline={pipeline} />
+              )}
+              {hasJUnit && (
+                <Link
+                  className="cp-ops__more"
+                  to={{ ...to, hash: '#test-executions' }}
+                >
+                  Посмотреть результаты отдельных тестов →
+                </Link>
+              )}
+            </HistoryDisclosure>
+          )}
         </>
       ) : (
-        <p role="status">
+        <small role="status">
           {query.isError
-            ? 'Не удалось прочитать результаты запуска.'
+            ? 'Результаты запуска недоступны.'
             : 'Загружаем результаты запуска…'}
-        </p>
+        </small>
       )}
     </section>
   )
@@ -611,19 +672,18 @@ export function ProjectActivity({
             link={link}
           />
         ) : (
-          <section className="cp-ops__panel">
-            <h2>Последний запуск CI</h2>
-            {query.isPending ? (
-              <p role="status">Загружаем запуски…</p>
-            ) : (
-              <EmptyState
-                title={
-                  data
-                    ? 'В доступной истории за период запусков нет.'
-                    : 'Запуски за период недоступны.'
-                }
-              />
-            )}
+          <section
+            className="cp-ops__panel cp-ops__wide cp-ops__latest-ci"
+            aria-labelledby="latest-ci-title"
+          >
+            <h2 id="latest-ci-title">Последний запуск CI</h2>
+            <small role="status">
+              {query.isPending
+                ? 'Загружаем запуски…'
+                : data
+                  ? 'За период нет доступных запусков.'
+                  : 'Запуски за период недоступны.'}
+            </small>
           </section>
         ))}
       <section id="project-activity" className="cp-ops__panel cp-ops__activity">

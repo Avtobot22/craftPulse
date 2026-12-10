@@ -1,5 +1,6 @@
 .cp-build-outcomes {
   grid-column: 1 / -1;
+  container: build-outcomes / inline-size;
 }
 
 .cp-build-outcomes__sr-only {
@@ -21,7 +22,8 @@
 }
 
 .cp-build-outcomes .cp-build-outcomes__legend li {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
   gap: 6px;
   border: 0;
@@ -76,10 +78,22 @@
 
 .cp-build-outcomes__legend [data-outcome] {
   display: inline-grid;
-  flex: 0 0 20px;
+  width: 20px;
+  line-height: 1;
   height: 20px;
   place-items: center;
   border-radius: 3px;
+}
+
+@container build-outcomes (max-width: 46rem) {
+  .cp-build-outcomes .cp-build-outcomes__legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cp-build-outcomes__legend > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .cp-build-outcomes__figure {

@@ -421,6 +421,32 @@ it.each(['link', 'history', 'cold-cache'] as const)(
   },
 )
 
+it('links a marker at an interval boundary to the filtered events and keeps the selected revision', async () => {
+  mount(origin + '&revision_id=' + revisionId + '&limit=50', () =>
+    jsonResponse({ ...emptyPage, data: [systemEvent], next_cursor: 'more' }),
+  )
+  const plot = within(
+    await screen.findByRole('figure', { name: 'Активность по времени' }),
+  )
+  const lane = within(plot.getByRole('list', { name: 'Сборки CI' }))
+  const marker = lane.getByRole('link')
+  const url = new URL(
+    marker.getAttribute('href') ?? '',
+    'https://craftpulse.test',
+  )
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    project_id: projectId,
+    limit: '50',
+    revision_id: revisionId,
+    object_kind: 'pipeline',
+    from: '2026-10-02T08:00:00.000Z',
+    to: '2026-10-02T12:00:00.000Z',
+  })
+  expect(url.hash).toBe('#timeline-results')
+  expect(lane.getAllByText('—')).toHaveLength(5)
+  expect(lane.queryByText('0')).toBeNull()
+})
+
 it('requests a historical revision and labels the knowledge cut with its date', async () => {
   const { requests } = mount(origin + '&revision_id=' + revisionId, () =>
     jsonResponse({

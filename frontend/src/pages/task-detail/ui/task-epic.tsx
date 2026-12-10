@@ -1,10 +1,9 @@
 import { Button } from '@gravity-ui/uikit'
 import { useLocation, useSearchParams } from 'react-router'
 import type { TaskEpic as Epic } from '@/shared/api'
-import { contractLabel, contractLabels } from '@/shared/config'
 import type { TaskDetailSearch } from '@/shared/config'
-import { TaskDetailLink, EmptyState, HistoryDisclosure } from '@/shared/ui'
-import { basisLabel } from '../model/task-evidence'
+import { EpicTaskTree } from '@/entities/epic'
+import { EmptyState } from '@/shared/ui'
 import {
   epicStatus,
   epicStatusLabels,
@@ -53,24 +52,6 @@ export function TaskEpic({
   const completed = direct.filter(
     (member) => epicStatus(member) === 'done',
   ).length
-  const taskNames = new Map(
-    epic.members.map(({ task }) => [task.id, basisLabel(task)]),
-  )
-  const rootIds = new Set(
-    members
-      .filter(({ relation }) => relation === 'child')
-      .map(({ task }) => task.id),
-  )
-  const childrenByParent = new Map<string, Epic['members']>()
-  const roots = members.filter((member) => {
-    const parent = member.parent_task_id
-    if (member.relation !== 'subtask' || !parent || !rootIds.has(parent))
-      return true
-    const children = childrenByParent.get(parent) ?? []
-    children.push(member)
-    childrenByParent.set(parent, children)
-    return false
-  })
   const stamp = Date.parse(epic.as_of)
 
   function chooseStatus(status: string, evidence?: 'linked' | 'unlinked') {
@@ -162,46 +143,21 @@ export function TaskEpic({
             </p>
           )}
           {members.length ? (
-            <ul className="cp-epic-members" aria-label="Задачи в составе">
-              {roots.map((member) => {
-                const children = childrenByParent.get(member.task.id) ?? []
-                const done = children.filter(
-                  (child) => epicStatus(child) === 'done',
-                ).length
-                return (
-                  <li key={member.task.id}>
-                    <EpicMember
-                      member={member}
-                      scope={scope}
-                      canReadMR={canReadMR}
-                      taskNames={taskNames}
-                    />
-                    {children.length > 0 && (
-                      <HistoryDisclosure
-                        disclosureId={`epic-branch-${member.task.id}`}
-                        className="cp-epic-branch"
-                      >
-                        <summary>
-                          Подзадачи · {done} из {children.length} завершено
-                        </summary>
-                        <ul className="cp-epic-members">
-                          {children.map((child) => (
-                            <li key={child.task.id}>
-                              <EpicMember
-                                member={child}
-                                scope={scope}
-                                canReadMR={canReadMR}
-                                taskNames={taskNames}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                      </HistoryDisclosure>
-                    )}
-                  </li>
-                )
+            <EpicTaskTree
+              members={members}
+              allMembers={epic.members}
+              scope={scope}
+              prefix="epic-member"
+              {...(canReadMR && {
+                renderEvidence: (member) => (
+                  <TaskEpicMRs
+                    requests={member.merge_requests}
+                    scope={scope}
+                    prefix={`epic-member-${member.task.id}`}
+                  />
+                ),
               })}
-            </ul>
+            />
           ) : (
             <EmptyState
               reason="filters"
@@ -228,55 +184,5 @@ export function TaskEpic({
       )}
       <TaskEpicFlow epic={epic} scope={scope} canReadMR={canReadMR} />
     </section>
-  )
-}
-
-function EpicMember({
-  member,
-  scope,
-  canReadMR,
-  taskNames,
-}: {
-  member: Epic['members'][number]
-  scope: TaskDetailSearch
-  canReadMR: boolean
-  taskNames: ReadonlyMap<string, string>
-}) {
-  const { task, status, relation, parent_task_id: parentId } = member
-  const parent = parentId ? taskNames.get(parentId) : undefined
-  const meaning = epicStatus(member)
-
-  return (
-    <>
-      <div>
-        <TaskDetailLink
-          taskId={task.id}
-          params={scope}
-          focusId={`epic-member-${task.id}`}
-          preserveHistoryState
-          restoreFocusOnReturn
-        >
-          {basisLabel(task) || 'Открыть задачу'}
-        </TaskDetailLink>
-        <span className="cp-epic-meta">
-          {relation === 'subtask'
-            ? `Подзадача${parent ? ', ' + parent : ''}`
-            : 'Дочерняя задача'}
-        </span>
-        {canReadMR && (
-          <TaskEpicMRs
-            requests={member.merge_requests}
-            scope={scope}
-            prefix={`epic-member-${task.id}`}
-          />
-        )}
-      </div>
-      <div>
-        {status.name || contractLabel(contractLabels.taskStatus, meaning)}
-        {status.name && meaning === 'unknown' && (
-          <span className="cp-epic-meta">Статус не сопоставлен</span>
-        )}
-      </div>
-    </>
   )
 }

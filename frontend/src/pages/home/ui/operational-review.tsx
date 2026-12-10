@@ -33,7 +33,7 @@ export function QualityChecks({
   const counts = query.isError ? undefined : query.data?.state_counts
   const isDoc = kind === 'docs'
   return (
-    <section className="cp-ops__panel">
+    <section className="cp-ops__panel cp-quality-checks">
       <h2>{isDoc ? 'Качество документации' : 'Качество кода'}</h2>
       <p>
         {isDoc
@@ -41,7 +41,10 @@ export function QualityChecks({
           : 'Открытые замечания анализаторов по файлам проекта.'}
       </p>
       {counts && Object.keys(counts).length > 0 && (
-        <dl className="cp-ops__facts">
+        <ul
+          className="cp-quality-checks__counts"
+          aria-label="Замечания по состояниям"
+        >
           {(
             [
               ['open', 'Открыто'],
@@ -53,23 +56,28 @@ export function QualityChecks({
             ] as const
           )
             .filter(([state]) => state === 'open' || (counts[state] ?? 0) > 0)
-            .map(([state, label]) => (
-              <div key={state}>
-                <dt>{label}</dt>
-                <dd>
+            .map(([state, label]) => {
+              const count = counts[state] ?? 0
+              return (
+                <li
+                  key={state}
+                  data-state={state}
+                  data-empty={count === 0 || undefined}
+                >
                   <Link
-                    aria-label={label + ' · ' + String(counts[state] ?? 0)}
+                    aria-label={label + ' · ' + String(count)}
                     to={link(routePaths.findings, {
                       finding_kind: kind,
                       state,
                     })}
                   >
-                    {counts[state] ?? 0}
+                    <span>{label}</span>
+                    <strong>{count.toLocaleString('ru-RU')}</strong>
                   </Link>
-                </dd>
-              </div>
-            ))}
-        </dl>
+                </li>
+              )
+            })}
+        </ul>
       )}
       {!query.isError && query.data?.data.length ? (
         <ul>
@@ -179,7 +187,7 @@ export function TaskFlow({
   const wipMax = maximum(2, 3)
 
   return (
-    <section className="cp-ops__panel">
+    <section className="cp-ops__panel cp-ops__wide">
       <h2>Поток задач</h2>
       {hasValue && data ? (
         <>
@@ -190,14 +198,27 @@ export function TaskFlow({
           {weeks.length === 1 && <p>Доступен один недельный снимок.</p>}
           <figure className="cp-task-flow" aria-label="Недельный поток задач">
             <figcaption className="cp-task-flow__key">
-              <span>■ Начали</span>
-              <span>▧ Впервые завершили</span>
-              <span>◆ В работе</span>
+              <span>Неделя</span>
+              {metrics.map(([id, label]) => (
+                <div key={id} data-metric={id}>
+                  <span className="cp-task-flow__column">
+                    <i className="cp-task-flow__swatch" aria-hidden="true" />
+                    {id === 'T12' ? 'В работе' : label}
+                  </span>
+                  <small>
+                    {id === 'T12' ? (
+                      <>
+                        На конец недели
+                        <br />
+                        Шкала 0–{wipMax}
+                      </>
+                    ) : (
+                      <>0–{flowMax}</>
+                    )}
+                  </small>
+                </div>
+              ))}
             </figcaption>
-            <div className="cp-task-flow__scales">
-              <span>Начало и завершение · 0–{flowMax}</span>
-              <span>В работе · отдельная шкала 0–{wipMax}</span>
-            </div>
             <ol>
               {weeks.map(({ start, values }) => {
                 const end = Date.parse(start) + 7 * 86400000

@@ -8,6 +8,7 @@ import { routePaths, technicalScope } from '@/shared/config'
 import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
 import { MonthlyCaseResults } from './monthly-case-results'
 import { TestAttention } from './test-attention'
+import './test-history.css'
 
 type Sample = components['schemas']['CoverageSample']
 const percent = new Intl.NumberFormat('ru-RU', {
@@ -89,22 +90,24 @@ export function TestHistoryPanel({
   return (
     <section
       id="test-history"
-      className="cp-ops__panel"
+      className="cp-ops__panel cp-test-history"
       aria-labelledby="test-history-title"
     >
-      <h2 id="test-history-title">Тесты и покрытие за месяц</h2>
-      <label>
-        Месяц (UTC){' '}
-        <input
-          type="month"
-          max={current}
-          value={month}
-          onChange={(event) => {
-            if (event.target.value && event.target.value <= current)
-              setMonth(event.target.value)
-          }}
-        />
-      </label>
+      <header className="cp-test-history__header">
+        <h2 id="test-history-title">Тесты и покрытие за месяц</h2>
+        <label>
+          Месяц (UTC){' '}
+          <input
+            type="month"
+            max={current}
+            value={month}
+            onChange={(event) => {
+              if (event.target.value && event.target.value <= current)
+                setMonth(event.target.value)
+            }}
+          />
+        </label>
+      </header>
       {query.isError ? (
         <p role="status">
           Не удалось загрузить историю.{' '}
@@ -121,7 +124,7 @@ export function TestHistoryPanel({
           )}
           {result.junit_runs > 0 ? (
             <>
-              <dl className="cp-ci-facts">
+              <dl className="cp-test-history__stats">
                 <div>
                   <dt>Сборки с JUnit</dt>
                   <dd>{result.junit_runs}</dd>
@@ -134,7 +137,7 @@ export function TestHistoryPanel({
                   <dt>Впервые видны в CI</dt>
                   <dd>{result.new_cases}</dd>
                 </div>
-                <div>
+                <div data-failures={result.failing_cases > 0 || undefined}>
                   <dt>Хотя бы раз упали</dt>
                   <dd>{result.failing_cases}</dd>
                 </div>

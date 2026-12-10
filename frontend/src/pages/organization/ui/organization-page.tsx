@@ -96,6 +96,11 @@ function OrganizationContent({
               ['organization-structure', organizationId],
               result,
             )
+            void client.invalidateQueries({ queryKey: ['area-picker'] })
+            void client.invalidateQueries({
+              queryKey: ['session', 'current-user'],
+              exact: true,
+            })
             client.setQueryData(
               ['organization-structure-version', organizationId],
               result.data.version,

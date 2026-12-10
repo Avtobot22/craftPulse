@@ -1,0 +1,55 @@
+.cp-project-epics__scroll {
+  margin-top: 12px;
+}
+
+.cp-project-epics__scroll table {
+  min-width: 0;
+}
+
+.cp-project-epics__scroll thead th:last-child {
+  width: 25%;
+  min-width: 5rem;
+}
+
+.cp-project-epics__entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-project-epics__scroll tr[data-expanded] {
+  background: var(--g-color-base-selection);
+}
+
+.cp-project-epics__scroll .cp-project-epics__composition > td {
+  padding: 8px 12px 12px;
+  background: var(--g-color-base-generic-ultralight);
+}
+
+.cp-project-epics .cp-epic-members > li {
+  border-top: 0;
+}
+
+.cp-project-epics .cp-epic-members > li a {
+  display: inline;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.cp-project-epics .cp-project-epics__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0 0;
+}
+
+.cp-project-epics__scroll .cp-project-epics__sentinel td {
+  height: 1px;
+  padding: 0;
+}
+
+.cp-project-epics__sentinel div {
+  min-height: 1px;
+}

@@ -115,11 +115,6 @@ const settings = [
     label: 'Личный доступ к источникам',
   },
   {
-    path: routePaths.organization,
-    action: 'org.manage',
-    label: 'Структура организации',
-  },
-  {
     path: routePaths.users,
     action: 'users.manage',
     label: 'Пользователи и роли',
@@ -142,7 +137,15 @@ const settings = [
   },
 ]
 
-const settingRoutes = [...settings, ...adminDetailRoutes]
+const settingRoutes = [
+  ...settings,
+  ...adminDetailRoutes,
+  {
+    path: routePaths.organization,
+    action: 'org.manage',
+    label: 'Настройка структуры',
+  },
+]
 
 const views = [
   { value: 'overview', label: 'Обзор', action: 'report.read' },

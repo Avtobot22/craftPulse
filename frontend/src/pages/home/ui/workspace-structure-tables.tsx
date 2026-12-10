@@ -5,6 +5,7 @@ import { generatePath } from 'react-router'
 import type { Team } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
+import { StructureEditLink } from './structure-edit-link'
 import { projectParam } from '../model/scope'
 import type {
   useStructureLinks,
@@ -78,12 +79,14 @@ export function WorkspaceStructureTables({
   links,
   search,
   selection: { scope, service, onArea, onService },
+  canManage,
   canReadCatalog,
   canOpenComponents,
 }: {
   links: ReturnType<typeof useStructureLinks>
   search: string
   selection: WorkspaceStructureContext
+  canManage: boolean
   canReadCatalog: boolean
   canOpenComponents: boolean
 }) {
@@ -124,6 +127,13 @@ export function WorkspaceStructureTables({
                       onArea(team.id)
                     }}
                   />
+                  {canManage && (
+                    <StructureEditLink
+                      section="teams"
+                      id={team.id}
+                      name={team.name}
+                    />
+                  )}
                 </th>
                 <td>
                   {projects.length > 0 ? (
@@ -166,6 +176,13 @@ export function WorkspaceStructureTables({
                       onArea('', project.id)
                     }}
                   />
+                  {canManage && (
+                    <StructureEditLink
+                      section="projects"
+                      id={project.id}
+                      name={project.name}
+                    />
+                  )}
                 </th>
                 {canReadCatalog && (
                   <td>
@@ -197,6 +214,13 @@ export function WorkspaceStructureTables({
                     onService(row.service.id)
                   }}
                 />
+                {canManage && (
+                  <StructureEditLink
+                    section="services"
+                    id={row.service.id}
+                    name={row.service.name}
+                  />
+                )}
               </th>
               {canReadCatalog && (
                 <>
@@ -230,6 +254,13 @@ export function WorkspaceStructureTables({
                                 </InspectionLink>
                               ) : (
                                 name
+                              )}
+                              {canManage && (
+                                <StructureEditLink
+                                  section="components"
+                                  id={id}
+                                  name={name}
+                                />
                               )}
                             </li>
                           ),

@@ -1,0 +1,62 @@
+.cp-epic-meta {
+  display: block;
+  color: var(--g-color-text-secondary);
+  font-size: 0.875rem;
+}
+
+ul.cp-epic-members {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-epic-members > li {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(7rem, 1fr);
+  gap: var(--g-spacing-2) var(--g-spacing-4);
+  padding: var(--g-spacing-3) var(--g-spacing-2);
+  border-block-end: 1px solid var(--g-color-line-generic);
+}
+
+.cp-epic-tree-status {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: var(--g-color-base-generic);
+  color: var(--g-color-text-primary);
+  font-size: 0.8125rem;
+}
+
+.cp-epic-tree-status[data-status='done'] {
+  background: var(--g-color-base-positive-light);
+}
+
+.cp-epic-tree-status[data-status='active'] {
+  background: var(--g-color-base-info-light);
+}
+
+.cp-epic-tree-status[data-status='blocked'] {
+  background: var(--g-color-base-warning-light);
+}
+
+.cp-epic-branch {
+  grid-column: 1 / -1;
+}
+
+.cp-epic-branch summary {
+  cursor: pointer;
+  color: var(--g-color-text-link);
+}
+
+.cp-epic-branch ul.cp-epic-members {
+  margin-inline-start: var(--g-spacing-2);
+  padding-inline-start: var(--g-spacing-3);
+  border-inline-start: 2px solid var(--g-color-line-generic);
+}
+
+@media (max-width: 38rem) {
+  .cp-epic-members > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

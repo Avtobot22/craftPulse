@@ -15,6 +15,7 @@ import {
 import { useStructureLinks } from '../model/workspace-structure'
 import type { WorkspaceStructureContext } from '../model/workspace-structure'
 import { WorkspaceStructureTables } from './workspace-structure-tables'
+import { StructureEditLink } from './structure-edit-link'
 import './workspace-structure.css'
 
 export function WorkspaceStructure({ api }: { api: ApiClient }) {
@@ -23,6 +24,7 @@ export function WorkspaceStructure({ api }: { api: ApiClient }) {
   >()
   const { scope, serviceChoices, storageKey } = current.workspaceStructure
   const [search, setSearch] = useState('')
+  const canManage = current.actions.includes('org.manage')
   const canReadCatalog = current.actions.includes('ci.read')
   const teams = scope.teams.isSuccess ? (scope.teamChoices ?? []) : []
   const links = useStructureLinks(
@@ -48,6 +50,7 @@ export function WorkspaceStructure({ api }: { api: ApiClient }) {
       <PageHeading
         title="Структура рабочего пространства"
         icon={Layers}
+        actions={canManage && <StructureEditLink />}
         description="Команды, проекты, сервисы и компоненты, доступные в рабочем пространстве."
       />
       {(hasChoices || loading) && (
@@ -84,6 +87,7 @@ export function WorkspaceStructure({ api }: { api: ApiClient }) {
           links={links}
           search={search}
           selection={current.workspaceStructure}
+          canManage={canManage}
           canReadCatalog={canReadCatalog}
           canOpenComponents={current.actions.includes('findings.read')}
         />

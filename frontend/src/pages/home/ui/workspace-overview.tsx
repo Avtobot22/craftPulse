@@ -311,7 +311,7 @@ export function WorkspaceOverview({
                 key={project.id + '-epics'}
                 api={api}
                 project={project.id}
-                link={link}
+                team={team?.id}
               />
             )}
             {canTasks &&
