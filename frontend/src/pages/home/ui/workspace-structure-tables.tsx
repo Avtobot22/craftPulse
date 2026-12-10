@@ -120,7 +120,9 @@ export function WorkspaceStructureTables({
                     area={team}
                     icon={Persons}
                     selected={scope.team?.id === team.id}
-                    onSelect={() => onArea(team.id)}
+                    onSelect={() => {
+                      onArea(team.id)
+                    }}
                   />
                 </th>
                 <td>
@@ -134,7 +136,9 @@ export function WorkspaceStructureTables({
                             scope.team?.id === team.id &&
                             scope.project?.id === project.id
                           }
-                          onSelect={() => onArea(team.id, project.id)}
+                          onSelect={() => {
+                            onArea(team.id, project.id)
+                          }}
                         />
                       ))}
                     </div>
@@ -158,7 +162,9 @@ export function WorkspaceStructureTables({
                     area={project}
                     icon={Folder}
                     selected={scope.project?.id === project.id}
-                    onSelect={() => onArea('', project.id)}
+                    onSelect={() => {
+                      onArea('', project.id)
+                    }}
                   />
                 </th>
                 {canReadCatalog && (
@@ -187,7 +193,9 @@ export function WorkspaceStructureTables({
                   area={row.service}
                   icon={Server}
                   selected={service?.id === row.service.id}
-                  onSelect={() => onService(row.service.id)}
+                  onSelect={() => {
+                    onService(row.service.id)
+                  }}
                 />
               </th>
               {canReadCatalog && (

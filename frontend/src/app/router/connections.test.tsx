@@ -399,7 +399,7 @@ it('paginates at 25, restores the cursor after details and resets it on status c
 })
 
 it('changes the page size without keeping the previous cursor', async () => {
-  const list = vi.fn((_search: URLSearchParams) =>
+  const list = vi.fn<(search: URLSearchParams) => Response>(() =>
     connectionPage([connectionExample]),
   )
   const { router } = mount({
