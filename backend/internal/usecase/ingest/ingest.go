@@ -180,7 +180,7 @@ func (u *UseCase) submit(ctx context.Context, s entity.Subject, rc entity.Receip
 	}
 	var journal []entity.IngestRecord
 	if allowed && res.Rejected() > 0 {
-		journal = records(res, entity.ID{}, rc.ID, false)
+		journal = records(res, entity.ID{}, rc, false)
 	}
 	initialReceipt := rc
 	err = u.d.Tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {

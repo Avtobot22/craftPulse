@@ -96,7 +96,7 @@ func (u *UseCase) RunReconcile(ctx context.Context, job entity.SyncReconcileJob,
 		matched = true
 		wiki := job.DataKind == "documents" && scope.Kind == entity.ScopeWikiSpace
 		expected, read := t.expected, t.observed-t.changed
-		f, err := u.compare(ctx, org, conn, scope, job.DataKind, schema, t)
+		f, err := u.compare(ctx, org, conn, scope, job.DataKind, schema, holder, t)
 		if err != nil {
 			return u.releaseBeforeSnooze(ctx, org, conn, holder, err)
 		}
@@ -137,7 +137,7 @@ func reconcileScope(dataKind string, scope *entity.ConnectionScope) bool {
 }
 
 // compare reads the manifest of one scope page by page and compares it with the versions already collected.
-func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entity.ConnectionScope, dataKind, schema string, t *tally) (*failure, error) {
+func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entity.ConnectionScope, dataKind, schema, holder string, t *tally) (*failure, error) {
 	area, err := u.d.Normalize.AreaOf(ctx, org, scope.InstanceID, entity.ObjectKind(scope.Kind), scope.NativeScopeID)
 	if err != nil && !errors.Is(err, entity.ErrNotFound) {
 		return nil, err
@@ -161,6 +161,11 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 	t.objectsSeen = make(map[entity.ObjectKey]entity.ManifestItem)
 	expected := t.expected
 	for {
+		// A full history scan can outlast the initial lease. Reacquire as the same holder before
+		// each bounded adapter call, and stop if a different worker has taken the connection.
+		if err := u.lease(ctx, org, conn, holder); err != nil {
+			return nil, err
+		}
 		page, err := u.d.Connect.Manifest(ctx, org, conn, in)
 		if err != nil {
 			if f, ok := u.classify(err); ok {
@@ -298,7 +303,7 @@ func (u *UseCase) collectedVersions(ctx context.Context, org, area entity.ID, sc
 				key := entity.ObjectKey{ObjectKind: item.RecordKind, NativeNS: item.NativeNS, NativeID: item.NativeID}
 				// The built-in adapter emits related_tasks even when its task has no
 				// links or description. Earlier records omitted both fields.
-				current[key] = entity.SyncObjectVersion{Revision: v.Revision.Source, UpdatedAt: v.SourceUpdatedAt, TaskContentCollected: len(v.RelatedTasks) > 0}
+				current[key] = entity.SyncObjectVersion{Revision: v.ManifestRevision(), UpdatedAt: v.SourceUpdatedAt, TaskContentCollected: len(v.RelatedTasks) > 0}
 			}
 		}
 		return current, nil

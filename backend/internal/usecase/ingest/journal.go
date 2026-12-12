@@ -80,7 +80,7 @@ func (u *UseCase) prepare(ctx context.Context, rc entity.Receipt, r io.Reader) (
 	}
 	p.Receipt.SourceInstanceID, p.Receipt.PackageHash, p.Receipt.ObjectKey = &instance, res.ContentHash, packageKey(rc.OrganizationID, rc.ID)
 	p.HasScanManifest = allowed && res.ScanManifest != nil
-	p.Records = records(res, instance, rc.ID, allowed)
+	p.Records = records(res, instance, rc, allowed)
 	if rc.Channel == entity.ChannelCI {
 		pkg, err := envelope.ReadCleaned(bytes.NewReader(cleaned.Bytes()), u.d.Limits)
 		if err != nil {
@@ -151,7 +151,9 @@ func (u *UseCase) channel(ctx context.Context, rc entity.Receipt, res *envelope.
 
 // records turns the checked records into journal rows. A record without its own revision is revised by its
 // content hash, a snapshot by the hash together with the read ID (TZ 12.6).
-func records(res *envelope.Result, instance, receipt entity.ID, allowed bool) []entity.IngestRecord {
+func records(res *envelope.Result, instance entity.ID, receipt entity.Receipt, allowed bool) []entity.IngestRecord {
+	jiraTasks := receipt.Channel == entity.ChannelSync && res.Manifest != nil &&
+		res.Manifest.SchemaId == envelope.ManifestSchemaIdTasks && res.Manifest.Source.Provider == envelope.SourceProviderJiraCloud
 	readID := ""
 	wikiDocuments := res.Manifest != nil &&
 		res.Manifest.SchemaId == envelope.ManifestSchemaIdDocuments && res.Manifest.Area.Kind == envelope.AreaRefKindWikiSpace
@@ -172,10 +174,13 @@ func records(res *envelope.Result, instance, receipt entity.ID, allowed bool) []
 			rec.SourceRevision = r.Hash
 			if wikiDocuments && r.Kind == "document" {
 				// A new collection can observe the same ACL again after an intervening change.
-				sum := sha256.Sum256([]byte(receipt.String() + "\x00" + r.Hash))
+				sum := sha256.Sum256([]byte(receipt.ID.String() + "\x00" + r.Hash))
 				rec.SourceRevision = hex.EncodeToString(sum[:])
 			} else if r.SourceRevision != nil && *r.SourceRevision != "" {
 				rec.SourceRevision = *r.SourceRevision
+				if jiraTasks && r.Kind == "task" && len(rec.SourceRevision) == sha256.Size*2 {
+					rec.SourceRevision = entity.JiraTaskObservation(receipt.ID, rec.SourceRevision)
+				}
 			} else if r.Class == _classSnapshot {
 				sum := sha256.Sum256([]byte(readID + "\x00" + r.Hash))
 				rec.SourceRevision = hex.EncodeToString(sum[:])
