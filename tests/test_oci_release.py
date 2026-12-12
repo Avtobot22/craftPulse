@@ -105,7 +105,7 @@ class ReleaseTests(unittest.TestCase):
         expected["tools"]["new-scanner"] = "1"
         release.write_json(directory / "expected-findings.json", expected)
         command_outputs = ["", "", expected["base_sha"], "v8.30.1", "", "8.30.1"]
-        image_outputs = ["go1.27.4", "2.15.0", "6.17.1"]
+        image_outputs = ["go1.27.5", "2.15.0", "6.17.1"]
 
         with patch.object(demo, "ROOT", self.root), \
              patch.object(demo, "command", side_effect=command_outputs), \

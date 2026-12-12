@@ -51,7 +51,7 @@ LABEL org.opencontainers.image.title="craftpulse-ci-gitleaks-default" \
       io.craftpulse.profile="gitleaks-default"
 USER 65532:65532
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS golangci-lint
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS golangci-lint
 ENV CGO_ENABLED=0 GOFLAGS=-trimpath GOTOOLCHAIN=local
 ARG GOLANGCI_LINT_VERSION=2.15.0
 ARG TARGETOS
@@ -61,7 +61,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     mkdir -p /out && cp "$(find /go/bin -name golangci-lint -type f)" /out/golangci-lint
 
 # golangci-lint type-checks the packages with the Go toolchain of the target platform.
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS go-toolchain
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS go-toolchain
 
 FROM scratch AS jscpd-amd64
 ADD --checksum=sha256:56215dd2eeb7ce52afb9874e4ba45e3ed2dd67a1b0c98d7d5639b025ba32ae8a \

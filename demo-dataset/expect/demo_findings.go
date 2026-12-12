@@ -81,7 +81,7 @@ func buildFindings(repos *dataset.RepoFile) (*DemoFindings, error) {
 	slices.SortFunc(findings, func(a, b Finding) int { return strings.Compare(a.ID, b.ID) })
 
 	out := &DemoFindings{SchemaVersion: "1", RepositoryID: repo.ID, BaseSHA: repo.Head, Tools: map[string]string{
-		"go test": "go1.27.4", "golangci-lint": "2.15.0", "gitleaks": "8.30.1",
+		"go test": "go1.27.5", "golangci-lint": "2.15.0", "gitleaks": "8.30.1",
 		"craftpulse-docs": "1", "spectral": "6.17.1",
 	}, States: []DemoFindingState{{ID: "loaded-head", Patches: []string{}, Tree: repo.HeadTree, Findings: findings}}}
 	for i, p := range patches {

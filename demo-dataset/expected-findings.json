@@ -5,7 +5,7 @@
   "tools": {
     "craftpulse-docs": "1",
     "gitleaks": "8.30.1",
-    "go test": "go1.27.4",
+    "go test": "go1.27.5",
     "golangci-lint": "2.15.0",
     "spectral": "6.17.1"
   },
