@@ -952,6 +952,7 @@ it('returns from the card to the same list filters and cursor', async () => {
   opener.focus()
   fireEvent.click(opener, { detail: 0 })
   expect(await screen.findByRole('heading', { name: taskTitle })).toBeVisible()
+  expect(screen.getByText('Ирина Волкова')).toBeVisible()
   const back = screen.getByRole('link', { name: 'Назад' })
   back.focus()
   fireEvent.click(back, { detail: 0 })

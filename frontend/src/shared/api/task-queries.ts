@@ -37,10 +37,19 @@ function readTaskStatus(value: unknown): OpenCodes<Schema['TaskStatus']> {
 function readTaskSummary(
   raw: Record<string, unknown>,
 ): OpenCodes<Schema['TaskSummary']> {
+  const assignee = raw.assignee == null ? undefined : readRecord(raw.assignee)
   return {
     id: readString(raw.id),
     key: readNullableString(raw.key),
     title: readNullableString(raw.title),
+    ...(assignee === undefined
+      ? {}
+      : {
+          assignee: {
+            account_id: readString(assignee.account_id),
+            display_name: readNullableString(assignee.display_name),
+          },
+        }),
     project_id: readNullableString(raw.project_id),
     status: readTaskStatus(raw.status),
     task_type: readNullableString(raw.task_type),

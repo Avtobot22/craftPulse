@@ -87,9 +87,22 @@ func (u *UseCase) ListTasks(ctx context.Context, s entity.Subject, scope entity.
 		next := taskPosition(&page.Items[q.Limit-1], cut)
 		page.Next, page.Items = &next, page.Items[:q.Limit]
 	}
+	var assignees []entity.ID
+	for i := range page.Items {
+		if id := page.Items[i].Version.AssigneeAccountID; id != nil && !slices.Contains(assignees, *id) {
+			assignees = append(assignees, *id)
+		}
+	}
+	accounts, err := u.sourceAccounts(ctx, org, assignees)
+	if err != nil {
+		return entity.TaskViewPage{}, err
+	}
 	ids := make([]entity.ID, len(page.Items))
 	for i := range page.Items {
 		ids[i] = page.Items[i].Version.TaskID
+		if id := page.Items[i].Version.AssigneeAccountID; id != nil {
+			page.Items[i].AssigneeName = sourceActorName(accounts[*id])
+		}
 	}
 	hidden, err := u.hiddenTaskLinks(ctx, s, scope, ids, cut.seq)
 	if hidden && !visible.Limited() {

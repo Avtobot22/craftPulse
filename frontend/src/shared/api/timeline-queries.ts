@@ -34,6 +34,12 @@ function readEvent(value: unknown): TimelineEvent {
     field: readNullableString(raw.field),
     before_value: readNullableString(raw.before_value),
     after_value: readNullableString(raw.after_value),
+    ...(raw.before_account_name === undefined
+      ? {}
+      : { before_account_name: readString(raw.before_account_name) }),
+    ...(raw.after_account_name === undefined
+      ? {}
+      : { after_account_name: readString(raw.after_account_name) }),
     actor: readActor(raw.actor),
     event_time: readString(raw.event_time),
     event_offset_seconds: readNumber(raw.event_offset_seconds),

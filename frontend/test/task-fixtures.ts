@@ -34,6 +34,10 @@ export const taskDetail: Schema['TaskDetail'] = {
   id: taskId,
   key: taskReference.display_key,
   title: taskReference.title,
+  assignee: {
+    account_id: '0193a5b0-aaaa-7000-8000-000000000001',
+    display_name: 'Ирина Волкова',
+  },
   project_id: '0193a5b0-4444-7000-8000-000000000001',
   team_id: '0193a5b0-3333-7000-8000-000000000001',
   status: { native_id: '3', name: 'In Progress', meaning: 'active' },

@@ -60,13 +60,13 @@ export function TimelineEventDetails({
         {event.before_value !== null && (
           <>
             <dt>До изменения</dt>
-            <dd>{event.before_value}</dd>
+            <dd>{event.before_account_name ?? event.before_value}</dd>
           </>
         )}
         {event.after_value !== null && (
           <>
             <dt>После изменения</dt>
-            <dd>{event.after_value}</dd>
+            <dd>{event.after_account_name ?? event.after_value}</dd>
           </>
         )}
         <dt>Участник</dt>

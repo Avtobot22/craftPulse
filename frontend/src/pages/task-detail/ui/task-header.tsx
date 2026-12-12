@@ -47,6 +47,14 @@ export function TaskHeader({
               )}
             </dd>
           </div>
+          <div>
+            <dt>Исполнитель</dt>
+            <dd>
+              {task.assignee
+                ? (task.assignee.display_name ?? 'Имя недоступно')
+                : 'Не назначен'}
+            </dd>
+          </div>
           {task.import_receipt_id && (
             <div>
               <dt>Источник</dt>

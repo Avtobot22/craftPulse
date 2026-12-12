@@ -199,8 +199,10 @@ func (r *taskRead) projectAreaEvents(ctx context.Context, scope entity.Scope, ar
 func (r *taskRead) annotateHistory(ctx context.Context, structure taskStructure, items []entity.TaskHistoryEvent) error {
 	var ids []entity.ID
 	for i := range items {
-		if id := items[i].AccountID; id != nil && !slices.Contains(ids, *id) {
-			ids = append(ids, *id)
+		for _, id := range []*entity.ID{items[i].AccountID, items[i].BeforeAccountID, items[i].AfterAccountID} {
+			if id != nil && !slices.Contains(ids, *id) {
+				ids = append(ids, *id)
+			}
 		}
 	}
 	accounts, err := r.uc.sourceAccounts(ctx, r.org, ids)
@@ -209,11 +211,20 @@ func (r *taskRead) annotateHistory(ctx context.Context, structure taskStructure,
 	}
 	for i := range items {
 		if id := items[i].AccountID; id != nil {
-			account := accounts[*id].Account
-			items[i].ActorName = cmp.Or(account.Login, account.DisplayName)
+			items[i].ActorName = sourceActorName(accounts[*id])
+		}
+		if id := items[i].BeforeAccountID; id != nil {
+			items[i].BeforeAccountName = sourceActorName(accounts[*id])
+		}
+		if id := items[i].AfterAccountID; id != nil {
+			items[i].AfterAccountName = sourceActorName(accounts[*id])
 		}
 	}
 	return r.markLate(ctx, structure, items)
+}
+
+func sourceActorName(account entity.AccountView) string {
+	return cmp.Or(account.Account.Login, account.Account.DisplayName)
 }
 
 func (r *taskRead) markLate(ctx context.Context, structure taskStructure, items []entity.TaskHistoryEvent) error {

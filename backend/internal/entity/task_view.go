@@ -55,12 +55,13 @@ type TaskViewPage struct {
 }
 
 type TaskSummary struct {
-	Version    TaskVersion
-	ProjectID  *ID
-	TeamID     *ID
-	StatusName string
-	SourceURL  *string
-	Provider   Provider
+	AssigneeName string
+	Version      TaskVersion
+	ProjectID    *ID
+	TeamID       *ID
+	StatusName   string
+	SourceURL    *string
+	Provider     Provider
 	TaskWorkflow
 }
 
@@ -153,18 +154,20 @@ type TaskEventPage struct {
 }
 
 type TaskHistoryEvent struct {
-	Object                ObjectRef
-	AreaID                ID
-	Late                  bool
-	ID                    ID
-	Kind                  string
-	Field, Before, After  *string
-	AccountID             *ID
-	ActorKind             PersonKind
-	ActorName             string
-	EventTime, ObservedAt time.Time
-	EventOffsetS          int
-	ObservedVia           ObservedVia
+	Object                              ObjectRef
+	AreaID                              ID
+	Late                                bool
+	ID                                  ID
+	Kind                                string
+	Field, Before, After                *string
+	AccountID                           *ID
+	ActorKind                           PersonKind
+	ActorName                           string
+	BeforeAccountID, AfterAccountID     *ID
+	BeforeAccountName, AfterAccountName string
+	EventTime, ObservedAt               time.Time
+	EventOffsetS                        int
+	ObservedVia                         ObservedVia
 }
 
 type ProjectTimelineQuery struct {

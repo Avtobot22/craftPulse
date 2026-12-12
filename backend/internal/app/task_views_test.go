@@ -314,3 +314,47 @@ func taskPageIDs(page openapi.TaskPage) []uuid.UUID {
 	}
 	return out
 }
+
+func TestTaskViews_AssignedAccount(t *testing.T) {
+	t.Parallel()
+	e := newReportEnv(t, true)
+	task := uuid.UUID(e.objectID(t, "task", "20004"))
+	var account uuid.UUID
+	require.NoError(t, e.owner.QueryRow(t.Context(), `INSERT INTO org.source_account
+		(organization_id,instance_id,native_account_id,display_name,proposed_kind,first_seen_at)
+		SELECT organization_id,instance_id,'test-assignee','Участник Jira','human',now() FROM normalize.source_object
+		WHERE organization_id=$1 AND id=$2 RETURNING id`, uuid.UUID(e.orgID), task).Scan(&account))
+	check := func(want *openapi.TaskAssignee) {
+		t.Helper()
+		detail := decode[openapi.TaskDetail](t, codeRead(t, e.loginEnv, e.admin, _tasksPath+"/"+task.String(), "TaskDetail"))
+		assert.Equal(t, want, detail.Assignee)
+		page := taskPage(t, e.loginEnv, e.admin, url.Values{"project_id": {e.project.String()}})
+		i := slices.IndexFunc(page.Data, func(row openapi.TaskSummary) bool { return row.Id == task })
+		require.NotEqual(t, -1, i)
+		assert.Equal(t, want, page.Data[i].Assignee)
+	}
+	set := func(id *uuid.UUID) {
+		t.Helper()
+		_, err := e.owner.Exec(t.Context(), `UPDATE normalize.task_version SET assignee_account_id=$3 WHERE organization_id=$1 AND task_id=$2 AND superseded_seq IS NULL`, uuid.UUID(e.orgID), task, id)
+		require.NoError(t, err)
+	}
+	set(&account)
+	change := mrRecord(t, "task_event", "assign-person", "20004", "assign-1", envelope.TaskEventV1{
+		TaskNativeId: "20004", EventKind: envelope.TaskEventV1EventKindFieldChange, FieldNativeId: new("assignee"),
+		AfterAccountNativeId: new("test-assignee"), ActorAccountNativeId: new("demo-person-02"),
+	})
+	at := e.clock.Now().Add(-time.Minute)
+	change.RecordClass, change.EventTime = "event", &at
+	e.collect(t, jiraEvents("10000"), change)
+	history := decode[openapi.TimelinePage](t, codeRead(t, e.loginEnv, e.admin, _tasksPath+"/"+task.String()+"/events", "TimelinePage"))
+	require.True(t, slices.ContainsFunc(history.Data, func(v openapi.TimelineEvent) bool {
+		return v.AfterValue != nil && *v.AfterValue == account.String() && v.AfterAccountName != nil &&
+			*v.AfterAccountName == "Участник Jira" && v.Actor.AccountId != nil && *v.Actor.AccountId != account
+	}))
+	check(&openapi.TaskAssignee{AccountId: account, DisplayName: new("Участник Jira")})
+	_, err := e.owner.Exec(t.Context(), `UPDATE org.source_account SET display_name=NULL,anonymized_at=now() WHERE organization_id=$1 AND id=$2`, uuid.UUID(e.orgID), account)
+	require.NoError(t, err)
+	check(&openapi.TaskAssignee{AccountId: account})
+	set(nil)
+	check(nil)
+}

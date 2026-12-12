@@ -16,6 +16,7 @@ import (
 
 const (
 	_inventoryFields = "updated,created,project"
+	_historyFields   = _inventoryFields + ",creator"
 	_taskFields      = "*all,-attachment,-comment,-worklog"
 )
 

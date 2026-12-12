@@ -60,7 +60,7 @@ func (s source) fetchIssues(ctx context.Context, projectID string, in adaptersdk
 	limit, fields := min(in.Limit, _developmentIssueLimit), _taskFields
 	isHistory := in.SchemaId == adaptersdk.FetchInputSchemaIdTaskEvents
 	if isHistory {
-		limit, fields = min(in.Limit, _historyIssueLimit), _inventoryFields
+		limit, fields = min(in.Limit, _historyIssueLimit), _historyFields
 	} else if after.id == 0 {
 		m.ReadId = new(m.CreatedAt.Format(time.RFC3339Nano))
 		if err := s.dictionaries(ctx, projectID, page, m.CreatedAt); err != nil {
@@ -152,7 +152,7 @@ func (s source) fetchTargets(ctx context.Context, projectID string, in adaptersd
 	fields := _taskFields
 	isHistory := in.SchemaId == adaptersdk.FetchInputSchemaIdTaskEvents
 	if isHistory {
-		fields = _inventoryFields
+		fields = _historyFields
 	} else if after.offset != 0 {
 		return invalidRequest("a Jira changelog cursor requires task_events")
 	}

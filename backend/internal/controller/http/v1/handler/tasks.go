@@ -271,6 +271,7 @@ func timelineBody(page *entity.TaskEventPage, kind, binding string) openapi.Time
 		out.Data[i] = openapi.TimelineEvent{
 			Id: uuid.UUID(event.ID), Object: taskObjectRef(event.Object), EventKind: event.Kind,
 			Field: event.Field, BeforeValue: event.Before, AfterValue: event.After,
+			BeforeAccountName: optional(event.BeforeAccountName), AfterAccountName: optional(event.AfterAccountName),
 			Actor:     openapi.ActorRef{AccountId: uuidPtr(event.AccountID), Kind: openapi.ActorRefKind(event.ActorKind), DisplayName: optional(event.ActorName)},
 			EventTime: event.EventTime, EventOffsetSeconds: event.EventOffsetS, ObservedAt: event.ObservedAt,
 			ObservedVia: openapi.TimelineEventObservedVia(event.ObservedVia), Late: event.Late,
@@ -309,6 +310,9 @@ func taskSummaryBody(task *entity.TaskSummary) openapi.TaskSummary {
 		AgeSeconds: task.AgeSeconds, OverTarget: task.OverTarget, TargetConfigured: &targetConfigured, UpdatedAt: task.Version.SourceUpdatedAt, SourceUrl: task.SourceURL,
 		Status: openapi.TaskStatus{NativeId: task.Version.StatusNativeID, Name: task.StatusName, Meaning: openapi.TaskStatusMeaning(task.Meaning)},
 	}
+	if id := task.Version.AssigneeAccountID; id != nil {
+		out.Assignee = &openapi.TaskAssignee{AccountId: uuid.UUID(*id), DisplayName: optional(task.AssigneeName)}
+	}
 	if task.Provider != "" {
 		out.SourceProvider = new(openapi.Provider(task.Provider))
 	}
@@ -329,6 +333,7 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 		Since    *time.Time                              `json:"since"`
 	}
 	out := openapi.TaskDetail{
+		Assignee:        s.Assignee,
 		ImportReceiptId: uuidPtr(detail.ImportReceiptID),
 		Description:     optional(detail.Version.Description),
 		Epic:            taskEpicBody(detail.Epic),

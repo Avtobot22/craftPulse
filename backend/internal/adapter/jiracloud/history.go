@@ -68,8 +68,18 @@ func (s source) writeHistory(ctx context.Context, page *adaptersdk.Page, issue *
 		return historyPosition{}, invalidResponse("Jira issue has no created timestamp")
 	}
 	if pos.offset == 0 {
-		if err := addRecord(page, "task_event", "event", issue.ID, issue.ID+"/created", new("created"),
-			&issue.Fields.Created.Time, now, envelope.TaskEventV1{TaskNativeId: issue.ID, EventKind: envelope.TaskEventV1EventKindCreated}); err != nil {
+		event := envelope.TaskEventV1{
+			TaskNativeId: issue.ID, EventKind: envelope.TaskEventV1EventKindCreated,
+			ActorAccountNativeId: jiraActorID(issue.Fields.Creator.AccountID),
+		}
+		revision := "created"
+		if event.ActorAccountNativeId != nil {
+			// Earlier versions emitted this event without its creator. A distinct
+			// revision enriches the existing event on replay under the same native ID.
+			revision = "created/creator"
+		}
+		if err := addRecord(page, "task_event", "event", issue.ID, issue.ID+"/created", &revision,
+			&issue.Fields.Created.Time, now, event); err != nil {
 			return historyPosition{}, err
 		}
 	}
@@ -142,10 +152,7 @@ func (i changeItem) fieldKey() string {
 func (i changeItem) event(issueID, field, accountID string) envelope.TaskEventV1 {
 	out := envelope.TaskEventV1{
 		TaskNativeId: issueID, EventKind: envelope.TaskEventV1EventKindFieldChange,
-		FieldNativeId: &field,
-	}
-	if accountID != "unknown" {
-		out.ActorAccountNativeId = optional(accountID)
+		FieldNativeId: &field, ActorAccountNativeId: jiraActorID(accountID),
 	}
 	switch field {
 	case "assignee", "reporter", "creator":
@@ -175,4 +182,11 @@ func changeValue(native, display *string) *string {
 		return bounded(*display)
 	}
 	return nil
+}
+
+func jiraActorID(id string) *string {
+	if id == "unknown" {
+		return nil
+	}
+	return optional(id)
 }

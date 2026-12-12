@@ -5479,6 +5479,10 @@ export interface components {
             field: string | null;
             before_value: string | null;
             after_value: string | null;
+            /** @description Имя аккаунта до изменения, если доступно. */
+            before_account_name?: string;
+            /** @description Имя аккаунта после изменения, если доступно. */
+            after_account_name?: string;
             actor: components["schemas"]["ActorRef"];
             /** Format: date-time */
             event_time: string;
@@ -5535,11 +5539,18 @@ export interface components {
             /** @enum {string} */
             meaning: "intake" | "active" | "wait" | "blocked" | "done" | "cancelled" | "duplicate" | "unknown";
         };
+        TaskAssignee: {
+            /** Format: uuid */
+            account_id: string;
+            /** @description Имя или логин назначенного аккаунта в источнике */
+            display_name: string | null;
+        };
         TaskSummary: {
             /** Format: uuid */
             id: string;
             key: string | null;
             title: string | null;
+            assignee?: components["schemas"]["TaskAssignee"];
             /** Format: uuid */
             project_id: string | null;
             status: components["schemas"]["TaskStatus"];
@@ -5692,6 +5703,7 @@ export interface components {
             title: string | null;
             /** @description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных. */
             description?: string;
+            assignee?: components["schemas"]["TaskAssignee"];
             /** Format: uuid */
             project_id: string | null;
             status: components["schemas"]["TaskStatus"];

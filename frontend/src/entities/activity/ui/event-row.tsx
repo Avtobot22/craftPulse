@@ -21,13 +21,9 @@ export function EventRow({
   grouped?: boolean
   showSourceLink?: boolean
 }) {
-  const {
-    object,
-    actor,
-    field,
-    before_value: before,
-    after_value: after,
-  } = event
+  const { object, actor, field } = event
+  const before = event.before_account_name ?? event.before_value
+  const after = event.after_account_name ?? event.after_value
   const objectLabel = [object.display_key, object.title]
     .filter(Boolean)
     .join(' ')

@@ -1,6 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
-import { ActivityTime } from '@/entities/activity'
+import { ActivityTime, ActorKindBadge } from '@/entities/activity'
 import type { ProjectTimelineParams, TimelineEvent } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
 import type { TimelineReturn } from '../model/timeline-return'
@@ -60,9 +60,13 @@ export function DailyBrief({
               {(e.before_value !== null || e.after_value !== null) && (
                 <>
                   {': '}
-                  {e.before_value ?? '—'} → {e.after_value ?? '—'}
+                  {e.before_account_name ?? e.before_value ?? '—'} →{' '}
+                  {e.after_account_name ?? e.after_value ?? '—'}
                 </>
               )}
+            </p>
+            <p>
+              <ActorKindBadge kind={e.actor.kind} /> {e.actor.display_name}
             </p>
             <p>{discussion(e)}</p>
             {related.length > 0 && (
