@@ -40,8 +40,7 @@ func ReadTree(data []byte) (Tree, error) {
 		if err != nil {
 			return nil, err
 		}
-		// git archive emits a global PAX comment with the commit ID before
-		// the repository directory. It has no path in the tree.
+		// GitHub archives start with global PAX metadata outside the tree.
 		if h.Typeflag == tar.TypeXGlobalHeader {
 			continue
 		}
@@ -192,6 +191,11 @@ func Discover(tree Tree, current []entity.Component) ([]Component, error) {
 		}
 		base, ext := path.Base(name), strings.ToLower(path.Ext(name))
 		kind := documentKind(name, tree[name])
+		// In a monorepo an unowned top-level README must not bind every
+		// nested document to a newly discovered catch-all service.
+		if !ok && len(paths) > 0 && kind != "" && parent(name) == "" {
+			continue
+		}
 		if !ok && len(paths) > 0 && kind == "" && extensions[ext] == "" && base != "Dockerfile" && ext != ".tf" {
 			continue
 		}
@@ -277,4 +281,22 @@ func (c Component) Entries(id entity.ID, catalog entity.CheckCatalog) []entity.P
 		}
 	}
 	return entries
+}
+
+// DocumentPaths is independent of check profiles, including files outside named
+// documentation directories. Only paths and formats leave the archive reader.
+func DocumentPaths(tree Tree) map[string]string {
+	out := make(map[string]string)
+	for name, data := range tree {
+		if ignore(name) || len(name) > 1024 {
+			continue
+		}
+		switch documentKind(name, data) {
+		case "docs":
+			out[name] = "markdown"
+		case "openapi":
+			out[name] = "openapi"
+		}
+	}
+	return out
 }

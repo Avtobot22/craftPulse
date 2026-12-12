@@ -9051,7 +9051,16 @@ type ProjectDocumentCatalog struct {
 
 // ProjectDocumentEntry defines model for ProjectDocumentEntry.
 type ProjectDocumentEntry struct {
-	Document    Document           `json:"document"`
+	Document    Document            `json:"document"`
+	ServiceId   *openapi_types.UUID `json:"service_id,omitempty"`
+	ServiceName *string             `json:"service_name,omitempty"`
+
+	// Services Доступные сервисы документа. Пустой список обозначает общий документ проекта.
+	Services []ProjectDocumentService `json:"services"`
+}
+
+// ProjectDocumentService defines model for ProjectDocumentService.
+type ProjectDocumentService struct {
 	ServiceId   openapi_types.UUID `json:"service_id"`
 	ServiceName string             `json:"service_name"`
 }
@@ -11807,6 +11816,13 @@ type GetProjectCiTimeParams struct {
 
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParams struct {
+	ServiceId *openapi_types.UUID `form:"service_id,omitempty" json:"service_id,omitempty"`
+
+	// Unassigned Только общие документы без привязки к сервису.
+	Unassigned *bool `form:"unassigned,omitempty" json:"unassigned,omitempty"`
+
+	// Search Поиск по заголовку или пути.
+	Search     *string                               `form:"search,omitempty" json:"search,omitempty"`
 	DocFormat  *ListProjectDocumentsParamsDocFormat  `form:"doc_format,omitempty" json:"doc_format,omitempty"`
 	CheckState *ListProjectDocumentsParamsCheckState `form:"check_state,omitempty" json:"check_state,omitempty"`
 
@@ -16712,6 +16728,30 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(c *gin.Context) {
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListProjectDocumentsParams
+
+	// ------------- Optional query parameter "service_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "service_id", c.Request.URL.Query(), &params.ServiceId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter service_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "unassigned" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unassigned", c.Request.URL.Query(), &params.Unassigned, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter unassigned: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", c.Request.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter search: %w", err), http.StatusBadRequest)
+		return
+	}
 
 	// ------------- Optional query parameter "doc_format" -------------
 

@@ -39,6 +39,15 @@ func TestDiscoverMonorepo(t *testing.T) {
 	require.False(t, task.Includes("legacy/setup.py"))
 }
 
+func TestProjectFilesWithoutService(t *testing.T) {
+	tree := Tree{"README.md": {}, "api.yaml": []byte("openapi: 3.0.1\n"), "services/orders/go.mod": {}, "services/orders/docs/guide.md": {}, "vendor/other/README.md": {}}
+	parts, err := Discover(tree, nil)
+	require.NoError(t, err)
+	require.Len(t, parts, 1)
+	require.Equal(t, "services/orders", parts[0].Path)
+	require.Equal(t, map[string]string{"README.md": "markdown", "api.yaml": "openapi", "services/orders/docs/guide.md": "markdown"}, DocumentPaths(tree))
+}
+
 func TestReadTree(t *testing.T) {
 	archive := func(entries ...string) []byte {
 		var b bytes.Buffer

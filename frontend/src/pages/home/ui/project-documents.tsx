@@ -52,10 +52,11 @@ export function ProjectDocuments({
     byFormat.set(row.document.doc_format, rows)
   }
   const services = new Map(
-    data?.data.map(({ service_id, service_name }) => [
-      service_id,
-      service_name,
-    ]),
+    data?.data.flatMap(({ services }) =>
+      services.map(
+        ({ service_id, service_name }) => [service_id, service_name] as const,
+      ),
+    ),
   )
 
   return (
@@ -64,6 +65,9 @@ export function ProjectDocuments({
       aria-labelledby="project-documents-title"
     >
       <h2 id="project-documents-title">Документы проекта</h2>
+      <Link className="cp-ops__more" to={documentationCorpus(context)}>
+        Все документы проекта →
+      </Link>
       {data?.check_counts && data.check_counts.length > 0 && (
         <DocumentCheckChart
           key={project}
@@ -86,7 +90,7 @@ export function ProjectDocuments({
             <section key={format} aria-label={origins[format] ?? format}>
               <h4>{origins[format] ?? format}</h4>
               <ul>
-                {rows.map(({ document, service_name }) => (
+                {rows.map(({ document, services: linked }) => (
                   <li key={document.id}>
                     <strong>
                       <SourceLink url={document.source_url}>
@@ -94,7 +98,9 @@ export function ProjectDocuments({
                       </SourceLink>
                     </strong>
                     <small className="cp-project-documents__details">
-                      {service_name}
+                      {linked
+                        .map(({ service_name }) => service_name)
+                        .join(' · ') || 'Общий документ'}
                     </small>
                     {document.doc_format === 'confluence' &&
                       document.source_updated_at && (
@@ -134,7 +140,7 @@ export function ProjectDocuments({
             : 'Загружаем документы…'}
         </p>
       ) : (
-        <EmptyState title="Доступных документов в корнях проекта пока нет." />
+        <EmptyState title="В проекте пока нет доступных документов." />
       )}
       {data && (
         <RestrictedResults

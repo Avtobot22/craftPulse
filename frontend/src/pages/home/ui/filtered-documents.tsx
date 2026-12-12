@@ -62,13 +62,15 @@ export function FilteredDocuments({
           <ul>
             {pages
               .flatMap((page) => page.data)
-              .map(({ document, service_name }) => (
+              .map(({ document, services: linked }) => (
                 <li key={document.id}>
                   <SourceLink url={document.source_url}>
                     {document.title ?? document.path ?? 'Документ'}
                   </SourceLink>
                   <small>
-                    {service_name}
+                    {linked
+                      .map(({ service_name }) => service_name)
+                      .join(' · ') || 'Общий документ'}
                     {document.source_updated_at && (
                       <>
                         {' '}
