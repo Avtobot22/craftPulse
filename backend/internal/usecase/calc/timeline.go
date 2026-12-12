@@ -189,13 +189,16 @@ type teamTransfer struct {
 // timeline is the reconstructed workflow of one task up to as_of (DR-007).
 type timeline struct {
 	backlogStates []backlogState
-	slice         entity.TaskSlice
-	area          entity.ID
-	rules         *rules
-	asOf          time.Time
-	values        map[string]string
-	phase         phase
-	term          outcome
+	// A later, independently confirmed completion can rule out work in
+	// subsequent periods without resolving an earlier ordering conflict.
+	confirmedEnd *time.Time
+	slice        entity.TaskSlice
+	area         entity.ID
+	rules        *rules
+	asOf         time.Time
+	values       map[string]string
+	phase        phase
+	term         outcome
 
 	// preStart and preCompletion prove a start or a completion before the known history.
 	preStart      bool
@@ -258,6 +261,7 @@ func buildTimeline(in *taskInput, rs *rules, asOf time.Time) *timeline {
 	}
 	tl.begin(from)
 	tl.enter(from)
+	lastConflict := from
 	for i := start; i < len(events); {
 		at := events[i].EventTime
 		status := tl.values[_fieldStatus]
@@ -267,6 +271,7 @@ func buildTimeline(in *taskInput, rs *rules, asOf time.Time) *timeline {
 		for ; i < len(events) && events[i].EventTime.Equal(at); i++ {
 			e := &events[i]
 			if deref(e.BeforeValue) != tl.values[e.FieldNativeID] {
+				lastConflict = at
 				tl.slice.Conflict = true
 			}
 			tl.values[e.FieldNativeID] = deref(e.AfterValue)
@@ -292,6 +297,12 @@ func buildTimeline(in *taskInput, rs *rules, asOf time.Time) *timeline {
 		}
 	})
 	tl.finish()
+	if tl.slice.Conflict && end == len(all) && tl.slice.HistoryFrom == nil &&
+		tl.phase == phaseTerminal && tl.term == outcomeCompleted &&
+		tl.values[_fieldStatus] == v.StatusNativeID && tl.values[_fieldResolution] == v.ResolutionNative &&
+		tl.slice.FinalCompletion != nil && tl.slice.FinalCompletion.After(lastConflict) {
+		tl.confirmedEnd = tl.slice.FinalCompletion
+	}
 	return tl
 }
 

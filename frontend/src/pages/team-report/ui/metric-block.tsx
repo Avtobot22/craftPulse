@@ -5,7 +5,9 @@ import type { ReactNode } from 'react'
 import {
   MetricContext,
   MetricValue,
+  boundedFlowCount,
   formatValue,
+  workDuration,
   metricReason,
 } from '@/entities/metric'
 import { SeriesChart } from '@/shared/ui/series-chart'
@@ -53,6 +55,22 @@ export function FlowChart({
   )
   if (!series.length)
     return <EmptyState title={`Нет рядов для графика «${title}».`} />
+  const points = series.flatMap((item) => item.points)
+  const duration = points.some(({ value }) => value.unit === 'seconds')
+  const peak = duration
+    ? points.reduce((max, { value }) => Math.max(max, plotValue(value) ?? 0), 0)
+    : 0
+  const divisor = peak >= 3600 ? 3600 : peak >= 60 ? 60 : 1
+  const unit = duration
+    ? divisor === 3600
+      ? 'ч'
+      : divisor === 60
+        ? 'мин'
+        : 'с'
+    : 'шт.'
+  const hasBounds = series.some(({ metric_id, points }) =>
+    points.some(({ value }) => boundedFlowCount(metric_id, value)),
+  )
   const entries = new Map(series.map((item) => [seriesKey(item), item]))
   const pointId = ({ series_id, point_start }: ChartPointSelection) =>
     `chart-${chartId}-${encodeURIComponent(series_id)}-${point_start}`
@@ -60,8 +78,13 @@ export function FlowChart({
     <Card className="cp-surface cp-team-report__panel" view="outlined">
       <SeriesChart
         title={title}
-        summary={summary}
-        unit="шт."
+        summary={
+          hasBounds
+            ? summary +
+              ' Для неполных данных линия показывает подтверждённое количество. Границы указаны в подсказках и таблице.'
+            : summary
+        }
+        unit={unit}
         timeZone={block.metadata?.timeZone ?? 'UTC'}
         series={[...entries].map(([id, item]) => ({
           id,
@@ -70,14 +93,28 @@ export function FlowChart({
           points: item.points.map(({ point_start, value }) => {
             const measured = plotValue(value)
             const blockedShare = item.metric_id === 'T13' && measured !== null
+            const count = boundedFlowCount(item.metric_id, value)
+            const lower =
+              count &&
+              (value.bound?.kind === 'lower' ||
+                (value.numerator != null && value.numerator === count.amount))
+            const numeric = blockedShare ? value.numerator : measured
+            const display =
+              count?.label ??
+              (duration && numeric !== null ? workDuration(numeric) : undefined)
             return {
               point_start,
-              value: blockedShare ? value.numerator : measured,
+              value: lower
+                ? count.amount
+                : numeric === null
+                  ? null
+                  : numeric / divisor,
+              ...(display !== undefined ? { display } : {}),
               detail: [
                 pointStates[value.state],
                 blockedShare &&
                   `Доля в WIP: ${formatValue(measured, value.unit)}`,
-                value.state === 'BOUNDED' && value.bound
+                !count && value.state === 'BOUNDED' && value.bound
                   ? `${value.bound.kind === 'lower' ? 'Не менее' : 'Не более'} ${formatValue(value.bound.value, value.unit, value.bound.kind)}`
                   : '',
                 value.n === null ? '' : `n = ${String(value.n)}`,
@@ -142,6 +179,7 @@ export function MetricCard({
             </div>
           )}
           <MetricValue
+            metricId={series.metric_id}
             value={point.value}
             sampleLabel="Объектов в выборке"
             renderValue={(display) => (

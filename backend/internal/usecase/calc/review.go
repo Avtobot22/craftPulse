@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	_reviewStream  = "merge_requests"
 	_eventReady    = "ready"
 	_eventAssigned = "reviewer_assigned"
 	_eventRemoved  = "reviewer_removed"
@@ -24,7 +25,7 @@ func (u *UseCase) ReviewWaits(ctx context.Context, orgID, areaID entity.ID, seq 
 	if err != nil {
 		return nil, err
 	}
-	collection, err := u.collectionOf(ctx, orgID, []entity.ID{areaID})
+	collection, err := u.seriesCollection(ctx, orgID, []entity.ID{areaID}, entity.MetricSetReview, entity.ID{})
 	if err != nil {
 		return nil, err
 	}

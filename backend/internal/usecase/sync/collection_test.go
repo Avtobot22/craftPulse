@@ -78,3 +78,25 @@ func TestCICollection_UsesCIStateAndScopeHistory(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, out, "tracker collection cannot establish CI completeness")
 }
+
+func TestCollectionSeparatesTrackerAndRepository(t *testing.T) {
+	t.Parallel()
+	tracker, repoArea, org := entity.ID(uuid.New()), entity.ID(uuid.New()), entity.ID(uuid.New())
+	r := &collectionRepo{state: entity.SyncState{Completeness: entity.CollectionComplete}}
+	connect := collectionConnect{sources: []entity.AreaSource{
+		{AreaID: tracker, Kind: entity.ScopeTrackerProject, Active: true},
+		{AreaID: repoArea, Kind: entity.ScopeRepository, Active: true},
+		{Kind: entity.ScopeWikiSpace, Active: true},
+		{Kind: entity.ScopeCIProject, Active: true},
+	}}
+	u := New(Deps{Repo: r, Connect: connect, Tx: collectionTx{}})
+	tasks, err := u.AreaCollection(t.Context(), org, []entity.ID{tracker, repoArea})
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	assert.Equal(t, tracker, tasks[0].AreaID)
+	reviews, err := u.MRCollection(t.Context(), org, []entity.ID{tracker, repoArea})
+	require.NoError(t, err)
+	require.Len(t, reviews, 1)
+	assert.Equal(t, repoArea, reviews[0].AreaID)
+	assert.Equal(t, []string{"tasks", "tasks", "merge_requests", "merge_requests"}, r.kinds)
+}

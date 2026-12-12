@@ -854,6 +854,89 @@ describe('UI-20', () => {
     ).toHaveLength(1)
   })
 
+  it('warns when a failed permission check could make activity appear zero', async () => {
+    mount({
+      read: () =>
+        jsonResponse({
+          ...report(),
+          access_limited: true,
+          access_notes: [{ code: 'access_check_unavailable' }],
+        }),
+    })
+    expect(
+      await screen.findByText(/Значения могут быть занижены/),
+    ).toBeVisible()
+  })
+
+  it('plots confirmed counts with their bounds and gives durations a time axis', async () => {
+    const response = report()
+    response.metrics = [
+      metric('T04', 0, {
+        value: {
+          state: 'BOUNDED',
+          value: null,
+          numerator: 113,
+          n: 113,
+          bound: { kind: 'upper', value: 115 },
+          missing_count: 2,
+          reason_code: 'event_order_conflict',
+        },
+      }),
+      metric('T05', 0, {
+        value: {
+          state: 'UNKNOWN',
+          value: null,
+          n: 105,
+          reason_code: 'history_incomplete',
+        },
+      }),
+      metric('T09', 790004, {
+        estimator: 'p50',
+        value: { unit: 'seconds', state: 'PROVISIONAL' },
+      }),
+      metric('A09', 6, { estimator: 'p85', value: { unit: 'seconds' } }),
+    ]
+    mount({
+      user: { ...currentUser, actions: [...currentUser.actions, 'mr.read'] },
+      extraRead: (url) =>
+        url.pathname === '/api/v1/merge-requests'
+          ? jsonResponse({
+              data: [],
+              next_cursor: null,
+              access_limited: false,
+              access_notes: [],
+            })
+          : undefined,
+      read: () => jsonResponse(response),
+    })
+    const flow = within(
+      await screen.findByRole('region', { name: 'Начало и завершение работы' }),
+    )
+    expect(
+      flow.getByRole('button', { name: /Начатые задачи, .*113–115/ }),
+    ).toBeVisible()
+    expect(
+      flow.getByRole('button', {
+        name: /Впервые завершённые задачи, .*Не рассчитано/,
+      }),
+    ).toBeVisible()
+    expect(
+      flow.queryByText(/Нет рассчитанных значений/),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Начали работу: 113–115 шт.' }),
+    ).toBeVisible()
+    expect(flow.getByText(/Единица измерения: шт\. Часовой пояс/)).toBeVisible()
+    const lead = within(
+      screen.getByRole('region', { name: 'Сколько ждёт заказчик' }),
+    )
+    expect(lead.getByText(/Единица измерения: ч\./)).toBeVisible()
+    expect(lead.getByRole('button', { name: /9 д 3 ч/ })).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: /слияния, p85, .*6 с/ }),
+    ).toBeVisible()
+  })
+
   it('labels an empty task cohort and keeps the measured zero points', async () => {
     const response = report()
     response.metrics = [

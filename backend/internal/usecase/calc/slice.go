@@ -564,13 +564,6 @@ func sameRun(a, b *entity.ReconcileRun) bool {
 	return a.ID == b.ID && a.Outcome == b.Outcome && sameTime(a.FinishedAt, b.FinishedAt)
 }
 
-func (u *UseCase) collectionOf(ctx context.Context, org entity.ID, areas []entity.ID) ([]entity.AreaCollection, error) {
-	if u.d.Collection == nil || len(areas) == 0 {
-		return nil, nil
-	}
-	return u.d.Collection.AreaCollection(ctx, org, areas)
-}
-
 func (u *UseCase) seriesCollection(ctx context.Context, org entity.ID, areas []entity.ID, set string, connection entity.ID) ([]entity.AreaCollection, error) {
 	if set == entity.MetricSetDocumentation {
 		return nil, nil
@@ -578,10 +571,31 @@ func (u *UseCase) seriesCollection(ctx context.Context, org entity.ID, areas []e
 	if set == entity.MetricSetActivity {
 		return u.d.Activity.ActivityCollection(ctx, org, areas, connection)
 	}
-	if set == entity.MetricSetCI && u.d.Collection != nil && len(areas) > 0 {
+	if u.d.Collection == nil || len(areas) == 0 {
+		return nil, nil
+	}
+	if set == entity.MetricSetCI {
 		return u.d.Collection.CICollection(ctx, org, areas)
 	}
-	return u.collectionOf(ctx, org, areas)
+	if set == entity.MetricSetReview {
+		return u.d.Collection.MRCollection(ctx, org, areas)
+	}
+	tasks, err := u.d.Collection.AreaCollection(ctx, org, areas)
+	if err != nil || set != entity.MetricSetFlow && set != entity.MetricSetEvents {
+		return tasks, err
+	}
+	// Freeze both streams for all parts of a team report. A repository
+	// and a tracker can have different watermarks and reconciliation states.
+	reviews, err := u.d.Collection.MRCollection(ctx, org, areas)
+	if err != nil {
+		return nil, err
+	}
+	for i := range reviews {
+		source := reviews[i]
+		source.DataKind = _reviewStream
+		tasks = append(tasks, source)
+	}
+	return tasks, nil
 }
 
 // teamAreas are the source areas of the projects of the team by the current structure.

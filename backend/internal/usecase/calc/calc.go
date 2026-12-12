@@ -197,7 +197,7 @@ func (u *UseCase) input(ctx context.Context, req entity.CalcRequest, validation 
 		in.targets = targetsOf(targets)
 	}
 	if req.Sources != nil {
-		in.collection = *req.Sources
+		in.splitSources(*req.Sources)
 		return in, nil
 	}
 	if u.d.Collection != nil && len(areas) > 0 {
@@ -206,6 +206,17 @@ func (u *UseCase) input(ctx context.Context, req entity.CalcRequest, validation 
 		}
 	}
 	return in, nil
+}
+
+func (in *input) splitSources(sources []entity.AreaCollection) {
+	for i := range sources {
+		c := &sources[i]
+		if c.DataKind == _reviewStream {
+			in.reviewCollection = append(in.reviewCollection, *c)
+		} else {
+			in.collection = append(in.collection, *c)
+		}
+	}
 }
 
 // targetsOf are the durations of the versions in force by group.

@@ -564,3 +564,40 @@ func TestFlow_ConcurrentStatusChanges(t *testing.T) {
 	in.events[1].AfterValue = optional(_blocked)
 	assert.True(t, buildTimeline(&in, rs, d(3)).slice.Conflict)
 }
+
+func TestBacklogFirstAssignment(t *testing.T) {
+	t.Parallel()
+	rs := rulesOf(m1())[_instance]
+	unmapped := task("unmapped", d(0), "", status(d(1), _unknown), status(d(2), _intake)).input()
+	assert.Equal(t, memberUnknown, buildTimeline(&unmapped, rs, d(4)).backlogAt(d(3)))
+	for _, initial := range []string{"", _unknown} {
+		in := task("queue", d(0), initial, status(d(1), _intake), status(d(3), _active)).input()
+		tl := buildTimeline(&in, rs, d(4))
+		assert.Equal(t, memberUnknown, tl.backlogAt(d(0)))
+		want := memberUnknown
+		if initial == "" {
+			want = memberIn
+		}
+		assert.Equal(t, want, tl.backlogAt(d(2)))
+		assert.Equal(t, memberOut, tl.backlogAt(d(3)))
+	}
+}
+
+func TestFlowConflictBeforeConfirmedCompletion(t *testing.T) {
+	t.Parallel()
+	in := task("ended", d(0), _intake, status(d(1), _active), status(d(2), _waiting), status(d(3), _done)).input()
+	in.events[1].BeforeValue = optional(_blocked)
+	rs := rulesOf(m1())[_instance]
+	tl := buildTimeline(&in, rs, d(7))
+	require.True(t, tl.slice.Conflict)
+	assert.False(t, tl.knownAt(d(2)))
+	assert.Equal(t, memberUnknown, tl.firstCompletionIn(period{d(3), d(4)}))
+	assert.True(t, tl.knownAt(d(3)))
+	later := period{d(4), d(6)}
+	assert.True(t, tl.historyCovers(later))
+	assert.Equal(t, memberOut, tl.firstStartIn(later))
+	assert.Equal(t, memberOut, tl.firstCompletionIn(later))
+	assert.Equal(t, entity.StateAssessed, balancePoint([]*timeline{tl}, later)[0].State)
+	in.version.StatusNativeID = _active
+	assert.False(t, buildTimeline(&in, rs, d(7)).knownAt(d(5)))
+}

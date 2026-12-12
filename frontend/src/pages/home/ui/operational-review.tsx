@@ -1,11 +1,11 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, ErrorState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link } from 'react-router'
 import { findingRuleTitle, formatFindingLocation } from '@/entities/finding'
 import { listFindings, loadReport } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { flowCount } from '../model/task-flow'
+import { flowCount } from '@/entities/metric'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
@@ -188,7 +188,13 @@ export function TaskFlow({
   return (
     <section className="cp-ops__panel cp-ops__wide">
       <h2>Поток задач</h2>
-      {hasValue && data ? (
+      {data?.accessCheckUnavailable ? (
+        <ErrorState
+          reason="Не удалось проверить доступ ко всем источникам. Итоги по неделям могут быть занижены."
+          onRetry={() => void report.refetch()}
+          retrying={report.isFetching}
+        />
+      ) : hasValue && data ? (
         <>
           <p>
             Задач за неделю · Расчёт на {shortDate(data.revision.as_of)}

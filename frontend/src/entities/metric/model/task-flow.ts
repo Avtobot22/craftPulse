@@ -1,11 +1,11 @@
-import type { components } from '@/shared/api'
+import type { components, OpenCodes } from '@/shared/api'
 
 type Count = Pick<
-  components['schemas']['MetricValue'],
+  OpenCodes<components['schemas']['MetricValue']>,
   'state' | 'value' | 'bound' | 'numerator'
 >
 
-// T04, T05 and T12 count known contributions in the numerator. The upper
+// T02, T04, T05, T07 and T12 count known contributions in the numerator. The upper
 // bound includes tasks whose history could still change the answer.
 export function flowCount(point?: Count) {
   if (point?.state === 'ASSESSED' && point.value != null) {
@@ -18,6 +18,7 @@ export function flowCount(point?: Count) {
   }
   if (point?.state !== 'BOUNDED' || !point.bound) return
   const { kind, value } = point.bound
+  if (kind !== 'lower' && kind !== 'upper') return
   const known = point.numerator
   if (kind === 'upper' && known != null && known >= 0 && known <= value) {
     return {
@@ -33,4 +34,13 @@ export function flowCount(point?: Count) {
     maximum: value,
     bounded: true,
   }
+}
+
+export function boundedFlowCount(metric: string, point: Count) {
+  if (
+    point.state !== 'BOUNDED' ||
+    !['T02', 'T04', 'T05', 'T07', 'T12'].includes(metric)
+  )
+    return
+  return flowCount(point)
 }

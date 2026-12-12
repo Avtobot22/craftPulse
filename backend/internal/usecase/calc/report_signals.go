@@ -50,7 +50,7 @@ func (u *UseCase) reportSignals(ctx context.Context, org entity.ID, scope series
 		linked: map[entity.ID]bool{}, runs: map[entity.ID]entity.ID{}, events: map[string][]activity{},
 	}
 	x.review = reviewInput{
-		set: entity.MetricSetReview, mrs: reviewInputOf(facts, incompleteAreas(in.collection)),
+		set: entity.MetricSetReview, mrs: reviewInputOf(facts, incompleteAreas(in.reviewCollection)),
 		asOf: in.asOf, targetSeconds: in.targets[entity.ReviewTargetGroup()],
 	}
 	for _, a := range activitiesOf(facts) {

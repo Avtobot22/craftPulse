@@ -99,6 +99,8 @@ func (pr *prepared) partHash(scopeHash []byte, step entity.Step, from, to time.T
 		d.text(g.SizeLabel)
 		d.int(x.targets[g])
 	}
+	// T02/T03 depend on tracker coverage even in historical parts without tasks.
+	d.flag(len(x.collection) > 0 && len(x.incomplete) == 0)
 	last := to.Equal(x.last)
 	d.flag(last)
 	if last {
@@ -151,6 +153,8 @@ func (tl *timeline) digestPart(d *digest, x *pointContext, from, to time.Time) {
 	d.optText(s.SizeLabel)
 	d.optTime(s.HistoryFrom)
 	d.flag(s.Conflict)
+	d.optTime(tl.confirmedEnd)
+	d.int(int64(tl.backlogAt(to)))
 	d.flag(tl.preStart)
 	d.flag(tl.preCompletion)
 	if s.FirstStart != nil && s.FirstStart.Before(from) {

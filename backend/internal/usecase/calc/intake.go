@@ -14,13 +14,17 @@ type backlogState struct {
 }
 
 func (tl *timeline) noteBacklog(at time.Time, state outcome) {
-	uncertain := state == outcomeUnknown || tl.slice.HistoryFrom != nil
+	// An explicit first assignment from an empty status is different from
+	// an unmapped status. Membership before assignment is still unknown,
+	// but no earlier assigned status can hide a start in a full history.
+	empty := tl.values[_fieldStatus] == ""
+	uncertain := state == outcomeUnknown && !empty || tl.slice.HistoryFrom != nil
 	if n := len(tl.backlogStates); n > 0 {
 		last := tl.backlogStates[n-1]
-		if last.outcome == state {
+		uncertain = uncertain || last.uncertain || state == outcomeUnknown && last.outcome != outcomeUnknown
+		if last.outcome == state && last.uncertain == uncertain {
 			return
 		}
-		uncertain = uncertain || last.uncertain
 	}
 	tl.backlogStates = append(tl.backlogStates, backlogState{at, state, uncertain})
 }

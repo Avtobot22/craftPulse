@@ -14,6 +14,7 @@ export interface ChartPoint {
   point_start: string
   value: number | null
   detail?: string
+  display?: string
 }
 
 export interface ChartSeries {
@@ -89,8 +90,9 @@ export function SeriesChart({
     start: string,
     value: number | null,
     detail?: string,
+    display?: string,
   ) =>
-    `${name}, ${formatDate(start)}, ${formatValue(value)}${value === null ? '' : ` ${unit}`}${detail ? `, ${detail}` : ''}`
+    `${name}, ${formatDate(start)}, ${display ?? formatValue(value) + (value === null ? '' : ' ' + unit)}${detail ? `, ${detail}` : ''}`
   const hasPoints = visible.some(({ points }) => points.length > 0)
   const hasValues = visible.some(({ points }) =>
     points.some(({ value }) => value !== null),
@@ -116,9 +118,15 @@ export function SeriesChart({
         symbol: (markers[index] ?? markers[0]).symbol,
       },
       data: points
-        .map(({ point_start, value, detail }) => {
+        .map(({ point_start, value, detail, display }) => {
           const x = Date.parse(point_start)
-          const details = pointDetails(name, point_start, value, detail)
+          const details = pointDetails(
+            name,
+            point_start,
+            value,
+            detail,
+            display,
+          )
           const custom = { series_id: id, metric_id, point_start, details }
           const periodPoints = pointsByPeriod.get(x)
           if (periodPoints) periodPoints.push(custom)
@@ -180,7 +188,8 @@ export function SeriesChart({
       <h2 id={titleId}>{title}</h2>
       <p>{summary}</p>
       <p>
-        Единица измерения: {unit}. Часовой пояс: {timeZone}.
+        Единица измерения: {unit}
+        {unit.endsWith('.') ? '' : '.'} Часовой пояс: {timeZone}.
       </p>
       {series.length > 1 && (
         <fieldset>
@@ -238,58 +247,61 @@ export function SeriesChart({
               <tbody>
                 {visible.flatMap(
                   ({ id, metric_id, name, points }, seriesIndex) =>
-                    points.map(({ point_start, value, detail }, rowIndex) => {
-                      const date = formatDate(point_start)
-                      const display = formatValue(value)
-                      const details = pointDetails(
-                        name,
-                        point_start,
-                        value,
-                        detail,
-                      )
-                      const detailsId = `${titleId}-${String(seriesIndex)}-${String(rowIndex)}`
-                      const active =
-                        selected?.id === id && selected.start === point_start
-                      return (
-                        <tr key={JSON.stringify([id, point_start])}>
-                          <td>{name}</td>
-                          <td>
-                            <Button
-                              view="flat"
-                              size="xl"
-                              id={pointId?.({
-                                series_id: id,
-                                metric_id,
-                                point_start,
-                              })}
-                              type="button"
-                              aria-label={details}
-                              aria-describedby={detailsId}
-                              selected={active}
-                              onClick={() => {
-                                selectPoint({
+                    points.map(
+                      ({ point_start, value, detail, display }, rowIndex) => {
+                        const date = formatDate(point_start)
+                        const reading = display ?? formatValue(value)
+                        const details = pointDetails(
+                          name,
+                          point_start,
+                          value,
+                          detail,
+                          display,
+                        )
+                        const detailsId = `${titleId}-${String(seriesIndex)}-${String(rowIndex)}`
+                        const active =
+                          selected?.id === id && selected.start === point_start
+                        return (
+                          <tr key={JSON.stringify([id, point_start])}>
+                            <td>{name}</td>
+                            <td>
+                              <Button
+                                view="flat"
+                                size="xl"
+                                id={pointId?.({
                                   series_id: id,
                                   metric_id,
                                   point_start,
-                                })
-                              }}
-                            >
-                              <time dateTime={point_start}>{date}</time>
-                            </Button>
-                            <ul
-                              id={detailsId}
-                              className="cp-series-chart__details"
-                            >
-                              {periodDetails(point_start)}
-                            </ul>
-                          </td>
-                          <td>
-                            {display}
-                            {detail && <div>{detail}</div>}
-                          </td>
-                        </tr>
-                      )
-                    }),
+                                })}
+                                type="button"
+                                aria-label={details}
+                                aria-describedby={detailsId}
+                                selected={active}
+                                onClick={() => {
+                                  selectPoint({
+                                    series_id: id,
+                                    metric_id,
+                                    point_start,
+                                  })
+                                }}
+                              >
+                                <time dateTime={point_start}>{date}</time>
+                              </Button>
+                              <ul
+                                id={detailsId}
+                                className="cp-series-chart__details"
+                              >
+                                {periodDetails(point_start)}
+                              </ul>
+                            </td>
+                            <td>
+                              {reading}
+                              {detail && <div>{detail}</div>}
+                            </td>
+                          </tr>
+                        )
+                      },
+                    ),
                 )}
               </tbody>
             </table>
