@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -335,9 +337,9 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 	out := openapi.TaskDetail{
 		Assignee:        s.Assignee,
 		ImportReceiptId: uuidPtr(detail.ImportReceiptID),
-		Description:     optional(detail.Version.Description),
-		Epic:            taskEpicBody(detail.Epic),
-		Id:              s.Id, Key: s.Key, Title: s.Title, ProjectId: s.ProjectId, TeamId: s.TeamId, TaskType: s.TaskType, SizeLabel: s.SizeLabel,
+		Description:     optional(detail.Version.Description), DescriptionDocument: taskDocument(detail.Version.DescriptionDocument), TrackerFields: trackerFields(detail.Version.RawFields),
+		Epic: taskEpicBody(detail.Epic),
+		Id:   s.Id, Key: s.Key, Title: s.Title, ProjectId: s.ProjectId, TeamId: s.TeamId, TaskType: s.TaskType, SizeLabel: s.SizeLabel,
 		Status: s.Status, AgeSeconds: s.AgeSeconds, OverTarget: s.OverTarget, UpdatedAt: s.UpdatedAt, SourceUrl: s.SourceUrl,
 		BlockedIntervals: make([]block, len(detail.Blocked)), Observations: make([]observation, len(detail.Observations)),
 		Links: make([]openapi.Link, len(detail.Links)), Redactions: append([]string{}, detail.Redactions...),
@@ -398,4 +400,44 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 
 func taskObjectRef(ref entity.ObjectRef) openapi.ObjectRef {
 	return openapi.ObjectRef{Kind: _refKinds[ref.Kind], Id: uuid.UUID(ref.ID), DisplayKey: ref.DisplayKey, Title: ref.Title, SourceUrl: ref.SourceURL}
+}
+
+func taskDocument(data []byte) *[]openapi.TaskDescriptionNode {
+	var nodes []openapi.TaskDescriptionNode
+	if len(data) == 0 || json.Unmarshal(data, &nodes) != nil {
+		return nil
+	}
+	return &nodes
+}
+
+func trackerFields(data []byte) *openapi.TaskTrackerFields {
+	var raw map[string]*string
+	if len(data) == 0 || json.Unmarshal(data, &raw) != nil {
+		return nil
+	}
+	out := openapi.TaskTrackerFields{Reporter: raw["jira.reporter"], Priority: raw["priority.name"], StartDate: raw["jira.start_date"], DueDate: raw["jira.due_date"]}
+	var components, labels []string
+	for k, v := range raw {
+		if v == nil || *v == "" {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(k, "jira.component/"):
+			components = append(components, *v)
+		case strings.HasPrefix(k, "jira.label/"):
+			labels = append(labels, *v)
+		}
+	}
+	if len(components) > 0 {
+		slices.Sort(components)
+		out.Components = &components
+	}
+	if len(labels) > 0 {
+		slices.Sort(labels)
+		out.Labels = &labels
+	}
+	if out.Reporter == nil && out.Priority == nil && out.StartDate == nil && out.DueDate == nil && out.Components == nil && out.Labels == nil {
+		return nil
+	}
+	return &out
 }

@@ -5688,6 +5688,26 @@ export interface components {
             /** Format: date-time */
             started_at: string | null;
         };
+        /** @description Отображаемые штатные поля доступной задачи в трекере. */
+        TaskTrackerFields: {
+            reporter?: string;
+            priority?: string;
+            start_date?: string;
+            due_date?: string;
+            components?: string[];
+            labels?: string[];
+        };
+        TaskDescriptionNode: {
+            /** @enum {string} */
+            kind: "paragraph" | "heading" | "text" | "break" | "bullet_list" | "ordered_list" | "item" | "checklist" | "check" | "table" | "row" | "header" | "cell" | "quote" | "rule" | "code_block" | "code" | "strong" | "emphasis" | "strike" | "link";
+            text?: string;
+            href?: string;
+            level?: number;
+            start?: number;
+            checked?: boolean;
+            /** @description Уровень узла в прямом обходе дерева. */
+            depth: number;
+        };
         TaskDetail: {
             production_delivery?: components["schemas"]["TaskProductionDelivery"];
             /** @description До 20 последних доступных запусков проекта с явной отметкой этой задачи в JUnit. */
@@ -5703,6 +5723,9 @@ export interface components {
             title: string | null;
             /** @description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных. */
             description?: string;
+            tracker_fields?: components["schemas"]["TaskTrackerFields"];
+            /** @description Структура доступного описания задачи для форматированного отображения. */
+            description_document?: components["schemas"]["TaskDescriptionNode"][];
             assignee?: components["schemas"]["TaskAssignee"];
             /** Format: uuid */
             project_id: string | null;

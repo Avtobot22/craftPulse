@@ -276,13 +276,21 @@ func (in *input) task(rec *envelope.Record, base baseFact, ns string) (*taskCand
 	if err := json.Unmarshal(rec.Payload, &p); err != nil {
 		return nil, fmt.Errorf("normalize: decode task %s: %w", rec.NativeId, err)
 	}
+	var rich []byte
+	if p.DescriptionDocument != nil {
+		data, err := json.Marshal(p.DescriptionDocument)
+		if err != nil {
+			return nil, err
+		}
+		rich = data
+	}
 	c := &taskCandidate{
 		key:      entity.SourceKey{InstanceID: in.instance, Kind: entity.ObjectTask, NativeNS: ns, NativeID: rec.NativeId},
 		area:     entity.SourceKey{InstanceID: in.instance, Kind: entity.ObjectTrackerProject, NativeID: p.ProjectNativeId},
 		snapshot: string(rec.RecordClass) == _classSnapshot,
 		version: entity.TaskVersion{
 			Record: base.ref, Revision: base.revision, ObservedAt: base.observed, SourceUpdatedAt: p.UpdatedAt,
-			TaskKey: deref(p.TaskKey), Title: deref(p.Title), Description: strings.TrimSpace(strings.ReplaceAll(deref(p.Description), "\x00", "")),
+			DescriptionDocument: rich, TaskKey: deref(p.TaskKey), Title: deref(p.Title), Description: strings.TrimSpace(strings.ReplaceAll(deref(p.Description), "\x00", "")),
 			TypeNativeID: p.TypeNativeId, StatusNativeID: p.StatusNativeId,
 			ResolutionNative: deref(p.ResolutionNativeId), CreatedSrcAt: p.CreatedAt, SizeNative: deref(p.Size), TeamNative: deref(p.Team),
 			RestrictionNative: deref(p.Restriction),

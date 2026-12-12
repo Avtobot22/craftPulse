@@ -260,6 +260,47 @@ function readEpicPeriod(
   }
 }
 
+function readDescriptionNode(
+  value: unknown,
+): OpenCodes<Schema['TaskDescriptionNode']> {
+  const node = readRecord(value)
+  return {
+    kind: readString(node.kind),
+    depth: readNumber(node.depth),
+    ...(node.level === undefined ? {} : { level: readNumber(node.level) }),
+    ...(node.start === undefined ? {} : { start: readNumber(node.start) }),
+    ...(node.checked === undefined
+      ? {}
+      : { checked: readBoolean(node.checked) }),
+    ...(node.text === undefined ? {} : { text: readString(node.text) }),
+    ...(node.href === undefined ? {} : { href: readString(node.href) }),
+  }
+}
+
+function readTrackerFields(value: unknown): Schema['TaskTrackerFields'] {
+  const fields = readRecord(value)
+  return {
+    ...(fields.reporter === undefined
+      ? {}
+      : { reporter: readString(fields.reporter) }),
+    ...(fields.priority === undefined
+      ? {}
+      : { priority: readString(fields.priority) }),
+    ...(fields.start_date === undefined
+      ? {}
+      : { start_date: readString(fields.start_date) }),
+    ...(fields.due_date === undefined
+      ? {}
+      : { due_date: readString(fields.due_date) }),
+    ...(fields.components === undefined
+      ? {}
+      : { components: readArray(fields.components, readString) }),
+    ...(fields.labels === undefined
+      ? {}
+      : { labels: readArray(fields.labels, readString) }),
+  }
+}
+
 function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
   const raw = readRecord(value)
   const target = raw.target === null ? null : readRecord(raw.target)
@@ -288,6 +329,17 @@ function readTaskDetail(value: unknown): OpenCodes<Schema['TaskDetail']> {
     ...(raw.import_receipt_id === undefined
       ? {}
       : { import_receipt_id: readString(raw.import_receipt_id) }),
+    ...(raw.description_document === undefined
+      ? {}
+      : {
+          description_document: readArray(
+            raw.description_document,
+            readDescriptionNode,
+          ),
+        }),
+    ...(raw.tracker_fields === undefined
+      ? {}
+      : { tracker_fields: readTrackerFields(raw.tracker_fields) }),
     ...(raw.description === undefined
       ? {}
       : { description: readString(raw.description) }),

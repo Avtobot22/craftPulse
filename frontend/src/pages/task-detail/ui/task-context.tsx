@@ -3,6 +3,8 @@ import { TaskDetailLink, EmptyState } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import type { TaskDetail } from '../model/task-evidence'
 
+import { TaskDescription } from './task-description'
+
 export function TaskContext({
   task,
   scope,
@@ -15,7 +17,9 @@ export function TaskContext({
     <>
       <section aria-labelledby="task-description">
         <h2 id="task-description">Описание задачи</h2>
-        {task.description ? (
+        {task.description_document?.length ? (
+          <TaskDescription nodes={task.description_document} />
+        ) : task.description ? (
           <p className="cp-task-detail__description">{task.description}</p>
         ) : (
           <EmptyState title="Описание недоступно в полученных данных." />

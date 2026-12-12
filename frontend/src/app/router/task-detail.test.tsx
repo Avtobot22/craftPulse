@@ -1134,3 +1134,30 @@ it('ведёт из требования в отмеченные тесты вы
   expect(url.searchParams.get('requirement')).toBe('CORE-15')
   expect(url.hash).toBe('#test-executions')
 })
+
+it('renders collected Jira headings, checklists and tables in the task description', async () => {
+  mount({
+    detail: {
+      ...taskDetail,
+      description_document: [
+        { kind: 'heading', depth: 0, level: 3 },
+        { kind: 'text', depth: 1, text: 'Приёмка эпика' },
+        { kind: 'checklist', depth: 0 },
+        { kind: 'check', depth: 1, checked: true },
+        { kind: 'text', depth: 2, text: 'Проверить сборку' },
+        { kind: 'table', depth: 0 },
+        { kind: 'row', depth: 1 },
+        { kind: 'cell', depth: 2 },
+        { kind: 'text', depth: 3, text: 'Frontend' },
+      ],
+    },
+  })
+  const section = within(
+    await screen.findByRole('region', { name: 'Описание задачи' }),
+  )
+  expect(section.getByRole('heading', { name: 'Приёмка эпика' })).toBeVisible()
+  expect(
+    section.getByRole('checkbox', { name: 'Проверить сборку' }),
+  ).toBeChecked()
+  expect(section.getByRole('cell', { name: 'Frontend' })).toBeVisible()
+})

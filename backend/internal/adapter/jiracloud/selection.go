@@ -241,15 +241,12 @@ func (s source) inventory(ctx context.Context, projectID string, in adaptersdk.M
 	limit := min(in.Limit, _developmentIssueLimit)
 	out := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, limit)}
 	last, err := s.scanIssues(ctx, projectID, _taskFields, in.Period, after, limit, func(issue *jiraIssue) error {
-		var revision *string
-		if issue.hasDevelopment() {
-			// Development can change independently of issue.updated. Reconcile against the version Fetch would emit.
-			record, err := s.taskRecord(ctx, issue, issue.Fields.Updated.Time, projectID)
-			if err != nil {
-				return err
-			}
-			revision = record.SourceRevision
+		// Compare the projected content, including formatting and tracker fields, even when issue.updated is unchanged.
+		record, err := s.taskRecord(ctx, issue, issue.Fields.Updated.Time, projectID)
+		if err != nil {
+			return err
 		}
+		revision := record.SourceRevision
 		out.Items = append(out.Items, adaptersdk.ManifestItem{
 			RecordKind: "task", NativeId: issue.ID, UpdatedAt: &issue.Fields.Updated.Time, TaskContext: new(true), Version: revision,
 		})

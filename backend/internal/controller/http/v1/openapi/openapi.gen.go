@@ -4210,6 +4210,81 @@ func (e TaskDeliveryPipelineOutcome) Valid() bool {
 	}
 }
 
+// Defines values for TaskDescriptionNodeKind.
+const (
+	TaskDescriptionNodeKindBreak       TaskDescriptionNodeKind = "break"
+	TaskDescriptionNodeKindBulletList  TaskDescriptionNodeKind = "bullet_list"
+	TaskDescriptionNodeKindCell        TaskDescriptionNodeKind = "cell"
+	TaskDescriptionNodeKindCheck       TaskDescriptionNodeKind = "check"
+	TaskDescriptionNodeKindChecklist   TaskDescriptionNodeKind = "checklist"
+	TaskDescriptionNodeKindCode        TaskDescriptionNodeKind = "code"
+	TaskDescriptionNodeKindCodeBlock   TaskDescriptionNodeKind = "code_block"
+	TaskDescriptionNodeKindEmphasis    TaskDescriptionNodeKind = "emphasis"
+	TaskDescriptionNodeKindHeader      TaskDescriptionNodeKind = "header"
+	TaskDescriptionNodeKindHeading     TaskDescriptionNodeKind = "heading"
+	TaskDescriptionNodeKindItem        TaskDescriptionNodeKind = "item"
+	TaskDescriptionNodeKindLink        TaskDescriptionNodeKind = "link"
+	TaskDescriptionNodeKindOrderedList TaskDescriptionNodeKind = "ordered_list"
+	TaskDescriptionNodeKindParagraph   TaskDescriptionNodeKind = "paragraph"
+	TaskDescriptionNodeKindQuote       TaskDescriptionNodeKind = "quote"
+	TaskDescriptionNodeKindRow         TaskDescriptionNodeKind = "row"
+	TaskDescriptionNodeKindRule        TaskDescriptionNodeKind = "rule"
+	TaskDescriptionNodeKindStrike      TaskDescriptionNodeKind = "strike"
+	TaskDescriptionNodeKindStrong      TaskDescriptionNodeKind = "strong"
+	TaskDescriptionNodeKindTable       TaskDescriptionNodeKind = "table"
+	TaskDescriptionNodeKindText        TaskDescriptionNodeKind = "text"
+)
+
+// Valid indicates whether the value is a known member of the TaskDescriptionNodeKind enum.
+func (e TaskDescriptionNodeKind) Valid() bool {
+	switch e {
+	case TaskDescriptionNodeKindBreak:
+		return true
+	case TaskDescriptionNodeKindBulletList:
+		return true
+	case TaskDescriptionNodeKindCell:
+		return true
+	case TaskDescriptionNodeKindCheck:
+		return true
+	case TaskDescriptionNodeKindChecklist:
+		return true
+	case TaskDescriptionNodeKindCode:
+		return true
+	case TaskDescriptionNodeKindCodeBlock:
+		return true
+	case TaskDescriptionNodeKindEmphasis:
+		return true
+	case TaskDescriptionNodeKindHeader:
+		return true
+	case TaskDescriptionNodeKindHeading:
+		return true
+	case TaskDescriptionNodeKindItem:
+		return true
+	case TaskDescriptionNodeKindLink:
+		return true
+	case TaskDescriptionNodeKindOrderedList:
+		return true
+	case TaskDescriptionNodeKindParagraph:
+		return true
+	case TaskDescriptionNodeKindQuote:
+		return true
+	case TaskDescriptionNodeKindRow:
+		return true
+	case TaskDescriptionNodeKindRule:
+		return true
+	case TaskDescriptionNodeKindStrike:
+		return true
+	case TaskDescriptionNodeKindStrong:
+		return true
+	case TaskDescriptionNodeKindTable:
+		return true
+	case TaskDescriptionNodeKindText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskDetailObservationsAction.
 const (
 	AssignReviewer   TaskDetailObservationsAction = "assign_reviewer"
@@ -10114,6 +10189,22 @@ type TaskDemoFeedbackInput struct {
 	ServiceId   openapi_types.UUID `json:"service_id"`
 }
 
+// TaskDescriptionNode defines model for TaskDescriptionNode.
+type TaskDescriptionNode struct {
+	Checked *bool `json:"checked,omitempty"`
+
+	// Depth Уровень узла в прямом обходе дерева.
+	Depth int                     `json:"depth"`
+	Href  *string                 `json:"href,omitempty"`
+	Kind  TaskDescriptionNodeKind `json:"kind"`
+	Level *int                    `json:"level,omitempty"`
+	Start *int                    `json:"start,omitempty"`
+	Text  *string                 `json:"text,omitempty"`
+}
+
+// TaskDescriptionNodeKind defines model for TaskDescriptionNode.Kind.
+type TaskDescriptionNodeKind string
+
 // TaskDetail defines model for TaskDetail.
 type TaskDetail struct {
 	AgeSeconds       *int          `json:"age_seconds"`
@@ -10126,9 +10217,12 @@ type TaskDetail struct {
 	} `json:"blocked_intervals"`
 
 	// Description Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.
-	Description *string            `json:"description,omitempty"`
-	Epic        *TaskEpic          `json:"epic,omitempty"`
-	Id          openapi_types.UUID `json:"id"`
+	Description *string `json:"description,omitempty"`
+
+	// DescriptionDocument Структура доступного описания задачи для форматированного отображения.
+	DescriptionDocument *[]TaskDescriptionNode `json:"description_document,omitempty"`
+	Epic                *TaskEpic              `json:"epic,omitempty"`
+	Id                  openapi_types.UUID     `json:"id"`
 
 	// ImportReceiptId Квитанция этой версии импортированной задачи при наличии права на её чтение.
 	ImportReceiptId *openapi_types.UUID `json:"import_receipt_id,omitempty"`
@@ -10173,10 +10267,13 @@ type TaskDetail struct {
 		DurationSeconds int `json:"duration_seconds"`
 		VersionNo       int `json:"version_no"`
 	} `json:"target"`
-	TaskType  *string             `json:"task_type"`
-	TeamId    *openapi_types.UUID `json:"team_id"`
-	Title     *string             `json:"title"`
-	UpdatedAt *time.Time          `json:"updated_at"`
+	TaskType *string             `json:"task_type"`
+	TeamId   *openapi_types.UUID `json:"team_id"`
+	Title    *string             `json:"title"`
+
+	// TrackerFields Отображаемые штатные поля доступной задачи в трекере.
+	TrackerFields *TaskTrackerFields `json:"tracker_fields,omitempty"`
+	UpdatedAt     *time.Time         `json:"updated_at"`
 }
 
 // TaskDetailObservationsAction Следующее доступное действие; выполняется пользователем в исходной системе или на экране craftPulse. `clarify_reason` - вопрос к исполнителю, когда данных для вывода нет.
@@ -10437,6 +10534,16 @@ type TaskSummary struct {
 	TeamId    *openapi_types.UUID `json:"team_id"`
 	Title     *string             `json:"title"`
 	UpdatedAt *time.Time          `json:"updated_at"`
+}
+
+// TaskTrackerFields Отображаемые штатные поля доступной задачи в трекере.
+type TaskTrackerFields struct {
+	Components *[]string `json:"components,omitempty"`
+	DueDate    *string   `json:"due_date,omitempty"`
+	Labels     *[]string `json:"labels,omitempty"`
+	Priority   *string   `json:"priority,omitempty"`
+	Reporter   *string   `json:"reporter,omitempty"`
+	StartDate  *string   `json:"start_date,omitempty"`
 }
 
 // TaskWorkAging defines model for TaskWorkAging.
