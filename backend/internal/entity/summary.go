@@ -29,6 +29,7 @@ func (OutboundPublishJob) UniqueWhileActive() {}
 
 // SummaryMR is the normalized source identity and knowledge cut of an MR.
 type SummaryMR struct {
+	CloudCheckedAt *time.Time
 	MRVersion
 	Source                 ObjectKey
 	InstanceID             ID
@@ -126,6 +127,7 @@ type SummaryReportEvidence struct {
 
 // SummaryRead is the revision and its persisted publication outcome. View filters Items before mapping them.
 type SummaryRead struct {
+	Streams                                              []TechnicalStream
 	CISourceAreaID                                       *ID
 	ID, MRID, ProjectID                                  ID
 	No                                                   int
@@ -206,6 +208,12 @@ func RankSummary(items []SummaryItem) {
 // FilterSecurity removes restricted rows without preserving their positions or their number.
 func (s *SummaryRead) FilterSecurity(allowed bool) {
 	s.SecurityAllowed = allowed
+	if s.SourceRestricted {
+		s.Streams = nil
+	}
+	if !allowed {
+		s.Streams = slices.DeleteFunc(s.Streams, func(v TechnicalStream) bool { return SensitiveSummaryAnalysis(v.Kind) })
+	}
 	s.Redactions = []string{}
 	if !allowed {
 		items, notEvaluated := false, false
