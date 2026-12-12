@@ -192,6 +192,15 @@ type reconcileWorker struct {
 	collector usecase.Collector
 }
 
+// A task reconciliation scans the configured history and reads per-issue Development details.
+// Each adapter request still has its own deadline. A lost connection lease stops the scan.
+func (*reconcileWorker) Timeout(job *river.Job[entity.SyncReconcileJob]) time.Duration {
+	if job.Args.DataKind == "tasks" {
+		return 45 * time.Minute
+	}
+	return 0
+}
+
 func (w *reconcileWorker) Work(ctx context.Context, job *river.Job[entity.SyncReconcileJob]) error {
 	return snooze(w.collector.RunReconcile(ctx, job.Args, holder(job.JobRow), completeIn(job)))
 }
