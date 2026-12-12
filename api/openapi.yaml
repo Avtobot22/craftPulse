@@ -6570,6 +6570,8 @@ components:
       additionalProperties: false
       required: [repository, sha, reason, status, detail, created_at, profiles]
       properties:
+        scanned_services: {type: integer, minimum: 0}
+        reused_services: {type: integer, minimum: 0}
         repository: {type: string}
         sha: {type: string}
         reason: {type: string}
@@ -8697,10 +8699,23 @@ components:
         ci_state: {$ref: '#/components/schemas/DeliveryLinkState'}
         mr: {$ref: '#/components/schemas/TaskDeliveryMR'}
         pipeline: {$ref: '#/components/schemas/TaskDeliveryPipeline'}
+    TaskDebtPoint:
+      type: object
+      description: Изменение числа замечаний анализа кода при слиянии одного MR по подтверждённым связям с задачами.
+      required: [merge_request_id, head_sha, merged_at, tasks, introduced, resolved]
+      properties:
+        merge_request_id: {type: string, format: uuid}
+        head_sha: {type: string}
+        merged_at: {type: string, format: date-time}
+        tasks: {type: array, items: {$ref: '#/components/schemas/ObjectRef'}}
+        introduced: {type: integer, minimum: 0}
+        resolved: {type: integer, minimum: 0}
     TaskDeliveryPaths:
       type: object
       required: [from, as_of, sample_limit, scan_limited, access_limited, rows]
       properties:
+        debt_history: {type: array, items: {$ref: '#/components/schemas/TaskDebtPoint'}}
+        debt_unavailable: {type: integer, minimum: 0}
         from: {type: string, format: date-time}
         as_of: {type: string, format: date-time}
         sample_limit: {type: integer, minimum: 1}
@@ -9069,6 +9084,7 @@ components:
         analysis_kind: {$ref: '#/components/schemas/AnalysisKind'}
         expected: {type: integer, minimum: 1}
         complete: {type: integer, minimum: 0}
+        reused: {type: integer, minimum: 0}
         comparable: {type: integer, minimum: 0}
         introduced: {type: integer, minimum: 0}
         resolved: {type: integer, minimum: 0}

@@ -6783,13 +6783,15 @@ type CiRatePage struct {
 
 // CloudCheckRun defines model for CloudCheckRun.
 type CloudCheckRun struct {
-	CreatedAt  time.Time `json:"created_at"`
-	Detail     string    `json:"detail"`
-	Profiles   []string  `json:"profiles"`
-	Reason     string    `json:"reason"`
-	Repository string    `json:"repository"`
-	Sha        string    `json:"sha"`
-	Status     string    `json:"status"`
+	CreatedAt       time.Time `json:"created_at"`
+	Detail          string    `json:"detail"`
+	Profiles        []string  `json:"profiles"`
+	Reason          string    `json:"reason"`
+	Repository      string    `json:"repository"`
+	ReusedServices  *int      `json:"reused_services,omitempty"`
+	ScannedServices *int      `json:"scanned_services,omitempty"`
+	Sha             string    `json:"sha"`
+	Status          string    `json:"status"`
 }
 
 // CodeLocation defines model for CodeLocation.
@@ -9500,6 +9502,7 @@ type ReviewImpact struct {
 	Persisting   int          `json:"persisting"`
 	Reasons      []string     `json:"reasons"`
 	Resolved     int          `json:"resolved"`
+	Reused       *int         `json:"reused,omitempty"`
 }
 
 // ReviewParticipation defines model for ReviewParticipation.
@@ -10237,6 +10240,16 @@ type TaskAssignee struct {
 	DisplayName *string `json:"display_name"`
 }
 
+// TaskDebtPoint Изменение числа замечаний анализа кода при слиянии одного MR по подтверждённым связям с задачами.
+type TaskDebtPoint struct {
+	HeadSha        string             `json:"head_sha"`
+	Introduced     int                `json:"introduced"`
+	MergeRequestId openapi_types.UUID `json:"merge_request_id"`
+	MergedAt       time.Time          `json:"merged_at"`
+	Resolved       int                `json:"resolved"`
+	Tasks          []ObjectRef        `json:"tasks"`
+}
+
 // TaskDeliveryMR defines model for TaskDeliveryMR.
 type TaskDeliveryMR struct {
 	HeadSha *string `json:"head_sha"`
@@ -10247,11 +10260,13 @@ type TaskDeliveryMR struct {
 
 // TaskDeliveryPaths defines model for TaskDeliveryPaths.
 type TaskDeliveryPaths struct {
-	AccessLimited bool              `json:"access_limited"`
-	AsOf          time.Time         `json:"as_of"`
-	From          time.Time         `json:"from"`
-	Rows          []TaskDeliveryRow `json:"rows"`
-	SampleLimit   int               `json:"sample_limit"`
+	AccessLimited   bool              `json:"access_limited"`
+	AsOf            time.Time         `json:"as_of"`
+	DebtHistory     *[]TaskDebtPoint  `json:"debt_history,omitempty"`
+	DebtUnavailable *int              `json:"debt_unavailable,omitempty"`
+	From            time.Time         `json:"from"`
+	Rows            []TaskDeliveryRow `json:"rows"`
+	SampleLimit     int               `json:"sample_limit"`
 
 	// ScanLimited Проверка связей ограничена самой недавней частью выбранного периода.
 	ScanLimited bool `json:"scan_limited"`
