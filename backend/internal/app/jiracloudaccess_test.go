@@ -97,6 +97,43 @@ func jiraTaskAccess(id string) adaptersdk.AccessItem {
 	}
 }
 
+func TestJiraCloudOAuthCallback(t *testing.T) {
+	t.Parallel()
+	fixtures := jiraAccessFixtures(t)
+	upstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host == "auth.atlassian.com" && r.Method == http.MethodPost && r.URL.Path == "/oauth/token" {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": _jiraUserToken, "refresh_token": "fixture-refresh", "token_type": "Bearer", "expires_in": 3600})
+			return
+		}
+		path, ok := jiraAccessRequest(w, r)
+		if !ok {
+			return
+		}
+		switch path {
+		case "myself":
+			fixtures["account"].write(w)
+		case "project/10000":
+			fixtures["project"].write(w)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	e := newJiraTestEnvWithAccess(t, upstream, adaptersdk.SourceTimeout)
+	e.credentials(t)
+	e.probe(t)
+	client := `{"client_id":"test-app","client_secret":"fixture-only-client-secret"}`
+	status, _, body := e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{Purpose: adaptersdk.CredentialsInputPurposeOauthClient, Secret: &client})
+	require.Equal(t, http.StatusNoContent, status, string(body))
+	in := *e.target.CheckAccess
+	status, _, body = e.call(t, http.MethodPut, "credentials", adaptersdk.CredentialsInput{Purpose: adaptersdk.CredentialsInputPurposeUserToken, UserId: &in.UserId, OauthCode: new("fixture-code"), RedirectUri: new("https://craftpulse.example/source-links/callback")})
+	require.Equal(t, http.StatusNoContent, status, string(body))
+	in.AccountNativeId = _jiraAccountID
+	in.Items = []adaptersdk.AccessItem{jiraProjectAccess("10000")}
+	result := e.checkAccess(t, in)
+	require.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, result.Decisions[0].Decision)
+}
+
 func TestJiraCloudCheckAccess(t *testing.T) {
 	t.Parallel()
 	fixtures := jiraAccessFixtures(t)
