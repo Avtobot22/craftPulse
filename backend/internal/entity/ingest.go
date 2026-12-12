@@ -59,6 +59,7 @@ type CIResultCoordinates struct {
 
 // Receipt is one received package (DR-003); the records of the source live only in its stored object.
 type Receipt struct {
+	CloudRef         string
 	ResultPending    bool
 	ResultURL        string
 	CIResult         *CIResultCoordinates

@@ -94,7 +94,7 @@ func (w *writer) analysisRuns(ctx context.Context, in *input) error {
 		c := &in.analysis[i]
 		r := c.run
 		r.ReceiptID, r.RepositoryID, r.KnownSeq = in.receipt, area, w.seq
-		if component := componentOf(components, c.component); component != nil {
+		if component := componentOf(components, c.component, in.cloud); component != nil {
 			r.ComponentID = *component
 		}
 		runs = append(runs, r)

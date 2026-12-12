@@ -401,7 +401,7 @@ func (w *writer) reports(ctx context.Context, in *input) error {
 				}
 			}
 		}
-		r.ComponentID = componentOf(components, c.component)
+		r.ComponentID = componentOf(components, c.component, in.cloud)
 		if c.run != nil {
 			id := w.objects[*c.run].ID
 			r.RunID = &id
@@ -445,7 +445,7 @@ func (w *writer) rejectedReports(ctx context.Context, in *input, reports []*repo
 	for _, c := range reports {
 		r := c.report
 		r.KnownSeq, r.AreaID = w.seq, area
-		r.ComponentID = componentOf(components, c.component)
+		r.ComponentID = componentOf(components, c.component, in.cloud)
 		if c.run != nil {
 			id := w.objects[*c.run].ID
 			r.RunID = &id
@@ -553,13 +553,18 @@ func (w *writer) components(ctx context.Context, reports []*reportCandidate, are
 
 // componentOf finds the component of a report by the path prefix of the scan manifest; of several components of
 // one path in different services the one the manifest names wins, otherwise the report has none.
-func componentOf(components []entity.Component, c *envelope.ScanComponent) *entity.ID {
+func componentOf(components []entity.Component, c *envelope.ScanComponent, cloud bool) *entity.ID {
 	if c == nil {
 		return nil
 	}
 	prefix := strings.TrimSuffix(c.PathPrefix, "/")
 	var found []entity.ID
 	for i := range components {
+		// A cloud documentation tool reports its nested root as the path.
+		// The worker has already verified the selected component and subtree.
+		if cloud && c.Id != nil && components[i].ID == entity.ID(*c.Id) && (components[i].PathPrefix == "" || strings.HasPrefix(prefix, components[i].PathPrefix+"/")) {
+			return &components[i].ID
+		}
 		if strings.TrimSuffix(components[i].PathPrefix, "/") == prefix {
 			found = append(found, components[i].ID)
 		}
