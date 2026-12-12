@@ -1024,3 +1024,53 @@ func TestGitHubCollaboratorAccess(t *testing.T) {
 		})
 	}
 }
+
+func TestGitHubAdapterReadsOwnershipAtBase(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, base string
+		want       bool
+	}{
+		{"matching revision", strings.Repeat("2", 40), true},
+		{"base moved", strings.Repeat("4", 40), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, f := newGitHubFixture(t)
+			e.probe(t)
+			path := "/repos/demo/project-7/pulls/1"
+			var detail map[string]any
+			require.NoError(t, json.Unmarshal(f.responses[path], &detail))
+			detail["changed_files"] = 1
+			body, err := json.Marshal(detail)
+			require.NoError(t, err)
+			f.responses[path] = body
+			f.responses["/graphql"] = json.RawMessage(fmt.Sprintf(`{"data":{"repository":{
+    "config":{"text":"/backend/ @server","isTruncated":false},
+    "root":{"text":"* @wrong","isTruncated":false},
+    "assignableUsers":{"nodes":[{"login":"Server","databaseId":201}]},
+    "pullRequest":{"headRefOid":"%s","baseRefOid":"%s",
+     "files":{"totalCount":1,"nodes":[{"path":"backend/main.go"}],"pageInfo":{"hasNextPage":false}}}
+   }}}`, strings.Repeat("1", 40), tc.base))
+			page, result := e.fetch(t, e.target.Fetch)
+			for _, row := range result.Records {
+				if row.Kind != "merge_request" {
+					continue
+				}
+				rec, ok, err := page.Record(row.No)
+				require.NoError(t, err)
+				require.True(t, ok)
+				var mr envelope.MergeRequestV1
+				require.NoError(t, json.Unmarshal(rec.Payload, &mr))
+				if !tc.want {
+					assert.Nil(t, mr.ReviewDiagnostics)
+					return
+				}
+				require.NotNil(t, mr.ReviewDiagnostics)
+				assert.Equal(t, []string{"/backend/"}, *mr.ReviewDiagnostics.OwnershipZones)
+				assert.Equal(t, []string{"201"}, (*mr.ReviewDiagnostics.OwnershipOwners)["/backend/"])
+				return
+			}
+			t.Fatal("missing merge request")
+		})
+	}
+}

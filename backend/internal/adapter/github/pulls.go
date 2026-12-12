@@ -30,6 +30,7 @@ type branch struct {
 }
 
 type pull struct {
+	ChangedFiles int `json:"changed_files"`
 	coordinate
 	Title          string     `json:"title"`
 	State          string     `json:"state"`
@@ -302,7 +303,7 @@ func (s source) fetchPull(ctx context.Context, repo repository, item coordinate,
 			h.remember(p.User)
 		}
 		if h.page != nil {
-			if err := h.writePull(repo.ID, reviewers); err != nil {
+			if err := h.writePull(repo.ID, reviewers, s.ownership(ctx, repo, &p)); err != nil {
 				return err
 			}
 		}
@@ -378,7 +379,7 @@ func (h *history) reviewers() *[]string {
 	return &ids
 }
 
-func (h *history) writePull(repoID int64, reviewers *[]string) error {
+func (h *history) writePull(repoID int64, reviewers *[]string, ownership *envelope.MrReviewDiagnostics) error {
 	p := h.pull
 	state := envelope.MergeRequestV1State(p.State)
 	if p.MergedAt != nil {
@@ -389,7 +390,8 @@ func (h *history) writePull(repoID int64, reviewers *[]string) error {
 	}
 	reviewerField := reviewers != nil
 	record := envelope.MergeRequestV1{
-		ProjectNativeId: id(repoID), Iid: &p.Number, Title: optional(p.Title), State: state, Draft: p.Draft,
+		ReviewDiagnostics: ownership,
+		ProjectNativeId:   id(repoID), Iid: &p.Number, Title: optional(p.Title), State: state, Draft: p.Draft,
 		AuthorAccountNativeId: p.User.nativeID(), SourceBranch: p.Head.Ref, TargetBranch: p.Base.Ref,
 		HeadSha: p.Head.SHA, BaseSha: optional(p.Base.SHA), OpenedAt: p.OpenedAt, ReadyAt: h.timeline.readyAt,
 		ClosedAt: p.ClosedAt, MergedAt: p.MergedAt, UpdatedAt: &p.UpdatedAt,
