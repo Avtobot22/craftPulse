@@ -98,6 +98,14 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 	return out, nil
 }
 
+type accessUser struct {
+	boundAccount string
+	client       *adaptersdk.SourceClient
+	gate         *accessGate
+	base         string
+	token        string
+}
+
 func (u accessUser) checkItems(ctx context.Context, items []adaptersdk.AccessItem, decisions []adaptersdk.AccessDecision) {
 	if ids, ok := taskBatchIDs(items); ok {
 		u.checkTaskBatch(ctx, ids, decisions)
@@ -113,14 +121,6 @@ func (u accessUser) checkItems(ctx context.Context, items []adaptersdk.AccessIte
 		})
 	}
 	workers.Wait()
-}
-
-type accessUser struct {
-	boundAccount string
-	client       *adaptersdk.SourceClient
-	gate         *accessGate
-	base         string
-	token        string
 }
 
 func (a *Adapter) accessUser(ctx context.Context, call adaptersdk.Call, gate *accessGate, in adaptersdk.CheckAccessInput) (user accessUser, reason string) {
