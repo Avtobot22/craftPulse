@@ -555,6 +555,27 @@ func (e PublishResultOutcome) Valid() bool {
 	}
 }
 
+// Defines values for RepositoryRevisionKind.
+const (
+	RepositoryRevisionKindDefault RepositoryRevisionKind = "default"
+	RepositoryRevisionKindPush    RepositoryRevisionKind = "push"
+	RepositoryRevisionKindRequest RepositoryRevisionKind = "request"
+)
+
+// Valid indicates whether the value is a known member of the RepositoryRevisionKind enum.
+func (e RepositoryRevisionKind) Valid() bool {
+	switch e {
+	case RepositoryRevisionKindDefault:
+		return true
+	case RepositoryRevisionKindPush:
+		return true
+	case RepositoryRevisionKindRequest:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScopeCheckKind.
 const (
 	ScopeCheckKindAnalysisProject ScopeCheckKind = "analysis_project"
@@ -942,6 +963,22 @@ type PublishResult struct {
 // PublishResultOutcome defines model for PublishResult.Outcome.
 type PublishResultOutcome string
 
+// RepositoryRevision defines model for RepositoryRevision.
+type RepositoryRevision struct {
+	Kind RepositoryRevisionKind `json:"kind"`
+	Ref  string                 `json:"ref"`
+	Sha  string                 `json:"sha"`
+}
+
+// RepositoryRevisionKind defines model for RepositoryRevision.Kind.
+type RepositoryRevisionKind string
+
+// RepositorySnapshot defines model for RepositorySnapshot.
+type RepositorySnapshot struct {
+	Archive   *[]byte              `json:"archive,omitempty"`
+	Revisions []RepositoryRevision `json:"revisions"`
+}
+
 // ScopeCheck defines model for ScopeCheck.
 type ScopeCheck struct {
 	DisplayName   *string         `json:"display_name"`
@@ -965,6 +1002,14 @@ type ScopeRef struct {
 
 // ScopeRefKind defines model for ScopeRef.Kind.
 type ScopeRefKind string
+
+// SnapshotRequest defines model for SnapshotRequest.
+type SnapshotRequest struct {
+	KnownHeads *[]string  `json:"known_heads,omitempty"`
+	Repository string     `json:"repository"`
+	Sha        *string    `json:"sha,omitempty"`
+	Since      *time.Time `json:"since,omitempty"`
+}
 
 // WebhookInput defines model for WebhookInput.
 type WebhookInput struct {
@@ -1153,6 +1198,18 @@ type PublishParams struct {
 	XCorrelationId CorrelationId `json:"X-Correlation-Id"`
 }
 
+// RepositorySnapshotParams defines parameters for RepositorySnapshot.
+type RepositorySnapshotParams struct {
+	// XCraftpulseOrganization Организация подключения.
+	XCraftpulseOrganization Organization `json:"X-Craftpulse-Organization"`
+
+	// XCraftpulseContractVersion Версия контракта вызова; неподдержанная даёт `unsupported_contract_version`.
+	XCraftpulseContractVersion ContractVersion `json:"X-Craftpulse-Contract-Version"`
+
+	// XCorrelationId Correlation ID вызова ядра для журналов (NFR-018).
+	XCorrelationId CorrelationId `json:"X-Correlation-Id"`
+}
+
 // ParseWebhookParams defines parameters for ParseWebhook.
 type ParseWebhookParams struct {
 	// XCraftpulseOrganization Организация подключения.
@@ -1191,6 +1248,9 @@ type ProbeJSONRequestBody = ProbeInput
 
 // PublishJSONRequestBody defines body for Publish for application/json ContentType.
 type PublishJSONRequestBody = PublishInput
+
+// RepositorySnapshotJSONRequestBody defines body for RepositorySnapshot for application/json ContentType.
+type RepositorySnapshotJSONRequestBody = SnapshotRequest
 
 // ParseWebhookJSONRequestBody defines body for ParseWebhook for application/json ContentType.
 type ParseWebhookJSONRequestBody = WebhookInput
@@ -1482,6 +1542,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /connections/{connection_id}/publish (the `Publish` operationId).
 	Publish(ctx context.Context, connectionId ConnectionId, params *PublishParams, body PublishJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RepositorySnapshotWithBody Получить ревизии или архив репозитория
+	//
+	// Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /connections/{connection_id}/repository-snapshot (the `RepositorySnapshot` operationId).
+	RepositorySnapshotWithBody(ctx context.Context, connectionId ConnectionId, params *RepositorySnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RepositorySnapshot Получить ревизии или архив репозитория
+	//
+	// Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /connections/{connection_id}/repository-snapshot (the `RepositorySnapshot` operationId).
+	RepositorySnapshot(ctx context.Context, connectionId ConnectionId, params *RepositorySnapshotParams, body RepositorySnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ParseWebhookWithBody Разобрать webhook источника
 	//
@@ -1900,6 +1978,44 @@ func (c *Client) PublishWithBody(ctx context.Context, connectionId ConnectionId,
 // Corresponds with POST /connections/{connection_id}/publish (the `Publish` operationId).
 func (c *Client) Publish(ctx context.Context, connectionId ConnectionId, params *PublishParams, body PublishJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPublishRequest(c.Server, connectionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RepositorySnapshotWithBody Получить ревизии или архив репозитория
+//
+// Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /connections/{connection_id}/repository-snapshot (the `RepositorySnapshot` operationId).
+func (c *Client) RepositorySnapshotWithBody(ctx context.Context, connectionId ConnectionId, params *RepositorySnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRepositorySnapshotRequestWithBody(c.Server, connectionId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RepositorySnapshot Получить ревизии или архив репозитория
+//
+// Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /connections/{connection_id}/repository-snapshot (the `RepositorySnapshot` operationId).
+func (c *Client) RepositorySnapshot(ctx context.Context, connectionId ConnectionId, params *RepositorySnapshotParams, body RepositorySnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRepositorySnapshotRequest(c.Server, connectionId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2758,6 +2874,84 @@ func NewPublishRequestWithBody(server string, connectionId ConnectionId, params 
 	return req, nil
 }
 
+// NewRepositorySnapshotRequest calls the generic RepositorySnapshot builder with application/json body
+func NewRepositorySnapshotRequest(server string, connectionId ConnectionId, params *RepositorySnapshotParams, body RepositorySnapshotJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRepositorySnapshotRequestWithBody(server, connectionId, params, "application/json", bodyReader)
+}
+
+// NewRepositorySnapshotRequestWithBody constructs an http.Request for the RepositorySnapshot method, with any body, and a specified content type
+func NewRepositorySnapshotRequestWithBody(server string, connectionId ConnectionId, params *RepositorySnapshotParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "connection_id", connectionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/connections/%s/repository-snapshot", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Craftpulse-Organization", params.XCraftpulseOrganization, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Craftpulse-Organization", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Craftpulse-Contract-Version", params.XCraftpulseContractVersion, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Craftpulse-Contract-Version", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "X-Correlation-Id", params.XCorrelationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Correlation-Id", headerParam2)
+
+	}
+
+	return req, nil
+}
+
 // NewParseWebhookRequest calls the generic ParseWebhook builder with application/json body
 func NewParseWebhookRequest(server string, connectionId ConnectionId, params *ParseWebhookParams, body ParseWebhookJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -3095,6 +3289,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /connections/{connection_id}/publish (the `Publish` operationId).
 	PublishWithResponse(ctx context.Context, connectionId ConnectionId, params *PublishParams, body PublishJSONRequestBody, reqEditors ...RequestEditorFn) (*PublishResponse, error)
+
+	// RepositorySnapshotWithBodyWithResponse Получить ревизии или архив репозитория
+	//
+	// Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /connections/{connection_id}/repository-snapshot (the `RepositorySnapshot` operationId).
+	RepositorySnapshotWithBodyWithResponse(ctx context.Context, connectionId ConnectionId, params *RepositorySnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RepositorySnapshotResponse, error)
+
+	// RepositorySnapshotWithResponse Получить ревизии или архив репозитория
+	//
+	// Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /connections/{connection_id}/repository-snapshot (the `RepositorySnapshot` operationId).
+	RepositorySnapshotWithResponse(ctx context.Context, connectionId ConnectionId, params *RepositorySnapshotParams, body RepositorySnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*RepositorySnapshotResponse, error)
 
 	// ParseWebhookWithBodyWithResponse Разобрать webhook источника
 	//
@@ -4082,6 +4294,117 @@ func (r PublishResponse) ContentType() string {
 	return ""
 }
 
+// RepositorySnapshotResponse429Headers the declared response headers of an HTTP 429 response for RepositorySnapshot
+type RepositorySnapshotResponse429Headers struct {
+	RetryAfter *int
+}
+
+// RepositorySnapshotResponse503Headers the declared response headers of an HTTP 503 response for RepositorySnapshot
+type RepositorySnapshotResponse503Headers struct {
+	RetryAfter *int
+}
+
+type RepositorySnapshotResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RepositorySnapshot
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *SourceForbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *RateLimited
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *InvalidResponse
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Unavailable
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *Timeout
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *RepositorySnapshotResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *RepositorySnapshotResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON200() *RepositorySnapshot {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON400() *BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON403() *SourceForbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON429() *RateLimited {
+	return r.JSON429
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON502() *InvalidResponse {
+	return r.JSON502
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON503() *Unavailable {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r RepositorySnapshotResponse) GetJSON504() *Timeout {
+	return r.JSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r RepositorySnapshotResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RepositorySnapshotResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RepositorySnapshotResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RepositorySnapshotResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ParseWebhookResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -4472,6 +4795,36 @@ func (c *ClientWithResponses) PublishWithResponse(ctx context.Context, connectio
 		return nil, err
 	}
 	return ParsePublishResponse(rsp)
+}
+
+// RepositorySnapshotWithBodyWithResponse Получить ревизии или архив репозитория
+//
+// Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /connections/{connection_id}/repository-snapshot (the `RepositorySnapshot` operationId).
+func (c *ClientWithResponses) RepositorySnapshotWithBodyWithResponse(ctx context.Context, connectionId ConnectionId, params *RepositorySnapshotParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RepositorySnapshotResponse, error) {
+	rsp, err := c.RepositorySnapshotWithBody(ctx, connectionId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRepositorySnapshotResponse(rsp)
+}
+
+// RepositorySnapshotWithResponse Получить ревизии или архив репозитория
+//
+// Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /connections/{connection_id}/repository-snapshot (the `RepositorySnapshot` operationId).
+func (c *ClientWithResponses) RepositorySnapshotWithResponse(ctx context.Context, connectionId ConnectionId, params *RepositorySnapshotParams, body RepositorySnapshotJSONRequestBody, reqEditors ...RequestEditorFn) (*RepositorySnapshotResponse, error) {
+	rsp, err := c.RepositorySnapshot(ctx, connectionId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRepositorySnapshotResponse(rsp)
 }
 
 // ParseWebhookWithBodyWithResponse Разобрать webhook источника
@@ -5398,6 +5751,111 @@ func ParsePublishResponse(rsp *http.Response) (*PublishResponse, error) {
 		response.Headers429 = &headers
 	case rsp.StatusCode == 503:
 		var headers PublishResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseRepositorySnapshotResponse parses an HTTP response from a RepositorySnapshotWithResponse call
+func ParseRepositorySnapshotResponse(rsp *http.Response) (*RepositorySnapshotResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RepositorySnapshotResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RepositorySnapshot
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest SourceForbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest RateLimited
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest InvalidResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Unavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest Timeout
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers RepositorySnapshotResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers RepositorySnapshotResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {

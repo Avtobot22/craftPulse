@@ -555,6 +555,27 @@ func (e PublishResultOutcome) Valid() bool {
 	}
 }
 
+// Defines values for RepositoryRevisionKind.
+const (
+	RepositoryRevisionKindDefault RepositoryRevisionKind = "default"
+	RepositoryRevisionKindPush    RepositoryRevisionKind = "push"
+	RepositoryRevisionKindRequest RepositoryRevisionKind = "request"
+)
+
+// Valid indicates whether the value is a known member of the RepositoryRevisionKind enum.
+func (e RepositoryRevisionKind) Valid() bool {
+	switch e {
+	case RepositoryRevisionKindDefault:
+		return true
+	case RepositoryRevisionKindPush:
+		return true
+	case RepositoryRevisionKindRequest:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScopeCheckKind.
 const (
 	ScopeCheckKindAnalysisProject ScopeCheckKind = "analysis_project"
@@ -942,6 +963,22 @@ type PublishResult struct {
 // PublishResultOutcome defines model for PublishResult.Outcome.
 type PublishResultOutcome string
 
+// RepositoryRevision defines model for RepositoryRevision.
+type RepositoryRevision struct {
+	Kind RepositoryRevisionKind `json:"kind"`
+	Ref  string                 `json:"ref"`
+	Sha  string                 `json:"sha"`
+}
+
+// RepositoryRevisionKind defines model for RepositoryRevision.Kind.
+type RepositoryRevisionKind string
+
+// RepositorySnapshot defines model for RepositorySnapshot.
+type RepositorySnapshot struct {
+	Archive   *[]byte              `json:"archive,omitempty"`
+	Revisions []RepositoryRevision `json:"revisions"`
+}
+
 // ScopeCheck defines model for ScopeCheck.
 type ScopeCheck struct {
 	DisplayName   *string         `json:"display_name"`
@@ -965,6 +1002,14 @@ type ScopeRef struct {
 
 // ScopeRefKind defines model for ScopeRef.Kind.
 type ScopeRefKind string
+
+// SnapshotRequest defines model for SnapshotRequest.
+type SnapshotRequest struct {
+	KnownHeads *[]string  `json:"known_heads,omitempty"`
+	Repository string     `json:"repository"`
+	Sha        *string    `json:"sha,omitempty"`
+	Since      *time.Time `json:"since,omitempty"`
+}
 
 // WebhookInput defines model for WebhookInput.
 type WebhookInput struct {
@@ -1153,6 +1198,18 @@ type PublishParams struct {
 	XCorrelationId CorrelationId `json:"X-Correlation-Id"`
 }
 
+// RepositorySnapshotParams defines parameters for RepositorySnapshot.
+type RepositorySnapshotParams struct {
+	// XCraftpulseOrganization Организация подключения.
+	XCraftpulseOrganization Organization `json:"X-Craftpulse-Organization"`
+
+	// XCraftpulseContractVersion Версия контракта вызова; неподдержанная даёт `unsupported_contract_version`.
+	XCraftpulseContractVersion ContractVersion `json:"X-Craftpulse-Contract-Version"`
+
+	// XCorrelationId Correlation ID вызова ядра для журналов (NFR-018).
+	XCorrelationId CorrelationId `json:"X-Correlation-Id"`
+}
+
 // ParseWebhookParams defines parameters for ParseWebhook.
 type ParseWebhookParams struct {
 	// XCraftpulseOrganization Организация подключения.
@@ -1192,6 +1249,9 @@ type ProbeJSONRequestBody = ProbeInput
 // PublishJSONRequestBody defines body for Publish for application/json ContentType.
 type PublishJSONRequestBody = PublishInput
 
+// RepositorySnapshotJSONRequestBody defines body for RepositorySnapshot for application/json ContentType.
+type RepositorySnapshotJSONRequestBody = SnapshotRequest
+
 // ParseWebhookJSONRequestBody defines body for ParseWebhook for application/json ContentType.
 type ParseWebhookJSONRequestBody = WebhookInput
 
@@ -1227,6 +1287,9 @@ type ServerInterface interface {
 	// Publish Выполнить подтверждённую запись
 	// (POST /connections/{connection_id}/publish)
 	Publish(c *gin.Context, connectionId ConnectionId, params PublishParams)
+	// RepositorySnapshot Получить ревизии или архив репозитория
+	// (POST /connections/{connection_id}/repository-snapshot)
+	RepositorySnapshot(c *gin.Context, connectionId ConnectionId, params RepositorySnapshotParams)
 	// ParseWebhook Разобрать webhook источника
 	// (POST /connections/{connection_id}/webhooks/parse)
 	ParseWebhook(c *gin.Context, connectionId ConnectionId, params ParseWebhookParams)
@@ -2217,6 +2280,102 @@ func (siw *ServerInterfaceWrapper) Publish(c *gin.Context) {
 	siw.Handler.Publish(c, connectionId, params)
 }
 
+// RepositorySnapshot operation middleware
+func (siw *ServerInterfaceWrapper) RepositorySnapshot(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "connection_id" -------------
+	var connectionId ConnectionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "connection_id", c.Param("connection_id"), &connectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter connection_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RepositorySnapshotParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "X-Craftpulse-Organization" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Craftpulse-Organization")]; found {
+		var XCraftpulseOrganization Organization
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Craftpulse-Organization, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Craftpulse-Organization", valueList[0], &XCraftpulseOrganization, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Craftpulse-Organization: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XCraftpulseOrganization = XCraftpulseOrganization
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Craftpulse-Organization is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required header parameter "X-Craftpulse-Contract-Version" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Craftpulse-Contract-Version")]; found {
+		var XCraftpulseContractVersion ContractVersion
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Craftpulse-Contract-Version, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Craftpulse-Contract-Version", valueList[0], &XCraftpulseContractVersion, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Craftpulse-Contract-Version: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XCraftpulseContractVersion = XCraftpulseContractVersion
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Craftpulse-Contract-Version is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required header parameter "X-Correlation-Id" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Correlation-Id")]; found {
+		var XCorrelationId CorrelationId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-Correlation-Id, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Correlation-Id", valueList[0], &XCorrelationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-Correlation-Id: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XCorrelationId = XCorrelationId
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter X-Correlation-Id is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RepositorySnapshot(c, connectionId, params)
+}
+
 // ParseWebhook operation middleware
 func (siw *ServerInterfaceWrapper) ParseWebhook(c *gin.Context) {
 
@@ -2346,6 +2505,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/connections/:connection_id/probe", wrapper.Probe)
 	router.POST(options.BaseURL+"/connections/:connection_id/fetch", wrapper.Fetch)
 	router.POST(options.BaseURL+"/connections/:connection_id/component-manifests", wrapper.DiscoverComponentManifests)
+	router.POST(options.BaseURL+"/connections/:connection_id/repository-snapshot", wrapper.RepositorySnapshot)
 	router.POST(options.BaseURL+"/connections/:connection_id/manifest", wrapper.Manifest)
 	router.POST(options.BaseURL+"/connections/:connection_id/check-access", wrapper.CheckAccess)
 	router.POST(options.BaseURL+"/connections/:connection_id/publish", wrapper.Publish)
@@ -3579,6 +3739,148 @@ func (response Publish504JSONResponse) VisitPublishResponse(w http.ResponseWrite
 	return err
 }
 
+type RepositorySnapshotRequestObject struct {
+	ConnectionId ConnectionId `json:"connection_id"`
+	Params       RepositorySnapshotParams
+	Body         *RepositorySnapshotJSONRequestBody
+}
+
+type RepositorySnapshotResponseObject interface {
+	VisitRepositorySnapshotResponse(w http.ResponseWriter) error
+}
+
+type RepositorySnapshot200JSONResponse RepositorySnapshot
+
+func (response RepositorySnapshot200JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RepositorySnapshot400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RepositorySnapshot400JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RepositorySnapshot401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RepositorySnapshot401JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RepositorySnapshot403JSONResponse struct{ SourceForbiddenJSONResponse }
+
+func (response RepositorySnapshot403JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RepositorySnapshot404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RepositorySnapshot404JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RepositorySnapshot429JSONResponse struct{ RateLimitedJSONResponse }
+
+func (response RepositorySnapshot429JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RepositorySnapshot502JSONResponse struct{ InvalidResponseJSONResponse }
+
+func (response RepositorySnapshot502JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RepositorySnapshot503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response RepositorySnapshot503JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RepositorySnapshot504JSONResponse struct{ TimeoutJSONResponse }
+
+func (response RepositorySnapshot504JSONResponse) VisitRepositorySnapshotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(504)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ParseWebhookRequestObject struct {
 	ConnectionId ConnectionId `json:"connection_id"`
 	Params       ParseWebhookParams
@@ -3677,6 +3979,9 @@ type StrictServerInterface interface {
 	// Publish Выполнить подтверждённую запись
 	// (POST /connections/{connection_id}/publish)
 	Publish(ctx context.Context, request PublishRequestObject) (PublishResponseObject, error)
+	// RepositorySnapshot Получить ревизии или архив репозитория
+	// (POST /connections/{connection_id}/repository-snapshot)
+	RepositorySnapshot(ctx context.Context, request RepositorySnapshotRequestObject) (RepositorySnapshotResponseObject, error)
 	// ParseWebhook Разобрать webhook источника
 	// (POST /connections/{connection_id}/webhooks/parse)
 	ParseWebhook(ctx context.Context, request ParseWebhookRequestObject) (ParseWebhookResponseObject, error)
@@ -4164,6 +4469,51 @@ func (sh *strictHandler) Publish(ctx *gin.Context, connectionId ConnectionId, pa
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PublishResponseObject); ok {
 		if err := validResponse.VisitPublishResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RepositorySnapshot operation middleware
+func (sh *strictHandler) RepositorySnapshot(ctx *gin.Context, connectionId ConnectionId, params RepositorySnapshotParams) {
+	var request RepositorySnapshotRequestObject
+
+	request.ConnectionId = connectionId
+	request.Params = params
+
+	var body RepositorySnapshotJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RepositorySnapshot(ctx, request.(RepositorySnapshotRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RepositorySnapshot")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RepositorySnapshotResponseObject); ok {
+		if err := validResponse.VisitRepositorySnapshotResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
