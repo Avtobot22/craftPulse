@@ -17,6 +17,14 @@ func (r *Repo) PublicationRevision(ctx context.Context, org, mr entity.ID) (enti
 	if err == nil && v.CISourceAreaID != nil {
 		return entity.SummaryRevision{}, entity.ErrNotFound
 	}
+	if err == nil {
+		err = postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT jsonb_agg(entry - 'findings' - 'documentation_key' ORDER BY pos)
+ FROM change.summary_input inp
+ CROSS JOIN LATERAL jsonb_array_elements(NULLIF(inp.calculation->'technical'->'streams','null'::jsonb)) WITH ORDINALITY AS stream(entry,pos)
+ WHERE inp.organization_id=$1 AND inp.summary_revision_id=$2 AND inp.input_kind='calc_revision'
+ AND NOT EXISTS(SELECT FROM change.summary_input link JOIN normalize.report r ON (r.organization_id,r.id)=(link.organization_id,link.input_id)
+ WHERE link.organization_id=$1 AND link.summary_revision_id=$2 AND link.input_kind='report' AND r.repository_id IS NOT NULL)`, uuid.UUID(org), uuid.UUID(v.ID)).Scan(&v.Technical.Streams)
+	}
 	return v, err
 }
 
@@ -30,7 +38,7 @@ func (r *Repo) SummaryItems(ctx context.Context, org, revision entity.ID) ([]ent
 
 func (r *Repo) loadSummaryItems(ctx context.Context, org, revision entity.ID, forPublication bool) ([]entity.SummaryItem, error) {
 	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, `SELECT i.item_kind, i.finding_identity_id, i.occurrence_id,
-		i.required_right, i.rank, COALESCE(i.analysis_kind,''), COALESCE(i.reason_code,''), COALESCE(i.severity,''),
+		i.required_right, i.rank, i.component_id, COALESCE(i.analysis_kind,''), COALESCE(i.reason_code,''), COALESCE(i.severity,''),
 		CASE WHEN $3 AND i.required_right = 'security' THEN NULL
 		     WHEN NOT $3 AND o.id IS NOT NULL THEN jsonb_strip_nulls(
 		        jsonb_build_object('rule', o.rule_id, 'path', o.path, 'package', o.package_purl, 'line', o.line_start, 'line_end', o.line_end))
@@ -48,15 +56,16 @@ func (r *Repo) loadSummaryItems(ctx context.Context, org, revision entity.ID, fo
 		    AND (run.organization_id, run.id) = (i.organization_id, (i.value->'run_versions'->>0)::uuid)
 		WHERE i.organization_id = $1 AND i.summary_revision_id = $2
 		AND (NOT $3 OR report.repository_id IS NULL)
-		AND (NOT $3 OR i.required_right = 'security' OR i.item_kind IN ('new','resolved','not_evaluated','ci_attempts','coverage','tests'))
+		AND (NOT $3 OR i.required_right = 'security' OR i.item_kind IN ('new','resolved','unchanged','not_evaluated','ci_attempts','coverage','tests'))
 		ORDER BY i.rank NULLS LAST, i.item_no`, uuid.UUID(org), uuid.UUID(revision), forPublication)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (entity.SummaryItem, error) {
 		var v entity.SummaryItem
-		var finding, occurrence *uuid.UUID
-		err := row.Scan(&v.Kind, &finding, &occurrence, &v.RequiredRight, &v.Rank, &v.AnalysisKind, &v.ReasonCode, &v.Severity, &v.Value)
+		var finding, occurrence, component *uuid.UUID
+		err := row.Scan(&v.Kind, &finding, &occurrence, &v.RequiredRight, &v.Rank, &component, &v.AnalysisKind, &v.ReasonCode, &v.Severity, &v.Value)
+		v.ComponentID = (*entity.ID)(component)
 		v.FindingID, v.OccurrenceID = (*entity.ID)(finding), (*entity.ID)(occurrence)
 		return v, err
 	})
