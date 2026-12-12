@@ -1,0 +1,13 @@
+# Общие файлы и настройки репозитория
+* @Avtobot22
+
+# Основные зоны проекта
+/backend/ @tipo-tawerka @Avtobot22
+/frontend/ @DevDashkovsky @KrutoiArbuz
+/api/ @Avtobot22 @tipo-tawerka
+/deploy/ @Avtobot22 @DevDashkovsky
+/.github/ @Avtobot22 @tipo-tawerka
+/scripts/ @tipo-tawerka @Avtobot22
+/docs/ @tipo-tawerka @Avtobot22
+/tests/ @Avtobot22 @KrutoiArbuz
+/demo-dataset/ @KrutoiArbuz @DevDashkovsky
