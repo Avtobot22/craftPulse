@@ -345,7 +345,7 @@ func TestGitHubAdapterCIRejectsMismatchedHead(t *testing.T) {
 
 func TestGitHubAdapterCIInvertedJobTimes(t *testing.T) {
 	t.Parallel()
-	for _, conclusion := range []string{"skipped", "success"} {
+	for _, conclusion := range []string{"skipped", "cancelled", "success", "failure"} {
 		t.Run(conclusion, func(t *testing.T) {
 			t.Parallel()
 			e, f := newGitHubCIEnv(t)
@@ -371,7 +371,7 @@ func TestGitHubAdapterCIInvertedJobTimes(t *testing.T) {
 			pkg, result := e.fetch(t, in)
 			records := ciRecords(t, pkg, result)
 			run := decodeGitLabCIRun(t, records["ci_run/500"])
-			if conclusion != "skipped" {
+			if conclusion == "success" || conclusion == "failure" {
 				assert.Equal(t, new(true), run.AttemptHistoryTruncated)
 				assert.NotEmpty(t, pkg.Manifest.Selection.Truncated)
 				assert.NotContains(t, records, "ci_attempt/1/706")
@@ -382,7 +382,12 @@ func TestGitHubAdapterCIInvertedJobTimes(t *testing.T) {
 			assert.Contains(t, records, "ci_attempt/1/708")
 			require.Contains(t, records, "ci_attempt/1/706")
 			got := decodeGitLabCIAttempt(t, records["ci_attempt/1/706"])
-			assert.Equal(t, envelope.CiAttemptV2OutcomeSkipped, got.Outcome)
+			expected := envelope.CiAttemptV2OutcomeSkipped
+			if conclusion == "cancelled" {
+				expected = envelope.CiAttemptV2OutcomeCanceled
+			}
+			assert.Equal(t, expected, got.Outcome)
+			assert.Equal(t, new(conclusion), got.NativeConclusion)
 			assert.Nil(t, got.StartedAt)
 			assert.Nil(t, got.FinishedAt)
 			assert.Nil(t, got.DurationS)
