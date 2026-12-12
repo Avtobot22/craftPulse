@@ -161,6 +161,7 @@ type TaskHistoryEvent struct {
 	Field, Before, After  *string
 	AccountID             *ID
 	ActorKind             PersonKind
+	ActorName             string
 	EventTime, ObservedAt time.Time
 	EventOffsetS          int
 	ObservedVia           ObservedVia

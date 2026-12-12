@@ -20,23 +20,30 @@ type ReviewAccounts interface {
 	SourceAccountsByID(context.Context, entity.ID, []entity.ID) (map[entity.ID]entity.AccountView, error)
 }
 
-func (u *UseCase) reviewAuthorNames(ctx context.Context, org entity.ID, ids []entity.ID) (map[entity.ID]string, error) {
+func (u *UseCase) sourceAccounts(ctx context.Context, org entity.ID, ids []entity.ID) (map[entity.ID]entity.AccountView, error) {
 	if u.d.ReviewAccounts == nil || len(ids) == 0 {
 		return nil, nil
 	}
-	names := make(map[entity.ID]string, len(ids))
+	var accounts map[entity.ID]entity.AccountView
 	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
-		accounts, err := u.d.ReviewAccounts.SourceAccountsByID(ctx, org, ids)
-		if err != nil {
-			return err
-		}
-		for id := range accounts {
-			account := accounts[id].Account
-			names[id] = cmp.Or(account.DisplayName, account.Login)
-		}
-		return nil
+		var err error
+		accounts, err = u.d.ReviewAccounts.SourceAccountsByID(ctx, org, ids)
+		return err
 	})
-	return names, err
+	return accounts, err
+}
+
+func (u *UseCase) reviewAuthorNames(ctx context.Context, org entity.ID, ids []entity.ID) (map[entity.ID]string, error) {
+	accounts, err := u.sourceAccounts(ctx, org, ids)
+	if err != nil {
+		return nil, err
+	}
+	names := make(map[entity.ID]string, len(accounts))
+	for id := range accounts {
+		account := accounts[id].Account
+		names[id] = cmp.Or(account.DisplayName, account.Login)
+	}
+	return names, nil
 }
 
 type ProjectAreas interface {

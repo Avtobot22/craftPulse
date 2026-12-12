@@ -271,7 +271,7 @@ func timelineBody(page *entity.TaskEventPage, kind, binding string) openapi.Time
 		out.Data[i] = openapi.TimelineEvent{
 			Id: uuid.UUID(event.ID), Object: taskObjectRef(event.Object), EventKind: event.Kind,
 			Field: event.Field, BeforeValue: event.Before, AfterValue: event.After,
-			Actor:     openapi.ActorRef{AccountId: uuidPtr(event.AccountID), Kind: openapi.ActorRefKind(event.ActorKind)},
+			Actor:     openapi.ActorRef{AccountId: uuidPtr(event.AccountID), Kind: openapi.ActorRefKind(event.ActorKind), DisplayName: optional(event.ActorName)},
 			EventTime: event.EventTime, EventOffsetSeconds: event.EventOffsetS, ObservedAt: event.ObservedAt,
 			ObservedVia: openapi.TimelineEventObservedVia(event.ObservedVia), Late: event.Late,
 		}

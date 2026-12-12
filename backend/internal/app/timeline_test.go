@@ -92,6 +92,7 @@ func TestProjectTimeline_RevisionActorsAndHistory(t *testing.T) {
 	assert.Equal(t, 10800, late.EventOffsetSeconds)
 	assert.EqualValues(t, "import", late.ObservedVia)
 	assert.EqualValues(t, "system", late.Actor.Kind)
+	assert.Nil(t, late.Actor.DisplayName)
 	require.NotNil(t, late.Object.SourceUrl)
 	assert.Contains(t, *late.Object.SourceUrl, "/-/pipelines/5701")
 	done := timelineEvent(t, pipelines, run, "pipeline_finished")
@@ -118,6 +119,16 @@ func TestProjectTimeline_RevisionActorsAndHistory(t *testing.T) {
 	require.NotNil(t, replies[0].Actor.AccountId)
 	require.NotNil(t, replies[1].Actor.AccountId)
 	assert.NotEqual(t, *replies[0].Actor.AccountId, *replies[1].Actor.AccountId)
+	for _, reply := range replies {
+		switch reply.Actor.Kind {
+		case "human":
+			assert.Equal(t, new("801"), reply.Actor.DisplayName)
+		case "bot":
+			assert.Equal(t, new("Same Name"), reply.Actor.DisplayName)
+		case "unknown", "system":
+			assert.Nil(t, reply.Actor.DisplayName)
+		}
+	}
 	q.Set("actor_kind", "human")
 	humans := read().Data
 	require.Len(t, humans, 1)
@@ -335,6 +346,11 @@ func timelineActors(t *testing.T, e *reportEnv, admin entity.Subject) {
 		records = append(records, event)
 	}
 	rc := submit(mrManifest("42"), records...)
+	// Exercise a display-name-only account and a previously anonymized account.
+	_, err := e.owner.Exec(t.Context(), `UPDATE org.source_account SET login=NULL WHERE instance_id=$1 AND native_account_id='802'`, uuid.UUID(*rc.SourceInstanceID))
+	require.NoError(t, err)
+	_, err = e.owner.Exec(t.Context(), `UPDATE org.source_account SET login=NULL,display_name=NULL,email=NULL,anonymized_at=now() WHERE instance_id=$1 AND native_account_id='803'`, uuid.UUID(*rc.SourceInstanceID))
+	require.NoError(t, err)
 	orgs, _, err := newOrgAccess(e.app, e.clock, nil, nil)
 	require.NoError(t, err)
 	assignments := make([]entity.AssignmentRequest, 0, 2)
