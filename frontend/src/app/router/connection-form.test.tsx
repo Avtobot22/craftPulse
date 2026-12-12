@@ -346,7 +346,7 @@ it('создаёт черновик Jira Cloud с началом истории 
 it('сохраняет выбранное поле PR для одного подключения Jira', async () => {
   const { saves } = mount({ path: detailPath })
   const field = await screen.findByRole('textbox', {
-    name: 'Поле Jira со ссылками на PR (имя или ID)',
+    name: 'Дополнительное поле Jira со ссылками на PR (имя или ID)',
   })
   fireEvent.change(field, { target: { value: 'Связанные PR' } })
   save()

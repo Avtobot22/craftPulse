@@ -359,7 +359,7 @@ export function ConnectionEditor({
             {draft.provider === 'jira_cloud' && (
               <InputField
                 path="/pull_request_field"
-                label="Поле Jira со ссылками на PR (имя или ID)"
+                label="Дополнительное поле Jira со ссылками на PR (имя или ID)"
                 issues={issues}
                 value={draft.pull_request_field}
                 change={(pull_request_field) => {

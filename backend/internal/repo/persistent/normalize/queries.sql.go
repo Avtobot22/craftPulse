@@ -1586,7 +1586,9 @@ JOIN normalize.task_version t ON t.organization_id=$1 AND t.raw_fields ? ($2::te
 JOIN normalize.source_object task ON (task.organization_id,task.id)=(t.organization_id,t.task_id)
 JOIN connect.source_instance src ON (src.organization_id,src.id)=(task.organization_id,task.instance_id)
 WHERE t.area_id=ANY($3::uuid[]) AND t.superseded_seq IS NULL AND task.deleted_at IS NULL
-  AND src.provider='jira_cloud' AND (t.raw_fields->>($2::text || p.url)) LIKE 'customfield\_%'
+  AND src.provider='jira_cloud'
+  AND ((t.raw_fields->>($2::text || p.url)) = 'development'
+    OR (t.raw_fields->>($2::text || p.url)) LIKE 'customfield\_%')
 ORDER BY p.mr_id,t.task_id
 `
 

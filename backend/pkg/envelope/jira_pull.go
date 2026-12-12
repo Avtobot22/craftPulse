@@ -1,5 +1,10 @@
 package envelope
 
-// JiraPullFieldPrefix identifies an explicit PR URL from the selected field in a Jira task's raw fields.
-// The suffix is the canonical pull URL. The value identifies the field used on that Jira site.
+// JiraPullFieldPrefix marks a canonical PR URL reported by Jira. Its value identifies the field or panel.
 const JiraPullFieldPrefix = "jira.pull/"
+
+// JiraDevelopmentSource identifies a PR read from the built-in Jira Development panel.
+const JiraDevelopmentSource = "development"
+
+// JiraDevelopmentReadState is set to "unavailable" when the panel could not be fully read.
+const JiraDevelopmentReadState = "jira.development/read_state"

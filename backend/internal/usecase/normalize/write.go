@@ -257,6 +257,10 @@ func (w *writer) tasks(ctx context.Context, candidates []*taskCandidate) error {
 		}
 		v := c.version
 		if w.provider == string(envelope.SourceProviderJiraCloud) {
+			v.RawFields, err = preserveUnreadDevelopment(v.RawFields, cur.RawFields)
+			if err != nil {
+				return err
+			}
 			w.linkPullURLs = unionKeys(w.linkPullURLs, pullURLs(cur.RawFields))
 			w.linkPullURLs = unionKeys(w.linkPullURLs, pullURLs(v.RawFields))
 		}

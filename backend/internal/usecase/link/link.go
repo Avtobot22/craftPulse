@@ -258,7 +258,7 @@ func (u *UseCase) LockWrites(ctx context.Context, org entity.ID) error {
 	return u.d.Repo.LockEdgeWrites(ctx, org)
 }
 
-// ReconcileCandidates updates title, branch and Jira pull-field evidence while preserving user decisions and other sources.
+// ReconcileCandidates updates title, branch and explicit Jira PR evidence while preserving user decisions and other sources.
 // Changed explicit task endpoints also need their reporting areas recounted.
 func (u *UseCase) ReconcileCandidates(ctx context.Context, org, mr entity.ID, proposals []entity.LinkProposal) ([]entity.ID, error) {
 	if err := u.LockWrites(ctx, org); err != nil {
@@ -359,5 +359,5 @@ func jiraPullEvidence(raw json.RawMessage) bool {
 	var source struct {
 		Origin string `json:"origin"`
 	}
-	return json.Unmarshal(raw, &source) == nil && source.Origin == entity.JiraPullLinkOrigin
+	return json.Unmarshal(raw, &source) == nil && (source.Origin == entity.JiraPullLinkOrigin || source.Origin == entity.JiraDevelopmentLinkOrigin)
 }

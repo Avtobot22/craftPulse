@@ -137,8 +137,9 @@ type GitHubPullTask struct {
 	Record             RecordRef
 }
 
-// JiraPullLinkOrigin identifies source-confirmed evidence managed by the Jira PR field reconciliation.
+// Jira pull link origins distinguish the custom field from the built-in Development panel.
 const JiraPullLinkOrigin = "jira_pull_request_field"
+const JiraDevelopmentLinkOrigin = "jira_development"
 
 type LinkMRFilter struct {
 	PullURLs     []string

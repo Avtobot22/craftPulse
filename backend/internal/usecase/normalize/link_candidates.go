@@ -1,6 +1,7 @@
 package normalize
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"maps"
@@ -156,6 +157,29 @@ func unionKeys(a, b []string) []string {
 	return a
 }
 
+// A partial or inaccessible panel is not evidence that previously observed PRs have been unlinked.
+func preserveUnreadDevelopment(current, previous []byte) ([]byte, error) {
+	if len(previous) == 0 || !bytes.Contains(current, []byte(envelope.JiraDevelopmentReadState)) {
+		return current, nil
+	}
+	var next, prior map[string]*string
+	if err := json.Unmarshal(current, &next); err != nil {
+		return nil, err
+	}
+	if state := next[envelope.JiraDevelopmentReadState]; state == nil || *state != "unavailable" {
+		return current, nil
+	}
+	if err := json.Unmarshal(previous, &prior); err != nil {
+		return nil, err
+	}
+	for key, source := range prior {
+		if source != nil && *source == envelope.JiraDevelopmentSource && strings.HasPrefix(key, envelope.JiraPullFieldPrefix) {
+			next[key] = source
+		}
+	}
+	return json.Marshal(next)
+}
+
 func pullURLs(raw []byte) []string {
 	var fields map[string]*string
 	if len(raw) == 0 || json.Unmarshal(raw, &fields) != nil {
@@ -181,7 +205,11 @@ func (w *writer) pullProposals(ctx context.Context, areas []entity.ID, permitted
 		if !slices.Contains(permitted[m.MR], m.TaskArea) {
 			continue
 		}
-		evidence, err := json.Marshal(map[string]string{"origin": entity.JiraPullLinkOrigin, "field": m.Field, "fragment": m.URL})
+		origin := entity.JiraPullLinkOrigin
+		if m.Field == envelope.JiraDevelopmentSource {
+			origin = entity.JiraDevelopmentLinkOrigin
+		}
+		evidence, err := json.Marshal(map[string]string{"origin": origin, "field": m.Field, "fragment": m.URL})
 		if err != nil {
 			return nil, err
 		}
