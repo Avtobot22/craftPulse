@@ -40,6 +40,11 @@ func ReadTree(data []byte) (Tree, error) {
 		if err != nil {
 			return nil, err
 		}
+		// git archive emits a global PAX comment with the commit ID before
+		// the repository directory. It has no path in the tree.
+		if h.Typeflag == tar.TypeXGlobalHeader {
+			continue
+		}
 		top, name, ok := strings.Cut(h.Name, "/")
 		if !ok || top == "" || top == "." || top == ".." || root != "" && top != root {
 			return nil, errors.New("invalid archive prefix")

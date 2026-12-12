@@ -44,6 +44,10 @@ func TestReadTree(t *testing.T) {
 		var b bytes.Buffer
 		gz := gzip.NewWriter(&b)
 		w := tar.NewWriter(gz)
+		require.NoError(t, w.WriteHeader(&tar.Header{
+			Name: "pax_global_header", Typeflag: tar.TypeXGlobalHeader,
+			PAXRecords: map[string]string{"comment": "c1e093fbf79cbf2720a41e4075f4a6832b76ee41"},
+		}))
 		for _, name := range entries {
 			require.NoError(t, w.WriteHeader(&tar.Header{Name: name, Size: 2}))
 			_, err := w.Write([]byte("ok"))
@@ -55,7 +59,7 @@ func TestReadTree(t *testing.T) {
 	}
 	got, err := ReadTree(archive("repo-sha/docs/main.md"))
 	require.NoError(t, err)
-	require.Equal(t, "ok", string(got["docs/main.md"]))
+	require.Equal(t, Tree{"docs/main.md": []byte("ok")}, got)
 	for _, bad := range []string{"repo/../path", "repo/.git/config", "repo//absolute", "other/file", "repo/duplicate"} {
 		_, err = ReadTree(archive("repo/duplicate", bad))
 		require.Error(t, err, bad)
