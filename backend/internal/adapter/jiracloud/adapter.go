@@ -123,6 +123,9 @@ func (a *Adapter) Probe(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	binding := adaptersdk.SourceBinding{
 		BaseURL: base, InstanceKey: out.InstanceKey, Edition: *out.Edition, Version: *out.Version,
 	}
+	if in.PullRequestField != nil {
+		binding.PullRequestField = *in.PullRequestField
+	}
 	for _, sc := range out.Scopes {
 		if sc.State == adaptersdk.ScopeCheckStateVerified {
 			binding.ProjectIDs = append(binding.ProjectIDs, sc.NativeScopeId)

@@ -83,12 +83,13 @@ type SourceInstance struct {
 }
 
 type Connection struct {
-	ID             ID
-	OrganizationID ID
-	InstanceID     ID
-	Provider       Provider
-	Name           string
-	AdapterKind    AdapterKind
+	PullRequestField string
+	ID               ID
+	OrganizationID   ID
+	InstanceID       ID
+	Provider         Provider
+	Name             string
+	AdapterKind      AdapterKind
 	// AdapterURL, AdapterKeyEnc and KeyVersion are set only for an adapter of a client.
 	AdapterURL      string
 	AdapterKeyEnc   []byte
@@ -112,27 +113,29 @@ type Connection struct {
 
 // ConnectionInput creates a draft; AdapterKey is the plain service key of an adapter of a client.
 type ConnectionInput struct {
-	OrganizationID ID
-	CreatedBy      ID
-	Name           string
-	Provider       Provider
-	BaseURL        string
-	AdapterKind    AdapterKind
-	AdapterURL     string
-	AdapterKey     Secret
-	Credentials    map[string]Secret
-	Scopes         []NewScope
+	PullRequestField string
+	OrganizationID   ID
+	CreatedBy        ID
+	Name             string
+	Provider         Provider
+	BaseURL          string
+	AdapterKind      AdapterKind
+	AdapterURL       string
+	AdapterKey       Secret
+	Credentials      map[string]Secret
+	Scopes           []NewScope
 }
 
 // ConnectionPatch is a JSON Merge Patch; a nil field is left as it is.
 type ConnectionPatch struct {
-	Name        *string
-	BaseURL     *string
-	AdapterURL  *string
-	AdapterKey  *Secret
-	Credentials map[string]Secret
-	Scopes      *[]NewScope
-	SyncPaused  *bool
+	PullRequestField *string
+	Name             *string
+	BaseURL          *string
+	AdapterURL       *string
+	AdapterKey       *Secret
+	Credentials      map[string]Secret
+	Scopes           *[]NewScope
+	SyncPaused       *bool
 	// CredentialValidity, when supplied, sets or clears the administrator-reported expiry.
 	CredentialValidity *CredentialValidity
 }

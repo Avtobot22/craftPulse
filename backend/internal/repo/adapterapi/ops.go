@@ -63,6 +63,9 @@ func (c *Caller) Probe(ctx context.Context, t entity.AdapterTarget, in entity.Pr
 		return entity.ProbeResult{}, err
 	}
 	body := ProbeInput{BaseUrl: in.BaseURL, Scopes: make([]ScopeRef, 0, len(in.Scopes))}
+	if in.PullRequestField != "" {
+		body.PullRequestField = &in.PullRequestField
+	}
 	for _, s := range in.Scopes {
 		body.Scopes = append(body.Scopes, ScopeRef{Kind: ScopeRefKind(s.Kind), NativeScopeId: s.NativeScopeID})
 	}

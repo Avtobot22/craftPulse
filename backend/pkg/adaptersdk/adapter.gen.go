@@ -879,8 +879,11 @@ type Period struct {
 
 // ProbeInput defines model for ProbeInput.
 type ProbeInput struct {
-	BaseUrl string     `json:"base_url"`
-	Scopes  []ScopeRef `json:"scopes"`
+	BaseUrl string `json:"base_url"`
+
+	// PullRequestField Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests.
+	PullRequestField *string    `json:"pull_request_field,omitempty"`
+	Scopes           []ScopeRef `json:"scopes"`
 }
 
 // ProbeResult defines model for ProbeResult.

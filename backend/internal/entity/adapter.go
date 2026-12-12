@@ -137,8 +137,9 @@ type CredentialsFilter struct {
 }
 
 type ProbeInput struct {
-	BaseURL string
-	Scopes  []ScopeRef
+	PullRequestField string
+	BaseURL          string
+	Scopes           []ScopeRef
 }
 
 type ProbeResult struct {

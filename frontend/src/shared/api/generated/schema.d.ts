@@ -4614,6 +4614,8 @@ export interface components {
             repository_scope_id?: string | null;
         };
         Connection: {
+            /** @description Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests. */
+            pull_request_field?: string;
             /** Format: uuid */
             id: string;
             name: string;
@@ -4675,6 +4677,8 @@ export interface components {
             [key: string]: string;
         };
         ConnectionCreate: {
+            /** @description Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests. */
+            pull_request_field?: string;
             name: string;
             provider: components["schemas"]["Provider"];
             /**
@@ -4696,6 +4700,8 @@ export interface components {
         };
         /** @description JSON Merge Patch. Отсутствующее поле не меняется. */
         ConnectionPatch: {
+            /** @description Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests. */
+            pull_request_field?: string;
             name?: string;
             /** Format: uri */
             base_url?: string;

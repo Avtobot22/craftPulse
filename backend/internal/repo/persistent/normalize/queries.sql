@@ -468,10 +468,37 @@ SELECT v.* FROM normalize.mr_version v
 JOIN normalize.source_object o ON o.organization_id=v.organization_id AND o.id=v.mr_id
 WHERE v.organization_id=$1 AND v.area_id=ANY(sqlc.arg(areas)::uuid[])
  AND v.superseded_seq IS NULL AND o.deleted_at IS NULL
- AND (v.mr_id=ANY(sqlc.arg(mr_ids)::uuid[]) OR EXISTS (
+ AND (v.mr_id=ANY(sqlc.arg(mr_ids)::uuid[]) OR v.area_id=ANY(sqlc.arg(repositories)::uuid[]) OR EXISTS (
+  SELECT 1 FROM normalize.repository_version r
+  JOIN connect.source_instance src ON src.organization_id=o.organization_id AND src.id=o.instance_id AND src.provider='github'
+  WHERE r.organization_id=v.organization_id AND r.repository_id=v.area_id AND r.superseded_seq IS NULL
+   AND lower(rtrim(r.web_url,'/') || '/pull/' || v.iid::text)=ANY(sqlc.arg(pull_urls)::text[])
+ ) OR EXISTS (
   SELECT 1 FROM unnest(sqlc.arg(task_keys)::text[]) AS k(value)
   WHERE strpos(v.title,k.value)>0 OR strpos(v.source_branch,k.value)>0
  )) ORDER BY v.mr_id;
+
+-- name: GitHubPullTasks :many
+WITH pulls AS (
+    SELECT v.mr_id, lower(rtrim(r.web_url, '/') || '/pull/' || v.iid::text)::text AS url
+    FROM normalize.mr_version v
+    JOIN normalize.source_object mr ON (mr.organization_id,mr.id)=(v.organization_id,v.mr_id)
+    JOIN normalize.source_object area ON (area.organization_id,area.id,area.instance_id)=(v.organization_id,v.area_id,mr.instance_id)
+    JOIN connect.source_instance src ON (src.organization_id,src.id)=(mr.organization_id,mr.instance_id)
+    JOIN normalize.repository_version r ON (r.organization_id,r.repository_id)=(area.organization_id,area.id)
+    WHERE v.organization_id=$1 AND v.mr_id=ANY(sqlc.arg(mr_ids)::uuid[]) AND v.iid IS NOT NULL
+      AND mr.deleted_at IS NULL AND area.deleted_at IS NULL AND src.provider='github'
+      AND r.superseded_seq IS NULL AND v.superseded_seq IS NULL
+)
+SELECT p.mr_id,t.task_id,t.area_id,t.receipt_id,t.record_no,p.url,
+    (t.raw_fields ->> (sqlc.arg(prefix)::text || p.url))::text AS field_id
+FROM pulls p
+JOIN normalize.task_version t ON t.organization_id=$1 AND t.raw_fields ? (sqlc.arg(prefix)::text || p.url)
+JOIN normalize.source_object task ON (task.organization_id,task.id)=(t.organization_id,t.task_id)
+JOIN connect.source_instance src ON (src.organization_id,src.id)=(task.organization_id,task.instance_id)
+WHERE t.area_id=ANY(sqlc.arg(areas)::uuid[]) AND t.superseded_seq IS NULL AND task.deleted_at IS NULL
+  AND src.provider='jira_cloud' AND (t.raw_fields->>(sqlc.arg(prefix)::text || p.url)) LIKE 'customfield\_%'
+ORDER BY p.mr_id,t.task_id;
 
 -- name: LinkTaskVersions :many
 SELECT v.* FROM normalize.task_version v

@@ -59,7 +59,8 @@ func (r *Repo) CreateConnection(ctx context.Context, c entity.Connection) error 
 		return fmt.Errorf("connect: master key version %d does not fit the key_version column", c.KeyVersion)
 	}
 	p := InsertConnectionParams{
-		OrganizationID: uuid.UUID(c.OrganizationID), ID: uuid.UUID(c.ID), InstanceID: uuid.UUID(c.InstanceID),
+		PullRequestField: c.PullRequestField,
+		OrganizationID:   uuid.UUID(c.OrganizationID), ID: uuid.UUID(c.ID), InstanceID: uuid.UUID(c.InstanceID),
 		Name: c.Name, AdapterKind: string(c.AdapterKind), AdapterKeyEnc: c.AdapterKeyEnc,
 		ContractVersion: c.ContractVersion, AccessMode: string(c.AccessMode),
 		CreatedBy: uuid.UUID(c.CreatedBy), CreatedAt: c.CreatedAt, CredentialsSetAt: tstz(c.CredentialsSetAt),
@@ -122,7 +123,8 @@ func (r *Repo) SaveConnection(ctx context.Context, c entity.Connection) error {
 		return errors.New("connect: version does not fit its column")
 	}
 	p := SaveConnectionParams{
-		OrganizationID: uuid.UUID(c.OrganizationID), ID: uuid.UUID(c.ID), InstanceID: uuid.UUID(c.InstanceID), Name: c.Name,
+		PullRequestField: c.PullRequestField,
+		OrganizationID:   uuid.UUID(c.OrganizationID), ID: uuid.UUID(c.ID), InstanceID: uuid.UUID(c.InstanceID), Name: c.Name,
 		AdapterKeyEnc: c.AdapterKeyEnc, ContractVersion: c.ContractVersion, AccessMode: string(c.AccessMode), Status: string(c.Status),
 		CredentialExpiresAt: tstz(c.CredentialExpiresAt), AccessLostAt: tstz(c.AccessLostAt), CredentialsSetAt: tstz(c.CredentialsSetAt), SyncPaused: c.SyncPaused,
 		RowVersion: int32(c.RowVersion), DeletedAt: tstz(c.DeletedAt), //nolint:gosec // bounded by the check above
@@ -337,7 +339,8 @@ func (r *Repo) VerifyInstance(ctx context.Context, in entity.SourceInstance) err
 func connection(row GetConnectionRow) entity.Connection {
 	c := entity.Connection{
 		ID: entity.ID(row.ID), OrganizationID: entity.ID(row.OrganizationID), InstanceID: entity.ID(row.InstanceID),
-		Provider: entity.Provider(row.Provider), Name: row.Name, AdapterKind: entity.AdapterKind(row.AdapterKind),
+		PullRequestField: row.PullRequestField,
+		Provider:         entity.Provider(row.Provider), Name: row.Name, AdapterKind: entity.AdapterKind(row.AdapterKind),
 		AdapterURL: row.AdapterUrl.String, AdapterKeyEnc: row.AdapterKeyEnc,
 		ContractVersion: row.ContractVersion, AccessMode: entity.AccessMode(row.AccessMode),
 		Status: entity.ConnectionStatus(row.Status), PausedUntil: timePtr(row.PausedUntil),

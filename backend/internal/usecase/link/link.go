@@ -53,7 +53,8 @@ func (u *UseCase) Record(ctx context.Context, orgID entity.ID, p entity.LinkProp
 	}
 	if found {
 		same, err := sameEvidence(current.Evidence, p.Evidence)
-		if err != nil || p.Method == entity.LinkSourceExplicit || same {
+		otherExplicitSource := p.Method == entity.LinkSourceExplicit && (!jiraPullEvidence(current.Evidence) || !jiraPullEvidence(p.Evidence))
+		if err != nil || same || otherExplicitSource {
 			return current, err
 		}
 	}
@@ -257,14 +258,15 @@ func (u *UseCase) LockWrites(ctx context.Context, org entity.ID) error {
 	return u.d.Repo.LockEdgeWrites(ctx, org)
 }
 
-// ReconcileCandidates closes vanished heuristic bases while preserving user decisions.
-func (u *UseCase) ReconcileCandidates(ctx context.Context, org, mr entity.ID, proposals []entity.LinkProposal) error {
+// ReconcileCandidates updates title, branch and Jira pull-field evidence while preserving user decisions and other sources.
+// Changed explicit task endpoints also need their reporting areas recounted.
+func (u *UseCase) ReconcileCandidates(ctx context.Context, org, mr entity.ID, proposals []entity.LinkProposal) ([]entity.ID, error) {
 	if err := u.LockWrites(ctx, org); err != nil {
-		return err
+		return nil, err
 	}
 	current, err := u.d.Repo.EdgesAt(ctx, org, mr, entity.LinksTo, math.MaxInt64)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	type key struct {
 		task   entity.ID
@@ -272,39 +274,54 @@ func (u *UseCase) ReconcileCandidates(ctx context.Context, org, mr entity.ID, pr
 	}
 	wanted := map[key]bool{}
 	rejected := map[key]bool{}
+	priorExplicit := map[entity.ID]entity.ID{}
+	var changed []entity.ID
 	for i := range current {
 		e := &current[i]
+		if e.Type == entity.LinkTaskMR && e.Method == entity.LinkSourceExplicit {
+			priorExplicit[e.From] = e.ID
+		}
 		if e.Type == entity.LinkTaskMR && e.Status == entity.LinkRejected {
 			rejected[key{e.From, e.Method}] = true
 		}
 	}
 	for _, p := range proposals {
-		if p.Type != entity.LinkTaskMR || p.To != mr || (p.Method != entity.LinkBranchKey && p.Method != entity.LinkTitleKey) {
-			return errProposal
+		explicit := p.Method == entity.LinkSourceExplicit && jiraPullEvidence(p.Evidence)
+		if p.Type != entity.LinkTaskMR || p.To != mr || (p.Method != entity.LinkBranchKey && p.Method != entity.LinkTitleKey && !explicit) {
+			return nil, errProposal
 		}
 		k := key{p.From, p.Method}
 		wanted[k] = true
 		if rejected[k] {
 			continue
 		}
-		if _, err := u.Record(ctx, org, p); err != nil {
-			return err
+		edge, err := u.Record(ctx, org, p)
+		if err != nil {
+			return nil, err
+		}
+		if explicit && edge.ID != priorExplicit[p.From] {
+			changed = append(changed, p.From)
 		}
 	}
 	for i := range current {
 		e := &current[i]
-		if e.Type != entity.LinkTaskMR || e.Status != entity.LinkCandidate || (e.Method != entity.LinkBranchKey && e.Method != entity.LinkTitleKey) || wanted[key{e.From, e.Method}] {
+		candidate := e.Status == entity.LinkCandidate && (e.Method == entity.LinkBranchKey || e.Method == entity.LinkTitleKey)
+		explicit := e.Method == entity.LinkSourceExplicit && jiraPullEvidence(e.Evidence)
+		if e.Type != entity.LinkTaskMR || !candidate && !explicit || wanted[key{e.From, e.Method}] {
 			continue
 		}
 		seq, err := u.d.Tenants.NextSeq(ctx, org)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if err := u.d.Repo.SupersedeEdge(ctx, org, e.ID, seq, u.d.Clock.Now()); err != nil {
-			return err
+			return nil, err
+		}
+		if explicit {
+			changed = append(changed, e.From)
 		}
 	}
-	return nil
+	return changed, nil
 }
 
 func (u *UseCase) ReconcileMRRun(ctx context.Context, org, run entity.ID, mr *entity.ID, record *entity.RecordRef, seq int64) error {
@@ -336,4 +353,11 @@ func (u *UseCase) ReconcileMRRun(ctx context.Context, org, run entity.ID, mr *en
 		})
 	}
 	return nil
+}
+
+func jiraPullEvidence(raw json.RawMessage) bool {
+	var source struct {
+		Origin string `json:"origin"`
+	}
+	return json.Unmarshal(raw, &source) == nil && source.Origin == entity.JiraPullLinkOrigin
 }

@@ -137,6 +137,10 @@ export function ConnectionEditor({
           provider: adapter.provider,
           name: draft.name,
           base_url: draft.base_url,
+          ...(adapter.provider === 'jira_cloud' &&
+          draft.pull_request_field.trim()
+            ? { pull_request_field: draft.pull_request_field.trim() }
+            : {}),
           scopes,
           adapter_kind: 'builtin',
           adapter_url: null,
@@ -156,6 +160,9 @@ export function ConnectionEditor({
         ...(changes.name ? { name: draft.name } : {}),
         ...(changes.base_url ? { base_url: draft.base_url } : {}),
         ...(changes.scopes ? { scopes } : {}),
+        ...(changes.pull_request_field
+          ? { pull_request_field: draft.pull_request_field.trim() }
+          : {}),
       },
       fields,
     }
@@ -233,7 +240,7 @@ export function ConnectionEditor({
     if (createUncertain) setUncertainWrite(undefined)
     if (
       connection?.status === 'active' &&
-      (changes.base_url || changes.scopes)
+      (changes.base_url || changes.scopes || changes.pull_request_field)
     ) {
       setDialog('draft')
       return
@@ -311,6 +318,7 @@ export function ConnectionEditor({
                 edit({
                   ...draft,
                   provider,
+                  pull_request_field: '',
                   scopes: draft.scopes.length
                     ? draft.scopes.map((row) => ({
                         ...row,
@@ -348,6 +356,21 @@ export function ConnectionEditor({
               type="url"
               disabled={busy || readonly}
             />
+            {draft.provider === 'jira_cloud' && (
+              <InputField
+                path="/pull_request_field"
+                label="Поле Jira со ссылками на PR (имя или ID)"
+                issues={issues}
+                value={draft.pull_request_field}
+                change={(pull_request_field) =>
+                  edit({ ...draft, pull_request_field })
+                }
+                placeholder="GitHub Pull Requests"
+                maxLength={255}
+                required={false}
+                disabled={busy || readonly}
+              />
+            )}
           </fieldset>
           <CredentialFields
             adapter={adapter}

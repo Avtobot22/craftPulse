@@ -48,6 +48,10 @@ func (r *candidateRepo) LinkMRVersions(_ context.Context, _ entity.ID, f entity.
 	return r.mrs, nil
 }
 
+func (*candidateRepo) GitHubPullTasks(context.Context, entity.ID, []entity.ID, []entity.ID) ([]entity.GitHubPullTask, error) {
+	return nil, nil
+}
+
 func (r *candidateRepo) LinkTaskVersions(context.Context, entity.ID, []entity.ID, []string) ([]entity.TaskVersion, error) {
 	r.taskReads++
 	return nil, nil
@@ -58,9 +62,9 @@ type candidateLinks struct {
 	targets []entity.ID
 }
 
-func (l *candidateLinks) ReconcileCandidates(_ context.Context, _ entity.ID, mr entity.ID, _ []entity.LinkProposal) error {
+func (l *candidateLinks) ReconcileCandidates(_ context.Context, _ entity.ID, mr entity.ID, _ []entity.LinkProposal) ([]entity.ID, error) {
 	l.targets = append(l.targets, mr)
-	return nil
+	return nil, nil
 }
 
 func TestLinkCandidates_TargetsChangesAndReadsTasksOnce(t *testing.T) {

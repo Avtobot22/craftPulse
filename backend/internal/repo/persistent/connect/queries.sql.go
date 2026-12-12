@@ -219,7 +219,7 @@ func (q *Queries) FinishProbe(ctx context.Context, arg FinishProbeParams) error 
 }
 
 const getConnection = `-- name: GetConnection :one
-SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, i.provider
+SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, c.pull_request_field, i.provider
 FROM connect.connection c
 JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
 WHERE c.organization_id = $1 AND c.id = $2
@@ -253,6 +253,7 @@ type GetConnectionRow struct {
 	CredentialsSetAt    pgtype.Timestamptz
 	SyncPaused          bool
 	CredentialExpiresAt pgtype.Timestamptz
+	PullRequestField    string
 	Provider            string
 }
 
@@ -282,6 +283,7 @@ func (q *Queries) GetConnection(ctx context.Context, arg GetConnectionParams) (G
 		&i.CredentialsSetAt,
 		&i.SyncPaused,
 		&i.CredentialExpiresAt,
+		&i.PullRequestField,
 		&i.Provider,
 	)
 	return i, err
@@ -391,8 +393,8 @@ func (q *Queries) InsertCapability(ctx context.Context, arg InsertCapabilityPara
 
 const insertConnection = `-- name: InsertConnection :exec
 INSERT INTO connect.connection (organization_id, id, instance_id, name, adapter_kind, adapter_url, adapter_key_enc,
-    key_version, contract_version, access_mode, status, row_version, credentials_set_at, sync_paused, created_by, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'draft', 1, $11, false, $12, $13)
+    key_version, contract_version, access_mode, status, row_version, credentials_set_at, sync_paused, created_by, created_at, pull_request_field)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'draft', 1, $11, false, $12, $13, $14)
 `
 
 type InsertConnectionParams struct {
@@ -409,6 +411,7 @@ type InsertConnectionParams struct {
 	CredentialsSetAt pgtype.Timestamptz
 	CreatedBy        uuid.UUID
 	CreatedAt        time.Time
+	PullRequestField string
 }
 
 func (q *Queries) InsertConnection(ctx context.Context, arg InsertConnectionParams) error {
@@ -426,6 +429,7 @@ func (q *Queries) InsertConnection(ctx context.Context, arg InsertConnectionPara
 		arg.CredentialsSetAt,
 		arg.CreatedBy,
 		arg.CreatedAt,
+		arg.PullRequestField,
 	)
 	return err
 }
@@ -648,7 +652,7 @@ func (q *Queries) ListScopes(ctx context.Context, arg ListScopesParams) ([]Conne
 }
 
 const lockConnection = `-- name: LockConnection :one
-SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, i.provider
+SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, c.pull_request_field, i.provider
 FROM connect.connection c
 JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
 WHERE c.organization_id = $1 AND c.id = $2
@@ -683,6 +687,7 @@ type LockConnectionRow struct {
 	CredentialsSetAt    pgtype.Timestamptz
 	SyncPaused          bool
 	CredentialExpiresAt pgtype.Timestamptz
+	PullRequestField    string
 	Provider            string
 }
 
@@ -712,6 +717,7 @@ func (q *Queries) LockConnection(ctx context.Context, arg LockConnectionParams) 
 		&i.CredentialsSetAt,
 		&i.SyncPaused,
 		&i.CredentialExpiresAt,
+		&i.PullRequestField,
 		&i.Provider,
 	)
 	return i, err
@@ -737,7 +743,7 @@ func (q *Queries) MarkAccessLost(ctx context.Context, arg MarkAccessLostParams) 
 }
 
 const pageConnections = `-- name: PageConnections :many
-SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, i.provider
+SELECT c.organization_id, c.id, c.instance_id, c.name, c.adapter_kind, c.adapter_url, c.adapter_key_enc, c.key_version, c.contract_version, c.access_mode, c.status, c.paused_until, c.access_lost_at, c.row_version, c.activated_probe_id, c.activated_row_version, c.created_by, c.created_at, c.deleted_at, c.credentials_set_at, c.sync_paused, c.credential_expires_at, c.pull_request_field, i.provider
 FROM connect.connection c
 JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
 WHERE c.organization_id = $1
@@ -779,6 +785,7 @@ type PageConnectionsRow struct {
 	CredentialsSetAt    pgtype.Timestamptz
 	SyncPaused          bool
 	CredentialExpiresAt pgtype.Timestamptz
+	PullRequestField    string
 	Provider            string
 }
 
@@ -821,6 +828,7 @@ func (q *Queries) PageConnections(ctx context.Context, arg PageConnectionsParams
 			&i.CredentialsSetAt,
 			&i.SyncPaused,
 			&i.CredentialExpiresAt,
+			&i.PullRequestField,
 			&i.Provider,
 		); err != nil {
 			return nil, err
@@ -1027,8 +1035,8 @@ UPDATE connect.connection SET
     access_lost_at = $9, credentials_set_at = $10,
     credential_expires_at = $11, sync_paused = $12, row_version = $13,
     activated_probe_id = $14, activated_row_version = $15,
-    deleted_at = $16
-WHERE organization_id = $17 AND id = $18
+    pull_request_field = $16, deleted_at = $17
+WHERE organization_id = $18 AND id = $19
 `
 
 type SaveConnectionParams struct {
@@ -1047,6 +1055,7 @@ type SaveConnectionParams struct {
 	RowVersion          int32
 	ActivatedProbeID    uuid.NullUUID
 	ActivatedRowVersion pgtype.Int4
+	PullRequestField    string
 	DeletedAt           pgtype.Timestamptz
 	OrganizationID      uuid.UUID
 	ID                  uuid.UUID
@@ -1069,6 +1078,7 @@ func (q *Queries) SaveConnection(ctx context.Context, arg SaveConnectionParams) 
 		arg.RowVersion,
 		arg.ActivatedProbeID,
 		arg.ActivatedRowVersion,
+		arg.PullRequestField,
 		arg.DeletedAt,
 		arg.OrganizationID,
 		arg.ID,

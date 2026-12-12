@@ -14,9 +14,10 @@ import (
 )
 
 type jiraIssue struct {
-	ID     string     `json:"id"`
-	Key    string     `json:"key"`
-	Fields jiraFields `json:"fields"`
+	Names  map[string]string `json:"names"`
+	ID     string            `json:"id"`
+	Key    string            `json:"key"`
+	Fields jiraFields        `json:"fields"`
 }
 
 type reference struct {
@@ -78,12 +79,15 @@ func (i *jiraIssue) position() (position, error) {
 	return position{at: i.Fields.Updated.Time, id: id}, nil
 }
 
-func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID string) error {
+func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID, pullField string) error {
 	f := i.Fields
 	if f.Created.IsZero() || f.Status.ID == "" || f.Type.ID == "" || f.Project.ID != projectID {
 		return invalidResponse("Jira issue fields are incomplete or refer to another project")
 	}
 	raw := make(map[string]*string)
+	if err := i.pullRequestFields(raw, pullField); err != nil {
+		return err
+	}
 	if priority := trimCharacters(strings.TrimSpace(f.Priority.Name), 255); priority != "" {
 		raw["priority.name"] = &priority
 	}

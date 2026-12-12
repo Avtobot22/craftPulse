@@ -6,10 +6,12 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
 var taskKeyPattern = regexp.MustCompile(`[A-Z][A-Z0-9_]*-\d+`)
@@ -32,7 +34,7 @@ func taskKeys(text string) []string {
 }
 
 func (w *writer) linkCandidates(ctx context.Context) error {
-	if len(w.linkMRIDs) == 0 && len(w.linkTaskKeys) == 0 {
+	if len(w.linkMRIDs)+len(w.linkTaskKeys)+len(w.linkPullURLs)+len(w.linkRepositoryIDs) == 0 {
 		return nil
 	}
 	links, err := w.u.d.Accounts.ProjectAreas(ctx, w.org, w.now)
@@ -56,7 +58,7 @@ func (w *writer) linkCandidates(ctx context.Context) error {
 			areas = union(areas, group)
 		}
 	}
-	mrs, err := w.u.d.Repo.LinkMRVersions(ctx, w.org, entity.LinkMRFilter{Areas: areas, MRIDs: w.linkMRIDs, TaskKeys: w.linkTaskKeys})
+	mrs, err := w.u.d.Repo.LinkMRVersions(ctx, w.org, entity.LinkMRFilter{Areas: areas, MRIDs: w.linkMRIDs, TaskKeys: w.linkTaskKeys, PullURLs: w.linkPullURLs, Repositories: w.linkRepositoryIDs})
 	if err != nil {
 		return err
 	}
@@ -75,6 +77,13 @@ func (w *writer) linkCandidates(ctx context.Context) error {
 			allKeys[key] = true
 		}
 	}
+	explicit := map[entity.ID][]entity.LinkProposal{}
+	if len(areasByMR) > 0 {
+		explicit, err = w.pullProposals(ctx, allAreas, areasByMR)
+		if err != nil {
+			return err
+		}
+	}
 	tasks, err := w.u.d.Repo.LinkTaskVersions(ctx, w.org, allAreas, slices.Sorted(maps.Keys(allKeys)))
 	if err != nil {
 		return err
@@ -84,6 +93,7 @@ func (w *writer) linkCandidates(ctx context.Context) error {
 		t := &tasks[i]
 		tasksByKey[t.TaskKey] = append(tasksByKey[t.TaskKey], t)
 	}
+	var changedTasks []entity.ID
 	for i := range mrs {
 		mr := &mrs[i]
 		fields := []struct {
@@ -100,7 +110,7 @@ func (w *writer) linkCandidates(ctx context.Context) error {
 				}
 			}
 		}
-		var proposals []entity.LinkProposal
+		proposals := explicit[mr.MRID]
 		for _, f := range fields {
 			for _, key := range taskKeys(f.value) {
 				for _, task := range byKey[key] {
@@ -116,8 +126,22 @@ func (w *writer) linkCandidates(ctx context.Context) error {
 				}
 			}
 		}
-		if err := w.u.d.Links.ReconcileCandidates(ctx, w.org, mr.MRID, proposals); err != nil {
+		affectedTasks, err := w.u.d.Links.ReconcileCandidates(ctx, w.org, mr.MRID, proposals)
+		if err != nil {
 			return err
+		}
+		if len(affectedTasks) > 0 {
+			changedTasks = union(changedTasks, affectedTasks)
+			w.changes.add(mr.AreaID, "task_mr", &mr.OpenedAt)
+		}
+	}
+	if len(changedTasks) > 0 {
+		ends, err := w.u.d.Repo.LinkEnds(ctx, w.org, changedTasks)
+		if err != nil {
+			return err
+		}
+		for _, end := range ends {
+			w.changes.add(end.AreaID, "task_mr", nil)
 		}
 	}
 	return nil
@@ -130,4 +154,38 @@ func unionKeys(a, b []string) []string {
 		}
 	}
 	return a
+}
+
+func pullURLs(raw []byte) []string {
+	var fields map[string]*string
+	if len(raw) == 0 || json.Unmarshal(raw, &fields) != nil {
+		return nil
+	}
+	var urls []string
+	for key := range fields {
+		if url, found := strings.CutPrefix(key, envelope.JiraPullFieldPrefix); found {
+			urls = append(urls, url)
+		}
+	}
+	return urls
+}
+
+func (w *writer) pullProposals(ctx context.Context, areas []entity.ID, permitted map[entity.ID][]entity.ID) (map[entity.ID][]entity.LinkProposal, error) {
+	matches, err := w.u.d.Repo.GitHubPullTasks(ctx, w.org, areas, slices.Collect(maps.Keys(permitted)))
+	if err != nil {
+		return nil, err
+	}
+	out := map[entity.ID][]entity.LinkProposal{}
+	for i := range matches {
+		m := &matches[i]
+		if !slices.Contains(permitted[m.MR], m.TaskArea) {
+			continue
+		}
+		evidence, err := json.Marshal(map[string]string{"origin": entity.JiraPullLinkOrigin, "field": m.Field, "fragment": m.URL})
+		if err != nil {
+			return nil, err
+		}
+		out[m.MR] = append(out[m.MR], entity.LinkProposal{Type: entity.LinkTaskMR, From: m.Task, To: m.MR, Method: entity.LinkSourceExplicit, Record: &m.Record, Evidence: evidence})
+	}
+	return out, nil
 }

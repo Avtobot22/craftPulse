@@ -71,6 +71,7 @@ func (r *responseRows[T]) UnmarshalJSON(data []byte) error {
 }
 
 type issueSearch struct {
+	Names         map[string]string       `json:"names"`
 	Issues        responseRows[jiraIssue] `json:"issues"`
 	IsLast        *bool                   `json:"isLast"`
 	NextPageToken string                  `json:"nextPageToken"`
@@ -78,6 +79,9 @@ type issueSearch struct {
 
 func (s source) search(ctx context.Context, jql, fields, token string, limit int) (issueSearch, error) {
 	query := url.Values{"jql": {jql}, "fields": {fields}, "maxResults": {strconv.Itoa(limit)}}
+	if fields == _taskFields {
+		query.Set("expand", "names")
+	}
 	if token != "" {
 		query.Set("nextPageToken", token)
 	}
@@ -157,6 +161,9 @@ func (s source) scanIssues(ctx context.Context, projectID, fields string, period
 		issues := res.Issues.items
 		for i := range issues {
 			issue := &issues[i]
+			if res.Names != nil {
+				issue.Names = res.Names
+			}
 			if issue.Fields.Project.ID != projectID {
 				return position{}, invalidResponse("Jira search returned an issue outside the project")
 			}

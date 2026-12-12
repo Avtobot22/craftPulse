@@ -6888,8 +6888,11 @@ type Connection struct {
 	PausedUntil *time.Time `json:"paused_until"`
 
 	// Provider Вид источника. Клиент показывает неизвестное значение как «другой источник».
-	Provider Provider          `json:"provider"`
-	Scopes   []ConnectionScope `json:"scopes"`
+	Provider Provider `json:"provider"`
+
+	// PullRequestField Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests.
+	PullRequestField *string           `json:"pull_request_field,omitempty"`
+	Scopes           []ConnectionScope `json:"scopes"`
 
 	// Status Из `access_lost` подключение возвращается в `active` так же, как из `draft` - после замены учётных данных (`updateConnection`), новой успешной пробы и `activateConnection`; сбор продолжается с сохранённого курсора и заканчивается сверкой.
 	Status     ConnectionStatus `json:"status"`
@@ -6930,8 +6933,11 @@ type ConnectionCreate struct {
 	Name        string       `json:"name"`
 
 	// Provider Вид источника. Клиент показывает неизвестное значение как «другой источник».
-	Provider Provider               `json:"provider"`
-	Scopes   []ConnectionScopeInput `json:"scopes"`
+	Provider Provider `json:"provider"`
+
+	// PullRequestField Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests.
+	PullRequestField *string                `json:"pull_request_field,omitempty"`
+	Scopes           []ConnectionScopeInput `json:"scopes"`
 }
 
 // ConnectionCreateAdapterKind defines model for ConnectionCreate.AdapterKind.
@@ -6954,10 +6960,13 @@ type ConnectionPatch struct {
 	} `json:"credential_validity,omitempty"`
 
 	// Credentials Учётные данные в формате адаптера. Передаются адаптеру и не сохраняются ядром; в ответах отсутствуют.
-	Credentials *Credentials            `json:"credentials,omitempty"`
-	Name        *string                 `json:"name,omitempty"`
-	Scopes      *[]ConnectionScopeInput `json:"scopes,omitempty"`
-	SyncPaused  *bool                   `json:"sync_paused,omitempty"`
+	Credentials *Credentials `json:"credentials,omitempty"`
+	Name        *string      `json:"name,omitempty"`
+
+	// PullRequestField Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests.
+	PullRequestField *string                 `json:"pull_request_field,omitempty"`
+	Scopes           *[]ConnectionScopeInput `json:"scopes,omitempty"`
+	SyncPaused       *bool                   `json:"sync_paused,omitempty"`
 }
 
 // ConnectionProbe defines model for ConnectionProbe.

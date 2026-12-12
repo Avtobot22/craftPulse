@@ -102,7 +102,8 @@ func (h *connections) CreateConnection(ctx context.Context, req openapi.CreateCo
 		return nil, &entity.ValidationError{Fields: []entity.FieldError{{Field: "/name", Code: entity.FieldRequired}}}
 	}
 	in := entity.ConnectionInput{
-		OrganizationID: s.OrganizationID, CreatedBy: s.UserID, Name: b.Name, Provider: entity.Provider(b.Provider),
+		PullRequestField: value(b.PullRequestField),
+		OrganizationID:   s.OrganizationID, CreatedBy: s.UserID, Name: b.Name, Provider: entity.Provider(b.Provider),
 		BaseURL: b.BaseUrl, AdapterKind: entity.AdapterKind(b.AdapterKind), Scopes: scopeInputs(b.Scopes),
 	}
 	if b.AdapterUrl != nil {
@@ -152,6 +153,7 @@ func (h *connections) UpdateConnection(ctx context.Context, req openapi.UpdateCo
 	}
 	var p entity.ConnectionPatch
 	if b := req.Body; b != nil {
+		p.PullRequestField = b.PullRequestField
 		p.Name, p.BaseURL, p.AdapterURL, p.SyncPaused = b.Name, b.BaseUrl, b.AdapterUrl, b.SyncPaused
 		if b.CredentialValidity != nil {
 			p.CredentialValidity = &entity.CredentialValidity{ExpiresAt: b.CredentialValidity.ExpiresAt}
@@ -278,7 +280,8 @@ func scopeInputs(in []openapi.ConnectionScopeInput) []entity.NewScope {
 func (h *connections) connectionBody(st entity.ConnectionState) openapi.Connection {
 	c := st.Connection
 	out := openapi.Connection{
-		Id: uuid.UUID(c.ID), Name: c.Name, Provider: openapi.Provider(c.Provider), Status: openapi.ConnectionStatus(c.Status),
+		PullRequestField: optional(c.PullRequestField),
+		Id:               uuid.UUID(c.ID), Name: c.Name, Provider: openapi.Provider(c.Provider), Status: openapi.ConnectionStatus(c.Status),
 		AdapterKind: openapi.ConnectionAdapterKind(c.AdapterKind), AccessMode: openapi.ConnectionAccessMode(c.AccessMode),
 		CredentialExpiresAt: c.CredentialExpiresAt, CredentialsSetAt: c.CredentialsSetAt, AccessLostAt: c.AccessLostAt, SyncPaused: c.SyncPaused, PausedUntil: c.PausedUntil,
 		Scopes: make([]openapi.ConnectionScope, 0, len(st.Scopes)), Capabilities: make([]openapi.Capability, 0, len(st.Capabilities)),
