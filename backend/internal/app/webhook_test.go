@@ -462,7 +462,7 @@ func TestWebhook_MRLeaseAndRateLimitPreserveInteractiveRetry(t *testing.T) {
 	e.uc = syncuc.New(syncuc.Deps{Keyring: adapterKeyring(t), Repo: syncrepo.NewRepo(e.app), Connect: source, Ingest: e.intake, Normalize: e.norm, Queue: queue.New(jobs), Tx: persistent.NewTransactor(e.app), Metrics: e.metrics, Clock: e.clock, Rand: func() float64 { return 0 }})
 	repo := syncrepo.NewRepo(e.app)
 	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.org), func(ctx context.Context) error {
-		got, err := repo.AcquireLease(ctx, e.org, e.conn, "history", e.clock.Now().Add(time.Minute), e.clock.Now())
+		got, err := repo.AcquireLease(ctx, e.org, e.conn, "history", false, e.clock.Now().Add(time.Minute), e.clock.Now())
 		require.True(t, got)
 		return err
 	}))

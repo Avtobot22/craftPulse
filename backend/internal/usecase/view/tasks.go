@@ -152,9 +152,14 @@ func (u *UseCase) taskRead(ctx context.Context, org entity.ID, cut taskCut, stru
 	r := &taskRead{
 		uc: u, org: org, cut: cut, structure: structure, history: taskHistory(collection), collection: collection,
 		settings: map[entity.ID]taskSettings{}, instances: map[entity.ID]entity.SourceInstance{},
-		dictionary:       make(map[entity.ID]map[entity.DictionaryKind]map[string]string, len(dict)),
-		statusCategories: make(map[entity.ID]map[string]string, len(dict)),
 	}
+	r.loadDictionaries(dict)
+	return r, nil
+}
+
+func (r *taskRead) loadDictionaries(dict []entity.AreaDictionary) {
+	r.dictionary = make(map[entity.ID]map[entity.DictionaryKind]map[string]string, len(dict))
+	r.statusCategories = make(map[entity.ID]map[string]string, len(dict))
 	for _, area := range dict {
 		kinds := map[entity.DictionaryKind]map[string]string{}
 		categories := map[string]string{}
@@ -170,7 +175,6 @@ func (u *UseCase) taskRead(ctx context.Context, org entity.ID, cut taskCut, stru
 		r.dictionary[area.AreaID] = kinds
 		r.statusCategories[area.AreaID] = categories
 	}
-	return r, nil
 }
 
 func (r *taskRead) teamSettings(ctx context.Context, team entity.ID) (taskSettings, error) {

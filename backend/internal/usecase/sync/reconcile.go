@@ -55,7 +55,7 @@ type tally struct {
 // the next reconciliation checks them.
 func (u *UseCase) RunReconcile(ctx context.Context, job entity.SyncReconcileJob, holder string, complete Complete) error {
 	org, conn := job.OrganizationID, job.ConnectionID
-	if err := u.lease(ctx, org, conn, holder); err != nil {
+	if err := u.lease(ctx, org, conn, holder, job.DataKind == "ci"); err != nil {
 		return err
 	}
 	var run entity.ReconcileRun
@@ -163,7 +163,7 @@ func (u *UseCase) compare(ctx context.Context, org, conn entity.ID, scope *entit
 	for {
 		// A full history scan can outlast the initial lease. Reacquire as the same holder before
 		// each bounded adapter call, and stop if a different worker has taken the connection.
-		if err := u.lease(ctx, org, conn, holder); err != nil {
+		if err := u.lease(ctx, org, conn, holder, dataKind == "ci"); err != nil {
 			return nil, err
 		}
 		page, err := u.d.Connect.Manifest(ctx, org, conn, in)

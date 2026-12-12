@@ -67,9 +67,9 @@ func (d *digest) sum() []byte { return d.h.Sum(nil) }
 func (pr *prepared) partHash(scopeHash []byte, step entity.Step, from, to time.Time) []byte {
 	d := newDigest()
 	if pr.in.validation {
-		d.text("task-export-points-v3")
+		d.text("task-export-points-v4")
 	} else {
-		d.text("task-cohort-intervals-v2")
+		d.text("task-cohort-intervals-v3")
 	}
 	for i := range _definitions {
 		d.text(_definitions[i].ID)

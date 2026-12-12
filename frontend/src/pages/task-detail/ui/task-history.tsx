@@ -20,6 +20,22 @@ const actorKinds = {
   unknown: 'Неизвестен',
 } satisfies Record<components['schemas']['ActorRef']['kind'], string>
 
+function isCardEdit(event: TimelineEvent) {
+  return (
+    event.event_kind === 'link_change' ||
+    (event.event_kind === 'field_change' &&
+      [
+        'remoteworkitemlink',
+        'issueparentassociation',
+        'child',
+        'components',
+        'description',
+        'issuetype',
+        'duedate',
+      ].includes(event.field?.toLowerCase() ?? ''))
+  )
+}
+
 export function TaskHistory({
   events,
   historyFrom,
@@ -52,9 +68,15 @@ export function TaskHistory({
   const [actor, setActor] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
   const lastAnchor = useRef<string | null>(null)
-  const visible =
+  const [includeEdits, setIncludeEdits] = useState(false)
+  const filtered =
     actor === '' ? events : events.filter((event) => event.actor.kind === actor)
-  const focusEvent = visible.find(({ id }) => id === focusEventId)
+  const focusEvent = filtered.find(({ id }) => id === focusEventId)
+  const work = filtered.filter((event) => !isCardEdit(event))
+  const edits = filtered.length - work.length
+  const canCollapse =
+    edits > 0 && work.length > 0 && !(focusEvent && isCardEdit(focusEvent))
+  const visible = canCollapse && !includeEdits ? work : filtered
   const targetId = taskHistoryFragment(focusEvent?.id)
   useEffect(() => {
     if (!historyAnchor) {
@@ -106,6 +128,20 @@ export function TaskHistory({
           ]}
         />
       </label>
+      {canCollapse && (
+        <Button
+          view="flat"
+          aria-expanded={includeEdits}
+          onClick={() => {
+            setIncludeEdits(!includeEdits)
+          }}
+        >
+          {includeEdits
+            ? 'Скрыть изменения связей и полей'
+            : 'Показать изменения связей и полей'}{' '}
+          ({edits})
+        </Button>
+      )}
       {visible.length > 0 ? (
         <ol className="cp-task-detail__cards">
           {visible.map((event) => {
@@ -118,6 +154,7 @@ export function TaskHistory({
               >
                 <EventRow
                   event={event}
+                  grouped
                   {...(sourceName ? { sourceName } : {})}
                 />
               </li>

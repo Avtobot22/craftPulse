@@ -52,7 +52,7 @@ type dirtyLease struct {
 	leases int
 }
 
-func (l *dirtyLease) AcquireLease(context.Context, entity.ID, entity.ID, string, time.Time, time.Time) (bool, error) {
+func (l *dirtyLease) AcquireLease(context.Context, entity.ID, entity.ID, string, bool, time.Time, time.Time) (bool, error) {
 	l.leases++
 	return true, nil
 }

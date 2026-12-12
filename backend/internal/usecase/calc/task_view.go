@@ -27,6 +27,19 @@ func (*UseCase) TaskWorkflow(f *entity.TaskObservationFacts) entity.TaskWorkflow
 		out.Meaning = meaning
 	}
 	out.Type, out.Size = tl.slice.TaskType, tl.slice.SizeLabel
+	// A task can be estimated but never started (for example, withdrawn
+	// directly from intake). Keep the first-start cohort and targets intact.
+	if out.Size == nil && tl.slice.FirstStart == nil && tl.rules.sizeField != "" {
+		if label := tl.rules.sizes[tl.values[tl.rules.sizeField]]; label != "" {
+			out.Size = &label
+		}
+	}
+	if out.Meaning == entity.MeaningDone {
+		switch tl.rules.resolution[f.Task.ResolutionNative] {
+		case entity.MeaningCancelled, entity.MeaningDuplicate:
+			out.Meaning = tl.rules.resolution[f.Task.ResolutionNative]
+		}
+	}
 	ep, group := taskEpisode(tl, f.AsOf)
 	out.Target = observationTarget(f, group)
 	if ep != nil && ep.startKnown {

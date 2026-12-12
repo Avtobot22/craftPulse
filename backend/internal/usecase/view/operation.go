@@ -95,8 +95,8 @@ type syncParameters struct {
 }
 
 // RequestSyncRun creates the descriptor of a run and queues the run in one transaction. A repeat of the same
-// request while the run is active returns its descriptor; another request for the connection meanwhile is a
-// conflict (TZ 12.5.8).
+// request while the run is active returns its descriptor; CI and other collection requests have independent
+// descriptors. Different requests in the same lane conflict (TZ 12.5.8).
 func (u *UseCase) RequestSyncRun(ctx context.Context, s entity.Subject, connectionID entity.ID, req entity.SyncRunRequest) (entity.Operation, error) {
 	request, err := json.Marshal(req)
 	if err != nil {

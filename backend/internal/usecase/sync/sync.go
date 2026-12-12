@@ -1,6 +1,6 @@
 // Package sync plans the collection of a connection page by page: one job reads one page, and the page,
 // the new checkpoint, the next job and the end of the current one commit in one transaction (TZ 10.5.1,
-// 10.6). One attempt of collection runs per connection under a lease (NFR-006).
+// 10.6). A connection serializes collection except for the independent GitHub Actions stream.
 package sync
 
 import (
@@ -149,7 +149,7 @@ type progress struct {
 // RunPage reads one page of a data kind. holder names the run that takes the lease of the connection.
 func (u *UseCase) RunPage(ctx context.Context, job entity.SyncPageJob, holder string, complete Complete) error {
 	org, conn := job.OrganizationID, job.ConnectionID
-	if err := u.lease(ctx, org, conn, holder); err != nil {
+	if err := u.lease(ctx, org, conn, holder, job.DataKind == "ci"); err != nil {
 		return err
 	}
 	scopes, err := u.d.Connect.Scopes(ctx, org, conn)
@@ -277,7 +277,7 @@ func (u *UseCase) RunPage(ctx context.Context, job entity.SyncPageJob, holder st
 		if err := u.end(ctx, org, conn, holder, complete); err != nil {
 			return err
 		}
-		pending, err := u.d.Repo.PendingRereads(ctx, org, conn)
+		pending, err := u.pendingRereads(ctx, job)
 		if err != nil {
 			return err
 		}
@@ -467,7 +467,7 @@ func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.Sy
 		if f.stop {
 			return nil
 		}
-		pending, err := u.d.Repo.PendingRereads(ctx, org, conn)
+		pending, err := u.pendingRereads(ctx, job)
 		if err != nil {
 			return err
 		}
@@ -478,14 +478,23 @@ func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.Sy
 	})
 }
 
+// CI pages run on a dedicated queue. A backlog of PR rereads must not
+// impose a fixed delay on each Actions page. Adapter backoff still applies.
+func (u *UseCase) pendingRereads(ctx context.Context, job entity.SyncPageJob) (bool, error) {
+	if job.DataKind == "ci" {
+		return false, nil
+	}
+	return u.d.Repo.PendingRereads(ctx, job.OrganizationID, job.ConnectionID)
+}
+
 // lease takes the lease of the connection in a short transaction before the adapter is called; a run that
 // does not get it waits a few seconds without spending an attempt.
-func (u *UseCase) lease(ctx context.Context, org, conn entity.ID, holder string) error {
+func (u *UseCase) lease(ctx context.Context, org, conn entity.ID, holder string, ci bool) error {
 	now := u.d.Clock.Now()
 	var got bool
 	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
 		var err error
-		got, err = u.d.Repo.AcquireLease(ctx, org, conn, holder, now.Add(_leaseFor), now)
+		got, err = u.d.Repo.AcquireLease(ctx, org, conn, holder, ci, now.Add(_leaseFor), now)
 		return err
 	})
 	if err != nil {

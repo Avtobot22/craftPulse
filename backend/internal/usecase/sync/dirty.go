@@ -28,7 +28,7 @@ type dirtyGroup struct {
 // a key added after the read started stays for the next run (TZ 12.5.3).
 func (u *UseCase) RunDirty(ctx context.Context, job entity.SyncDirtyJob, holder string, complete Complete) error {
 	org, conn := job.OrganizationID, job.ConnectionID
-	if err := u.lease(ctx, org, conn, holder); err != nil {
+	if err := u.lease(ctx, org, conn, holder, false); err != nil {
 		return err
 	}
 	started := u.d.Clock.Now()
@@ -139,8 +139,10 @@ func (u *UseCase) readGroup(ctx context.Context, job entity.SyncDirtyJob, holder
 			}
 			seen := make(map[entity.SourceCursor]struct{})
 			for {
-				if err := u.lease(ctx, org, conn, holder); err != nil {
-					return nil, nil, err
+				// Dirty jobs select keys under the connection lease. A GitHub
+				// CI key also needs the Actions lease. Both belong to this job.
+				if err := u.lease(ctx, org, conn, holder, g.dataKind == "ci"); err != nil {
+					return nil, nil, u.releaseBeforeSnooze(ctx, org, conn, holder, err)
 				}
 				page, selection, f, err := u.fetch(ctx, org, conn, g.scope.ID, holder, in)
 				if err != nil || f != nil {

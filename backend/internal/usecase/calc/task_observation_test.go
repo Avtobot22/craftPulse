@@ -326,3 +326,21 @@ func TestTaskObservations_RetryWithoutKnownDuration(t *testing.T) {
 	require.Equal(t, entity.ObservationCIRetried, got[1].Kind)
 	assert.Equal(t, &entity.TaskRetry{Attempts: 1, SecondsLowerBound: true}, got[1].Retry)
 }
+
+func TestTaskWorkflow_EstimatedButWithdrawnFromIntake(t *testing.T) {
+	t.Parallel()
+	f := observationFixture()
+	f.TaskEvents = nil
+	f.Task.StatusNativeID = _done
+	f.Task.ResolutionNative = "withdrawn"
+	f.Task.SizeNative = "S"
+	f.Mapping.Rules = append(f.Mapping.Rules, entity.MappingRule{
+		InstanceID: _instance, Kind: entity.RuleResolution, NativeRef: "withdrawn", Meaning: entity.MeaningCancelled,
+	})
+	got := (&UseCase{}).TaskWorkflow(&f)
+	require.NotNil(t, got.Size)
+	assert.Equal(t, "S", *got.Size)
+	assert.Equal(t, entity.MeaningCancelled, got.Meaning)
+	assert.Nil(t, got.Target)
+	assert.Nil(t, observationTimeline(&f).slice.SizeLabel)
+}

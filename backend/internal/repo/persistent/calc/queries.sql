@@ -100,27 +100,60 @@ ON CONFLICT DO NOTHING;
 -- name: InsertPoints :exec
 INSERT INTO calc.point (organization_id, part_id, metric_id, estimator, point_start, point_end, value, unit, numerator, denominator, n,
     state, reason_code, bound_kind, bound_value, excluded_count, missing_count, low_sample)
-SELECT sqlc.arg(organization_id), sqlc.arg(part_id), (sqlc.arg(metric_ids)::text[])[i], (sqlc.arg(estimators)::text[])[i],
-    (sqlc.arg(starts)::timestamptz[])[i], (sqlc.arg(ends)::timestamptz[])[i],
-    CASE WHEN (sqlc.arg(has_values)::boolean[])[i] THEN (sqlc.arg(point_values)::text[])[i]::numeric END,
-    (sqlc.arg(units)::text[])[i],
-    CASE WHEN (sqlc.arg(has_numerators)::boolean[])[i] THEN (sqlc.arg(numerators)::text[])[i]::numeric END,
-    CASE WHEN (sqlc.arg(has_denominators)::boolean[])[i] THEN (sqlc.arg(denominators)::text[])[i]::numeric END,
-    CASE WHEN (sqlc.arg(has_ns)::boolean[])[i] THEN (sqlc.arg(ns)::integer[])[i] END,
-    (sqlc.arg(states)::text[])[i], NULLIF((sqlc.arg(reasons)::text[])[i], ''), NULLIF((sqlc.arg(bound_kinds)::text[])[i], ''),
-    CASE WHEN (sqlc.arg(bound_kinds)::text[])[i] <> '' THEN (sqlc.arg(bound_values)::text[])[i]::numeric END,
-    (sqlc.arg(excluded)::integer[])[i], (sqlc.arg(missing)::integer[])[i], (sqlc.arg(low_samples)::boolean[])[i]
-FROM generate_subscripts(sqlc.arg(metric_ids)::text[], 1) AS i;
+SELECT sqlc.arg(organization_id), sqlc.arg(part_id), r.v_metric_ids, r.v_estimators,
+    r.v_starts, r.v_ends,
+    CASE WHEN r.v_has_values THEN r.v_point_values::numeric END,
+    r.v_units,
+    CASE WHEN r.v_has_numerators THEN r.v_numerators::numeric END,
+    CASE WHEN r.v_has_denominators THEN r.v_denominators::numeric END,
+    CASE WHEN r.v_has_ns THEN r.v_ns END,
+    r.v_states, NULLIF(r.v_reasons, ''), NULLIF(r.v_bound_kinds, ''),
+    CASE WHEN r.v_bound_kinds <> '' THEN r.v_bound_values::numeric END,
+    r.v_excluded, r.v_missing, r.v_low_samples
+FROM (
+    SELECT unnest(sqlc.arg(metric_ids)::text[]) AS v_metric_ids,
+        unnest(sqlc.arg(estimators)::text[]) AS v_estimators,
+        unnest(sqlc.arg(starts)::timestamptz[]) AS v_starts,
+        unnest(sqlc.arg(ends)::timestamptz[]) AS v_ends,
+        unnest(sqlc.arg(has_values)::boolean[]) AS v_has_values,
+        unnest(sqlc.arg(point_values)::text[]) AS v_point_values,
+        unnest(sqlc.arg(units)::text[]) AS v_units,
+        unnest(sqlc.arg(has_numerators)::boolean[]) AS v_has_numerators,
+        unnest(sqlc.arg(numerators)::text[]) AS v_numerators,
+        unnest(sqlc.arg(has_denominators)::boolean[]) AS v_has_denominators,
+        unnest(sqlc.arg(denominators)::text[]) AS v_denominators,
+        unnest(sqlc.arg(has_ns)::boolean[]) AS v_has_ns,
+        unnest(sqlc.arg(ns)::integer[]) AS v_ns,
+        unnest(sqlc.arg(states)::text[]) AS v_states,
+        unnest(sqlc.arg(reasons)::text[]) AS v_reasons,
+        unnest(sqlc.arg(bound_kinds)::text[]) AS v_bound_kinds,
+        unnest(sqlc.arg(bound_values)::text[]) AS v_bound_values,
+        unnest(sqlc.arg(excluded)::integer[]) AS v_excluded,
+        unnest(sqlc.arg(missing)::integer[]) AS v_missing,
+        unnest(sqlc.arg(low_samples)::boolean[]) AS v_low_samples
+) AS r;
 
 -- name: InsertContributions :exec
 INSERT INTO calc.contribution (organization_id, part_id, metric_id, estimator, point_start, object_id, item_no, object_kind, role, value,
     reason_code, evidence)
-SELECT sqlc.arg(organization_id), sqlc.arg(part_id), (sqlc.arg(metric_ids)::text[])[i], (sqlc.arg(estimators)::text[])[i],
-    (sqlc.arg(starts)::timestamptz[])[i], (sqlc.arg(object_ids)::uuid[])[i], (sqlc.arg(item_nos)::smallint[])[i],
-    (sqlc.arg(kinds)::text[])[i], (sqlc.arg(roles)::text[])[i],
-    CASE WHEN (sqlc.arg(has_values)::boolean[])[i] THEN (sqlc.arg(contribution_values)::text[])[i]::numeric END,
-    NULLIF((sqlc.arg(reasons)::text[])[i], ''), NULLIF((sqlc.arg(evidence)::text[])[i], '')::jsonb
-FROM generate_subscripts(sqlc.arg(metric_ids)::text[], 1) AS i;
+SELECT sqlc.arg(organization_id), sqlc.arg(part_id), r.v_metric_ids, r.v_estimators,
+    r.v_starts, r.v_object_ids, r.v_item_nos,
+    r.v_kinds, r.v_roles,
+    CASE WHEN r.v_has_values THEN r.v_contribution_values::numeric END,
+    NULLIF(r.v_reasons, ''), NULLIF(r.v_evidence, '')::jsonb
+FROM (
+    SELECT unnest(sqlc.arg(metric_ids)::text[]) AS v_metric_ids,
+        unnest(sqlc.arg(estimators)::text[]) AS v_estimators,
+        unnest(sqlc.arg(starts)::timestamptz[]) AS v_starts,
+        unnest(sqlc.arg(object_ids)::uuid[]) AS v_object_ids,
+        unnest(sqlc.arg(item_nos)::smallint[]) AS v_item_nos,
+        unnest(sqlc.arg(kinds)::text[]) AS v_kinds,
+        unnest(sqlc.arg(roles)::text[]) AS v_roles,
+        unnest(sqlc.arg(has_values)::boolean[]) AS v_has_values,
+        unnest(sqlc.arg(contribution_values)::text[]) AS v_contribution_values,
+        unnest(sqlc.arg(reasons)::text[]) AS v_reasons,
+        unnest(sqlc.arg(evidence)::text[]) AS v_evidence
+) AS r;
 
 -- name: InsertIntervals :exec
 INSERT INTO calc.interval (organization_id, part_id, task_id, episode_no, interval_no, class, during, source_event_ids)

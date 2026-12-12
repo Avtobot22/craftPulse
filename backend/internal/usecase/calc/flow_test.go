@@ -547,3 +547,20 @@ func TestIntakeAndLeadTime(t *testing.T) {
 	require.NotNil(t, count.Numerator)
 	assert.Equal(t, 1.0, *count.Numerator)
 }
+
+func TestFlow_ConcurrentStatusChanges(t *testing.T) {
+	t.Parallel()
+	in := task("tie", d(0), _intake, status(d(1), _active), status(d(2), _waiting), status(d(2), _done)).input()
+	in.events[1].EventKey, in.events[2].EventKey = "z", "a"
+	rs := rulesOf(m1())[_instance]
+	tl := buildTimeline(&in, rs, d(3))
+	assert.False(t, tl.slice.Conflict)
+	assert.Equal(t, _done, tl.values[_fieldStatus])
+	assert.Equal(t, "z", in.events[1].EventKey)
+	// Different timestamps are source evidence, even one second apart.
+	in.events[1].EventTime = d(2).Add(time.Second)
+	assert.True(t, buildTimeline(&in, rs, d(3)).slice.Conflict)
+	in.events[1].EventTime = d(2)
+	in.events[1].AfterValue = optional(_blocked)
+	assert.True(t, buildTimeline(&in, rs, d(3)).slice.Conflict)
+}

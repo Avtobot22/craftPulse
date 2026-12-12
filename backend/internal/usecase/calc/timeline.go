@@ -313,7 +313,40 @@ func history(events []entity.TaskEvent, rs *rules) []entity.TaskEvent {
 	slices.SortStableFunc(out, func(a, b entity.TaskEvent) int {
 		return cmp.Or(a.EventTime.Compare(b.EventTime), cmp.Compare(a.EventKey, b.EventKey))
 	})
+	orderSimultaneous(out)
 	return out
+}
+
+// Jira timestamps can tie. The changelog ID then orders records, but a
+// migration may have assigned IDs in reverse order. Only reverse a pair
+// when the preceding state and both transitions prove the chain. Never
+// move a change across timestamps or guess between competing transitions.
+func orderSimultaneous(events []entity.TaskEvent) {
+	previous := -1
+	for start := 0; start < len(events); {
+		first, last, count := -1, -1, 0
+		end := start
+		for end < len(events) && events[end].EventTime.Equal(events[start].EventTime) {
+			if events[end].FieldNativeID == _fieldStatus {
+				if count == 0 {
+					first = end
+				}
+				last, count = end, count+1
+			}
+			end++
+		}
+		if count == 2 && previous >= 0 {
+			before := deref(events[previous].AfterValue)
+			a, b := &events[first], &events[last]
+			if deref(a.BeforeValue) != before && deref(b.BeforeValue) == before && deref(b.AfterValue) == deref(a.BeforeValue) {
+				*a, *b = *b, *a
+			}
+		}
+		if count > 0 {
+			previous = last
+		}
+		start = end
+	}
 }
 
 // initialValues are the values at the beginning of the known history: the value before the first change of a

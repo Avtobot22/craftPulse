@@ -317,12 +317,24 @@ func (q *Queries) GetSavedView(ctx context.Context, arg GetSavedViewParams) (Cal
 const insertContributions = `-- name: InsertContributions :exec
 INSERT INTO calc.contribution (organization_id, part_id, metric_id, estimator, point_start, object_id, item_no, object_kind, role, value,
     reason_code, evidence)
-SELECT $1, $2, ($3::text[])[i], ($4::text[])[i],
-    ($5::timestamptz[])[i], ($6::uuid[])[i], ($7::smallint[])[i],
-    ($8::text[])[i], ($9::text[])[i],
-    CASE WHEN ($10::boolean[])[i] THEN ($11::text[])[i]::numeric END,
-    NULLIF(($12::text[])[i], ''), NULLIF(($13::text[])[i], '')::jsonb
-FROM generate_subscripts($3::text[], 1) AS i
+SELECT $1, $2, r.v_metric_ids, r.v_estimators,
+    r.v_starts, r.v_object_ids, r.v_item_nos,
+    r.v_kinds, r.v_roles,
+    CASE WHEN r.v_has_values THEN r.v_contribution_values::numeric END,
+    NULLIF(r.v_reasons, ''), NULLIF(r.v_evidence, '')::jsonb
+FROM (
+    SELECT unnest($3::text[]) AS v_metric_ids,
+        unnest($4::text[]) AS v_estimators,
+        unnest($5::timestamptz[]) AS v_starts,
+        unnest($6::uuid[]) AS v_object_ids,
+        unnest($7::smallint[]) AS v_item_nos,
+        unnest($8::text[]) AS v_kinds,
+        unnest($9::text[]) AS v_roles,
+        unnest($10::boolean[]) AS v_has_values,
+        unnest($11::text[]) AS v_contribution_values,
+        unnest($12::text[]) AS v_reasons,
+        unnest($13::text[]) AS v_evidence
+) AS r
 `
 
 type InsertContributionsParams struct {
@@ -399,17 +411,38 @@ func (q *Queries) InsertIntervals(ctx context.Context, arg InsertIntervalsParams
 const insertPoints = `-- name: InsertPoints :exec
 INSERT INTO calc.point (organization_id, part_id, metric_id, estimator, point_start, point_end, value, unit, numerator, denominator, n,
     state, reason_code, bound_kind, bound_value, excluded_count, missing_count, low_sample)
-SELECT $1, $2, ($3::text[])[i], ($4::text[])[i],
-    ($5::timestamptz[])[i], ($6::timestamptz[])[i],
-    CASE WHEN ($7::boolean[])[i] THEN ($8::text[])[i]::numeric END,
-    ($9::text[])[i],
-    CASE WHEN ($10::boolean[])[i] THEN ($11::text[])[i]::numeric END,
-    CASE WHEN ($12::boolean[])[i] THEN ($13::text[])[i]::numeric END,
-    CASE WHEN ($14::boolean[])[i] THEN ($15::integer[])[i] END,
-    ($16::text[])[i], NULLIF(($17::text[])[i], ''), NULLIF(($18::text[])[i], ''),
-    CASE WHEN ($18::text[])[i] <> '' THEN ($19::text[])[i]::numeric END,
-    ($20::integer[])[i], ($21::integer[])[i], ($22::boolean[])[i]
-FROM generate_subscripts($3::text[], 1) AS i
+SELECT $1, $2, r.v_metric_ids, r.v_estimators,
+    r.v_starts, r.v_ends,
+    CASE WHEN r.v_has_values THEN r.v_point_values::numeric END,
+    r.v_units,
+    CASE WHEN r.v_has_numerators THEN r.v_numerators::numeric END,
+    CASE WHEN r.v_has_denominators THEN r.v_denominators::numeric END,
+    CASE WHEN r.v_has_ns THEN r.v_ns END,
+    r.v_states, NULLIF(r.v_reasons, ''), NULLIF(r.v_bound_kinds, ''),
+    CASE WHEN r.v_bound_kinds <> '' THEN r.v_bound_values::numeric END,
+    r.v_excluded, r.v_missing, r.v_low_samples
+FROM (
+    SELECT unnest($3::text[]) AS v_metric_ids,
+        unnest($4::text[]) AS v_estimators,
+        unnest($5::timestamptz[]) AS v_starts,
+        unnest($6::timestamptz[]) AS v_ends,
+        unnest($7::boolean[]) AS v_has_values,
+        unnest($8::text[]) AS v_point_values,
+        unnest($9::text[]) AS v_units,
+        unnest($10::boolean[]) AS v_has_numerators,
+        unnest($11::text[]) AS v_numerators,
+        unnest($12::boolean[]) AS v_has_denominators,
+        unnest($13::text[]) AS v_denominators,
+        unnest($14::boolean[]) AS v_has_ns,
+        unnest($15::integer[]) AS v_ns,
+        unnest($16::text[]) AS v_states,
+        unnest($17::text[]) AS v_reasons,
+        unnest($18::text[]) AS v_bound_kinds,
+        unnest($19::text[]) AS v_bound_values,
+        unnest($20::integer[]) AS v_excluded,
+        unnest($21::integer[]) AS v_missing,
+        unnest($22::boolean[]) AS v_low_samples
+) AS r
 `
 
 type InsertPointsParams struct {

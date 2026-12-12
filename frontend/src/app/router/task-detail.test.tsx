@@ -1161,3 +1161,36 @@ it('renders collected Jira headings, checklists and tables in the task descripti
   ).toBeChecked()
   expect(section.getByRole('cell', { name: 'Frontend' })).toBeVisible()
 })
+
+it('separates later link edits from the work history and keeps them accessible', async () => {
+  mount({
+    loadHistory: () =>
+      jsonResponse({
+        ...taskHistory,
+        data: [
+          {
+            ...readyEvent,
+            object: taskReference,
+            event_kind: 'link_change',
+            field: 'issuelinks',
+          },
+          {
+            ...lateTimelineEvent,
+            object: taskReference,
+            event_kind: 'created',
+            field: null,
+          },
+        ],
+      }),
+  })
+  const history = within(
+    await screen.findByRole('region', { name: 'История задачи' }),
+  )
+  const expand = await history.findByRole('button', {
+    name: 'Показать изменения связей и полей (1)',
+  })
+  expect(history.getAllByRole('listitem')).toHaveLength(1)
+  fireEvent.click(expand)
+  expect(history.getAllByRole('listitem')).toHaveLength(2)
+  expect(history.getByText('Изменение связи')).toBeVisible()
+})

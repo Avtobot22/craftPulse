@@ -14,9 +14,13 @@ ON CONFLICT (organization_id, connection_id, data_kind) DO UPDATE SET
     history_from = EXCLUDED.history_from, completeness = EXCLUDED.completeness;
 
 -- name: AcquireLease :one
-INSERT INTO sync.lease (organization_id, connection_id, holder, lease_until)
-VALUES (sqlc.arg(organization_id), sqlc.arg(connection_id), sqlc.arg(holder), sqlc.arg(lease_until))
-ON CONFLICT (organization_id, connection_id) DO UPDATE SET holder = EXCLUDED.holder, lease_until = EXCLUDED.lease_until
+INSERT INTO sync.lease (organization_id, connection_id, holder, lease_until, github_ci)
+VALUES (sqlc.arg(organization_id), sqlc.arg(connection_id), sqlc.arg(holder), sqlc.arg(lease_until), (sqlc.arg(ci)::boolean AND EXISTS (
+    SELECT 1 FROM connect.connection c JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
+    WHERE c.organization_id = sqlc.arg(organization_id) AND c.id = sqlc.arg(connection_id)
+      AND c.adapter_kind = 'builtin' AND i.provider = 'github'
+)))
+ON CONFLICT (organization_id, connection_id, github_ci) DO UPDATE SET holder = EXCLUDED.holder, lease_until = EXCLUDED.lease_until
 WHERE sync.lease.lease_until < sqlc.arg(now)::timestamptz OR sync.lease.holder = EXCLUDED.holder
 RETURNING holder;
 
@@ -35,7 +39,12 @@ SELECT s.* FROM sync.state s WHERE s.organization_id = sqlc.arg(organization_id)
 ORDER BY s.connection_id, s.data_kind;
 
 -- name: LeaseHeld :one
-SELECT EXISTS (SELECT 1 FROM sync.lease WHERE organization_id = $1 AND connection_id = $2 AND lease_until >= sqlc.arg(now)::timestamptz);
+SELECT EXISTS (SELECT 1 FROM sync.lease l WHERE l.organization_id = sqlc.arg(organization_id) AND l.connection_id = sqlc.arg(connection_id)
+    AND lease_until >= sqlc.arg(now)::timestamptz AND github_ci = (sqlc.arg(ci)::boolean AND EXISTS (
+    SELECT 1 FROM connect.connection c JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
+    WHERE c.organization_id = sqlc.arg(organization_id) AND c.id = sqlc.arg(connection_id)
+      AND c.adapter_kind = 'builtin' AND i.provider = 'github'
+)));
 
 -- name: StartReconcile :one
 INSERT INTO sync.reconcile_run (organization_id, connection_id, data_kind, as_of, started_at, outcome)

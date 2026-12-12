@@ -5,6 +5,7 @@ import { findingRuleTitle, formatFindingLocation } from '@/entities/finding'
 import { listFindings, loadReport } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
+import { flowCount } from '../model/task-flow'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
@@ -162,25 +163,23 @@ export function TaskFlow({
     .sort()
     .map((start) => ({
       start,
-      values: metrics.map(
-        ([id]) =>
+      values: metrics.map(([id]) =>
+        flowCount(
           series
             ?.find((row) => row.metric_id === id)
             ?.points.find((point) => point.point_start === start)?.value,
+        ),
       ),
     }))
-  const hasValue = weeks.some(({ values }) =>
-    values.some((value) => value?.state === 'ASSESSED' && value.value !== null),
+  const hasValue = weeks.some(({ values }) => values.some(Boolean))
+  const bounded = weeks.some(({ values }) =>
+    values.some((value) => value?.bounded),
   )
   const maximum = (from: number, to: number) =>
     Math.max(
       1,
       ...weeks.flatMap(({ values }) =>
-        values
-          .slice(from, to)
-          .map((value) =>
-            value?.state === 'ASSESSED' ? (value.value ?? 0) : 0,
-          ),
+        values.slice(from, to).map((value) => value?.maximum ?? 0),
       ),
     )
   const flowMax = maximum(0, 2)
@@ -195,6 +194,12 @@ export function TaskFlow({
             Задач за неделю · Расчёт на {shortDate(data.revision.as_of)}
             {data.access_limited && ' · Только доступные источники'}
           </p>
+          {bounded && (
+            <p>
+              Полоса показывает подтверждённое число задач. Диапазон учитывает
+              задачи с неполной историей или противоречивым порядком событий.
+            </p>
+          )}
           {weeks.length === 1 && <p>Доступен один недельный снимок.</p>}
           <figure className="cp-task-flow" aria-label="Недельный поток задач">
             <figcaption className="cp-task-flow__key">
@@ -237,7 +242,7 @@ export function TaskFlow({
                     </span>
                     {metrics.map(([id, label], index) => {
                       const value = values[index]
-                      if (value?.value == null || value.state !== 'ASSESSED') {
+                      if (!value) {
                         return (
                           <span
                             key={id}
@@ -258,7 +263,7 @@ export function TaskFlow({
                             ' · ' +
                             shortDate(start) +
                             ' · ' +
-                            String(value.value) +
+                            value.label +
                             ' задач'
                           }
                           to={link(
@@ -278,10 +283,10 @@ export function TaskFlow({
                             className="cp-task-flow__bar"
                             aria-hidden="true"
                             style={{
-                              width: String((value.value / limit) * 100) + '%',
+                              width: String((value.amount / limit) * 100) + '%',
                             }}
                           />
-                          <strong>{value.value}</strong>
+                          <strong>{value.label}</strong>
                         </Link>
                       )
                     })}

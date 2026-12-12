@@ -342,3 +342,37 @@ func TestGitHubAdapterCIRejectsMismatchedHead(t *testing.T) {
 		})
 	}
 }
+
+func TestGitHubAdapterCIBatchesRuns(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubCIEnv(t)
+	for _, id := range []string{"500", "501"} {
+		f.responses["/repos/demo/project-7/actions/runs/"+id+"/artifacts"] = json.RawMessage(`{"total_count":0,"artifacts":[]}`)
+	}
+	e.probe(t)
+	in := e.target.Fetch
+	in.Limit = 100
+	pkg, result := e.fetch(t, in)
+	records := ciRecords(t, pkg, result)
+	require.Contains(t, records, "ci_run/500")
+	require.Contains(t, records, "ci_run/501")
+	require.True(t, pkg.Manifest.Selection.End)
+	require.Nil(t, pkg.Manifest.Selection.NextCursor)
+
+	// A batch of explicitly requested objects is ordered and paginated.
+	in.ObjectKeys = []adaptersdk.ObjectKey{
+		{ObjectKind: adaptersdk.ObjectKeyObjectKindCiRun, NativeId: "501"},
+		{ObjectKind: adaptersdk.ObjectKeyObjectKindCiRun, NativeId: "500"},
+	}
+	in.Limit = 1
+	first, _ := e.fetch(t, in)
+	next := first.Manifest.Selection.NextCursor
+	require.NotNil(t, next)
+	require.Equal(t, "500", next.NativeId)
+	in.Cursor = &adaptersdk.Cursor{NativeId: next.NativeId, ModifiedAt: next.ModifiedAt}
+	second, result := e.fetch(t, in)
+	require.True(t, second.Manifest.Selection.End)
+	records = ciRecords(t, second, result)
+	require.Contains(t, records, "ci_run/501")
+	require.NotContains(t, records, "ci_run/500")
+}

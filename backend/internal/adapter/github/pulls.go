@@ -111,6 +111,11 @@ func (s source) selectPulls(ctx context.Context, repo repository, period adapter
 	items := make([]coordinate, 0, limit)
 	selected := make(map[int64]struct{}, limit)
 	query := url.Values{"state": {"all"}, "sort": {"updated"}, "direction": {"desc"}, "per_page": {"30"}}
+	// A targeted reread has a global ID but GitHub addresses details by
+	// number. Use full listing pages to resolve older IDs in fewer calls.
+	if targeted {
+		query.Set("per_page", "100")
+	}
 	if !targeted && period.From != nil && period.From.After(after.UpdatedAt) {
 		after = coordinate{UpdatedAt: *period.From}
 	}

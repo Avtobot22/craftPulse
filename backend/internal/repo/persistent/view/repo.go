@@ -44,7 +44,7 @@ func (r *Repo) CreateOperation(ctx context.Context, op entity.Operation) (bool, 
 func (r *Repo) ActiveOperation(ctx context.Context, op entity.Operation) (entity.Operation, bool, error) {
 	row, err := New(postgres.Conn(ctx, r.pool)).ActiveOperation(ctx, ActiveOperationParams{
 		OrganizationID: uuid.UUID(op.OrganizationID), RequestedBy: uuid.UUID(op.RequestedBy), Kind: string(op.Kind),
-		ResourceKind: op.ResourceKind, ResourceID: uuid.UUID(op.ResourceID),
+		ResourceKind: op.ResourceKind, ResourceID: uuid.UUID(op.ResourceID), Parameters: op.Parameters,
 	})
 	return operation(row, err)
 }
