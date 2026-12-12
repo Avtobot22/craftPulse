@@ -32,6 +32,25 @@ it('shows the event and ingestion clocks with both provenance badges', () => {
   ).toHaveAttribute('href', lateTimelineEvent.object.source_url)
 })
 
+it('shows who reassigned a task and the names of both assignees', () => {
+  render(
+    <EventRow
+      event={{
+        ...lateTimelineEvent,
+        field: 'assignee',
+        before_value: 'old-account-id',
+        after_value: 'new-account-id',
+        before_account_name: 'Ирина Волкова',
+        after_account_name: 'Павел Орлов',
+      }}
+    />,
+  )
+  expect(screen.getByText('Анна Смирнова')).toBeVisible()
+  expect(
+    screen.getByText('assignee: Ирина Волкова → Павел Орлов'),
+  ).toBeVisible()
+})
+
 it('shows an event value when the source omits the field name', () => {
   render(
     <EventRow

@@ -15,9 +15,10 @@ import (
 // Adapter collects Jira Cloud facts using the adapter SDK.
 type Adapter struct {
 	adaptersdk.Unimplemented
-	client      *adaptersdk.SourceClient
-	accessMu    sync.Mutex
-	accessGates map[accessConnection]*accessGate
+	client         *adaptersdk.SourceClient
+	importedActors *importedActors
+	accessMu       sync.Mutex
+	accessGates    map[accessConnection]*accessGate
 }
 
 // New creates a Jira Cloud adapter.
@@ -30,7 +31,9 @@ func (a *Adapter) bound(ctx context.Context, call adaptersdk.Call) (source, erro
 	if err != nil {
 		return source{}, err
 	}
-	return newSource(a.client, binding, secret)
+	s, err := newSource(a.client, binding, secret)
+	s.importedActors = a.importedActors.forConnection(call, binding)
+	return s, err
 }
 
 type serverInfo struct {

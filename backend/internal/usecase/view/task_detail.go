@@ -46,6 +46,13 @@ func (u *UseCase) GetTask(ctx context.Context, s entity.Subject, scope entity.Sc
 		ID: id, Kind: entity.ObjectTask, DisplayKey: taskKey(summary.Version.TaskKey), Title: taskKey(summary.Version.Title), SourceURL: summary.SourceURL,
 	}}
 	out := entity.TaskDetail{TaskSummary: summary}
+	if assignee := summary.Version.AssigneeAccountID; assignee != nil {
+		accounts, err := u.sourceAccounts(ctx, org, []entity.ID{*assignee})
+		if err != nil {
+			return entity.TaskDetail{}, err
+		}
+		out.AssigneeName = sourceActorName(accounts[*assignee])
+	}
 	if summary.SourceURL == nil {
 		out.ImportReceiptID, err = u.importReceipt(ctx, s, summary.Version.Record)
 		if err != nil {

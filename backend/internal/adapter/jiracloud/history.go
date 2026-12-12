@@ -68,8 +68,18 @@ func (s source) writeHistory(ctx context.Context, page *adaptersdk.Page, issue *
 		return historyPosition{}, invalidResponse("Jira issue has no created timestamp")
 	}
 	if pos.offset == 0 {
-		if err := addRecord(page, "task_event", "event", issue.ID, issue.ID+"/created", new("created"),
-			&issue.Fields.Created.Time, now, envelope.TaskEventV1{TaskNativeId: issue.ID, EventKind: envelope.TaskEventV1EventKindCreated}); err != nil {
+		event := envelope.TaskEventV1{
+			TaskNativeId: issue.ID, EventKind: envelope.TaskEventV1EventKindCreated,
+			ActorAccountNativeId: jiraActorID(issue.Fields.Creator.AccountID),
+		}
+		revision := "created"
+		if event.ActorAccountNativeId != nil {
+			// Earlier versions emitted this event without its creator. A distinct
+			// revision enriches the existing event on replay under the same native ID.
+			revision = "created/creator"
+		}
+		if err := addRecord(page, "task_event", "event", issue.ID, issue.ID+"/created", &revision,
+			&issue.Fields.Created.Time, now, event); err != nil {
 			return historyPosition{}, err
 		}
 	}
@@ -90,7 +100,7 @@ func (s source) writeHistory(ctx context.Context, page *adaptersdk.Page, issue *
 				return historyPosition{}, invalidResponse("Jira returned a duplicate changelog entry")
 			}
 			seen[row.ID] = struct{}{}
-			if err := row.records(page, issue.ID, now); err != nil {
+			if err := row.records(page, issue, now, s.importedActors); err != nil {
 				return historyPosition{}, err
 			}
 		}
@@ -102,7 +112,7 @@ func (s source) writeHistory(ctx context.Context, page *adaptersdk.Page, issue *
 	return pos, nil
 }
 
-func (r *change) records(page *adaptersdk.Page, issueID string, now time.Time) error {
+func (r *change) records(page *adaptersdk.Page, issue *jiraIssue, now time.Time, actors *importedActors) error {
 	if _, ok := numericID(r.ID); !ok || r.Created.IsZero() || r.Items == nil {
 		return invalidResponse("Jira changelog entry has no ID, timestamp or items")
 	}
@@ -117,8 +127,9 @@ func (r *change) records(page *adaptersdk.Page, issueID string, now time.Time) e
 		if n := occurrences[field]; n > 1 {
 			key += "/" + strconv.Itoa(n)
 		}
-		value := item.event(issueID, field, r.Author.AccountID)
-		if err := addRecord(page, "task_event", "event", issueID, key, &r.ID, &r.Created.Time, now, value); err != nil {
+		actor, revision := actors.actor(issue, r, item, field)
+		value := item.event(issue.ID, field, actor)
+		if err := addRecord(page, "task_event", "event", issue.ID, key, &revision, &r.Created.Time, now, value); err != nil {
 			return err
 		}
 	}
@@ -142,10 +153,7 @@ func (i changeItem) fieldKey() string {
 func (i changeItem) event(issueID, field, accountID string) envelope.TaskEventV1 {
 	out := envelope.TaskEventV1{
 		TaskNativeId: issueID, EventKind: envelope.TaskEventV1EventKindFieldChange,
-		FieldNativeId: &field,
-	}
-	if accountID != "unknown" {
-		out.ActorAccountNativeId = optional(accountID)
+		FieldNativeId: &field, ActorAccountNativeId: jiraActorID(accountID),
 	}
 	switch field {
 	case "assignee", "reporter", "creator":
@@ -175,4 +183,11 @@ func changeValue(native, display *string) *string {
 		return bounded(*display)
 	}
 	return nil
+}
+
+func jiraActorID(id string) *string {
+	if id == "unknown" {
+		return nil
+	}
+	return optional(id)
 }

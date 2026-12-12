@@ -103,6 +103,13 @@ func TestJiraCloudAdapterLongHistory(t *testing.T) {
 	require.Len(t, p.Manifest.Selection.Truncated, 1)
 	assert.Equal(t, "10010", p.Manifest.Selection.Truncated[0].NativeId)
 	assert.Equal(t, envelope.ManifestCompletenessPartial, p.Manifest.Completeness)
+	created := jiraRecord(t, p, res, "task_event", "10010/created")
+	var creation envelope.TaskEventV1
+	require.NoError(t, json.Unmarshal(created.Payload, &creation))
+	assert.Equal(t, new("fixture-original-creator"), creation.ActorAccountNativeId)
+	assert.Equal(t, new("created/creator"), created.SourceRevision)
+	unknown := jiraRecord(t, p, res, "task_event", "10002/created")
+	assert.Equal(t, new("created"), unknown.SourceRevision)
 	step := jiraRecord(t, p, res, "task_event", "30000/status")
 	assert.Equal(t, "10010", step.NativeNs)
 	assert.Equal(t, "30000", *step.SourceRevision)

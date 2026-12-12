@@ -14,7 +14,7 @@ from evidence import (
 )
 
 
-FIELDS = ("summary", "status", "created", "updated", "security")
+FIELDS = ("summary", "status", "created", "updated", "security", "creator")
 ACCOUNT_FIELDS = {"assignee", "reporter", "creator"}
 IDENTITY_ONLY_FIELDS = {"description", "attachment", "comment"}
 
@@ -25,6 +25,11 @@ class InventoryChanged(CheckFailed):
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest() if value is not None else None
+
+
+def actor_digest(account):
+    native = (account or {}).get("accountId")
+    return digest(native) if native and native != "unknown" else None
 
 
 def change_value(item, side):
@@ -143,9 +148,8 @@ def project_issue(issue, changes, as_of):
                     value = change_value(item, side)
                     row[label] = value if field == "status" else digest(value)
             items.append(row)
-        actor = (change.get("author") or {}).get("accountId") or None
         events.append({"id": change["id"], "at": timestamp(change["created"]).isoformat(),
-                       "actor": digest(actor), "items": items})
+                       "actor": actor_digest(change.get("author")), "items": items})
     events.sort(key=lambda event: (event["at"], int(event["id"])))
     state = current.copy()
     created = timestamp(fields["created"])
@@ -161,7 +165,7 @@ def project_issue(issue, changes, as_of):
                     if state[key] != item["after"]:
                         raise InventoryChanged("Jira history cannot reconstruct as-of state")
                     state[key] = item["before"]
-    return {"key": issue["key"], "created": created.isoformat(),
+    return {"key": issue["key"], "created": created.isoformat(), "creator": actor_digest(fields.get("creator")),
             "current": current, "as_of": state, "history": events,
             "security_id": fields["security"]["id"] if fields.get("security") else None}
 

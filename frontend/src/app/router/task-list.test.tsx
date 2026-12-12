@@ -101,6 +101,7 @@ it('preserves the aging cohort while paging and removes its snapshot when cleare
     await screen.findByText('Возраст работы: Заблокирована, 30 дней и больше'),
   ).toBeVisible()
   await screen.findByRole('link', { name: taskTitle })
+  expect(screen.getByRole('cell', { name: 'Ирина Волкова' })).toBeVisible()
   const expected = {
     team_id: teamId,
     aging_stage: 'blocked',

@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"time"
@@ -82,7 +83,7 @@ func (u *UseCase) ListProjectTimeline(ctx context.Context, s entity.Subject, sco
 	for _, area := range areas {
 		structure.projects[area] = []entity.ID{project}
 	}
-	return page, reader.markLate(ctx, structure, page.Items)
+	return page, reader.annotateHistory(ctx, structure, page.Items)
 }
 
 func (u *UseCase) timelineRevision(ctx context.Context, org entity.ID, teams []entity.ID, q *entity.ProjectTimelineQuery, cut *taskCut) error {
@@ -191,6 +192,39 @@ func (r *taskRead) projectAreaEvents(ctx context.Context, scope entity.Scope, ar
 		}
 	}
 	return events, nil
+}
+
+// Resolve only actors on the visible page. Both timelines use the same source
+// identity even when several accounts share a display name.
+func (r *taskRead) annotateHistory(ctx context.Context, structure taskStructure, items []entity.TaskHistoryEvent) error {
+	var ids []entity.ID
+	for i := range items {
+		for _, id := range []*entity.ID{items[i].AccountID, items[i].BeforeAccountID, items[i].AfterAccountID} {
+			if id != nil && !slices.Contains(ids, *id) {
+				ids = append(ids, *id)
+			}
+		}
+	}
+	accounts, err := r.uc.sourceAccounts(ctx, r.org, ids)
+	if err != nil {
+		return err
+	}
+	for i := range items {
+		if id := items[i].AccountID; id != nil {
+			items[i].ActorName = sourceActorName(accounts[*id])
+		}
+		if id := items[i].BeforeAccountID; id != nil {
+			items[i].BeforeAccountName = sourceActorName(accounts[*id])
+		}
+		if id := items[i].AfterAccountID; id != nil {
+			items[i].AfterAccountName = sourceActorName(accounts[*id])
+		}
+	}
+	return r.markLate(ctx, structure, items)
+}
+
+func sourceActorName(account entity.AccountView) string {
+	return cmp.Or(account.Account.Login, account.Account.DisplayName)
 }
 
 func (r *taskRead) markLate(ctx context.Context, structure taskStructure, items []entity.TaskHistoryEvent) error {

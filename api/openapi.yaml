@@ -8462,6 +8462,8 @@ components:
         field: {type: [string, 'null']}
         before_value: {type: [string, 'null']}
         after_value: {type: [string, 'null']}
+        before_account_name: {type: string, description: 'Имя аккаунта до изменения, если доступно.'}
+        after_account_name: {type: string, description: 'Имя аккаунта после изменения, если доступно.'}
         actor: {$ref: '#/components/schemas/ActorRef'}
         event_time: {type: string, format: date-time}
         event_offset_seconds: {type: integer, minimum: -64800, maximum: 64800, description: Смещение часового пояса источника в момент события.}
@@ -8516,6 +8518,12 @@ components:
         native_id: {type: string}
         name: {type: string}
         meaning: {type: string, enum: [intake, active, wait, blocked, done, cancelled, duplicate, unknown]}
+    TaskAssignee:
+      type: object
+      required: [account_id, display_name]
+      properties:
+        account_id: {type: string, format: uuid}
+        display_name: {type: [string, 'null'], description: 'Имя или логин назначенного аккаунта в источнике, если доступны.'}
     TaskSummary:
       type: object
       required: [id, key, title, project_id, status, task_type, size_label, team_id, age_seconds, over_target, updated_at, source_url]
@@ -8523,6 +8531,7 @@ components:
         id: {type: string, format: uuid}
         key: {type: [string, 'null']}
         title: {type: [string, 'null']}
+        assignee: {$ref: '#/components/schemas/TaskAssignee'}
         project_id: {type: [string, 'null'], format: uuid}
         status: {$ref: '#/components/schemas/TaskStatus'}
         task_type: {type: [string, 'null']}
@@ -8670,6 +8679,7 @@ components:
         key: {type: [string, 'null']}
         title: {type: [string, 'null']}
         description: {type: string, minLength: 1, maxLength: 16000, description: 'Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.'}
+        assignee: {$ref: '#/components/schemas/TaskAssignee'}
         project_id: {type: [string, 'null'], format: uuid}
         status: {$ref: '#/components/schemas/TaskStatus'}
         task_type: {type: [string, 'null']}

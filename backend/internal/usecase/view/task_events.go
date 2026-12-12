@@ -61,7 +61,7 @@ func (u *UseCase) ListTaskEvents(ctx context.Context, s entity.Subject, scope en
 	if err != nil {
 		return entity.TaskEventPage{}, err
 	}
-	return page, reader.markLate(ctx, structure, page.Items)
+	return page, reader.annotateHistory(ctx, structure, page.Items)
 }
 
 func (r *taskRead) relatedEvents(ctx context.Context, s entity.Subject, scope entity.Scope, task entity.ID, page *entity.TaskEventPage) ([]entity.ID, error) {

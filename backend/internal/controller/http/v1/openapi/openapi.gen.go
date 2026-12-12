@@ -10042,6 +10042,14 @@ type TaskAgingStatusCount struct {
 	Name  string `json:"name"`
 }
 
+// TaskAssignee defines model for TaskAssignee.
+type TaskAssignee struct {
+	AccountId openapi_types.UUID `json:"account_id"`
+
+	// DisplayName Имя или логин назначенного аккаунта в источнике, если доступны.
+	DisplayName *string `json:"display_name"`
+}
+
 // TaskDeliveryMR defines model for TaskDeliveryMR.
 type TaskDeliveryMR struct {
 	HeadSha *string `json:"head_sha"`
@@ -10108,7 +10116,8 @@ type TaskDemoFeedbackInput struct {
 
 // TaskDetail defines model for TaskDetail.
 type TaskDetail struct {
-	AgeSeconds       *int `json:"age_seconds"`
+	AgeSeconds       *int          `json:"age_seconds"`
+	Assignee         *TaskAssignee `json:"assignee,omitempty"`
 	BlockedIntervals []struct {
 		From time.Time `json:"from"`
 
@@ -10404,6 +10413,7 @@ type TaskStatusMeaning string
 type TaskSummary struct {
 	// AgeSeconds Возраст текущего эпизода; `null` при неизвестном начале.
 	AgeSeconds *int               `json:"age_seconds"`
+	Assignee   *TaskAssignee      `json:"assignee,omitempty"`
 	Id         openapi_types.UUID `json:"id"`
 	Key        *string            `json:"key"`
 
@@ -10669,9 +10679,15 @@ type TestSelectionExperimentCreate struct {
 
 // TimelineEvent defines model for TimelineEvent.
 type TimelineEvent struct {
-	Actor       ActorRef `json:"actor"`
-	AfterValue  *string  `json:"after_value"`
-	BeforeValue *string  `json:"before_value"`
+	Actor ActorRef `json:"actor"`
+
+	// AfterAccountName Имя аккаунта после изменения, если доступно.
+	AfterAccountName *string `json:"after_account_name,omitempty"`
+	AfterValue       *string `json:"after_value"`
+
+	// BeforeAccountName Имя аккаунта до изменения, если доступно.
+	BeforeAccountName *string `json:"before_account_name,omitempty"`
+	BeforeValue       *string `json:"before_value"`
 
 	// EventKind Для задач - `created`, `field_change`, `comment`, `link_change`, `moved`; для MR - `ready`, `reviewer_assigned`, `reviewer_removed`, `review`, `comment`, `approval`, `head_pushed`, `merged`, `closed`, `reopened`; для pipeline - `pipeline_started`, `pipeline_finished`, `attempt_started`, `attempt_finished` (исход - в `after_value`); для документа - `version_created`.
 	EventKind string `json:"event_kind"`

@@ -56,6 +56,7 @@ type issueFields struct {
 	Resolution reference     `json:"resolution"`
 	Security   reference     `json:"security"`
 	Parent     reference     `json:"parent"`
+	Creator    jiraAccount   `json:"creator"`
 	Assignee   jiraAccount   `json:"assignee"`
 	Links      *[]jiraLink   `json:"issuelinks"`
 	Priority   issuePriority `json:"priority"`

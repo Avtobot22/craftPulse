@@ -119,6 +119,7 @@
             "id": "3"
           },
           "summary": "Demo DEMO-10",
+          "creator": {"accountId": "fixture-original-creator"},
           "assignee": {
             "accountId": "account-fixture-1",
             "accountType": "atlassian",

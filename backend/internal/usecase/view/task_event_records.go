@@ -35,17 +35,18 @@ func (r *taskRead) trackerEvents(ctx context.Context, facts *entity.AreaFacts) (
 			continue
 		}
 		var before, after *string
+		var beforeID, afterID *entity.ID
 		field := strings.ToLower(event.FieldNativeID)
 		// A link changelog value can identify an inaccessible issue. An older
 		// description can contain text the author removed from the current task.
 		if event.Kind != entity.TaskLinkChange && field != "description" && field != "issuelinks" && !entity.IsTaskParentField(field) {
-			before = taskEventValue(field, event.BeforeValue, event.BeforeAccountID)
-			after = taskEventValue(field, event.AfterValue, event.AfterAccountID)
+			beforeID, afterID = event.BeforeAccountID, event.AfterAccountID
+			before = taskEventValue(field, event.BeforeValue, beforeID)
+			after = taskEventValue(field, event.AfterValue, afterID)
 		}
 		out = append(out, entity.TaskHistoryEvent{
 			ID: event.ID, Object: ref, AreaID: facts.AreaID, Kind: string(event.Kind), Field: taskKey(event.FieldNativeID),
-			Before:    before,
-			After:     after,
+			Before: before, After: after, BeforeAccountID: beforeID, AfterAccountID: afterID,
 			AccountID: event.ActorAccountID, ActorKind: historyActor(actors, event.ActorAccountID),
 			EventTime: event.EventTime, EventOffsetS: event.EventOffsetS, ObservedAt: event.ObservedAt, ObservedVia: event.ObservedVia,
 		})
@@ -114,8 +115,10 @@ func (r *taskRead) mergeRequestEvents(ctx context.Context, scope entity.Scope, e
 		}
 		switch event.Kind {
 		case "reviewer_assigned":
+			e.AfterAccountID = event.TargetAccountID
 			e.Field, e.After = new("reviewer"), taskEventValue("reviewer", nil, event.TargetAccountID)
 		case "reviewer_removed":
+			e.BeforeAccountID = event.TargetAccountID
 			e.Field, e.Before, e.After = new("reviewer"), taskEventValue("reviewer", nil, event.TargetAccountID), nil
 		case "head_pushed":
 			e.Field, e.After = new("head_sha"), taskKey(event.HeadSHA)

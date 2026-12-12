@@ -124,6 +124,7 @@ export function TaskTable({
             onSort={onSort}
           />
           <th scope="col">Статус</th>
+          <th scope="col">Исполнитель</th>
           <th scope="col">Тип</th>
           <th scope="col">Размер</th>
           <SortHeader
@@ -168,6 +169,11 @@ export function TaskTable({
                       {task.status.name}
                     </span>
                   )}
+              </td>
+              <td>
+                {task.assignee
+                  ? (task.assignee.display_name ?? 'Имя недоступно')
+                  : 'Не назначен'}
               </td>
               <td>{task.task_type ?? 'Тип неизвестен'}</td>
               <td>

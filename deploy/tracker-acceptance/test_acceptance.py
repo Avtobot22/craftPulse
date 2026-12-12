@@ -309,7 +309,7 @@ class JiraTests(unittest.TestCase):
 
     def test_as_of_and_event_identity_are_compared_across_sources(self):
         issue = {"key": "TEST-1", "fields": {
-            "created": "2026-01-01T00:00:00Z", "summary": "after",
+            "created": "2026-01-01T00:00:00Z", "summary": "after", "creator": {"accountId": "author"},
             "status": {"id": "2"}, "security": {"id": "13"},
         }}
         changes = [
@@ -330,7 +330,7 @@ class JiraTests(unittest.TestCase):
             "stored_as_of": {"status": "1", "summary": "before"},
             "history": [
                 {"id": "10/created", "at": issue["fields"]["created"], "field": None,
-                 "kind": "created", "before": None, "after": None, "actor": None},
+                 "kind": "created", "before": None, "after": None, "actor": "author"},
                 {"id": "100/status", "at": "2026-01-03T00:00:00+00:00", "field": "status",
                  "kind": "field_change", "before": "1", "after": "2", "actor": "editor"},
                 {"id": "100/summary", "at": "2026-01-03T00:00:00+00:00", "field": "summary",
@@ -347,7 +347,7 @@ class JiraTests(unittest.TestCase):
         self.assertEqual(reference["as_of"], {"status": "1", "summary_hash": digest("before")})
         self.assertEqual(ids, {"10": "entity-1"})
         self.assertEqual(facts, expected_facts({"10": reference}))
-        for index, field, wrong in ((3, "after", "9"), (4, "after_account", "alice"),
+        for index, field, wrong in ((0, "actor", "editor"), (3, "after", "9"), (4, "after_account", "alice"),
                                     (5, "actor", None), (5, "after", "body unexpectedly persisted")):
             with self.subTest(index=index, field=field):
                 event = actual["history"][index]

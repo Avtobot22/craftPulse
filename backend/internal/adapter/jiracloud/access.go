@@ -65,23 +65,26 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 	gate, release := a.acquireAccessGate(call)
 	defer release()
 	user, reason := a.accessUser(ctx, call, gate, in)
+	if reason == "" {
+		if user.boundAccount == "" {
+			// Legacy credentials have no identity from the OAuth callback.
+			reason = user.confirmAccount(ctx, in.AccountNativeId)
+			if reason == "" {
+				user.checkItems(ctx, in.Items, out.Decisions)
+			}
+		} else {
+			// Both calls use this user's token. Wait for fresh identity confirmation
+			// before releasing any object decisions, even if the rights check finished first.
+			var work sync.WaitGroup
+			work.Go(func() { reason = user.confirmAccount(ctx, user.boundAccount) })
+			user.checkItems(ctx, in.Items, out.Decisions)
+			work.Wait()
+		}
+	}
 	if reason != "" {
 		for i := range out.Decisions {
 			out.Decisions[i] = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, reason)
 		}
-	} else if ids, ok := taskBatchIDs(in.Items); ok {
-		user.checkTaskBatch(ctx, ids, out.Decisions)
-	} else {
-		var workers sync.WaitGroup
-		count := min(_accessWorkers, len(in.Items))
-		for worker := range count {
-			workers.Go(func() {
-				for i := worker; i < len(in.Items); i += count {
-					out.Decisions[i] = user.check(ctx, in.Items[i])
-				}
-			})
-		}
-		workers.Wait()
 	}
 
 	maxAge := _accessMaxAge
@@ -96,10 +99,28 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 }
 
 type accessUser struct {
-	client *adaptersdk.SourceClient
-	gate   *accessGate
-	base   string
-	token  string
+	boundAccount string
+	client       *adaptersdk.SourceClient
+	gate         *accessGate
+	base         string
+	token        string
+}
+
+func (u accessUser) checkItems(ctx context.Context, items []adaptersdk.AccessItem, decisions []adaptersdk.AccessDecision) {
+	if ids, ok := taskBatchIDs(items); ok {
+		u.checkTaskBatch(ctx, ids, decisions)
+		return
+	}
+	var workers sync.WaitGroup
+	count := min(_accessWorkers, len(items))
+	for worker := range count {
+		workers.Go(func() {
+			for i := worker; i < len(items); i += count {
+				decisions[i] = u.check(ctx, items[i])
+			}
+		})
+	}
+	workers.Wait()
 }
 
 func (a *Adapter) accessUser(ctx context.Context, call adaptersdk.Call, gate *accessGate, in adaptersdk.CheckAccessInput) (user accessUser, reason string) {
@@ -132,17 +153,21 @@ func (a *Adapter) accessUser(ctx context.Context, call adaptersdk.Call, gate *ac
 	if !_cloudID.MatchString(binding.InstanceKey) || binding.Edition != "cloud" {
 		return accessUser{}, "jira_cloud_id_unverified"
 	}
-	user = accessUser{client: a.client, gate: gate, base: _oauthGateway + binding.InstanceKey, token: token.Access}
-	var actor jiraAccount
-	if err := user.get(ctx, "access_account", _api+"myself", &actor); err != nil {
-		return accessUser{}, accessFailure(ctx, err, "jira_account_unverified")
-	}
-	if actor.AccountID == "" || !actor.Active ||
-		in.AccountNativeId != "" && in.AccountNativeId != actor.AccountID ||
-		token.AccountNativeID != "" && token.AccountNativeID != actor.AccountID {
+	if token.AccountNativeID != "" && in.AccountNativeId != "" && token.AccountNativeID != in.AccountNativeId {
 		return accessUser{}, "jira_account_unverified"
 	}
-	return user, ""
+	return accessUser{client: a.client, gate: gate, base: _oauthGateway + binding.InstanceKey, token: token.Access, boundAccount: token.AccountNativeID}, ""
+}
+
+func (u accessUser) confirmAccount(ctx context.Context, expected string) string {
+	var actor jiraAccount
+	if err := u.get(ctx, "access_account", _api+"myself", &actor); err != nil {
+		return accessFailure(ctx, err, "jira_account_unverified")
+	}
+	if !actor.Active || actor.AccountID == "" || expected != "" && actor.AccountID != expected {
+		return "jira_account_unverified"
+	}
+	return ""
 }
 
 func (u accessUser) check(ctx context.Context, item adaptersdk.AccessItem) adaptersdk.AccessDecision {
