@@ -174,11 +174,16 @@ func (r *Repo) SummaryMR(ctx context.Context, org, mr entity.ID, lock bool) (ent
 			SELECT 1 FROM ingest.receipt rc
 			WHERE rc.organization_id = m.organization_id AND rc.id = m.receipt_id AND rc.channel = 'import'
 		)
+        , (SELECT max(rc.received_at) FROM normalize.analysis_run ar
+           JOIN ingest.receipt rc ON (rc.organization_id,rc.id)=(ar.organization_id,ar.receipt_id)
+           JOIN change.check_execution ce ON (ce.organization_id,ce.project_id)=(rc.organization_id,rc.project_id)
+           WHERE ar.organization_id=m.organization_id AND ar.area_id=m.area_id AND ar.sha=m.head_sha
+           AND ce.mode='cloud' AND rc.channel='ci' AND rc.upload_token_id IS NULL AND rc.scope_id IS NOT NULL)
 		FROM normalize.mr_version m JOIN normalize.source_object o
 			ON (o.organization_id, o.id) = (m.organization_id, m.mr_id)
 		WHERE m.organization_id = $1 AND m.mr_id = $2 AND m.superseded_seq IS NULL AND o.deleted_at IS NULL`, uuid.UUID(org), uuid.UUID(mr)).
 		Scan(&versionID, &mrID, &areaID, &out.HeadSHA, &out.BaseSHA, &out.MergeBaseSHA, &out.ObservedAt, &out.SourceUpdatedAt,
-			&out.State, &instanceID, &out.Source.NativeNS, &out.Source.NativeID, &out.FactsSeq, &out.ArchiveOnly)
+			&out.State, &instanceID, &out.Source.NativeNS, &out.Source.NativeID, &out.FactsSeq, &out.ArchiveOnly, &out.CloudCheckedAt)
 	out.ID, out.MRID, out.AreaID, out.InstanceID = entity.ID(versionID), entity.ID(mrID), entity.ID(areaID), entity.ID(instanceID)
 	out.Source.ObjectKind = "merge_request"
 	if errors.Is(err, pgx.ErrNoRows) {

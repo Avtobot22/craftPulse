@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -39,6 +41,8 @@ func (h *codeDetails) GetMergeRequestSummary(ctx context.Context, req openapi.Ge
 }
 
 type summaryMetrics struct {
+	simplified, addedFunctions                          entity.Point
+	functions                                           []openapi.FunctionImpact
 	ci                                                  *entity.SummaryCI
 	coverage, added, removed, files, complexity, clones entity.Point
 	passed, failed, errored, skipped                    entity.Point
@@ -90,6 +94,9 @@ func summaryBody(s *entity.SummaryRead) (openapi.MergeRequestSummary, error) {
 		m.reports = entity.Point{}
 	}
 	m.apply(&out)
+	if impact := reviewImpact(s); len(impact) > 0 {
+		out.ReviewImpact = &impact
+	}
 	return out, nil
 }
 
@@ -176,7 +183,12 @@ func (m *summaryMetrics) readStructure(body json.RawMessage) error {
 			Complexity struct {
 				State      entity.DataState
 				ReasonCode string
-				Deltas     []struct{ Delta *int }
+				Deltas     []struct {
+					Delta *int
+					Base  *entity.CodeFunction
+					Head  entity.CodeFunction
+				}
+				NewFunctions []json.RawMessage
 			}
 			Clones entity.Point
 		}
@@ -190,16 +202,26 @@ func (m *summaryMetrics) readStructure(body json.RawMessage) error {
 	m.files = summaryCount(v.Size.State, v.Size.ReasonCode, v.Size.Total.Files)
 	for idx := range v.Code {
 		stream := &v.Code[idx]
-		var increased int64
+		var increased, decreased int64
 		for _, p := range stream.Complexity.Deltas {
-			if p.Delta != nil && *p.Delta > 0 {
+			if p.Delta == nil || *p.Delta == 0 {
+				continue
+			}
+			if *p.Delta > 0 {
 				increased++
+			} else {
+				decreased++
+			}
+			if p.Base != nil && p.Head.Path != "" && (stream.Complexity.State == entity.StateAssessed || stream.Complexity.State == entity.StateProvisional) {
+				m.functions = append(m.functions, openapi.FunctionImpact{Path: p.Head.Path, Name: p.Head.Name, Before: p.Base.CCN, After: p.Head.CCN})
 			}
 		}
+		m.simplified = addSummaryCounts(m.simplified, summaryCount(stream.Complexity.State, stream.Complexity.ReasonCode, decreased))
+		m.addedFunctions = addSummaryCounts(m.addedFunctions, summaryCount(stream.Complexity.State, stream.Complexity.ReasonCode, int64(len(stream.Complexity.NewFunctions))))
 		m.complexity = addSummaryCounts(m.complexity, summaryCount(stream.Complexity.State, stream.Complexity.ReasonCode, increased))
 		m.clones = addSummaryCounts(m.clones, stream.Clones)
 	}
-	for _, p := range []*entity.Point{&m.complexity, &m.clones} {
+	for _, p := range []*entity.Point{&m.complexity, &m.clones, &m.simplified, &m.addedFunctions} {
 		if p.Value != nil && p.MissingCount > 0 {
 			p.State, p.ReasonCode = entity.StateProvisional, "scan_incomplete"
 		}
@@ -241,6 +263,15 @@ func summaryMetric(unit string, p entity.Point) openapi.MetricValue {
 }
 
 func (m *summaryMetrics) apply(out *openapi.MergeRequestSummary) {
+	out.SimplifiedFunctions = new(summaryMetric("count", m.simplified))
+	out.AddedFunctions = new(summaryMetric("count", m.addedFunctions))
+	if len(m.functions) > 0 {
+		slices.SortFunc(m.functions, func(a, b openapi.FunctionImpact) int {
+			return cmp.Or(cmp.Compare(math.Abs(float64(b.After-b.Before)), math.Abs(float64(a.After-a.Before))), cmp.Compare(a.Path, b.Path), cmp.Compare(a.Name, b.Name))
+		})
+		top := m.functions[:min(len(m.functions), 10)]
+		out.FunctionImpact = &top
+	}
 	out.CoverageChangedLines = summaryMetric("ratio", m.coverage)
 	out.Change = &struct {
 		ComplexityIncreasedFunctions openapi.MetricValue `json:"complexity_increased_functions"`

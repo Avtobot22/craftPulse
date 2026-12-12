@@ -4,6 +4,8 @@ govet govet.go:6
 ineffassign ineffassign.go:4
 staticcheck staticcheck.go:6
 unused unused.go:3
+durationcheck durationcheck.go:6
+nilerr nilerr.go:7
 
 function errcheck.go:5 decodeUnchecked ccn=1 nloc=5
 function errcheck.go:11 decodeChecked ccn=2 nloc=7
@@ -17,3 +19,7 @@ function unused.go:3 forgotten ccn=1 nloc=3
 function unused.go:7 called ccn=1 nloc=3
 function unused.go:12 Exported ccn=1 nloc=3
 function unused.go:17 Use ccn=1 nloc=10
+function durationcheck.go:5 DoubleUnits ccn=1 nloc=3
+function durationcheck.go:9 Seconds ccn=1 nloc=3
+function nilerr.go:12 ReadChecked ccn=2 nloc=6
+function nilerr.go:5 ReadIgnored ccn=2 nloc=6

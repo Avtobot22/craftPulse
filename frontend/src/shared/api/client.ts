@@ -434,6 +434,24 @@ export class ApiClient {
     )
   }
 
+  updateCheckExecution<T>(
+    projectId: string,
+    body: MutationBody<'/projects/{project_id}/check-execution', 'POST'>,
+    decode: Decoder<T>,
+  ) {
+    return this.request(
+      'POST',
+      '/projects/{project_id}/check-execution',
+      body,
+      decode,
+      {
+        pathParams: { project_id: projectId },
+        signal: AbortSignal.timeout(30_000),
+      },
+      false,
+    )
+  }
+
   createUploadToken<T>(
     body: MutationBody<'/upload-tokens', 'POST'>,
     decode: Decoder<T>,

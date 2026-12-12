@@ -398,6 +398,27 @@ function readTaskProductionDelivery(
         environment: readString(release.environment),
         occurred_at: readString(release.occurred_at),
         source_url: readString(release.source_url),
+        ...(release.rolled_back === undefined
+          ? {}
+          : { rolled_back: readBoolean(release.rolled_back) }),
+        ...(release.confirmed_incidents === undefined
+          ? {}
+          : {
+              confirmed_incidents: readArray(
+                release.confirmed_incidents,
+                (item) => {
+                  const i = readRecord(item)
+                  return {
+                    title: readString(i.title),
+                    source_url: readString(i.source_url),
+                    occurred_at: readString(i.occurred_at),
+                    ...(i.recovered_at === undefined
+                      ? {}
+                      : { recovered_at: readString(i.recovered_at) }),
+                  }
+                },
+              ),
+            }),
       },
     }),
   }

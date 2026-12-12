@@ -6,6 +6,7 @@ import { routePaths } from '@/shared/config'
 import { SingleSelect, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 import { CopyButton } from './copy-button'
 import { UploadTokens } from './upload-tokens'
+import { Execution } from './execution'
 import './ci-configuration.css'
 
 const platforms = {
@@ -55,52 +56,60 @@ export function CiConfigurationPage({
 
   return (
     <div className="cp-ci-setup">
-      <label>
-        Система CI
-        <SingleSelect
-          value={knownSystem(system) ? system : ''}
-          onValueChange={(value) => {
-            const selected = value
-            setParams((previous) => {
-              const next = new URLSearchParams(previous)
-              next.set('ci_system', selected)
-              return next
-            })
-          }}
-          options={[
-            ...(!knownSystem(system)
-              ? [{ value: '', content: 'Выберите систему CI', disabled: true }]
-              : []),
-            ...Object.entries(platforms).map(([id, platform]) => ({
-              value: id,
-              content: platform.name,
-            })),
-          ]}
-        />
-      </label>
-      {knownSystem(system) ? (
-        <Configuration
-          system={system}
-          api={api}
-          projectId={projectId}
-          canReadBaselines={canReadBaselines}
-        />
-      ) : (
-        <EmptyState
-          reason="inapplicable"
-          title="Для выбранной системы CI инструкция пока недоступна."
-        />
-      )}
-      {canManageTokens ? (
-        <UploadTokens api={api} projectId={projectId} />
-      ) : (
-        <section aria-label="Токены загрузки">
-          <h2>Токены загрузки</h2>
-          <p>
-            Для выпуска и отзыва токенов обратитесь к администратору проекта.
-          </p>
-        </section>
-      )}
+      <Execution api={api} projectId={projectId}>
+        <label>
+          Система CI
+          <SingleSelect
+            value={knownSystem(system) ? system : ''}
+            onValueChange={(value) => {
+              const selected = value
+              setParams((previous) => {
+                const next = new URLSearchParams(previous)
+                next.set('ci_system', selected)
+                return next
+              })
+            }}
+            options={[
+              ...(!knownSystem(system)
+                ? [
+                    {
+                      value: '',
+                      content: 'Выберите систему CI',
+                      disabled: true,
+                    },
+                  ]
+                : []),
+              ...Object.entries(platforms).map(([id, platform]) => ({
+                value: id,
+                content: platform.name,
+              })),
+            ]}
+          />
+        </label>
+        {knownSystem(system) ? (
+          <Configuration
+            system={system}
+            api={api}
+            projectId={projectId}
+            canReadBaselines={canReadBaselines}
+          />
+        ) : (
+          <EmptyState
+            reason="inapplicable"
+            title="Для выбранной системы CI инструкция пока недоступна."
+          />
+        )}
+        {canManageTokens ? (
+          <UploadTokens api={api} projectId={projectId} />
+        ) : (
+          <section aria-label="Токены загрузки">
+            <h2>Токены загрузки</h2>
+            <p>
+              Для выпуска и отзыва токенов обратитесь к администратору проекта.
+            </p>
+          </section>
+        )}
+      </Execution>
     </div>
   )
 }

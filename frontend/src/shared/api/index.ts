@@ -120,6 +120,8 @@ export {
   loadComponentOverview,
 } from './component-queries'
 export {
+  checkExecution,
+  updateCheckExecution,
   createCheckProfileVersion,
   createUploadToken,
   getCheckProfile,
@@ -130,6 +132,8 @@ export {
   listUploadTokens,
 } from './check-profile-queries'
 export type {
+  CheckAction,
+  CheckExecution,
   CheckProfileEntry,
   CheckProfileOptions,
   CheckProfileVersion,

@@ -341,3 +341,57 @@ func (u *UseCase) AreaRoots(ctx context.Context, orgID entity.ID, areaIDs []enti
 	})
 	return roots, err
 }
+
+// DiscoverRoots appends newly observed paths in the worker's transaction.
+// Never replace a user's audience, owner, or a more specific existing root.
+func (u *UseCase) DiscoverRoots(ctx context.Context, s entity.Subject, service, area entity.ID, paths []string) ([]string, error) {
+	if err := u.d.Repo.LockRootWrites(ctx, s.OrganizationID); err != nil {
+		return nil, err
+	}
+	current, err := u.latest(ctx, s.OrganizationID, service)
+	if err != nil {
+		return nil, err
+	}
+	var added []entity.DocumentationRoot
+	var created []string
+	for _, p := range paths {
+		if slices.ContainsFunc(current.Roots, func(r entity.DocumentationRoot) bool {
+			return r.AreaID == area && (p == r.PathPrefix || r.PathPrefix == "" || p == "" || strings.HasPrefix(p, r.PathPrefix+"/") || strings.HasPrefix(r.PathPrefix, p+"/"))
+		}) {
+			continue
+		}
+		id, err := u.d.NewID()
+		if err != nil {
+			return nil, err
+		}
+		added = append(added, entity.DocumentationRoot{ID: id, ServiceID: service, AreaID: area, PathPrefix: p, ProfileID: "git-markdown-openapi", Audience: "team"})
+		created = append(created, p)
+	}
+	if len(added) == 0 {
+		return nil, nil
+	}
+	_, hash, err := validate(append(current.Roots, added...))
+	if err != nil {
+		return nil, err
+	}
+	seq, err := u.d.Tenants.NextSeq(ctx, s.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	key, err := u.d.NewID()
+	if err != nil {
+		return nil, err
+	}
+	set := entity.DocumentationRootSet{
+		ServiceID: service, Version: current.Version + 1, KnownSeq: seq, ContentHash: hash, Roots: added,
+		Confirmation: entity.Confirmation{ConfirmedBy: s.UserID, ConfirmedAt: u.d.Clock.Now(), ConfirmationID: key},
+	}
+	for i := range added {
+		added[i].Confirmation = set.Confirmation
+		added[i].KnownSeq = seq
+	}
+	if err := u.d.Repo.InsertRootSet(ctx, s.OrganizationID, set); err != nil {
+		return nil, err
+	}
+	return created, u.d.Repo.RememberRootConfirmation(ctx, s.OrganizationID, key, s.UserID, set, set.ConfirmedAt)
+}

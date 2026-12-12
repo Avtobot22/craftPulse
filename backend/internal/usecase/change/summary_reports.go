@@ -140,6 +140,7 @@ func (u *UseCase) summaryMissing(ctx context.Context, org entity.ID, mr entity.S
 			break
 		}
 	}
+	v.Technical.Streams[len(v.Technical.Streams)-1].Reasons = []string{reason}
 	v.PipelineState = "reports_missing"
 	right := "none"
 	if entity.SensitiveSummaryAnalysis(e.AnalysisKind) {
@@ -241,6 +242,13 @@ func (u *UseCase) summaryFindings(ctx context.Context, org entity.ID, mr entity.
 	stream.Comparable = result.Comparable && !slices.ContainsFunc(result.Findings, func(f entity.TechnicalFinding) bool {
 		return f.Lifecycle == entity.FindingUncertain
 	})
+	stream.Reasons = slices.Clone(result.IncomparableReasons)
+	if base != nil && base.DBVersion != head.DBVersion {
+		stream.Reasons = append(stream.Reasons, _dbChanged)
+	}
+	if result.Comparable && !stream.Comparable {
+		stream.Reasons = []string{_identityUncertain}
+	}
 	stream.Findings = calculation.Findings
 	if e.AnalysisKind == entity.AnalysisDocs || e.AnalysisKind == entity.AnalysisOpenAPI {
 		stream.DocumentationKey = documentationComparisonKey(head, identities)

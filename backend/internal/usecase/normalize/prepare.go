@@ -27,6 +27,7 @@ var _dictionaries = map[envelope.RecordRecordKind]entity.DictionaryKind{
 // input is a part of a receipt parsed and canonized before the transaction (TZ 12.6): only the decisions
 // against the current versions are left for the time the knowledge counter is locked.
 type input struct {
+	cloud         bool
 	receipt       entity.ID
 	sprints       []entity.Sprint
 	sprintEvents  []entity.SprintEvent
@@ -197,6 +198,9 @@ func prepare(rc entity.Receipt, pkg *envelope.Package, part []entity.IngestRecor
 			if err != nil {
 				return nil, err
 			}
+			if rc.CloudRef != "" {
+				c.report.RefName = rc.CloudRef
+			}
 			in.reports = append(in.reports, c)
 		case kind == _recordExecutionManifest:
 			c, err := in.manifestRecord(rec, base)
@@ -240,6 +244,7 @@ func prepare(rc entity.Receipt, pkg *envelope.Package, part []entity.IngestRecor
 	if err := in.jenkinsBuilds(rc, pkg, part, first); err != nil {
 		return nil, err
 	}
+	in.cloud = rc.Channel == entity.ChannelCI && rc.UploadTokenID == nil && rc.ScopeID != nil
 	return in, nil
 }
 

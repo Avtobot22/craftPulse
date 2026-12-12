@@ -105,6 +105,56 @@ function mount({
           return jsonResponse(taskHistory)
         case `/api/v1/merge-requests/${mrReference.id}`:
           return loadMR()
+        case `/api/v1/merge-requests/${mrReference.id}/summary`:
+          return jsonResponse({
+            id: confirmed.id,
+            merge_request_id: mrReference.id,
+            revision_no: 1,
+            head_sha: mergeRequest.head_sha,
+            base_sha: 'b'.repeat(40),
+            status: 'ready',
+            pipeline_state: 'complete',
+            built_at: null,
+            stale_reason: null,
+            ci: null,
+            items: [],
+            not_evaluated: [],
+            redactions: [],
+            access_limited: false,
+            access_notes: [],
+            publication: {
+              status: 'not_requested',
+              external_id: null,
+              error_code: null,
+              published_at: null,
+            },
+            coverage_changed_lines: {
+              state: 'NOT_EVALUATED',
+              reason_code: 'report_missing',
+              value: null,
+              unit: 'ratio',
+              numerator: null,
+              denominator: null,
+              n: null,
+              bound: null,
+              low_sample: false,
+              excluded_count: 0,
+              missing_count: 1,
+            },
+            review_impact: [
+              {
+                analysis_kind: 'code',
+                expected: 1,
+                complete: 1,
+                comparable: 1,
+                introduced: 2,
+                resolved: 4,
+                persisting: 3,
+                accepted: 0,
+                reasons: [],
+              },
+            ],
+          } satisfies Schema['MergeRequestSummary'])
         case pipelinePath:
           return loadPipeline()
         case pipelinePath + '/attempts':
@@ -641,6 +691,7 @@ it.each([
 it('shows the source of the confirmed production release for Done', async () => {
   const url = 'https://release.example/rollouts/refunds'
   mount({
+    user: { ...manager, actions: [...manager.actions, 'mr.read'] },
     loadTask: () =>
       jsonResponse({
         ...taskDetail,
@@ -655,6 +706,14 @@ it('shows the source of the confirmed production release for Done', async () => 
             environment: 'primary',
             occurred_at: taskDetail.updated_at,
             source_url: url,
+            rolled_back: true,
+            confirmed_incidents: [
+              {
+                title: 'Сбой возвратов',
+                occurred_at: taskDetail.updated_at,
+                source_url: 'https://incident.example/101',
+              },
+            ],
           },
         },
       }),
@@ -663,6 +722,13 @@ it('shows the source of the confirmed production release for Done', async () => 
   expect(
     await screen.findByRole('link', { name: 'Открыть выпуск' }),
   ).toHaveAttribute('href', url)
+  expect(await screen.findByText('Устранено · 4')).toBeVisible()
+  expect(screen.getByText('Новых находок · 2')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Сбой возвратов' })).toHaveAttribute(
+    'href',
+    'https://incident.example/101',
+  )
+  expect(screen.getByText('Выпуск откатили.')).toBeVisible()
   expect(screen.getByText(/Подтверждена доставка в production/u)).toBeVisible()
   expect(screen.getByText(/Период поиска/u)).toBeVisible()
   expect(

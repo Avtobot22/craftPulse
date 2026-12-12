@@ -122,7 +122,18 @@ func (r *Repo) TaskProductionRelease(ctx context.Context, org, project entity.ID
 	err = postgres.Conn(ctx, r.pool).QueryRow(ctx, `WITH requested AS (
  SELECT * FROM jsonb_to_recordset($6::jsonb) AS wanted(mr_id uuid, area_id uuid, service_id uuid, sha text, not_before timestamptz)
 )
-SELECT w.mr_id, w.sha, o.fact->>'environment', o.occurred_at, o.fact->>'source_url'
+SELECT w.mr_id, w.sha, o.fact->>'environment', o.occurred_at, o.fact->>'source_url',
+ (o.fact->'deployment'->>'rolled_back')::boolean,
+ (SELECT jsonb_agg(jsonb_build_object('title',i.fact->'incident'->>'title','occurred_at',i.occurred_at,
+   'source_url',i.fact->>'source_url','recovered_at',i.fact->'incident'->>'recovered_at') ORDER BY i.occurred_at,i.source,i.external_id)
+  FROM normalize.production_observation i
+  WHERE i.organization_id=$1 AND i.project_id=$2 AND i.area_ids <@ $3::uuid[]
+  AND i.kind='incident' AND i.fact->>'exposure'='production' AND i.fact->>'environment'=o.fact->>'environment'
+  AND i.fact->'incident'->>'signal'='incident'
+  AND (i.fact->'incident'->'service_ids') ? (o.fact->'deployment'->>'service_id')
+  AND i.occurred_at>=o.occurred_at AND i.occurred_at<$5 AND i.observed_at<=$5 AND i.imported_at<=$5
+  AND i.fact->'incident'->'confirmed_deployment'->>'source'=o.source
+  AND i.fact->'incident'->'confirmed_deployment'->>'external_id'=o.external_id)
 FROM normalize.production_observation o
 CROSS JOIN LATERAL jsonb_to_recordset(o.fact->'deployment'->'changes') AS change(area_id uuid, sha text)
 JOIN requested w ON (w.area_id, w.sha) = (change.area_id, change.sha)
@@ -131,7 +142,7 @@ WHERE o.organization_id=$1 AND o.project_id=$2 AND o.area_ids <@ $3::uuid[]
     AND o.kind='deployment' AND o.fact->>'exposure'='production' AND o.fact->'deployment'->>'status'='succeeded'
     AND o.occurred_at >= $4 AND o.occurred_at < $5 AND o.observed_at <= $5 AND o.imported_at <= $5
 ORDER BY o.occurred_at, o.source, o.external_id, w.mr_id, w.sha LIMIT 1`,
-		uuid.UUID(org), uuid.UUID(project), areas, q.From, q.To, wanted).Scan(&mr, &out.SHA, &out.Environment, &out.OccurredAt, &out.SourceURL)
+		uuid.UUID(org), uuid.UUID(project), areas, q.From, q.To, wanted).Scan(&mr, &out.SHA, &out.Environment, &out.OccurredAt, &out.SourceURL, &out.RolledBack, &out.Incidents)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

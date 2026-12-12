@@ -128,6 +128,15 @@ function mount({
           return jsonResponse(matrix, 200, { ETag: '"3"' })
         case `/api/v1/projects/${projectId}/baselines`:
           return jsonResponse({ data: [] } satisfies Schema['BaselineList'])
+        case `/api/v1/projects/${projectId}/check-execution`:
+          return jsonResponse({
+            mode: 'ci',
+            available: true,
+            pending: false,
+            repositories: 1,
+            discovered: [],
+            runs: [],
+          } satisfies Schema['CheckExecution'])
         case ciEndpoint:
           return jsonResponse(configuration)
         case tokensEndpoint:
@@ -454,7 +463,7 @@ it('creates the first matrix from project options and opens its CI configuration
     ],
   })
 
-  fireEvent.click(screen.getByRole('link', { name: 'Инструкция CI' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Где запускать проверки' }))
   expect(await screen.findByText(/allow_failure: true/u)).toBeInTheDocument()
 })
 
@@ -524,7 +533,7 @@ it('asks before leaving the first draft', async () => {
     },
   })
   await addFirstCodeRow()
-  fireEvent.click(screen.getByRole('link', { name: 'Инструкция CI' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Где запускать проверки' }))
   expect(
     await screen.findByRole('dialog', { name: 'Изменения не сохранены' }),
   ).toBeInTheDocument()
@@ -656,7 +665,7 @@ it('reopens the preview against the latest version after 412 without losing conc
 it('asks before leaving a changed matrix and keeps the draft if the user stays', async () => {
   const { router } = mount()
   await changeCode()
-  const link = screen.getByRole('link', { name: 'Инструкция CI' })
+  const link = screen.getByRole('link', { name: 'Где запускать проверки' })
   fireEvent.click(link)
   const dialog = await screen.findByRole('dialog', {
     name: 'Изменения не сохранены',
@@ -675,7 +684,7 @@ it('asks before leaving a changed matrix and keeps the draft if the user stays',
     ).getByRole('button', { name: 'Отбросить изменения' }),
   )
   expect(
-    await screen.findByRole('heading', { name: 'Подключение шага CI' }),
+    await screen.findByRole('heading', { name: 'Запуск проверок' }),
   ).toBeInTheDocument()
 })
 
@@ -909,4 +918,58 @@ it('revokes the selected token through confirmation and refreshes its status', a
     `${tokensEndpoint}/${token.id}`,
     expect.objectContaining({ method: 'DELETE' }),
   )
+})
+
+it('runs cloud checks, acknowledges detected settings and switches to project CI', async () => {
+  const commands: string[] = []
+  let ciRequests = 0
+  const state: Schema['CheckExecution'] = {
+    mode: 'cloud',
+    available: true,
+    pending: false,
+    repositories: 1,
+    discovered: ['Документация · api/docs'],
+    runs: [
+      {
+        repository: 'org/api',
+        sha: 'a'.repeat(40),
+        created_at: '2026-11-08T10:00:00Z',
+        reason: 'request',
+        status: 'partial',
+        detail: '',
+        profiles: ['go-default'],
+      },
+    ],
+  }
+  mount({
+    at: setupPath,
+    handle(url, init) {
+      if (url.pathname === ciEndpoint) ciRequests++
+      if (!url.pathname.endsWith('/check-execution')) return
+      if (init?.method === 'POST') {
+        if (typeof init.body !== 'string') throw new Error('Missing body')
+        const { action } = JSON.parse(init.body) as { action: string }
+        commands.push(action)
+        if (action === 'review') state.discovered = []
+        if (action === 'run') state.pending = true
+        if (action === 'ci') state.mode = 'ci'
+      }
+      return jsonResponse(state)
+    },
+  })
+  expect(await screen.findByText('Документация · api/docs')).toBeVisible()
+  expect(screen.getByText('Частично')).toBeVisible()
+  expect(screen.getByText('aaaaaaaa')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Настройки проверены' }))
+  await waitFor(() => {
+    expect(screen.queryByText('Документация · api/docs')).toBeNull()
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Запустить сейчас' }))
+  expect(await screen.findByText(/Запуск запрошен/)).toBeVisible()
+  expect(ciRequests).toBe(0)
+  fireEvent.click(screen.getByRole('button', { name: 'Свой CI' }))
+  await waitFor(() => {
+    expect(ciRequests).toBeGreaterThan(0)
+  })
+  expect(commands).toEqual(['review', 'run', 'ci'])
 })

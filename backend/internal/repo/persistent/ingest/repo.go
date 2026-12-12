@@ -42,12 +42,20 @@ func (r *Repo) SaveReceipt(ctx context.Context, rc entity.Receipt) error {
 	if err != nil {
 		return fmt.Errorf("ingest: save receipt: %w", err)
 	}
+	if rc.CloudRef != "" {
+		_, err = postgres.Conn(ctx, r.pool).Exec(ctx, `INSERT INTO change.cloud_output(organization_id,receipt_id,ref_name) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, uuid.UUID(rc.OrganizationID), uuid.UUID(rc.ID), rc.CloudRef)
+		return err
+	}
 	return nil
 }
 
 func (r *Repo) Receipt(ctx context.Context, orgID, id entity.ID) (entity.Receipt, error) {
 	row, err := New(postgres.Conn(ctx, r.pool)).GetReceipt(ctx, GetReceiptParams{OrganizationID: uuid.UUID(orgID), ID: uuid.UUID(id)})
-	return receipt(row, err)
+	out, err := receipt(row, err)
+	if err == nil && out.Channel == entity.ChannelCI && out.UploadTokenID == nil {
+		err = postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT coalesce((SELECT ref_name FROM change.cloud_output WHERE organization_id=$1 AND receipt_id=$2),'')`, uuid.UUID(orgID), uuid.UUID(id)).Scan(&out.CloudRef)
+	}
+	return out, err
 }
 
 // LockReceipt reads a receipt for update: one intake of a package finishes it.

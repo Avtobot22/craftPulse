@@ -278,6 +278,11 @@ func (u *UseCase) buildSummary(ctx context.Context, org entity.ID, mr entity.Sum
 	if run.Run.StartedAt != nil {
 		at = *run.Run.StartedAt
 	}
+	// Onboarding may create the first matrix after an open MR was collected.
+	// Only use a later cut when this exact head was processed by a cloud worker.
+	if mr.CloudCheckedAt != nil {
+		at = *mr.CloudCheckedAt
+	}
 	profile, entries, err := u.summaryProfile(ctx, org, mr.AreaID, at)
 	if err != nil {
 		return nil, time.Time{}, err
@@ -323,7 +328,7 @@ func (u *UseCase) buildSummary(ctx context.Context, org entity.ID, mr entity.Sum
 	if err != nil {
 		return nil, time.Time{}, err
 	}
-	if v.PipelineState != "complete" {
+	if v.PipelineState != "complete" && mr.CloudCheckedAt == nil {
 		v.PipelineState = "running"
 		switch run.Run.Outcome {
 		case entity.CISuccess, entity.CIFailed, entity.CICanceled, entity.CISkipped:

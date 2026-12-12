@@ -231,6 +231,9 @@ func (u *UseCase) saveSubmitted(ctx context.Context, s entity.Subject, rc entity
 	actor, actorID, operation := entity.ActorUser, s.UserID, "createImport"
 	if rc.Channel == entity.ChannelCI {
 		actor, actorID, operation = entity.ActorUploadToken, s.UploadTokenID, "uploadPackage"
+		if rc.UploadTokenID == nil {
+			actor, actorID, operation = entity.ActorSystem, entity.ID{}, "cloudCheck"
+		}
 	}
 	return u.d.Auditor.Record(ctx, entity.AuditEvent{
 		OrganizationID: s.OrganizationID, OccurredAt: u.d.Clock.Now(), ActorKind: actor, ActorID: actorID,
@@ -358,3 +361,13 @@ func recordReason(code string) string {
 }
 
 func errorf(format string, args ...any) error { return fmt.Errorf("ingest: "+format, args...) }
+
+// SubmitCloud is only called by the worker, after verifying the snapshot scope.
+func (u *UseCase) SubmitCloud(ctx context.Context, s entity.Subject, connection, scope entity.ID, ref string, pkg io.Reader) (entity.Receipt, error) {
+	id, err := u.d.NewID()
+	if err != nil {
+		return entity.Receipt{}, err
+	}
+	rc := entity.Receipt{CloudRef: ref, ID: id, OrganizationID: s.OrganizationID, Channel: entity.ChannelCI, ProjectID: &s.ProjectID, RequestedBy: &s.UserID, ConnectionID: &connection, ScopeID: &scope, ReceivedAt: u.d.Clock.Now(), QuarantineKey: quarantineKey(s.OrganizationID, id)}
+	return u.submit(ctx, s, rc, pkg, nil)
+}

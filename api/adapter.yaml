@@ -276,6 +276,38 @@ paths:
         '502': {$ref: '#/components/responses/InvalidResponse'}
         '503': {$ref: '#/components/responses/Unavailable'}
         '504': {$ref: '#/components/responses/Timeout'}
+  /connections/{connection_id}/repository-snapshot:
+    post:
+      operationId: repositorySnapshot
+      summary: Получить ревизии или архив репозитория
+      description: Без SHA возвращает ревизии веток и открытых запросов. По SHA возвращает tar.gz без учётных данных.
+      tags: [collect]
+      parameters:
+        - $ref: '#/components/parameters/ConnectionId'
+        - $ref: '#/components/parameters/Organization'
+        - $ref: '#/components/parameters/ContractVersion'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SnapshotRequest'}
+            example: {repository: '123'}
+      responses:
+        '200':
+          description: Ревизии или снимок исходного кода.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RepositorySnapshot'}
+              example: {revisions: [{sha: '887766554433221100ffeeddccbbaa9988776655', ref: main, kind: default}]}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/SourceForbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '502': {$ref: '#/components/responses/InvalidResponse'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        '504': {$ref: '#/components/responses/Timeout'}
   /connections/{connection_id}/manifest:
     post:
       operationId: manifest
@@ -553,6 +585,33 @@ components:
           schema: {$ref: '#/components/schemas/AdapterError'}
           example: {code: timeout, detail: source did not answer in 30s, retry_at: null, correlation_id: 0193a5b0-7c2e-7d41-8a10-5e2f0c9d4b14}
   schemas:
+    SnapshotRequest:
+      type: object
+      additionalProperties: false
+      required: [repository]
+      properties:
+        repository: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+        sha: {type: string, pattern: '^[0-9a-f]{40}$'}
+        since: {type: string, format: date-time}
+        known_heads:
+          type: array
+          maxItems: 5000
+          items: {type: string, pattern: '^[0-9a-f]{40}$'}
+    RepositoryRevision:
+      type: object
+      additionalProperties: false
+      required: [sha, ref, kind]
+      properties:
+        sha: {type: string, pattern: '^[0-9a-f]{40}$'}
+        ref: {type: string, maxLength: 1024}
+        kind: {type: string, enum: [default, push, request]}
+    RepositorySnapshot:
+      type: object
+      additionalProperties: false
+      required: [revisions]
+      properties:
+        revisions: {type: array, items: {$ref: '#/components/schemas/RepositoryRevision'}}
+        archive: {type: string, format: byte}
     AdapterError:
       type: object
       required: [code, detail, retry_at, correlation_id]

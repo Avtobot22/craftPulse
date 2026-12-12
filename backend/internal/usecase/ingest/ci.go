@@ -27,6 +27,9 @@ func (u *UseCase) ciScope(ctx context.Context, rc entity.Receipt, m *envelope.Ma
 		return entity.ID{}, false, err
 	}
 	allowed := slices.ContainsFunc(sources, func(r entity.AreaSource) bool {
+		if rc.ScopeID != nil && (r.ScopeID != *rc.ScopeID || !r.Active || r.ConnectionStatus != entity.ConnectionActive) {
+			return false
+		}
 		return r.InstanceID == inst.ID && r.NativeScopeID == m.Area.NativeId
 	})
 	return inst.ID, allowed, nil

@@ -1,0 +1,224 @@
+package app
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/stretchr/testify/require"
+
+	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/internal/usecase/calc"
+	analyzer "github.com/Avtobot22/craftPulse/backend/internal/usecase/cloud"
+	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
+	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
+)
+
+func TestCloudProjectSetup(t *testing.T) {
+	e := newIdentityEnv(t)
+	ctx := t.Context()
+	store := newCloudRepo(e.app)
+	require.NoError(t, store.Tick(ctx, e.orgID))
+	path := "/api/v1/projects/" + e.project.String() + "/check-execution"
+	get := func() string {
+		rec := e.call(t, e.lead, "", http.MethodGet, path, nil, nil)
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		return rec.Body.String()
+	}
+	post := func(action string) string {
+		rec := e.call(t, e.lead, "", http.MethodPost, path, http.Header{"Origin": {_site}, "Content-Type": {"application/json"}}, []byte(`{"action":"`+action+`"}`))
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		return rec.Body.String()
+	}
+	require.Contains(t, get(), `"mode":"cloud"`)
+	require.Contains(t, post("run"), `"pending":true`)
+	src, err := store.Due(ctx, e.orgID)
+	require.NoError(t, err)
+	require.Equal(t, e.project, src.Project)
+	rev := entity.CloudRevision{SHA: strings.Repeat("a", 40), Kind: "default", Ref: "main"}
+	require.NoError(t, store.Schedule(ctx, src, time.Now(), []entity.CloudRevision{rev}, ""))
+	job, err := store.Claim(ctx, e.orgID)
+	require.NoError(t, err)
+	require.Equal(t, "manual", job.Reason)
+	w := cloudWorker{pool: e.app, repo: store, orgs: e.orgs, catalog: e.catalog}
+	tree := analyzer.Tree{"services/billing/go.mod": []byte("module test"), "services/billing/docs/guide.md": []byte("# Start"), "other/go.mod": []byte("module example"), "legacy/go.mod": []byte("module ignored")}
+	tasks, err := w.prepare(ctx, job, tree)
+	require.NoError(t, err)
+	require.NotEmpty(t, tasks)
+	require.Contains(t, get(), "services/billing/docs")
+	require.Contains(t, get(), "other")
+	require.NotContains(t, get(), "legacy")
+	require.NotContains(t, post("review"), "services/billing/docs")
+	_, err = w.prepare(ctx, job, tree)
+	require.NoError(t, err)
+	require.NotContains(t, get(), "services/billing/docs")
+	for i := range w.catalog.Profiles {
+		if w.catalog.Profiles[i].ID == "go-default" {
+			w.catalog.Profiles[i].RulesHash = []byte(strings.Repeat("x", 32))
+		}
+	}
+	for range 2 {
+		_, err = w.prepare(ctx, job, tree)
+		require.NoError(t, err)
+	}
+	var versions int
+	require.NoError(t, e.owner.QueryRow(ctx, `SELECT count(*) FROM change.profile_version WHERE project_id=$1`, e.project.String()).Scan(&versions))
+	require.Equal(t, 2, versions, "refresh the pinned rules only once")
+	require.NoError(t, store.Finish(ctx, job, []string{"go-default"}, nil, "test failure"))
+	require.Contains(t, get(), "test failure")
+	src.Since = new(time.Now())
+	src.Requested = nil
+	src.Heads = []string{rev.SHA}
+	require.NoError(t, store.Schedule(ctx, src, time.Now(), []entity.CloudRevision{rev}, ""))
+	_, err = store.Claim(ctx, e.orgID)
+	require.Error(t, err)
+	require.NoError(t, store.Schedule(ctx, src, time.Now(), []entity.CloudRevision{rev, {Kind: "request", SHA: rev.SHA, Ref: "42"}}, ""))
+	review, err := store.Claim(ctx, e.orgID)
+	require.NoError(t, err)
+	require.Equal(t, "request/42", review.Ref)
+	tree["pr-only/go.mod"] = []byte("module example.org/pr")
+	tree["pr-only/docs/start.md"] = []byte("# Start")
+	preview, err := w.prepare(ctx, review, tree)
+	require.NoError(t, err)
+	require.True(t, slices.ContainsFunc(preview, func(task analyzer.Task) bool { return task.Prefix == "pr-only" && task.Profile == "go-default" }))
+	require.NotContains(t, get(), "pr-only")
+
+	require.NoError(t, store.Finish(ctx, review, nil, nil, "test"))
+	base, mergeBase := strings.Repeat("b", 40), strings.Repeat("c", 40)
+	m := mrManifest("42")
+	m.Source.InstanceKey = _checksInstance
+	now := e.clock.Now()
+	r := mrRecord(t, "merge_request", "9001", "", "v1", envelope.MergeRequestV1{
+		ProjectNativeId: "42", Iid: new(42), State: "open", HeadSha: rev.SHA, BaseSha: &base, MergeBaseSha: &mergeBase,
+		SourceBranch: "topic", TargetBranch: "main", OpenedAt: now, UpdatedAt: &now,
+	})
+	e.submit(t, pack(t, m, r))
+	require.NoError(t, store.Tick(ctx, e.orgID))
+	require.NoError(t, store.Tick(ctx, e.orgID))
+	comparison, err := store.Claim(ctx, e.orgID)
+	require.NoError(t, err)
+	require.Equal(t, "base", comparison.Reason)
+	require.Equal(t, mergeBase, comparison.SHA)
+	require.NoError(t, store.Finish(ctx, comparison, nil, nil, "test"))
+	_, err = store.Claim(ctx, e.orgID)
+	require.Error(t, err)
+	require.Contains(t, post("ci"), `"mode":"ci"`)
+	require.NoError(t, store.Tick(ctx, e.orgID))
+	require.Contains(t, get(), `"mode":"ci"`)
+}
+
+func TestCloudPrivateAdapters(t *testing.T) {
+	sha := strings.Repeat("a", 40)
+	archive := []byte("fixture archive")
+	check := func(t *testing.T, e gitLabTestEnv) {
+		e.probe(t)
+		input := adaptersdk.SnapshotRequest{Repository: "7"}
+		status, body := e.call(t, http.MethodPost, "repository-snapshot", input)
+		require.Equal(t, 200, status, string(body))
+		var reply adaptersdk.RepositorySnapshot
+		require.NoError(t, json.Unmarshal(body, &reply))
+		require.Contains(t, reply.Revisions, adaptersdk.RepositoryRevision{Kind: "default", Ref: "main", Sha: sha})
+		input.Sha = &sha
+		status, body = e.call(t, http.MethodPost, "repository-snapshot", input)
+		require.Equal(t, 200, status, string(body))
+		require.NoError(t, json.Unmarshal(body, &reply))
+		require.NotNil(t, reply.Archive)
+		require.Equal(t, archive, *reply.Archive)
+		require.NotContains(t, e.logs.String(), string(archive))
+	}
+	t.Run("github", func(t *testing.T) {
+		e, f := newGitHubFixture(t)
+		f.responses["/repos/demo/project-7/branches"] = json.RawMessage(`[{"name":"main","commit":{"sha":"` + sha + `"}}]`)
+		f.responses["/repos/demo/project-7/tarball/"+sha] = archive
+		check(t, e)
+	})
+	t.Run("gitlab", func(t *testing.T) {
+		fallback := &gitLabFixture{}
+		e := newGitLabTestEnvWithSource(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("PRIVATE-TOKEN") != _gitLabToken {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			switch r.URL.Path {
+			case "/api/v4/projects/7/repository/branches":
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`[{"name":"main","commit":{"id":"` + sha + `"}}]`))
+			case "/api/v4/projects/7/repository/archive.tar.gz":
+				if r.URL.Query().Get("sha") != sha {
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				_, _ = w.Write(archive)
+			default:
+				fallback.ServeHTTP(w, r)
+			}
+		}))
+		check(t, e)
+	})
+}
+
+// An open MR may predate onboarding. Its cloud reports still belong to the
+// matrix confirmed at scan time, even without a CI pipeline or upload token.
+func TestCloudSummaryWithoutPipeline(t *testing.T) {
+	e := newIdentityEnv(t)
+	ctx := t.Context()
+	store := newCloudRepo(e.app)
+	require.NoError(t, store.Tick(ctx, e.orgID))
+	src, err := store.Due(ctx, e.orgID)
+	require.NoError(t, err)
+	head, base := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	m := mrManifest("42")
+	m.Source.InstanceKey = _checksInstance
+	page := pack(t, m, mrRecord(t, "merge_request", "9001", "", "v1", envelope.MergeRequestV1{
+		ProjectNativeId: "42", Iid: new(42), State: "open", HeadSha: head, BaseSha: &base,
+		SourceBranch: "topic", TargetBranch: "main", OpenedAt: e.clock.Now(),
+	}))
+	first := e.submit(t, page)
+	mr := mrID(t, e.normalized, "9001")
+	e.clock.Advance(time.Minute)
+	project := uuid.UUID(e.project)
+	confirmed := e.confirm(t, project, `"0"`, uuid.New(),
+		row(e.goComponent, "go", "code", "builtin", "go-default"),
+		row(e.goComponent, "", "secrets", "builtin", "gitleaks-default"),
+		row(e.goComponent, "", "sca", "builtin", "trivy-default"))
+	require.Equal(t, http.StatusCreated, confirmed.Code, confirmed.Body.String())
+	e.clock.Advance(time.Minute)
+	for _, scan := range []struct{ sha, ref, rule string }{{head, "request/42", "nilerr"}, {base, "", "errcheck"}} {
+		pkg := reportPackageOf(t, _checksInstance, scan.sha, reportSpec{
+			name: "lint.sarif", kind: "code", format: "sarif", producer: "golangci-lint", version: "2.15.0",
+			component: &envelope.ScanComponent{Id: &e.goComponent, PathPrefix: "services/billing"},
+			content:   sarifOf(hit{scan.rule, "services/billing/order.go", 5, ""}), exit: "findings", completeness: "complete",
+			rulesHash: strings.Repeat("3", 64),
+		})
+		rc, err := e.uc.SubmitCloud(ctx, entity.Subject{OrganizationID: e.orgID, ProjectID: e.project, UserID: e.admin.UserID}, src.Connection, src.Scope, scan.ref, bytes.NewReader(pkg))
+		require.NoError(t, err)
+		require.NoError(t, e.uc.ProcessPackage(ctx, e.orgID, rc.ID))
+		e.drain(t)
+	}
+	source := &summaryTestAdapter{source: entity.AreaSource{InstanceID: *first.SourceInstanceID, Kind: entity.ScopeRepository, NativeScopeID: "42", Active: true, ConnectionStatus: entity.ConnectionActive}, fetch: func(entity.FetchInput) []byte { return page }}
+	deps, err := newSummaryDeps(e.app, source, e.norm, new(calc.UseCase), e.store, prometheus.NewRegistry())
+	require.NoError(t, err)
+	u := newSummarizer(e.app, e.norm, e.orgs, e.clock, &summaryDecisions{Decisions: e.decisions}, deps, e.catalog)
+	var id int64
+	require.NoError(t, e.owner.QueryRow(ctx, `SELECT id FROM river_job WHERE kind='change.summary' AND state='available' AND args->>'mr_id'=$1`, mr.String()).Scan(&id))
+	require.NoError(t, u.RunSummary(ctx, entity.ChangeSummaryJob{OrganizationID: e.orgID, MRID: mr}, completeJob(id)))
+	member := e.exceptionActor(t, "cloud-summary-member", []roleInput{{Role: "project_manager", ProjectID: &project}})
+	summaryReadAPI(t, e, *first.SourceInstanceID, entity.ID(e.userID(t, e.orgID, "cloud-summary-member")))
+	path := "/api/v1/merge-requests/" + mr.String() + "/summary?head_sha=" + head
+	summary := decode[openapi.MergeRequestSummary](t, codeRead(t, e.loginEnv, member, path, "MergeRequestSummary"))
+	require.Nil(t, summary.Ci)
+	require.Equal(t, &base, summary.BaseSha)
+	require.NotNil(t, summary.ReviewImpact)
+	require.NotEmpty(t, *summary.ReviewImpact)
+	impact := (*summary.ReviewImpact)[0]
+	require.Equal(t, openapi.AnalysisKind("code"), impact.AnalysisKind)
+	require.Equal(t, 1, impact.Introduced)
+	require.Equal(t, 1, impact.Resolved)
+}

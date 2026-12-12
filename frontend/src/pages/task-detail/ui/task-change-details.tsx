@@ -1,8 +1,8 @@
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { generatePath, useOutletContext, useSearchParams } from 'react-router'
 import { ActivityTime, ActorKindBadge, SourceLink } from '@/entities/activity'
-import { ReviewWaitDetails } from '@/entities/merge-request'
-import { getMergeRequest } from '@/shared/api'
+import { ReviewWaitDetails, ReviewImpact } from '@/entities/merge-request'
+import { getMergeRequest, getMergeRequestSummary } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
@@ -28,11 +28,31 @@ const mrStates = {
   closed: 'Закрыт',
 } satisfies Record<components['schemas']['MergeRequest']['state'], string>
 
+function LinkedImpact({ api, mr }: { api: ApiClient; mr: MergeRequest }) {
+  const options = getMergeRequestSummary(api, mr.id, { head_sha: mr.head_sha })
+  const query = useQuery({
+    ...options,
+    queryKey: [...options.queryKey, mr.head_sha],
+    refetchOnMount: 'always',
+  })
+  if (query.isPending) return <p>Загружаем результат проверок…</p>
+  if (
+    !query.data ||
+    query.isError ||
+    query.data.head_sha !== mr.head_sha ||
+    query.data.status !== 'ready'
+  )
+    return <p>Нет доступной сводки проверок для текущего коммита.</p>
+  return <ReviewImpact summary={query.data} compact />
+}
+
 function MergeRequestDetails({
+  api,
   mr,
   reference,
   task,
 }: {
+  api: ApiClient
   mr: MergeRequest
   reference: TaskLink['to']
   task: TaskDetail
@@ -92,6 +112,7 @@ function MergeRequestDetails({
           Текущий head SHA <code>{mr.head_sha}</code>
         </p>
       </details>
+      {canReadMR && <LinkedImpact api={api} mr={mr} />}
       {canReadMR && (
         <p>
           <InspectionLink
@@ -192,6 +213,7 @@ export function TaskChangeDetails({
                 <li key={to.id}>
                   {request?.isSuccess ? (
                     <MergeRequestDetails
+                      api={api}
                       mr={request.data}
                       reference={to}
                       task={task}

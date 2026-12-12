@@ -87,8 +87,17 @@ type TaskProductionKey struct {
 	NotBefore time.Time `json:"not_before"`
 }
 
-// TaskProductionRelease is the evidence from the first observed successful production rollout.
+type ReleaseIncident struct {
+	Title       string     `json:"title"`
+	SourceURL   string     `json:"source_url"`
+	OccurredAt  time.Time  `json:"occurred_at"`
+	RecoveredAt *time.Time `json:"recovered_at"`
+}
+
+// TaskProductionRelease describes the first observed successful production rollout.
 type TaskProductionRelease struct {
+	RolledBack  *bool
+	Incidents   []ReleaseIncident
 	MRID        ID
 	SHA         string
 	Environment string
