@@ -8523,7 +8523,7 @@ components:
       required: [account_id, display_name]
       properties:
         account_id: {type: string, format: uuid}
-        display_name: {type: [string, 'null'], description: Имя или логин назначенного аккаунта в источнике, если доступны.}
+        display_name: {type: [string, 'null'], description: 'Имя или логин назначенного аккаунта в источнике, если доступны.'}
     TaskSummary:
       type: object
       required: [id, key, title, project_id, status, task_type, size_label, team_id, age_seconds, over_target, updated_at, source_url]

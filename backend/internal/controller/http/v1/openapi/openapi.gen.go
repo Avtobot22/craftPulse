@@ -10046,7 +10046,7 @@ type TaskAgingStatusCount struct {
 type TaskAssignee struct {
 	AccountId openapi_types.UUID `json:"account_id"`
 
-	// DisplayName Имя или логин назначенного аккаунта в источнике
+	// DisplayName Имя или логин назначенного аккаунта в источнике, если доступны.
 	DisplayName *string `json:"display_name"`
 }
 

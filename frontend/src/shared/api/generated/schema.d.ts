@@ -5542,7 +5542,7 @@ export interface components {
         TaskAssignee: {
             /** Format: uuid */
             account_id: string;
-            /** @description Имя или логин назначенного аккаунта в источнике */
+            /** @description Имя или логин назначенного аккаунта в источнике, если доступны. */
             display_name: string | null;
         };
         TaskSummary: {
