@@ -350,7 +350,9 @@ it('сохраняет выбранное поле PR для одного под
   })
   fireEvent.change(field, { target: { value: 'Связанные PR' } })
   save()
-  await waitFor(() => expect(saves).toHaveBeenCalledOnce())
+  await waitFor(() => {
+    expect(saves).toHaveBeenCalledOnce()
+  })
   expect(jsonBody(saves.mock.calls[0]?.[0])).toEqual({
     pull_request_field: 'Связанные PR',
   })

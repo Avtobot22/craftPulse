@@ -362,9 +362,9 @@ export function ConnectionEditor({
                 label="Поле Jira со ссылками на PR (имя или ID)"
                 issues={issues}
                 value={draft.pull_request_field}
-                change={(pull_request_field) =>
+                change={(pull_request_field) => {
                   edit({ ...draft, pull_request_field })
-                }
+                }}
                 placeholder="GitHub Pull Requests"
                 maxLength={255}
                 required={false}
