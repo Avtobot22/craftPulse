@@ -56,7 +56,8 @@ func (u *UseCase) collectionOf(ctx context.Context, orgID entity.ID, sources []e
 	err := u.d.Tx.InOrgTx(ctx, orgID, func(ctx context.Context) error {
 		for i := range sources {
 			src := &sources[i]
-			if !src.Active || (dataKind == "merge_requests" && src.Kind != entity.ScopeRepository) {
+			if !src.Active || (dataKind == "merge_requests" && src.Kind != entity.ScopeRepository) ||
+				(dataKind == _dataTasks && src.Kind != entity.ScopeTrackerProject) {
 				continue
 			}
 			if dataKind == "ci" && src.Kind != entity.ScopeRepository && src.Kind != entity.ScopeCIProject {

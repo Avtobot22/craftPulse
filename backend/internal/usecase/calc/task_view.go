@@ -51,7 +51,7 @@ func (*UseCase) TaskWorkflow(f *entity.TaskObservationFacts) entity.TaskWorkflow
 			out.OverTarget = &over
 		}
 	}
-	if tl.knownAt(f.AsOf) {
+	if !tl.slice.Conflict && tl.knownAt(f.AsOf) {
 		out.Blocked = taskBlocks(tl)
 	}
 	return out

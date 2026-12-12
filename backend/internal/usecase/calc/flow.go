@@ -22,8 +22,9 @@ type input struct {
 	// targets are the durations of the targets in force at the knowledge number by group (FR-019).
 	targets map[entity.TargetGroup]int64
 	// followUp is the window H of T23 (BR-008).
-	followUp   time.Duration
-	collection []entity.AreaCollection
+	followUp         time.Duration
+	collection       []entity.AreaCollection
+	reviewCollection []entity.AreaCollection
 }
 
 // pointCalc builds the points of one metric over a period from the timelines, one per estimator.

@@ -24,7 +24,7 @@ func (p period) has(t time.Time) bool { return !t.Before(p.start) && t.Before(p.
 // only rules the period out when neither it nor the unknown span falls there (BR-004, TZ 4.3).
 func (tl *timeline) firstIn(p period, proven bool, observed *time.Time) membership {
 	if tl.slice.Conflict {
-		if tl.slice.Created.Before(p.end) {
+		if tl.slice.Created.Before(p.end) && !tl.endedBefore(p.start) {
 			return memberUnknown
 		}
 		return memberOut
@@ -74,10 +74,16 @@ func (tl *timeline) observedStart() *time.Time {
 	return nil
 }
 
+// Only exclude periods strictly after the observed completion. The
+// completion itself still belongs to the period starting at its timestamp.
+func (tl *timeline) endedBefore(at time.Time) bool {
+	return tl.confirmedEnd != nil && tl.confirmedEnd.Before(at)
+}
+
 // historyCovers tells whether the known history describes the task over the whole period.
 func (tl *timeline) historyCovers(p period) bool {
 	if tl.slice.Conflict {
-		return !tl.slice.Created.Before(p.end)
+		return !tl.slice.Created.Before(p.end) || tl.endedBefore(p.start)
 	}
 	h := tl.slice.HistoryFrom
 	return h == nil || !h.After(p.start) || !tl.slice.Created.Before(p.end)
@@ -89,7 +95,7 @@ func (tl *timeline) knownAt(t time.Time) bool {
 		return true
 	}
 	if tl.slice.Conflict {
-		return false
+		return tl.confirmedEnd != nil && !t.Before(*tl.confirmedEnd)
 	}
 	h := tl.slice.HistoryFrom
 	return h == nil || !t.Before(*h)

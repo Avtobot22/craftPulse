@@ -123,6 +123,12 @@ export function ReportRevision({
             </Label>
           </li>
         )}
+        {report.accessCheckUnavailable && (
+          <li role="status">
+            Не удалось проверить доступ ко всем источникам. Значения могут быть
+            занижены, в том числе до нуля. Повторите чтение отчёта.
+          </li>
+        )}
         {report.access_limited && (
           <li>
             <Label theme="warning">Доступ к данным ограничен</Label>

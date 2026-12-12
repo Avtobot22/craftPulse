@@ -42,6 +42,7 @@ export function ReportHighlights({ block }: { block: ReportBlockProps }) {
                 )}
               </time>
               <MetricValue
+                metricId={series.metric_id}
                 value={point.value}
                 renderValue={(display) => (
                   <Button

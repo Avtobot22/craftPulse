@@ -2,6 +2,7 @@ import { Flex, Text } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
 import type { components, OpenCodes } from '@/shared/api'
 import { DataStateBadge } from '@/shared/ui'
+import { boundedFlowCount } from '../model/task-flow'
 import './metric-value.css'
 import type { DataState } from '@/shared/ui'
 
@@ -9,6 +10,7 @@ type Value = OpenCodes<components['schemas']['MetricValue']>
 
 export interface MetricValueProps {
   value: Value
+  metricId?: string
   showCompleteness?: boolean
   showBreakdown?: boolean
   excludedLabel?: string
@@ -152,6 +154,7 @@ export function metricReason(code: string | null) {
 export function MetricValue({
   value,
   renderValue,
+  metricId,
   showCompleteness = false,
   showBreakdown = false,
   excludedLabel = 'Исключено',
@@ -173,7 +176,13 @@ export function MetricValue({
       (bound?.kind === 'lower' || bound?.kind === 'upper')
     ) {
       const direction = bound.kind === 'lower' ? 'Не менее' : 'Не более'
-      display = `${direction} ${formatValue(bound.value, unit, bound.kind)}`
+      const count =
+        metricId && unit === 'count'
+          ? boundedFlowCount(metricId, value)
+          : undefined
+      display = count
+        ? count.label + ' шт.'
+        : `${direction} ${formatValue(bound.value, unit, bound.kind)}`
     }
     if (
       (state === 'ASSESSED' || state === 'PROVISIONAL') &&

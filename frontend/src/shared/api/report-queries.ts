@@ -100,6 +100,9 @@ export function readReport(value: unknown) {
   const raw = readRecord(value)
   const revision = readRecord(raw.revision)
   const period = readRecord(raw.period)
+  const notes = readArray(raw.access_notes, (note) =>
+    readString(readRecord(note).code),
+  )
   return {
     team_id: readString(raw.team_id),
     period: { from: readDate(period.from), to: readDate(period.to) },
@@ -119,9 +122,8 @@ export function readReport(value: unknown) {
     ]),
     metrics: readArray(raw.metrics, readReportSeries),
     access_limited: readBoolean(raw.access_limited),
-    sourceAccessLost: readArray(raw.access_notes, (note) =>
-      readString(readRecord(note).code),
-    ).includes('source_access_lost'),
+    sourceAccessLost: notes.includes('source_access_lost'),
+    accessCheckUnavailable: notes.includes('access_check_unavailable'),
   }
 }
 
