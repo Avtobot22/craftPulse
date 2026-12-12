@@ -53,7 +53,8 @@ func (u *UseCase) Create(ctx context.Context, s entity.Subject, in entity.Connec
 	now := u.d.Clock.Now()
 	c := entity.Connection{
 		ID: id, OrganizationID: s.OrganizationID, InstanceID: inst.ID, Provider: in.Provider, Name: in.Name,
-		AdapterKind: in.AdapterKind, ContractVersion: ContractVersions[0], AccessMode: entity.AccessServiceAccount,
+		PullRequestField: strings.TrimSpace(in.PullRequestField),
+		AdapterKind:      in.AdapterKind, ContractVersion: ContractVersions[0], AccessMode: entity.AccessServiceAccount,
 		Status: entity.ConnectionDraft, RowVersion: 1, CreatedBy: s.UserID, CreatedAt: now,
 	}
 	if in.AdapterKind == entity.AdapterClient {
@@ -204,6 +205,10 @@ func (u *UseCase) Update(ctx context.Context, s entity.Subject, id entity.ID, ba
 
 func (u *UseCase) applyPatch(ctx context.Context, s entity.Subject, cur, next entity.Connection, p entity.ConnectionPatch, now time.Time) error {
 	reconfigured := p.AdapterURL != nil || p.AdapterKey != nil
+	if p.PullRequestField != nil {
+		next.PullRequestField = strings.TrimSpace(*p.PullRequestField)
+		reconfigured = reconfigured || next.PullRequestField != cur.PullRequestField
+	}
 	if p.Name != nil {
 		next.Name = *p.Name
 	}
@@ -491,8 +496,15 @@ func (u *UseCase) audit(ctx context.Context, s entity.Subject, operation string,
 	})
 }
 
+func checkPullRequestField(v *entity.ValidationError, provider entity.Provider, field string) {
+	if field != "" && (provider != entity.ProviderJiraCloud || utf8.RuneCountInString(field) > 255 || strings.ContainsAny(field, "\x00\r\n")) {
+		v.Add("/pull_request_field", entity.FieldNotAllowedValue, "")
+	}
+}
+
 func (u *UseCase) validateCreate(ctx context.Context, in entity.ConnectionInput) error {
 	v := &entity.ValidationError{}
+	checkPullRequestField(v, in.Provider, in.PullRequestField)
 	checkName(v, in.Name)
 	builtin := in.AdapterKind == entity.AdapterBuiltin
 	info, cataloged := catalogEntry(in.Provider)
@@ -529,6 +541,9 @@ func (u *UseCase) validateCreate(ctx context.Context, in entity.ConnectionInput)
 
 func (u *UseCase) validatePatch(ctx context.Context, cur entity.Connection, p entity.ConnectionPatch) error {
 	v := &entity.ValidationError{}
+	if p.PullRequestField != nil {
+		checkPullRequestField(v, cur.Provider, *p.PullRequestField)
+	}
 	if p.Name != nil {
 		checkName(v, *p.Name)
 	}

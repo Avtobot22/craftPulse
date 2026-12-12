@@ -7594,6 +7594,7 @@ components:
       type: object
       required: [id, name, provider, instance, status, adapter_kind, access_mode, credentials_set_at, sync_paused, paused_until, last_success_at, scopes, capabilities]
       properties:
+        pull_request_field: {type: string, maxLength: 255, description: Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests.}
         id: {type: string, format: uuid}
         name: {type: string}
         provider: {$ref: '#/components/schemas/Provider'}
@@ -7637,6 +7638,7 @@ components:
       additionalProperties: false
       required: [name, provider, base_url, adapter_kind, adapter_url, adapter_key, credentials, scopes]
       properties:
+        pull_request_field: {type: string, maxLength: 255, description: Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests.}
         name: {type: string, minLength: 1, maxLength: 200}
         provider: {$ref: '#/components/schemas/Provider'}
         base_url: {type: string, format: uri, pattern: '^(https|ssh)://', maxLength: 2048, description: 'Адрес источника. `ssh://` принимается только для адаптера `git`; для остальных адаптеров - 422.'}
@@ -7650,6 +7652,7 @@ components:
       additionalProperties: false
       description: JSON Merge Patch. Отсутствующее поле не меняется.
       properties:
+        pull_request_field: {type: string, maxLength: 255, description: Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests.}
         name: {type: string, minLength: 1, maxLength: 200}
         base_url: {type: string, format: uri, pattern: '^(https|ssh)://', maxLength: 2048}
         adapter_url: {type: string, format: uri, pattern: '^https://'}

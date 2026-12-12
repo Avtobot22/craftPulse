@@ -163,6 +163,7 @@ export function editablePaths(
     '/scopes',
     '/credentials',
   ])
+  if (draft.provider === 'jira_cloud') fields.add('/pull_request_field')
   draft.scopes.forEach((_, index) => {
     const path = '/scopes/' + String(index)
     for (const suffix of ['', '/kind', '/native_scope_id', '/history_from'])

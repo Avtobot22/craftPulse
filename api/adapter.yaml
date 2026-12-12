@@ -615,6 +615,7 @@ components:
       type: object
       required: [base_url, scopes]
       properties:
+        pull_request_field: {type: string, maxLength: 255, description: Имя или ID поля Jira Cloud со ссылками на GitHub PR. Пустая строка выбирает GitHub Pull Requests.}
         base_url: {type: string, format: uri}
         scopes:
           type: array

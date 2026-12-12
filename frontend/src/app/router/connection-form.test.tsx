@@ -343,6 +343,21 @@ it('создаёт черновик Jira Cloud с началом истории 
   })
 })
 
+it('сохраняет выбранное поле PR для одного подключения Jira', async () => {
+  const { saves } = mount({ path: detailPath })
+  const field = await screen.findByRole('textbox', {
+    name: 'Дополнительное поле Jira со ссылками на PR (имя или ID)',
+  })
+  fireEvent.change(field, { target: { value: 'Связанные PR' } })
+  save()
+  await waitFor(() => {
+    expect(saves).toHaveBeenCalledOnce()
+  })
+  expect(jsonBody(saves.mock.calls[0]?.[0])).toEqual({
+    pull_request_field: 'Связанные PR',
+  })
+})
+
 it('убирает учётные данные после ответа, сохраняя только дату', async () => {
   let respond: (response: Response) => void = () => {
     throw Error('Response resolver is not ready')

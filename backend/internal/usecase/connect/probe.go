@@ -106,6 +106,7 @@ func (u *UseCase) RunProbe(ctx context.Context, orgID, connectionID, probeID ent
 			return err
 		}
 		input.BaseURL = inst.BaseURL
+		input.PullRequestField = c.PullRequestField
 		for i := range scopes {
 			if sc := &scopes[i]; sc.Active {
 				input.Scopes = append(input.Scopes, entity.ScopeRef{Kind: sc.Kind, NativeScopeID: sc.NativeScopeID})

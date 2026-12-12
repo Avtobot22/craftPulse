@@ -60,6 +60,9 @@ func (w *writer) repositories(ctx context.Context, candidates []*repositoryCandi
 		v := c.version
 		v.RepositoryID, v.KnownSeq = obj.ID, w.seq
 		w.changes.add(obj.ID, "repository", v.SourceUpdatedAt)
+		if w.provider == _providerGitHub && (!has || cur.WebURL != v.WebURL) {
+			w.linkRepositoryIDs = append(w.linkRepositoryIDs, obj.ID)
+		}
 		if has {
 			supersede = append(supersede, cur.ID)
 		}

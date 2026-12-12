@@ -15,7 +15,7 @@ type Links interface {
 	LockWrites(context.Context, entity.ID) error
 	ReconcileMRRun(context.Context, entity.ID, entity.ID, *entity.ID, *entity.RecordRef, int64) error
 	Record(context.Context, entity.ID, entity.LinkProposal) (entity.LinkEdge, error)
-	ReconcileCandidates(context.Context, entity.ID, entity.ID, []entity.LinkProposal) error
+	ReconcileCandidates(context.Context, entity.ID, entity.ID, []entity.LinkProposal) ([]entity.ID, error)
 	Edge(ctx context.Context, orgID, id entity.ID) (entity.LinkEdge, error)
 	Decide(ctx context.Context, orgID, actor, linkID entity.ID, d entity.LinkDecision, key entity.ID) (entity.LinkEdge, error)
 }

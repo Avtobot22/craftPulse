@@ -27,6 +27,7 @@ export interface ConnectionDraft {
   name: string
   provider: string
   base_url: string
+  pull_request_field: string
   scopes: ScopeRow[]
 }
 
@@ -60,6 +61,7 @@ export function connectionDraft(connection?: Connection): ConnectionDraft {
     provider: connection?.provider ?? '',
     name: connection?.name ?? '',
     base_url: connection?.instance.base_url ?? '',
+    pull_request_field: connection?.pull_request_field ?? '',
     scopes: connection?.scopes.map((scope) => ({
       key: scope.id,
       kind: scope.kind,
@@ -91,6 +93,8 @@ export function connectionChanges(
   return {
     name: draft.name !== baseline.name,
     base_url: draft.base_url !== baseline.base_url,
+    pull_request_field:
+      draft.pull_request_field.trim() !== baseline.pull_request_field,
     scopes:
       JSON.stringify(draft.scopes.map(scopeInput)) !==
       JSON.stringify(baseline.scopes.map(scopeInput)),

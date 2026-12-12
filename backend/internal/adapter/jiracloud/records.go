@@ -2,6 +2,7 @@ package jiracloud
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"slices"
 	"strconv"
@@ -14,9 +15,11 @@ import (
 )
 
 type jiraIssue struct {
-	ID     string     `json:"id"`
-	Key    string     `json:"key"`
-	Fields jiraFields `json:"fields"`
+	Schema map[string]jiraFieldSchema `json:"schema"`
+	Names  map[string]string          `json:"names"`
+	ID     string                     `json:"id"`
+	Key    string                     `json:"key"`
+	Fields jiraFields                 `json:"fields"`
 }
 
 type reference struct {
@@ -78,12 +81,26 @@ func (i *jiraIssue) position() (position, error) {
 	return position{at: i.Fields.Updated.Time, id: id}, nil
 }
 
-func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID string) error {
+func (s source) writeTask(ctx context.Context, i *jiraIssue, page *adaptersdk.Page, observed time.Time, projectID string) error {
+	rec, err := s.taskRecord(ctx, i, observed, projectID)
+	if err != nil {
+		return err
+	}
+	return page.AddRecord(rec)
+}
+
+func (s source) taskRecord(ctx context.Context, i *jiraIssue, observed time.Time, projectID string) (*envelope.Record, error) {
 	f := i.Fields
 	if f.Created.IsZero() || f.Status.ID == "" || f.Type.ID == "" || f.Project.ID != projectID {
-		return invalidResponse("Jira issue fields are incomplete or refer to another project")
+		return nil, invalidResponse("Jira issue fields are incomplete or refer to another project")
 	}
 	raw := make(map[string]*string)
+	if err := i.pullRequestFields(raw, s.binding.PullRequestField); err != nil {
+		return nil, err
+	}
+	if err := s.developmentFields(ctx, i, raw); err != nil {
+		return nil, err
+	}
 	if priority := trimCharacters(strings.TrimSpace(f.Priority.Name), 255); priority != "" {
 		raw["priority.name"] = &priority
 	}
@@ -91,7 +108,9 @@ func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID st
 		raw["issuetype.hierarchyLevel"] = new(strconv.Itoa(*f.Type.HierarchyLevel))
 	}
 	for fieldID, value := range f.raw {
-		if !strings.HasPrefix(fieldID, "customfield_") {
+		// The plugin serializes an in-memory object, including changing Java identity hashes.
+		// Its stable counts, update time and concrete URLs are collected separately.
+		if !strings.HasPrefix(fieldID, "customfield_") || i.Schema[fieldID].Custom == _developmentFieldType {
 			continue
 		}
 		if text, ok := fieldValue(value); ok {
@@ -103,14 +122,14 @@ func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID st
 		links = make([]envelope.TaskRelatedV1, 0, len(*f.Links))
 		for _, link := range *f.Links {
 			if link.ID == "" || link.Type.ID == "" || (link.Inward == nil) == (link.Outward == nil) {
-				return invalidResponse("Jira issue link is missing its identity, type or destination")
+				return nil, invalidResponse("Jira issue link is missing its identity, type or destination")
 			}
 			direction, target, label := "outward", link.Outward, link.Type.Outward
 			if link.Inward != nil {
 				direction, target, label = "inward", link.Inward, link.Type.Inward
 			}
 			if _, ok := numericID(target.ID); !ok {
-				return invalidResponse("Jira issue link has no numeric destination ID")
+				return nil, invalidResponse("Jira issue link has no numeric destination ID")
 			}
 			raw["issuelink/"+link.ID] = new(direction + "/" + link.Type.ID + "/" + target.ID)
 			label = trimCharacters(strings.TrimSpace(label), 255)
@@ -122,7 +141,7 @@ func (i *jiraIssue) task(page *adaptersdk.Page, observed time.Time, projectID st
 	})
 	links = slices.Compact(links)
 	related := links[:min(len(links), 128)]
-	return addRecord(page, "task", "object", "", i.ID, nil, nil, observed, envelope.TaskV1{
+	return makeRecord("task", "object", "", i.ID, nil, nil, observed, envelope.TaskV1{
 		ProjectNativeId: projectID, TaskKey: optional(i.Key), Title: bounded(f.Summary), Description: issueDescription(f.raw["description"]),
 		TypeNativeId: f.Type.ID, StatusNativeId: f.Status.ID, ResolutionNativeId: optional(f.Resolution.ID),
 		CreatedAt: f.Created.Time, UpdatedAt: &f.Updated.Time, AssigneeAccountNativeId: optional(f.Assignee.AccountID),
@@ -195,9 +214,17 @@ func bounded(value string) *string {
 }
 
 func addRecord(page *adaptersdk.Page, kind, class, namespace, id string, revision *string, eventTime *time.Time, observed time.Time, value any) error {
-	payload, err := json.Marshal(value)
+	rec, err := makeRecord(kind, class, namespace, id, revision, eventTime, observed, value)
 	if err != nil {
 		return err
+	}
+	return page.AddRecord(rec)
+}
+
+func makeRecord(kind, class, namespace, id string, revision *string, eventTime *time.Time, observed time.Time, value any) (*envelope.Record, error) {
+	payload, err := json.Marshal(value)
+	if err != nil {
+		return nil, err
 	}
 	rec := &envelope.Record{
 		RecordKind: envelope.RecordRecordKind(kind), PayloadSchema: kind + "/1",
@@ -207,9 +234,9 @@ func addRecord(page *adaptersdk.Page, kind, class, namespace, id string, revisio
 	if class == "object" && revision == nil {
 		hash, err := envelope.ContentHash(rec)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		rec.SourceRevision = &hash
 	}
-	return page.AddRecord(rec)
+	return rec, nil
 }

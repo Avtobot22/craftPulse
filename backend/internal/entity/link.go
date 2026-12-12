@@ -130,8 +130,23 @@ type LinkResult struct {
 	To   LinkEnd
 }
 
+// GitHubPullTask is a Jira field reference resolved to a collected GitHub repository and PR.
+type GitHubPullTask struct {
+	Task, MR, TaskArea ID
+	Field, URL         string
+	Record             RecordRef
+}
+
+// Jira pull link origins distinguish the custom field from the built-in Development panel.
+const (
+	JiraPullLinkOrigin        = "jira_pull_request_field"
+	JiraDevelopmentLinkOrigin = "jira_development"
+)
+
 type LinkMRFilter struct {
-	Areas    []ID
-	MRIDs    []ID
-	TaskKeys []string
+	PullURLs     []string
+	Repositories []ID
+	Areas        []ID
+	MRIDs        []ID
+	TaskKeys     []string
 }

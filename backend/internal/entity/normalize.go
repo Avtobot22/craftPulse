@@ -84,6 +84,12 @@ type Revision struct {
 	Hash   []byte
 }
 
+// JiraTaskObservation scopes a content-based revision to one read because the Development
+// panel can leave and return to exactly the same state without a new Jira issue timestamp.
+func JiraTaskObservation(receipt ID, contentRevision string) string {
+	return "jira/" + receipt.String() + "/" + contentRevision
+}
+
 type TaskVersion struct {
 	ID     ID
 	TaskID ID
@@ -108,6 +114,11 @@ type TaskVersion struct {
 	RestrictionNative string
 	RawFields         []byte
 	RelatedTasks      []byte
+}
+
+// ManifestRevision returns the source revision the adapter advertises for this task.
+func (v TaskVersion) ManifestRevision() string {
+	return strings.TrimPrefix(v.Revision.Source, JiraTaskObservation(v.Record.ReceiptID, ""))
 }
 
 // IsTaskParentField recognizes both Jira Cloud changelog names without rewriting source event keys.

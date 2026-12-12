@@ -71,13 +71,18 @@ func (r *responseRows[T]) UnmarshalJSON(data []byte) error {
 }
 
 type issueSearch struct {
-	Issues        responseRows[jiraIssue] `json:"issues"`
-	IsLast        *bool                   `json:"isLast"`
-	NextPageToken string                  `json:"nextPageToken"`
+	Schema        map[string]jiraFieldSchema `json:"schema"`
+	Names         map[string]string          `json:"names"`
+	Issues        responseRows[jiraIssue]    `json:"issues"`
+	IsLast        *bool                      `json:"isLast"`
+	NextPageToken string                     `json:"nextPageToken"`
 }
 
 func (s source) search(ctx context.Context, jql, fields, token string, limit int) (issueSearch, error) {
 	query := url.Values{"jql": {jql}, "fields": {fields}, "maxResults": {strconv.Itoa(limit)}}
+	if fields == _taskFields {
+		query.Set("expand", "names,schema")
+	}
 	if token != "" {
 		query.Set("nextPageToken", token)
 	}
@@ -157,6 +162,12 @@ func (s source) scanIssues(ctx context.Context, projectID, fields string, period
 		issues := res.Issues.items
 		for i := range issues {
 			issue := &issues[i]
+			if res.Schema != nil {
+				issue.Schema = res.Schema
+			}
+			if res.Names != nil {
+				issue.Names = res.Names
+			}
 			if issue.Fields.Project.ID != projectID {
 				return position{}, invalidResponse("Jira search returned an issue outside the project")
 			}
@@ -226,11 +237,20 @@ func (s source) inventory(ctx context.Context, projectID string, in adaptersdk.M
 			return adaptersdk.ManifestPage{}, err
 		}
 	}
-	limit := min(in.Limit, 100)
+	limit := min(in.Limit, _developmentIssueLimit)
 	out := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, limit)}
-	last, err := s.scanIssues(ctx, projectID, _inventoryFields, in.Period, after, limit, func(issue *jiraIssue) error {
+	last, err := s.scanIssues(ctx, projectID, _taskFields, in.Period, after, limit, func(issue *jiraIssue) error {
+		var revision *string
+		if issue.hasDevelopment() {
+			// Development can change independently of issue.updated. Reconcile against the version Fetch would emit.
+			record, err := s.taskRecord(ctx, issue, issue.Fields.Updated.Time, projectID)
+			if err != nil {
+				return err
+			}
+			revision = record.SourceRevision
+		}
 		out.Items = append(out.Items, adaptersdk.ManifestItem{
-			RecordKind: "task", NativeId: issue.ID, UpdatedAt: &issue.Fields.Updated.Time, TaskContext: new(true),
+			RecordKind: "task", NativeId: issue.ID, UpdatedAt: &issue.Fields.Updated.Time, TaskContext: new(true), Version: revision,
 		})
 		return nil
 	})

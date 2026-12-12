@@ -330,6 +330,7 @@ type NormalizeRepo interface {
 	WebhookTargets(context.Context, entity.ID, entity.ID, []entity.ObjectKey) (map[entity.ObjectKey]entity.WebhookMRTarget, error)
 	CurrentSyncVersions(context.Context, entity.ID, entity.ID, []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
 	CurrentSonarAnalyses(context.Context, entity.ID, entity.ID, []string) (map[entity.ObjectKey]entity.SyncObjectVersion, error)
+	GitHubPullTasks(ctx context.Context, org entity.ID, areas, mrs []entity.ID) ([]entity.GitHubPullTask, error)
 	LinkMRVersions(context.Context, entity.ID, entity.LinkMRFilter) ([]entity.MRVersion, error)
 	LinkTaskVersions(context.Context, entity.ID, []entity.ID, []string) ([]entity.TaskVersion, error)
 	CurrentRepositoryVersions(ctx context.Context, orgID entity.ID, ids []entity.ID) ([]entity.RepositoryVersion, error)

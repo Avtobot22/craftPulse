@@ -12,8 +12,8 @@ SELECT * FROM connect.source_instance WHERE organization_id = $1 AND id = $2;
 
 -- name: InsertConnection :exec
 INSERT INTO connect.connection (organization_id, id, instance_id, name, adapter_kind, adapter_url, adapter_key_enc,
-    key_version, contract_version, access_mode, status, row_version, credentials_set_at, sync_paused, created_by, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'draft', 1, $11, false, $12, $13);
+    key_version, contract_version, access_mode, status, row_version, credentials_set_at, sync_paused, created_by, created_at, pull_request_field)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'draft', 1, $11, false, $12, $13, $14);
 
 -- name: GetConnection :one
 SELECT c.*, i.provider
@@ -75,7 +75,7 @@ UPDATE connect.connection SET
     access_lost_at = sqlc.narg(access_lost_at), credentials_set_at = sqlc.narg(credentials_set_at),
     credential_expires_at = sqlc.narg(credential_expires_at), sync_paused = sqlc.arg(sync_paused), row_version = sqlc.arg(row_version),
     activated_probe_id = sqlc.narg(activated_probe_id), activated_row_version = sqlc.narg(activated_row_version),
-    deleted_at = sqlc.narg(deleted_at)
+    pull_request_field = sqlc.arg(pull_request_field), deleted_at = sqlc.narg(deleted_at)
 WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id);
 
 -- name: ScopesOf :many

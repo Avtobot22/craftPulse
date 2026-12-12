@@ -139,7 +139,8 @@ func TestLink_ConfirmIsIdempotentAndKeepsTheSlice(t *testing.T) {
 	// The branch no longer contains the task key. A retry still returns the
 	// already recorded confirmation even after the candidate disappears.
 	require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(t.Context(), e.orgID, func(ctx context.Context) error {
-		return e.links.ReconcileCandidates(ctx, e.orgID, entity.ID(mr), nil)
+		_, err := e.links.ReconcileCandidates(ctx, e.orgID, entity.ID(mr), nil)
+		return err
 	}))
 	again = e.decide(t, e.member, candidate.ID, "confirm", key)
 	require.Equal(t, http.StatusOK, again.Code, again.Body.String())

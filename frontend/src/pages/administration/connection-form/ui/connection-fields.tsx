@@ -47,6 +47,7 @@ export function InputField({
   value,
   change,
   maxLength,
+  placeholder = '',
   type = 'text',
   multiline = false,
   disabled = false,
@@ -58,6 +59,7 @@ export function InputField({
   value: string
   change: (value: string) => void
   maxLength: number
+  placeholder?: string
   type?: 'text' | 'url' | 'password'
   multiline?: boolean
   disabled?: boolean
@@ -92,6 +94,7 @@ export function InputField({
             id={id}
             size="xl"
             type={type}
+            placeholder={placeholder}
             disabled={disabled}
             value={value}
             onUpdate={change}

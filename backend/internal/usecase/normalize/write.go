@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
 const (
@@ -43,7 +44,7 @@ func (u *UseCase) write(ctx context.Context, org entity.ID, seq int64, in *input
 			return nil, err
 		}
 	}
-	w := &writer{u: u, org: org, seq: seq, now: now, resolved: resolved, objects: objects, accounts: accounts, changes: changes{}}
+	w := &writer{u: u, org: org, provider: in.provider, seq: seq, now: now, resolved: resolved, objects: objects, accounts: accounts, changes: changes{}}
 	if err := w.writeMRFacts(ctx, in); err != nil {
 		return nil, err
 	}
@@ -74,10 +75,8 @@ func (u *UseCase) write(ctx context.Context, org entity.ID, seq int64, in *input
 	if err := w.entries(ctx, in.entries, objects[in.area].ID); err != nil {
 		return nil, err
 	}
-	if len(in.tasks) > 0 || len(in.mrs) > 0 {
-		if err := w.linkCandidates(ctx); err != nil {
-			return nil, err
-		}
+	if err := w.linkCandidates(ctx); err != nil {
+		return nil, err
 	}
 	list := w.changes.list()
 	if err := u.d.Repo.RecordAreaChanges(ctx, org, seq, list, now); err != nil {
@@ -207,16 +206,19 @@ func (u *UseCase) placeAreas(ctx context.Context, org entity.ID, in *input, obje
 }
 
 type writer struct {
-	u            *UseCase
-	org          entity.ID
-	seq          int64
-	now          time.Time
-	resolved     int
-	objects      map[entity.SourceKey]entity.SourceObject
-	accounts     map[string]entity.ID
-	changes      changes
-	linkMRIDs    []entity.ID
-	linkTaskKeys []string
+	provider          string
+	linkPullURLs      []string
+	linkRepositoryIDs []entity.ID
+	u                 *UseCase
+	org               entity.ID
+	seq               int64
+	now               time.Time
+	resolved          int
+	objects           map[entity.SourceKey]entity.SourceObject
+	accounts          map[string]entity.ID
+	changes           changes
+	linkMRIDs         []entity.ID
+	linkTaskKeys      []string
 }
 
 func (w *writer) tasks(ctx context.Context, candidates []*taskCandidate) error {
@@ -254,6 +256,14 @@ func (w *writer) tasks(ctx context.Context, candidates []*taskCandidate) error {
 			continue
 		}
 		v := c.version
+		if w.provider == string(envelope.SourceProviderJiraCloud) {
+			v.RawFields, err = preserveUnreadDevelopment(v.RawFields, cur.RawFields)
+			if err != nil {
+				return err
+			}
+			w.linkPullURLs = unionKeys(w.linkPullURLs, pullURLs(cur.RawFields))
+			w.linkPullURLs = unionKeys(w.linkPullURLs, pullURLs(v.RawFields))
+		}
 		if v.TaskKey != "" {
 			w.linkTaskKeys = unionKeys(w.linkTaskKeys, []string{v.TaskKey})
 		}

@@ -14,7 +14,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "backend/internal/ci/profiles/git-markdown-openapi"
 IMAGE_PROFILE = "/opt/craftpulse/profiles/git-markdown-openapi"
-GO_IMAGE = "golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf"
+GO_IMAGE = "golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1"
 DIGEST = "sha256:" + "d" * 64
 ROOT_ID = "0193a5b0-e4e4-7000-8000-000000000001"
 # The broken links and the invalid specification of the docs root of demo/orders-service (demo-dataset/README.md).

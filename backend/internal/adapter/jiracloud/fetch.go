@@ -57,7 +57,7 @@ func (s source) fetchIssues(ctx context.Context, projectID string, in adaptersdk
 	if err != nil {
 		return err
 	}
-	limit, fields := min(in.Limit, _pageSize), _taskFields
+	limit, fields := min(in.Limit, _developmentIssueLimit), _taskFields
 	isHistory := in.SchemaId == adaptersdk.FetchInputSchemaIdTaskEvents
 	if isHistory {
 		limit, fields = min(in.Limit, _historyIssueLimit), _inventoryFields
@@ -69,7 +69,7 @@ func (s source) fetchIssues(ctx context.Context, projectID string, in adaptersdk
 	}
 	last, err := s.scanIssues(ctx, projectID, fields, in.Period, after, limit, func(issue *jiraIssue) error {
 		if !isHistory {
-			return issue.task(page, m.CreatedAt, projectID)
+			return s.writeTask(ctx, issue, page, m.CreatedAt, projectID)
 		}
 		next, err := s.writeHistory(ctx, page, issue, historyPosition{}, m.CreatedAt)
 		if err != nil && !hidden(err) && !errors.Is(err, adaptersdk.ErrPageFull) {
@@ -159,7 +159,11 @@ func (s source) fetchTargets(ctx context.Context, projectID string, in adaptersd
 	last := after
 	for _, id := range ids[:min(len(ids), limit)] {
 		var issue jiraIssue
-		err := s.get(ctx, "issue", "issue/"+id, url.Values{"fields": {fields}}, &issue)
+		query := url.Values{"fields": {fields}}
+		if !isHistory {
+			query.Set("expand", "names,schema")
+		}
+		err := s.get(ctx, "issue", "issue/"+id, query, &issue)
 		if hasCode(err, adaptersdk.AdapterErrorCodeNotFound) && after.offset == 0 {
 			last = targetPosition{id: id, at: m.CreatedAt}
 			continue
@@ -179,7 +183,7 @@ func (s source) fetchTargets(ctx context.Context, projectID string, in adaptersd
 			continue
 		}
 		if !isHistory {
-			if err := issue.task(page, m.CreatedAt, projectID); err != nil {
+			if err := s.writeTask(ctx, &issue, page, m.CreatedAt, projectID); err != nil {
 				return err
 			}
 			continue
