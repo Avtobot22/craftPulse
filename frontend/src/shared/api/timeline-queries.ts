@@ -62,6 +62,9 @@ function readTimeline(value: unknown): ProjectTimelinePageData {
             return {
               start: readString(week.start),
               tasks: readNumber(week.tasks),
+              ...(week.distinct_tasks === undefined
+                ? {}
+                : { distinct_tasks: readNumber(week.distinct_tasks) }),
               merge_requests: readNumber(week.merge_requests),
               ci: readNumber(week.ci),
               documents: readNumber(week.documents),

@@ -22,14 +22,17 @@ afterEach(() => {
 
 const project = '0193a5b0-5555-7000-8000-000000000001'
 
-function mount(activity: NonNullable<ProjectTimelinePageData['activity']>) {
+function mount(
+  activity: NonNullable<ProjectTimelinePageData['activity']>,
+  accessNotes: ProjectTimelinePageData['access_notes'] = [],
+) {
   const fetcher = vi.fn<typeof fetch>(() =>
     Promise.resolve(
       jsonResponse({
         data: [],
         next_cursor: null,
-        access_notes: [],
-        access_limited: false,
+        access_notes: accessNotes,
+        access_limited: accessNotes.length > 0,
         history_from: null,
         activity,
       }),
@@ -265,10 +268,12 @@ it('distinguishes a GitHub-only month from a linked task zero', async () => {
   const history = within(
     screen.getByRole('region', { name: 'История по месяцам' }),
   )
-  await history.findByRole('link', { name: /Задачи · дек.* · 4$/u })
-  await history.findByRole('link', { name: /Задачи · февр.* · 0$/u })
+  await history.findByRole('link', { name: /События задач · дек.* · 4$/u })
+  await history.findByRole('link', { name: /События задач · февр.* · 0$/u })
   expect(await history.findByText('Нет измерения')).toBeInTheDocument()
-  expect(history.queryByRole('link', { name: /Задачи · янв/u })).toBeNull()
+  expect(
+    history.queryByRole('link', { name: /События задач · янв/u }),
+  ).toBeNull()
   fireEvent.click(history.getByRole('button', { name: 'Документы' }))
   const documents = within(
     history.getByRole('group', { name: 'Документы по месяцам' }),
@@ -321,7 +326,7 @@ it('distinguishes a GitHub-only month from a linked task zero', async () => {
 it.each([
   {
     series: 'tasks',
-    label: 'Задачи',
+    label: 'События задач',
     action: 'tasks.read',
     provider: 'jira_cloud',
   },
@@ -418,3 +423,41 @@ it.each([
     })
   },
 )
+
+it('shows weekly task events and the distinct tasks they belong to', async () => {
+  const period = activityPeriod(8, new Date().toISOString().slice(0, 10))
+  mount([
+    {
+      start: period.from,
+      tasks: 1439,
+      distinct_tasks: 240,
+      ci: 0,
+      documents: 0,
+      merge_requests: 0,
+    },
+  ])
+  expect(
+    await screen.findByRole('link', { name: /событий 1439, задач 240/u }),
+  ).toBeVisible()
+})
+it('withholds partial activity totals when source access could not be verified', async () => {
+  const period = activityPeriod(8, new Date().toISOString().slice(0, 10))
+  mount(
+    [
+      {
+        start: period.from,
+        tasks: 447,
+        distinct_tasks: 80,
+        ci: 0,
+        documents: 0,
+        merge_requests: 0,
+      },
+    ],
+    [{ code: 'access_check_unavailable' }],
+  )
+  const message = await screen.findByText(/Итог за период недоступен/u)
+  const panel = message.closest('section')
+  if (!panel) throw new Error('Missing activity panel')
+  expect(within(panel).queryByText('447')).toBeNull()
+  expect(within(panel).queryByRole('link')).toBeNull()
+})

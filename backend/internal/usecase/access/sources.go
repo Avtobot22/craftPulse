@@ -230,14 +230,19 @@ func (u *UseCase) run(ctx context.Context, org, user entity.ID, targets []target
 			return nil
 		})
 	}
+	// Each Jira batch uses three concurrent requests (identity, read and visibility).
+	// Two batches fit the adapter's eight upstream slots within the check deadline.
+	var taskChecks errgroup.Group
+	taskChecks.SetLimit(2)
 	for _, indices := range batches {
 		for batch := range slices.Chunk(indices, 50) {
-			g.Go(func() error {
+			taskChecks.Go(func() error {
 				u.checks.taskBatch(ctx, org, user, targets, batch, out)
 				return nil
 			})
 		}
 	}
+	_ = taskChecks.Wait()
 	_ = g.Wait() // explicitly ignored: a check reports unknown instead of an error
 	return out
 }

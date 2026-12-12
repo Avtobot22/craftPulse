@@ -137,9 +137,9 @@ type TaskEventCursor struct {
 }
 
 type ActivityWeek struct {
-	FinishedRuns                        map[string]int
-	Start                               time.Time
-	Tasks, MergeRequests, CI, Documents int
+	FinishedRuns                                       map[string]int
+	Start                                              time.Time
+	Tasks, DistinctTasks, MergeRequests, CI, Documents int
 }
 
 type TaskEventPage struct {

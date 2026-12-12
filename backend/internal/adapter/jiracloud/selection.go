@@ -155,8 +155,14 @@ func (s source) scanIssues(ctx context.Context, projectID, fields string, period
 	var last position
 	token, remaining := "", limit
 	seenTokens := make(map[string]struct{})
+	pageSize := min(_pageSize, max(remaining, 2))
+	if !after.at.IsZero() {
+		// Jira rounds JQL to minutes. Scan the overlap in full source pages so
+		// a burst of simultaneous edits does not cost one HTTP call per five old issues.
+		pageSize = _pageSize
+	}
 	for {
-		res, err := s.search(ctx, jql, fields, token, min(_pageSize, max(remaining, 2)))
+		res, err := s.search(ctx, jql, fields, token, pageSize)
 		if err != nil {
 			return position{}, err
 		}

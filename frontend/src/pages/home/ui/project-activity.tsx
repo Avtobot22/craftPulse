@@ -28,14 +28,20 @@ import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import './build-outcomes.css'
-import { activitySeries, ProjectHistory } from './project-history'
+import {
+  activityCheckUnavailable,
+  activitySeries,
+  ProjectHistory,
+} from './project-history'
 
 function ActivityChart({
+  data,
   weeks,
   period,
   link,
   actions,
 }: {
+  data: ProjectTimelinePageData
   weeks: NonNullable<ProjectTimelinePageData['activity']>
   period: BuildPeriod
   link: ScopeLink
@@ -68,62 +74,85 @@ function ActivityChart({
           >
             {k.label}{' '}
             <b>
-              {weeks.reduce((n, w) => n + w[k.key], 0).toLocaleString('ru-RU')}
+              {activityCheckUnavailable(data, k.key)
+                ? '—'
+                : weeks
+                    .reduce((n, w) => n + w[k.key], 0)
+                    .toLocaleString('ru-RU')}
             </b>
           </Button>
         ))}
       </div>
-      <div
-        className="cp-ops__plot"
-        role="group"
-        aria-label={picked.label + ' по неделям'}
-      >
-        {weeks.map((w) => {
-          const to = new Date(
-            Math.min(Date.parse(w.start) + weekMs, Date.parse(period.to)),
-          ).toISOString()
-          const weekLabel =
-            shortDate(w.start) +
-            ' – ' +
-            shortDate(new Date(Date.parse(to) - 1).toISOString())
-          return (
-            <Link
-              key={w.start}
-              aria-label={
-                weekLabel +
-                ', ' +
-                picked.label +
-                ', событий ' +
-                String(w[picked.key])
-              }
-              title={weekLabel + ' · событий ' + String(w[picked.key])}
-              to={link(routePaths.projectTimeline, {
-                from: w.start,
-                to,
-                object_kind: picked.filter,
-              })}
-            >
-              <div className="cp-ops__track">
-                <b>{w[picked.key]}</b>
-                <span
-                  style={{ height: String((w[picked.key] / max) * 78) + '%' }}
-                />
-              </div>
-              <small>{shortDate(w.start)}</small>
-            </Link>
-          )
-        })}
-      </div>
-      {picked.key === 'documents' && (
-        <p className="cp-ops__note">
-          Здесь учитываются версии с известным временем изменения. Доступные
-          файлы и страницы Confluence перечислены в документах проекта.
+      {activityCheckUnavailable(data, picked.key) ? (
+        <p role="status">
+          Не удалось проверить доступ к источнику. Итог за период недоступен.
         </p>
+      ) : (
+        <>
+          <div
+            className="cp-ops__plot"
+            role="group"
+            aria-label={picked.label + ' по неделям'}
+          >
+            {weeks.map((w) => {
+              const to = new Date(
+                Math.min(Date.parse(w.start) + weekMs, Date.parse(period.to)),
+              ).toISOString()
+              const weekLabel =
+                shortDate(w.start) +
+                ' – ' +
+                shortDate(new Date(Date.parse(to) - 1).toISOString())
+              const countLabel =
+                'Событий ' +
+                String(w[picked.key]) +
+                (picked.key === 'tasks' && w.distinct_tasks !== undefined
+                  ? ', задач ' + String(w.distinct_tasks)
+                  : '')
+              return (
+                <Link
+                  key={w.start}
+                  aria-label={
+                    weekLabel +
+                    ', ' +
+                    picked.label +
+                    ', ' +
+                    countLabel.toLowerCase()
+                  }
+                  title={weekLabel + ' · ' + countLabel}
+                  to={link(routePaths.projectTimeline, {
+                    from: w.start,
+                    to,
+                    object_kind: picked.filter,
+                  })}
+                >
+                  <div className="cp-ops__track">
+                    <b>{w[picked.key]}</b>
+                    <span
+                      style={{
+                        height: String((w[picked.key] / max) * 78) + '%',
+                      }}
+                    />
+                  </div>
+                  <small>{shortDate(w.start)}</small>
+                  {picked.key === 'tasks' && w.distinct_tasks !== undefined && (
+                    <small>Задач {w.distinct_tasks}</small>
+                  )}
+                </Link>
+              )
+            })}
+          </div>
+          {picked.key === 'documents' && (
+            <p className="cp-ops__note">
+              Здесь учитываются версии с известным временем изменения. Доступные
+              файлы и страницы Confluence перечислены в документах проекта.
+            </p>
+          )}
+          <p className="cp-ops__note">
+            Число событий за неделю с понедельника, UTC. Выберите столбец, чтобы
+            открыть записи за эти даты.
+          </p>
+        </>
       )}
-      <p className="cp-ops__note">
-        Число событий за неделю с понедельника, UTC. Выберите столбец, чтобы
-        открыть записи за эти даты.
-      </p>
     </>
   )
 }
@@ -711,6 +740,7 @@ export function ProjectActivity({
         </header>
         {data?.activity ? (
           <ActivityChart
+            data={data}
             weeks={data.activity}
             period={period}
             link={link}
@@ -732,7 +762,8 @@ export function ProjectActivity({
                   Date.parse(s.history_from) > Date.parse(period.from)),
             )) && (
             <p className="cp-ops__scope">
-              В график вошли события из доступной истории источников.
+              Показана загруженная доступная история. При дозагрузке событий
+              итоги за прошлые недели могут увеличиться.
             </p>
           )}
       </section>

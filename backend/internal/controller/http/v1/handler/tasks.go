@@ -256,7 +256,7 @@ func timelineBody(page *entity.TaskEventPage, kind, binding string) openapi.Time
 	if page.Activity != nil {
 		weeks := make([]openapi.ActivityWeek, len(page.Activity))
 		for i, week := range page.Activity {
-			weeks[i] = openapi.ActivityWeek{Start: week.Start, Tasks: week.Tasks, MergeRequests: week.MergeRequests, Ci: week.CI, Documents: week.Documents, FinishedRuns: &week.FinishedRuns}
+			weeks[i] = openapi.ActivityWeek{Start: week.Start, Tasks: week.Tasks, DistinctTasks: &week.DistinctTasks, MergeRequests: week.MergeRequests, Ci: week.CI, Documents: week.Documents, FinishedRuns: &week.FinishedRuns}
 		}
 		out.Activity = &weeks
 		if page.LatestFailedPipeline != nil {

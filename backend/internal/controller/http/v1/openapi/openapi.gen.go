@@ -6107,14 +6107,19 @@ type AccountVerifyForm struct {
 // ActivityWeek defines model for ActivityWeek.
 type ActivityWeek struct {
 	// Ci События запусков CI и попыток заданий.
-	Ci        int `json:"ci"`
-	Documents int `json:"documents"`
+	Ci int `json:"ci"`
+
+	// DistinctTasks Количество доступных задач с событиями за неделю.
+	DistinctTasks *int `json:"distinct_tasks,omitempty"`
+	Documents     int  `json:"documents"`
 
 	// FinishedRuns Завершённые запуски по нормализованному исходу в текущем срезе. Одна запись завершения на запуск; попытки заданий здесь не учитываются.
 	FinishedRuns  *map[string]int `json:"finished_runs,omitempty"`
 	MergeRequests int             `json:"merge_requests"`
 	Start         time.Time       `json:"start"`
-	Tasks         int             `json:"tasks"`
+
+	// Tasks События задач за неделю.
+	Tasks int `json:"tasks"`
 }
 
 // ActorKind defines model for ActorKind.

@@ -58,6 +58,11 @@ func (q *Queue) insert(ctx context.Context, job entity.Job, opts *river.InsertOp
 			return nil
 		}
 	}
+	// CI history can span thousands of one-run pages. Reserve a worker so a
+	// continuation can advance while bulk workers reconcile other sources.
+	if page, ok := job.(entity.SyncPageJob); ok && page.DataKind == "ci" && opts.Queue == entity.QueueBulk {
+		opts.Queue = entity.QueueCIImport
+	}
 	if _, unique := job.(entity.ActiveUnique); unique {
 		opts.UniqueOpts = river.UniqueOpts{ByArgs: true, ByState: _activeStates}
 	}

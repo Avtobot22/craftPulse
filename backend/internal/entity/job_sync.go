@@ -84,6 +84,7 @@ type SyncReconcileJob struct {
 	DataKind       string `json:"data_kind"`
 	RunID          ID     `json:"run_id"`
 	Round          int    `json:"round,omitempty"`
+	Retry          int    `json:"retry,omitempty"`
 	CorrelationID  ID     `json:"correlation_id"`
 }
 

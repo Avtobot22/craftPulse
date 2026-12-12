@@ -323,8 +323,9 @@ func (u *UseCase) closeRun(ctx context.Context, job entity.SyncReconcileJob, run
 	if f != nil && !f.stop {
 		at := f.at
 		if at.IsZero() {
-			at = now.Add(Pause(0, u.d.Rand()))
+			at = now.Add(Pause(job.Retry, u.d.Rand()))
 		}
+		job.Retry++
 		u.d.Metrics.CollectionFailed(f.class)
 		return u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
 			if err := u.d.Queue.EnqueueAt(ctx, job, entity.QueueBulk, at); err != nil {

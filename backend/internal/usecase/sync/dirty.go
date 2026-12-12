@@ -83,6 +83,11 @@ func dirtyKeysForRun(connection entity.Connection, keys []entity.DirtyKey) []ent
 	if connection.Provider == entity.ProviderJiraCloud && connection.AdapterKind == entity.AdapterBuiltin {
 		return keys[:min(len(keys), _jiraDirtyBatch)]
 	}
+	// GitHub re-reads each PR or workflow run with its full history. A batch
+	// of up to 200 cannot commit before the worker deadline.
+	if connection.Provider == entity.ProviderGitHub && connection.AdapterKind == entity.AdapterBuiltin {
+		return keys[:min(1, len(keys))]
+	}
 	return keys
 }
 

@@ -16,16 +16,23 @@ func summarizeActivity(page *entity.TaskEventPage, from, to, asOf time.Time) {
 	for start := monday; start.Before(to); start = start.Add(week) {
 		page.Activity = append(page.Activity, entity.ActivityWeek{Start: start, FinishedRuns: make(map[string]int)})
 	}
+	seenTasks := make([]map[entity.ID]struct{}, len(page.Activity))
 	var latest, lastFailure time.Time
 	for i := range page.Items {
 		event := &page.Items[i]
 		if event.EventTime.After(asOf) {
 			continue
 		}
-		bucket := &page.Activity[int(event.EventTime.Sub(monday)/week)]
+		index := int(event.EventTime.Sub(monday) / week)
+		bucket := &page.Activity[index]
 		switch event.Object.Kind {
 		case entity.ObjectTask:
 			bucket.Tasks++
+			if seenTasks[index] == nil {
+				seenTasks[index] = make(map[entity.ID]struct{})
+			}
+			seenTasks[index][event.Object.ID] = struct{}{}
+			bucket.DistinctTasks = len(seenTasks[index])
 		case entity.ObjectMergeRequest:
 			bucket.MergeRequests++
 		case entity.ObjectDocument:

@@ -128,3 +128,13 @@ func TestDirtyKeysForRunBoundsBuiltinJiraHistoryReads(t *testing.T) {
 	connection = entity.Connection{Provider: entity.ProviderGitLab, AdapterKind: entity.AdapterBuiltin}
 	assert.Equal(t, keys, dirtyKeysForRun(connection, keys))
 }
+
+func TestDirtyKeysForRunBoundsGitHubHistory(t *testing.T) {
+	t.Parallel()
+	connection := entity.Connection{Provider: entity.ProviderGitHub, AdapterKind: entity.AdapterBuiltin}
+	keys := []entity.DirtyKey{{DataKind: "ci"}, {DataKind: "merge_requests"}}
+	assert.Equal(t, keys[:1], dirtyKeysForRun(connection, keys))
+	assert.Empty(t, dirtyKeysForRun(connection, nil))
+	connection.AdapterKind = entity.AdapterClient
+	assert.Equal(t, keys, dirtyKeysForRun(connection, keys))
+}
