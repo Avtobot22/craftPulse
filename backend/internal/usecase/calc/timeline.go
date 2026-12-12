@@ -242,12 +242,17 @@ func buildTimeline(in *taskInput, rs *rules, asOf time.Time) *timeline {
 		tl.slice.HistoryFrom = nil
 	}
 	all := history(in.events, rs)
-	tl.values = initialValues(v, all, rs, from)
 	end := slices.IndexFunc(all, func(e entity.TaskEvent) bool { return e.EventTime.After(asOf) })
 	if end < 0 {
 		end = len(all)
 	}
 	events := all[:end]
+	finalStatus := ""
+	if end == len(all) {
+		finalStatus = v.StatusNativeID
+	}
+	orderAdjacentStatuses(events, from, finalStatus)
+	tl.values = initialValues(v, all, rs, from)
 	tl.events = events
 	unmapped := map[string]bool{}
 	tl.note(unmapped)
@@ -330,8 +335,7 @@ func history(events []entity.TaskEvent, rs *rules) []entity.TaskEvent {
 
 // Jira timestamps can tie. The changelog ID then orders records, but a
 // migration may have assigned IDs in reverse order. Only reverse a pair
-// when the preceding state and both transitions prove the chain. Never
-// move a change across timestamps or guess between competing transitions.
+// when the preceding state and both transitions prove the chain.
 func orderSimultaneous(events []entity.TaskEvent) {
 	previous := -1
 	for start := 0; start < len(events); {
@@ -357,6 +361,46 @@ func orderSimultaneous(events []entity.TaskEvent) {
 			previous = last
 		}
 		start = end
+	}
+}
+
+// A source can timestamp two consecutive transitions in reverse order.
+// Only repair isolated pairs within one second when both surrounding states
+// prove the reverse chain and rule out the observed order. The working copy
+// keeps the two time slots. Source events and their identities stay intact.
+func orderAdjacentStatuses(events []entity.TaskEvent, from time.Time, finalStatus string) {
+	var statuses []int
+	for i := range events {
+		if events[i].FieldNativeID == _fieldStatus && !events[i].EventTime.Before(from) {
+			statuses = append(statuses, i)
+		}
+	}
+	for i := 1; i+1 < len(statuses); i++ {
+		j, k := statuses[i], statuses[i+1]
+		a, b := &events[j], &events[k]
+		gap := b.EventTime.Sub(a.EventTime)
+		if gap <= 0 || gap > time.Second || a.EventOffsetS != b.EventOffsetS {
+			continue
+		}
+		// Never split a simultaneous change of resolution, size or other
+		// tracked fields, or cross an intervening change.
+		if k != j+1 || events[j-1].EventTime.Equal(a.EventTime) ||
+			k+1 < len(events) && events[k+1].EventTime.Equal(b.EventTime) {
+			continue
+		}
+		before := deref(events[statuses[i-1]].AfterValue)
+		after := finalStatus
+		if i+2 < len(statuses) {
+			after = deref(events[statuses[i+2]].BeforeValue)
+		}
+		mid := deref(a.BeforeValue)
+		if before == "" || mid == "" || after == "" || before == mid || mid == after ||
+			deref(b.BeforeValue) != before || deref(b.AfterValue) != mid || deref(a.AfterValue) != after {
+			continue
+		}
+		*a, *b = *b, *a
+		a.EventTime, b.EventTime = b.EventTime, a.EventTime
+		i++
 	}
 }
 
