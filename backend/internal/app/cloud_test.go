@@ -18,6 +18,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
 	changerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/change"
+	docsrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/docs"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/calc"
 	analyzer "github.com/Avtobot22/craftPulse/backend/internal/usecase/cloud"
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
@@ -52,9 +53,28 @@ func TestCloudProjectSetup(t *testing.T) {
 	require.Equal(t, "manual", job.Reason)
 	w := cloudWorker{pool: e.app, repo: store, orgs: e.orgs, catalog: e.catalog}
 	tree := analyzer.Tree{"services/billing/go.mod": []byte("module test"), "services/billing/docs/guide.md": []byte("# Start"), "other/go.mod": []byte("module example"), "legacy/go.mod": []byte("module ignored")}
+	tree["README.md"] = []byte("# Project")
 	tasks, err := w.prepare(ctx, job, tree)
 	require.NoError(t, err)
 	require.NotEmpty(t, tasks)
+	inventory := func() map[string]string {
+		t.Helper()
+		catalog := docsrepo.NewRepo(e.app)
+		paths := map[string]string{}
+		require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(ctx, e.orgID, func(ctx context.Context) error {
+			docs, err := catalog.GitInventory(ctx, e.orgID, job.Area, 1<<60)
+			if err != nil {
+				return err
+			}
+			for _, d := range docs {
+				paths[d.Path] = d.VersionRef
+			}
+			return nil
+		}))
+		return paths
+	}
+	expected := map[string]string{"README.md": job.SHA, "services/billing/docs/guide.md": job.SHA}
+	require.Equal(t, expected, inventory())
 	require.Contains(t, get(), "services/billing/docs")
 	require.Contains(t, get(), "other")
 	require.NotContains(t, get(), "legacy")
@@ -92,6 +112,7 @@ func TestCloudProjectSetup(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, slices.ContainsFunc(preview, func(task analyzer.Task) bool { return task.Prefix == "pr-only" && task.Profile == "go-default" }))
 	require.NotContains(t, get(), "pr-only")
+	require.Equal(t, expected, inventory(), "PR files stay out of the default branch catalogue")
 
 	require.NoError(t, store.Finish(ctx, review, nil, nil, "test"))
 	base, mergeBase := strings.Repeat("b", 40), strings.Repeat("c", 40)
@@ -112,6 +133,14 @@ func TestCloudProjectSetup(t *testing.T) {
 	require.NoError(t, store.Finish(ctx, comparison, nil, nil, "test"))
 	_, err = store.Claim(ctx, e.orgID)
 	require.Error(t, err)
+	next := entity.CloudRevision{SHA: strings.Repeat("d", 40), Kind: "default", Ref: "main"}
+	require.NoError(t, store.Schedule(ctx, src, time.Now(), []entity.CloudRevision{next}, ""))
+	changed, err := store.Claim(ctx, e.orgID)
+	require.NoError(t, err)
+	_, err = w.prepare(ctx, changed, analyzer.Tree{"README.md": []byte("# Updated")})
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"README.md": next.SHA}, inventory(), "a deleted file leaves the catalogue")
+	require.NoError(t, store.Finish(ctx, changed, nil, nil, "test"))
 	require.Contains(t, post("ci"), `"mode":"ci"`)
 	require.NoError(t, store.Tick(ctx, e.orgID))
 	require.Contains(t, get(), `"mode":"ci"`)

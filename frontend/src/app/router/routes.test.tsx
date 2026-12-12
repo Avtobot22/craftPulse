@@ -1162,7 +1162,7 @@ describe('UI-01', () => {
       screen.getByRole('group', { name: 'Инженерный контроль' }),
     )
     expect(
-      await engineering.findByRole('link', { name: 'Документация сервиса' }),
+      await engineering.findByRole('link', { name: 'Документация' }),
     ).toHaveAttribute(
       'href',
       '/documentation/services/' + secondService.id + '?period=week',
@@ -1763,7 +1763,7 @@ describe('technical screen routes', () => {
       'findings.read',
     ],
     [
-      'Документация сервиса',
+      'Документация',
       '/documentation/services',
       'Документация сервиса',
       'docs.read',

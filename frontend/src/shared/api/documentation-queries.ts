@@ -134,9 +134,16 @@ function readProjectDocuments(
     access_notes: readAccessNotes(raw.access_notes),
     data: readArray(raw.data, (value) => {
       const item = readRecord(value)
+      const services = readArray(item.services ?? [item], (value) => {
+        const service = readRecord(value)
+        return {
+          service_id: readString(service.service_id),
+          service_name: readString(service.service_name),
+        }
+      })
       return {
-        service_id: readString(item.service_id),
-        service_name: readString(item.service_name),
+        ...services[0],
+        services,
         document: readDocument(item.document),
       }
     }),
@@ -179,7 +186,7 @@ export type DocumentFilter =
 export function filteredProjectDocuments(
   api: ApiClient,
   project: string,
-  filter: DocumentFilter,
+  filter: Omit<ProjectDocumentParams, 'limit' | 'cursor'>,
 ) {
   return infiniteQueryOptions({
     queryKey: ['documentation', 'project-checks', project, filter],

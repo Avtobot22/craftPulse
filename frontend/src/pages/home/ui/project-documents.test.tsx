@@ -43,9 +43,9 @@ it('показывает документы проекта с исходника
     access_limited: false,
     access_notes: [],
     data: [
-      { ...serviceContext, document: git },
+      { services: [serviceContext], document: git },
       {
-        ...serviceContext,
+        services: [serviceContext],
         document: {
           ...git,
           id: '0193a5b0-e5e5-7000-8000-000000000005',
@@ -96,17 +96,27 @@ it('показывает отсутствие доступных результ�
     access_notes: [{ code: 'restricted_by_access' }],
   })
   expect(
-    await screen.findByText('Доступных документов в корнях проекта пока нет.'),
+    await screen.findByText('В проекте пока нет доступных документов.'),
   ).toBeVisible()
   expect(screen.getByText('Есть закрытые результаты.')).toBeVisible()
-  expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('link', { name: /Все документы проекта/u }),
+  ).toHaveAttribute('href', '/documentation/services?project_id=' + project)
+  expect(
+    screen.queryByRole('link', { name: /Каталог сервиса/u }),
+  ).not.toBeInTheDocument()
 })
 
 it('открывает список документов из выбранной группы по текущим правам', async () => {
   const document = documentPage.data[0]
   if (!document) throw new Error('Expected Git document')
   const fetcher = mount({
-    data: [{ document, service_id: service.id, service_name: 'Billing' }],
+    data: [
+      {
+        document,
+        services: [{ service_id: service.id, service_name: 'Billing' }],
+      },
+    ],
     check_counts: [
       {
         doc_format: 'markdown',
@@ -164,7 +174,12 @@ it('отбирает страницы по дате версии Confluence и �
     source_url: wikiURL,
   }
   const fetcher = mount({
-    data: [{ document, service_id: service.id, service_name: 'Payments' }],
+    data: [
+      {
+        document,
+        services: [{ service_id: service.id, service_name: 'Payments' }],
+      },
+    ],
     matched_count: 1,
     check_counts: [
       {

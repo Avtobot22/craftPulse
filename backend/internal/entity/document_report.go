@@ -30,7 +30,17 @@ type DocumentationScope struct {
 	SHA          string `json:"sha"`
 }
 
+type DocumentArea struct {
+	ID   ID
+	Kind ScopeKind
+}
+
 type DocumentVersion struct {
+	AncestorIDs     []string   `json:"-" db:"ancestor_ids"`
+	RepositoryURL   string     `json:"-" db:"repository_url"`
+	Provider        Provider   `json:"-"`
+	InstanceKey     string     `json:"-" db:"instance_key"`
+	ProjectPath     string     `json:"-" db:"project_path"`
 	SourceUpdatedAt *time.Time `json:"-"`
 	ID              ID         `json:"id"`
 	DocumentID      ID         `json:"document_id"`
@@ -126,6 +136,7 @@ type DocumentationCheck struct {
 // ServiceDocument combines an accessible Git version with the last checked state.
 type ServiceDocument struct {
 	DocumentVersion
+	ServiceIDs     []ID
 	CheckComplete  bool
 	ServiceID      ID
 	LastCheckedAt  *time.Time
@@ -133,9 +144,14 @@ type ServiceDocument struct {
 	SourceURL      *string
 }
 
+type DocumentService struct {
+	ID   ID
+	Name string
+}
+
 type ProjectDocument struct {
-	ServiceName string
-	Document    ServiceDocument
+	Services []DocumentService
+	Document ServiceDocument
 }
 
 type DocumentCheckCounts struct {
@@ -144,6 +160,9 @@ type DocumentCheckCounts struct {
 }
 
 type ProjectDocumentQuery struct {
+	ServiceID          ID
+	Unassigned         bool
+	Search             string
 	ModifiedBefore     *time.Time
 	Format, CheckState string
 	After              ID

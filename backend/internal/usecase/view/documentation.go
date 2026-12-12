@@ -15,9 +15,10 @@ import (
 
 // DocumentationRoots reads the confirmed roots and their normalized inventory through docs.
 type DocumentationRoots interface {
-	WikiInventoryAt(context.Context, entity.Subject, entity.Scope, entity.DocumentationScope, int64) (*entity.DocumentationInventory, []entity.AccessNote, error)
+	GitSnapshot(context.Context, entity.ID, entity.ID) (string, error)
+	AreaInventoryAt(context.Context, entity.Subject, entity.Scope, entity.DocumentArea, entity.ID, int64) ([]entity.ServiceDocument, []entity.AccessNote, error)
 	ListRoots(context.Context, entity.Subject, entity.Scope, entity.ID) (entity.DocumentationRootSet, error)
-	ListProjectRoots(context.Context, entity.Subject, entity.Scope, entity.ID) ([]entity.ProjectDocumentationRoot, error)
+	ListProjectRoots(context.Context, entity.Subject, entity.Scope, entity.ID) ([]entity.ProjectDocumentationRoot, []entity.DocumentArea, error)
 	InventoryAt(context.Context, entity.ID, entity.Scope, entity.DocumentationScope, int64) (*entity.DocumentationInventory, error)
 }
 
@@ -47,7 +48,7 @@ func (u *UseCase) ListServiceDocuments(ctx context.Context, s entity.Subject, sc
 	if err != nil {
 		return entity.ServiceDocuments{}, err
 	}
-	out, err := u.currentDocuments(ctx, s, scope, set.Roots, "listServiceDocuments", after.IsZero())
+	out, err := u.currentDocuments(ctx, s, scope, set.Roots, nil, service, after.IsZero())
 	if err != nil {
 		return entity.ServiceDocuments{}, err
 	}
@@ -61,7 +62,7 @@ func (u *UseCase) ListServiceDocuments(ctx context.Context, s entity.Subject, sc
 }
 
 func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, project entity.ID, q entity.ProjectDocumentQuery) (entity.ProjectDocuments, error) {
-	bound, err := u.d.Documentation.Roots.ListProjectRoots(ctx, s, scope, project)
+	bound, areas, err := u.d.Documentation.Roots.ListProjectRoots(ctx, s, scope, project)
 	if err != nil {
 		return entity.ProjectDocuments{}, err
 	}
@@ -71,7 +72,7 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 		roots[i] = bound[i].DocumentationRoot
 		services[roots[i].ServiceID] = bound[i].ServiceName
 	}
-	visible, err := u.currentDocuments(ctx, s, scope, roots, "listProjectDocuments", false)
+	visible, err := u.currentDocuments(ctx, s, scope, roots, areas, entity.ID{}, false)
 	if err != nil {
 		return entity.ProjectDocuments{}, err
 	}
@@ -87,7 +88,9 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 			counts[doc.Format] = group
 		}
 		state := countDocumentCheck(group, doc)
-		if (q.Format != "" && q.Format != doc.Format) || (q.CheckState != "" && q.CheckState != state) ||
+		if (q.Unassigned && len(doc.ServiceIDs) > 0) || (!q.ServiceID.IsZero() && !slices.Contains(doc.ServiceIDs, q.ServiceID)) ||
+			(q.Search != "" && !strings.Contains(strings.ToLower(doc.Title), q.Search) && !strings.Contains(strings.ToLower(doc.Path), q.Search)) ||
+			(q.Format != "" && q.Format != doc.Format) || (q.CheckState != "" && q.CheckState != state) ||
 			(q.ModifiedBefore != nil && (doc.SourceUpdatedAt == nil || !doc.SourceUpdatedAt.Before(*q.ModifiedBefore))) {
 			continue
 		}
@@ -107,7 +110,17 @@ func (u *UseCase) ListProjectDocuments(ctx context.Context, s entity.Subject, sc
 		out.Next = &matched[q.Limit-1].DocumentID
 	}
 	for i := range matched {
-		out.Items = append(out.Items, entity.ProjectDocument{ServiceName: services[matched[i].ServiceID], Document: matched[i]})
+		entry := entity.ProjectDocument{Document: matched[i]}
+		for _, id := range matched[i].ServiceIDs {
+			entry.Services = append(entry.Services, entity.DocumentService{ID: id, Name: services[id]})
+		}
+		slices.SortFunc(entry.Services, func(a, b entity.DocumentService) int {
+			if a.Name == b.Name {
+				return bytes.Compare(a.ID[:], b.ID[:])
+			}
+			return strings.Compare(a.Name, b.Name)
+		})
+		out.Items = append(out.Items, entry)
 	}
 	return out, nil
 }
@@ -148,15 +161,30 @@ func projectDocumentSample(items []entity.ServiceDocument) []entity.ServiceDocum
 	return items[:previewLimit]
 }
 
-func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, roots []entity.DocumentationRoot, operation string, includeQuality bool) (entity.ServiceDocuments, error) {
+func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope entity.Scope, roots []entity.DocumentationRoot, sources []entity.DocumentArea, service entity.ID, includeQuality bool) (entity.ServiceDocuments, error) {
 	out := entity.ServiceDocuments{State: entity.StateUnknown}
-	if len(roots) == 0 {
+	operation := "listProjectDocuments"
+	if !service.IsZero() {
+		operation = "listServiceDocuments"
+		for i := range roots {
+			root := &roots[i]
+			kind := entity.ScopeRepository
+			if root.ProfileID == entity.WikiInventoryProfile {
+				kind = entity.ScopeWikiSpace
+			}
+			item := entity.DocumentArea{ID: root.AreaID, Kind: kind}
+			if !slices.Contains(sources, item) {
+				sources = append(sources, item)
+			}
+		}
+	}
+	if len(sources) == 0 {
 		return out, nil
 	}
 	d := u.d.Documentation
-	areas := make([]entity.ID, 0, len(roots))
-	for i := range roots {
-		areas = append(areas, roots[i].AreaID)
+	areas := make([]entity.ID, len(sources))
+	for i := range sources {
+		areas[i] = sources[i].ID
 	}
 	scope, err := d.Access.Decide(ctx, s, scope, entity.SourceQuery{Operation: operation, Areas: areas})
 	if err != nil {
@@ -173,6 +201,7 @@ func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope 
 		if err != nil {
 			return err
 		}
+		snapshots := map[entity.ID]string{}
 		for i := range roots {
 			root := roots[i]
 			if root.ProfileID == entity.WikiInventoryProfile || !scope.Area(root.AreaID) {
@@ -182,7 +211,15 @@ func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope 
 			if err != nil {
 				return err
 			}
-			if len(checks) == 0 {
+			sha, ok := snapshots[root.AreaID]
+			if !ok {
+				sha, err = d.Roots.GitSnapshot(ctx, org, root.AreaID)
+				if err != nil {
+					return err
+				}
+				snapshots[root.AreaID] = sha
+			}
+			if len(checks) == 0 || (sha != "" && sha != checks[0].SHA) {
 				continue
 			}
 			observed++
@@ -199,13 +236,11 @@ func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope 
 		return entity.ServiceDocuments{}, err
 	}
 	// Permission checks may query the source and need their own connections.
-	for i := range roots {
-		root := &roots[i]
-		if root.ProfileID != entity.WikiInventoryProfile || !scope.Area(root.AreaID) {
+	for _, area := range sources {
+		if !scope.Area(area.ID) {
 			continue
 		}
-		cut := entity.DocumentationScope{ServiceID: root.ServiceID, RootID: root.ID, RepositoryID: root.AreaID}
-		inventory, notes, err := d.Roots.WikiInventoryAt(ctx, s, scope, cut, seq)
+		inventory, notes, err := d.Roots.AreaInventoryAt(ctx, s, scope, area, service, seq)
 		if err != nil {
 			return entity.ServiceDocuments{}, err
 		}
@@ -214,19 +249,22 @@ func (u *UseCase) currentDocuments(ctx context.Context, s entity.Subject, scope 
 				out.Notes = append(out.Notes, note)
 			}
 		}
-		if inventory == nil || len(inventory.Documents) == 0 {
-			continue
-		}
-		observed++
-		for j := range inventory.Documents {
-			doc := &inventory.Documents[j]
-			if _, exists := items[doc.DocumentID]; !exists {
-				items[doc.DocumentID] = &entity.ServiceDocument{DocumentVersion: *doc, ServiceID: root.ServiceID, SourceURL: doc.SourceURL}
+		for i := range inventory {
+			item := &inventory[i]
+			if service.IsZero() && slices.ContainsFunc(item.ServiceIDs, func(id entity.ID) bool {
+				return !slices.ContainsFunc(roots, func(root entity.DocumentationRoot) bool { return root.ServiceID == id && root.AreaID == area.ID })
+			}) {
+				continue
 			}
+			if item.SourceURL == nil {
+				item.SourceURL = documentationURL(entity.DocumentationCheck{Provider: item.Provider, RepositoryURL: item.RepositoryURL, InstanceKey: item.InstanceKey, ProjectPath: item.ProjectPath}, item.VersionRef, item.Path)
+			}
+			mergeDocument(items, item)
+			observed++
 		}
 	}
 	switch {
-	case completed == len(roots):
+	case completed > 0 && completed == len(roots):
 		out.State = entity.StateAssessed
 	case observed > 0:
 		out.State = entity.StateProvisional
@@ -275,13 +313,26 @@ func (u *UseCase) addRootDocuments(ctx context.Context, org entity.ID, scope ent
 		if len(reportIDs) > 0 {
 			item.OpenViolations = new(counts[doc.Path])
 		}
-		// Nested roots can contribute the same document. Use its most recent check.
-		previous, exists := items[doc.DocumentID]
-		if !exists || laterCheck(item.LastCheckedAt, previous.LastCheckedAt) {
-			items[doc.DocumentID] = item
-		}
+		item.ServiceIDs = []entity.ID{root.ServiceID}
+		mergeDocument(items, item)
 	}
 	return nil
+}
+
+// Nested roots contribute memberships independently of which check is newest.
+func mergeDocument(items map[entity.ID]*entity.ServiceDocument, item *entity.ServiceDocument) {
+	previous := items[item.DocumentID]
+	if previous != nil {
+		if !laterCheck(item.LastCheckedAt, previous.LastCheckedAt) {
+			item, previous = previous, item
+		}
+		for _, id := range previous.ServiceIDs {
+			if !slices.Contains(item.ServiceIDs, id) {
+				item.ServiceIDs = append(item.ServiceIDs, id)
+			}
+		}
+	}
+	items[item.DocumentID] = item
 }
 
 func laterCheck(a, b *time.Time) bool {
@@ -289,12 +340,26 @@ func laterCheck(a, b *time.Time) bool {
 }
 
 func documentationURL(check entity.DocumentationCheck, sha, path string) *string {
-	if check.Provider != entity.ProviderGitLab {
+	if (check.Provider != entity.ProviderGitLab && check.Provider != entity.ProviderGitHub) || sha == "" || strings.ContainsAny(sha, "/\\") || sha == "." || sha == ".." {
 		return nil
 	}
 	segments := strings.Split(path, "/")
 	for i := range segments {
+		if segments[i] == "" || segments[i] == "." || segments[i] == ".." || strings.Contains(segments[i], "\\") {
+			return nil
+		}
 		segments[i] = url.PathEscape(segments[i])
+	}
+	if check.Provider == entity.ProviderGitHub {
+		base, err := url.Parse(check.RepositoryURL)
+		if err != nil || base.Scheme != "https" || base.Host != "github.com" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
+			return nil
+		}
+		parts := strings.Split(strings.Trim(base.Path, "/"), "/")
+		if len(parts) != 2 || slices.Contains(parts, "") || slices.Contains(parts, ".") || slices.Contains(parts, "..") {
+			return nil
+		}
+		return new("https://github.com/" + url.PathEscape(parts[0]) + "/" + url.PathEscape(parts[1]) + "/blob/" + url.PathEscape(sha) + "/" + strings.Join(segments, "/"))
 	}
 	return gitLabCIURL(entity.SourceInstance{InstanceKey: check.InstanceKey}, entity.RepositoryVersion{WebURL: check.RepositoryURL},
 		check.ProjectPath, "/-/blob/"+url.PathEscape(sha)+"/"+strings.Join(segments, "/"))
