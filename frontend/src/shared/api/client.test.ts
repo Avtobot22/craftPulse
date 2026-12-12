@@ -365,6 +365,56 @@ describe('ApiClient', () => {
     })
   })
 
+  it.each([502, 503, 504, 'network'])(
+    'recovers once from a transient GET failure (%s)',
+    async (status) => {
+      const fetcher = vi.fn<typeof fetch>()
+      if (typeof status === 'number')
+        fetcher.mockResolvedValueOnce(new Response(null, { status }))
+      else fetcher.mockRejectedValueOnce(new TypeError('network'))
+      fetcher.mockResolvedValueOnce(jsonResponse(teams))
+      const result = await new ApiClient(fetcher).read('/teams', readTeamPage)
+      expect(result.data).toEqual(teams)
+      expect(fetcher).toHaveBeenCalledTimes(2)
+    },
+  )
+
+  it('limits gateway retries and respects explicit errors and retry delays', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockResolvedValueOnce(new Response(null, { status: 504 }))
+      .mockResolvedValueOnce(problemResponse('unavailable', 503))
+      .mockResolvedValueOnce(
+        new Response(null, { status: 503, headers: { 'Retry-After': '60' } }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+    const api = new ApiClient(fetcher)
+    await expect(api.read('/teams', readTeamPage)).rejects.toMatchObject({
+      status: 504,
+    })
+    await expect(api.read('/teams', readTeamPage)).rejects.toMatchObject({
+      kind: 'api-error',
+      status: 503,
+    })
+    await expect(api.read('/teams', readTeamPage)).rejects.toMatchObject({
+      status: 503,
+    })
+    await expect(api.logout()).rejects.toMatchObject({ status: 502 })
+    expect(fetcher).toHaveBeenCalledTimes(5)
+  })
+
+  it('does not retry a read after its session changes', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 502 }))
+    const api = new ApiClient(fetcher)
+    const result = api.read('/teams', readTeamPage)
+    api.clearSessionData()
+    await expect(result).rejects.toMatchObject({ kind: 'session-ended' })
+    expect(fetcher).toHaveBeenCalledOnce()
+  })
+
   it('distinguishes network failure from a server problem', async () => {
     const api = new ApiClient(
       vi
