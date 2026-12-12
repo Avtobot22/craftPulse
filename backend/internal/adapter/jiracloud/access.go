@@ -1,6 +1,7 @@
 package jiracloud
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -68,6 +69,8 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 		for i := range out.Decisions {
 			out.Decisions[i] = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, reason)
 		}
+	} else if ids, ok := taskBatchIDs(in.Items); ok {
+		user.checkTaskBatch(ctx, ids, out.Decisions)
 	} else {
 		var workers sync.WaitGroup
 		count := min(_accessWorkers, len(in.Items))
@@ -147,24 +150,76 @@ func (u accessUser) check(ctx context.Context, item adaptersdk.AccessItem) adapt
 	if !valid {
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, "jira_access_item_unsupported")
 	}
+	// Run both independent reads inside the same access deadline and connection gate.
+	var corroborated adaptersdk.AccessDecision
+	var checks sync.WaitGroup
+	checks.Go(func() {
+		switch {
+		case item.ItemKind == adaptersdk.AccessItemItemKindArea:
+			corroborated = u.projectPermission(ctx, item.NativeId)
+		case item.ObjectKind != nil && *item.ObjectKind == adaptersdk.AccessItemObjectKindTask:
+			corroborated = u.issueVisibility(ctx, item.NativeId)
+		default:
+			// A board also depends on the visibility of its saved filter.
+			corroborated = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, _revocationUnverified)
+		}
+	})
 	var obj struct {
 		ID json.Number `json:"id"`
 	}
 	err := u.get(ctx, "access_read", path, &obj)
+	checks.Wait()
 	if ctx.Err() != nil {
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, _accessTimeoutReason)
 	}
-	if e, ok := errors.AsType[*adaptersdk.Error](err); ok {
-		switch e.SourceStatusCode() {
-		case http.StatusForbidden, http.StatusNotFound:
-			return accessDecision(adaptersdk.AccessDecisionDecisionDenied, "jira_read_denied")
-		}
+	if hidden(err) {
+		return visibilityDecision(false)
 	}
 	if err != nil || string(obj.ID) != item.NativeId {
 		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, accessFailure(ctx, err, "jira_read_unverified"))
 	}
-	// Jira can return 200 after revocation. An independent rights check is required.
-	return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, _revocationUnverified)
+	return corroborated
+}
+
+func (u accessUser) projectPermission(ctx context.Context, id string) adaptersdk.AccessDecision {
+	var reply struct {
+		Permissions map[string]struct {
+			Key  string `json:"key"`
+			Have *bool  `json:"havePermission"`
+		} `json:"permissions"`
+	}
+	path := _api + "mypermissions?permissions=BROWSE_PROJECTS&projectId=" + id
+	err := u.get(ctx, "access_project_permission", path, &reply)
+	perm := reply.Permissions["BROWSE_PROJECTS"]
+	if err != nil || perm.Key != "BROWSE_PROJECTS" || perm.Have == nil {
+		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, accessFailure(ctx, err, _revocationUnverified))
+	}
+	return visibilityDecision(*perm.Have)
+}
+
+func (u accessUser) issueVisibility(ctx context.Context, id string) adaptersdk.AccessDecision {
+	// Enhanced search applies both project and issue-level security. Reconcile this
+	// specific issue so a recent change is included in the search.
+	query := url.Values{"jql": {"id = " + id}, "fields": {"id"}, "maxResults": {"1"}, "reconcileIssues": {id}}
+	var reply accessIssues
+	err := u.get(ctx, "access_issue_visibility", _api+"search/jql?"+query.Encode(), &reply)
+	if err != nil || reply.Issues == nil || reply.IsLast == nil || !*reply.IsLast || reply.NextPage != "" {
+		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, accessFailure(ctx, err, _revocationUnverified))
+	}
+	if len(reply.Issues) == 0 {
+		return visibilityDecision(false)
+	}
+	if len(reply.Issues) != 1 || reply.Issues[0].ID != id {
+		return accessDecision(adaptersdk.AccessDecisionDecisionUnknown, _revocationUnverified)
+	}
+	return visibilityDecision(true)
+}
+
+func visibilityDecision(visible bool) adaptersdk.AccessDecision {
+	if !visible {
+		return accessDecision(adaptersdk.AccessDecisionDecisionDenied, "jira_read_denied")
+	}
+	return adaptersdk.AccessDecision{Decision: adaptersdk.AccessDecisionDecisionAllowed, CheckedAt: time.Now().UTC()}
 }
 
 func accessPath(item adaptersdk.AccessItem) (string, bool) {
@@ -188,6 +243,10 @@ func accessPath(item adaptersdk.AccessItem) (string, bool) {
 }
 
 func (u accessUser) get(ctx context.Context, operation, path string, out any) error {
+	return u.request(ctx, http.MethodGet, operation, path, nil, out)
+}
+
+func (u accessUser) request(ctx context.Context, method, operation, path string, body []byte, out any) error {
 	select {
 	case u.gate.slots <- struct{}{}:
 		defer func() { <-u.gate.slots }()
@@ -197,9 +256,12 @@ func (u accessUser) get(ctx context.Context, operation, path string, out any) er
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.base+path, http.NoBody)
+	req, err := http.NewRequestWithContext(ctx, method, u.base+path, bytes.NewReader(body))
 	if err != nil {
 		return invalidRequest("cannot construct Jira access request")
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Authorization", "Bearer "+u.token)

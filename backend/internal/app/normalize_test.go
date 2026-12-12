@@ -560,3 +560,16 @@ func snapshotOf(t *testing.T, e *normalizeEnv) []string {
 	require.NoError(t, rows.Err())
 	return out
 }
+
+func TestNormalize_ConnectedJiraChecksPreviouslyImportedTasks(t *testing.T) {
+	t.Parallel()
+	e := newNormalizeEnv(t)
+	e.imported(t, e.admin, pack(t, jiraTasks("10000"), jiraTask(t, taskSpec{id: "20001", project: "10000", key: "PA-1", title: "A", updated: &_t1})))
+	e.drain(t)
+	const restricted = "SELECT count(*) FROM normalize.object_visibility WHERE object_kind = 'task' AND native_id = '20001' AND restricted"
+	assert.Zero(t, e.n(t, restricted))
+	_, scope := e.scope(t, "10000")
+	_, err := e.owner.Exec(t.Context(), `UPDATE connect.connection_scope SET area_id=(SELECT current_area_id FROM normalize.source_object WHERE organization_id=$1 AND object_kind='task' AND native_id='20001') WHERE organization_id=$1 AND id=$2`, uuid.UUID(e.orgID), uuid.UUID(scope))
+	require.NoError(t, err)
+	assert.Equal(t, 1, e.n(t, restricted))
+}

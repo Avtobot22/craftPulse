@@ -211,11 +211,32 @@ func (u *UseCase) run(ctx context.Context, org, user entity.ID, targets []target
 	out := make([]string, len(targets))
 	var g errgroup.Group
 	g.SetLimit(_parallelChecks)
+	// Only group task checks for a user-token tracker connection. Account,
+	// source, link version and item order belong to the same decision batch.
+	type batchKey struct {
+		connection, area, account entity.ID
+		version                   int64
+	}
+	batches := make(map[batchKey][]int)
 	for i := range targets {
+		t := &targets[i]
+		if t.object != nil && t.object.Kind == entity.ObjectTask && t.source.UserToken && t.source.Kind == entity.ScopeTrackerProject {
+			key := batchKey{t.source.ConnectionID, t.source.AreaID, t.account.SourceAccountID, t.linkVersion}
+			batches[key] = append(batches[key], i)
+			continue
+		}
 		g.Go(func() error {
 			out[i] = u.checks.decide(ctx, org, user, targets[i])
 			return nil
 		})
+	}
+	for _, indices := range batches {
+		for batch := range slices.Chunk(indices, 50) {
+			g.Go(func() error {
+				u.checks.taskBatch(ctx, org, user, targets, batch, out)
+				return nil
+			})
+		}
 	}
 	_ = g.Wait() // explicitly ignored: a check reports unknown instead of an error
 	return out

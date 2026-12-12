@@ -2466,8 +2466,8 @@ func (q *Queries) LastBranchReports(ctx context.Context, arg LastBranchReportsPa
 }
 
 const linkEnds = `-- name: LinkEnds :many
-SELECT o.id, o.object_kind, o.instance_id, o.current_area_id, o.restricted, o.native_ns, o.native_id, t.task_key, t.title
-FROM normalize.source_object o
+SELECT o.id, o.object_kind, o.instance_id, o.current_area_id, o.restricted::boolean AS restricted, o.native_ns, o.native_id, t.task_key, t.title
+FROM normalize.object_visibility o
 LEFT JOIN normalize.task_version t ON t.organization_id = o.organization_id AND t.task_id = o.id AND t.superseded_seq IS NULL
 WHERE o.organization_id = $1 AND o.id = ANY ($2::uuid[]) AND o.deleted_at IS NULL
 `
@@ -4287,7 +4287,7 @@ func (q *Queries) ReadTaskHierarchyVersions(ctx context.Context, arg ReadTaskHie
 
 const readTaskViewEvents = `-- name: ReadTaskViewEvents :many
 SELECT e.organization_id, e.id, e.task_id, e.area_id, e.event_key, e.source_revision, e.content_hash, e.known_seq, e.superseded_seq, e.superseded_at, e.receipt_id, e.record_no, e.event_kind, e.field_native_id, e.before_value, e.after_value, e.before_account_id, e.after_account_id, e.actor_account_id, e.event_time, e.event_offset_s, e.observed_at, e.observed_via FROM normalize.task_event e
-JOIN normalize.source_object o ON o.organization_id = e.organization_id AND o.id = e.task_id
+JOIN normalize.object_visibility o ON o.organization_id = e.organization_id AND o.id = e.task_id
 WHERE e.organization_id = $1 AND e.area_id = $2 AND e.task_id = $3
     AND e.known_seq <= $4
     AND (e.superseded_seq IS NULL OR e.superseded_seq > $4)
@@ -4356,7 +4356,7 @@ func (q *Queries) ReadTaskViewEvents(ctx context.Context, arg ReadTaskViewEvents
 
 const readTaskViewVersion = `-- name: ReadTaskViewVersion :many
 SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, v.description, v.related_tasks FROM normalize.task_version v
-JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.task_id
+JOIN normalize.object_visibility o ON o.organization_id = v.organization_id AND o.id = v.task_id
 WHERE v.organization_id = $1 AND v.area_id = $2 AND v.task_id = $3
     AND v.known_seq <= $4
     AND (v.superseded_seq IS NULL OR v.superseded_seq > $4)
@@ -5031,7 +5031,7 @@ func (q *Queries) RequirementRunIDs(ctx context.Context, arg RequirementRunIDsPa
 }
 
 const restrictedObjects = `-- name: RestrictedObjects :many
-SELECT id, current_area_id::uuid AS area_id, object_kind, native_ns, native_id FROM normalize.source_object
+SELECT id, current_area_id::uuid AS area_id, object_kind, native_ns, native_id FROM normalize.object_visibility
 WHERE organization_id = $1 AND current_area_id = ANY ($2::uuid[])
     AND restricted AND deleted_at IS NULL
 ORDER BY current_area_id, id
@@ -5437,7 +5437,7 @@ func (q *Queries) TaskEventRevisions(ctx context.Context, arg TaskEventRevisions
 
 const taskEventsAt = `-- name: TaskEventsAt :many
 SELECT e.organization_id, e.id, e.task_id, e.area_id, e.event_key, e.source_revision, e.content_hash, e.known_seq, e.superseded_seq, e.superseded_at, e.receipt_id, e.record_no, e.event_kind, e.field_native_id, e.before_value, e.after_value, e.before_account_id, e.after_account_id, e.actor_account_id, e.event_time, e.event_offset_s, e.observed_at, e.observed_via FROM normalize.task_event e
-JOIN normalize.source_object o ON o.organization_id = e.organization_id AND o.id = e.task_id
+JOIN normalize.object_visibility o ON o.organization_id = e.organization_id AND o.id = e.task_id
 WHERE e.organization_id = $1 AND e.area_id = $2 AND e.known_seq <= $3
     AND (e.superseded_seq IS NULL OR e.superseded_seq > $3)
     AND (NOT o.restricted OR o.id = ANY ($4::uuid[]))
@@ -5679,7 +5679,7 @@ func (q *Queries) TaskRevisions(ctx context.Context, arg TaskRevisionsParams) ([
 
 const taskVersionsAt = `-- name: TaskVersionsAt :many
 SELECT v.organization_id, v.id, v.task_id, v.area_id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.source_updated_at, v.task_key, v.title, v.type_native_id, v.status_native_id, v.resolution_native_id, v.created_src_at, v.size_native, v.team_native, v.assignee_account_id, v.parent_task_id, v.restriction_native, v.raw_fields, v.description, v.related_tasks FROM normalize.task_version v
-JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.task_id
+JOIN normalize.object_visibility o ON o.organization_id = v.organization_id AND o.id = v.task_id
 WHERE v.organization_id = $1 AND v.area_id = $2 AND v.known_seq <= $3
     AND (v.superseded_seq IS NULL OR v.superseded_seq > $3)
     AND (NOT o.restricted OR o.id = ANY ($4::uuid[]))

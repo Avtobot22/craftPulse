@@ -144,13 +144,31 @@ func TestJiraCloudCheckAccess(t *testing.T) {
 			fixtures["account"].write(w)
 			return
 		}
-		reads.Add(1)
 		switch path {
-		case "project/10000":
-			if revoked.Load() {
+		case "mypermissions":
+			if r.URL.Query().Get("projectId") != "10000" {
 				fixtures["hidden"].write(w)
 				return
 			}
+			assert.Equal(t, "BROWSE_PROJECTS", r.URL.Query().Get("permissions"))
+			_ = json.NewEncoder(w).Encode(map[string]any{"permissions": map[string]any{"BROWSE_PROJECTS": map[string]any{"key": "BROWSE_PROJECTS", "havePermission": !revoked.Load()}}})
+			return
+		case "search/jql":
+			if r.URL.Query().Get("jql") != "id = 10006" {
+				fixtures["hidden"].write(w)
+				return
+			}
+			assert.Equal(t, "10006", r.URL.Query().Get("reconcileIssues"))
+			if revoked.Load() {
+				_, _ = io.WriteString(w, `{"issues":[],"isLast":true}`)
+			} else {
+				_, _ = io.WriteString(w, `{"issues":[{"id":"10006"}],"isLast":true}`)
+			}
+			return
+		}
+		reads.Add(1)
+		switch path {
+		case "project/10000":
 			fixtures["project"].write(w)
 		case "project/10001":
 			fixtures["forbidden"].write(w)
@@ -185,11 +203,16 @@ func TestJiraCloudCheckAccess(t *testing.T) {
 	require.NotNil(t, result.MaxAgeSeconds)
 	assert.Zero(t, *result.MaxAgeSeconds)
 	want := []string{
-		"jira_access_revocation_unverified", "jira_read_denied", "jira_read_denied",
-		"jira_access_revocation_unverified", "jira_read_unverified", "token_expired", "jira_read_unverified",
+		"", "jira_read_denied", "jira_read_denied",
+		"", "jira_read_unverified", "token_expired", "jira_read_unverified",
 		"jira_access_item_unsupported",
 	}
 	for i, reason := range want {
+		if reason == "" {
+			assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, result.Decisions[i].Decision)
+			assert.Nil(t, result.Decisions[i].ReasonCode)
+			continue
+		}
 		state := adaptersdk.AccessDecisionDecisionUnknown
 		if reason == "jira_read_denied" {
 			state = adaptersdk.AccessDecisionDecisionDenied
@@ -207,12 +230,13 @@ func TestJiraCloudCheckAccess(t *testing.T) {
 	assert.EqualValues(t, 7, reads.Load())
 
 	in.AccountNativeId = _jiraAccountID
-	in.Items = in.Items[:1]
+	in.Items = []adaptersdk.AccessItem{jiraProjectAccess("10000"), jiraTaskAccess("10006")}
 	revoked.Store(true)
 	result = e.checkAccess(t, in)
 	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, result.Decisions[0].Decision)
 	assert.Equal(t, new(60), result.MaxAgeSeconds)
-	assert.EqualValues(t, 8, reads.Load())
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, result.Decisions[1].Decision)
+	assert.EqualValues(t, 9, reads.Load())
 	assert.NotContains(t, e.logs.String(), _jiraUserToken)
 }
 
@@ -237,6 +261,10 @@ func TestJiraCloudCheckAccessBudgetAndConnectionLimit(t *testing.T) {
 		}
 		if path == "myself" {
 			fixtures["account"].write(w)
+			return
+		}
+		if path == "mypermissions" {
+			_, _ = io.WriteString(w, `{"permissions":{"BROWSE_PROJECTS":{"key":"BROWSE_PROJECTS","havePermission":true}}}`)
 			return
 		}
 		if path != "project/10000" {
@@ -310,7 +338,8 @@ func TestJiraCloudCheckAccessBudgetAndConnectionLimit(t *testing.T) {
 		require.NoError(t, json.Unmarshal(actual.body, &result))
 		require.Len(t, result.Decisions, len(in.Items))
 		for _, decision := range result.Decisions {
-			assert.Equal(t, new("jira_access_revocation_unverified"), decision.ReasonCode)
+			assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, decision.Decision)
+			assert.Nil(t, decision.ReasonCode)
 		}
 	}
 	assert.EqualValues(t, 8, peak.Load())
@@ -322,5 +351,51 @@ func TestJiraCloudCheckAccessBudgetAndConnectionLimit(t *testing.T) {
 	for _, decision := range result.Decisions {
 		assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, decision.Decision)
 		assert.Equal(t, new("jira_access_timeout"), decision.ReasonCode)
+	}
+}
+
+func TestJiraCloudTaskBatchChecksIssueVisibility(t *testing.T) {
+	t.Parallel()
+	fixtures := jiraAccessFixtures(t)
+	var searches atomic.Int32
+	var malformed atomic.Bool
+	upstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "Bearer "+_jiraUserToken, r.Header.Get("Authorization"))
+		switch r.URL.Path {
+		case _jiraAccessRoute + "myself":
+			fixtures["account"].write(w)
+		case _jiraAccessRoute + "issue/bulkfetch":
+			assert.Equal(t, http.MethodPost, r.Method)
+			_, _ = io.WriteString(w, `{"issues":[{"id":"10006"},{"id":"10007"}]}`)
+		case _jiraAccessRoute + "search/jql":
+			var query struct {
+				JQL string  `json:"jql"`
+				IDs []int64 `json:"reconcileIssues"` //nolint:tagliatelle // Atlassian API field.
+			}
+			assert.Equal(t, http.MethodPost, r.Method)
+			assert.NoError(t, json.NewDecoder(r.Body).Decode(&query))
+			assert.Equal(t, []int64{10006, 10007}, query.IDs)
+			assert.Equal(t, "id in (10006,10007)", query.JQL)
+			searches.Add(1)
+			if malformed.Load() {
+				_, _ = io.WriteString(w, `{"issues":[{"id":"99999"}],"isLast":true}`)
+			} else {
+				_, _ = io.WriteString(w, `{"issues":[{"id":"10006"}],"isLast":true}`)
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	e := newJiraTestEnvWithAccess(t, upstream, adaptersdk.SourceTimeout)
+	in := e.accessInput(t)
+	in.Items = []adaptersdk.AccessItem{jiraTaskAccess("10007"), jiraTaskAccess("10006"), jiraTaskAccess("10007")}
+	got := e.checkAccess(t, in)
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, got.Decisions[0].Decision)
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, got.Decisions[1].Decision)
+	assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, got.Decisions[2].Decision)
+	assert.EqualValues(t, 1, searches.Load())
+	malformed.Store(true)
+	for _, decision := range e.checkAccess(t, in).Decisions {
+		assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, decision.Decision)
 	}
 }

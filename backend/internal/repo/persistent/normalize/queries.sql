@@ -135,7 +135,7 @@ ORDER BY native_id;
 
 -- name: TaskVersionsAt :many
 SELECT v.* FROM normalize.task_version v
-JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.task_id
+JOIN normalize.object_visibility o ON o.organization_id = v.organization_id AND o.id = v.task_id
 WHERE v.organization_id = sqlc.arg(organization_id) AND v.area_id = sqlc.arg(area_id) AND v.known_seq <= sqlc.arg(known_seq)
     AND (v.superseded_seq IS NULL OR v.superseded_seq > sqlc.arg(known_seq))
     AND (NOT o.restricted OR o.id = ANY (sqlc.arg(allowed)::uuid[]))
@@ -143,7 +143,7 @@ ORDER BY v.task_id;
 
 -- name: TaskEventsAt :many
 SELECT e.* FROM normalize.task_event e
-JOIN normalize.source_object o ON o.organization_id = e.organization_id AND o.id = e.task_id
+JOIN normalize.object_visibility o ON o.organization_id = e.organization_id AND o.id = e.task_id
 WHERE e.organization_id = sqlc.arg(organization_id) AND e.area_id = sqlc.arg(area_id) AND e.known_seq <= sqlc.arg(known_seq)
     AND (e.superseded_seq IS NULL OR e.superseded_seq > sqlc.arg(known_seq))
     AND (NOT o.restricted OR o.id = ANY (sqlc.arg(allowed)::uuid[]))
@@ -151,7 +151,7 @@ ORDER BY e.event_time, e.id;
 
 -- name: ReadTaskViewVersion :many
 SELECT v.* FROM normalize.task_version v
-JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.task_id
+JOIN normalize.object_visibility o ON o.organization_id = v.organization_id AND o.id = v.task_id
 WHERE v.organization_id = sqlc.arg(organization_id) AND v.area_id = sqlc.arg(area_id) AND v.task_id = sqlc.arg(task_id)
     AND v.known_seq <= sqlc.arg(known_seq)
     AND (v.superseded_seq IS NULL OR v.superseded_seq > sqlc.arg(known_seq))
@@ -160,7 +160,7 @@ WHERE v.organization_id = sqlc.arg(organization_id) AND v.area_id = sqlc.arg(are
 
 -- name: ReadTaskViewEvents :many
 SELECT e.* FROM normalize.task_event e
-JOIN normalize.source_object o ON o.organization_id = e.organization_id AND o.id = e.task_id
+JOIN normalize.object_visibility o ON o.organization_id = e.organization_id AND o.id = e.task_id
 WHERE e.organization_id = sqlc.arg(organization_id) AND e.area_id = sqlc.arg(area_id) AND e.task_id = sqlc.arg(task_id)
     AND e.known_seq <= sqlc.arg(known_seq)
     AND (e.superseded_seq IS NULL OR e.superseded_seq > sqlc.arg(known_seq))
@@ -210,14 +210,14 @@ WHERE e.organization_id = sqlc.arg(organization_id) AND e.task_id = ANY(sqlc.arg
 ORDER BY e.event_time, e.id;
 
 -- name: RestrictedObjects :many
-SELECT id, current_area_id::uuid AS area_id, object_kind, native_ns, native_id FROM normalize.source_object
+SELECT id, current_area_id::uuid AS area_id, object_kind, native_ns, native_id FROM normalize.object_visibility
 WHERE organization_id = sqlc.arg(organization_id) AND current_area_id = ANY (sqlc.arg(area_ids)::uuid[])
     AND restricted AND deleted_at IS NULL
 ORDER BY current_area_id, id;
 
 -- name: LinkEnds :many
-SELECT o.id, o.object_kind, o.instance_id, o.current_area_id, o.restricted, o.native_ns, o.native_id, t.task_key, t.title
-FROM normalize.source_object o
+SELECT o.id, o.object_kind, o.instance_id, o.current_area_id, o.restricted::boolean AS restricted, o.native_ns, o.native_id, t.task_key, t.title
+FROM normalize.object_visibility o
 LEFT JOIN normalize.task_version t ON t.organization_id = o.organization_id AND t.task_id = o.id AND t.superseded_seq IS NULL
 WHERE o.organization_id = sqlc.arg(organization_id) AND o.id = ANY (sqlc.arg(ids)::uuid[]) AND o.deleted_at IS NULL;
 

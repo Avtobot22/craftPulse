@@ -78,15 +78,10 @@ func newChecks(s Sources, m Metrics, c clock.Clock, size int, timeout time.Durat
 // decide returns allowed, denied or unknown; a failed or late check is unknown and is not kept, so the next
 // read checks again.
 func (c *checks) decide(ctx context.Context, org, user entity.ID, t target) string {
-	key := checkKey{
-		org: org, user: user, connection: t.source.ConnectionID, item: t.id,
-		account: t.account.SourceAccountID, version: t.linkVersion,
+	key := t.cacheKey(org, user)
+	if decision, found := c.cached(key); found {
+		return decision
 	}
-	if v, ok := c.cache.Get(key); ok && c.clock.Now().Before(v.expires) {
-		c.metrics.CacheLookup(true)
-		return v.decision
-	}
-	c.metrics.CacheLookup(false)
 	v, _, _ := c.flight.Do(key.String(), func() (any, error) {
 		return c.check(ctx, key, t), nil
 	})
@@ -95,6 +90,17 @@ func (c *checks) decide(ctx context.Context, org, user entity.ID, t target) stri
 		return entity.SourceUnknown
 	}
 	return decision
+}
+
+func (t target) cacheKey(org, user entity.ID) checkKey {
+	return checkKey{org: org, user: user, connection: t.source.ConnectionID, item: t.id, account: t.account.SourceAccountID, version: t.linkVersion}
+}
+
+func (c *checks) cached(key checkKey) (string, bool) {
+	v, found := c.cache.Get(key)
+	found = found && c.clock.Now().Before(v.expires)
+	c.metrics.CacheLookup(found)
+	return v.decision, found
 }
 
 // check runs without the cancellation of the caller: the readers that wait for it in flight need its answer
@@ -113,6 +119,10 @@ func (c *checks) check(ctx context.Context, key checkKey, t target) string {
 		c.metrics.CheckFailed(t.source.ConnectionID)
 		return entity.SourceUnknown
 	}
+	return c.record(ctx, key, t, res, start, generation)
+}
+
+func (c *checks) record(ctx context.Context, key checkKey, t target, res entity.SourceAccessResult, start time.Time, generation uint64) string {
 	decision := res.Decisions[0].Decision
 	if t.source.UserToken && res.Mode != entity.AccessUserToken {
 		c.metrics.CheckFailed(t.source.ConnectionID)
@@ -140,6 +150,45 @@ func (c *checks) check(ctx context.Context, key checkKey, t target) string {
 	}
 	c.mu.Unlock()
 	return decision
+}
+
+// taskBatch reuses individual cached decisions and sends only the misses.
+func (c *checks) taskBatch(ctx context.Context, org, user entity.ID, targets []target, indices []int, out []string) {
+	c.mu.Lock()
+	generation := c.generation
+	c.mu.Unlock()
+	var missing []int
+	var items []entity.SourceAccessItem
+	for _, i := range indices {
+		t := targets[i]
+		if decision, ok := c.cached(t.cacheKey(org, user)); ok {
+			out[i] = decision
+			continue
+		}
+		out[i] = entity.SourceUnknown
+		missing = append(missing, i)
+		items = append(items, t.item())
+	}
+	if len(missing) == 0 {
+		return
+	}
+	first := targets[missing[0]]
+	start := c.clock.Now()
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	res, err := c.sources.CheckAccess(ctx, org, first.source.ConnectionID, entity.SourceAccessInput{
+		UserID: user, AccountNativeID: first.account.NativeID, Items: items,
+	})
+	if err != nil || ctx.Err() != nil || len(res.Decisions) != len(items) {
+		c.metrics.CheckFailed(first.source.ConnectionID)
+		return
+	}
+	for offset, i := range missing {
+		t := targets[i]
+		item := res
+		item.Decisions = res.Decisions[offset : offset+1]
+		out[i] = c.record(ctx, t.cacheKey(org, user), t, item, start, generation)
+	}
 }
 
 // sourceExpiry bounds reuse by the age of the item's evidence. A timestamp
