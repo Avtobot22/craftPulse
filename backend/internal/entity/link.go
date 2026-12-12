@@ -138,8 +138,10 @@ type GitHubPullTask struct {
 }
 
 // Jira pull link origins distinguish the custom field from the built-in Development panel.
-const JiraPullLinkOrigin = "jira_pull_request_field"
-const JiraDevelopmentLinkOrigin = "jira_development"
+const (
+	JiraPullLinkOrigin        = "jira_pull_request_field"
+	JiraDevelopmentLinkOrigin = "jira_development"
+)
 
 type LinkMRFilter struct {
 	PullURLs     []string

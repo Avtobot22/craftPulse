@@ -90,11 +90,6 @@ func JiraTaskObservation(receipt ID, contentRevision string) string {
 	return "jira/" + receipt.String() + "/" + contentRevision
 }
 
-// ManifestRevision returns the source revision the adapter advertises for this task.
-func (v TaskVersion) ManifestRevision() string {
-	return strings.TrimPrefix(v.Revision.Source, JiraTaskObservation(v.Record.ReceiptID, ""))
-}
-
 type TaskVersion struct {
 	ID     ID
 	TaskID ID
@@ -119,6 +114,11 @@ type TaskVersion struct {
 	RestrictionNative string
 	RawFields         []byte
 	RelatedTasks      []byte
+}
+
+// ManifestRevision returns the source revision the adapter advertises for this task.
+func (v TaskVersion) ManifestRevision() string {
+	return strings.TrimPrefix(v.Revision.Source, JiraTaskObservation(v.Record.ReceiptID, ""))
 }
 
 // IsTaskParentField recognizes both Jira Cloud changelog names without rewriting source event keys.
