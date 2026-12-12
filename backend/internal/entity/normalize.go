@@ -98,22 +98,23 @@ type TaskVersion struct {
 	Record   RecordRef
 	Revision Revision
 	// ObservedAt is when craftPulse received the state; with SourceUpdatedAt it orders states of a task.
-	ObservedAt        time.Time
-	SourceUpdatedAt   *time.Time
-	TaskKey           string
-	Title             string
-	Description       string
-	TypeNativeID      string
-	StatusNativeID    string
-	ResolutionNative  string
-	CreatedSrcAt      time.Time
-	SizeNative        string
-	TeamNative        string
-	AssigneeAccountID *ID
-	ParentTaskID      *ID
-	RestrictionNative string
-	RawFields         []byte
-	RelatedTasks      []byte
+	ObservedAt          time.Time
+	SourceUpdatedAt     *time.Time
+	TaskKey             string
+	Title               string
+	Description         string
+	DescriptionDocument []byte
+	TypeNativeID        string
+	StatusNativeID      string
+	ResolutionNative    string
+	CreatedSrcAt        time.Time
+	SizeNative          string
+	TeamNative          string
+	AssigneeAccountID   *ID
+	ParentTaskID        *ID
+	RestrictionNative   string
+	RawFields           []byte
+	RelatedTasks        []byte
 }
 
 // ManifestRevision returns the source revision the adapter advertises for this task.

@@ -703,8 +703,8 @@ func (b *InsertTaskEventBatchResults) Close() error {
 const insertTaskVersion = `-- name: InsertTaskVersion :batchexec
 INSERT INTO normalize.task_version (organization_id, task_id, area_id, known_seq, receipt_id, record_no, source_revision, content_hash,
     observed_at, source_updated_at, task_key, title, type_native_id, status_native_id, resolution_native_id, created_src_at, size_native,
-    team_native, assignee_account_id, parent_task_id, restriction_native, raw_fields, description, related_tasks)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+    team_native, assignee_account_id, parent_task_id, restriction_native, raw_fields, description, related_tasks, description_document)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
 `
 
 type InsertTaskVersionBatchResults struct {
@@ -714,30 +714,31 @@ type InsertTaskVersionBatchResults struct {
 }
 
 type InsertTaskVersionParams struct {
-	OrganizationID     uuid.UUID
-	TaskID             uuid.UUID
-	AreaID             uuid.UUID
-	KnownSeq           int64
-	ReceiptID          uuid.UUID
-	RecordNo           int32
-	SourceRevision     string
-	ContentHash        []byte
-	ObservedAt         time.Time
-	SourceUpdatedAt    pgtype.Timestamptz
-	TaskKey            pgtype.Text
-	Title              pgtype.Text
-	TypeNativeID       string
-	StatusNativeID     string
-	ResolutionNativeID pgtype.Text
-	CreatedSrcAt       time.Time
-	SizeNative         pgtype.Text
-	TeamNative         pgtype.Text
-	AssigneeAccountID  uuid.NullUUID
-	ParentTaskID       uuid.NullUUID
-	RestrictionNative  pgtype.Text
-	RawFields          []byte
-	Description        pgtype.Text
-	RelatedTasks       []byte
+	OrganizationID      uuid.UUID
+	TaskID              uuid.UUID
+	AreaID              uuid.UUID
+	KnownSeq            int64
+	ReceiptID           uuid.UUID
+	RecordNo            int32
+	SourceRevision      string
+	ContentHash         []byte
+	ObservedAt          time.Time
+	SourceUpdatedAt     pgtype.Timestamptz
+	TaskKey             pgtype.Text
+	Title               pgtype.Text
+	TypeNativeID        string
+	StatusNativeID      string
+	ResolutionNativeID  pgtype.Text
+	CreatedSrcAt        time.Time
+	SizeNative          pgtype.Text
+	TeamNative          pgtype.Text
+	AssigneeAccountID   uuid.NullUUID
+	ParentTaskID        uuid.NullUUID
+	RestrictionNative   pgtype.Text
+	RawFields           []byte
+	Description         pgtype.Text
+	RelatedTasks        []byte
+	DescriptionDocument []byte
 }
 
 func (q *Queries) InsertTaskVersion(ctx context.Context, arg []InsertTaskVersionParams) *InsertTaskVersionBatchResults {
@@ -768,6 +769,7 @@ func (q *Queries) InsertTaskVersion(ctx context.Context, arg []InsertTaskVersion
 			a.RawFields,
 			a.Description,
 			a.RelatedTasks,
+			a.DescriptionDocument,
 		}
 		batch.Queue(insertTaskVersion, vals...)
 	}

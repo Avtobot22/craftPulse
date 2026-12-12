@@ -81,6 +81,21 @@ export function TaskHeader({
             <dt>Команда</dt>
             <dd>{teamName ?? 'Команда не определена'}</dd>
           </div>
+          {Object.entries({
+            Автор: task.tracker_fields?.reporter,
+            Приоритет: task.tracker_fields?.priority,
+            'Дата начала': task.tracker_fields?.start_date,
+            'Срок исполнения': task.tracker_fields?.due_date,
+            Компоненты: task.tracker_fields?.components?.join(', '),
+            Метки: task.tracker_fields?.labels?.join(', '),
+          }).map(([label, value]) =>
+            value ? (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ) : null,
+          )}
         </dl>
       )}
     </>

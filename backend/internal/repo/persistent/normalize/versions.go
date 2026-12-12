@@ -57,7 +57,7 @@ func (r *Repo) InsertTaskVersions(ctx context.Context, orgID entity.ID, versions
 			TypeNativeID: v.TypeNativeID, StatusNativeID: v.StatusNativeID, ResolutionNativeID: text(v.ResolutionNative),
 			CreatedSrcAt: v.CreatedSrcAt, SizeNative: text(v.SizeNative), TeamNative: text(v.TeamNative),
 			AssigneeAccountID: nullID(v.AssigneeAccountID), ParentTaskID: nullID(v.ParentTaskID),
-			RestrictionNative: text(v.RestrictionNative), RawFields: v.RawFields, Description: text(v.Description), RelatedTasks: v.RelatedTasks,
+			RestrictionNative: text(v.RestrictionNative), RawFields: v.RawFields, Description: text(v.Description), DescriptionDocument: v.DescriptionDocument, RelatedTasks: v.RelatedTasks,
 		}
 	}
 	var batchErr error
@@ -109,7 +109,7 @@ func taskVersion(row *NormalizeTaskVersion) entity.TaskVersion {
 		CreatedSrcAt: row.CreatedSrcAt, SizeNative: row.SizeNative.String, TeamNative: row.TeamNative.String,
 		AssigneeAccountID: idPtr(row.AssigneeAccountID), ParentTaskID: idPtr(row.ParentTaskID),
 		RestrictionNative: row.RestrictionNative.String, RawFields: row.RawFields,
-		Description: row.Description.String, RelatedTasks: row.RelatedTasks,
+		Description: row.Description.String, DescriptionDocument: row.DescriptionDocument, RelatedTasks: row.RelatedTasks,
 	}
 }
 

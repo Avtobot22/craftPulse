@@ -255,6 +255,18 @@ components:
         assignee_account_native_id: {type: string}
         parent_native_id: {type: string}
       example: {native_id: IMP-2, project_native_id: IMP, task_key: IMP-2, title: Import task, type_native_id: Story, status_native_id: In Progress, created_at: '2026-02-03T09:00:00+03:00', size: S, team: team-1}
+    TaskDescriptionNode:
+      type: object
+      additionalProperties: false
+      required: [kind, depth]
+      properties:
+        kind: {type: string, enum: [paragraph, heading, text, break, bullet_list, ordered_list, item, checklist, check, table, row, header, cell, quote, rule, code_block, code, strong, emphasis, strike, link]}
+        text: {type: string, maxLength: 16000}
+        href: {type: string, maxLength: 4096}
+        level: {type: integer, minimum: 1, maximum: 6}
+        start: {type: integer, minimum: 1}
+        checked: {type: boolean}
+        depth: {type: integer, minimum: 0, maximum: 64, description: Уровень узла в прямом обходе дерева.}
     TaskV1:
       type: object
       description: Состояние задачи (`normalize.task_version`). `native_id` - ID задачи, не отображаемый ключ.
@@ -266,6 +278,11 @@ components:
         task_key: {type: [string, 'null'], maxLength: 255}
         title: {type: [string, 'null'], maxLength: 1024}
         description: {type: [string, 'null'], maxLength: 16000, description: Обычный текст описания задачи.}
+        description_document:
+          type: array
+          description: Структура доступного описания задачи для форматированного отображения.
+          maxItems: 4000
+          items: {$ref: '#/components/schemas/TaskDescriptionNode'}
         type_native_id: {type: string, minLength: 1, maxLength: 255}
         status_native_id: {type: string, minLength: 1, maxLength: 255}
         resolution_native_id: {type: [string, 'null'], maxLength: 255}

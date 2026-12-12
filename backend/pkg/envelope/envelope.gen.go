@@ -1405,6 +1405,81 @@ func (e SprintV1State) Valid() bool {
 	}
 }
 
+// Defines values for TaskDescriptionNodeKind.
+const (
+	TaskDescriptionNodeKindBreak       TaskDescriptionNodeKind = "break"
+	TaskDescriptionNodeKindBulletList  TaskDescriptionNodeKind = "bullet_list"
+	TaskDescriptionNodeKindCell        TaskDescriptionNodeKind = "cell"
+	TaskDescriptionNodeKindCheck       TaskDescriptionNodeKind = "check"
+	TaskDescriptionNodeKindChecklist   TaskDescriptionNodeKind = "checklist"
+	TaskDescriptionNodeKindCode        TaskDescriptionNodeKind = "code"
+	TaskDescriptionNodeKindCodeBlock   TaskDescriptionNodeKind = "code_block"
+	TaskDescriptionNodeKindEmphasis    TaskDescriptionNodeKind = "emphasis"
+	TaskDescriptionNodeKindHeader      TaskDescriptionNodeKind = "header"
+	TaskDescriptionNodeKindHeading     TaskDescriptionNodeKind = "heading"
+	TaskDescriptionNodeKindItem        TaskDescriptionNodeKind = "item"
+	TaskDescriptionNodeKindLink        TaskDescriptionNodeKind = "link"
+	TaskDescriptionNodeKindOrderedList TaskDescriptionNodeKind = "ordered_list"
+	TaskDescriptionNodeKindParagraph   TaskDescriptionNodeKind = "paragraph"
+	TaskDescriptionNodeKindQuote       TaskDescriptionNodeKind = "quote"
+	TaskDescriptionNodeKindRow         TaskDescriptionNodeKind = "row"
+	TaskDescriptionNodeKindRule        TaskDescriptionNodeKind = "rule"
+	TaskDescriptionNodeKindStrike      TaskDescriptionNodeKind = "strike"
+	TaskDescriptionNodeKindStrong      TaskDescriptionNodeKind = "strong"
+	TaskDescriptionNodeKindTable       TaskDescriptionNodeKind = "table"
+	TaskDescriptionNodeKindText        TaskDescriptionNodeKind = "text"
+)
+
+// Valid indicates whether the value is a known member of the TaskDescriptionNodeKind enum.
+func (e TaskDescriptionNodeKind) Valid() bool {
+	switch e {
+	case TaskDescriptionNodeKindBreak:
+		return true
+	case TaskDescriptionNodeKindBulletList:
+		return true
+	case TaskDescriptionNodeKindCell:
+		return true
+	case TaskDescriptionNodeKindCheck:
+		return true
+	case TaskDescriptionNodeKindChecklist:
+		return true
+	case TaskDescriptionNodeKindCode:
+		return true
+	case TaskDescriptionNodeKindCodeBlock:
+		return true
+	case TaskDescriptionNodeKindEmphasis:
+		return true
+	case TaskDescriptionNodeKindHeader:
+		return true
+	case TaskDescriptionNodeKindHeading:
+		return true
+	case TaskDescriptionNodeKindItem:
+		return true
+	case TaskDescriptionNodeKindLink:
+		return true
+	case TaskDescriptionNodeKindOrderedList:
+		return true
+	case TaskDescriptionNodeKindParagraph:
+		return true
+	case TaskDescriptionNodeKindQuote:
+		return true
+	case TaskDescriptionNodeKindRow:
+		return true
+	case TaskDescriptionNodeKindRule:
+		return true
+	case TaskDescriptionNodeKindStrike:
+		return true
+	case TaskDescriptionNodeKindStrong:
+		return true
+	case TaskDescriptionNodeKindTable:
+		return true
+	case TaskDescriptionNodeKindText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskEventV1EventKind.
 const (
 	TaskEventV1EventKindComment     TaskEventV1EventKind = "comment"
@@ -2318,6 +2393,22 @@ type TaskCsvRow struct {
 	UpdatedAt          *time.Time `json:"updated_at,omitempty"`
 }
 
+// TaskDescriptionNode defines model for TaskDescriptionNode.
+type TaskDescriptionNode struct {
+	Checked *bool `json:"checked,omitempty"`
+
+	// Depth Уровень узла в прямом обходе дерева.
+	Depth int                     `json:"depth"`
+	Href  *string                 `json:"href,omitempty"`
+	Kind  TaskDescriptionNodeKind `json:"kind"`
+	Level *int                    `json:"level,omitempty"`
+	Start *int                    `json:"start,omitempty"`
+	Text  *string                 `json:"text,omitempty"`
+}
+
+// TaskDescriptionNodeKind defines model for TaskDescriptionNode.Kind.
+type TaskDescriptionNodeKind string
+
 // TaskEventV1 Событие истории задачи (`normalize.task_event`). `native_ns` - ID задачи, `native_id` -
 // ID изменения changelog и ID поля через `/`, у `created` - ID задачи и `created`.
 type TaskEventV1 struct {
@@ -2378,9 +2469,12 @@ type TaskV1 struct {
 	CreatedAt               time.Time `json:"created_at"`
 
 	// Description Обычный текст описания задачи.
-	Description     *string `json:"description,omitempty"`
-	ParentNativeId  *string `json:"parent_native_id,omitempty"`
-	ProjectNativeId string  `json:"project_native_id"`
+	Description *string `json:"description,omitempty"`
+
+	// DescriptionDocument Структура доступного описания задачи для форматированного отображения.
+	DescriptionDocument *[]TaskDescriptionNode `json:"description_document,omitempty"`
+	ParentNativeId      *string                `json:"parent_native_id,omitempty"`
+	ProjectNativeId     string                 `json:"project_native_id"`
 
 	// RawFields Прочие поля источника без описания задачи и вложений.
 	RawFields *map[string]*string `json:"raw_fields,omitempty"`

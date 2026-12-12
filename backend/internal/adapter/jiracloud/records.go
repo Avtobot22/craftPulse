@@ -47,19 +47,25 @@ type jiraLink struct {
 }
 
 type issueFields struct {
-	Created    jiraTime      `json:"created"`
-	Updated    jiraTime      `json:"updated"`
-	Summary    string        `json:"summary"`
-	Project    reference     `json:"project"`
-	Type       issueType     `json:"issuetype"`
-	Status     reference     `json:"status"`
-	Resolution reference     `json:"resolution"`
-	Security   reference     `json:"security"`
-	Parent     reference     `json:"parent"`
-	Creator    jiraAccount   `json:"creator"`
-	Assignee   jiraAccount   `json:"assignee"`
-	Links      *[]jiraLink   `json:"issuelinks"`
-	Priority   issuePriority `json:"priority"`
+	Created    jiraTime    `json:"created"`
+	Updated    jiraTime    `json:"updated"`
+	Summary    string      `json:"summary"`
+	Project    reference   `json:"project"`
+	Type       issueType   `json:"issuetype"`
+	Status     reference   `json:"status"`
+	Resolution reference   `json:"resolution"`
+	Security   reference   `json:"security"`
+	Parent     reference   `json:"parent"`
+	Reporter   jiraAccount `json:"reporter"`
+	Components []struct {
+		Name string `json:"name"`
+	} `json:"components"`
+	Labels   []string      `json:"labels"`
+	DueDate  string        `json:"duedate"`
+	Creator  jiraAccount   `json:"creator"`
+	Assignee jiraAccount   `json:"assignee"`
+	Links    *[]jiraLink   `json:"issuelinks"`
+	Priority issuePriority `json:"priority"`
 }
 
 type jiraFields struct {
@@ -102,6 +108,7 @@ func (s source) taskRecord(ctx context.Context, i *jiraIssue, observed time.Time
 	if err := s.developmentFields(ctx, i, raw); err != nil {
 		return nil, err
 	}
+	i.presentationFields(raw)
 	if priority := trimCharacters(strings.TrimSpace(f.Priority.Name), 255); priority != "" {
 		raw["priority.name"] = &priority
 	}
@@ -143,7 +150,7 @@ func (s source) taskRecord(ctx context.Context, i *jiraIssue, observed time.Time
 	links = slices.Compact(links)
 	related := links[:min(len(links), 128)]
 	return makeRecord("task", "object", "", i.ID, nil, nil, observed, envelope.TaskV1{
-		ProjectNativeId: projectID, TaskKey: optional(i.Key), Title: bounded(f.Summary), Description: issueDescription(f.raw["description"]),
+		ProjectNativeId: projectID, TaskKey: optional(i.Key), Title: bounded(f.Summary), Description: issueDescription(f.raw["description"]), DescriptionDocument: richDescription(f.raw["description"]),
 		TypeNativeId: f.Type.ID, StatusNativeId: f.Status.ID, ResolutionNativeId: optional(f.Resolution.ID),
 		CreatedAt: f.Created.Time, UpdatedAt: &f.Updated.Time, AssigneeAccountNativeId: optional(f.Assignee.AccountID),
 		ParentNativeId: optional(f.Parent.ID), Restriction: optional(f.Security.ID), RawFields: &raw, RelatedTasks: &related,
@@ -240,4 +247,38 @@ func makeRecord(kind, class, namespace, id string, revision *string, eventTime *
 		rec.SourceRevision = &hash
 	}
 	return rec, nil
+}
+
+func (i *jiraIssue) presentationFields(raw map[string]*string) {
+	f := &i.Fields
+	for key, value := range map[string]string{"jira.reporter": f.Reporter.Name, "jira.due_date": f.DueDate} {
+		if value != "" {
+			raw[key] = bounded(value)
+		}
+	}
+	for idx, c := range f.Components {
+		if c.Name != "" {
+			raw["jira.component/"+strconv.Itoa(idx)] = bounded(c.Name)
+		}
+	}
+	for idx, label := range f.Labels {
+		if label != "" {
+			raw["jira.label/"+strconv.Itoa(idx)] = bounded(label)
+		}
+	}
+	for key, name := range i.Names {
+		if !strings.HasPrefix(key, "customfield_") || i.Schema[key].Custom != "com.atlassian.jira.plugin.system.customfieldtypes:datepicker" {
+			continue
+		}
+		if !strings.EqualFold(name, "Start date") && !strings.EqualFold(name, "Дата начала") {
+			continue
+		}
+		if value, ok := fieldValue(f.raw[key]); ok && value != nil {
+			if old := raw["jira.start_date"]; old != nil && *old != *value {
+				delete(raw, "jira.start_date")
+				break
+			}
+			raw["jira.start_date"] = value
+		}
+	}
 }

@@ -8665,6 +8665,29 @@ components:
         sha: {type: string}
         ref: {type: string}
         started_at: {type: [string, 'null'], format: date-time}
+    TaskTrackerFields:
+      type: object
+      description: Отображаемые штатные поля доступной задачи в трекере.
+      additionalProperties: false
+      properties:
+        reporter: {type: string}
+        priority: {type: string}
+        start_date: {type: string}
+        due_date: {type: string}
+        components: {type: array, items: {type: string}}
+        labels: {type: array, items: {type: string}}
+    TaskDescriptionNode:
+      type: object
+      additionalProperties: false
+      required: [kind, depth]
+      properties:
+        kind: {type: string, enum: [paragraph, heading, text, break, bullet_list, ordered_list, item, checklist, check, table, row, header, cell, quote, rule, code_block, code, strong, emphasis, strike, link]}
+        text: {type: string, maxLength: 16000}
+        href: {type: string, maxLength: 4096}
+        level: {type: integer, minimum: 1, maximum: 6}
+        start: {type: integer, minimum: 1}
+        checked: {type: boolean}
+        depth: {type: integer, minimum: 0, maximum: 64, description: Уровень узла в прямом обходе дерева.}
     TaskDetail:
       type: object
       required: [id, key, title, project_id, status, task_type, size_label, team_id, age_seconds, over_target, updated_at, source_url, target, blocked_intervals, observations, links, redactions]
@@ -8679,6 +8702,12 @@ components:
         key: {type: [string, 'null']}
         title: {type: [string, 'null']}
         description: {type: string, minLength: 1, maxLength: 16000, description: 'Обычный текст описания из доступной версии задачи. Отсутствует, если текста нет в данных.'}
+        tracker_fields: {$ref: '#/components/schemas/TaskTrackerFields'}
+        description_document:
+          type: array
+          description: Структура доступного описания задачи для форматированного отображения.
+          maxItems: 4000
+          items: {$ref: '#/components/schemas/TaskDescriptionNode'}
         assignee: {$ref: '#/components/schemas/TaskAssignee'}
         project_id: {type: [string, 'null'], format: uuid}
         status: {$ref: '#/components/schemas/TaskStatus'}

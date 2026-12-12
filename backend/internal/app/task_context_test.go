@@ -28,7 +28,8 @@ func TestTaskViews_DescriptionAndSourceRelationsRespectPersonalAccess(t *testing
 	taskRecord := func(native, key, title, body, revision string, updated time.Time) envelope.TaskV1 {
 		return envelope.TaskV1{
 			ProjectNativeId: "10000", TaskKey: &key, Title: &title, Description: &body,
-			TypeNativeId: "10001", StatusNativeId: "3", CreatedAt: e.day(0), UpdatedAt: &updated, Version: &revision,
+			DescriptionDocument: &[]envelope.TaskDescriptionNode{{Kind: "paragraph", Depth: 0}, {Kind: "text", Text: &body, Depth: 1}},
+			TypeNativeId:        "10001", StatusNativeId: "3", CreatedAt: e.day(0), UpdatedAt: &updated, Version: &revision,
 		}
 	}
 	current := taskRecord(public, "PA-36011", "Повторный callback", description, "2", e.day(2))
@@ -62,6 +63,9 @@ func TestTaskViews_DescriptionAndSourceRelationsRespectPersonalAccess(t *testing
 	path, relatedPath := _tasksPath+"/"+taskID.String(), _tasksPath+"/"+relatedID.String()
 	visible := decode[openapi.TaskDetail](t, codeRead(t, e.loginEnv, e.member, path, "TaskDetail"))
 	assert.Equal(t, new(description), visible.Description)
+	require.NotNil(t, visible.DescriptionDocument)
+	require.Len(t, *visible.DescriptionDocument, 2)
+	assert.Equal(t, new(description), (*visible.DescriptionDocument)[1].Text)
 	require.NotNil(t, visible.RelatedTasks)
 	require.Len(t, *visible.RelatedTasks, 1)
 	linked := (*visible.RelatedTasks)[0]

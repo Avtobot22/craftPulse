@@ -127,3 +127,30 @@
   margin-inline-end: 8px;
   color: var(--g-color-text-secondary);
 }
+
+.cp-task-detail__formatted {
+  max-inline-size: 85ch;
+  line-height: 1.55;
+}
+.cp-task-detail__formatted :is(h3, h4, h5, h6) {
+  margin-block: 1.25em 0.4em;
+}
+.cp-task-detail__formatted :is(li, td, th) > p {
+  margin-block: 0.25em;
+}
+.cp-task-detail__checklist {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.cp-task-detail__table,
+.cp-task-detail__formatted pre {
+  overflow-x: auto;
+}
+.cp-task-detail__table table {
+  border-collapse: collapse;
+}
+.cp-task-detail__table :is(td, th) {
+  padding: var(--g-spacing-2);
+  border: 1px solid var(--g-color-line-generic);
+  text-align: start;
+}

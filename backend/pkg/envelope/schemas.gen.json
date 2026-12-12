@@ -3930,6 +3930,113 @@
             }
           },
           {
+            "name": "description_document",
+            "schema": {
+              "types": [
+                "array"
+              ],
+              "max_items": 4000,
+              "items": {
+                "types": [
+                  "object"
+                ],
+                "properties": [
+                  {
+                    "name": "kind",
+                    "schema": {
+                      "types": [
+                        "string"
+                      ],
+                      "enum": [
+                        "paragraph",
+                        "heading",
+                        "text",
+                        "break",
+                        "bullet_list",
+                        "ordered_list",
+                        "item",
+                        "checklist",
+                        "check",
+                        "table",
+                        "row",
+                        "header",
+                        "cell",
+                        "quote",
+                        "rule",
+                        "code_block",
+                        "code",
+                        "strong",
+                        "emphasis",
+                        "strike",
+                        "link"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "text",
+                    "schema": {
+                      "types": [
+                        "string"
+                      ],
+                      "max_length": 16000
+                    }
+                  },
+                  {
+                    "name": "href",
+                    "schema": {
+                      "types": [
+                        "string"
+                      ],
+                      "max_length": 4096
+                    }
+                  },
+                  {
+                    "name": "level",
+                    "schema": {
+                      "types": [
+                        "integer"
+                      ],
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  {
+                    "name": "start",
+                    "schema": {
+                      "types": [
+                        "integer"
+                      ],
+                      "minimum": 1
+                    }
+                  },
+                  {
+                    "name": "checked",
+                    "schema": {
+                      "types": [
+                        "boolean"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "depth",
+                    "schema": {
+                      "types": [
+                        "integer"
+                      ],
+                      "minimum": 0,
+                      "maximum": 64
+                    }
+                  }
+                ],
+                "required": [
+                  "kind",
+                  "depth"
+                ],
+                "closed": true
+              }
+            }
+          },
+          {
             "name": "type_native_id",
             "schema": {
               "types": [
