@@ -236,6 +236,12 @@ def overrides(settings, adapters, manifest, secret_dir):
             for name in adapters
         ]
     services.update(api=account_api(core, settings, secret_dir), worker=core)
+    if socket := settings.get("cloud_docker_socket"):
+        require(Path(socket).is_absolute() and Path(socket).is_socket(),
+                "cloud_docker_socket must point to a dedicated Docker socket")
+        core["group_add"] = [str(Path(socket).stat().st_gid)]
+        core["environment"]["CRAFTPULSE_CLOUD_SOCKET"] = "/run/craftpulse/cloud.sock"
+        core.setdefault("volumes", []).append(f"{socket}:/run/craftpulse/cloud.sock")
     for name in adapters:
         service = f"adapter-{name}"
         database = f"adapter_{name}"
@@ -251,6 +257,9 @@ def overrides(settings, adapters, manifest, secret_dir):
             return f"{secret_dir}/adapters/{name}/{file}:/run/secrets/{target}:ro"
 
         memory = "256m" if name == "git" else "48m"
+        if socket and name in ("github", "gitlab"):
+            memory = "256m"
+            common_env["GOMEMLIMIT"] = "196MiB"
         common = {
             "image": manifest["images"][ADAPTER + name],
             "cgroup_parent": "${CGROUP_PARENT:?Set the resource slice for the stand}",
@@ -274,6 +283,8 @@ def overrides(settings, adapters, manifest, secret_dir):
         if name in MVP09_ADAPTERS:
             hosts = source_hosts(settings, name)
             environment = services[service]["environment"]
+            if socket and name == "github" and "codeload.github.com" not in hosts.split(","):
+                hosts += ",codeload.github.com"
             environment["SOURCE_ALLOWED_HOSTS"] = hosts
         if name == "git":
             cache = Path(settings["git_cache_path"])

@@ -11,6 +11,7 @@
   "adapter_source_hosts": {
     "github": [
       "api.github.com",
+      "codeload.github.com",
       "productionresultssa2.blob.core.windows.net",
       "productionresultssa4.blob.core.windows.net",
       "productionresultssa6.blob.core.windows.net",

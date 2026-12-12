@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -160,6 +161,23 @@ class RolloutTest(unittest.TestCase):
         settings["account_login"] = {"SMTP_PASSWORD": "private-fixture"}
         with self.assertRaisesRegex(rollout.RolloutError, "^invalid account_login settings$"):
             rollout_host.overrides(settings, [], manifest(FIRST, 76), "/not-used")
+
+    def test_cloud_socket_only_reaches_worker(self):
+        settings = stand_settings()
+        release = manifest(FIRST, 119, adapter=True, adapter_name="github")
+        with tempfile.TemporaryDirectory() as tmp, socket.socket(socket.AF_UNIX) as daemon:
+            path = str(Path(tmp) / "cloud.sock")
+            settings["cloud_docker_socket"] = path
+            with self.assertRaisesRegex(rollout.RolloutError, "cloud_docker_socket"):
+                rollout_host.overrides(settings, ["github"], release, tmp)
+            daemon.bind(path)
+            services = rollout_host.overrides(settings, ["github"], release, tmp)["services"]
+            self.assertIn("CRAFTPULSE_CLOUD_SOCKET", services["worker"]["environment"])
+            self.assertIn(path + ":/run/craftpulse/cloud.sock", services["worker"]["volumes"])
+            for name, service in services.items():
+                if name != "worker":
+                    self.assertNotIn("cloud.sock", json.dumps(service))
+            self.assertIn("codeload.github.com", services["adapter-github"]["environment"]["SOURCE_ALLOWED_HOSTS"])
 
     def test_edge_dns_is_scoped_to_the_configured_process(self):
         settings = stand_settings()
