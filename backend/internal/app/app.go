@@ -32,6 +32,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/accountmail"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/githubidentity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/oidc"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/sandbox"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/change"
 	"github.com/Avtobot22/craftPulse/backend/migrations"
 	"github.com/Avtobot22/craftPulse/backend/pkg/clock"
@@ -247,6 +248,15 @@ func RunWorker(cfg config.Config, adapters config.Adapters, checks config.Checks
 	log.Info().Str("commit_sha", health.CommitSHA()).Int("job_kinds", kinds).Msg("worker started")
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return queueMetrics.run(gctx, pool, log) })
+	if socket := os.Getenv("CRAFTPULSE_CLOUD_SOCKET"); socket != "" && len(catalog.Profiles) > 0 {
+		worker := cloudWorker{pool: pool, repo: newCloudRepo(pool), orgs: orgs, connections: connections, packages: packages, runner: sandbox.New(socket), catalog: catalog, log: log}
+		g.Go(func() error {
+			if !waitReady(gctx, probes.Ready) {
+				return nil
+			}
+			return worker.run(gctx)
+		})
+	}
 	g.Go(func() error {
 		return serve(gctx, log, probes.Ready, map[string]http.Handler{
 			cfg.HTTPAddr:    health.Handler(probes),

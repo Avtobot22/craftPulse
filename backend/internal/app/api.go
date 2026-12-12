@@ -96,7 +96,8 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 	})
 	changeStore := changerepo.NewRepo(pool)
 	checks := change.New(change.Deps{
-		Repo: changeStore, Reports: m.findingReports, Tenants: platform.NewRepo(pool), Tx: tx, Components: orgs, Roots: documentation,
+		Cloud: newCloudRepo(pool),
+		Repo:  changeStore, Reports: m.findingReports, Tenants: platform.NewRepo(pool), Tx: tx, Components: orgs, Roots: documentation,
 		Auditor: auditor, Catalog: m.catalog, Clock: c, NewID: newID, Decisions: m.decisions, FindingRights: decisions,
 	})
 	quality, _ := m.componentCalculator.(view.QualityCalculator)

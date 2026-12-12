@@ -35,6 +35,9 @@ type Auditor interface {
 }
 
 type Deps struct {
+	Cloud interface {
+		Execution(context.Context, entity.Subject, entity.ID, string) (entity.CheckExecution, error)
+	}
 	Summary            SummaryDeps
 	TaskSummaries      TaskSummaries
 	TechnicalSummaries TechnicalSummaryStore
@@ -69,4 +72,8 @@ func New(d Deps) *UseCase {
 
 func errorf(format string, args ...any) error {
 	return fmt.Errorf("change: "+format, args...)
+}
+
+func (u *UseCase) Execution(ctx context.Context, s entity.Subject, p entity.ID, action string) (entity.CheckExecution, error) {
+	return u.d.Cloud.Execution(ctx, s, p, action)
 }

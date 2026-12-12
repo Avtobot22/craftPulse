@@ -598,6 +598,24 @@ func (e CapabilityState) Valid() bool {
 	}
 }
 
+// Defines values for CheckExecutionMode.
+const (
+	CheckExecutionModeCi    CheckExecutionMode = "ci"
+	CheckExecutionModeCloud CheckExecutionMode = "cloud"
+)
+
+// Valid indicates whether the value is a known member of the CheckExecutionMode enum.
+func (e CheckExecutionMode) Valid() bool {
+	switch e {
+	case CheckExecutionModeCi:
+		return true
+	case CheckExecutionModeCloud:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CheckPolicyDraftRulesCategory.
 const (
 	NewCriticalVulnerability CheckPolicyDraftRulesCategory = "new_critical_vulnerability"
@@ -3219,16 +3237,16 @@ func (e RecommendationFeedbackInputVerdict) Valid() bool {
 
 // Defines values for RetroComparisonResponseKind.
 const (
-	ExternalComment RetroComparisonResponseKind = "external_comment"
-	Review          RetroComparisonResponseKind = "review"
+	RetroComparisonResponseKindExternalComment RetroComparisonResponseKind = "external_comment"
+	RetroComparisonResponseKindReview          RetroComparisonResponseKind = "review"
 )
 
 // Valid indicates whether the value is a known member of the RetroComparisonResponseKind enum.
 func (e RetroComparisonResponseKind) Valid() bool {
 	switch e {
-	case ExternalComment:
+	case RetroComparisonResponseKindExternalComment:
 		return true
-	case Review:
+	case RetroComparisonResponseKindReview:
 		return true
 	default:
 		return false
@@ -5491,6 +5509,30 @@ func (e ListProjectsParamsSort) Valid() bool {
 	}
 }
 
+// Defines values for UpdateCheckExecutionJSONBodyAction.
+const (
+	UpdateCheckExecutionJSONBodyActionCi     UpdateCheckExecutionJSONBodyAction = "ci"
+	UpdateCheckExecutionJSONBodyActionCloud  UpdateCheckExecutionJSONBodyAction = "cloud"
+	UpdateCheckExecutionJSONBodyActionReview UpdateCheckExecutionJSONBodyAction = "review"
+	UpdateCheckExecutionJSONBodyActionRun    UpdateCheckExecutionJSONBodyAction = "run"
+)
+
+// Valid indicates whether the value is a known member of the UpdateCheckExecutionJSONBodyAction enum.
+func (e UpdateCheckExecutionJSONBodyAction) Valid() bool {
+	switch e {
+	case UpdateCheckExecutionJSONBodyActionCi:
+		return true
+	case UpdateCheckExecutionJSONBodyActionCloud:
+		return true
+	case UpdateCheckExecutionJSONBodyActionReview:
+		return true
+	case UpdateCheckExecutionJSONBodyActionRun:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetCiConfigurationParamsCiSystem.
 const (
 	GetCiConfigurationParamsCiSystemGithubActions GetCiConfigurationParamsCiSystem = "github_actions"
@@ -6485,6 +6527,19 @@ type CapabilityCapability string
 // CapabilityState defines model for Capability.State.
 type CapabilityState string
 
+// CheckExecution defines model for CheckExecution.
+type CheckExecution struct {
+	Available    bool               `json:"available"`
+	Discovered   []string           `json:"discovered"`
+	Mode         CheckExecutionMode `json:"mode"`
+	Pending      bool               `json:"pending"`
+	Repositories int                `json:"repositories"`
+	Runs         []CloudCheckRun    `json:"runs"`
+}
+
+// CheckExecutionMode defines model for CheckExecution.Mode.
+type CheckExecutionMode string
+
 // CheckPolicyDraft defines model for CheckPolicyDraft.
 type CheckPolicyDraft struct {
 	// BypassAuthority Роль craftPulse (раздел 2.2, 7.7). `security_access` и `wiki_access` - отдельные права на данные безопасности и wiki.
@@ -6724,6 +6779,17 @@ type CiRateInputUnit string
 type CiRatePage struct {
 	Data       []CiRate `json:"data"`
 	NextCursor *string  `json:"next_cursor"`
+}
+
+// CloudCheckRun defines model for CloudCheckRun.
+type CloudCheckRun struct {
+	CreatedAt  time.Time `json:"created_at"`
+	Detail     string    `json:"detail"`
+	Profiles   []string  `json:"profiles"`
+	Reason     string    `json:"reason"`
+	Repository string    `json:"repository"`
+	Sha        string    `json:"sha"`
+	Status     string    `json:"status"`
 }
 
 // CodeLocation defines model for CodeLocation.
@@ -7794,6 +7860,14 @@ type ForecastRequest struct {
 // ForecastRequestQuestion defines model for ForecastRequest.Question.
 type ForecastRequestQuestion string
 
+// FunctionImpact Изменение цикломатической сложности одной однозначно сопоставленной функции C16.
+type FunctionImpact struct {
+	After  int    `json:"after"`
+	Before int    `json:"before"`
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+}
+
 // GitHistoryEvidence defines model for GitHistoryEvidence.
 type GitHistoryEvidence struct {
 	Detail     *string  `json:"detail,omitempty"`
@@ -8235,6 +8309,11 @@ type MergeRequestSummary struct {
 	AccessLimited bool         `json:"access_limited"`
 	AccessNotes   []AccessNote `json:"access_notes"`
 
+	// AddedFunctions Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
+	// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
+	// выдаётся (FR-003).
+	AddedFunctions *MetricValue `json:"added_functions,omitempty"`
+
 	// BaseSha `null` - сопоставимой базы нет; находки `newly_observed`.
 	BaseSha *string    `json:"base_sha"`
 	BuiltAt *time.Time `json:"built_at"`
@@ -8293,9 +8372,10 @@ type MergeRequestSummary struct {
 		// выдаётся (FR-003).
 		MissingReports MetricValue `json:"missing_reports"`
 	} `json:"expected,omitempty"`
-	HeadSha GitSha             `json:"head_sha"`
-	Id      openapi_types.UUID `json:"id"`
-	Items   []SummaryItem      `json:"items"`
+	FunctionImpact *[]FunctionImpact  `json:"function_impact,omitempty"`
+	HeadSha        GitSha             `json:"head_sha"`
+	Id             openapi_types.UUID `json:"id"`
+	Items          []SummaryItem      `json:"items"`
 
 	// LastGood Последняя ревизия MR с полным набором ожидаемых отчётов; показывается отдельно с датой и не переносится на текущий head.
 	LastGood *struct {
@@ -8318,8 +8398,14 @@ type MergeRequestSummary struct {
 	} `json:"publication"`
 
 	// Redactions Имена отсутствующих необязательных полей, закрытых правами. Индексы и пути к скрытым элементам коллекции запрещены: элементы отфильтровываются, а ограничение отмечается access_limited/access_notes. Обязательные поля схемы не маскируются отдельно; отсутствие права на такой объект закрывает весь объект.
-	Redactions Redactions `json:"redactions"`
-	RevisionNo int        `json:"revision_no"`
+	Redactions   Redactions      `json:"redactions"`
+	ReviewImpact *[]ReviewImpact `json:"review_impact,omitempty"`
+	RevisionNo   int             `json:"revision_no"`
+
+	// SimplifiedFunctions Значение точки ряда. `value` есть только у `ASSESSED` и `PROVISIONAL`, `bound` - только у
+	// `BOUNDED`; у остальных состояний значения нет. Процент без известного знаменателя не
+	// выдаётся (FR-003).
+	SimplifiedFunctions *MetricValue `json:"simplified_functions,omitempty"`
 
 	// StaleReason `new_head` - пришёл новый коммит; сводка не публикуется.
 	StaleReason *string                   `json:"stale_reason"`
@@ -9269,6 +9355,14 @@ type RegisterOrganizationForm struct {
 	Username         string  `json:"username"`
 }
 
+// ReleaseIncident defines model for ReleaseIncident.
+type ReleaseIncident struct {
+	OccurredAt  time.Time  `json:"occurred_at"`
+	RecoveredAt *time.Time `json:"recovered_at,omitempty"`
+	SourceUrl   string     `json:"source_url"`
+	Title       string     `json:"title"`
+}
+
 // RequirementRun defines model for RequirementRun.
 type RequirementRun struct {
 	Id        openapi_types.UUID `json:"id"`
@@ -9393,6 +9487,19 @@ type RetroReviewSample struct {
 	Pending           int           `json:"pending"`
 	Responded         int           `json:"responded"`
 	ResponseRate      *float64      `json:"response_rate,omitempty"`
+}
+
+// ReviewImpact Видимые проверки текущей ревизии по виду анализа. Числа находок относятся только к сопоставимым областям. Принятые исключения учитываются отдельно.
+type ReviewImpact struct {
+	Accepted     int          `json:"accepted"`
+	AnalysisKind AnalysisKind `json:"analysis_kind"`
+	Comparable   int          `json:"comparable"`
+	Complete     int          `json:"complete"`
+	Expected     int          `json:"expected"`
+	Introduced   int          `json:"introduced"`
+	Persisting   int          `json:"persisting"`
+	Reasons      []string     `json:"reasons"`
+	Resolved     int          `json:"resolved"`
 }
 
 // ReviewParticipation defines model for ReviewParticipation.
@@ -10459,11 +10566,16 @@ type TaskProductionDeliveryState string
 
 // TaskProductionRelease defines model for TaskProductionRelease.
 type TaskProductionRelease struct {
-	Environment    string             `json:"environment"`
-	MergeRequestId openapi_types.UUID `json:"merge_request_id"`
-	OccurredAt     time.Time          `json:"occurred_at"`
-	Sha            GitSha             `json:"sha"`
-	SourceUrl      string             `json:"source_url"`
+	// ConfirmedIncidents Доступные инциденты с подтверждённой связью с этим выпуском. Связь с конкретной задачей не подразумевается.
+	ConfirmedIncidents *[]ReleaseIncident `json:"confirmed_incidents,omitempty"`
+	Environment        string             `json:"environment"`
+	MergeRequestId     openapi_types.UUID `json:"merge_request_id"`
+	OccurredAt         time.Time          `json:"occurred_at"`
+
+	// RolledBack Подтверждённое состояние отката выпуска.
+	RolledBack *bool  `json:"rolled_back,omitempty"`
+	Sha        GitSha `json:"sha"`
+	SourceUrl  string `json:"source_url"`
 }
 
 // TaskReadinessDeployment defines model for TaskReadinessDeployment.
@@ -11629,6 +11741,14 @@ type ListBaselinesParams struct {
 	IncludeComponentComplexity *bool `form:"include_component_complexity,omitempty" json:"include_component_complexity,omitempty"`
 }
 
+// UpdateCheckExecutionJSONBody defines parameters for UpdateCheckExecution.
+type UpdateCheckExecutionJSONBody struct {
+	Action UpdateCheckExecutionJSONBodyAction `json:"action"`
+}
+
+// UpdateCheckExecutionJSONBodyAction defines parameters for UpdateCheckExecution.
+type UpdateCheckExecutionJSONBodyAction string
+
 // ListCheckPolicyVersionsParams defines parameters for ListCheckPolicyVersions.
 type ListCheckPolicyVersionsParams struct {
 	// Limit Размер страницы.
@@ -12352,6 +12472,9 @@ type DiscoverComponentProposalsJSONRequestBody DiscoverComponentProposalsJSONBod
 // CreatePolicyBypassJSONRequestBody defines body for CreatePolicyBypass for application/json ContentType.
 type CreatePolicyBypassJSONRequestBody = PolicyBypassCreate
 
+// UpdateCheckExecutionJSONRequestBody defines body for UpdateCheckExecution for application/json ContentType.
+type UpdateCheckExecutionJSONRequestBody UpdateCheckExecutionJSONBody
+
 // CreateCheckPolicyVersionJSONRequestBody defines body for CreateCheckPolicyVersion for application/json ContentType.
 type CreateCheckPolicyVersionJSONRequestBody = CheckPolicyDraft
 
@@ -12717,6 +12840,12 @@ type ServerInterface interface {
 	// ListBaselines Базовые линии проекта
 	// (GET /projects/{project_id}/baselines)
 	ListBaselines(c *gin.Context, projectId ProjectId, params ListBaselinesParams)
+	// GetCheckExecution Режим проверок и последние запуски
+	// (GET /projects/{project_id}/check-execution)
+	GetCheckExecution(c *gin.Context, projectId ProjectId)
+	// UpdateCheckExecution Изменить режим, запустить проверку или отметить настройки проверенными
+	// (POST /projects/{project_id}/check-execution)
+	UpdateCheckExecution(c *gin.Context, projectId ProjectId)
 	// ListCheckPolicyVersions Версии политики обязательных проверок
 	// (GET /projects/{project_id}/check-policies)
 	ListCheckPolicyVersions(c *gin.Context, projectId ProjectId, params ListCheckPolicyVersionsParams)
@@ -16177,6 +16306,56 @@ func (siw *ServerInterfaceWrapper) ListBaselines(c *gin.Context) {
 	}
 
 	siw.Handler.ListBaselines(c, projectId, params)
+}
+
+// GetCheckExecution operation middleware
+func (siw *ServerInterfaceWrapper) GetCheckExecution(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetCheckExecution(c, projectId)
+}
+
+// UpdateCheckExecution operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCheckExecution(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", c.Param("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter project_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateCheckExecution(c, projectId)
 }
 
 // ListCheckPolicyVersions operation middleware
@@ -20379,6 +20558,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/projects/:project_id/check-profiles", wrapper.GetCheckProfile)
 	router.POST(options.BaseURL+"/projects/:project_id/check-profiles", wrapper.CreateCheckProfileVersion)
 	router.GET(options.BaseURL+"/projects/:project_id/check-profiles/options", wrapper.GetCheckProfileOptions)
+	router.GET(options.BaseURL+"/projects/:project_id/check-execution", wrapper.GetCheckExecution)
+	router.POST(options.BaseURL+"/projects/:project_id/check-execution", wrapper.UpdateCheckExecution)
 	router.GET(options.BaseURL+"/projects/:project_id/ci-configuration", wrapper.GetCiConfiguration)
 	router.GET(options.BaseURL+"/projects/:project_id/baselines", wrapper.ListBaselines)
 	router.GET(options.BaseURL+"/components/:component_id/overview", wrapper.GetComponentOverview)
@@ -27515,6 +27696,243 @@ func (response ListBaselines404ApplicationProblemPlusJSONResponse) VisitListBase
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCheckExecutionRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+}
+
+type GetCheckExecutionResponseObject interface {
+	VisitGetCheckExecutionResponse(w http.ResponseWriter) error
+}
+
+type GetCheckExecution200JSONResponse CheckExecution
+
+func (response GetCheckExecution200JSONResponse) VisitGetCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCheckExecution400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetCheckExecution400ApplicationProblemPlusJSONResponse) VisitGetCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCheckExecution401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetCheckExecution401ApplicationProblemPlusJSONResponse) VisitGetCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCheckExecution403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetCheckExecution403ApplicationProblemPlusJSONResponse) VisitGetCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCheckExecution404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetCheckExecution404ApplicationProblemPlusJSONResponse) VisitGetCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCheckExecution409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GetCheckExecution409ApplicationProblemPlusJSONResponse) VisitGetCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCheckExecution422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response GetCheckExecution422ApplicationProblemPlusJSONResponse) VisitGetCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCheckExecutionRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+	Body      *UpdateCheckExecutionJSONRequestBody
+}
+
+type UpdateCheckExecutionResponseObject interface {
+	VisitUpdateCheckExecutionResponse(w http.ResponseWriter) error
+}
+
+type UpdateCheckExecution200JSONResponse CheckExecution
+
+func (response UpdateCheckExecution200JSONResponse) VisitUpdateCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCheckExecution400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateCheckExecution400ApplicationProblemPlusJSONResponse) VisitUpdateCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCheckExecution401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateCheckExecution401ApplicationProblemPlusJSONResponse) VisitUpdateCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCheckExecution403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateCheckExecution403ApplicationProblemPlusJSONResponse) VisitUpdateCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCheckExecution404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateCheckExecution404ApplicationProblemPlusJSONResponse) VisitUpdateCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCheckExecution409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateCheckExecution409ApplicationProblemPlusJSONResponse) VisitUpdateCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCheckExecution422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateCheckExecution422ApplicationProblemPlusJSONResponse) VisitUpdateCheckExecutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37060,6 +37478,12 @@ type StrictServerInterface interface {
 	// ListBaselines Базовые линии проекта
 	// (GET /projects/{project_id}/baselines)
 	ListBaselines(ctx context.Context, request ListBaselinesRequestObject) (ListBaselinesResponseObject, error)
+	// GetCheckExecution Режим проверок и последние запуски
+	// (GET /projects/{project_id}/check-execution)
+	GetCheckExecution(ctx context.Context, request GetCheckExecutionRequestObject) (GetCheckExecutionResponseObject, error)
+	// UpdateCheckExecution Изменить режим, запустить проверку или отметить настройки проверенными
+	// (POST /projects/{project_id}/check-execution)
+	UpdateCheckExecution(ctx context.Context, request UpdateCheckExecutionRequestObject) (UpdateCheckExecutionResponseObject, error)
 	// ListCheckPolicyVersions Версии политики обязательных проверок
 	// (GET /projects/{project_id}/check-policies)
 	ListCheckPolicyVersions(ctx context.Context, request ListCheckPolicyVersionsRequestObject) (ListCheckPolicyVersionsResponseObject, error)
@@ -40131,6 +40555,76 @@ func (sh *strictHandler) ListBaselines(ctx *gin.Context, projectId ProjectId, pa
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ListBaselinesResponseObject); ok {
 		if err := validResponse.VisitListBaselinesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCheckExecution operation middleware
+func (sh *strictHandler) GetCheckExecution(ctx *gin.Context, projectId ProjectId) {
+	var request GetCheckExecutionRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetCheckExecution(ctx, request.(GetCheckExecutionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCheckExecution")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetCheckExecutionResponseObject); ok {
+		if err := validResponse.VisitGetCheckExecutionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateCheckExecution operation middleware
+func (sh *strictHandler) UpdateCheckExecution(ctx *gin.Context, projectId ProjectId) {
+	var request UpdateCheckExecutionRequestObject
+
+	request.ProjectId = projectId
+
+	var body UpdateCheckExecutionJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateCheckExecution(ctx, request.(UpdateCheckExecutionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateCheckExecution")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateCheckExecutionResponseObject); ok {
+		if err := validResponse.VisitUpdateCheckExecutionResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

@@ -3789,6 +3789,64 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /projects/{project_id}/check-execution:
+    get:
+      operationId: getCheckExecution
+      summary: Режим проверок и последние запуски
+      description: Управление серверными проверками репозиториев и внешним CI проекта.
+      tags: [changes]
+      x-craftpulse-action: check_profiles.manage
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-035, UC-25, UI-50]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Текущее состояние проверок.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CheckExecution'}
+              example: {mode: ci, available: true, pending: false, repositories: 1, runs: [], discovered: []}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    post:
+      operationId: updateCheckExecution
+      summary: Изменить режим, запустить проверку или отметить настройки проверенными
+      description: Управление серверными проверками репозиториев и внешним CI проекта.
+      tags: [changes]
+      x-craftpulse-action: check_profiles.manage
+      x-craftpulse-delivery: M0
+      x-craftpulse-trace: [FR-035, UC-25, UI-50]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action: {type: string, enum: [cloud, ci, run, review]}
+            example: {action: run}
+      responses:
+        '200':
+          description: Текущее состояние проверок.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CheckExecution'}
+              example: {mode: ci, available: true, pending: false, repositories: 1, runs: [], discovered: []}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /projects/{project_id}/ci-configuration:
     get:
       operationId: getCiConfiguration
@@ -6496,6 +6554,29 @@ components:
             code: service_unavailable
             correlation_id: 0193a5b0-7c2e-7d41-8a10-5e2f0c9d4b1c
   schemas:
+    CheckExecution:
+      type: object
+      additionalProperties: false
+      required: [mode, available, pending, repositories, runs, discovered]
+      properties:
+        mode: {type: string, enum: [cloud, ci]}
+        available: {type: boolean}
+        pending: {type: boolean}
+        repositories: {type: integer, minimum: 0}
+        discovered: {type: array, items: {type: string}}
+        runs: {type: array, items: {$ref: '#/components/schemas/CloudCheckRun'}}
+    CloudCheckRun:
+      type: object
+      additionalProperties: false
+      required: [repository, sha, reason, status, detail, created_at, profiles]
+      properties:
+        repository: {type: string}
+        sha: {type: string}
+        reason: {type: string}
+        status: {type: string}
+        detail: {type: string}
+        created_at: {type: string, format: date-time}
+        profiles: {type: array, items: {type: string}}
     TaskReleaseReadiness:
       type: object
       additionalProperties: false
@@ -8882,6 +8963,19 @@ components:
         environment: {type: string}
         occurred_at: {type: string, format: date-time}
         source_url: {type: string, format: uri}
+        rolled_back: {type: boolean, description: Подтверждённое состояние отката выпуска.}
+        confirmed_incidents:
+          type: array
+          description: Доступные инциденты с подтверждённой связью с этим выпуском. Связь с конкретной задачей не подразумевается.
+          items: {$ref: '#/components/schemas/ReleaseIncident'}
+    ReleaseIncident:
+      type: object
+      required: [title, occurred_at, source_url]
+      properties:
+        title: {type: string}
+        occurred_at: {type: string, format: date-time}
+        source_url: {type: string, format: uri}
+        recovered_at: {type: string, format: date-time}
     ReviewWait:
       type: [object, 'null']
       required: [kind, since, wait_seconds, fallback_open]
@@ -8967,6 +9061,29 @@ components:
         severity: {type: [string, 'null'], description: Сопоставленная серьёзность; исходная - в карточке находки.}
         location: {$ref: '#/components/schemas/CodeLocation'}
         rank: {type: [integer, 'null'], description: "Порядок среди пяти важнейших разрешённых сигналов после фильтрации по аудитории (FR-060); без пропусков от скрытых строк."}
+    ReviewImpact:
+      type: object
+      description: Видимые проверки текущей ревизии по виду анализа. Числа находок относятся только к сопоставимым областям. Принятые исключения учитываются отдельно.
+      required: [analysis_kind, expected, complete, comparable, introduced, resolved, persisting, accepted, reasons]
+      properties:
+        analysis_kind: {$ref: '#/components/schemas/AnalysisKind'}
+        expected: {type: integer, minimum: 1}
+        complete: {type: integer, minimum: 0}
+        comparable: {type: integer, minimum: 0}
+        introduced: {type: integer, minimum: 0}
+        resolved: {type: integer, minimum: 0}
+        persisting: {type: integer, minimum: 0}
+        accepted: {type: integer, minimum: 0}
+        reasons: {type: array, items: {type: string}}
+    FunctionImpact:
+      type: object
+      description: Изменение цикломатической сложности одной однозначно сопоставленной функции C16.
+      required: [path, name, before, after]
+      properties:
+        path: {type: string}
+        name: {type: string}
+        before: {type: integer}
+        after: {type: integer}
     MergeRequestSummary:
       type: object
       required: ["id","merge_request_id","revision_no","status","head_sha","base_sha","pipeline_state","built_at","stale_reason","items","not_evaluated","coverage_changed_lines","ci","publication","redactions","access_limited","access_notes"]
@@ -8990,6 +9107,15 @@ components:
               analysis_kind: {$ref: '#/components/schemas/AnalysisKind'}
               reason_code: {type: string}
         coverage_changed_lines: {$ref: '#/components/schemas/MetricValue'}
+        review_impact:
+          type: array
+          items: {$ref: '#/components/schemas/ReviewImpact'}
+        simplified_functions: {$ref: '#/components/schemas/MetricValue'}
+        added_functions: {$ref: '#/components/schemas/MetricValue'}
+        function_impact:
+          type: array
+          maxItems: 10
+          items: {$ref: '#/components/schemas/FunctionImpact'}
         change:
           type: object
           description: Размер и структура изменения относительно базы (C15-C17). Значение без сопоставимой базы или анализа имеет состояние `NOT_EVALUATED`.

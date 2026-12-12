@@ -2184,6 +2184,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/check-execution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Режим проверок и последние запуски
+         * @description Управление серверными проверками репозиториев и внешним CI проекта.
+         */
+        get: operations["getCheckExecution"];
+        put?: never;
+        /**
+         * Изменить режим, запустить проверку или отметить настройки проверенными
+         * @description Управление серверными проверками репозиториев и внешним CI проекта.
+         */
+        post: operations["updateCheckExecution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/ci-configuration": {
         parameters: {
             query?: never;
@@ -3594,6 +3618,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CheckExecution: {
+            /** @enum {string} */
+            mode: "cloud" | "ci";
+            available: boolean;
+            pending: boolean;
+            repositories: number;
+            discovered: string[];
+            runs: components["schemas"]["CloudCheckRun"][];
+        };
+        CloudCheckRun: {
+            repository: string;
+            sha: string;
+            reason: string;
+            status: string;
+            detail: string;
+            /** Format: date-time */
+            created_at: string;
+            profiles: string[];
+        };
         TaskReleaseReadiness: {
             demo?: components["schemas"]["TaskReadinessDeployment"];
             production?: components["schemas"]["TaskReadinessDeployment"];
@@ -5911,6 +5954,19 @@ export interface components {
             occurred_at: string;
             /** Format: uri */
             source_url: string;
+            /** @description Подтверждённое состояние отката выпуска. */
+            rolled_back?: boolean;
+            /** @description Доступные инциденты с подтверждённой связью с этим выпуском. Связь с конкретной задачей не подразумевается. */
+            confirmed_incidents?: components["schemas"]["ReleaseIncident"][];
+        };
+        ReleaseIncident: {
+            title: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: uri */
+            source_url: string;
+            /** Format: date-time */
+            recovered_at?: string;
         };
         ReviewWait: {
             /** @enum {string} */
@@ -6019,6 +6075,25 @@ export interface components {
             /** @description Порядок среди пяти важнейших разрешённых сигналов после фильтрации по аудитории (FR-060); без пропусков от скрытых строк. */
             rank: number | null;
         };
+        /** @description Видимые проверки текущей ревизии по виду анализа. Числа находок относятся только к сопоставимым областям. Принятые исключения учитываются отдельно. */
+        ReviewImpact: {
+            analysis_kind: components["schemas"]["AnalysisKind"];
+            expected: number;
+            complete: number;
+            comparable: number;
+            introduced: number;
+            resolved: number;
+            persisting: number;
+            accepted: number;
+            reasons: string[];
+        };
+        /** @description Изменение цикломатической сложности одной однозначно сопоставленной функции C16. */
+        FunctionImpact: {
+            path: string;
+            name: string;
+            before: number;
+            after: number;
+        };
         MergeRequestSummary: {
             /** Format: uuid */
             id: string;
@@ -6042,6 +6117,10 @@ export interface components {
                 reason_code: string;
             }[];
             coverage_changed_lines: components["schemas"]["MetricValue"];
+            review_impact?: components["schemas"]["ReviewImpact"][];
+            simplified_functions?: components["schemas"]["MetricValue"];
+            added_functions?: components["schemas"]["MetricValue"];
+            function_impact?: components["schemas"]["FunctionImpact"][];
             /** @description Размер и структура изменения относительно базы (C15-C17). Значение без сопоставимой базы или анализа имеет состояние `NOT_EVALUATED`. */
             change?: {
                 lines_added: components["schemas"]["MetricValue"];
@@ -14094,6 +14173,94 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getCheckExecution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Текущее состояние проверок. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "mode": "ci",
+                     *       "available": true,
+                     *       "pending": false,
+                     *       "repositories": 1,
+                     *       "runs": [],
+                     *       "discovered": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CheckExecution"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updateCheckExecution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "action": "run"
+                 *     }
+                 */
+                "application/json": {
+                    /** @enum {string} */
+                    action: "cloud" | "ci" | "run" | "review";
+                };
+            };
+        };
+        responses: {
+            /** @description Текущее состояние проверок. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "mode": "ci",
+                     *       "available": true,
+                     *       "pending": false,
+                     *       "repositories": 1,
+                     *       "runs": [],
+                     *       "discovered": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CheckExecution"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     getCiConfiguration: {

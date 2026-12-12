@@ -258,3 +258,52 @@ func compareEntries(a, b entity.ProfileEntry) int {
 }
 
 func compareIDs(a, b entity.ID) int { return bytes.Compare(a[:], b[:]) }
+
+// ExtendProfile is called inside the worker's structure transaction. Only new
+// selections may be added. In particular an import selected by a user wins.
+func (u *UseCase) ExtendProfile(ctx context.Context, s entity.Subject, add []entity.ProfileEntry) (entity.CheckProfileVersion, error) {
+	current, err := u.d.Repo.LatestProfileVersion(ctx, s.OrganizationID, s.ProjectID)
+	if err != nil && !errors.Is(err, entity.ErrNotFound) {
+		return current, err
+	}
+	// A worker image update can change the versions or rules of an existing
+	// selection. Keep the old pins in its immutable revision for past reviews.
+	refresh := slices.ContainsFunc(current.Entries, func(e entity.ProfileEntry) bool {
+		p, ok := u.profiles[e.ProfileID]
+		return ok && e.Mode == entity.CheckModeBuiltin && (!bytes.Equal(e.RulesHash, p.RulesHash) || !maps.Equal(e.ToolVersions, p.ToolVersions))
+	})
+	entries := slices.Clone(current.Entries)
+	for _, row := range add {
+		if !slices.ContainsFunc(entries, func(old entity.ProfileEntry) bool { return compareEntries(old, row) == 0 }) {
+			entries = append(entries, row)
+		}
+	}
+	if !refresh && len(entries) == len(current.Entries) {
+		return current, nil
+	}
+	now := u.d.Clock.Now()
+	components, err := u.d.Components.ProjectComponents(ctx, s.OrganizationID, s.ProjectID, now)
+	if err != nil {
+		return current, err
+	}
+	entries = slices.DeleteFunc(entries, func(row entity.ProfileEntry) bool {
+		return !slices.ContainsFunc(components, func(c entity.Component) bool { return c.ID == row.ComponentID })
+	})
+	entries, err = u.validate(entity.CheckProfileDraft{Entries: entries}, components)
+	if err != nil {
+		return current, err
+	}
+	id, err := u.d.NewID()
+	if err != nil {
+		return current, err
+	}
+	seq, err := u.d.Tenants.NextSeq(ctx, s.OrganizationID)
+	if err != nil {
+		return current, err
+	}
+	v := entity.CheckProfileVersion{ID: id, ProjectID: s.ProjectID, VersionNo: current.VersionNo + 1, Entries: entries, ContentHash: contentHash(entries), KnownSeq: seq, Confirmation: entity.Confirmation{ConfirmedBy: s.UserID, ConfirmedAt: now, ConfirmationID: id}}
+	if current.VersionNo > 0 {
+		v.BaseVersionNo = &current.VersionNo
+	}
+	return v, u.d.Repo.InsertProfileVersion(ctx, s.OrganizationID, v)
+}

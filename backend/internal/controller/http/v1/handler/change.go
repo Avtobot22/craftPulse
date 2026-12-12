@@ -257,3 +257,33 @@ func componentComplexityBody(rows []entity.ComponentComplexity) []openapi.Compon
 	}
 	return out
 }
+
+func (h *checks) execution(ctx context.Context, p entity.ID, action string) (openapi.CheckExecution, error) {
+	s, ok := middleware.SubjectFrom(ctx)
+	if !ok {
+		return openapi.CheckExecution{}, entity.ErrAuthRequired
+	}
+	v, err := h.uc.Execution(ctx, s, p, action)
+	if err != nil {
+		return openapi.CheckExecution{}, err
+	}
+	out := openapi.CheckExecution{Mode: openapi.CheckExecutionMode(v.Mode), Available: v.Available, Repositories: v.Repositories, Pending: v.Pending, Discovered: v.Discovered, Runs: []openapi.CloudCheckRun{}}
+	for rIndex := range v.Runs {
+		r := &v.Runs[rIndex]
+		out.Runs = append(out.Runs, openapi.CloudCheckRun{Repository: r.Repository, Sha: r.SHA, Reason: r.Reason, Status: r.Status, Detail: r.Detail, CreatedAt: r.CreatedAt, Profiles: r.Profiles})
+	}
+	return out, nil
+}
+
+func (h *checks) GetCheckExecution(ctx context.Context, req openapi.GetCheckExecutionRequestObject) (openapi.GetCheckExecutionResponseObject, error) {
+	out, err := h.execution(ctx, entity.ID(req.ProjectId), "")
+	return openapi.GetCheckExecution200JSONResponse(out), err
+}
+
+func (h *checks) UpdateCheckExecution(ctx context.Context, req openapi.UpdateCheckExecutionRequestObject) (openapi.UpdateCheckExecutionResponseObject, error) {
+	if req.Body == nil || !req.Body.Action.Valid() {
+		return nil, &entity.ValidationError{Fields: []entity.FieldError{{Field: "/action", Code: entity.FieldNotAllowedValue}}}
+	}
+	out, err := h.execution(ctx, entity.ID(req.ProjectId), string(req.Body.Action))
+	return openapi.UpdateCheckExecution200JSONResponse(out), err
+}

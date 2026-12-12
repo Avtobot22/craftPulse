@@ -348,6 +348,14 @@ func (Unimplemented) ListBaselines(context.Context, ListBaselinesRequestObject) 
 	return nil, ErrNotImplemented
 }
 
+func (Unimplemented) GetCheckExecution(context.Context, GetCheckExecutionRequestObject) (GetCheckExecutionResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+func (Unimplemented) UpdateCheckExecution(context.Context, UpdateCheckExecutionRequestObject) (UpdateCheckExecutionResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 func (Unimplemented) ListCheckPolicyVersions(context.Context, ListCheckPolicyVersionsRequestObject) (ListCheckPolicyVersionsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
