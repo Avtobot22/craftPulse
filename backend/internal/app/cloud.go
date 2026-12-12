@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/cloud"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
@@ -28,10 +29,11 @@ import (
 )
 
 func newCloudRepo(pool *pgxpool.Pool) *cloud.Repo {
-	return cloud.New(pool, persistent.NewTransactor(pool))
+	return cloud.New(pool, persistent.NewTransactor(pool), platform.NewRepo(pool))
 }
 
 type cloudWorker struct {
+	queue       repo.JobQueue
 	pool        *pgxpool.Pool
 	repo        *cloud.Repo
 	orgs        *org.UseCase
@@ -122,7 +124,7 @@ func (w *cloudWorker) scan(ctx context.Context, orgID entity.ID) error {
 	}
 	run, cancel := context.WithTimeout(ctx, 45*time.Minute)
 	defer cancel()
-	profiles, receipts, detail, err := w.execute(run, job)
+	profiles, receipts, detail, err := w.execute(run, &job)
 	if err != nil {
 		w.log.Warn().Err(err).Str("cloud_run", job.ID.String()).Msg("cloud check interrupted")
 	}
@@ -131,7 +133,7 @@ func (w *cloudWorker) scan(ctx context.Context, orgID entity.ID) error {
 	return w.repo.Finish(cleanup, job, profiles, receipts, detail)
 }
 
-func (w *cloudWorker) execute(ctx context.Context, j cloud.Job) (profiles []string, receipts []uuid.UUID, detail string, err error) {
+func (w *cloudWorker) execute(ctx context.Context, j *cloud.Job) (profiles []string, receipts []uuid.UUID, detail string, err error) {
 	snapshot, err := w.connections.Snapshot(ctx, j.Org, j.Connection, j.Native, j.SHA, nil, nil)
 	if err != nil {
 		return nil, nil, "Не удалось получить архив этой ревизии.", err
@@ -140,20 +142,34 @@ func (w *cloudWorker) execute(ctx context.Context, j cloud.Job) (profiles []stri
 	if err != nil {
 		return nil, nil, "Недопустимый формат или размер архива.", err
 	}
-	tasks, err := w.prepare(ctx, j, tree)
+	tasks, err := w.prepare(ctx, *j, tree)
 	if err != nil {
 		return nil, nil, "Не удалось подготовить компоненты и матрицу.", err
 	}
 	if len(tasks) == 0 {
 		return nil, nil, "Нет подходящих встроенных профилей. Проверьте матрицу.", nil
 	}
+	j.Scanned = analyzer.Fingerprints(tree, tasks)
+	j.Reused, err = w.repo.Reuse(ctx, *j, j.Scanned)
+	if err != nil {
+		return nil, nil, "Не удалось проверить предыдущие запуски.", err
+	}
+	for key := range j.Reused {
+		delete(j.Scanned, key)
+	}
+	j.Refresh = func(ctx context.Context, mr entity.ID) error {
+		return w.queue.Enqueue(ctx, entity.ChangeSummaryJob{OrganizationID: j.Org, MRID: mr}, entity.QueueInteractive)
+	}
 	src := sandbox.Source{Provider: j.Provider, Native: j.Native, Instance: j.Instance, SHA: j.SHA}
 	var failed []string
 	tx := persistent.NewTransactor(w.pool)
 	active := func() error {
-		return tx.InOrgTx(ctx, j.Org, func(ctx context.Context) error { return w.repo.Current(ctx, j) })
+		return tx.InOrgTx(ctx, j.Org, func(ctx context.Context) error { return w.repo.Current(ctx, *j) })
 	}
 	for _, task := range tasks {
+		if j.Reused[task.Component.String()] != "" {
+			continue
+		}
 		if err := active(); err != nil {
 			return profiles, receipts, "Запуск прерван.", err
 		}

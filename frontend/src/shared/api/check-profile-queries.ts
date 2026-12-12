@@ -365,6 +365,12 @@ function readExecution(value: unknown): CheckExecution {
         status: readString(row.status),
         detail: readString(row.detail),
         profiles: readArray(row.profiles, readString),
+        ...(row.scanned_services === undefined
+          ? {}
+          : { scanned_services: readNumber(row.scanned_services) }),
+        ...(row.reused_services === undefined
+          ? {}
+          : { reused_services: readNumber(row.reused_services) }),
       }
     }),
   }

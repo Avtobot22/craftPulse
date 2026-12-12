@@ -13,6 +13,7 @@ type TechnicalSummary struct {
 
 // TechnicalStream describes one expected report and its head/base comparison.
 type TechnicalStream struct {
+	Reused  bool     `json:"reused,omitempty"`
 	Reasons []string `json:"reasons,omitempty"`
 	ExpectedReport
 	Complete         bool             `json:"complete"`

@@ -32,6 +32,9 @@ function Comparison({ row, max }: { row: Row; max: number }) {
         </strong>
         <small>
           Сопоставлено {row.comparable} из {row.expected}
+          {row.reused
+            ? ' · повторно использовано отчётов ' + String(row.reused)
+            : ''}
           {row.comparable < row.expected ? ' · ' + explanation(row) : ''}
         </small>
       </div>

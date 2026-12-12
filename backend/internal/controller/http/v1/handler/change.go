@@ -270,7 +270,7 @@ func (h *checks) execution(ctx context.Context, p entity.ID, action string) (ope
 	out := openapi.CheckExecution{Mode: openapi.CheckExecutionMode(v.Mode), Available: v.Available, Repositories: v.Repositories, Pending: v.Pending, Discovered: v.Discovered, Runs: []openapi.CloudCheckRun{}}
 	for rIndex := range v.Runs {
 		r := &v.Runs[rIndex]
-		out.Runs = append(out.Runs, openapi.CloudCheckRun{Repository: r.Repository, Sha: r.SHA, Reason: r.Reason, Status: r.Status, Detail: r.Detail, CreatedAt: r.CreatedAt, Profiles: r.Profiles})
+		out.Runs = append(out.Runs, openapi.CloudCheckRun{ScannedServices: &r.Scanned, ReusedServices: &r.Reused, Repository: r.Repository, Sha: r.SHA, Reason: r.Reason, Status: r.Status, Detail: r.Detail, CreatedAt: r.CreatedAt, Profiles: r.Profiles})
 	}
 	return out, nil
 }

@@ -221,6 +221,13 @@ function RunList({ runs }: { runs: CheckExecution['runs'] }) {
                   {reasons.get(run.reason) ?? run.reason} ·{' '}
                   <StatusTime value={run.created_at} />
                 </p>
+                {(run.scanned_services ?? 0) + (run.reused_services ?? 0) >
+                  0 && (
+                  <p>
+                    Проверено сервисов · {run.scanned_services ?? 0} ·
+                    Использованы готовые отчёты · {run.reused_services ?? 0}
+                  </p>
+                )}
                 {run.profiles.length > 0 && <p>{run.profiles.join(' · ')}</p>}
                 {run.detail && <p>{run.detail}</p>}
               </div>

@@ -177,9 +177,22 @@ func (r *Repo) Current(ctx context.Context, j Job) error {
 
 func (r *Repo) Finish(ctx context.Context, j Job, profiles []string, receipts []uuid.UUID, detail string) error {
 	return r.org(ctx, j.Org, func(ctx context.Context, db postgres.DBTX) error {
-		_, err := db.Exec(ctx, `UPDATE change.cloud_run SET profiles=coalesce($4::text[],'{}'),receipts=coalesce($5::uuid[],'{}'),detail=$6,
- status=CASE WHEN cardinality($5::uuid[])>0 THEN 'submitted' ELSE 'failed' END,lease_until=NULL
- WHERE organization_id=$1 AND id=$2 AND attempt=$3 AND status='running'`, uuid.UUID(j.Org), uuid.UUID(j.ID), j.Attempt, profiles, receipts, detail)
+		// Reuse produces no normalized receipt. Advance the same knowledge
+		// clock as ingest so an in-flight summary cannot miss this revision.
+		var seq *int64
+		if len(j.Reused) > 0 {
+			n, err := r.clock.NextSeq(ctx, j.Org)
+			if err != nil {
+				return err
+			}
+			seq = &n
+		}
+		tag, err := db.Exec(ctx, `UPDATE change.cloud_run SET reuse_seq=$9,scanned=coalesce($7,'{}'::jsonb),reused=coalesce($8,'{}'::jsonb),finished_at=now(),profiles=coalesce($4::text[],'{}'),receipts=coalesce($5::uuid[],'{}'),detail=$6,
+ status=CASE WHEN cardinality($5::uuid[])>0 THEN 'submitted' WHEN coalesce($8,'{}'::jsonb)<>'{}'::jsonb AND $6='' THEN 'completed' ELSE 'failed' END,lease_until=NULL
+ WHERE organization_id=$1 AND id=$2 AND attempt=$3 AND status='running'`, uuid.UUID(j.Org), uuid.UUID(j.ID), j.Attempt, profiles, receipts, detail, j.Scanned, j.Reused, seq)
+		if err == nil && tag.RowsAffected() == 1 && len(j.Reused) > 0 && j.Refresh != nil {
+			return refreshReviews(ctx, db, j)
+		}
 		return err
 	})
 }

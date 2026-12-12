@@ -249,7 +249,7 @@ func RunWorker(cfg config.Config, adapters config.Adapters, checks config.Checks
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return queueMetrics.run(gctx, pool, log) })
 	if socket := os.Getenv("CRAFTPULSE_CLOUD_SOCKET"); socket != "" && len(catalog.Profiles) > 0 {
-		worker := cloudWorker{pool: pool, repo: newCloudRepo(pool), orgs: orgs, connections: connections, packages: packages, runner: sandbox.New(socket), catalog: catalog, log: log}
+		worker := cloudWorker{pool: pool, queue: summary.Queue, repo: newCloudRepo(pool), orgs: orgs, connections: connections, packages: packages, runner: sandbox.New(socket), catalog: catalog, log: log}
 		g.Go(func() error {
 			if !waitReady(gctx, probes.Ready) {
 				return nil

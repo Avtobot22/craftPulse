@@ -18,6 +18,7 @@ type CheckExecution struct {
 	Runs               []CloudCheckRun
 }
 type CloudCheckRun struct {
+	Scanned, Reused                         int
 	Repository, SHA, Reason, Status, Detail string
 	CreatedAt                               time.Time
 	Profiles                                []string

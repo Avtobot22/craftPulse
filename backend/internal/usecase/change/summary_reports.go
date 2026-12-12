@@ -66,6 +66,7 @@ func (u *UseCase) summarizeRow(ctx context.Context, org entity.ID, mr entity.Sum
 	}
 	advanceTechnicalTime(v, head.EventAt)
 	v.Technical.Streams[len(v.Technical.Streams)-1].Complete = true
+	v.Technical.Streams[len(v.Technical.Streams)-1].Reused = head.Reused
 	v.CompleteReports = append(v.CompleteReports, entity.SummaryReportEvidence{
 		ExpectedReport: entity.ExpectedReport{ComponentID: e.ComponentID, Kind: e.AnalysisKind, Language: e.Language},
 		ReportID:       head.ID,
