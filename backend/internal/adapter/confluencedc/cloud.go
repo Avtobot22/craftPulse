@@ -191,20 +191,26 @@ func (a *Adapter) cloudManifest(ctx context.Context, call adaptersdk.Call, in ad
 	if in.Cursor != nil {
 		cursor = *in.Cursor
 	}
-	rows, next, err := s.cloudInventory(ctx, in.Scope.NativeScopeId, cursor, min(in.Limit, _sourceLimit))
+	// Each page requires fresh identity, ancestor and restriction checks. Keep each
+	// request within the source deadline and resume with the upstream cursor.
+	rows, next, err := s.cloudInventory(ctx, in.Scope.NativeScopeId, cursor, min(in.Limit, 3))
 	if err != nil {
 		return adaptersdk.ManifestPage{}, err
 	}
 	out := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, len(rows))}
+	lookup := s.cachedRestrictions()
 	for i := range rows {
 		p, err := s.cloudDetail(ctx, rows[i].ID)
 		if err != nil {
 			return adaptersdk.ManifestPage{}, err
 		}
-		if p.Space.Key != in.Scope.NativeScopeId {
+		if !p.valid(in.Scope.NativeScopeId) {
 			return adaptersdk.ManifestPage{}, adaptersdk.InvalidResponseError("page moved during inventory")
 		}
-		state := manifestACLState(pageVisibility(ctx, &p.contentRef, s.restriction))
+		state := manifestACLState(pageVisibility(ctx, &p.contentRef, lookup))
+		if ctx.Err() != nil {
+			return adaptersdk.ManifestPage{}, ctx.Err()
+		}
 		out.Items = append(out.Items, adaptersdk.ManifestItem{RecordKind: "document", NativeId: p.ID, Version: new(strconv.FormatInt(p.Version.Number, 10)), UpdatedAt: &p.Version.When, WikiAclState: &state})
 	}
 	if next != "" {

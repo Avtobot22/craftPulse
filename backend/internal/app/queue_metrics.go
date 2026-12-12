@@ -108,7 +108,7 @@ func readQueueStats(ctx context.Context, pool *pgxpool.Pool) (*queueSnapshot, er
 	queryCtx, cancel := context.WithTimeout(ctx, _queueQueryTimeout)
 	defer cancel()
 
-	queues := []string{entity.QueueInteractive, entity.QueueBulk}
+	queues := []string{entity.QueueInteractive, entity.QueueBulk, entity.QueueCIImport}
 	rows, err := pool.Query(queryCtx, _queueStatsSQL, queues)
 	if err != nil {
 		return nil, err

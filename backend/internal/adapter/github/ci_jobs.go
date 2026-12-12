@@ -69,8 +69,13 @@ func (s source) workflowHistory(ctx context.Context, path string, run workflowRu
 	var jobCount int
 	for n := 1; n <= min(run.Attempt, _maxWorkflowAttempts); n++ {
 		attemptPath := path + "/attempts/" + id(int64(n))
-		var detail workflowRun
-		err := s.get(ctx, "workflow_attempt", attemptPath, &detail)
+		// The run detail already describes its sole attempt. Reruns need the
+		// attempt-specific start and completion metadata.
+		detail := run
+		var err error
+		if run.Attempt > 1 {
+			err = s.get(ctx, "workflow_attempt", attemptPath, &detail)
+		}
 		if err != nil && retryCI(ctx, err) {
 			return h, err
 		}

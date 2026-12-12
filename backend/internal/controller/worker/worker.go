@@ -192,10 +192,10 @@ type reconcileWorker struct {
 	collector usecase.Collector
 }
 
-// A task reconciliation scans the configured history and reads per-issue Development details.
+// Jira Development and inherited wiki permissions require a paginated scan with per-object calls.
 // Each adapter request still has its own deadline. A lost connection lease stops the scan.
 func (*reconcileWorker) Timeout(job *river.Job[entity.SyncReconcileJob]) time.Duration {
-	if job.Args.DataKind == "tasks" {
+	if job.Args.DataKind == "tasks" || job.Args.DataKind == "documents" {
 		return 45 * time.Minute
 	}
 	return 0

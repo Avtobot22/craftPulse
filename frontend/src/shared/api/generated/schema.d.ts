@@ -5498,7 +5498,10 @@ export interface components {
         ActivityWeek: {
             /** Format: date-time */
             start: string;
+            /** @description События задач за неделю. */
             tasks: number;
+            /** @description Количество доступных задач с событиями за неделю. */
+            distinct_tasks?: number;
             merge_requests: number;
             /** @description События запусков CI и попыток заданий. */
             ci: number;

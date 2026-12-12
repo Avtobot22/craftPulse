@@ -324,15 +324,7 @@ func (a *Adapter) Manifest(ctx context.Context, call adaptersdk.Call, in adapter
 		return adaptersdk.ManifestPage{}, err
 	}
 	out := adaptersdk.ManifestPage{Items: make([]adaptersdk.ManifestItem, 0, len(pages))}
-	restrictions := make(map[string]readRestriction)
-	lookup := func(ctx context.Context, id string) readRestriction {
-		if r, ok := restrictions[id]; ok {
-			return r
-		}
-		r := s.restriction(ctx, id)
-		restrictions[id] = r
-		return r
-	}
+	lookup := s.cachedRestrictions()
 	for i := range pages {
 		if i > 0 && time.Since(started) >= _fetchWorkBudget {
 			next = new(offset + i)
@@ -362,5 +354,17 @@ func manifestACLState(acl visibility) adaptersdk.ManifestItemWikiAclState {
 		return adaptersdk.ManifestItemWikiAclStateRestricted
 	default:
 		return adaptersdk.ManifestItemWikiAclStateUnrestricted
+	}
+}
+
+func (s source) cachedRestrictions() func(context.Context, string) readRestriction {
+	restrictions := make(map[string]readRestriction)
+	return func(ctx context.Context, id string) readRestriction {
+		if r, ok := restrictions[id]; ok {
+			return r
+		}
+		r := s.restriction(ctx, id)
+		restrictions[id] = r
+		return r
 	}
 }

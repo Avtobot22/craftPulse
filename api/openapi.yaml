@@ -8475,7 +8475,8 @@ components:
       required: [start, tasks, merge_requests, ci, documents]
       properties:
         start: {type: string, format: date-time}
-        tasks: {type: integer, minimum: 0}
+        tasks: {type: integer, minimum: 0, description: События задач за неделю.}
+        distinct_tasks: {type: integer, minimum: 0, description: Количество доступных задач с событиями за неделю.}
         merge_requests: {type: integer, minimum: 0}
         ci: {type: integer, minimum: 0, description: События запусков CI и попыток заданий.}
         documents: {type: integer, minimum: 0}

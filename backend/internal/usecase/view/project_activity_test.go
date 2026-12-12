@@ -25,10 +25,13 @@ func TestProjectActivityCountsBeforePaginationAndExcludesFuture(t *testing.T) {
 	page.Items[1].After = &failed
 	page.Items[2].Kind = "attempt_finished"
 	page.Items[2].After = &failed
+	page.Items = append(page.Items, event(monday.Add(-time.Hour), entity.ObjectTask, 1), event(monday, entity.ObjectTask, 1))
 	summarizeActivity(&page, monday.AddDate(0, 0, -13), monday.AddDate(0, 0, 1), cut)
 	require.Len(t, page.Activity, 3)
 	require.Equal(t, 0, page.Activity[0].Tasks)
-	require.Equal(t, 1, page.Activity[1].Tasks)
+	require.Equal(t, 2, page.Activity[1].Tasks)
+	require.Equal(t, 1, page.Activity[1].DistinctTasks)
+	require.Equal(t, 1, page.Activity[2].DistinctTasks)
 	require.Equal(t, 2, page.Activity[2].CI)
 	require.Equal(t, entity.ID{2}, page.LatestPipeline.ID)
 	require.Equal(t, entity.ID{2}, page.LatestFailedPipeline.ID)

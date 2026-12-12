@@ -28,7 +28,7 @@ VALUES ('sample', 'interactive', 'available', now() - interval '3 minutes', NULL
 
 	snapshot, err := readQueueStats(t.Context(), pool)
 	require.NoError(t, err)
-	require.Len(t, snapshot.stats, 2)
+	require.Len(t, snapshot.stats, 3)
 	for _, s := range snapshot.stats {
 		if s.queue == "interactive" {
 			assert.GreaterOrEqual(t, s.oldest, 180.0)
@@ -46,6 +46,7 @@ VALUES ('sample', 'interactive', 'available', now() - interval '3 minutes', NULL
 	handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/metrics", http.NoBody))
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), `craftpulse_river_available_jobs{queue="bulk"} 0`)
+	assert.Contains(t, rec.Body.String(), `craftpulse_river_available_jobs{queue="ci_import"} 0`)
 	assert.Contains(t, rec.Body.String(), `craftpulse_river_available_jobs{queue="interactive"} 2`)
 	assert.Contains(t, rec.Body.String(), `craftpulse_river_discarded_jobs{queue="bulk"} 1`)
 	assert.Contains(t, rec.Body.String(), `craftpulse_river_discarded_jobs{queue="interactive"} 0`)

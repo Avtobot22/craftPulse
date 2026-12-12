@@ -3,6 +3,7 @@ package entity
 const (
 	QueueInteractive = "interactive"
 	QueueBulk        = "bulk"
+	QueueCIImport    = "ci_import"
 )
 
 type Job interface {

@@ -4,7 +4,7 @@ import { Button } from '@gravity-ui/uikit'
 import { useQueries } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { isUnavailableError, listProjectTimeline } from '@/shared/api'
-import type { ApiClient } from '@/shared/api'
+import type { ApiClient, ProjectTimelinePageData } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import { ErrorState, FormField, SingleSelect, EmptyState } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
@@ -12,7 +12,12 @@ import { HistoryReview } from './history-review'
 import { ProjectCITime } from './project-ci-time'
 
 export const activitySeries = [
-  { key: 'tasks', label: 'Задачи', filter: 'task', action: 'tasks.read' },
+  {
+    key: 'tasks',
+    label: 'События задач',
+    filter: 'task',
+    action: 'tasks.read',
+  },
   {
     key: 'merge_requests',
     label: 'Ревью',
@@ -38,7 +43,30 @@ const seriesProviders = {
   merge_requests: new Set(['gitlab', 'github']),
   ci: new Set(['gitlab', 'github', 'jenkins']),
   // Timeline source coverage does not include documents.
-  documents: undefined,
+  documents: new Set([
+    'confluence_cloud',
+    'confluence_dc',
+    'git',
+    'gitlab',
+    'github',
+  ]),
+}
+
+export function activityCheckUnavailable(
+  page: ProjectTimelinePageData,
+  series: keyof typeof seriesProviders,
+) {
+  return page.access_notes.some((note) => {
+    if (
+      note.code !== 'access_check_unavailable' &&
+      note.code !== 'source_access_lost'
+    )
+      return false
+    const source = page.sources?.find(
+      (item) => item.connection_id === note.connection_id,
+    )
+    return !source || seriesProviders[series].has(source.provider)
+  })
 }
 
 const monthLabel = new Intl.DateTimeFormat('ru-RU', {
@@ -82,7 +110,10 @@ export function ProjectHistory({
     activitySeries.find(
       ({ key, action }) => key === selectedSeries && actions.includes(action),
     ) ?? activitySeries.find(({ action }) => actions.includes(action))
-  const requiredProviders = picked && seriesProviders[picked.key]
+  const requiredProviders =
+    picked && picked.key !== 'documents'
+      ? seriesProviders[picked.key]
+      : undefined
   const intervals = Array.from({ length: count }, (_value, index) => {
     const offset = index + 1 - count
     return {
@@ -131,7 +162,11 @@ export function ProjectHistory({
           (source.history_from &&
             Date.parse(source.history_from) > Date.parse(interval.from)),
       ),
-      value: eventCount === 0 && !coversMonth ? undefined : eventCount,
+      value:
+        (page && picked && activityCheckUnavailable(page, picked.key)) ||
+        (eventCount === 0 && !coversMonth)
+          ? undefined
+          : eventCount,
     }
   })
   const maximum = Math.max(1, ...rows.map(({ value }) => value ?? 0))

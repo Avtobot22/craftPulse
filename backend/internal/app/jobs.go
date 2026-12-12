@@ -50,6 +50,7 @@ func runJobs(ctx context.Context, c jobsConfig) error {
 		Queues: map[string]river.QueueConfig{
 			entity.QueueInteractive: {MaxWorkers: 2},
 			entity.QueueBulk:        {MaxWorkers: 2},
+			entity.QueueCIImport:    {MaxWorkers: 1},
 		},
 		Workers:              c.workers,
 		PeriodicJobs:         workerctrl.Periodic(),
