@@ -185,14 +185,43 @@ func LanguageScope(root, prefix, language string) (*Scope, error) {
 	if len(s.Excluded) > _maxScopeTargets || len(s.Tests) > _maxScopeTargets {
 		return nil, fmt.Errorf("component %q has more than %d excluded or test targets", prefix, _maxScopeTargets)
 	}
-	if rules.modules && len(s.Modules) == 0 {
-		if m, ok := enclosingModule(root, prefix); ok {
-			s.Modules = []GoModule{m}
-		}
+	if rules.modules {
+		s.selectGoModules(root, prefix)
 	}
 	slices.Sort(s.Files)
 	slices.Sort(s.Tests)
 	return s, nil
+}
+
+// A go.mod may describe a dependency fixture or a workspace with code only
+// in nested modules. Running golangci-lint on an empty module returns exit 5
+// and discards the reports for every other module in the component.
+func (s *Scope) selectGoModules(root, prefix string) {
+	dirs := make(map[string]bool, len(s.Modules))
+	for _, m := range s.Modules {
+		dirs[m.Dir] = false
+	}
+	if m, ok := enclosingModule(root, prefix); ok {
+		if _, exists := dirs[m.Dir]; !exists {
+			dirs[m.Dir] = false
+			s.Modules = append(s.Modules, m)
+		}
+	}
+	for _, name := range s.Files {
+		if inDir(name, "testdata") {
+			continue
+		}
+		for dir := path.Dir(name); ; dir = path.Dir(dir) {
+			if _, ok := dirs[dir]; ok {
+				dirs[dir] = true
+				break
+			}
+			if dir == "." {
+				break
+			}
+		}
+	}
+	s.Modules = slices.DeleteFunc(s.Modules, func(m GoModule) bool { return !dirs[m.Dir] })
 }
 
 func (s *Scope) enterDir(rules *sourceRules, p, rel, name string) error {
