@@ -16,6 +16,9 @@ no-cond-assign condassign.js:2
 @typescript-eslint/no-unsafe-declaration-merging merging.ts:1
 @typescript-eslint/no-unsafe-declaration-merging merging.ts:5
 use-isnan typed.ts:22
+no-dupe-else-if branches.js:3
+no-unsafe-finally finally.ts:5
+no-fallthrough switch.js:5
 
 function condassign.js:1 matches ccn=2 nloc=6
 function condassign.js:8 matchesSafe ccn=2 nloc=6
@@ -44,3 +47,9 @@ function unused.ts:3 size ccn=1 nloc=4
 function unused.ts:8 sizeSafe ccn=1 nloc=3
 function view.tsx:3 Badge ccn=3 nloc=3
 function widget.jsx:1 Widget ccn=1 nloc=3
+function branches.js:1 duplicate ccn=3 nloc=4
+function branches.js:6 distinct ccn=3 nloc=4
+function finally.ts:1 swallowed ccn=1 nloc=7
+function finally.ts:9 propagated ccn=1 nloc=8
+function switch.js:1 fallthrough ccn=3 nloc=8
+function switch.js:10 separate ccn=3 nloc=9

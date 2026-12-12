@@ -3,6 +3,9 @@ import tseslint from "typescript-eslint";
 
 const correctness = {
   "no-cond-assign": "error",
+  "no-dupe-else-if": "error",
+  "no-fallthrough": "error",
+  "no-unsafe-finally": "error",
   "no-dupe-keys": "error",
   "no-self-assign": "error",
   "no-unreachable": "error",

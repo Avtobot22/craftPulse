@@ -9,6 +9,9 @@ B006 b006.py:1
 B011 b011.py:2
 B015 b015.py:2
 B023 b023.py:4
+B012 b012.py:5
+F601 f601.py:2
+F823 f823.py:5
 
 function f401.py:5 dump ccn=1 nloc=2
 function f632.py:1 is_empty ccn=1 nloc=2
@@ -28,3 +31,9 @@ function b015.py:1 compare ccn=1 nloc=3
 function b015.py:6 compare_safe ccn=1 nloc=2
 function b023.py:1 callbacks ccn=2 nloc=5
 function b023.py:8 callbacks_safe ccn=2 nloc=5
+function b012.py:1 swallowed ccn=2 nloc=5
+function b012.py:8 propagated ccn=2 nloc=6
+function f601.py:1 duplicate ccn=1 nloc=2
+function f601.py:5 distinct ccn=1 nloc=2
+function f823.py:4 unbound ccn=1 nloc=3
+function f823.py:9 increment ccn=1 nloc=2
