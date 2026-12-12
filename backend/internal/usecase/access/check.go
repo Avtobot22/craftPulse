@@ -83,6 +83,11 @@ func (c *checks) decide(ctx context.Context, org, user entity.ID, t target) stri
 		return decision
 	}
 	v, _, _ := c.flight.Do(key.String(), func() (any, error) {
+		// A previous flight may have filled the cache between the initial
+		// miss and Do. Recheck without counting a second caller lookup.
+		if decision, found := c.lookup(key); found {
+			return decision, nil
+		}
 		return c.check(ctx, key, t), nil
 	})
 	decision, ok := v.(string)
@@ -97,10 +102,14 @@ func (t target) cacheKey(org, user entity.ID) checkKey {
 }
 
 func (c *checks) cached(key checkKey) (string, bool) {
-	v, found := c.cache.Get(key)
-	found = found && c.clock.Now().Before(v.expires)
+	decision, found := c.lookup(key)
 	c.metrics.CacheLookup(found)
-	return v.decision, found
+	return decision, found
+}
+
+func (c *checks) lookup(key checkKey) (string, bool) {
+	v, found := c.cache.Get(key)
+	return v.decision, found && c.clock.Now().Before(v.expires)
 }
 
 // check runs without the cancellation of the caller: the readers that wait for it in flight need its answer

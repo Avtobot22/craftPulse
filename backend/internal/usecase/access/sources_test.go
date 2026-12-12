@@ -122,6 +122,7 @@ func (f *fakeAuditor) RecordSeparately(_ context.Context, e entity.AuditEvent) e
 
 type fakeMetrics struct {
 	hits, misses, failed atomic.Int64
+	onFirstMiss          func()
 }
 
 func (m *fakeMetrics) CacheLookup(hit bool) {
@@ -129,7 +130,9 @@ func (m *fakeMetrics) CacheLookup(hit bool) {
 		m.hits.Add(1)
 		return
 	}
-	m.misses.Add(1)
+	if m.misses.Add(1) == 1 && m.onFirstMiss != nil {
+		m.onFirstMiss()
+	}
 }
 
 func (m *fakeMetrics) CheckFailed(entity.ID) { m.failed.Add(1) }
@@ -492,6 +495,25 @@ func TestDecide_SimultaneousMissesShareOneCheck(t *testing.T) {
 	for _, open := range results {
 		assert.True(t, open)
 	}
+}
+
+func TestDecide_DelayedMissReusesCompletedCheck(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	area := e.area(entity.ID{1}, "A-1")
+	e.sources.set("A-1", entity.SourceAllowed)
+	item := target{id: area, source: e.sources.areas[0]}
+	read := func() string { return e.uc.checks.decide(t.Context(), _org, _user, item) }
+
+	// Let a second reader finish after the first missed the cache but
+	// before it joined singleflight. No in-flight call remains to join.
+	e.metrics.onFirstMiss = func() {
+		assert.Equal(t, entity.SourceAllowed, read())
+	}
+	assert.Equal(t, entity.SourceAllowed, read())
+	assert.Equal(t, int64(1), e.sources.calls.Load())
+	assert.Equal(t, int64(2), e.metrics.misses.Load())
+	assert.Zero(t, e.metrics.hits.Load())
 }
 
 func TestDecide_RestrictedObjectIsCheckedByItself(t *testing.T) {
