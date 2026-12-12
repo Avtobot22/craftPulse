@@ -10,6 +10,7 @@ import {
   readScopedPage,
 } from './read-fields'
 import {
+  InvalidResponse,
   readArray,
   readBoolean,
   readNullableString,
@@ -110,11 +111,37 @@ function readTaskWorkAging(value: unknown): TaskWorkAging {
   }
 }
 
+function readDebtCount(value: unknown) {
+  const n = readNumber(value)
+  if (!Number.isSafeInteger(n) || n < 0) throw new InvalidResponse()
+  return n
+}
 function readTaskDeliveryPaths(value: unknown): TaskDeliveryPaths {
   const raw = readRecord(value)
   return {
     from: readString(raw.from),
     as_of: readString(raw.as_of),
+    ...(raw.debt_history === undefined
+      ? {}
+      : {
+          debt_history: readArray(raw.debt_history, (v) => {
+            const p = readRecord(v)
+            const merged = readString(p.merged_at)
+            if (!Number.isFinite(Date.parse(merged)))
+              throw new InvalidResponse()
+            return {
+              merge_request_id: readString(p.merge_request_id),
+              head_sha: readString(p.head_sha),
+              merged_at: merged,
+              tasks: readArray(p.tasks, readObjectRef),
+              introduced: readDebtCount(p.introduced),
+              resolved: readDebtCount(p.resolved),
+            }
+          }),
+        }),
+    ...(raw.debt_unavailable === undefined
+      ? {}
+      : { debt_unavailable: readDebtCount(raw.debt_unavailable) }),
     sample_limit: readNumber(raw.sample_limit),
     scan_limited: readBoolean(raw.scan_limited),
     access_limited: readBoolean(raw.access_limited),

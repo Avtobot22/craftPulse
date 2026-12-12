@@ -3,12 +3,14 @@ package view
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
 // Summaries reads stored summary revisions and their immutable rows.
 type Summaries interface {
+	TaskDebt(context.Context, entity.ID, entity.ID, []entity.ID, int64, time.Time) ([]entity.TaskDebtPoint, error)
 	ReadSummary(context.Context, entity.ID, entity.ID, *int, *string) (entity.SummaryRead, error)
 	SummarySourceAreas(context.Context, entity.ID, entity.ID) ([]entity.ID, error)
 	ReadSummaryItems(context.Context, entity.ID, entity.ID) ([]entity.SummaryItem, error)

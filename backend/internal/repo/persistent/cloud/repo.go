@@ -18,12 +18,19 @@ type Transactor interface {
 	InOrgTx(context.Context, entity.ID, func(context.Context) error) error
 }
 
-type Repo struct {
-	pool *pgxpool.Pool
-	tx   Transactor
+type KnowledgeClock interface {
+	NextSeq(context.Context, entity.ID) (int64, error)
 }
 
-func New(pool *pgxpool.Pool, tx Transactor) *Repo { return &Repo{pool: pool, tx: tx} }
+type Repo struct {
+	clock KnowledgeClock
+	pool  *pgxpool.Pool
+	tx    Transactor
+}
+
+func New(pool *pgxpool.Pool, tx Transactor, clock KnowledgeClock) *Repo {
+	return &Repo{pool: pool, tx: tx, clock: clock}
+}
 
 const sources = ` FROM org.project_area a
  JOIN org.project p ON (p.organization_id,p.id)=(a.organization_id,a.project_id) AND p.status='active'
@@ -93,10 +100,11 @@ func (r *Repo) Execution(ctx context.Context, s entity.Subject, project entity.I
 				}
 			}
 		}
-		rows, err := db.Query(ctx, `SELECT s.display_name,r.sha,r.reason,r.status,r.detail,r.created_at,r.profiles`+sources+`
+		rows, err := db.Query(ctx, `SELECT s.display_name,r.sha,r.reason,r.status,r.detail,r.created_at,r.profiles,
+ (SELECT count(*) FROM jsonb_object_keys(r.scanned)),(SELECT count(*) FROM jsonb_object_keys(r.reused))`+sources+`
  JOIN change.cloud_run r ON (r.organization_id,r.project_id,r.scope_id)=(a.organization_id,a.project_id,s.id)
  WHERE `+active+` AND a.project_id=$2 AND r.reason<>'seed'
- UNION ALL SELECT s.display_name,'','poll','failed',cs.last_error,cs.due_at-interval '2 minutes','{}'::text[]
+ UNION ALL SELECT s.display_name,'','poll','failed',cs.last_error,cs.due_at-interval '2 minutes','{}'::text[],0,0
  `+sources+links+` WHERE `+active+` AND a.project_id=$2 AND cs.last_error<>''
  ORDER BY 6 DESC LIMIT 20`, org, p)
 		if err != nil {
@@ -105,7 +113,7 @@ func (r *Repo) Execution(ctx context.Context, s entity.Subject, project entity.I
 		defer rows.Close()
 		for rows.Next() {
 			var v entity.CloudCheckRun
-			if err := rows.Scan(&v.Repository, &v.SHA, &v.Reason, &v.Status, &v.Detail, &v.CreatedAt, &v.Profiles); err != nil {
+			if err := rows.Scan(&v.Repository, &v.SHA, &v.Reason, &v.Status, &v.Detail, &v.CreatedAt, &v.Profiles, &v.Scanned, &v.Reused); err != nil {
 				return err
 			}
 			out.Runs = append(out.Runs, v)
@@ -123,6 +131,8 @@ type Source struct {
 }
 
 type Job struct {
+	Scanned, Reused map[string]string
+	Refresh         func(context.Context, entity.ID) error
 	Source
 	ID               entity.ID
 	SHA, Reason, Ref string

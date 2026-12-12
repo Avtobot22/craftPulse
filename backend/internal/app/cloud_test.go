@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"slices"
@@ -15,6 +16,8 @@ import (
 
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
+	changerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/change"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/calc"
 	analyzer "github.com/Avtobot22/craftPulse/backend/internal/usecase/cloud"
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
@@ -167,6 +170,11 @@ func TestCloudPrivateAdapters(t *testing.T) {
 // An open MR may predate onboarding. Its cloud reports still belong to the
 // matrix confirmed at scan time, even without a CI pipeline or upload token.
 func TestCloudSummaryWithoutPipeline(t *testing.T) {
+	t.Run("fresh", func(t *testing.T) { checkCloudSummary(t, false) })
+	t.Run("reuse", func(t *testing.T) { checkCloudSummary(t, true) })
+}
+
+func checkCloudSummary(t *testing.T, reuse bool) {
 	e := newIdentityEnv(t)
 	ctx := t.Context()
 	store := newCloudRepo(e.app)
@@ -190,7 +198,11 @@ func TestCloudSummaryWithoutPipeline(t *testing.T) {
 		row(e.goComponent, "", "sca", "builtin", "trivy-default"))
 	require.Equal(t, http.StatusCreated, confirmed.Code, confirmed.Body.String())
 	e.clock.Advance(time.Minute)
-	for _, scan := range []struct{ sha, ref, rule string }{{head, "request/42", "nilerr"}, {base, "", "errcheck"}} {
+	original := head
+	if reuse {
+		original = strings.Repeat("c", 40)
+	}
+	for _, scan := range []struct{ sha, ref, rule string }{{original, "request/42", "nilerr"}, {base, "", "errcheck"}} {
 		pkg := reportPackageOf(t, _checksInstance, scan.sha, reportSpec{
 			name: "lint.sarif", kind: "code", format: "sarif", producer: "golangci-lint", version: "2.15.0",
 			component: &envelope.ScanComponent{Id: &e.goComponent, PathPrefix: "services/billing"},
@@ -201,6 +213,40 @@ func TestCloudSummaryWithoutPipeline(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, e.uc.ProcessPackage(ctx, e.orgID, rc.ID))
 		e.drain(t)
+		if reuse && scan.sha == original {
+			key := e.goComponent.String()
+			require.NoError(t, store.Schedule(ctx, src, time.Now(), []entity.CloudRevision{{Kind: "default", Ref: "main", SHA: original}}, ""))
+			job, err := store.Claim(ctx, e.orgID)
+			require.NoError(t, err)
+			job.Scanned = map[string]string{key: "digest"}
+			require.NoError(t, store.Finish(ctx, job, []string{"go-default"}, []uuid.UUID{uuid.UUID(rc.ID)}, ""))
+			require.NoError(t, store.Tick(ctx, e.orgID))
+			require.NoError(t, store.Schedule(ctx, src, time.Now(), []entity.CloudRevision{{Kind: "request", Ref: "42", SHA: head}}, ""))
+			review, err := store.Claim(ctx, e.orgID)
+			require.NoError(t, err)
+			require.Equal(t, head, review.SHA)
+			changed, err := store.Reuse(ctx, review, map[string]string{key: "changed"})
+			require.NoError(t, err)
+			require.Empty(t, changed)
+			manual := review
+			manual.Reason = "manual"
+			forced, err := store.Reuse(ctx, manual, job.Scanned)
+			require.NoError(t, err)
+			require.Empty(t, forced)
+			review.Reused, err = store.Reuse(ctx, review, job.Scanned)
+			require.NoError(t, err)
+			require.Equal(t, job.ID.String(), review.Reused[key])
+			var refreshed []entity.ID
+			review.Refresh = func(_ context.Context, id entity.ID) error { refreshed = append(refreshed, id); return nil }
+			require.NoError(t, store.Finish(ctx, review, nil, nil, ""))
+			require.Contains(t, refreshed, mr)
+			// A reuse must not extend the lifetime of the original evidence.
+			_, err = e.owner.Exec(ctx, "UPDATE change.cloud_run SET finished_at=now()-interval '8 days' WHERE id=$1", uuid.UUID(job.ID))
+			require.NoError(t, err)
+			expired, err := store.Reuse(ctx, review, job.Scanned)
+			require.NoError(t, err)
+			require.Empty(t, expired)
+		}
 	}
 	source := &summaryTestAdapter{source: entity.AreaSource{InstanceID: *first.SourceInstanceID, Kind: entity.ScopeRepository, NativeScopeID: "42", Active: true, ConnectionStatus: entity.ConnectionActive}, fetch: func(entity.FetchInput) []byte { return page }}
 	deps, err := newSummaryDeps(e.app, source, e.norm, new(calc.UseCase), e.store, prometheus.NewRegistry())
@@ -221,4 +267,20 @@ func TestCloudSummaryWithoutPipeline(t *testing.T) {
 	require.Equal(t, openapi.AnalysisKind("code"), impact.AnalysisKind)
 	require.Equal(t, 1, impact.Introduced)
 	require.Equal(t, 1, impact.Resolved)
+	if reuse {
+		require.Equal(t, new(1), impact.Reused)
+	}
+	require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(ctx, e.orgID, func(ctx context.Context) error {
+		repo := changerepo.NewRepo(e.app)
+		points, err := repo.TaskDebt(ctx, e.orgID, e.project, []entity.ID{mr}, 1<<60, e.clock.Now())
+		require.NoError(t, err)
+		require.Len(t, points, 1)
+		require.Equal(t, head, points[0].HeadSHA)
+		require.Equal(t, 1, points[0].Introduced)
+		require.Equal(t, 1, points[0].Resolved)
+		rev, err := repo.PublicationRevision(ctx, e.orgID, mr)
+		require.NoError(t, err)
+		require.NotEmpty(t, rev.Technical.Streams)
+		return nil
+	}))
 }

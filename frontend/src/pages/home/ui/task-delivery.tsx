@@ -11,6 +11,7 @@ import {
   routePaths,
 } from '@/shared/config'
 import { DataTable, EmptyState } from '@/shared/ui'
+import { TaskDebt } from './task-debt'
 import { operationsLink } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 
@@ -76,6 +77,7 @@ export function TaskDelivery({ api, project, team }: Props) {
           {data.scan_limited && (
             <p>Поиск связей ограничен самой недавней частью периода.</p>
           )}
+          <TaskDebt data={data} link={operationsLink(project, team)} />
           <DeliveryTable
             rows={data.rows}
             link={operationsLink(project, team)}

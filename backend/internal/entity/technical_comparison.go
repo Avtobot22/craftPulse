@@ -38,6 +38,7 @@ type TechnicalReportScope struct {
 }
 
 type TechnicalReport struct {
+	Reused bool
 	// ComponentPath limits repository-wide Sonar findings to the selected matrix component.
 	ComponentPath     string
 	EventAt           time.Time

@@ -3628,6 +3628,8 @@ export interface components {
             runs: components["schemas"]["CloudCheckRun"][];
         };
         CloudCheckRun: {
+            scanned_services?: number;
+            reused_services?: number;
             repository: string;
             sha: string;
             reason: string;
@@ -5679,7 +5681,20 @@ export interface components {
             mr?: components["schemas"]["TaskDeliveryMR"];
             pipeline?: components["schemas"]["TaskDeliveryPipeline"];
         };
+        /** @description Изменение числа замечаний анализа кода при слиянии одного MR по подтверждённым связям с задачами. */
+        TaskDebtPoint: {
+            /** Format: uuid */
+            merge_request_id: string;
+            head_sha: string;
+            /** Format: date-time */
+            merged_at: string;
+            tasks: components["schemas"]["ObjectRef"][];
+            introduced: number;
+            resolved: number;
+        };
         TaskDeliveryPaths: {
+            debt_history?: components["schemas"]["TaskDebtPoint"][];
+            debt_unavailable?: number;
             /** Format: date-time */
             from: string;
             /** Format: date-time */
@@ -6080,6 +6095,7 @@ export interface components {
             analysis_kind: components["schemas"]["AnalysisKind"];
             expected: number;
             complete: number;
+            reused?: number;
             comparable: number;
             introduced: number;
             resolved: number;

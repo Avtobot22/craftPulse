@@ -435,3 +435,20 @@ func TestPublicationRendersMissingDiffWithoutSizeCounts(t *testing.T) {
 		t.Fatalf("unexpected size in Markdown: %s", text)
 	}
 }
+
+func TestPublicationDiffOnlyComparablePublicStreams(t *testing.T) {
+	t.Parallel()
+	c := entity.ID{9}
+	v := entity.SummaryRevision{BaseSHA: "base", HeadSHA: "head"}
+	for _, kind := range []string{"code", "docs", "secrets"} {
+		v.Technical.Streams = append(v.Technical.Streams, entity.TechnicalStream{ExpectedReport: entity.ExpectedReport{Kind: kind, ComponentID: c}, Complete: true, Comparable: kind != "docs"})
+	}
+	for i, state := range []string{"new", "new", "resolved", "unchanged"} {
+		item := entity.SummaryItem{Kind: state, ComponentID: &c, AnalysisKind: "code", FindingID: &entity.ID{byte(i + 1)}}
+		v.Items = append(v.Items, item, item)
+	}
+	text := render("https://example.test", "team", &v)
+	if !strings.Contains(text, "| Код | 2 | 3 | 2 | 1 | +1 | 1 из 1 |") || !strings.Contains(text, "| Документация | —") || strings.Contains(text, "secrets") {
+		t.Fatal(text)
+	}
+}

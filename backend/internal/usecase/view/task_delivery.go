@@ -17,11 +17,12 @@ const (
 )
 
 type deliveryProof struct {
-	mr      entity.TaskDeliveryMR
-	updated time.Time
-	ci      *entity.TaskDeliveryPipeline
-	ciAt    time.Time
-	ciState entity.DeliveryLinkState
+	mergedAt *time.Time
+	mr       entity.TaskDeliveryMR
+	updated  time.Time
+	ci       *entity.TaskDeliveryPipeline
+	ciAt     time.Time
+	ciState  entity.DeliveryLinkState
 }
 
 func (r *taskRead) deliveryPaths(ctx context.Context, s entity.Subject, project entity.ID, tasksLimited bool, tasks []entity.TaskSummary) (*entity.TaskDeliveryPaths, error) {
@@ -56,11 +57,17 @@ func (r *taskRead) deliveryPaths(ctx context.Context, s entity.Subject, project 
 		edge := &candidates[i]
 		links[edge.From] = append(links[edge.From], edge.To)
 	}
+	linked := map[entity.ID][]entity.ObjectRef{}
 	var complete, gaps []entity.TaskDeliveryRow
 	for _, task := range recent {
 		row := entity.TaskDeliveryRow{
 			Task:     entity.ObjectRef{ID: task.Version.TaskID, Kind: entity.ObjectTask, DisplayKey: taskKey(task.Version.TaskKey), Title: taskKey(task.Version.Title), SourceURL: task.SourceURL},
 			Provider: task.Provider, MRState: entity.DeliveryNotConfirmed, CIState: entity.DeliveryNotConfirmed,
+		}
+		for id := range uniqueDeliveryIDs(links[task.Version.TaskID]) {
+			if proof := paths[id]; proof != nil && proof.mergedAt != nil && !proof.mergedAt.Before(out.From) && !proof.mergedAt.After(out.AsOf) {
+				linked[id] = append(linked[id], row.Task)
+			}
 		}
 		for _, id := range links[task.Version.TaskID] {
 			proof := paths[id]
@@ -83,6 +90,35 @@ func (r *taskRead) deliveryPaths(ctx context.Context, s entity.Subject, project 
 	reserved := min(len(gaps), 2)
 	out.Rows = append(out.Rows, complete[:min(len(complete), _deliveryLimit-reserved)]...)
 	out.Rows = append(out.Rows, gaps[:min(len(gaps), _deliveryLimit-len(out.Rows))]...)
+	if len(linked) > 0 && r.uc.d.Summaries != nil {
+		ids := make([]entity.ID, 0, len(linked))
+		for id := range linked {
+			ids = append(ids, id)
+		}
+		var points []entity.TaskDebtPoint
+		err := r.uc.d.Tx.InOrgTx(ctx, r.org, func(ctx context.Context) error {
+			var err error
+			points, err = r.uc.d.Summaries.TaskDebt(ctx, r.org, project, ids, r.cut.seq, out.AsOf)
+			return err
+		})
+		if err != nil {
+			return nil, err
+		}
+		for i := range points {
+			point := &points[i]
+			proof := paths[point.MRID]
+			if proof == nil || proof.mr.HeadSHA != point.HeadSHA || proof.mergedAt == nil {
+				continue
+			}
+			point.Tasks = linked[point.MRID]
+			point.MergedAt = *proof.mergedAt
+			out.DebtHistory = append(out.DebtHistory, *point)
+		}
+		out.DebtUnavailable = len(ids) - len(out.DebtHistory)
+		slices.SortFunc(out.DebtHistory, func(a, b entity.TaskDebtPoint) int {
+			return cmp.Or(a.MergedAt.Compare(b.MergedAt), cmp.Compare(a.MRID.String(), b.MRID.String()))
+		})
+	}
 	return out, nil
 }
 
@@ -113,6 +149,9 @@ func (r *taskRead) loadDeliveryProofs(ctx context.Context, s entity.Subject, pro
 			at = *version.SourceUpdatedAt
 		}
 		proofs[version.MRID] = &deliveryProof{mr: entity.TaskDeliveryMR{Object: object, HeadSHA: version.HeadSHA}, updated: at, ciState: entity.DeliveryNotConfirmed}
+		if version.State == "merged" {
+			proofs[version.MRID].mergedAt = version.MergedAt
+		}
 		mrs = append(mrs, version.MRID)
 	}
 	ciHidden, err := r.loadDeliveryRuns(ctx, s, project, mrs, proofs)

@@ -116,6 +116,7 @@ function readImpact(value: unknown) {
     expected: count('expected'),
     complete: count('complete'),
     comparable: count('comparable'),
+    ...(row.reused === undefined ? {} : { reused: count('reused') }),
     introduced: count('introduced'),
     resolved: count('resolved'),
     persisting: count('persisting'),
@@ -124,6 +125,7 @@ function readImpact(value: unknown) {
   }
   if (
     !result.expected ||
+    (result.reused ?? 0) > result.complete ||
     result.comparable > result.complete ||
     result.complete > result.expected
   )

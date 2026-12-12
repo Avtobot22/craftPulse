@@ -23,11 +23,12 @@ func render(site, orgSlug string, v *entity.SummaryRevision) string {
 	if !v.BuiltAt.IsZero() {
 		fmt.Fprintf(&b, "Сводка собрана %s.\n\n", v.BuiltAt.UTC().Format(time.RFC3339))
 	}
+	renderImpact(&b, v)
 	var signals []*entity.SummaryItem
 	resolved, restricted := 0, false
 	for i := range v.Items {
 		item := &v.Items[i]
-		if item.RequiredRight == "security" {
+		if item.RequiredRight == "security" || entity.SensitiveSummaryAnalysis(item.AnalysisKind) {
 			restricted = true
 			continue
 		}
@@ -47,7 +48,9 @@ func render(site, orgSlug string, v *entity.SummaryRevision) string {
 	if restricted {
 		fmt.Fprintf(&b, "\n[Есть закрытые результаты](%s).\n", link)
 	}
-	fmt.Fprintf(&b, "\nУстранено сигналов: %d.\n", resolved)
+	if len(v.Technical.Streams) == 0 && (resolved > 0 || v.BaseSHA != "") {
+		fmt.Fprintf(&b, "\nУстранено сигналов: %d.\n", resolved)
+	}
 	slices.SortStableFunc(signals, entity.CompareSummarySignals)
 	if len(signals) > 0 {
 		b.WriteString("\n**Новые сигналы**\n")
@@ -151,14 +154,16 @@ func renderStructure(b *strings.Builder, raw json.RawMessage) {
 		label := inline(c.Language)
 		fmt.Fprintf(b, "- C16 Сложность (%s): %s", label, state(c.Complexity.State, c.Complexity.ReasonCode))
 		if hasStructureCounts(c.Complexity.State) {
-			increased := 0
+			increased, decreased := 0, 0
 			for _, f := range c.Complexity.Deltas {
 				if f.Delta != nil && *f.Delta > 0 {
 					increased++
+				} else if f.Delta != nil && *f.Delta < 0 {
+					decreased++
 				}
 			}
-			fmt.Fprintf(b, ", выросла у %d из %d функций, новых %d",
-				increased, len(c.Complexity.Deltas), len(c.Complexity.NewFunctions))
+			fmt.Fprintf(b, ", выросла у %d из %d функций, новых %d, стали проще %d",
+				increased, len(c.Complexity.Deltas), len(c.Complexity.NewFunctions), decreased)
 		}
 		b.WriteByte('\n')
 		fmt.Fprintf(b, "- C17 Новые дубли (%s): %s\n", label, point(c.Clones))
@@ -180,4 +185,31 @@ func point(p entity.Point) string {
 		label += fmt.Sprintf(", %.2f", *p.Value)
 	}
 	return label
+}
+
+func renderImpact(b *strings.Builder, v *entity.SummaryRevision) {
+	public := entity.SummaryRead{Streams: v.Technical.Streams, BaseSHA: v.BaseSHA, Items: v.Items}
+	rows := public.ReviewImpact()
+	if len(rows) == 0 {
+		return
+	}
+	b.WriteString("**Как изменились замечания**\n\n| Проверка | Было | Стало | Новых | Устранено | Изменение | Сопоставлено |\n|---|---:|---:|---:|---:|---:|---:|\n")
+	labels := map[string]string{"code": "Код", "docs": "Документация", "openapi": "OpenAPI"}
+	partial := false
+	for _, row := range rows {
+		label, ok := labels[row.AnalysisKind]
+		if !ok {
+			continue
+		}
+		partial = partial || row.Comparable < row.Expected
+		if row.Comparable == 0 {
+			fmt.Fprintf(b, "| %s | — | — | — | — | — | 0 из %d |\n", label, row.Expected)
+			continue
+		}
+		fmt.Fprintf(b, "| %s | %d | %d | %d | %d | %+d | %d из %d |\n", label, row.Persisting+row.Resolved, row.Persisting+row.Introduced, row.Introduced, row.Resolved, row.Introduced-row.Resolved, row.Comparable, row.Expected)
+	}
+	if partial {
+		b.WriteString("\nСравнение неполное. Прочерк означает, что сопоставимых отчётов пока нет.\n")
+	}
+	b.WriteByte('\n')
 }
