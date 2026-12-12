@@ -77,6 +77,10 @@ export function Execution({
       />
     )
   const data = query.data
+  const waits = data.runs.filter(
+    (run) => run.reason === 'poll' && run.status === 'queued',
+  )
+  const runs = data.runs.filter((run) => !waits.includes(run))
   const unavailable = !data.available
     ? 'Сервер проверок недоступен.'
     : data.repositories === 0
@@ -149,7 +153,11 @@ export function Execution({
                 }}
               >
                 <Icon data={Play} size={16} />
-                Запустить сейчас
+                {data.pending
+                  ? 'Запуск запрошен'
+                  : waits.length === data.repositories && waits.length > 0
+                    ? 'Поставить в очередь'
+                    : 'Запустить сейчас'}
               </Button>
             </div>
             <p>
@@ -161,8 +169,17 @@ export function Execution({
               Проверяем файлы на выбранном коммите. Поиск секретов не охватывает
               всю историю Git.
             </p>
+            {waits.map((run, i) => (
+              <p key={i} role="status">
+                <strong>{run.repository}</strong> · {run.detail}
+              </p>
+            ))}
             {data.pending && (
-              <p role="status">Запуск запрошен. Получаем последние ревизии.</p>
+              <p role="status">
+                {waits.length > 0
+                  ? 'Запрос сохранён. Повторно нажимать кнопку не нужно.'
+                  : 'Получаем последние ревизии. Проверка начнётся автоматически.'}
+              </p>
             )}
           </section>
           {data.discovered.length > 0 && (
@@ -197,7 +214,7 @@ export function Execution({
               </div>
             </section>
           )}
-          <RunList runs={data.runs} />
+          <RunList runs={runs} />
         </>
       )}
     </>

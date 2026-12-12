@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/require"
 
@@ -115,6 +117,79 @@ func TestCloudProjectSetup(t *testing.T) {
 	require.Contains(t, post("ci"), `"mode":"ci"`)
 	require.NoError(t, store.Tick(ctx, e.orgID))
 	require.Contains(t, get(), `"mode":"ci"`)
+}
+
+func TestCloudPausePreservesManualRun(t *testing.T) {
+	e := newIdentityEnv(t)
+	e.bindRepository(t, e.project, "44")
+	ctx := t.Context()
+	store := newCloudRepo(e.app)
+	require.NoError(t, store.Tick(ctx, e.orgID))
+	actor := entity.Subject{OrganizationID: e.orgID, UserID: e.admin.UserID}
+	_, err := store.Execution(ctx, actor, e.project, "run")
+	require.NoError(t, err)
+	src, err := store.Due(ctx, e.orgID)
+	require.NoError(t, err)
+	until := time.Now().UTC().Add(time.Hour)
+	pause := func(at time.Time) {
+		_, err := e.owner.Exec(ctx, "UPDATE connect.connection SET paused_until=$2 WHERE id=$1", uuid.UUID(src.Connection), at)
+		require.NoError(t, err)
+	}
+	pause(until)
+	require.NoError(t, store.DeferPoll(ctx, src, time.Now()))
+	// A second repository in the same project can still poll. Even if it
+	// fails, the pause must retain the request without spinning on the error.
+	other, err := store.Due(ctx, e.orgID)
+	require.NoError(t, err)
+	require.Equal(t, src.Project, other.Project)
+	require.NotEqual(t, src.Connection, other.Connection)
+	require.NoError(t, store.Schedule(ctx, other, time.Now(), nil, "access denied"))
+	for {
+		next, dueErr := store.Due(ctx, e.orgID)
+		if errors.Is(dueErr, pgx.ErrNoRows) {
+			break
+		}
+		require.NoError(t, dueErr)
+		require.NotEqual(t, src.Project, next.Project)
+	}
+	state, err := store.Execution(ctx, actor, e.project, "")
+	require.NoError(t, err)
+	require.True(t, state.Pending)
+	require.NotEmpty(t, state.Runs)
+	require.Equal(t, "queued", state.Runs[0].Status)
+	require.Contains(t, state.Runs[0].Detail, until.Format("15:04:05"))
+	pause(time.Now().Add(-time.Minute))
+	src, err = store.Due(ctx, e.orgID)
+	require.NoError(t, err)
+	require.NoError(t, store.Schedule(ctx, src, time.Now(), []entity.CloudRevision{{Kind: "default", Ref: "main", SHA: strings.Repeat("a", 40)}}, ""))
+	pause(until)
+	_, err = store.Claim(ctx, e.orgID)
+	require.ErrorIs(t, err, pgx.ErrNoRows)
+	pause(time.Now().Add(-time.Minute))
+	job, err := store.Claim(ctx, e.orgID)
+	require.NoError(t, err)
+	require.Equal(t, "manual", job.Reason)
+	require.NoError(t, store.DeferScan(ctx, job, time.Now()))
+	retry, err := store.Claim(ctx, e.orgID)
+	require.NoError(t, err)
+	require.Equal(t, job.ID, retry.ID)
+	require.Greater(t, retry.Attempt, job.Attempt)
+	require.NoError(t, store.DeferScan(ctx, job, until)) // stale attempt
+	require.NoError(t, store.DeferScan(ctx, retry, until))
+	_, err = store.Claim(ctx, e.orgID)
+	require.ErrorIs(t, err, pgx.ErrNoRows)
+	state, err = store.Execution(ctx, actor, e.project, "")
+	require.NoError(t, err)
+	require.False(t, state.Pending)
+	_, err = store.Execution(ctx, actor, e.project, "run")
+	require.NoError(t, err)
+	var retried bool
+	for range 2 {
+		next, err := store.Due(ctx, e.orgID)
+		require.NoError(t, err)
+		retried = retried || next.Scope == other.Scope
+	}
+	require.True(t, retried, "a new manual request retries a previously failed poll immediately")
 }
 
 func TestCloudPrivateAdapters(t *testing.T) {
@@ -283,4 +358,23 @@ func checkCloudSummary(t *testing.T, reuse bool) {
 		require.NotEmpty(t, rev.Technical.Streams)
 		return nil
 	}))
+}
+
+func TestSourceRetryAt(t *testing.T) {
+	until := time.Now().UTC().Add(time.Hour)
+	for _, err := range []error{
+		&entity.RetryLaterError{At: until, Err: entity.ErrConnectionPaused},
+		&entity.AdapterError{Class: entity.CallPaused, Code: entity.SourceRateLimited, RetryAt: &until},
+		&entity.AdapterError{Class: entity.CallSource, Code: entity.SourceRateLimited, RetryAt: &until},
+	} {
+		got, paused := sourceRetryAt(err)
+		require.True(t, paused)
+		require.Equal(t, until, got)
+	}
+	_, paused := sourceRetryAt(&entity.AdapterError{Class: entity.CallSource, Code: entity.SourceAuth})
+	require.False(t, paused)
+	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Code: entity.SourceAuth}, ""), "права")
+	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Code: entity.SourceTimeout}, ""), "вовремя")
+	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Detail: "source address refused: host_not_allowed"}, ""), "адрес")
+	require.Equal(t, "fallback", sourceFailure(errors.New("internal details"), "fallback"))
 }

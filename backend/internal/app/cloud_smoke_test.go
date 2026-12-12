@@ -76,9 +76,9 @@ func TestLocalCloudImages(t *testing.T) {
 		t.Run(task.Profile, func(t *testing.T) {
 			b, err := w.runner.Run(ctx, source, tree, task)
 			require.NoError(t, err)
-			partial, err := validatePackage(b, source, task)
+			incomplete, err := validatePackage(b, source, task)
 			require.NoError(t, err)
-			require.False(t, partial)
+			require.Empty(t, incomplete)
 			v := envelope.Check(bytes.NewReader(b), envelope.DefaultLimits)
 			for _, tool := range v.ScanManifest.Tools {
 				t.Log(tool.Producer, tool.ExitClass, tool.Completeness, len(tool.Reports))

@@ -101,6 +101,38 @@ func (w *cloudWorker) checkImages(ctx context.Context) error {
 	return w.runner.Ready(ctx, images)
 }
 
+func sourceRetryAt(err error) (time.Time, bool) {
+	if retry, ok := errors.AsType[*entity.RetryLaterError](err); ok {
+		return retry.At, true
+	}
+	if ae, ok := errors.AsType[*entity.AdapterError](err); ok && (ae.Class == entity.CallPaused || ae.Class == entity.CallSource && ae.Code == entity.SourceRateLimited) {
+		if ae.RetryAt != nil {
+			return *ae.RetryAt, true
+		}
+		return time.Now().Add(max(time.Minute, ae.RetryAfter)), true
+	}
+	return time.Time{}, false
+}
+
+func sourceFailure(err error, fallback string) string {
+	ae, ok := errors.AsType[*entity.AdapterError](err)
+	if !ok {
+		return fallback
+	}
+	switch {
+	case ae.Class == entity.CallSource && ae.Code == entity.SourceAuth:
+		return "Источник отклонил запрос. Проверьте токен и права на чтение кода и запросов на слияние."
+	case ae.Class == entity.CallSource && ae.Detail == "source address refused: host_not_allowed":
+		return "Адаптер заблокировал адрес источника. Попросите администратора проверить список разрешённых адресов."
+	case ae.Class == entity.CallAdapterUnavailable:
+		return "Адаптер репозитория недоступен. Проверьте состояние подключения."
+	case ae.Class == entity.CallSource && ae.Code == entity.SourceTimeout:
+		return "Источник не ответил вовремя. Повторите запуск позже."
+	default:
+		return fallback
+	}
+}
+
 func (w *cloudWorker) poll(ctx context.Context, orgID entity.ID) error {
 	src, err := w.repo.Due(ctx, orgID)
 	if err != nil {
@@ -108,9 +140,12 @@ func (w *cloudWorker) poll(ctx context.Context, orgID entity.ID) error {
 	}
 	at := time.Now().UTC()
 	reply, err := w.connections.Snapshot(ctx, orgID, src.Connection, src.Native, "", src.Since, src.Heads)
+	if until, paused := sourceRetryAt(err); paused {
+		return w.repo.DeferPoll(ctx, src, until)
+	}
 	issue := ""
 	if err != nil || !slices.ContainsFunc(reply.Revisions, func(v entity.CloudRevision) bool { return v.Kind == "default" }) {
-		issue = "Не удалось получить ветки. Проверьте доступ к коду и запросам на слияние."
+		issue = sourceFailure(err, "Не удалось получить ветки репозитория.")
 		reply.Revisions = nil
 	}
 	slices.SortStableFunc(reply.Revisions, func(a, b entity.CloudRevision) int { return strings.Compare(a.Kind, b.Kind) })
@@ -125,18 +160,21 @@ func (w *cloudWorker) scan(ctx context.Context, orgID entity.ID) error {
 	run, cancel := context.WithTimeout(ctx, 45*time.Minute)
 	defer cancel()
 	profiles, receipts, detail, err := w.execute(run, &job)
+	cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer stop()
+	if until, paused := sourceRetryAt(err); paused && len(receipts) == 0 && job.Scanned == nil {
+		return w.repo.DeferScan(cleanup, job, until)
+	}
 	if err != nil {
 		w.log.Warn().Err(err).Str("cloud_run", job.ID.String()).Msg("cloud check interrupted")
 	}
-	cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
-	defer stop()
 	return w.repo.Finish(cleanup, job, profiles, receipts, detail)
 }
 
 func (w *cloudWorker) execute(ctx context.Context, j *cloud.Job) (profiles []string, receipts []uuid.UUID, detail string, err error) {
 	snapshot, err := w.connections.Snapshot(ctx, j.Org, j.Connection, j.Native, j.SHA, nil, nil)
 	if err != nil {
-		return nil, nil, "Не удалось получить архив этой ревизии.", err
+		return nil, nil, sourceFailure(err, "Не удалось получить архив этой ревизии."), err
 	}
 	tree, err := analyzer.ReadTree(snapshot.Archive)
 	if err != nil {
@@ -162,6 +200,7 @@ func (w *cloudWorker) execute(ctx context.Context, j *cloud.Job) (profiles []str
 	}
 	src := sandbox.Source{Provider: j.Provider, Native: j.Native, Instance: j.Instance, SHA: j.SHA}
 	var failed []string
+	var needsGoModules bool
 	tx := persistent.NewTransactor(w.pool)
 	active := func() error {
 		return tx.InOrgTx(ctx, j.Org, func(ctx context.Context) error { return w.repo.Current(ctx, *j) })
@@ -177,9 +216,9 @@ func (w *cloudWorker) execute(ctx context.Context, j *cloud.Job) (profiles []str
 			profiles = append(profiles, task.Profile)
 		}
 		data, err := w.runner.Run(ctx, src, tree, task)
-		var partial bool
+		var incomplete []string
 		if err == nil {
-			partial, err = validatePackage(data, src, task)
+			incomplete, err = validatePackage(data, src, task)
 		}
 		if err == nil {
 			if err := active(); err != nil {
@@ -189,56 +228,67 @@ func (w *cloudWorker) execute(ctx context.Context, j *cloud.Job) (profiles []str
 			receipt, err = w.packages.SubmitCloud(ctx, entity.Subject{OrganizationID: j.Org, UserID: j.Actor, ProjectID: j.Project}, j.Connection, j.Scope, j.Ref, bytes.NewReader(data))
 			if err == nil && receipt.Status != entity.ReceiptRejected {
 				receipts = append(receipts, uuid.UUID(receipt.ID))
-				if !partial {
+				if len(incomplete) == 0 {
 					continue
 				}
 			}
 		}
 		w.log.Warn().Err(err).Str("cloud_run", j.ID.String()).Str("profile", task.Profile).Msg("cloud profile failed")
-		failed = append(failed, task.Profile+" ("+task.Prefix+"/)")
+		label := task.Profile + " (" + task.Prefix + "/)"
+		if len(incomplete) > 0 {
+			label += " — " + strings.Join(incomplete, ", ")
+			needsGoModules = needsGoModules || slices.Contains(incomplete, "golangci-lint")
+		}
+		failed = append(failed, label)
 	}
 	if len(failed) > 0 {
-		return profiles, receipts, "Не завершены проверки " + strings.Join(failed, ", "), nil
+		detail := "Не завершены проверки " + strings.Join(failed, ", ")
+		if needsGoModules {
+			detail += ". Проверьте go.mod и go.sum. Для приватных модулей используйте vendor или свой CI."
+		}
+		return profiles, receipts, detail, nil
 	}
 	return profiles, receipts, "", nil
 }
 
-func validatePackage(data []byte, src sandbox.Source, task analyzer.Task) (bool, error) {
+func validatePackage(data []byte, src sandbox.Source, task analyzer.Task) ([]string, error) {
 	result := envelope.Check(bytes.NewReader(data), envelope.DefaultLimits)
 	invalid := errors.New("invalid or mismatched cloud package")
 	if result.Envelope != nil || result.Rejected() > 0 || result.Manifest == nil || result.ScanManifest == nil || len(result.ScanManifest.Tools) == 0 {
-		return false, invalid
+		return nil, invalid
 	}
 	m := result.Manifest
 	if m.SchemaId != envelope.ManifestSchemaIdCiRuns || string(m.Source.Provider) != src.Provider || m.Source.InstanceKey != src.Instance || m.Area.NativeId != src.Native || m.Area.Kind != envelope.AreaRefKindRepository {
-		return false, invalid
+		return nil, invalid
 	}
-	partial := false
+	var incomplete []string
 	reports := map[string]string{}
 	for runIndex := range result.ScanManifest.Tools {
 		run := &result.ScanManifest.Tools[runIndex]
 		if (run.ExitClass != "success" && run.ExitClass != "findings") || run.Completeness == "unknown" || len(run.Reports) == 0 || run.Completeness == "partial" && run.History == nil {
-			partial = true
+			if !slices.Contains(incomplete, run.Producer) {
+				incomplete = append(incomplete, run.Producer)
+			}
 		}
 		for _, report := range run.Reports {
 			reports[string(report.ReportKind)+":"+report.File.Path] = report.File.Sha256
 		}
 		if run.Sha == nil || *run.Sha != src.SHA || run.Ci != nil || run.ProfileId == nil || *run.ProfileId != task.Profile || run.Component == nil || run.Component.Id == nil || *run.Component.Id != uuid.UUID(task.Component) {
-			return false, invalid
+			return nil, invalid
 		}
 		nestedDocs := task.Profile == "git-markdown-openapi" && (task.Prefix == "" || strings.HasPrefix(run.Component.PathPrefix, task.Prefix+"/"))
 		if run.Component.PathPrefix != task.Prefix && !nestedDocs {
-			return false, invalid
+			return nil, invalid
 		}
 	}
 	for _, rec := range result.Records {
 		if rec.Kind != "report_file" || rec.NativeNS != src.SHA+"/"+task.Component.String() || rec.SourceRevision == nil || reports[rec.NativeID] != *rec.SourceRevision {
-			return false, invalid
+			return nil, invalid
 		}
 		delete(reports, rec.NativeID)
 	}
 	if len(reports) > 0 {
-		return false, invalid
+		return nil, invalid
 	}
-	return partial, nil
+	return incomplete, nil
 }
