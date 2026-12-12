@@ -343,6 +343,54 @@ func TestGitHubAdapterCIRejectsMismatchedHead(t *testing.T) {
 	}
 }
 
+func TestGitHubAdapterCIInvertedJobTimes(t *testing.T) {
+	t.Parallel()
+	for _, conclusion := range []string{"skipped", "success"} {
+		t.Run(conclusion, func(t *testing.T) {
+			t.Parallel()
+			e, f := newGitHubCIEnv(t)
+			const path = "/repos/demo/project-7/actions/runs/500/attempts/1/jobs?page=2"
+			var list struct {
+				Jobs  []map[string]json.RawMessage `json:"jobs"`
+				Total int                          `json:"total_count"`
+			}
+			require.NoError(t, json.Unmarshal(f.responses[path], &list))
+			require.Len(t, list.Jobs, 5)
+			job := list.Jobs[2]
+			require.JSONEq(t, "706", string(job["id"]))
+			job["conclusion"] = json.RawMessage(strconv.Quote(conclusion))
+			job["started_at"] = json.RawMessage(`"2026-10-05T10:00:31Z"`)
+			job["completed_at"] = json.RawMessage(`"2026-10-05T10:00:30Z"`)
+			raw, err := json.Marshal(list)
+			require.NoError(t, err)
+			f.responses[path] = raw
+
+			e.probe(t)
+			in := e.target.Fetch
+			in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindCiRun, NativeId: "500"}}
+			pkg, result := e.fetch(t, in)
+			records := ciRecords(t, pkg, result)
+			run := decodeGitLabCIRun(t, records["ci_run/500"])
+			if conclusion != "skipped" {
+				assert.Equal(t, new(true), run.AttemptHistoryTruncated)
+				assert.NotEmpty(t, pkg.Manifest.Selection.Truncated)
+				assert.NotContains(t, records, "ci_attempt/1/706")
+				return
+			}
+			assert.Empty(t, pkg.Manifest.Selection.Truncated)
+			assert.Nil(t, run.AttemptHistoryTruncated)
+			assert.Contains(t, records, "ci_attempt/1/708")
+			require.Contains(t, records, "ci_attempt/1/706")
+			got := decodeGitLabCIAttempt(t, records["ci_attempt/1/706"])
+			assert.Equal(t, envelope.CiAttemptV2OutcomeSkipped, got.Outcome)
+			assert.Nil(t, got.StartedAt)
+			assert.Nil(t, got.FinishedAt)
+			assert.Nil(t, got.DurationS)
+			assert.Nil(t, got.DurationSeconds)
+		})
+	}
+}
+
 func TestGitHubAdapterCIBatchesRuns(t *testing.T) {
 	t.Parallel()
 	e, f := newGitHubCIEnv(t)
