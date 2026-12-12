@@ -11,11 +11,12 @@ import (
 )
 
 type globalAccounts struct {
-	service *auth.Accounts
+	localRegistration bool
+	service           *auth.Accounts
 }
 
 func (h globalAccounts) GetAccountOptions(_ context.Context, _ openapi.GetAccountOptionsRequestObject) (openapi.GetAccountOptionsResponseObject, error) {
-	return globalResponse{accountResponse: accountResponse{status: http.StatusOK, body: openapi.AccountOptions{Email: h.service.EmailEnabled(), Github: false}}}, nil
+	return globalResponse{accountResponse: accountResponse{status: http.StatusOK, body: openapi.AccountOptions{Email: h.service.EmailEnabled(), Github: false, LocalRegistration: h.localRegistration}}}, nil
 }
 
 type globalResponse struct {

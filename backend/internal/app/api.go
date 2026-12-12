@@ -38,6 +38,8 @@ import (
 
 // apiModules are the modules the api process builds before its handlers.
 type apiModules struct {
+	localRegistration bool
+
 	accountSender  auth.CodeSender
 	githubProvider auth.GitHubProvider
 	orgs           *org.UseCase
@@ -116,7 +118,7 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 	return v1.Deps{
 		GitHub: auth.NewGitHub(sessions, accounts, logins, m.githubProvider, c),
 		Handler: handler.New(handler.Deps{
-			LocalAccounts: local, GlobalAccounts: accounts, Retro: retroFlow,
+			LocalAccounts: local, GlobalAccounts: accounts, LocalRegistration: m.localRegistration, Retro: retroFlow,
 			SourceLinks: decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
 			Links: m.links, Exceptions: m.decisions, ExceptionDrafts: checks, Comparisons: checks, Findings: findingViews,
 			UploadTokens: logins, Logins: logins, Access: decisions, Structure: orgs, Users: orgs, Audit: auditor,

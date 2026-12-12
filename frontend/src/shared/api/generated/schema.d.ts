@@ -240,9 +240,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Создание организации перенесено в createAccountOrganization
-         * @deprecated
-         * @description Архивный маршрут возвращает 403. После подтверждения почты клиент создаёт организацию через createAccountOrganization.
+         * Создать организацию с локальным логином
+         * @description Доступно при включённой регистрации без почты. При выключенной настройке возвращает 403.
          */
         post: operations["registerOrganization"];
         delete?: never;
@@ -321,9 +320,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Принятие приглашения перенесено в acceptAccountInvitation
-         * @deprecated
-         * @description Архивный маршрут возвращает 403. После входа приглашённый использует acceptAccountInvitation.
+         * Принять приглашение с локальным логином
+         * @description Доступно при включённой регистрации без почты. При выключенной настройке возвращает 403.
          */
         post: operations["acceptMemberInvitation"];
         delete?: never;
@@ -3856,6 +3854,8 @@ export interface components {
         AccountOptions: {
             email: boolean;
             github: boolean;
+            /** @description Доступна временная регистрация с логином организации без письма. */
+            local_registration: boolean;
         };
         AccountCodeForm: {
             email: string;
@@ -8511,6 +8511,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Создана локальная учётная запись и открыта сессия. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentResult"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
@@ -8616,6 +8625,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Создана локальная учётная запись и открыта сессия. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentResult"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];

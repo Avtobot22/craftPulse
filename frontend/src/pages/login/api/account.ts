@@ -63,7 +63,11 @@ export function useAccountOptions(enabled = true) {
           typeof value.github !== 'boolean'
         )
           throw new Error('Invalid account options')
-        return { email: value.email, github: value.github }
+        return {
+          email: value.email,
+          github: value.github,
+          localRegistration: value.local_registration === true,
+        }
       },
       retry: false,
     },

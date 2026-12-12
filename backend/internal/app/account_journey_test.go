@@ -35,10 +35,16 @@ type accountJourney struct {
 
 func newAccountJourney(t *testing.T) *accountJourney {
 	t.Helper()
+	return accountJourneyWithLocalRegistration(t, false)
+}
+
+func accountJourneyWithLocalRegistration(t *testing.T, enabled bool) *accountJourney {
+	t.Helper()
 	env := newLoginEnv(t)
 	inbox := accountInbox{}
 	modules := env.modules(t)
 	modules.accountSender = inbox
+	modules.localRegistration = enabled
 	reg := prometheus.NewRegistry()
 	api := newAPI(env.app, env.keyring, oidc.New(env.idp.srv.Client()), env.clock, _site, reg, modules)
 	env.router = httpctrl.NewRouter(zerolog.New(env.logs), reg, health.Probes{}, api)
@@ -121,7 +127,7 @@ func TestAccountJourneyMembershipsAndReset(t *testing.T) {
 	owner, colleague := newBrowser(), newBrowser()
 	options := j.do(t, owner, http.MethodGet, "/api/v1/session/account/options", nil)
 	require.Equal(t, http.StatusOK, options.Code)
-	require.JSONEq(t, `{"email":true,"github":false}`, options.Body.String())
+	require.JSONEq(t, `{"email":true,"github":false,"local_registration":false}`, options.Body.String())
 
 	challenge, code := j.code(owner, ownerEmail, "register")
 	j.post(owner, "session/email/code", map[string]string{"email": ownerEmail, "purpose": "register"}, http.StatusTooManyRequests)
@@ -281,4 +287,30 @@ func TestAccountJourneyLoginLimitWindowAndPasswordReset(t *testing.T) {
 	j.emailLogin(newBrowser(), email, newPassword, http.StatusNoContent)
 	old := j.do(t, b, http.MethodGet, "/api/v1/session/account/organizations", nil)
 	require.Equal(t, http.StatusUnauthorized, old.Code)
+}
+
+func TestRegistrationDuringMailOutage(t *testing.T) {
+	j := accountJourneyWithLocalRegistration(t, true)
+	owner, member := newBrowser(), newBrowser()
+	opts := j.do(t, owner, http.MethodGet, "/api/v1/session/account/options", nil)
+	require.JSONEq(t, `{"email":true,"github":false,"local_registration":true}`, opts.Body.String())
+	create := map[string]string{"slug": "outage-org", "username": "owner", "display_name": "Owner", "organization_name": "Outage org", "password": "testing new owner password"}
+	r := j.post(owner, "session/organizations", create, http.StatusCreated)
+	var result struct {
+		RecoveryCode string `json:"recovery_code"`
+	}
+	require.NoError(t, json.Unmarshal(r.Body.Bytes(), &result))
+	require.Len(t, result.RecoveryCode, 43)
+	j.member(owner, "outage-org", "administrator")
+	j.post(newBrowser(), "session/organizations", create, http.StatusConflict)
+	invite := j.post(owner, "member-invitations", map[string]string{"username": "teammate", "role": "developer"}, http.StatusCreated)
+	var invitation struct{ Token string }
+	require.NoError(t, json.Unmarshal(invite.Body.Bytes(), &invitation))
+	join := map[string]string{"slug": "outage-org", "username": "teammate", "display_name": "Teammate", "password": "testing member password", "token": strings.Repeat("x", 43)}
+	j.post(member, "session/enrollments", join, http.StatusUnauthorized)
+	join["token"] = invitation.Token
+	j.post(member, "session/enrollments", join, http.StatusCreated)
+	j.member(member, "outage-org", "developer")
+	j.post(newBrowser(), "session/enrollments", join, http.StatusUnauthorized)
+	require.Empty(t, j.inbox)
 }

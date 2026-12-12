@@ -19,7 +19,10 @@ type localAccountService interface {
 	RecoverLocal(context.Context, entity.LocalAccountForm) (string, error)
 	Invite(context.Context, entity.Subject, string, entity.Role) (string, time.Time, error)
 }
-type localAccounts struct{ uc localAccountService }
+type localAccounts struct {
+	uc           localAccountService
+	registration bool
+}
 
 func (h localAccounts) GetLoginMethods(ctx context.Context, req openapi.GetLoginMethodsRequestObject) (openapi.GetLoginMethodsResponseObject, error) {
 	m, err := h.uc.LoginMethods(ctx, req.OrgSlug)
@@ -70,13 +73,32 @@ func (r accountResponse) VisitCreateMemberInvitationResponse(w http.ResponseWrit
 	return r.write(w)
 }
 
-// Legacy clients must authenticate a verified account before creating or joining an organization.
-func (localAccounts) RegisterOrganization(context.Context, openapi.RegisterOrganizationRequestObject) (openapi.RegisterOrganizationResponseObject, error) {
-	return nil, entity.ErrForbidden
+// Local registration uses organization-scoped usernames and never claims an email identity.
+func (h localAccounts) RegisterOrganization(ctx context.Context, req openapi.RegisterOrganizationRequestObject) (openapi.RegisterOrganizationResponseObject, error) {
+	if !h.registration {
+		return nil, entity.ErrForbidden
+	}
+	b := req.Body
+	if b == nil {
+		return nil, errMalformedForm
+	}
+	return h.enroll(ctx, entity.LocalAccountForm{Slug: b.Slug, OrganizationName: b.OrganizationName, Username: b.Username, DisplayName: b.DisplayName, Password: entity.Secret(value(b.Password))}, true)
 }
 
-func (localAccounts) AcceptMemberInvitation(context.Context, openapi.AcceptMemberInvitationRequestObject) (openapi.AcceptMemberInvitationResponseObject, error) {
-	return nil, entity.ErrForbidden
+func (h localAccounts) AcceptMemberInvitation(ctx context.Context, req openapi.AcceptMemberInvitationRequestObject) (openapi.AcceptMemberInvitationResponseObject, error) {
+	if !h.registration {
+		return nil, entity.ErrForbidden
+	}
+	b := req.Body
+	if b == nil {
+		return nil, errMalformedForm
+	}
+	return h.enroll(ctx, entity.LocalAccountForm{Slug: b.Slug, Username: b.Username, DisplayName: b.DisplayName, Password: entity.Secret(value(b.Password)), InvitationToken: entity.Secret(b.Token)}, false)
+}
+
+func (h localAccounts) enroll(ctx context.Context, form entity.LocalAccountForm, create bool) (accountResponse, error) {
+	result, err := h.uc.Enroll(ctx, form, create, requestCookie(ctx, cookie.Session))
+	return accountResponse{status: http.StatusCreated, session: result.SessionToken, body: openapi.EnrollmentResult{RecoveryCode: result.RecoveryCode}}, err
 }
 
 func (h localAccounts) CreateLocalSession(ctx context.Context, req openapi.CreateLocalSessionRequestObject) (openapi.CreateLocalSessionResponseObject, error) {
