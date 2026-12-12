@@ -143,3 +143,14 @@
 .cp-login-local .cp-account__stack {
   padding-block-start: var(--g-spacing-4);
 }
+
+.cp-email-registration {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cp-email-registration legend {
+  margin-bottom: 0.5rem;
+}

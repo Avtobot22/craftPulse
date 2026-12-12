@@ -6012,6 +6012,9 @@ type AccountLoginForm struct {
 type AccountOptions struct {
 	Email  bool `json:"email"`
 	Github bool `json:"github"`
+
+	// LocalRegistration Доступна временная регистрация с логином организации без письма.
+	LocalRegistration bool `json:"local_registration"`
 }
 
 // AccountSelectForm defines model for AccountSelectForm.
@@ -12282,8 +12285,6 @@ type LoginWithEmailJSONRequestBody = AccountLoginForm
 type VerifyAccountCodeJSONRequestBody = AccountVerifyForm
 
 // AcceptMemberInvitationJSONRequestBody defines body for AcceptMemberInvitation for application/json ContentType.
-//
-// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type AcceptMemberInvitationJSONRequestBody = AcceptMemberInvitationForm
 
 // StartGitHubLoginJSONRequestBody defines body for StartGitHubLogin for application/json ContentType.
@@ -12293,8 +12294,6 @@ type StartGitHubLoginJSONRequestBody StartGitHubLoginJSONBody
 type CreateLocalSessionJSONRequestBody = CreateLocalSessionForm
 
 // RegisterOrganizationJSONRequestBody defines body for RegisterOrganization for application/json ContentType.
-//
-// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type RegisterOrganizationJSONRequestBody = RegisterOrganizationForm
 
 // RecoverLocalAccountJSONRequestBody defines body for RecoverLocalAccount for application/json ContentType.
@@ -12746,10 +12745,8 @@ type ServerInterface interface {
 	// VerifyAccountCode Подтвердить почту одноразовым кодом
 	// (POST /session/email/verify)
 	VerifyAccountCode(c *gin.Context)
-	// AcceptMemberInvitation Принятие приглашения перенесено в acceptAccountInvitation
+	// AcceptMemberInvitation Принять приглашение с локальным логином
 	// (POST /session/enrollments)
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	AcceptMemberInvitation(c *gin.Context)
 	// StartGitHubLogin Начать вход через GitHub или привязку профиля
 	// (POST /session/github/start)
@@ -12763,10 +12760,8 @@ type ServerInterface interface {
 	// GetLoginMethods Узнать настроенные способы входа по адресу организации
 	// (GET /session/methods/{org_slug})
 	GetLoginMethods(c *gin.Context, orgSlug string)
-	// RegisterOrganization Создание организации перенесено в createAccountOrganization
+	// RegisterOrganization Создать организацию с локальным логином
 	// (POST /session/organizations)
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	RegisterOrganization(c *gin.Context)
 	// RecoverLocalAccount Заменить пароль по одноразовому резервному коду
 	// (POST /session/recovery)
@@ -32326,6 +32321,20 @@ type AcceptMemberInvitationResponseObject interface {
 	VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error
 }
 
+type AcceptMemberInvitation201JSONResponse EnrollmentResult
+
+func (response AcceptMemberInvitation201JSONResponse) VisitAcceptMemberInvitationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AcceptMemberInvitation401ApplicationProblemPlusJSONResponse struct {
 	UnauthorizedApplicationProblemPlusJSONResponse
 }
@@ -32722,6 +32731,20 @@ type RegisterOrganizationRequestObject struct {
 
 type RegisterOrganizationResponseObject interface {
 	VisitRegisterOrganizationResponse(w http.ResponseWriter) error
+}
+
+type RegisterOrganization201JSONResponse EnrollmentResult
+
+func (response RegisterOrganization201JSONResponse) VisitRegisterOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type RegisterOrganization401ApplicationProblemPlusJSONResponse struct {
@@ -37065,10 +37088,8 @@ type StrictServerInterface interface {
 	// VerifyAccountCode Подтвердить почту одноразовым кодом
 	// (POST /session/email/verify)
 	VerifyAccountCode(ctx context.Context, request VerifyAccountCodeRequestObject) (VerifyAccountCodeResponseObject, error)
-	// AcceptMemberInvitation Принятие приглашения перенесено в acceptAccountInvitation
+	// AcceptMemberInvitation Принять приглашение с локальным логином
 	// (POST /session/enrollments)
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	AcceptMemberInvitation(ctx context.Context, request AcceptMemberInvitationRequestObject) (AcceptMemberInvitationResponseObject, error)
 	// StartGitHubLogin Начать вход через GitHub или привязку профиля
 	// (POST /session/github/start)
@@ -37082,10 +37103,8 @@ type StrictServerInterface interface {
 	// GetLoginMethods Узнать настроенные способы входа по адресу организации
 	// (GET /session/methods/{org_slug})
 	GetLoginMethods(ctx context.Context, request GetLoginMethodsRequestObject) (GetLoginMethodsResponseObject, error)
-	// RegisterOrganization Создание организации перенесено в createAccountOrganization
+	// RegisterOrganization Создать организацию с локальным логином
 	// (POST /session/organizations)
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	RegisterOrganization(ctx context.Context, request RegisterOrganizationRequestObject) (RegisterOrganizationResponseObject, error)
 	// RecoverLocalAccount Заменить пароль по одноразовому резервному коду
 	// (POST /session/recovery)

@@ -419,9 +419,8 @@ paths:
   /session/organizations:
     post:
       operationId: registerOrganization
-      description: Архивный маршрут возвращает 403. После подтверждения почты клиент создаёт организацию через createAccountOrganization.
-      deprecated: true
-      summary: Создание организации перенесено в createAccountOrganization
+      description: Доступно при включённой регистрации без почты. При выключенной настройке возвращает 403.
+      summary: Создать организацию с локальным логином
       tags: [session]
       security: []
       x-craftpulse-action: public
@@ -433,6 +432,11 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/RegisterOrganizationForm'}
       responses:
+        '201':
+          description: Создана локальная учётная запись и открыта сессия.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EnrollmentResult'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
@@ -515,9 +519,8 @@ paths:
   /session/enrollments:
     post:
       operationId: acceptMemberInvitation
-      description: Архивный маршрут возвращает 403. После входа приглашённый использует acceptAccountInvitation.
-      deprecated: true
-      summary: Принятие приглашения перенесено в acceptAccountInvitation
+      description: Доступно при включённой регистрации без почты. При выключенной настройке возвращает 403.
+      summary: Принять приглашение с локальным логином
       tags: [session]
       security: []
       x-craftpulse-action: public
@@ -529,6 +532,11 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/AcceptMemberInvitationForm'}
       responses:
+        '201':
+          description: Создана локальная учётная запись и открыта сессия.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EnrollmentResult'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
@@ -6785,10 +6793,11 @@ components:
     AccountOptions:
       type: object
       additionalProperties: false
-      required: [email, github]
+      required: [email, github, local_registration]
       properties:
         email: {type: boolean}
         github: {type: boolean}
+        local_registration: {type: boolean, description: Доступна временная регистрация с логином организации без письма.}
     AccountCodeForm:
       type: object
       additionalProperties: false

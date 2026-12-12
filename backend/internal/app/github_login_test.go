@@ -119,7 +119,7 @@ func TestGitHubBrowserLoginAndExplicitLink(t *testing.T) {
 	source := e.addLoginSource(t, e.orgID, "github", "active")
 	e.addLoginSource(t, e.otherID, "github", "active")
 	options := e.do(t, anon, "GET", "/api/v1/session/account/options", nil)
-	require.JSONEq(t, `{"github":false,"email":true}`, options.Body.String())
+	require.JSONEq(t, `{"github":false,"email":true,"local_registration":false}`, options.Body.String())
 
 	state := begin(anon, "login", "demo")
 	attemptCookie := anon.cookies["__Host-cp_github"]

@@ -136,8 +136,8 @@ func RunAPI(cfg config.Config, site config.Site, adapters config.Adapters, check
 		return fmt.Errorf("app: SMTP configuration: %w", err)
 	}
 	modules := apiModules{
-		accountSender: sender,
-		orgs:          orgs, access: rights, connections: connections, intake: intake, sync: collection, webhooks: collection,
+		accountSender: sender, localRegistration: site.LocalRegistration,
+		orgs: orgs, access: rights, connections: connections, intake: intake, sync: collection, webhooks: collection,
 		collection: collection, series: calculator, reports: views, code: views, tasks: views, process: settings, previews: calculator, targets: calculator, documentationAreas: normalizer, links: normalizer,
 		findingReports: normalizer, componentCalculator: calculator, catalog: catalog, decisions: exceptions,
 	}

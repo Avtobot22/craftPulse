@@ -106,7 +106,7 @@ export function AccountEntry({
   const [params] = useSearchParams(),
     navigate = useNavigate(),
     location = useLocation()
-  const options = useAccountOptions(mode === 'register' || mode === 'recover')
+  const options = useAccountOptions(mode !== 'login')
   const recoveryOrg = params.get('organization')
   const intent = entryIntent(
     params,
@@ -255,6 +255,37 @@ export function AccountEntry({
           <Link to="/login">Перейти ко входу</Link>
         </LoginShell>
       )
+    if (options.isPending)
+      return (
+        <LoginShell
+          title="Принять приглашение"
+          backTo={login}
+          description={null}
+        >
+          {status}
+        </LoginShell>
+      )
+    if (options.data?.localRegistration)
+      return (
+        <LoginShell
+          title="Принять приглашение"
+          backTo={login}
+          description="Подтверждение почты временно выключено."
+        >
+          <LocalAccountForm
+            mode="join"
+            invitation={invitation}
+            organization={invitation.slug}
+            returnTo={invitation.returnTo}
+          />
+          <Link
+            to="/login?continue=1"
+            onClick={() => rememberAccountIntent(invitation)}
+          >
+            Войти с существующей учётной записью
+          </Link>
+        </LoginShell>
+      )
     return (
       <LoginShell
         title="Принять приглашение"
@@ -297,7 +328,9 @@ export function AccountEntry({
       description={
         intent.kind === 'create'
           ? 'Первый шаг к созданию рабочего пространства.'
-          : 'Регистрация с подтверждением адреса электронной почты.'
+          : options.data?.localRegistration
+            ? 'Регистрация с логином организации.'
+            : 'Регистрация с подтверждением адреса электронной почты.'
       }
     >
       {intent.kind === 'create' && (
@@ -317,23 +350,47 @@ export function AccountEntry({
       )}
       <div className="cp-account__stack">
         {intent.kind === 'create' && <h2>Новая учётная запись</h2>}
-        {options.data?.email && (
-          <EmailFlow
-            purpose="register"
-            description={
-              intent.kind === 'invite'
-                ? 'Подтвердите почту, чтобы принять приглашение.'
-                : 'Укажите почту. Мы отправим код подтверждения, после которого вы зададите пароль.'
-            }
-            onComplete={complete}
-          />
+        {options.data?.localRegistration &&
+          (intent.kind === 'invite' ? (
+            <LocalAccountForm
+              mode="join"
+              invitation={intent}
+              organization={intent.slug}
+              returnTo={intent.returnTo}
+            />
+          ) : (
+            <LocalAccountForm mode="register" returnTo={intent.returnTo} />
+          ))}
+        {(options.data?.email || options.data?.localRegistration) && (
+          <fieldset
+            disabled={options.data.localRegistration}
+            className="cp-email-registration"
+          >
+            <legend>
+              Подтверждение почты
+              {options.data.localRegistration && ' · временно выключено'}
+            </legend>
+            <EmailFlow
+              purpose="register"
+              description={
+                options.data.localRegistration
+                  ? 'Отправка кодов возобновится после восстановления почтового сервиса.'
+                  : intent.kind === 'invite'
+                    ? 'Подтвердите почту, чтобы принять приглашение.'
+                    : 'Укажите почту. Мы отправим код подтверждения, после которого вы зададите пароль.'
+              }
+              onComplete={complete}
+            />
+          </fieldset>
         )}
-        {options.data && !options.data.email && (
-          <p role="status">
-            Регистрация временно недоступна. Администратор установки может
-            настроить отправку писем с кодом.
-          </p>
-        )}
+        {options.data &&
+          !options.data.email &&
+          !options.data.localRegistration && (
+            <p role="status">
+              Регистрация временно недоступна. Администратор установки может
+              настроить отправку писем с кодом.
+            </p>
+          )}
         {status}
       </div>
       {intent.kind !== 'create' && (

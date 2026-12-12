@@ -11,12 +11,16 @@ import {
 import { FormFeedback } from './form-feedback'
 import { LoginShell } from './login-shell'
 
-type Mode = 'recover' | 'login'
+type Mode = 'recover' | 'login' | 'register' | 'join'
 const endpoint = {
+  register: 'organizations',
+  join: 'enrollments',
   recover: 'recovery',
   login: 'local',
 }
 const actions = {
+  register: 'Создать организацию',
+  join: 'Принять приглашение',
   recover: 'Сменить пароль',
   login: 'Войти с паролем',
 }
@@ -26,7 +30,9 @@ export function LocalAccountForm({
   organization,
   returnTo,
   backTo,
+  invitation,
 }: {
+  invitation?: { username: string; token: string }
   mode: Mode
   organization?: string
   returnTo?: string
@@ -42,9 +48,9 @@ export function LocalAccountForm({
   const [codeSaved, setCodeSaved] = useState(false)
   const [resultSlug, setResultSlug] = useState('')
   const sending = useRef(false)
-  const recovering = mode === 'recover' && busy
+  const enrolling = mode === 'register' || mode === 'join'
   const codeNeedsSaving = code !== '' && !codeSaved
-  const navigationLocked = recovering || codeNeedsSaving
+  const navigationLocked = (mode !== 'login' && busy) || codeNeedsSaving
   const blocker = useBlocker(navigationLocked)
 
   useEffect(() => {
@@ -77,10 +83,18 @@ export function LocalAccountForm({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
+        body: JSON.stringify(
+          mode === 'join' ? { ...values, token: invitation?.token } : values,
+        ),
         cache: 'no-store',
       })
       if (!response.ok) {
+        if (response.status === 409 && enrolling)
+          throw new Error('Адрес организации или логин уже занят.')
+        if (response.status === 401 && mode === 'join')
+          throw new Error(
+            'Приглашение недействительно или истекло. Запросите новое у администратора.',
+          )
         if (response.status === 401 && mode === 'recover')
           throw new Error('Проверьте адрес организации, логин и резервный код.')
         if (response.status === 401)
@@ -129,13 +143,8 @@ export function LocalAccountForm({
   }
   if (code) {
     const login = createLoginPageUrl(resultSlug, returnTo)
-    return (
-      <LoginShell
-        title="Пароль изменён"
-        backTo={login}
-        description="Обновление доступа к учётной записи организации."
-        icon={Key}
-      >
+    const confirmation = (
+      <>
         <p aria-live="polite">
           {blocker.state === 'blocked' && codeNeedsSaving
             ? 'Сначала сохраните резервный код и отметьте это ниже.'
@@ -169,13 +178,29 @@ export function LocalAccountForm({
         <Button
           disabled={!codeSaved}
           onClick={() => {
+            if (enrolling) {
+              clearAccountIntent()
+              window.location.assign(safeReturnTo(returnTo))
+              return
+            }
             void navigate(login)
           }}
           view="normal"
           size="xl"
         >
-          Перейти ко входу
+          {enrolling ? 'Открыть организацию' : 'Перейти ко входу'}
         </Button>
+      </>
+    )
+    if (enrolling) return confirmation
+    return (
+      <LoginShell
+        title="Пароль изменён"
+        backTo={login}
+        description="Обновление доступа к учётной записи организации."
+        icon={Key}
+      >
+        {confirmation}
       </LoginShell>
     )
   }
@@ -194,7 +219,9 @@ export function LocalAccountForm({
         description={
           mode === 'recover'
             ? 'Введите код, который вы сохранили при создании учётной записи, и выберите новый пароль.'
-            : 'Используйте логин, который вы получили от администратора организации.'
+            : enrolling
+              ? 'Для следующего входа используйте адрес организации, логин и пароль.'
+              : 'Используйте логин, который вы получили от администратора организации.'
         }
       />
       <label>
@@ -203,7 +230,7 @@ export function LocalAccountForm({
           size="l"
           name="slug"
           defaultValue={slug}
-          readOnly={mode === 'login'}
+          readOnly={mode === 'login' || mode === 'join'}
           controlProps={{
             required: true,
             pattern: '[a-z0-9\\-]{2,40}',
@@ -216,6 +243,8 @@ export function LocalAccountForm({
         <TextInput
           size="l"
           name="username"
+          defaultValue={invitation?.username ?? ''}
+          readOnly={mode === 'join'}
           autoComplete="username"
           controlProps={{
             required: true,
@@ -225,6 +254,27 @@ export function LocalAccountForm({
           }}
         />
       </label>
+      {mode === 'register' && (
+        <label>
+          Название организации
+          <TextInput
+            size="l"
+            name="organization_name"
+            controlProps={{ required: true, maxLength: 200 }}
+          />
+        </label>
+      )}
+      {enrolling && (
+        <label>
+          Ваше имя
+          <TextInput
+            size="l"
+            name="display_name"
+            autoComplete="name"
+            controlProps={{ required: true, maxLength: 200 }}
+          />
+        </label>
+      )}
       {mode === 'recover' && (
         <label>
           Одноразовый резервный код
@@ -253,7 +303,7 @@ export function LocalAccountForm({
       </Button>
     </form>
   )
-  if (mode === 'login') return form
+  if (mode === 'login' || enrolling) return form
   return (
     <LoginShell
       title="Восстановить доступ"

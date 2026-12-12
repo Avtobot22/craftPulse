@@ -173,7 +173,8 @@ func validateHTTPURL(name, raw string) error {
 // Site is the address api serves (TZ 13.1, 13.2): the provider returns the browser to it, and a changing
 // request with the session cookie must carry it as Origin.
 type Site struct {
-	URL string `env:"SITE_URL,required,notEmpty"`
+	LocalRegistration bool   `env:"LOCAL_REGISTRATION_WITHOUT_EMAIL"`
+	URL               string `env:"SITE_URL,required,notEmpty"`
 }
 
 func LoadSite(environ map[string]string) (Site, error) {

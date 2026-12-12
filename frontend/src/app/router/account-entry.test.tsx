@@ -29,7 +29,10 @@ type Handler = (
 function setup(
   path: string,
   handle: Handler,
-  options = { email: true, github: true },
+  options: { email: boolean; github: boolean; local_registration?: boolean } = {
+    email: true,
+    github: true,
+  },
 ) {
   const requests: { path: string; method: string; body: unknown }[] = []
   const fetcher = vi.fn<typeof fetch>((input, init) => {
@@ -517,4 +520,31 @@ it('передаёт конкретную организацию при стар
     intent: 'login',
     slug: 'design',
   })
+})
+
+it('создаёт организацию без письма и сохраняет отключённый блок подтверждения', async () => {
+  const { requests } = setup(
+    '/register?create=1',
+    (path) =>
+      path === 'organizations'
+        ? jsonResponse({ recovery_code: 'test-recovery-code' })
+        : failure(404),
+    { email: true, github: false, local_registration: true },
+  )
+  expect(
+    await screen.findByRole('group', {
+      name: 'Подтверждение почты · временно выключено',
+    }),
+  ).toBeDisabled()
+  expect(
+    screen.getByRole('button', { name: 'Получить код на почту' }),
+  ).toBeDisabled()
+  fill('Адрес организации', 'example')
+  fill('Название организации', 'Example')
+  fill('Логин', 'owner')
+  fill('Ваше имя', 'Owner')
+  fill('Пароль', 'example password')
+  click('Создать организацию')
+  await screen.findByLabelText('Резервный код')
+  expect(requests.some((r) => r.path.endsWith('/email/code'))).toBe(false)
 })

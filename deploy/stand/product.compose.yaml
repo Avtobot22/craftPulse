@@ -74,6 +74,7 @@
         "OBJECT_STORE_BUCKET": "craftpulse",
         "OBJECT_STORE_ACCESS_KEY_ID": "craftpulse",
         "OBJECT_STORE_SECRET_ACCESS_KEY_FILE": "/run/secrets/object-secret",
+        "LOCAL_REGISTRATION_WITHOUT_EMAIL": "${LOCAL_REGISTRATION_WITHOUT_EMAIL:-true}",
         "SITE_URL": "https://craftpulse.defects.team",
         "DATABASE_MAX_CONNS": "5",
         "DATABASE_URL": "postgres://craftpulse_app@postgres:5432/craftpulse?sslmode=disable"

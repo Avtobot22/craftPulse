@@ -51,6 +51,8 @@ type fallback struct {
 }
 
 type Deps struct {
+	LocalRegistration bool
+
 	Retro           *retrouc.UseCase
 	GlobalAccounts  *auth.Accounts
 	LocalAccounts   localAccountService
@@ -89,8 +91,8 @@ type Deps struct {
 
 func New(d Deps) *Handler {
 	return &Handler{
-		globalAccounts:  globalAccounts{service: d.GlobalAccounts},
-		localAccounts:   localAccounts{uc: d.LocalAccounts},
+		globalAccounts:  globalAccounts{service: d.GlobalAccounts, localRegistration: d.LocalRegistration},
+		localAccounts:   localAccounts{uc: d.LocalAccounts, registration: d.LocalRegistration},
 		webhooks:        d.Webhooks,
 		retros:          retros{uc: d.Retro},
 		sourceLinks:     sourceLinks{uc: d.SourceLinks, callbackURL: d.SiteURL + "/source-links/callback"},
