@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+	"crypto/sha256"
 	"net/http"
 	"net/url"
 	"slices"
@@ -13,6 +15,8 @@ import (
 
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
+	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent"
+	changerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/change"
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
@@ -60,12 +64,39 @@ func TestTaskViews_ProjectDeliveryRequiresConfirmedVisibleExactHead(t *testing.T
 	assert.Equal(t, "success", string(row.Pipeline.Outcome))
 	assert.NotContains(t, codeRead(t, e.loginEnv, e.admin, path, "TaskPage").Body.String(), oldPipeline.String())
 
+	require.Nil(t, page.DeliveryPaths.DebtHistory, "an open MR has no merged debt")
+	merged := e.clock.Now().Add(-time.Minute)
+	e.mrImporter(t, entity.Subject{OrganizationID: e.orgID, UserID: entity.ID(e.adminID)})(mrRecord(t, "merge_request", "9001", "", "delivery-merged", envelope.MergeRequestV1{
+		ProjectNativeId: "42", Iid: new(7), Title: new("Private ready MR"), State: "merged", SourceBranch: "feature/PA-39001-retry", TargetBranch: "main",
+		HeadSha: _headB, OpenedAt: merged.Add(-2 * time.Hour), UpdatedAt: &merged, MergedAt: &merged,
+	}))
+	missing := taskPage(t, e.loginEnv, e.admin, q)
+	require.Equal(t, new(1), missing.DeliveryPaths.DebtUnavailable)
+	profile, component, _ := seedTaskSummaryProfile(t, e, repo)
+	seq, err := e.runner.norm.ReportKnowledge(t.Context(), e.orgID, nil)
+	require.NoError(t, err)
+	hash := sha256.Sum256([]byte("delivery-summary"))
+	revision := entity.SummaryRevision{
+		MRID: entity.ID(mr), HeadSHA: _headB, BaseSHA: _headA, ProfileVersionID: profile, PipelineState: "complete", KnowledgeSeq: seq, BuiltAt: e.clock.Now(), InputHash: hash[:],
+		Technical: entity.TechnicalSummary{Streams: []entity.TechnicalStream{{ExpectedReport: entity.ExpectedReport{Kind: "code", ComponentID: component}, Complete: true, Comparable: true}}},
+	}
+	require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(t.Context(), e.orgID, func(ctx context.Context) error {
+		_, err := changerepo.NewRepo(e.app).SaveSummary(ctx, e.orgID, &revision)
+		return err
+	}))
+	history := taskPage(t, e.loginEnv, e.admin, q).DeliveryPaths.DebtHistory
+	require.NotNil(t, history)
+	require.Len(t, *history, 1)
+	require.Equal(t, mr, (*history)[0].MergeRequestId)
+	require.Equal(t, task, (*history)[0].Tasks[0].Id)
+	require.Zero(t, (*history)[0].Introduced, "a clean comparable report is measured")
 	e.link(t, _otherSub, "demo-person-02")
-	_, err := e.owner.Exec(t.Context(), "DELETE FROM org.project_area WHERE area_id = $1", repo)
+	_, err = e.owner.Exec(t.Context(), "DELETE FROM org.project_area WHERE area_id = $1", repo)
 	require.NoError(t, err)
 	limited := codeRead(t, e.loginEnv, e.member, path, "TaskPage")
 	masked := decode[openapi.TaskPage](t, limited)
 	assert.True(t, masked.DeliveryPaths.AccessLimited)
+	assert.Nil(t, masked.DeliveryPaths.DebtHistory)
 	assert.Equal(t, "unavailable", string(find(masked).MrState))
 	assert.Nil(t, find(masked).Mr)
 	assert.Nil(t, find(masked).Pipeline)

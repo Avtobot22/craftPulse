@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"github.com/google/uuid"
+
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
@@ -21,6 +23,19 @@ func taskDeliveryBody(paths *entity.TaskDeliveryPaths) openapi.TaskDeliveryPaths
 		if row.Pipeline != nil {
 			item.Pipeline = &openapi.TaskDeliveryPipeline{Object: taskObjectRef(row.Pipeline.Object), Outcome: openapi.TaskDeliveryPipelineOutcome(row.Pipeline.Outcome)}
 		}
+	}
+	if paths.DebtUnavailable > 0 || len(paths.DebtHistory) > 0 {
+		history := make([]openapi.TaskDebtPoint, len(paths.DebtHistory))
+		for i := range paths.DebtHistory {
+			p := &paths.DebtHistory[i]
+			v := openapi.TaskDebtPoint{MergeRequestId: uuid.UUID(p.MRID), HeadSha: p.HeadSHA, MergedAt: p.MergedAt, Introduced: p.Introduced, Resolved: p.Resolved}
+			for j := range p.Tasks {
+				v.Tasks = append(v.Tasks, taskObjectRef(p.Tasks[j]))
+			}
+			history[i] = v
+		}
+		out.DebtHistory = &history
+		out.DebtUnavailable = &paths.DebtUnavailable
 	}
 	return out
 }

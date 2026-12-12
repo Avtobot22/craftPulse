@@ -28,7 +28,17 @@ type TaskDeliveryRow struct {
 	Pipeline         *TaskDeliveryPipeline
 }
 
+type TaskDebtPoint struct {
+	MRID                 ID
+	HeadSHA              string
+	MergedAt             time.Time
+	Tasks                []ObjectRef
+	Introduced, Resolved int
+}
+
 type TaskDeliveryPaths struct {
+	DebtHistory                []TaskDebtPoint
+	DebtUnavailable            int
 	From, AsOf                 time.Time
 	SampleLimit                int
 	ScanLimited, AccessLimited bool

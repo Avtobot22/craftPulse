@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it, vi } from 'vitest'
 import { ApiClient } from '@/shared/api'
@@ -29,6 +29,28 @@ it('opens each accessible link and distinguishes an unconfirmed link from restri
         as_of: '2026-12-02T10:00:00Z',
         sample_limit: 12,
         scan_limited: false,
+        debt_unavailable: 1,
+        debt_history: [
+          {
+            merge_request_id: 'mr0',
+            head_sha: 'def',
+            merged_at: '2026-09-10T12:00:00Z',
+            introduced: 4,
+            resolved: 1,
+            tasks: [ref('task', 'task1', 'PAYS-129', 'Проверить возврат')],
+          },
+          {
+            merge_request_id: 'mr1',
+            head_sha: 'abc',
+            merged_at: '2026-10-10T12:00:00Z',
+            introduced: 1,
+            resolved: 6,
+            tasks: [
+              ref('task', 'task1', 'PAYS-129', 'Проверить возврат'),
+              ref('task', 'task4', 'PAY-132', 'Расчёт'),
+            ],
+          },
+        ],
         access_limited: true,
         rows: [
           {
@@ -84,6 +106,18 @@ it('opens each accessible link and distinguishes an unconfirmed link from restri
     const table = await screen.findByRole('table', {
       name: 'Задачи, MR и проверки',
     })
+    const debt = within(
+      screen.getByRole('region', { name: 'Технический долг по задачам' }),
+    )
+    expect(debt.getByText('Баланс -2')).toBeVisible()
+    expect(debt.getByText('Изменение -5')).toBeVisible()
+    expect(debt.getByText(/Слияний без сравнения · 1/u)).toBeVisible()
+    expect(debt.getByRole('link', { name: /PAY-132/u })).toBeVisible()
+    fireEvent.click(debt.getByRole('button', { name: 'Предыдущее слияние' }))
+    expect(debt.getByText('Изменение +3')).toBeVisible()
+    expect(
+      debt.getByRole('link', { name: 'Сводка MR' }).getAttribute('href'),
+    ).toContain('head_sha=def')
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(fetcher.mock.calls[0]?.[0]).toContain(
       `project_id=${project}&team_id=${team}&delivery_paths=true&limit=1`,
