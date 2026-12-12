@@ -30,16 +30,21 @@ import (
 var githubActionsResponses []byte
 
 type githubCIFixture struct {
-	listing   http.HandlerFunc
-	responses map[string]json.RawMessage
-	zip       []byte
-	rerun     atomic.Bool
-	cut       atomic.Int32
+	listing     http.HandlerFunc
+	commitPulls http.HandlerFunc
+	responses   map[string]json.RawMessage
+	zip         []byte
+	rerun       atomic.Bool
+	cut         atomic.Int32
 }
 
 func (f *githubCIFixture) serve(w http.ResponseWriter, r *http.Request) bool {
 	const runs = "/repos/demo/project-7/actions/runs"
 	path := r.URL.Path
+	if strings.HasPrefix(path, "/repos/demo/project-7/commits/") && f.commitPulls != nil {
+		f.commitPulls(w, r)
+		return true
+	}
 	switch path {
 	case "/repos/demo/project-7/actions/artifacts/902/zip":
 		http.Redirect(w, r, "https://api.github.com/signed-report.zip?sig=fixture", http.StatusFound)
@@ -428,4 +433,73 @@ func TestGitHubAdapterCIBatchesRuns(t *testing.T) {
 	records = ciRecords(t, second, result)
 	require.Contains(t, records, "ci_run/501")
 	require.NotContains(t, records, "ci_run/500")
+}
+
+func TestGitHubAdapterCICommitPull(t *testing.T) {
+	t.Parallel()
+	const sha = "0123456789abcdef0123456789abcdef01234567"
+	const runPath = "/repos/demo/project-7/actions/runs/500"
+	const endpoint = "/repos/demo/project-7/commits/" + sha + "/pulls"
+	const match = `{"id":5018,"number":18,"base":{"repo":{"id":7}},"head":{"repo":{"id":7},"ref":"topic","sha":"` + sha + `"}}`
+	const another = `{"id":5020,"base":{"repo":{"id":7}},"head":{"repo":{"id":7},"ref":"topic"}}`
+	for _, tc := range []struct {
+		name, event, first, second string
+		direct                     bool
+		calls                      int32
+		want                       string
+	}{
+		{name: "empty array", event: "pull_request", first: match, calls: 1, want: "5018"},
+		{name: "moved head", event: "pull_request", first: strings.Replace(match, sha, strings.Repeat("a", 40), 1), calls: 1, want: "5018"},
+		{name: "another branch", event: "pull_request", first: strings.Replace(match, "topic", "other", 1), calls: 1},
+		{name: "different base", event: "pull_request", first: strings.Replace(match, `"id":7`, `"id":8`, 1), calls: 1},
+		{name: "different fork", event: "pull_request", first: strings.Replace(match, `"id":7},"ref"`, `"id":8},"ref"`, 1), calls: 1},
+		{name: "two pages ambiguous", event: "pull_request", first: match, second: another, calls: 2},
+		{name: "explicit wins", event: "pull_request", direct: true, want: "5018"},
+		{name: "not visible", event: "pull_request", first: "missing", calls: 1},
+		{name: "push", event: "push"},
+		{name: "schedule", event: "schedule"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, f := newGitHubCIEnv(t)
+			var body map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(f.responses[runPath], &body))
+			if !tc.direct {
+				body["pull_requests"] = json.RawMessage("[]")
+			}
+			body["event"] = json.RawMessage(strconv.Quote(tc.event))
+			body["head_repository"] = json.RawMessage(`{"id":7}`)
+			raw, err := json.Marshal(body)
+			require.NoError(t, err)
+			f.responses[runPath] = raw
+			var calls atomic.Int32
+			f.commitPulls = func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				assert.Equal(t, endpoint, r.URL.Path)
+				if tc.first == "missing" {
+					w.WriteHeader(http.StatusNotFound)
+					return
+				}
+				data := tc.first
+				if r.URL.Query().Get("page") == "2" {
+					data = tc.second
+				} else if tc.second != "" {
+					w.Header().Set("Link", "<https://api.github.com"+endpoint+`?page=2>; rel="next"`)
+				}
+				_, _ = io.WriteString(w, "["+data+"]")
+			}
+			e.probe(t)
+			in := e.target.Fetch
+			in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindCiRun, NativeId: "500"}}
+			pkg, result := e.fetch(t, in)
+			records := ciRecords(t, pkg, result)
+			run := decodeGitLabCIRun(t, records["ci_run/500"])
+			assert.Equal(t, tc.calls, calls.Load())
+			if tc.want == "" {
+				assert.Nil(t, run.MrNativeId)
+			} else {
+				assert.Equal(t, &tc.want, run.MrNativeId)
+			}
+			assert.Contains(t, records, "ci_attempt/1/701")
+		})
+	}
 }
