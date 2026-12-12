@@ -257,3 +257,45 @@ func TestNormalizeGitHub_WorkflowRunsAndRerun(t *testing.T) {
 	assert.Equal(t, 4, e.n(t, "SELECT count(*) FROM normalize.ci_run_version"))
 	assert.Equal(t, 3+len(statuses), e.n(t, "SELECT count(*) FROM normalize.ci_attempt_version"), "a repeated delivery of a job is the same attempt")
 }
+
+func TestNormalizeGitHubRunLinkRecovery(t *testing.T) {
+	t.Parallel()
+	for _, latePR := range []bool{false, true} {
+		t.Run("late_pr_"+strconv.FormatBool(latePR), func(t *testing.T) {
+			e := newNormalizeEnv(t)
+			importPR := func() {
+				rc := e.imported(t, e.admin, pack(t, githubManifest(envelope.ManifestSchemaIdMergeRequests, "777"),
+					githubPR(t, "5018", "777", "v1", false, nil),
+					mrRevision(t, "5018", "old", "old", _prHead2)))
+				require.Equal(t, entity.ReceiptAccepted, rc.Status)
+				e.drain(t)
+			}
+			importRuns := func(revision, mr string, expected entity.ReceiptStatus) {
+				rows := make([]*envelope.Record, 0, 3)
+				for i, sha := range []string{_prHead, _prHead2, _headA} {
+					rows = append(rows, ciRun(t, runSpec{id: strconv.Itoa(500 + i), project: "777", sha: sha, status: "success", revision: revision, updated: _t1, mr: mr}))
+				}
+				rc := e.imported(t, e.admin, pack(t, githubManifest(envelope.ManifestSchemaIdCiRuns, "777"), rows...))
+				require.Equal(t, expected, rc.Status)
+				e.drain(t)
+			}
+			if !latePR {
+				importPR()
+			}
+			importRuns("initial", "", entity.ReceiptAccepted)
+			const linked = "SELECT count(*) FROM link.edge WHERE link_type='mr_run' AND status='confirmed' AND superseded_seq IS NULL"
+			require.Zero(t, e.n(t, linked))
+			e.clock.Advance(time.Minute)
+			importRuns("recovered", "5018", entity.ReceiptAccepted)
+			if latePR {
+				require.Zero(t, e.n(t, linked))
+				importPR()
+			}
+			require.Equal(t, 2, e.n(t, linked))
+			require.Zero(t, e.n(t, "SELECT count(*) FROM link.edge e JOIN normalize.source_object r ON r.id=e.to_object_id WHERE e.link_type='mr_run' AND r.native_id='502'"))
+			importRuns("recovered", "5018", entity.ReceiptDuplicate)
+			require.Equal(t, 2, e.n(t, linked))
+			require.Equal(t, 3, e.n(t, "SELECT count(*) FROM normalize.ci_run_version WHERE superseded_seq IS NULL"))
+		})
+	}
+}

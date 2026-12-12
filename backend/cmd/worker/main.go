@@ -24,6 +24,16 @@ func main() {
 	boot := logger.Default(_service)
 	environ := env.ToMap(os.Environ())
 	cfg, err := config.Load(environ)
+	if len(os.Args) >= 2 && os.Args[1] == "recover-github-run-links" {
+		if err != nil {
+			boot.Fatal().Err(err).Msg("config")
+			return
+		}
+		if err := recoverGitHubRunLinks(cfg, os.Args[2:], os.Stdout); err != nil {
+			boot.Fatal().Err(err).Msg("recover GitHub run links")
+		}
+		return
+	}
 	if len(os.Args) >= 2 && os.Args[1] == "publish-task-validation" {
 		if err != nil {
 			boot.Fatal().Err(err).Msg("config")

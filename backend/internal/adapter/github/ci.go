@@ -16,18 +16,22 @@ import (
 
 type workflowRun struct {
 	coordinate
-	WorkflowID int64      `json:"workflow_id"`
-	Name       string     `json:"name"`
-	HeadBranch string     `json:"head_branch"`
-	HeadSHA    string     `json:"head_sha"`
-	Event      string     `json:"event"`
-	Status     string     `json:"status"`
-	Conclusion *string    `json:"conclusion"`
-	Attempt    int        `json:"run_attempt"`
-	StartedAt  *time.Time `json:"run_started_at"`
-	CreatedAt  *time.Time `json:"created_at"`
-	Repository repository `json:"repository"`
-	Pulls      []struct {
+	WorkflowID     int64      `json:"workflow_id"`
+	Name           string     `json:"name"`
+	HeadBranch     string     `json:"head_branch"`
+	HeadSHA        string     `json:"head_sha"`
+	Event          string     `json:"event"`
+	Status         string     `json:"status"`
+	Conclusion     *string    `json:"conclusion"`
+	Attempt        int        `json:"run_attempt"`
+	StartedAt      *time.Time `json:"run_started_at"`
+	CreatedAt      *time.Time `json:"created_at"`
+	Repository     repository `json:"repository"`
+	HeadRepository struct {
+		ID int64 `json:"id"`
+	} `json:"head_repository"`
+	associatedPull int64
+	Pulls          []struct {
 		ID   int64  `json:"id"`
 		Base branch `json:"base"`
 	} `json:"pull_requests"`
@@ -37,7 +41,7 @@ func (c coordinate) nativeID() int64 { return c.ID }
 
 func (r workflowRun) pullID(repoID int64) *string {
 	// A run can list several PRs for a commit. Only a unique same-repository link is evidence.
-	var found int64
+	found := r.associatedPull
 	for _, p := range r.Pulls {
 		if p.ID <= 0 || p.Base.Repo.ID != repoID {
 			continue
@@ -51,6 +55,42 @@ func (r workflowRun) pullID(repoID int64) *string {
 		return nil
 	}
 	return optional(id(found))
+}
+
+// GitHub can return an empty pull_requests array for a completed run. The
+// commit endpoint still names its PRs. A branch name alone is not evidence:
+// require the exact head repository and ref and one unambiguous base PR.
+// The PR may have advanced since the run. Normalization verifies the run SHA
+// against the current and historical heads before confirming the link.
+func (s source) commitPull(ctx context.Context, repo repository, run *workflowRun) (int64, error) {
+	if run.Event != "pull_request" || len(run.Pulls) != 0 || run.HeadBranch == "" || run.HeadRepository.ID <= 0 {
+		return 0, nil
+	}
+	var found int64
+	var ambiguous bool
+	path := repo.path() + "/commits/" + run.HeadSHA + "/pulls"
+	err := walk(ctx, s, "workflow_commit_pulls", path, url.Values{"per_page": {"100"}}, false, func(p pull) error {
+		if p.Base.Repo.ID != repo.ID || p.Head.Repo.ID != run.HeadRepository.ID || p.Head.Ref != run.HeadBranch {
+			return nil
+		}
+		if p.ID <= 0 || (found != 0 && found != p.ID) {
+			ambiguous = true
+		}
+		found = p.ID
+		return nil
+	})
+	if err != nil {
+		// Actions access does not imply access to pull requests. Do not lose
+		// jobs or use a partial list when the association cannot be read.
+		if retryCI(ctx, err) || hasCode(err, adaptersdk.AdapterErrorCodeUnavailable) {
+			return 0, err
+		}
+		return 0, nil
+	}
+	if ambiguous {
+		return 0, nil
+	}
+	return found, nil
 }
 
 func runsPath(repo repository) string { return repo.path() + "/actions/runs" }
@@ -167,16 +207,21 @@ func (s source) readRun(ctx context.Context, repo repository, item coordinate, t
 		return out, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "GitHub workflow run changed during selection")
 	}
 
-	// Jobs and artifact metadata are independent. Only write the package
-	// after both have been checked, in deterministic run order.
+	// Fetch independent evidence concurrently, then write in deterministic run order.
 	var g sync.WaitGroup
-	var historyErr error
+	var historyErr, pullErr error
+	g.Go(func() {
+		out.run.associatedPull, pullErr = s.commitPull(ctx, repo, &run)
+	})
 	g.Go(func() {
 		out.history, historyErr = s.workflowHistory(ctx, path, run)
 	})
 	var listErr error
 	out.artifacts, listErr = s.workflowArtifacts(ctx, path)
 	g.Wait()
+	if pullErr != nil {
+		return out, pullErr
+	}
 	if retryCI(ctx, listErr) {
 		return out, listErr
 	}
