@@ -21,7 +21,7 @@ func completeHistoryPage(p *entity.PreparedPackage) bool {
 // until the source reports the end; failures repeat it like a page of collection.
 func (u *UseCase) RunHistory(ctx context.Context, job entity.SyncHistoryJob, holder string, complete Complete) error {
 	org, conn := job.OrganizationID, job.ConnectionID
-	if err := u.lease(ctx, org, conn, holder); err != nil {
+	if err := u.lease(ctx, org, conn, holder, job.SchemaID == "ci_runs"); err != nil {
 		return err
 	}
 	scopes, err := u.d.Connect.Scopes(ctx, org, conn)

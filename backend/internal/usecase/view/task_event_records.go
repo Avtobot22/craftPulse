@@ -43,6 +43,10 @@ func (r *taskRead) trackerEvents(ctx context.Context, facts *entity.AreaFacts) (
 			beforeID, afterID = event.BeforeAccountID, event.AfterAccountID
 			before = taskEventValue(field, event.BeforeValue, beforeID)
 			after = taskEventValue(field, event.AfterValue, afterID)
+			if kind := taskHistoryDictionary(field); kind != "" {
+				names := r.dictionary[facts.AreaID][kind]
+				before, after = historyValueName(names, before), historyValueName(names, after)
+			}
 		}
 		out = append(out, entity.TaskHistoryEvent{
 			ID: event.ID, Object: ref, AreaID: facts.AreaID, Kind: string(event.Kind), Field: taskKey(event.FieldNativeID),
@@ -52,6 +56,28 @@ func (r *taskRead) trackerEvents(ctx context.Context, facts *entity.AreaFacts) (
 		})
 	}
 	return out, nil
+}
+
+func taskHistoryDictionary(field string) entity.DictionaryKind {
+	switch field {
+	case "status":
+		return entity.DictionaryStatus
+	case "resolution":
+		return entity.DictionaryResolution
+	case "issuetype":
+		return entity.DictionaryType
+	default:
+		return ""
+	}
+}
+
+func historyValueName(names map[string]string, value *string) *string {
+	if value != nil {
+		if name := names[*value]; name != "" {
+			return &name
+		}
+	}
+	return value
 }
 
 func taskEventValue(field string, value *string, account *entity.ID) *string {

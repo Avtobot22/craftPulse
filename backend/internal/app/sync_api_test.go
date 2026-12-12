@@ -267,3 +267,23 @@ func TestConnections_OperationPollHoldsOneConnection(t *testing.T) {
 	require.NoError(t, err, "the request reads the connection in the transaction of the descriptor")
 	assert.Equal(t, entity.OperationQueued, next.Status)
 }
+
+func TestConnections_ManualCIAndPullSyncAreIndependent(t *testing.T) {
+	t.Parallel()
+	e := newConnectionsEnv(t, testadapter.Config{})
+	id := e.activeConnection(t)
+	request := func(dataKind, kind string) (int, string) {
+		res := e.json(t, e.admin, http.MethodPost, "/api/v1/connections/"+id.String()+"/sync-runs", nil, map[string]string{"kind": kind, "data_kind": dataKind})
+		return res.Code, res.Header().Get("Location")
+	}
+	code, ci := request("ci", "resume")
+	require.Equal(t, http.StatusAccepted, code)
+	code, pulls := request("merge_requests", "resume")
+	require.Equal(t, http.StatusAccepted, code)
+	require.NotEqual(t, ci, pulls)
+	code, repeated := request("ci", "resume")
+	require.Equal(t, http.StatusAccepted, code)
+	require.Equal(t, ci, repeated)
+	code, _ = request("ci", "reconcile")
+	require.Equal(t, http.StatusConflict, code)
+}

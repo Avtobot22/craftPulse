@@ -14,10 +14,14 @@ import (
 )
 
 const acquireLease = `-- name: AcquireLease :one
-INSERT INTO sync.lease (organization_id, connection_id, holder, lease_until)
-VALUES ($1, $2, $3, $4)
-ON CONFLICT (organization_id, connection_id) DO UPDATE SET holder = EXCLUDED.holder, lease_until = EXCLUDED.lease_until
-WHERE sync.lease.lease_until < $5::timestamptz OR sync.lease.holder = EXCLUDED.holder
+INSERT INTO sync.lease (organization_id, connection_id, holder, lease_until, github_ci)
+VALUES ($1, $2, $3, $4, ($5::boolean AND EXISTS (
+    SELECT 1 FROM connect.connection c JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
+    WHERE c.organization_id = $1 AND c.id = $2
+      AND c.adapter_kind = 'builtin' AND i.provider = 'github'
+)))
+ON CONFLICT (organization_id, connection_id, github_ci) DO UPDATE SET holder = EXCLUDED.holder, lease_until = EXCLUDED.lease_until
+WHERE sync.lease.lease_until < $6::timestamptz OR sync.lease.holder = EXCLUDED.holder
 RETURNING holder
 `
 
@@ -26,6 +30,7 @@ type AcquireLeaseParams struct {
 	ConnectionID   uuid.UUID
 	Holder         string
 	LeaseUntil     time.Time
+	Ci             bool
 	Now            time.Time
 }
 
@@ -35,6 +40,7 @@ func (q *Queries) AcquireLease(ctx context.Context, arg AcquireLeaseParams) (str
 		arg.ConnectionID,
 		arg.Holder,
 		arg.LeaseUntil,
+		arg.Ci,
 		arg.Now,
 	)
 	var holder string
@@ -479,17 +485,28 @@ func (q *Queries) LastWebhookRejection(ctx context.Context, arg LastWebhookRejec
 }
 
 const leaseHeld = `-- name: LeaseHeld :one
-SELECT EXISTS (SELECT 1 FROM sync.lease WHERE organization_id = $1 AND connection_id = $2 AND lease_until >= $3::timestamptz)
+SELECT EXISTS (SELECT 1 FROM sync.lease l WHERE l.organization_id = $1 AND l.connection_id = $2
+    AND lease_until >= $3::timestamptz AND github_ci = ($4::boolean AND EXISTS (
+    SELECT 1 FROM connect.connection c JOIN connect.source_instance i ON i.organization_id = c.organization_id AND i.id = c.instance_id
+    WHERE c.organization_id = $1 AND c.id = $2
+      AND c.adapter_kind = 'builtin' AND i.provider = 'github'
+)))
 `
 
 type LeaseHeldParams struct {
 	OrganizationID uuid.UUID
 	ConnectionID   uuid.UUID
 	Now            time.Time
+	Ci             bool
 }
 
 func (q *Queries) LeaseHeld(ctx context.Context, arg LeaseHeldParams) (bool, error) {
-	row := q.db.QueryRow(ctx, leaseHeld, arg.OrganizationID, arg.ConnectionID, arg.Now)
+	row := q.db.QueryRow(ctx, leaseHeld,
+		arg.OrganizationID,
+		arg.ConnectionID,
+		arg.Now,
+		arg.Ci,
+	)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

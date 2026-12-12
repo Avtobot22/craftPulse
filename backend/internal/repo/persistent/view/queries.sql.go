@@ -17,6 +17,8 @@ const activeOperation = `-- name: ActiveOperation :one
 SELECT organization_id, id, requested_by, kind, resource_kind, resource_id, action, parameters, request_hash, status, created_at, updated_at, completed_at, result_uri, error_code, correlation_id FROM view.operation
 WHERE organization_id = $1 AND requested_by = $2 AND kind = $3 AND resource_kind = $4 AND resource_id = $5
     AND status IN ('queued', 'running')
+    AND coalesce(kind = 'sync_run' AND parameters->>'data_kind' = 'ci', false)
+        = coalesce(kind = 'sync_run' AND $6::jsonb->>'data_kind' = 'ci', false)
 FOR UPDATE
 `
 
@@ -26,6 +28,7 @@ type ActiveOperationParams struct {
 	Kind           string
 	ResourceKind   string
 	ResourceID     uuid.UUID
+	Parameters     []byte
 }
 
 func (q *Queries) ActiveOperation(ctx context.Context, arg ActiveOperationParams) (ViewOperation, error) {
@@ -35,6 +38,7 @@ func (q *Queries) ActiveOperation(ctx context.Context, arg ActiveOperationParams
 		arg.Kind,
 		arg.ResourceKind,
 		arg.ResourceID,
+		arg.Parameters,
 	)
 	var i ViewOperation
 	err := row.Scan(
@@ -62,7 +66,7 @@ const createOperation = `-- name: CreateOperation :one
 INSERT INTO view.operation (organization_id, id, requested_by, kind, resource_kind, resource_id, action, parameters, request_hash, status,
     created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10, $10)
-ON CONFLICT (organization_id, requested_by, kind, resource_kind, resource_id) WHERE status IN ('queued', 'running') DO NOTHING
+ON CONFLICT DO NOTHING
 RETURNING id
 `
 

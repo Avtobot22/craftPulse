@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
@@ -81,51 +82,110 @@ func selectRunIDs(keys []adaptersdk.ObjectKey, cursor *adaptersdk.Cursor) ([]coo
 	return slices.Compact(items), nil
 }
 
+// Bound the work per fetch even when the caller requests a full 100-object page.
+const _runsPerPage = 4
+
 func (s source) fetchCI(ctx context.Context, repo repository, in adaptersdk.FetchInput, m *envelope.Manifest, page *adaptersdk.Page) error {
+	limit := min(in.Limit, _runsPerPage)
 	var items []coordinate
 	var err error
 	if len(in.ObjectKeys) > 0 {
 		items, err = selectRunIDs(in.ObjectKeys, in.Cursor)
 	} else {
-		items, err = s.selectRuns(ctx, repo, in.Period, in.Cursor, 2, false)
+		items, err = s.selectRuns(ctx, repo, in.Period, in.Cursor, limit+1, false)
 	}
 	if err != nil || len(items) == 0 {
 		return err
 	}
-	item := items[0]
-	path := runsPath(repo) + "/" + id(item.ID)
-	var run workflowRun
-	if err := s.get(ctx, "workflow_run", path, &run); err != nil {
-		if len(in.ObjectKeys) == 0 && hasCode(err, adaptersdk.AdapterErrorCodeNotFound) {
-			s.runs.forget(s.listingKey(repo, false))
-			return adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "GitHub workflow run disappeared during selection")
+	// Only the first run may consume the entire request deadline. A slower
+	// continuation starts the next page with its own full budget.
+	extra, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	var last workflowRun
+	for i, item := range items {
+		if i == limit || i > 0 && (extra.Err() != nil || page.Len() >= 500) {
+			break
 		}
-		return err
+		readCtx := ctx
+		if i > 0 {
+			readCtx = extra
+		}
+		data, err := s.readRun(readCtx, repo, item, len(in.ObjectKeys) != 0)
+		if i > 0 && extra.Err() != nil && ctx.Err() == nil && !hasCode(err, adaptersdk.AdapterErrorCodeRateLimited) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		// Reports have a per-run file and byte budget. Give such a run its
+		// own package, never splitting its jobs from the reports.
+		if i > 0 && len(data.artifacts) > 0 {
+			break
+		}
+		if err := s.addWorkflowReports(ctx, repo, data.run, data.artifacts, &data.history, m.CreatedAt, page); err != nil {
+			return err
+		}
+		if err := data.history.write(data.run, repo.ID, m, page); err != nil {
+			return err
+		}
+		last = data.run
+		if i+1 == len(items) {
+			return nil
+		}
+		if len(data.artifacts) > 0 {
+			break
+		}
 	}
+	m.Selection.End = false
+	m.Selection.NextCursor = &envelope.Cursor{NativeId: id(last.ID), ModifiedAt: last.UpdatedAt}
+	return nil
+}
+
+type runData struct {
+	run       workflowRun
+	history   workflowHistory
+	artifacts []workflowArtifact
+}
+
+func (s source) readRun(ctx context.Context, repo repository, item coordinate, targeted bool) (runData, error) {
+	var out runData
+	path := runsPath(repo) + "/" + id(item.ID)
+	if err := s.get(ctx, "workflow_run", path, &out.run); err != nil {
+		if !targeted && hasCode(err, adaptersdk.AdapterErrorCodeNotFound) {
+			s.runs.forget(s.listingKey(repo, false))
+			return out, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "GitHub workflow run disappeared during selection")
+		}
+		return out, err
+	}
+	run := out.run
 	if run.ID != item.ID || run.Repository.ID != repo.ID || run.WorkflowID <= 0 || run.Attempt <= 0 ||
 		run.UpdatedAt.IsZero() || !validSHA(run.HeadSHA) || run.Event == "" || run.Status == "" {
-		return invalidCI("GitHub workflow run details do not match the repository or lack metadata")
+		return out, invalidCI("GitHub workflow run details do not match the repository or lack metadata")
 	}
 	if !item.UpdatedAt.IsZero() && !run.UpdatedAt.Equal(item.UpdatedAt) {
 		s.runs.forget(s.listingKey(repo, false))
-		return adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "GitHub workflow run changed during selection")
+		return out, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "GitHub workflow run changed during selection")
 	}
 
-	history, err := s.workflowHistory(ctx, path, run)
-	if err != nil {
-		return err
+	// Jobs and artifact metadata are independent. Only write the package
+	// after both have been checked, in deterministic run order.
+	var g sync.WaitGroup
+	var historyErr error
+	g.Go(func() {
+		out.history, historyErr = s.workflowHistory(ctx, path, run)
+	})
+	var listErr error
+	out.artifacts, listErr = s.workflowArtifacts(ctx, path)
+	g.Wait()
+	if retryCI(ctx, listErr) {
+		return out, listErr
 	}
-	if err := s.addWorkflowReports(ctx, repo, run, path, &history, m.CreatedAt, page); err != nil {
-		return err
+	if listErr != nil {
+		for i := range out.history.attempts {
+			out.history.attempts[i].markArtifact(envelope.CiAttemptV2ArtifactStatusUnavailable)
+		}
 	}
-	if err := history.write(run, repo.ID, m, page); err != nil {
-		return err
-	}
-	if len(items) > 1 {
-		m.Selection.End = false
-		m.Selection.NextCursor = &envelope.Cursor{NativeId: id(run.ID), ModifiedAt: run.UpdatedAt}
-	}
-	return nil
+	return out, historyErr
 }
 
 func invalidCI(detail string) error {

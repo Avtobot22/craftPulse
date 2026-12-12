@@ -286,9 +286,9 @@ type SyncRepo interface {
 	State(ctx context.Context, orgID, connectionID entity.ID, dataKind string) (entity.SyncState, bool, error)
 	SaveState(ctx context.Context, orgID entity.ID, s entity.SyncState) error
 	// AcquireLease takes or renews the lease; false means another holder has it until it runs out.
-	AcquireLease(ctx context.Context, orgID, connectionID entity.ID, holder string, until, now time.Time) (bool, error)
+	AcquireLease(ctx context.Context, orgID, connectionID entity.ID, holder string, ci bool, until, now time.Time) (bool, error)
 	ReleaseLease(ctx context.Context, orgID, connectionID entity.ID, holder string) error
-	LeaseHeld(ctx context.Context, orgID, connectionID entity.ID, now time.Time) (bool, error)
+	LeaseHeld(ctx context.Context, orgID, connectionID entity.ID, ci bool, now time.Time) (bool, error)
 	// States lists the states of a connection, or of the organization when connectionID is zero.
 	States(ctx context.Context, orgID, connectionID entity.ID) ([]entity.SyncState, error)
 

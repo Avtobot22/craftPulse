@@ -123,7 +123,7 @@ type manifestLease struct {
 	renewals int
 }
 
-func (r *manifestLease) AcquireLease(_ context.Context, _, _ entity.ID, holder string, until, now time.Time) (bool, error) {
+func (r *manifestLease) AcquireLease(_ context.Context, _, _ entity.ID, holder string, _ bool, until, now time.Time) (bool, error) {
 	if r.holder != "" && holder != r.holder && now.Before(r.until) {
 		return false, nil
 	}

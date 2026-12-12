@@ -546,7 +546,7 @@ func TestSync_OneRunPerConnection(t *testing.T) {
 	assert.True(t, errors.As(errs[0], &retry) || errors.As(errs[1], &retry), "the second run waits for the lease: %v", errs)
 	assert.Equal(t, int64(1), peak.Load(), "the adapter is never called twice at once for one connection")
 
-	_, err := e.owner.Exec(t.Context(), "INSERT INTO sync.lease (organization_id, connection_id, holder, lease_until) VALUES ($1, $2, 'dead-process', $3) ON CONFLICT (organization_id, connection_id) DO UPDATE SET holder = 'dead-process', lease_until = EXCLUDED.lease_until",
+	_, err := e.owner.Exec(t.Context(), "INSERT INTO sync.lease (organization_id, connection_id, holder, lease_until) VALUES ($1, $2, 'dead-process', $3) ON CONFLICT (organization_id, connection_id, github_ci) DO UPDATE SET holder = 'dead-process', lease_until = EXCLUDED.lease_until",
 		uuid.UUID(e.org), uuid.UUID(conn), e.clock.Now().Add(120*time.Second))
 	require.NoError(t, err)
 	require.ErrorAs(t, e.run(t, e.next(t, conn), false), &retry, "a lease of a dead process holds")
@@ -689,4 +689,36 @@ func TestSync_EveryStepOfANewRoundReadsBack(t *testing.T) {
 		assert.Empty(t, in.Cursor.NativeId, "the first page of %s in the round reads back by time", schema)
 	}
 	assert.Len(t, first, 2, "tasks and task_events")
+}
+
+func TestSync_GitHubActionsLease(t *testing.T) {
+	t.Parallel()
+	e := newSyncEnv(t, testadapter.Config{})
+	inst, err := e.connect.EnsureInstance(t.Context(), e.org, entity.ProviderGitHub, "github.com")
+	require.NoError(t, err)
+	id := entity.ID(uuid.Must(uuid.NewV7()))
+	repo := syncrepo.NewRepo(e.app)
+	now := e.clock.Now()
+	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.org), func(ctx context.Context) error {
+		require.NoError(t, connectrepo.NewRepo(e.app).CreateConnection(ctx, entity.Connection{
+			ID: id, OrganizationID: e.org, InstanceID: inst.ID, Name: "GitHub", AdapterKind: entity.AdapterBuiltin,
+			ContractVersion: "1", AccessMode: entity.AccessServiceAccount, Status: entity.ConnectionDraft, RowVersion: 1,
+			CreatedBy: entity.ID(uuid.New()), CreatedAt: now,
+		}))
+		acquire := func(holder string, ci bool) bool {
+			got, err := repo.AcquireLease(ctx, e.org, id, holder, ci, now.Add(time.Minute), now)
+			require.NoError(t, err)
+			return got
+		}
+		require.True(t, acquire("actions", true))
+		held, err := repo.LeaseHeld(ctx, e.org, id, false, now)
+		require.NoError(t, err)
+		require.False(t, held)
+		require.True(t, acquire("pulls", false))
+		require.False(t, acquire("other pulls", false))
+		require.False(t, acquire("other actions", true))
+		require.NoError(t, repo.ReleaseLease(ctx, e.org, id, "pulls"))
+		require.False(t, acquire("other actions", true))
+		return repo.ReleaseLease(ctx, e.org, id, "actions")
+	}))
 }

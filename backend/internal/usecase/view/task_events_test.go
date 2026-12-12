@@ -34,3 +34,22 @@ func TestTaskEventsCursorOrdersTiesAndExcludesFutureEvents(t *testing.T) {
 	require.Equal(t, older, next.Items[1].ID)
 	require.Nil(t, next.Next)
 }
+
+func TestTaskHistoryUsesNamesFromTheVisibleArea(t *testing.T) {
+	t.Parallel()
+	area := entity.ID{1}
+	var reader taskRead
+	reader.loadDictionaries([]entity.AreaDictionary{
+		{AreaID: area, Items: []entity.DictionaryItem{
+			{Kind: entity.DictionaryStatus, NativeID: "3", Name: "В работе"},
+			{Kind: entity.DictionaryResolution, NativeID: "3", Name: "Отменено"},
+		}},
+		{AreaID: entity.ID{2}, Items: []entity.DictionaryItem{{Kind: entity.DictionaryStatus, NativeID: "3", Name: "Other"}}},
+	})
+	dict := reader.dictionary[area]
+	status := dict[taskHistoryDictionary("status")]
+	require.Equal(t, "В работе", *historyValueName(status, new("3")))
+	require.Equal(t, "Отменено", *historyValueName(dict[taskHistoryDictionary("resolution")], new("3")))
+	require.Equal(t, "4", *historyValueName(status, new("4")))
+	require.Nil(t, historyValueName(status, nil))
+}

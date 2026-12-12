@@ -64,10 +64,7 @@ type workflowReportBudget struct {
 	files                int
 }
 
-func (s source) addWorkflowReports(ctx context.Context, repo repository, run workflowRun, runPath string,
-	h *workflowHistory, now time.Time, page *adaptersdk.Page,
-) error {
-	budget := workflowReportBudget{}
+func (s source) workflowArtifacts(ctx context.Context, runPath string) ([]workflowArtifact, error) {
 	var artifacts []workflowArtifact
 	err := walkCI(ctx, s, runPath+"/artifacts", "artifacts", func(artifact workflowArtifact) error {
 		if reportAttempt(artifact.Name) == 0 {
@@ -79,14 +76,13 @@ func (s source) addWorkflowReports(ctx context.Context, repo repository, run wor
 		artifacts = append(artifacts, artifact)
 		return nil
 	})
-	if retryCI(ctx, err) {
-		return err
-	}
-	if err != nil {
-		for i := range h.attempts {
-			h.attempts[i].markArtifact(envelope.CiAttemptV2ArtifactStatusUnavailable)
-		}
-	}
+	return artifacts, err
+}
+
+func (s source) addWorkflowReports(ctx context.Context, repo repository, run workflowRun, artifacts []workflowArtifact,
+	h *workflowHistory, now time.Time, page *adaptersdk.Page,
+) error {
+	budget := workflowReportBudget{}
 	slices.SortFunc(artifacts, func(a, b workflowArtifact) int { return cmp.Compare(a.ID, b.ID) })
 	for _, artifact := range artifacts {
 		n := reportAttempt(artifact.Name)

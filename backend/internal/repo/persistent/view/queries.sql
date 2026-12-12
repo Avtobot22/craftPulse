@@ -2,13 +2,15 @@
 INSERT INTO view.operation (organization_id, id, requested_by, kind, resource_kind, resource_id, action, parameters, request_hash, status,
     created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'queued', $10, $10)
-ON CONFLICT (organization_id, requested_by, kind, resource_kind, resource_id) WHERE status IN ('queued', 'running') DO NOTHING
+ON CONFLICT DO NOTHING
 RETURNING id;
 
 -- name: ActiveOperation :one
 SELECT * FROM view.operation
 WHERE organization_id = $1 AND requested_by = $2 AND kind = $3 AND resource_kind = $4 AND resource_id = $5
     AND status IN ('queued', 'running')
+    AND coalesce(kind = 'sync_run' AND parameters->>'data_kind' = 'ci', false)
+        = coalesce(kind = 'sync_run' AND sqlc.arg(parameters)::jsonb->>'data_kind' = 'ci', false)
 FOR UPDATE;
 
 -- name: GetOperation :one

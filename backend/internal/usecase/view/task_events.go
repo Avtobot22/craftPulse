@@ -43,6 +43,11 @@ func (u *UseCase) ListTaskEvents(ctx context.Context, s entity.Subject, scope en
 	}
 
 	reader := taskRead{uc: u, org: org, cut: cut, instances: make(map[entity.ID]entity.SourceInstance)}
+	dict, err := u.d.Tasks.Facts.Dictionaries(ctx, org, []entity.ID{end.AreaID})
+	if err != nil {
+		return entity.TaskEventPage{}, err
+	}
+	reader.loadDictionaries(dict)
 	events, err := reader.trackerEvents(ctx, &facts)
 	if err != nil {
 		return entity.TaskEventPage{}, err

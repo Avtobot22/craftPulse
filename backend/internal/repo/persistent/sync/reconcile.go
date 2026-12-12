@@ -32,8 +32,8 @@ func (r *Repo) States(ctx context.Context, orgID, connectionID entity.ID) ([]ent
 	return out, nil
 }
 
-func (r *Repo) LeaseHeld(ctx context.Context, orgID, connectionID entity.ID, now time.Time) (bool, error) {
-	held, err := New(postgres.Conn(ctx, r.pool)).LeaseHeld(ctx, LeaseHeldParams{OrganizationID: uuid.UUID(orgID), ConnectionID: uuid.UUID(connectionID), Now: now})
+func (r *Repo) LeaseHeld(ctx context.Context, orgID, connectionID entity.ID, ci bool, now time.Time) (bool, error) {
+	held, err := New(postgres.Conn(ctx, r.pool)).LeaseHeld(ctx, LeaseHeldParams{OrganizationID: uuid.UUID(orgID), ConnectionID: uuid.UUID(connectionID), Ci: ci, Now: now})
 	if err != nil {
 		return false, fmt.Errorf("sync: lease held: %w", err)
 	}

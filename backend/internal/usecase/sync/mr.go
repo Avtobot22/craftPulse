@@ -9,7 +9,7 @@ import (
 
 func (u *UseCase) RunMR(ctx context.Context, job entity.SyncMRJob, holder string, complete Complete) error {
 	org, conn := job.OrganizationID, job.ConnectionID
-	if err := u.lease(ctx, org, conn, holder); err != nil {
+	if err := u.lease(ctx, org, conn, holder, false); err != nil {
 		return err
 	}
 	scopes, err := u.d.Connect.Scopes(ctx, org, conn)

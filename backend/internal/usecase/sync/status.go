@@ -132,7 +132,7 @@ func validRun(req entity.SyncRunRequest) error {
 // busy tells an active attempt of a data kind: a held lease, a round in the middle, a page waiting for its
 // repeat, or the first page of a connection that has no state yet. A stopped collection waits for a request.
 func (u *UseCase) busy(ctx context.Context, org, conn entity.ID, st entity.SyncState, found bool) (bool, error) {
-	held, err := u.d.Repo.LeaseHeld(ctx, org, conn, u.d.Clock.Now())
+	held, err := u.d.Repo.LeaseHeld(ctx, org, conn, st.DataKind == "ci", u.d.Clock.Now())
 	if err != nil || held || !found {
 		return held || !found, err
 	}

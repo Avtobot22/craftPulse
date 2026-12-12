@@ -56,9 +56,9 @@ func (r *Repo) SaveState(ctx context.Context, orgID entity.ID, s entity.SyncStat
 	return nil
 }
 
-func (r *Repo) AcquireLease(ctx context.Context, orgID, connectionID entity.ID, holder string, until, now time.Time) (bool, error) {
+func (r *Repo) AcquireLease(ctx context.Context, orgID, connectionID entity.ID, holder string, ci bool, until, now time.Time) (bool, error) {
 	_, err := New(postgres.Conn(ctx, r.pool)).AcquireLease(ctx, AcquireLeaseParams{
-		OrganizationID: uuid.UUID(orgID), ConnectionID: uuid.UUID(connectionID), Holder: holder, LeaseUntil: until, Now: now,
+		OrganizationID: uuid.UUID(orgID), ConnectionID: uuid.UUID(connectionID), Holder: holder, Ci: ci, LeaseUntil: until, Now: now,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
