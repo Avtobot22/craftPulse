@@ -361,28 +361,29 @@ export function AccountEntry({
           ) : (
             <LocalAccountForm mode="register" returnTo={intent.returnTo} />
           ))}
-        {(options.data?.email || options.data?.localRegistration) && (
-          <fieldset
-            disabled={options.data.localRegistration}
-            className="cp-email-registration"
-          >
-            <legend>
-              Подтверждение почты
-              {options.data.localRegistration && ' · временно выключено'}
-            </legend>
-            <EmailFlow
-              purpose="register"
-              description={
-                options.data.localRegistration
-                  ? 'Отправка кодов возобновится после восстановления почтового сервиса.'
-                  : intent.kind === 'invite'
-                    ? 'Подтвердите почту, чтобы принять приглашение.'
-                    : 'Укажите почту. Мы отправим код подтверждения, после которого вы зададите пароль.'
-              }
-              onComplete={complete}
-            />
-          </fieldset>
-        )}
+        {options.data &&
+          (options.data.email || options.data.localRegistration) && (
+            <fieldset
+              disabled={options.data.localRegistration}
+              className="cp-email-registration"
+            >
+              <legend>
+                Подтверждение почты
+                {options.data.localRegistration && ' · временно выключено'}
+              </legend>
+              <EmailFlow
+                purpose="register"
+                description={
+                  options.data.localRegistration
+                    ? 'Отправка кодов возобновится после восстановления почтового сервиса.'
+                    : intent.kind === 'invite'
+                      ? 'Подтвердите почту, чтобы принять приглашение.'
+                      : 'Укажите почту. Мы отправим код подтверждения, после которого вы зададите пароль.'
+                }
+                onComplete={complete}
+              />
+            </fieldset>
+          )}
         {options.data &&
           !options.data.email &&
           !options.data.localRegistration && (
