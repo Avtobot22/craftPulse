@@ -100,7 +100,7 @@ func (s source) writeHistory(ctx context.Context, page *adaptersdk.Page, issue *
 				return historyPosition{}, invalidResponse("Jira returned a duplicate changelog entry")
 			}
 			seen[row.ID] = struct{}{}
-			if err := row.records(page, issue.ID, now); err != nil {
+			if err := row.records(page, issue, now, s.importedActors); err != nil {
 				return historyPosition{}, err
 			}
 		}
@@ -112,7 +112,7 @@ func (s source) writeHistory(ctx context.Context, page *adaptersdk.Page, issue *
 	return pos, nil
 }
 
-func (r *change) records(page *adaptersdk.Page, issueID string, now time.Time) error {
+func (r *change) records(page *adaptersdk.Page, issue *jiraIssue, now time.Time, actors *importedActors) error {
 	if _, ok := numericID(r.ID); !ok || r.Created.IsZero() || r.Items == nil {
 		return invalidResponse("Jira changelog entry has no ID, timestamp or items")
 	}
@@ -127,8 +127,9 @@ func (r *change) records(page *adaptersdk.Page, issueID string, now time.Time) e
 		if n := occurrences[field]; n > 1 {
 			key += "/" + strconv.Itoa(n)
 		}
-		value := item.event(issueID, field, r.Author.AccountID)
-		if err := addRecord(page, "task_event", "event", issueID, key, &r.ID, &r.Created.Time, now, value); err != nil {
+		actor, revision := actors.actor(issue, r, item, field)
+		value := item.event(issue.ID, field, actor)
+		if err := addRecord(page, "task_event", "event", issue.ID, key, &revision, &r.Created.Time, now, value); err != nil {
 			return err
 		}
 	}

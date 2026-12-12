@@ -26,9 +26,10 @@ type credentials struct {
 }
 
 type source struct {
-	client  *adaptersdk.SourceClient
-	binding adaptersdk.SourceBinding
-	creds   credentials
+	importedActors *importedActors
+	client         *adaptersdk.SourceClient
+	binding        adaptersdk.SourceBinding
+	creds          credentials
 }
 
 func newSource(client *adaptersdk.SourceClient, binding adaptersdk.SourceBinding, secret string) (source, error) {
