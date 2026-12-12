@@ -96,11 +96,11 @@ func (s source) workflowHistory(ctx context.Context, path string, run workflowRu
 				return invalidCI("GitHub Actions job has invalid metadata")
 			}
 			if job.StartedAt != nil && job.CompletedAt != nil && job.CompletedAt.Before(*job.StartedAt) {
-				if job.Status != "completed" || job.Conclusion == nil || *job.Conclusion != "skipped" {
+				if job.Status != "completed" || job.Conclusion == nil || (*job.Conclusion != "skipped" && *job.Conclusion != "cancelled") {
 					return invalidCI("GitHub Actions job finished before it started")
 				}
-				// GitHub can timestamp a skipped job's completion before its start.
-				// No execution took place. Keep the job without a duration or
+				// GitHub can invert timestamps on skipped and cancelled jobs.
+				// Preserve the outcome without guessing when the job ran or
 				// letting these timestamps determine the workflow finish.
 				job.StartedAt, job.CompletedAt = nil, nil
 			}
