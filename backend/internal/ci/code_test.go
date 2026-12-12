@@ -58,6 +58,21 @@ func TestGoScope_ExcludesVendorBuildGeneratedAndMarksTests(t *testing.T) {
 	assert.Equal(t, []string{"svc/.cache", "svc/_old"}, s.Hidden)
 }
 
+func TestGoScopeSkipsManifestOnlyModules(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{
+		"go.mod":                       "module example.org/workspace\n",
+		"fixtures/go.mod":              "module example.org/deps\n",
+		"fixtures/go.sum":              "",
+		"fixtures/testdata/ignored.go": "package ignored\n",
+		"service/go.mod":               "module example.org/service\n",
+		"service/pkg/service.go":       "package service\n",
+	})
+	scope, err := GoScope(root, "")
+	require.NoError(t, err)
+	require.Equal(t, []GoModule{{Dir: "service", Pattern: "./..."}}, scope.Modules)
+}
+
 func TestGoScope_ComponentInsideEnclosingModule(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{"go.mod": "module example.com/mono\n", "services/billing/b.go": "package billing\n"})

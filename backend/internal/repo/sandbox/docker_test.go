@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -43,4 +44,15 @@ func TestIsolatedProfile(t *testing.T) {
 		require.Nil(t, tool.Ci)
 		require.Equal(t, src.SHA, *tool.Sha)
 	}
+}
+
+func TestProfileCommand(t *testing.T) {
+	task := cloud.Task{Profile: "go-default", Command: "craftpulse-ci code"}
+	cmd, limit := profileCommand(task)
+	require.Equal(t, "craftpulse-ci code --timeout=20m", cmd)
+	require.Equal(t, 21*time.Minute, limit)
+	task.Profile = "python-default"
+	cmd, limit = profileCommand(task)
+	require.Equal(t, task.Command, cmd)
+	require.Equal(t, 7*time.Minute, limit)
 }

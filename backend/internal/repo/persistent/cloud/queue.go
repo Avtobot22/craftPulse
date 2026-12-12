@@ -14,6 +14,7 @@ import (
 )
 
 const (
+	sourceReady  = ` NOT c.sync_paused AND (c.paused_until IS NULL OR c.paused_until<=now()) `
 	sourceFields = `a.project_id,s.id,s.connection_id,s.area_id,e.actor_id,s.native_scope_id,i.provider,i.instance_key,s.display_name,cs.checked_at,e.requested_at,cs.heads`
 	links        = ` JOIN change.check_execution e ON (e.organization_id,e.project_id)=(a.organization_id,a.project_id) AND e.mode='cloud'
  JOIN change.cloud_source cs ON (cs.organization_id,cs.project_id,cs.scope_id)=(a.organization_id,a.project_id,s.id) `
@@ -66,7 +67,7 @@ func (r *Repo) Due(ctx context.Context, org entity.ID) (Source, error) {
 	s := Source{Org: org}
 	err := r.org(ctx, org, func(ctx context.Context, db postgres.DBTX) error {
 		if err := db.QueryRow(ctx, `SELECT `+sourceFields+sources+links+`WHERE `+active+`
- AND (cs.due_at<=now() OR (cs.last_error='' AND e.requested_at>coalesce(cs.checked_at,'-infinity') AND cs.due_at<now()+interval '3 minutes'))
+ AND `+sourceReady+` AND (cs.due_at<=now() OR (cs.last_error='' AND e.requested_at>coalesce(cs.checked_at,'-infinity') AND cs.due_at<now()+interval '3 minutes'))
  ORDER BY e.requested_at DESC NULLS LAST,cs.due_at LIMIT 1 FOR UPDATE OF cs SKIP LOCKED`, uuid.UUID(org)).Scan(s.fields()...); err != nil {
 			return err
 		}
@@ -142,7 +143,7 @@ func (r *Repo) Schedule(ctx context.Context, s Source, at time.Time, revs []enti
 			}
 		}
 		_, err = db.Exec(ctx, `UPDATE change.check_execution target SET requested_at=NULL WHERE organization_id=$1 AND project_id=$2
- AND requested_at<=$3 AND NOT EXISTS(SELECT 1`+sources+links+` WHERE `+active+` AND a.project_id=$2 AND coalesce(cs.checked_at,'-infinity')<target.requested_at AND cs.last_error='')`, org, project, at)
+ AND requested_at<=$3 AND NOT EXISTS(SELECT 1`+sources+links+` WHERE `+active+` AND a.project_id=$2 AND coalesce(cs.checked_at,'-infinity')<target.requested_at AND (cs.last_error='' OR NOT (`+sourceReady+`)))`, org, project, at)
 		return err
 	})
 }
@@ -152,7 +153,7 @@ func (r *Repo) Claim(ctx context.Context, org entity.ID) (Job, error) {
 	err := r.org(ctx, org, func(ctx context.Context, db postgres.DBTX) error {
 		row := db.QueryRow(ctx, `SELECT `+sourceFields+`,r.id,r.sha,r.reason,r.ref_name,r.attempt`+sources+links+`
  JOIN change.cloud_run r ON (r.organization_id,r.project_id,r.scope_id)=(a.organization_id,a.project_id,s.id)
- WHERE `+active+` AND (r.status='queued' OR (r.status='running' AND r.lease_until<now()))
+ WHERE `+active+` AND `+sourceReady+` AND ((r.status='queued' AND (r.lease_until IS NULL OR r.lease_until<=now())) OR (r.status='running' AND r.lease_until<now()))
  AND NOT EXISTS(SELECT FROM change.cloud_run other WHERE other.organization_id=$1 AND other.project_id=r.project_id AND other.status='running' AND other.lease_until>=now())
  ORDER BY r.reason='manual' DESC, r.created_at,r.reason='default' DESC,r.id LIMIT 1 FOR UPDATE OF e,r SKIP LOCKED`, uuid.UUID(org))
 		if err := row.Scan(append(j.fields(), (*uuid.UUID)(&j.ID), &j.SHA, &j.Reason, &j.Ref, &j.Attempt)...); err != nil {
@@ -163,6 +164,25 @@ func (r *Repo) Claim(ctx context.Context, org entity.ID) (Job, error) {
 		return err
 	})
 	return j, err
+}
+
+// DeferPoll releases the poll lease without consuming a manual request or
+// advancing the cursor. The connection pause applies to all of its scopes.
+func (r *Repo) DeferPoll(ctx context.Context, s Source, until time.Time) error {
+	return r.org(ctx, s.Org, func(ctx context.Context, db postgres.DBTX) error {
+		_, err := db.Exec(ctx, `UPDATE change.cloud_source SET due_at=$4,last_error='' WHERE organization_id=$1 AND project_id=$2 AND scope_id=$3`, uuid.UUID(s.Org), uuid.UUID(s.Project), uuid.UUID(s.Scope), until)
+		return err
+	})
+}
+
+// DeferScan preserves the original event and frees the project for other
+// repositories. A cancelled or reclaimed lease cannot requeue the job.
+func (r *Repo) DeferScan(ctx context.Context, j Job, until time.Time) error {
+	return r.org(ctx, j.Org, func(ctx context.Context, db postgres.DBTX) error {
+		_, err := db.Exec(ctx, `UPDATE change.cloud_run SET status='queued',lease_until=$4
+ WHERE organization_id=$1 AND id=$2 AND attempt=$3 AND status='running'`, uuid.UUID(j.Org), uuid.UUID(j.ID), j.Attempt, until)
+		return err
+	})
 }
 
 func (r *Repo) Current(ctx context.Context, j Job) error {

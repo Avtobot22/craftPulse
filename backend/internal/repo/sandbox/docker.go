@@ -21,10 +21,13 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
-type Runner struct{ client *http.Client }
+type Runner struct {
+	client  *http.Client
+	modules *moduleProxy
+}
 
 func New(socket string) *Runner {
-	return &Runner{client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }, Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+	return &Runner{modules: newModuleProxy(), client: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }, Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "unix", socket)
 	}}}}
 }
@@ -75,23 +78,33 @@ func (r *Runner) Ready(ctx context.Context, images []string) error {
 
 type Source struct{ Provider, Native, Instance, SHA string }
 
+func profileCommand(t cloud.Task) (string, time.Duration) {
+	if t.Profile == "go-default" && t.Command == "craftpulse-ci code" {
+		// Leave time to transfer the tree and package the reports.
+		return t.Command + " --timeout=20m", 21 * time.Minute
+	}
+	return t.Command, 7 * time.Minute
+}
+
 func (r *Runner) Run(ctx context.Context, src Source, tree cloud.Tree, t cloud.Task) ([]byte, error) {
 	if !slices.Contains([]string{"craftpulse-ci code", "craftpulse-ci docs", "craftpulse-ci trivy", "craftpulse-ci sast", "craftpulse-ci secrets"}, t.Command) || !strings.Contains(t.Image, "@sha256:") {
 		return nil, errors.New("unsupported release profile")
 	}
-	ctx, cancel := context.WithTimeout(ctx, 7*time.Minute)
+	proxy := r.modules.files(ctx, tree, t)
+	command, limit := profileCommand(t)
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	// The only channel into the job is stdin. The archiver receives a
 	// re-encoded tree with no links, host paths or executable file modes.
 	var size byteCount
-	if err := writeTree(&size, tree, t); err != nil {
+	if err := writeTree(&size, tree, t, proxy); err != nil {
 		return nil, err
 	}
 	script := `set -eu
  cd /tmp
  head -c ` + fmt.Sprint(size) + ` | tar -xf -
  cd src
- ` + t.Command + ` >/dev/null
+ ` + command + ` >/dev/null
  craftpulse-ci upload --dry-run --save /tmp/package >/dev/null
  cat /tmp/package`
 	// Opengrep unpacks its bundled executable under /tmp. Keep the
@@ -101,17 +114,25 @@ func (r *Runner) Run(ctx context.Context, src Source, tree cloud.Tree, t cloud.T
 		mounts["/tmp"] = "rw,exec,nosuid,nodev,size=536870912,mode=1777"
 		mounts["/tmp/src"] = "rw,noexec,nosuid,nodev,size=536870912,mode=1777"
 	}
+	memory := int64(2 << 30)
+	env := []string{
+		"CRAFTPULSE_SNAPSHOT=1", "CRAFTPULSE_PROVIDER=" + src.Provider, "CRAFTPULSE_INSTANCE_KEY=" + src.Instance,
+		"CI_PROJECT_ID=" + src.Native, "CI_PROJECT_DIR=/tmp/src", "CI_COMMIT_SHA=" + src.SHA,
+		"CRAFTPULSE_WORK_DIR=/tmp/state", "HOME=/tmp", "GOMAXPROCS=2",
+	}
+	if t.Profile == "go-default" {
+		env = append(env, "GOPROXY=file:///tmp/proxy", "GOVCS=*:off", "GOTOOLCHAIN=local", "GOMEMLIMIT=1800MiB")
+		// The file proxy, extracted modules and build cache live in tmpfs.
+		memory = 4 << 30
+		mounts["/tmp"] = "rw,noexec,nosuid,nodev,size=2304m,mode=1777"
+	}
 	cfg := map[string]any{
 		"Image": t.Image, "User": "65532:65532", "Entrypoint": []string{"/bin/sh", "-c"},
-		"Cmd": []string{"exec timeout -s KILL 430 sh -c \"$1\"", "cloud", script}, "OpenStdin": true, "AttachStdin": true, "AttachStdout": true,
-		"Env": []string{
-			"CRAFTPULSE_SNAPSHOT=1", "CRAFTPULSE_PROVIDER=" + src.Provider, "CRAFTPULSE_INSTANCE_KEY=" + src.Instance,
-			"CI_PROJECT_ID=" + src.Native, "CI_PROJECT_DIR=/tmp/src", "CI_COMMIT_SHA=" + src.SHA,
-			"CRAFTPULSE_WORK_DIR=/tmp/state", "HOME=/tmp", "GOMAXPROCS=2",
-		},
+		"Cmd": []string{fmt.Sprintf("exec timeout -s KILL %d sh -c \"$1\"", int(limit/time.Second)+10), "cloud", script}, "OpenStdin": true, "AttachStdin": true, "AttachStdout": true,
+		"Env": env,
 		"HostConfig": map[string]any{
 			"NetworkMode": "none", "ReadonlyRootfs": true, "CapDrop": []string{"ALL"}, "SecurityOpt": []string{"no-new-privileges:true"},
-			"Memory": 2 << 30, "MemorySwap": 2 << 30, "NanoCpus": 2000000000, "PidsLimit": 128,
+			"Memory": memory, "MemorySwap": memory, "NanoCpus": 2000000000, "PidsLimit": 128,
 			"AutoRemove": true, "LogConfig": map[string]string{"Type": "none"}, "Tmpfs": mounts,
 		},
 	}
@@ -159,7 +180,7 @@ func (r *Runner) Run(ctx context.Context, src Source, tree cloud.Tree, t cloud.T
 		return nil, fmt.Errorf("start: %w", err)
 	}
 	response.Body.Close()
-	if err := writeTree(stream, tree, t); err != nil {
+	if err := writeTree(stream, tree, t, proxy); err != nil {
 		return nil, err
 	}
 	return packageStream(stream)
@@ -194,7 +215,7 @@ func packageStream(stream io.Reader) ([]byte, error) {
 	}
 }
 
-func writeTree(w io.Writer, tree cloud.Tree, t cloud.Task) error {
+func writeTree(w io.Writer, tree cloud.Tree, t cloud.Task, proxy map[string][]byte) error {
 	tw := tar.NewWriter(w)
 	write := func(name string, b []byte) error {
 		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o444, Uid: 65532, Gid: 65532, Size: int64(len(b))}); err != nil {
@@ -208,6 +229,11 @@ func writeTree(w io.Writer, tree cloud.Tree, t cloud.Task) error {
 	}
 	if err := write("state/profile.json", t.Config); err != nil {
 		return err
+	}
+	for name, b := range proxy {
+		if err := write("proxy/"+name, b); err != nil {
+			return err
+		}
 	}
 	for name, b := range tree {
 		if !t.Includes(name) {

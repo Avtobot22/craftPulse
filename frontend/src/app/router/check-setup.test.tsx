@@ -965,11 +965,56 @@ it('runs cloud checks, acknowledges detected settings and switches to project CI
     expect(screen.queryByText('Документация · api/docs')).toBeNull()
   })
   fireEvent.click(screen.getByRole('button', { name: 'Запустить сейчас' }))
-  expect(await screen.findByText(/Запуск запрошен/)).toBeVisible()
+  expect(
+    await screen.findByRole('button', { name: 'Запуск запрошен' }),
+  ).toBeDisabled()
   expect(ciRequests).toBe(0)
   fireEvent.click(screen.getByRole('button', { name: 'Свой CI' }))
   await waitFor(() => {
     expect(ciRequests).toBeGreaterThan(0)
   })
   expect(commands).toEqual(['review', 'run', 'ci'])
+})
+
+it('keeps a single manual request while GitHub is rate limited', async () => {
+  let requests = 0
+  const detail =
+    'GitHub ограничил частоту запросов до 12.12.2026 12:19:39 UTC. Повторим автоматически.'
+  mount({
+    at: setupPath,
+    handle(url, init) {
+      if (!url.pathname.endsWith('/check-execution')) return
+      if (init?.method === 'POST') requests++
+      return jsonResponse({
+        mode: 'cloud',
+        available: true,
+        pending: requests > 0,
+        repositories: 1,
+        discovered: [],
+        runs: [
+          {
+            repository: 'org/api',
+            sha: '',
+            reason: 'poll',
+            status: 'queued',
+            detail,
+            created_at: '2026-12-12T12:19:39Z',
+            profiles: [],
+          },
+        ],
+      } satisfies Schema['CheckExecution'])
+    },
+  })
+  const button = await screen.findByRole('button', {
+    name: 'Поставить в очередь',
+  })
+  expect(screen.getAllByText(/GitHub ограничил частоту запросов/)).toHaveLength(
+    1,
+  )
+  fireEvent.click(button)
+  const pending = await screen.findByRole('button', { name: 'Запуск запрошен' })
+  expect(pending).toBeDisabled()
+  expect(screen.getByText(/Запрос сохранён/)).toBeVisible()
+  fireEvent.click(pending)
+  expect(requests).toBe(1)
 })

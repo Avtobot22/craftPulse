@@ -93,6 +93,14 @@ func (r *Repo) Execution(ctx context.Context, s entity.Subject, project entity.I
 			if err != nil {
 				return err
 			}
+			// A new request may retry a failed poll immediately. Keep the error
+			// gate in Due so a failing scope cannot spin while another waits.
+			if out.Pending && action != "review" {
+				_, err = db.Exec(ctx, `UPDATE change.cloud_source SET last_error='' WHERE organization_id=$1 AND project_id=$2 AND last_error<>''`, org, p)
+				if err != nil {
+					return err
+				}
+			}
 			if action == "ci" {
 				_, err = db.Exec(ctx, `UPDATE change.cloud_run SET status='cancelled' WHERE organization_id=$1 AND project_id=$2 AND status IN ('queued','running')`, org, p)
 				if err != nil {
@@ -100,13 +108,28 @@ func (r *Repo) Execution(ctx context.Context, s entity.Subject, project entity.I
 				}
 			}
 		}
-		rows, err := db.Query(ctx, `SELECT s.display_name,r.sha,r.reason,r.status,r.detail,r.created_at,r.profiles,
- (SELECT count(*) FROM jsonb_object_keys(r.scanned)),(SELECT count(*) FROM jsonb_object_keys(r.reused))`+sources+`
- JOIN change.cloud_run r ON (r.organization_id,r.project_id,r.scope_id)=(a.organization_id,a.project_id,s.id)
- WHERE `+active+` AND a.project_id=$2 AND r.reason<>'seed'
- UNION ALL SELECT s.display_name,'','poll','failed',cs.last_error,cs.due_at-interval '2 minutes','{}'::text[],0,0
- `+sources+links+` WHERE `+active+` AND a.project_id=$2 AND cs.last_error<>''
- ORDER BY 6 DESC LIMIT 20`, org, p)
+		rows, err := db.Query(ctx, `WITH repositories AS (
+ SELECT s.id,coalesce(nullif(v.path,''),s.display_name) AS repository,i.provider,c.paused_until,c.sync_paused,`+sourceReady+` AS ready
+ `+sources+`
+ LEFT JOIN normalize.source_object o ON (o.organization_id,o.id)=(s.organization_id,s.area_id) AND NOT o.restricted AND o.deleted_at IS NULL
+ LEFT JOIN normalize.repository_version v ON (v.organization_id,v.repository_id)=(o.organization_id,o.id) AND v.superseded_seq IS NULL
+ WHERE `+active+` AND a.project_id=$2
+ ), history AS (
+ SELECT s.repository,r.sha,r.reason,r.status,r.detail,r.created_at,r.profiles,
+ (SELECT count(*) FROM jsonb_object_keys(r.scanned)),(SELECT count(*) FROM jsonb_object_keys(r.reused))
+ FROM repositories s JOIN change.cloud_run r ON r.organization_id=$1 AND r.project_id=$2 AND r.scope_id=s.id
+ WHERE r.reason<>'seed'
+ UNION ALL SELECT s.repository,'','poll','failed',cs.last_error,cs.due_at-interval '2 minutes','{}'::text[],0,0
+ FROM repositories s JOIN change.cloud_source cs ON cs.organization_id=$1 AND cs.project_id=$2 AND cs.scope_id=s.id
+ WHERE $3='cloud' AND cs.last_error<>'' AND s.ready
+ )
+ SELECT repository,'','poll','queued',
+ CASE WHEN sync_paused THEN 'Сбор приостановлен администратором. Проверки продолжатся после возобновления сбора.'
+ ELSE (CASE provider WHEN 'github' THEN 'GitHub' ELSE 'GitLab' END) ||
+ ' ограничил частоту запросов до ' || to_char(paused_until AT TIME ZONE 'UTC','DD.MM.YYYY HH24:MI:SS') || ' UTC. Повторим автоматически.' END,
+ greatest(paused_until,now()),'{}'::text[],0,0
+ FROM repositories WHERE $3='cloud' AND NOT ready
+ UNION ALL (SELECT * FROM history ORDER BY status='running' DESC,created_at DESC,reason='manual' DESC,sha LIMIT 20)`, org, p, out.Mode)
 		if err != nil {
 			return err
 		}
