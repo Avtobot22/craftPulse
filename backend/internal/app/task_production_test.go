@@ -101,9 +101,25 @@ func TestTaskProduction_ExactReleaseAndRepositoryRights(t *testing.T) {
 	assert.Equal(t, "not_observed", string(without.ProductionDelivery.State))
 	assert.Nil(t, without.ProductionDelivery.Release)
 	importRollout("correct", "succeeded", area, service, sha)
+	for _, id := range []string{"correct", "wrong-sha", "unconfirmed"} {
+		incident := &entity.ProductionIncident{Title: "Incident " + id, Signal: "incident", ServiceIDs: []entity.ID{service}}
+		if id != "unconfirmed" {
+			incident.KnownCause = &entity.ProductionReference{Source: "production-feed", ExternalID: id}
+		}
+		observation := entity.ProductionObservation{
+			ProductionReference: entity.ProductionReference{Source: "incident-feed", ExternalID: id},
+			Exposure:            "production", Environment: "primary", SourceURL: "https://source.example/incidents/" + id, OccurredAt: e.day(4).Add(time.Minute), ObservedAt: now, Incident: incident,
+		}
+		res := e.json(t, e.member, http.MethodPost, productionPath, nil, map[string][]entity.ProductionObservation{"observations": {observation}})
+		require.Equal(t, http.StatusNoContent, res.Code, res.Body.String())
+	}
 	with := read(e.member)
 	require.NotNil(t, with.ProductionDelivery)
 	require.NotNil(t, with.ProductionDelivery.Release)
+	require.NotNil(t, with.ProductionDelivery.Release.ConfirmedIncidents)
+	incidents := *with.ProductionDelivery.Release.ConfirmedIncidents
+	require.Len(t, incidents, 1)
+	assert.Equal(t, "Incident correct", incidents[0].Title)
 	assert.Equal(t, "confirmed", string(with.ProductionDelivery.State))
 	assert.Equal(t, uuid.UUID(mr), with.ProductionDelivery.Release.MergeRequestId)
 	assert.Equal(t, sha, with.ProductionDelivery.Release.Sha)

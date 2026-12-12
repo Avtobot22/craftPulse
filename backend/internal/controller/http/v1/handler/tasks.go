@@ -347,8 +347,16 @@ func taskDetailBody(detail *entity.TaskDetail) openapi.TaskDetail {
 	if d := detail.ProductionDelivery; d != nil {
 		out.ProductionDelivery = &openapi.TaskProductionDelivery{State: openapi.TaskProductionDeliveryState(d.State), From: d.From, To: d.To}
 		if r := d.Release; r != nil {
+			incidents := make([]openapi.ReleaseIncident, 0, len(r.Incidents))
+			for _, i := range r.Incidents {
+				incidents = append(incidents, openapi.ReleaseIncident{Title: i.Title, SourceUrl: i.SourceURL, OccurredAt: i.OccurredAt, RecoveredAt: i.RecoveredAt})
+			}
 			out.ProductionDelivery.Release = &openapi.TaskProductionRelease{
+				RolledBack:     r.RolledBack,
 				MergeRequestId: uuid.UUID(r.MRID), Sha: r.SHA, Environment: r.Environment, OccurredAt: r.OccurredAt, SourceUrl: r.SourceURL,
+			}
+			if len(incidents) > 0 {
+				out.ProductionDelivery.Release.ConfirmedIncidents = &incidents
 			}
 		}
 	}
