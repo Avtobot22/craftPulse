@@ -73,7 +73,7 @@ def expected_facts(issues):
     facts = {}
     for issue_id, issue in issues.items():
         history = [{"id": issue_id + "/created", "at": issue["created"], "field": None,
-                    "kind": "created", "before": None, "after": None, "actor": None}]
+                    "kind": "created", "before": None, "after": None, "actor": issue["creator"]}]
         for change in issue["history"]:
             occurrences = Counter()
             for item in change["items"]:
