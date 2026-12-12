@@ -47,7 +47,9 @@ export function CheckProjectRoute({
               items={[
                 {
                   id: isProfile ? 'profile-ci' : 'ci-profile',
-                  label: isProfile ? 'Инструкция CI' : 'К матрице проверок',
+                  label: isProfile
+                    ? 'Где запускать проверки'
+                    : 'К матрице проверок',
                   to: {
                     pathname: generatePath(
                       isProfile

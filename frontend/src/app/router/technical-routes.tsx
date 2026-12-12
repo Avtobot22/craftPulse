@@ -68,9 +68,9 @@ export const technicalRoutes = (api: ApiClient) =>
       element: (
         <CheckProjectRoute
           section="ci"
-          title="Подключение шага CI"
+          title="Запуск проверок"
           icon={BranchesDown}
-          description="Настройка передачи результатов сборок и проверок из CI."
+          description="Выберите, где проверять код и документацию проекта."
         >
           {(projectId, actions) => (
             <CiConfigurationPage

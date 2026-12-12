@@ -342,3 +342,53 @@ export function listBaselines(
       ).data,
   })
 }
+
+export type CheckExecution = Schema['CheckExecution']
+export type CheckAction =
+  operations['updateCheckExecution']['requestBody']['content']['application/json']['action']
+function readExecution(value: unknown): CheckExecution {
+  const raw = readRecord(value)
+  if (raw.mode !== 'ci' && raw.mode !== 'cloud') throw new InvalidResponse()
+  return {
+    mode: raw.mode,
+    available: readBoolean(raw.available),
+    pending: readBoolean(raw.pending),
+    repositories: readNumber(raw.repositories),
+    discovered: readArray(raw.discovered, readString),
+    runs: readArray(raw.runs, (item) => {
+      const row = readRecord(item)
+      return {
+        repository: readString(row.repository),
+        sha: readString(row.sha),
+        created_at: readString(row.created_at),
+        reason: readString(row.reason),
+        status: readString(row.status),
+        detail: readString(row.detail),
+        profiles: readArray(row.profiles, readString),
+      }
+    }),
+  }
+}
+export function checkExecution(api: ApiClient, projectId: string) {
+  return queryOptions({
+    queryKey: ['check-execution', projectId],
+    queryFn: async ({ signal }) =>
+      (
+        await api.read(
+          '/projects/{project_id}/check-execution',
+          readExecution,
+          { pathParams: { project_id: projectId }, signal },
+        )
+      ).data,
+    refetchInterval: (query) =>
+      query.state.data?.mode === 'cloud' ? 10_000 : 60_000,
+  })
+}
+export async function updateCheckExecution(
+  api: ApiClient,
+  projectId: string,
+  action: CheckAction,
+) {
+  return (await api.updateCheckExecution(projectId, { action }, readExecution))
+    .data
+}

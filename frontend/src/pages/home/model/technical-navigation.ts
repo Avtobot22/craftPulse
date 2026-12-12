@@ -41,7 +41,7 @@ export const technicalNavigation = [
   {
     pattern: routePaths.ciConfiguration,
     path: generatePath(routePaths.ciConfiguration),
-    label: 'Подключение шага CI',
+    label: 'Запуск проверок',
     action: 'check_profiles.manage',
   },
 ]
