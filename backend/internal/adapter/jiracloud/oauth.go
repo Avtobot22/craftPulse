@@ -71,7 +71,7 @@ func (a *Adapter) ExchangeCode(ctx context.Context, call adaptersdk.Call, code, 
 	}
 	user := accessUser{client: a.client, gate: &accessGate{slots: make(chan struct{}, 1)}, base: _oauthGateway + binding.InstanceKey, token: tok.Access}
 	var actor jiraAccount
-	if err := user.get(ctx, "oauth_account", "myself", &actor); err != nil {
+	if err := user.get(ctx, "oauth_account", _api+"myself", &actor); err != nil {
 		return adaptersdk.UserToken{}, err
 	}
 	if actor.AccountID == "" || !actor.Active {

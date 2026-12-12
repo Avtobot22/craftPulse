@@ -245,7 +245,7 @@ func newJiraTestEnvWithAccess(t *testing.T, access http.Handler, timeout time.Du
 	t.Helper()
 	fixture := readJiraFixture(t)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Host == "api.atlassian.com" && access != nil {
+		if (r.Host == "api.atlassian.com" || r.Host == "auth.atlassian.com") && access != nil {
 			access.ServeHTTP(w, r)
 			return
 		}
@@ -253,11 +253,11 @@ func newJiraTestEnvWithAccess(t *testing.T, access http.Handler, timeout time.Du
 	})
 	upstream := httptest.NewUnstartedServer(handler)
 	ca := newTestCA(t, "Jira Cloud test")
-	upstream.TLS, _ = ca.serverTLS(t, time.Now().Add(time.Hour), "example.com", "api.atlassian.com")
+	upstream.TLS, _ = ca.serverTLS(t, time.Now().Add(time.Hour), "example.com", "api.atlassian.com", "auth.atlassian.com")
 	upstream.StartTLS()
 	t.Cleanup(upstream.Close)
 	client := adaptersdk.NewSourceClient(adaptersdk.ClientConfig{
-		RootCAs: ca.pool, Resolver: mapResolver{"example.com": _gitPublic, "api.atlassian.com": _gitPublic}, Timeout: timeout,
+		RootCAs: ca.pool, Resolver: mapResolver{"example.com": _gitPublic, "api.atlassian.com": _gitPublic, "auth.atlassian.com": _gitPublic}, Timeout: timeout,
 		Connect: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, upstream.Listener.Addr().String())
 		},
