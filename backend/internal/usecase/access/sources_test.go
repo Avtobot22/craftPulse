@@ -53,6 +53,7 @@ func (f *fakeOrg) UserSourceAccount(_ context.Context, _, user, instance entity.
 
 // fakeSources answers CheckAccess by the native ID of the item; block holds every check until it is closed.
 type fakeSources struct {
+	mode      entity.AccessMode
 	areas     []entity.AreaSource
 	mu        sync.Mutex
 	decision  map[string]string
@@ -90,14 +91,15 @@ func (f *fakeSources) CheckAccess(ctx context.Context, _, _ entity.ID, in entity
 	if f.err != nil {
 		return entity.SourceAccessResult{}, f.err
 	}
-	d, ok := f.decision[in.Items[0].NativeID]
-	if !ok {
-		d = entity.SourceUnknown
+	result := entity.SourceAccessResult{Mode: f.mode, MaxAgeSeconds: f.maxAge}
+	for _, item := range in.Items {
+		d, ok := f.decision[item.NativeID]
+		if !ok {
+			d = entity.SourceUnknown
+		}
+		result.Decisions = append(result.Decisions, entity.SourceAccessDecision{Decision: d, CheckedAt: f.checkedAt()})
 	}
-	return entity.SourceAccessResult{
-		MaxAgeSeconds: f.maxAge,
-		Decisions:     []entity.SourceAccessDecision{{Decision: d, CheckedAt: f.checkedAt()}},
-	}, nil
+	return result, nil
 }
 
 func (f *fakeSources) set(native, decision string) {
@@ -626,4 +628,26 @@ func TestDecide_RecheckingRevokesPreviousGrants(t *testing.T) {
 	assert.True(t, got.Area(otherArea))
 	assert.Equal(t, []entity.ID{other.ID}, got.Objects())
 	assert.Equal(t, []entity.AccessNote{{Code: entity.NoteCheckUnavailable, ConnectionID: _conn}}, got.Notes())
+}
+
+func TestTaskBatchCachesEachIssueForItsUser(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	e.sources.mode = entity.AccessUserToken
+	source := entity.AreaSource{ConnectionID: entity.ID{4}, AreaID: entity.ID{6}, Kind: entity.ScopeTrackerProject, UserToken: true}
+	targets := []target{
+		{id: entity.ID{1}, source: source, object: &entity.RestrictedObject{Kind: entity.ObjectTask, NativeID: "101"}},
+		{id: entity.ID{2}, source: source, object: &entity.RestrictedObject{Kind: entity.ObjectTask, NativeID: "102"}},
+	}
+	e.sources.set("101", entity.SourceAllowed)
+	e.sources.set("102", entity.SourceDenied)
+	want := []string{entity.SourceAllowed, entity.SourceDenied}
+	assert.Equal(t, want, e.uc.run(t.Context(), _org, _user, targets))
+	assert.Equal(t, want, e.uc.run(t.Context(), _org, _user, targets))
+	assert.EqualValues(t, 1, e.sources.calls.Load())
+	e.sources.set("101", entity.SourceDenied)
+	assert.Equal(t, []string{entity.SourceDenied, entity.SourceDenied}, e.uc.run(t.Context(), _org, entity.ID{9}, targets))
+	e.uc.checks.invalidate(_org, _user, source.ConnectionID)
+	assert.Equal(t, []string{entity.SourceDenied, entity.SourceDenied}, e.uc.run(t.Context(), _org, _user, targets))
+	assert.EqualValues(t, 3, e.sources.calls.Load())
 }
