@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -29,6 +30,7 @@ import (
 var githubActionsResponses []byte
 
 type githubCIFixture struct {
+	listing   http.HandlerFunc
 	responses map[string]json.RawMessage
 	zip       []byte
 	rerun     atomic.Bool
@@ -48,6 +50,10 @@ func (f *githubCIFixture) serve(w http.ResponseWriter, r *http.Request) bool {
 	}
 	if !strings.HasPrefix(path, runs) {
 		return false
+	}
+	if path == runs && f.listing != nil {
+		f.listing(w, r)
+		return true
 	}
 	query := r.URL.Query()
 	if query.Has("created") {
@@ -109,6 +115,55 @@ func TestContract_GitHubAdapterCI(t *testing.T) {
 	e, f := newGitHubCIEnv(t)
 	f.rerun.Store(true)
 	contracttest.Run(t, e.target)
+}
+
+func TestGitHubAdapterCIResumesListing(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubCIEnv(t)
+	updates := make(map[int]string)
+	for _, id := range []int{500, 501} {
+		var run struct {
+			UpdatedAt string `json:"updated_at"`
+		}
+		require.NoError(t, json.Unmarshal(f.responses["/repos/demo/project-7/actions/runs/"+strconv.Itoa(id)], &run))
+		updates[id] = run.UpdatedAt
+	}
+	var calls atomic.Int32
+	f.listing = func(w http.ResponseWriter, r *http.Request) {
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		page = max(1, page)
+		calls.Add(1)
+		// After page four a new run shifts page five onto the last ID already read.
+		ids := []int{505, 504, 503, 502, 502, 501, 500}
+		total := 6
+		if page >= 5 {
+			total++
+		}
+		if page < len(ids) {
+			w.Header().Set("Link", fmt.Sprintf("<https://api.github.com/repositories/7/actions/runs?page=%d>; rel=\"next\"", page+1))
+		}
+		runID := ids[page-1]
+		updated := "2026-11-25T10:00:00Z"
+		if at, ok := updates[runID]; ok {
+			updated = at
+		}
+		_, _ = fmt.Fprintf(w, `{"total_count":%d,"workflow_runs":[{"id":%d,"updated_at":%q}]}`, total, runID, updated)
+	}
+	e.probe(t)
+	in := e.target.Fetch
+	status, body := e.call(t, http.MethodPost, "fetch", in)
+	require.Equal(t, http.StatusServiceUnavailable, status, string(body))
+	require.Contains(t, string(body), `"preparing"`)
+	require.EqualValues(t, 4, calls.Load())
+	pkg, _ := e.fetch(t, in)
+	cursor := pkg.Manifest.Selection.NextCursor
+	require.NotNil(t, cursor)
+	require.Equal(t, "500", cursor.NativeId)
+	require.EqualValues(t, 7, calls.Load())
+	in.Cursor = &adaptersdk.Cursor{NativeId: cursor.NativeId, ModifiedAt: cursor.ModifiedAt}
+	pkg, _ = e.fetch(t, in)
+	require.Equal(t, "501", pkg.Manifest.Selection.NextCursor.NativeId)
+	require.EqualValues(t, 7, calls.Load())
 }
 
 func TestGitHubAdapterCIRerunAndReports(t *testing.T) {

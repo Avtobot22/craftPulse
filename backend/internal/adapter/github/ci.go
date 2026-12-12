@@ -54,39 +54,8 @@ func (r workflowRun) pullID(repoID int64) *string {
 
 func runsPath(repo repository) string { return repo.path() + "/actions/runs" }
 
-func (s source) selectRuns(ctx context.Context, repo repository, period adaptersdk.Period, cursor *adaptersdk.Cursor, limit int) ([]coordinate, error) {
-	var after coordinate
-	if cursor != nil {
-		n, ok := numeric(cursor.NativeId)
-		if !ok && cursor.NativeId != "" {
-			return nil, adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidRequest, "invalid GitHub workflow run cursor")
-		}
-		after = coordinate{ID: n, UpdatedAt: cursor.ModifiedAt}
-	}
-	items := make([]coordinate, 0, limit)
-	// GitHub filters by creation time only. An old run can be updated by a rerun,
-	// so scan the unfiltered collection and select by modification time locally.
-	err := walkCI(ctx, s, runsPath(repo), "workflow_runs", func(run coordinate) error {
-		if run.UpdatedAt.IsZero() {
-			return invalidCI("GitHub workflow run has no update time")
-		}
-		if compare(run, after) > 0 && (period.From == nil || !run.UpdatedAt.Before(*period.From)) &&
-			(period.To == nil || run.UpdatedAt.Before(*period.To)) {
-			at, _ := slices.BinarySearchFunc(items, run, compare)
-			if at < limit {
-				if len(items) == limit {
-					items = items[:limit-1]
-				}
-				items = slices.Insert(items, at, run)
-			}
-		}
-		return nil
-	})
-	return items, err
-}
-
 func (s source) manifestRuns(ctx context.Context, repo repository, in adaptersdk.ManifestInput, cursor *adaptersdk.Cursor) ([]coordinate, error) {
-	return s.selectRuns(ctx, repo, in.Period, cursor, in.Limit+1)
+	return s.selectRuns(ctx, repo, in.Period, cursor, in.Limit+1, true)
 }
 
 func selectRunIDs(keys []adaptersdk.ObjectKey, cursor *adaptersdk.Cursor) ([]coordinate, error) {
@@ -118,7 +87,7 @@ func (s source) fetchCI(ctx context.Context, repo repository, in adaptersdk.Fetc
 	if len(in.ObjectKeys) > 0 {
 		items, err = selectRunIDs(in.ObjectKeys, in.Cursor)
 	} else {
-		items, err = s.selectRuns(ctx, repo, in.Period, in.Cursor, 2)
+		items, err = s.selectRuns(ctx, repo, in.Period, in.Cursor, 2, false)
 	}
 	if err != nil || len(items) == 0 {
 		return err
@@ -127,6 +96,10 @@ func (s source) fetchCI(ctx context.Context, repo repository, in adaptersdk.Fetc
 	path := runsPath(repo) + "/" + id(item.ID)
 	var run workflowRun
 	if err := s.get(ctx, "workflow_run", path, &run); err != nil {
+		if len(in.ObjectKeys) == 0 && hasCode(err, adaptersdk.AdapterErrorCodeNotFound) {
+			s.runs.forget(s.listingKey(repo, false))
+			return adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "GitHub workflow run disappeared during selection")
+		}
 		return err
 	}
 	if run.ID != item.ID || run.Repository.ID != repo.ID || run.WorkflowID <= 0 || run.Attempt <= 0 ||
@@ -134,6 +107,7 @@ func (s source) fetchCI(ctx context.Context, repo repository, in adaptersdk.Fetc
 		return invalidCI("GitHub workflow run details do not match the repository or lack metadata")
 	}
 	if !item.UpdatedAt.IsZero() && !run.UpdatedAt.Equal(item.UpdatedAt) {
+		s.runs.forget(s.listingKey(repo, false))
 		return adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnavailable, "GitHub workflow run changed during selection")
 	}
 
