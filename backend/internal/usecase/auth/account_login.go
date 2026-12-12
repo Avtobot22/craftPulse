@@ -23,6 +23,8 @@ const (
 )
 
 type AccountStore interface {
+	GitHubMember(context.Context, entity.ID, string) (entity.ID, error)
+	LinkLocalGitHub(context.Context, entity.Subject, string) (bool, error)
 	ChargeLogin(context.Context, []byte, time.Time) error
 	ClearLoginLimit(context.Context, []byte) error
 	SaveChallenge(context.Context, entity.AccountChallenge) error
@@ -307,17 +309,7 @@ func (u *Accounts) GitHubSession(ctx context.Context, org entity.ID, native, cur
 		if err := u.sources.LockGitHubLoginProvider(ctx, org); err != nil {
 			return err
 		}
-		a, err := u.accounts.LockIdentity(ctx, "", native, entity.Subject{})
-		if err != nil {
-			return err
-		}
-		if a.ID.IsZero() || a.Email == "" || len(a.PasswordHash) == 0 {
-			return entity.ErrNotFound
-		}
-		_, user, err := u.accounts.MemberOrg(ctx, a.ID, org)
-		if errors.Is(err, entity.ErrForbidden) {
-			return entity.ErrNotFound
-		}
+		user, err := u.accounts.GitHubMember(ctx, org, native)
 		if err != nil {
 			return err
 		}
@@ -344,15 +336,30 @@ func (u *Accounts) GitHubLink(ctx context.Context, member entity.Subject, native
 		if err != nil {
 			return err
 		}
-		if a.ID.IsZero() || a.Email == "" || len(a.PasswordHash) == 0 {
-			return entity.ErrInvalidAccountCredentials
-		}
 		if a.GitHub != "" && a.GitHub != native {
 			return entity.ErrStateConflict
 		}
-		a.GitHub = native
-		if err := u.accounts.SaveIdentity(ctx, &a); err != nil {
+		local, err := u.accounts.LinkLocalGitHub(ctx, member, native)
+		if err != nil {
 			return err
+		}
+		if !a.ID.IsZero() && a.Email != "" && len(a.PasswordHash) > 0 {
+			a.GitHub = native
+			if err := u.accounts.SaveIdentity(ctx, &a); err != nil {
+				return err
+			}
+		} else if !local {
+			return entity.ErrInvalidAccountCredentials
+		}
+		owner, err := u.accounts.GitHubMember(ctx, member.OrganizationID, native)
+		if errors.Is(err, entity.ErrNotFound) {
+			return entity.ErrStateConflict
+		}
+		if err != nil {
+			return err
+		}
+		if owner != member.UserID {
+			return entity.ErrStateConflict
 		}
 		return u.recordLocal(ctx, member.OrganizationID, member.UserID, "account.github.link")
 	})

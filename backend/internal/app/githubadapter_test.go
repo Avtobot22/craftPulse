@@ -34,25 +34,27 @@ const _githubToken = "fixture-github-secret"
 var githubResponses []byte
 
 type githubFixture struct {
-	responses           map[string]json.RawMessage
-	publication         *githubPublicationFixture
-	ci                  *githubCIFixture
-	failure             atomic.Int32
-	moved               atomic.Bool
-	reorder             atomic.Bool
-	firstPage           atomic.Int32
-	commentCount        atomic.Int32
-	firstComments       atomic.Int32
-	commentPageFailure  atomic.Int32
-	activityUnavailable atomic.Bool
-	activityRefChanged  atomic.Bool
-	newHead             atomic.Bool
-	firstActivity       atomic.Int32
-	forkUnavailable     atomic.Bool
-	historyScenario     atomic.Int32
-	historyFailure      atomic.Pointer[githubHistoryFailure]
-	manyAuthors         atomic.Bool
-	manyReviewers       atomic.Bool
+	responses             map[string]json.RawMessage
+	publication           *githubPublicationFixture
+	ci                    *githubCIFixture
+	githubMembership      atomic.Int32
+	githubAccountMismatch atomic.Bool
+	failure               atomic.Int32
+	moved                 atomic.Bool
+	reorder               atomic.Bool
+	firstPage             atomic.Int32
+	commentCount          atomic.Int32
+	firstComments         atomic.Int32
+	commentPageFailure    atomic.Int32
+	activityUnavailable   atomic.Bool
+	activityRefChanged    atomic.Bool
+	newHead               atomic.Bool
+	firstActivity         atomic.Int32
+	forkUnavailable       atomic.Bool
+	historyScenario       atomic.Int32
+	historyFailure        atomic.Pointer[githubHistoryFailure]
+	manyAuthors           atomic.Bool
+	manyReviewers         atomic.Bool
 }
 
 type githubHistoryFailure struct {
@@ -79,6 +81,22 @@ func (f *githubFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	path := r.URL.Path
+	switch path {
+	case "/repositories/7/collaborators/reporter":
+		code := int(f.githubMembership.Load())
+		if code == 0 {
+			code = http.StatusNoContent
+		}
+		w.WriteHeader(code)
+		return
+	case "/repositories/7/collaborators/reporter/permission":
+		if f.githubAccountMismatch.Load() {
+			_, _ = io.WriteString(w, `{"permission":"admin","user":{"id":999,"login":"reporter"}}`)
+		} else {
+			_, _ = w.Write(f.responses["/repos/demo/project-7/collaborators/reporter/permission"])
+		}
+		return
+	}
 	if f.ci != nil && f.ci.serve(w, r) {
 		return
 	}
@@ -394,7 +412,7 @@ func TestGitHubAdapterReadsHistoryAndManifest(t *testing.T) {
 	probe := e.probe(t)
 	require.NotNil(t, probe.Edition)
 	assert.Equal(t, "GitHub.com", *probe.Edition)
-	assert.Nil(t, probe.AccessMode)
+	assert.Equal(t, new(adaptersdk.ProbeResultAccessModeServiceAccount), probe.AccessMode)
 	assertGitHubProbeCapabilities(t, probe, adaptersdk.CapabilityStateVerified)
 	in := e.target.Fetch
 	p, result := e.fetch(t, in)
@@ -972,4 +990,37 @@ func githubRecords(t *testing.T, e gitLabTestEnv, in adaptersdk.FetchInput) (pkg
 		records[key] = *rec
 	}
 	return p, records
+}
+
+func TestGitHubCollaboratorAccess(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubFixture(t)
+	e.probe(t)
+	in := *e.target.CheckAccess
+	mr := adaptersdk.AccessItemObjectKindMergeRequest
+	in.Items = append(in.Items, adaptersdk.AccessItem{ItemKind: adaptersdk.AccessItemItemKindObject, ObjectKind: &mr, NativeId: "500"})
+	for _, tc := range []struct {
+		name     string
+		status   int
+		mismatch bool
+		want     adaptersdk.AccessDecisionDecision
+	}{
+		{"active collaborator", 204, false, adaptersdk.AccessDecisionDecisionAllowed},
+		{"revoked on public repository", 404, false, adaptersdk.AccessDecisionDecisionDenied},
+		{"provider unavailable", 503, false, adaptersdk.AccessDecisionDecisionUnknown},
+		{"renamed login now belongs to another account", 204, true, adaptersdk.AccessDecisionDecisionUnknown},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f.githubMembership.Store(int32(tc.status))
+			f.githubAccountMismatch.Store(tc.mismatch)
+			status, body := e.call(t, http.MethodPost, "check-access", in)
+			require.Equal(t, 200, status)
+			var result adaptersdk.CheckAccessResult
+			require.NoError(t, json.Unmarshal(body, &result))
+			require.Len(t, result.Decisions, 2)
+			assert.Equal(t, tc.want, result.Decisions[0].Decision)
+			assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, result.Decisions[1].Decision)
+			assert.Equal(t, new(0), result.MaxAgeSeconds)
+		})
+	}
 }

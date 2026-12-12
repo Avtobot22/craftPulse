@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	httpctrl "github.com/Avtobot22/craftPulse/backend/internal/controller/http"
+	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/githubidentity"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/oidc"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/auth"
@@ -187,4 +188,29 @@ func TestGitHubBrowserLoginAndExplicitLink(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "/login/demo?github_error=unlinked", finish(blocked, state))
 	require.Empty(t, blocked.cookies["__Host-cp_session"])
+	t.Run("local member links and signs in without email", func(t *testing.T) {
+		const slug = "github-local"
+		accounts := legacyAccounts(t, e)
+		form := entity.LocalAccountForm{Slug: slug, OrganizationName: "Local team", Username: "owner", DisplayName: "Owner", Password: "local-test-password"}
+		_, err := accounts.Enroll(t.Context(), form, true, "")
+		require.NoError(t, err)
+		local := newBrowser()
+		journey.post(local, "session/local", map[string]string{"slug": slug, "username": "owner", "password": "local-test-password"}, 204)
+		member := journey.member(local, slug, "administrator")
+		e.addLoginSource(t, entity.ID(member.Organization.ID), "github", "active")
+		require.Equal(t, "/account/security?linked=github", finish(local, begin(local, "link", "")))
+		require.Equal(t, "/account/security?linked=github", finish(local, begin(local, "link", "")))
+		logged := newBrowser()
+		require.Equal(t, "/#github-login-complete", finish(logged, begin(logged, "login", slug)))
+		require.Equal(t, member.User.ID, journey.member(logged, slug, "administrator").User.ID)
+		inv := journey.post(local, "member-invitations", map[string]string{"username": "teammate", "role": "developer"}, 201)
+		var invite struct{ Token string }
+		require.NoError(t, json.Unmarshal(inv.Body.Bytes(), &invite))
+		form.Username, form.DisplayName, form.InvitationToken = "teammate", "Teammate", entity.Secret(invite.Token)
+		_, err = accounts.Enroll(t.Context(), form, false, "")
+		require.NoError(t, err)
+		other := newBrowser()
+		journey.post(other, "session/local", map[string]string{"slug": slug, "username": "teammate", "password": "local-test-password"}, 204)
+		require.Equal(t, "/account/security?github_error=conflict", finish(other, begin(other, "link", "")))
+	})
 }

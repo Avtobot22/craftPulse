@@ -81,3 +81,40 @@ func (r *Repo) ConsumeInvitation(ctx context.Context, orgID entity.ID, name stri
 	invite.InvitedBy = entity.ID(by)
 	return invite, err
 }
+
+// LinkLocalGitHub only binds an existing password login in this organization.
+// The OAuth callback has verified the GitHub ID and the initiating browser session.
+func (r *Repo) LinkLocalGitHub(ctx context.Context, s entity.Subject, native string) (bool, error) {
+	db := postgres.Conn(ctx, r.pool)
+	// Serialize local and email-backed link attempts for the same provider identity.
+	if _, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, s.OrganizationID.String()+"/github/"+native); err != nil {
+		return false, err
+	}
+	var current string
+	err := db.QueryRow(ctx, `SELECT coalesce(github_id,'') FROM auth.local_account
+		WHERE organization_id=$1 AND user_id=$2 FOR UPDATE`, uuid.UUID(s.OrganizationID), uuid.UUID(s.UserID)).Scan(&current)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if current != "" && current != native {
+		return false, entity.ErrStateConflict
+	}
+	_, err = db.Exec(ctx, `UPDATE auth.local_account SET github_id=$3 WHERE organization_id=$1 AND user_id=$2`, uuid.UUID(s.OrganizationID), uuid.UUID(s.UserID), native)
+	return true, mapDuplicate(err)
+}
+
+// GitHubMember resolves both the original email-backed binding and local-only bindings.
+// Refuse ambiguous identities, including conflicts introduced by later email links.
+func (r *Repo) GitHubMember(ctx context.Context, org entity.ID, native string) (entity.ID, error) {
+	var id uuid.UUID
+	err := postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT u.id FROM org.app_user u
+		JOIN auth.member_github_identity g ON g.organization_id=u.organization_id AND g.user_id=u.id
+		WHERE g.organization_id=$1 AND g.github_id=$2 AND u.status='active' FOR SHARE OF u`, uuid.UUID(org), native).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return entity.ID{}, entity.ErrNotFound
+	}
+	return entity.ID(id), err
+}
