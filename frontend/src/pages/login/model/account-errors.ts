@@ -15,7 +15,7 @@ export function accountError(error: unknown, detail: string) {
 export function githubError(code: string | null) {
   if (!code) return null
   if (code === 'unlinked')
-    return 'Этот профиль GitHub ещё не привязан к участнику организации. Войдите по почте и откройте «Способы входа». Если вы ещё не участник, попросите приглашение у администратора.'
+    return 'Этот профиль GitHub ещё не привязан к участнику организации. Войдите с логином организации или по почте и откройте «Способы входа». Если вы ещё не участник, попросите приглашение у администратора.'
   if (code === 'cancelled')
     return 'Вход через GitHub отменён. Вы можете повторить попытку.'
   if (code === 'expired')

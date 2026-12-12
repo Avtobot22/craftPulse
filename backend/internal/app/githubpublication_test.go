@@ -194,7 +194,7 @@ func TestGitHubPublicationContract(t *testing.T) {
 	require.NoError(t, json.Unmarshal(githubPublicationResponses, &f.responses))
 	e, _ := newGitHubFixtureWithPublication(t, f)
 	initialProbe := e.probe(t)
-	assert.Nil(t, initialProbe.AccessMode)
+	assert.Equal(t, new(adaptersdk.ProbeResultAccessModeServiceAccount), initialProbe.AccessMode)
 	assertGitHubProbeCapabilities(t, initialProbe, adaptersdk.CapabilityStateVerified)
 
 	secret, err := json.Marshal(map[string]any{
@@ -231,7 +231,6 @@ func TestGitHubPublicationContract(t *testing.T) {
 	assert.Equal(t, adaptersdk.CapabilityStateMissing, webhook.State)
 	require.NotNil(t, webhook.ReasonCode)
 	assert.Equal(t, "github_webhook_unsupported", *webhook.ReasonCode)
-	assertGitHubAccessUnverified(t, e)
 
 	find := adaptersdk.FindPublishedInput{Action: adaptersdk.FindPublishedInputActionMrComment, Target: target, Marker: in.Marker}
 	assert.False(t, callGitHubFind(t, e, find).Found)
@@ -363,32 +362,6 @@ func TestGitHubPublicationContract(t *testing.T) {
 	assert.NotContains(t, e.logs.String(), _githubToken)
 	assert.NotContains(t, e.logs.String(), _githubWriteToken)
 	assert.NotContains(t, e.logs.String(), "RSA PRIVATE KEY")
-}
-
-func assertGitHubAccessUnverified(t *testing.T, e gitLabTestEnv) {
-	t.Helper()
-	in := *e.target.CheckAccess
-	mr := adaptersdk.AccessItemObjectKindMergeRequest
-	in.Items = append(in.Items, adaptersdk.AccessItem{
-		ItemKind: adaptersdk.AccessItemItemKindObject, ObjectKind: &mr, NativeId: "500",
-	})
-	const sourceRequest = "GitHub request"
-	requests := strings.Count(e.logs.String(), sourceRequest)
-	status, body := e.call(t, http.MethodPost, "check-access", in)
-	require.Equal(t, http.StatusOK, status, string(body))
-
-	var access adaptersdk.CheckAccessResult
-	require.NoError(t, json.Unmarshal(body, &access))
-	assert.Nil(t, access.MaxAgeSeconds)
-	assert.False(t, access.CheckedAt.IsZero())
-	require.Len(t, access.Decisions, len(in.Items))
-	for _, decision := range access.Decisions {
-		assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, decision.Decision)
-		assert.True(t, access.CheckedAt.Equal(decision.CheckedAt))
-		require.NotNil(t, decision.ReasonCode)
-		assert.Equal(t, "github_access_mode_unverified", *decision.ReasonCode)
-	}
-	assert.Equal(t, requests, strings.Count(e.logs.String(), sourceRequest))
 }
 
 func callGitHubPublish(t *testing.T, e gitLabTestEnv, in adaptersdk.PublishInput) adaptersdk.PublishResult {

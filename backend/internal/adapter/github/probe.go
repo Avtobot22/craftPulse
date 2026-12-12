@@ -49,6 +49,9 @@ func (a *Adapter) Probe(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	now := time.Now().UTC()
 	for i, kind := range kinds {
 		out.Capabilities = append(out.Capabilities, results[i].capability(kind, now))
+		if kind == adaptersdk.CapabilityCapabilityReadPermissions && results[i].success > 0 {
+			out.AccessMode = new(adaptersdk.ProbeResultAccessModeServiceAccount)
+		}
 	}
 	if err := call.BindSource(ctx, secret, githubBinding); err != nil {
 		return adaptersdk.ProbeResult{}, err
@@ -195,6 +198,11 @@ func (s source) probeHistory(ctx context.Context, repo repository, p pull) (stri
 	return "", nil
 }
 
+type collaboratorPermission struct {
+	Permission string  `json:"permission"`
+	User       account `json:"user"`
+}
+
 func (s source) probePermission(ctx context.Context, repo repository, subject account) (string, error) {
 	if subject.Login == "" {
 		subject = repo.Owner
@@ -202,10 +210,7 @@ func (s source) probePermission(ctx context.Context, repo repository, subject ac
 	if subject.Login == "" {
 		return "repository_owner_unavailable", nil
 	}
-	var reply struct {
-		Permission string  `json:"permission"`
-		User       account `json:"user"`
-	}
+	var reply collaboratorPermission
 	err := s.get(ctx, "permission", repo.path()+"/collaborators/"+url.PathEscape(subject.Login)+"/permission", &reply)
 	if unavailableScope(err) {
 		return "repository_permissions_unavailable", nil

@@ -302,3 +302,42 @@ func encodeTestCursor(t *testing.T, e *connectionsEnv) string {
 	require.NotNil(t, page.NextCursor)
 	return *page.NextCursor
 }
+
+func TestAccounts_LocalGitHubIdentityRequiresConfirmedAssignment(t *testing.T) {
+	t.Parallel()
+	e := newConnectionsEnv(t, testadapter.Config{})
+	orgs, _, err := newOrgAccess(e.app, e.clock, nil, nil)
+	require.NoError(t, err)
+	source, err := newConnectForTest(t, e).EnsureInstance(t.Context(), e.orgID, entity.ProviderGitHub, "https://github.com")
+	require.NoError(t, err)
+	admin := entity.ID(e.userID(t, e.orgID, _adminSub))
+	const native = "987654321"
+	var account uuid.UUID
+	require.NoError(t, pg.InOrgTx(t.Context(), e.app, uuid.UUID(e.orgID), func(ctx context.Context) error {
+		ids, err := orgs.EnsureSourceAccounts(ctx, e.orgID, source.ID, []entity.SourceAccount{{NativeID: native, Login: "verified-user", Kind: entity.PersonHuman, Described: true}})
+		account = uuid.UUID(ids[native])
+		return err
+	}))
+	code, _ := e.assign(t, uuid.New(), decision(account, "human", nil, nil, true))
+	require.Equal(t, http.StatusOK, code)
+	_, err = e.owner.Exec(t.Context(), "UPDATE connect.source_instance SET verified_at=now() WHERE id=$1", uuid.UUID(source.ID))
+	require.NoError(t, err)
+	check := func(want bool) {
+		t.Helper()
+		got, found, err := orgs.UserSourceAccount(t.Context(), e.orgID, admin, source.ID)
+		require.NoError(t, err)
+		require.Equal(t, want, found)
+		if want {
+			require.Equal(t, native, got.NativeID)
+		}
+	}
+	_, err = e.owner.Exec(t.Context(), `INSERT INTO auth.local_account(organization_id,user_id,username,password_hash,recovery_hash) VALUES($1,$2,'verified-user','test','test')`, uuid.UUID(e.orgID), uuid.UUID(admin))
+	require.NoError(t, err)
+	check(false)
+	_, err = e.owner.Exec(t.Context(), `UPDATE auth.local_account SET github_id=$3 WHERE organization_id=$1 AND user_id=$2`, uuid.UUID(e.orgID), uuid.UUID(admin), native)
+	require.NoError(t, err)
+	check(true)
+	_, err = e.owner.Exec(t.Context(), "UPDATE connect.source_instance SET verified_at=NULL WHERE id=$1", uuid.UUID(source.ID))
+	require.NoError(t, err)
+	check(false)
+}

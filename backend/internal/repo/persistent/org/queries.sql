@@ -371,10 +371,16 @@ JOIN org.account_assignment x ON x.organization_id = u.organization_id
 JOIN org.source_account a ON a.organization_id = x.organization_id AND a.id = x.source_account_id
 WHERE u.organization_id = sqlc.arg(organization_id) AND u.id = sqlc.arg(user_id) AND a.instance_id = sqlc.arg(instance_id)
     AND (x.person_id = u.person_id OR (
-        u.person_id IS NULL AND a.native_account_id = u.subject
-        AND EXISTS (SELECT 1 FROM connect.source_instance i
-                    WHERE i.organization_id = a.organization_id AND i.id = a.instance_id
-                      AND i.provider = 'gitlab' AND i.verified_at IS NOT NULL AND i.instance_key = u.issuer)
+        u.person_id IS NULL AND EXISTS (
+            SELECT 1 FROM connect.source_instance i
+            WHERE i.organization_id = a.organization_id AND i.id = a.instance_id AND i.verified_at IS NOT NULL AND (
+                (i.provider = 'gitlab' AND i.instance_key = u.issuer AND a.native_account_id = u.subject)
+                OR (i.provider = 'github' AND i.instance_key = 'https://github.com' AND EXISTS (
+                    SELECT 1 FROM auth.member_github_identity g
+                    WHERE g.organization_id = u.organization_id AND g.user_id = u.id AND g.github_id = a.native_account_id
+                ))
+            )
+        )
         AND NOT EXISTS (SELECT 1 FROM org.app_user other
                         WHERE other.organization_id = u.organization_id AND other.person_id = x.person_id
                           AND other.id <> u.id)

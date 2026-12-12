@@ -17,7 +17,7 @@ export function AccountSecurity() {
   const reason = params.get('github_error')
   const message =
     reason === 'unlinked'
-      ? 'Сначала подтвердите почту этой учётной записи, затем повторите привязку GitHub.'
+      ? 'Войдите с логином организации или подтвердите почту учётной записи и повторите привязку GitHub.'
       : githubError(reason)
   return (
     <AccountShell
@@ -68,8 +68,8 @@ export function AccountSecurity() {
         <section className="cp-account__stack">
           <h2>GitHub</h2>
           <p>
-            Профиль GitHub можно привязать после подтверждения почты этой
-            учётной записи.
+            Подтвердите свой профиль на GitHub, чтобы входить с ним в эту
+            организацию.
           </p>
           <GitHubButton />
         </section>

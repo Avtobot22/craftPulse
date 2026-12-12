@@ -421,12 +421,12 @@ it('остаётся на экране восстановления до пол�
   })
 })
 
-it('объясняет требование подтверждённой почты участнику после возврата GitHub', async () => {
+it('объясняет варианты привязки после возврата GitHub', async () => {
   setup('/account/security?github_error=unlinked', () =>
     jsonResponse({ local: true, github: false, sso_host: '' }),
   )
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Сначала подтвердите почту этой учётной записи',
+    'Войдите с логином организации или подтвердите почту',
   )
 })
 
