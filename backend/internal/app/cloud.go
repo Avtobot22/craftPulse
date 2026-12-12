@@ -162,8 +162,13 @@ func (w *cloudWorker) scan(ctx context.Context, orgID entity.ID) error {
 	profiles, receipts, detail, err := w.execute(run, &job)
 	cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer stop()
-	if until, paused := sourceRetryAt(err); paused && len(receipts) == 0 && job.Scanned == nil {
-		return w.repo.DeferScan(cleanup, job, until)
+	if err != nil && len(receipts) == 0 && job.Scanned == nil {
+		if until, paused := sourceRetryAt(err); paused {
+			return w.repo.DeferScan(cleanup, job, until)
+		}
+		if until, retry := analyzer.ArchiveRetry(err, job.Attempt, time.Now()); retry {
+			return w.repo.DeferScan(cleanup, job, until)
+		}
 	}
 	if err != nil {
 		w.log.Warn().Err(err).Str("cloud_run", job.ID.String()).Msg("cloud check interrupted")

@@ -21,6 +21,7 @@ func (r *Repo) Reuse(ctx context.Context, j Job, inputs map[string]string) (map[
 		rows, err := db.Query(ctx, `WITH recent AS (
  SELECT id,scanned,receipts,finished_at FROM change.cloud_run
  WHERE organization_id=$1 AND project_id=$2 AND scope_id=$3 AND status='completed'
+ AND (NOT $6::boolean OR (reason IN ('default','manual') AND ref_name=$7))
  AND scanned <> '{}'::jsonb AND finished_at > now()-interval '7 days'
  ORDER BY finished_at DESC LIMIT 100
  )
@@ -34,7 +35,23 @@ func (r *Repo) Reuse(ctx context.Context, j Job, inputs map[string]string) (map[
  AND p.component_id=part.key::uuid)
  AND EXISTS (SELECT FROM normalize.report p WHERE p.organization_id=$1 AND p.receipt_id=ANY(r.receipts)
  AND p.component_id=part.key::uuid AND p.area_id=$5 AND p.completeness='complete')
- ORDER BY part.key,r.finished_at DESC,r.id`, uuid.UUID(j.Org), uuid.UUID(j.Project), uuid.UUID(j.Scope), inputs, uuid.UUID(j.Area))
+ -- A PR report cannot establish a baseline. Even an earlier default run
+ -- is reusable only while its reports still cover the current matrix.
+ AND (NOT $6::boolean OR NOT EXISTS (
+   SELECT FROM change.profile_entry e
+   WHERE e.organization_id=$1 AND e.component_id=part.key::uuid AND e.mode='builtin'
+   AND e.profile_version_id=(SELECT id FROM change.profile_version
+     WHERE organization_id=$1 AND project_id=$2 ORDER BY version_no DESC LIMIT 1)
+   AND NOT EXISTS (
+     SELECT FROM change.baseline b
+     JOIN normalize.report p ON (p.organization_id,p.id)=(b.organization_id,b.report_id)
+     WHERE b.organization_id=$1 AND b.component_id=e.component_id AND b.language=e.language
+     AND b.analysis_kind=e.analysis_kind AND b.superseded_at IS NULL
+     AND p.receipt_id=ANY(r.receipts) AND p.area_id=$5 AND p.ref_name=$7
+   )
+ ))
+ ORDER BY part.key,r.finished_at DESC,r.id`, uuid.UUID(j.Org), uuid.UUID(j.Project), uuid.UUID(j.Scope),
+			inputs, uuid.UUID(j.Area), j.Reason == "default", j.Ref)
 		if err != nil {
 			return err
 		}
