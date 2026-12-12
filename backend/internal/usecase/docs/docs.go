@@ -67,17 +67,23 @@ func (u *UseCase) ListRoots(ctx context.Context, s entity.Subject, scope entity.
 	return out, err
 }
 
-func (u *UseCase) ListProjectRoots(ctx context.Context, s entity.Subject, scope entity.Scope, projectID entity.ID) ([]entity.ProjectDocumentationRoot, error) {
+func (u *UseCase) ListProjectRoots(ctx context.Context, s entity.Subject, scope entity.Scope, projectID entity.ID) ([]entity.ProjectDocumentationRoot, []entity.DocumentArea, error) {
 	if !slices.Contains(scope.Projects(), projectID) {
-		return nil, entity.ErrNotFound
+		return nil, nil, entity.ErrNotFound
 	}
+	var areas []entity.DocumentArea
 	var roots []entity.ProjectDocumentationRoot
 	err := u.d.Tx.JoinOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
 		var err error
-		roots, err = u.d.Repo.ProjectRoots(ctx, s.OrganizationID, projectID, scope.Services(), u.d.Clock.Now())
+		at := u.d.Clock.Now()
+		areas, err = u.d.Repo.ProjectAreas(ctx, s.OrganizationID, projectID, at)
+		if err != nil {
+			return err
+		}
+		roots, err = u.d.Repo.ProjectRoots(ctx, s.OrganizationID, projectID, scope.Services(), at)
 		return err
 	})
-	return roots, err
+	return roots, areas, err
 }
 
 func (u *UseCase) latest(ctx context.Context, orgID, serviceID entity.ID) (entity.DocumentationRootSet, error) {

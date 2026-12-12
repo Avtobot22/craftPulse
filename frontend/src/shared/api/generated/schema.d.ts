@@ -2491,8 +2491,8 @@ export interface paths {
         };
         /**
          * Документы проекта
-         * @description До трёх текущих документов из подтверждённых корней доступных сервисов.
-         *     В выборку входят корни в областях, связанных с проектом. Применяются
+         * @description Общие документы проекта и документы доступных сервисов без повторов.
+         *     Без параметров выдаются до трёх примеров. Применяются
          *     актуальные права сервиса, области источника и отдельных документов.
          *     Время проверки относится к указанной версии. Сводка по форматам учитывает
          *     весь доступный каталог. С фильтром, limit или cursor возвращается страница
@@ -7105,10 +7105,17 @@ export interface components {
             /** Format: uri */
             source_url: string | null;
         };
-        ProjectDocumentEntry: {
+        ProjectDocumentService: {
             /** Format: uuid */
             service_id: string;
             service_name: string;
+        };
+        ProjectDocumentEntry: {
+            /** @description Доступные сервисы документа. Пустой список обозначает общий документ проекта. */
+            services: components["schemas"]["ProjectDocumentService"][];
+            /** Format: uuid */
+            service_id?: string;
+            service_name?: string;
             document: components["schemas"]["Document"];
         };
         DocumentCheckCounts: {
@@ -15233,6 +15240,11 @@ export interface operations {
     listProjectDocuments: {
         parameters: {
             query?: {
+                service_id?: string;
+                /** @description Только общие документы без привязки к сервису. */
+                unassigned?: boolean;
+                /** @description Поиск по заголовку или пути. */
+                search?: string;
                 doc_format?: "markdown" | "openapi" | "confluence";
                 check_state?: "findings" | "clear" | "unchecked" | "incomplete";
                 /** @description Только документы с известной датой версии источника строго раньше этой границы. */

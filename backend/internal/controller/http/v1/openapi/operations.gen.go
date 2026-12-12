@@ -67,7 +67,7 @@ var Operations = map[string]Operation{
 	"GET /projects/:project_id/check-profiles/options":                    {ID: "getCheckProfileOptions", Action: "check_profiles.manage", Query: []string{}, IfMatch: false},
 	"GET /projects/:project_id/ci-configuration":                          {ID: "getCiConfiguration", Action: "check_profiles.manage", Query: []string{"ci_system"}, IfMatch: false},
 	"GET /projects/:project_id/ci-time":                                   {ID: "getProjectCiTime", Action: "ci.read", Query: []string{"from", "to"}, IfMatch: false},
-	"GET /projects/:project_id/documents":                                 {ID: "listProjectDocuments", Action: "docs.read", Query: []string{"check_state", "cursor", "doc_format", "limit", "modified_before"}, IfMatch: false},
+	"GET /projects/:project_id/documents":                                 {ID: "listProjectDocuments", Action: "docs.read", Query: []string{"check_state", "cursor", "doc_format", "limit", "modified_before", "search", "service_id", "unassigned"}, IfMatch: false},
 	"GET /projects/:project_id/handover":                                  {ID: "getHandoverPackage", Action: "docs.read", Query: []string{}, IfMatch: false},
 	"GET /projects/:project_id/mirror-candidates":                         {ID: "listMirrorCandidates", Action: "mirrors.manage", Query: []string{"cursor", "limit"}, IfMatch: false},
 	"GET /projects/:project_id/overview":                                  {ID: "getProjectOverview", Action: "tasks.read", Query: []string{"as_of"}, IfMatch: false},

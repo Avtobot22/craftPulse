@@ -2,6 +2,9 @@ package handler
 
 import (
 	"context"
+	"crypto/sha256"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -120,6 +123,16 @@ func (h *documentation) ListProjectDocuments(ctx context.Context, req openapi.Li
 	}
 	q := entity.ProjectDocumentQuery{ModifiedBefore: req.Params.ModifiedBefore}
 	params := req.Params
+	if params.Search != nil {
+		q.Search = strings.ToLower(strings.TrimSpace(*params.Search))
+	}
+	q.Unassigned = params.Unassigned != nil && *params.Unassigned
+	if params.ServiceId != nil {
+		if *params.ServiceId == uuid.Nil || q.Unassigned {
+			return nil, errMalformedPage
+		}
+		q.ServiceID = entity.ID(*params.ServiceId)
+	}
 	if params.CheckState != nil {
 		q.CheckState = string(*params.CheckState)
 	}
@@ -131,7 +144,8 @@ func (h *documentation) ListProjectDocuments(ctx context.Context, req openapi.Li
 	if q.ModifiedBefore != nil {
 		key += ":" + q.ModifiedBefore.UTC().Format(time.RFC3339Nano)
 	}
-	if params.ModifiedBefore != nil || params.CheckState != nil || params.DocFormat != nil || params.Cursor != nil || params.Limit != nil {
+	key = fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%s:%s:%t:%s", key, q.ServiceID.String(), q.Unassigned, q.Search))))
+	if params.ServiceId != nil || params.Search != nil || params.Unassigned != nil || params.ModifiedBefore != nil || params.CheckState != nil || params.DocFormat != nil || params.Cursor != nil || params.Limit != nil {
 		q.Limit, err = pageLimit(params.Limit)
 		if err != nil {
 			return nil, err
@@ -166,7 +180,14 @@ func (h *documentation) ListProjectDocuments(ctx context.Context, req openapi.Li
 	for i := range page.Items {
 		d := &page.Items[i]
 		out.Data[i] = openapi.ProjectDocumentEntry{
-			ServiceId: uuid.UUID(d.Document.ServiceID), ServiceName: d.ServiceName, Document: documentBody(&d.Document),
+			Services: make([]openapi.ProjectDocumentService, len(d.Services)), Document: documentBody(&d.Document),
+		}
+		for j, service := range d.Services {
+			out.Data[i].Services[j] = openapi.ProjectDocumentService{ServiceId: uuid.UUID(service.ID), ServiceName: service.Name}
+		}
+		if len(d.Services) > 0 {
+			out.Data[i].ServiceId = &out.Data[i].Services[0].ServiceId
+			out.Data[i].ServiceName = &out.Data[i].Services[0].ServiceName
 		}
 	}
 	return openapi.ListProjectDocuments200JSONResponse(out), nil

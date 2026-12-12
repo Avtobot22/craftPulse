@@ -112,7 +112,7 @@ WITH candidates AS (
     WHERE o.organization_id = $1 AND o.area_id = $2 AND o.known_seq <= $4
 )
 SELECT latest.id, obj.id AS document_id, latest.path, latest.version_ref, latest.doc_format AS format,
-    COALESCE(latest.title, '') AS title, latest.content_hash, latest.acl_state, latest.page_native_id, latest.source_url, latest.source_updated_at,
+    COALESCE(latest.title, '') AS title, latest.content_hash, latest.acl_state, latest.page_native_id, latest.ancestor_ids, latest.source_url, latest.source_updated_at,
     (obj.restricted OR latest.restriction_native IS NOT NULL) AS restricted
 FROM candidates c
 JOIN normalize.source_object obj ON obj.organization_id = $1 AND obj.id = c.document_id

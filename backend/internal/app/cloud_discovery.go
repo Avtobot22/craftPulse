@@ -188,6 +188,9 @@ func (w *cloudWorker) prepare(ctx context.Context, j cloud.Job, tree analyzer.Tr
 			}
 		}
 		if baseline {
+			if err := w.repo.IndexDocuments(ctx, j, analyzer.DocumentPaths(tree)); err != nil {
+				return err
+			}
 			_, err = db.Exec(ctx, `UPDATE change.cloud_source SET observed=$4 WHERE organization_id=$1 AND project_id=$2 AND scope_id=$3`, append(args, observed)...)
 			if err != nil {
 				return err

@@ -15,6 +15,7 @@ import { canManageDocumentation } from '@/shared/auth'
 import type { CurrentUser } from '@/shared/auth'
 import {
   documentationRoots,
+  documentationCorpus,
   readTechnicalId,
   routePaths,
 } from '@/shared/config'
@@ -28,6 +29,7 @@ import type { DataState } from '@/shared/ui'
 import { DocumentList } from './document-list'
 import { DocumentationQuality } from './documentation-quality'
 import { DocumentationViolations } from './documentation-violations'
+import { ProjectCatalog } from './project-catalog'
 import './service-documents.css'
 
 function reviewState(state: string | undefined): DataState {
@@ -51,12 +53,27 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
   const id = readTechnicalId(selected)
   const current = useOutletContext<CurrentUser>()
 
+  const project = readTechnicalId(search.get('project_id'))
+  if (!selected && project)
+    return (
+      <ProjectCatalog
+        key={project}
+        api={api}
+        project={project}
+        services={current.areas.services}
+      />
+    )
   if (selected && !id) return <Navigate to={routePaths.unavailable} replace />
 
   return (
     <article className="cp-service-docs">
       <PageHeading
         title="Документация сервиса"
+        actions={
+          project && (
+            <Link to={documentationCorpus(search)}>Все документы проекта</Link>
+          )
+        }
         icon={FileText}
         description="Документы выбранного сервиса и результаты их проверки."
       />
@@ -142,7 +159,17 @@ function ServiceCorpus({
           {pages.length > 0 && (
             <>
               <DataStateBadge state={state} />
-              {disconnected && <p>Документация не подключена.</p>}
+              {disconnected &&
+                (search.has('project_id') ? (
+                  <p>
+                    У сервиса пока нет собственных документов.{' '}
+                    <Link to={documentationCorpus(search)}>
+                      Перейти к общим документам проекта
+                    </Link>
+                  </p>
+                ) : (
+                  <p>Документация не подключена.</p>
+                ))}
               <RestrictedResults access_limited={limited} />
               {limited && (
                 <Link to={routePaths.sourceLinks}>

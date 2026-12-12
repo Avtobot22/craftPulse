@@ -648,3 +648,58 @@ it('показывает владельцу конкретную проверк�
     `${repository}${head}/docs/runbook.md#worker-limits`,
   )
 })
+
+it('открывает каталог проекта и показывает общий документ и одну строку с двумя сервисами', async () => {
+  const project = owner.areas.projects[0]?.id
+  const doc = documentPage.data[0]
+  if (!project || !doc) throw new Error('Missing document fixture')
+  const requests: URL[] = []
+  mount('/documentation/services?project_id=' + project, (url) => {
+    if (url.pathname !== '/api/v1/projects/' + project + '/documents') return
+    requests.push(url)
+    const shared = {
+      document: doc,
+      services: [
+        { service_id: service.id, service_name: 'Billing' },
+        {
+          service_id: '0193a5b0-6666-7000-8000-000000000002',
+          service_name: 'Portal',
+        },
+      ],
+    }
+    const common = {
+      document: {
+        ...doc,
+        id: '0193a5b0-6666-7000-8000-000000000003',
+        title: 'Общее ТЗ',
+      },
+      services: [],
+    }
+    return jsonResponse({
+      data: url.searchParams.has('search') ? [common] : [shared, common],
+      access_limited: false,
+      access_notes: [],
+    })
+  })
+  expect(
+    await screen.findByRole('heading', { name: 'Документация проекта' }),
+  ).toBeVisible()
+  const table = await screen.findByRole('table', {
+    name: 'Документы текущей версии',
+  })
+  expect(within(table).getByText('Общий документ')).toBeVisible()
+  expect(within(table).getAllByRole('row')).toHaveLength(3)
+  expect(within(table).getByRole('link', { name: 'Billing' })).toHaveAttribute(
+    'href',
+    corpusPath + '?project_id=' + project,
+  )
+  expect(within(table).getByRole('link', { name: 'Portal' })).toBeVisible()
+  fireEvent.change(screen.getByLabelText('Поиск по названию или пути'), {
+    target: { value: 'ТЗ' },
+  })
+  await waitFor(() => {
+    expect(requests.at(-1)?.searchParams.get('search')).toBe('ТЗ')
+  })
+  expect(await screen.findByText('Общее ТЗ')).toBeVisible()
+  expect(screen.queryByText('Руководство Billing')).not.toBeInTheDocument()
+})

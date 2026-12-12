@@ -23,7 +23,7 @@ export const technicalNavigation = [
   {
     pattern: routePaths.serviceDocuments,
     path: generatePath(routePaths.serviceDocuments),
-    label: 'Документация сервиса',
+    label: 'Документация',
     action: 'docs.read',
   },
   {

@@ -115,9 +115,9 @@ export function QualityChecks({
       {isDoc && docs && (
         <Link
           className="cp-ops__more"
-          to={generatePath(routePaths.serviceDocuments)}
+          to={link(generatePath(routePaths.serviceDocuments))}
         >
-          Документы по сервисам →
+          Открыть каталог проекта →
         </Link>
       )}
     </section>

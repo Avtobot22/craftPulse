@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CircleCheck, CircleMinus, Clock } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import { ActivityTime, SourceLink } from '@/entities/activity'
@@ -35,11 +36,13 @@ function DocumentStatus({ document }: { document: ServiceDocument }) {
 
 export function DocumentList({
   documents,
+  memberships,
   hasMore,
   loading,
   limited,
   loadMore,
 }: {
+  memberships?: Map<string, ReactNode>
   documents: ServiceDocument[]
   hasMore: boolean
   loading: boolean
@@ -56,6 +59,7 @@ export function DocumentList({
           <thead>
             <tr>
               <th scope="col">Документ</th>
+              {memberships && <th scope="col">Сервисы</th>}
               <th scope="col">Источник</th>
               <th scope="col">Версия</th>
               <th scope="col">Проверка</th>
@@ -86,6 +90,7 @@ export function DocumentList({
                       </SourceLink>
                     )}
                   </th>
+                  {memberships && <td>{memberships.get(document.id)}</td>}
                   <td>
                     {wiki ? (
                       'Confluence'
