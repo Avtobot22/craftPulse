@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
@@ -15,6 +16,7 @@ type archivedTransition struct {
 	IssueID  string    `json:"issue_id"`
 	ChangeID string    `json:"change_id"`
 	At       time.Time `json:"at"`
+	Field    string    `json:"field"`
 	Before   string    `json:"before"`
 	After    string    `json:"after"`
 	Actor    string    `json:"actor"`
@@ -55,11 +57,12 @@ func NewWithImportedActors(client *adaptersdk.SourceClient, path string) (*Adapt
 	for _, e := range file.Events {
 		_, issueOK := numericID(e.IssueID)
 		_, changeOK := numericID(e.ChangeID)
-		_, duplicate := file.byChange[e.ChangeID]
-		if !issueOK || !changeOK || duplicate || e.At.IsZero() || e.After == "" || jiraActorID(e.Actor) == nil || len(e.Actor) > 255 {
+		key := e.ChangeID + "/" + e.Field
+		_, duplicate := file.byChange[key]
+		if !issueOK || !changeOK || duplicate || e.At.IsZero() || !slices.Contains([]string{"status", "resolution", "summary", "assignee", "labels"}, e.Field) || jiraActorID(e.Actor) == nil || len(e.Actor) > 255 {
 			return nil, errors.New("invalid or duplicate imported Jira transition")
 		}
-		file.byChange[e.ChangeID] = e
+		file.byChange[key] = e
 	}
 	a.importedActors = &file.importedActors
 	return a, nil
@@ -74,12 +77,12 @@ func (a *importedActors) forConnection(call adaptersdk.Call, binding adaptersdk.
 
 func (a *importedActors) actor(issue *jiraIssue, r *change, item changeItem, field string) (actor, revision string) {
 	actor, revision = r.Author.AccountID, r.ID
-	if a == nil || field != "status" || issue.Fields.Project.ID != a.ProjectID {
+	if a == nil || issue.Fields.Project.ID != a.ProjectID {
 		return actor, revision
 	}
-	e, ok := a.byChange[r.ID]
-	if !ok || e.IssueID != issue.ID || !e.At.Equal(r.Created.Time) || item.To == nil || *item.To != e.After ||
-		(item.From == nil && e.Before != "" || item.From != nil && *item.From != e.Before) {
+	e, ok := a.byChange[r.ID+"/"+field]
+	if !ok || e.IssueID != issue.ID || !e.At.Equal(r.Created.Time) ||
+		originalFieldValue(item.From, item.FromString) != e.Before || originalFieldValue(item.To, item.ToString) != e.After {
 		return actor, revision
 	}
 	origin := "jira"
@@ -90,4 +93,14 @@ func (a *importedActors) actor(issue *jiraIssue, r *change, item changeItem, fie
 	// key. Replay is stable, and a later author supplied by Jira takes precedence.
 	hash := sha256.Sum256([]byte(actor))
 	return actor, fmt.Sprintf("%s/%s/%x", r.ID, origin, hash)
+}
+
+func originalFieldValue(native, label *string) string {
+	if native != nil {
+		return *native
+	}
+	if label != nil {
+		return *label
+	}
+	return ""
 }

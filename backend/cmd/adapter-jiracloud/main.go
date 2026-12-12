@@ -11,6 +11,6 @@ import (
 
 func main() {
 	app.AdapterMain("adapter-jiracloud", func(client *adaptersdk.SourceClient) (adaptersdk.Source, error) {
-		return jiracloud.NewWithImportedActors(client, os.Getenv("JIRA_IMPORTED_STATUS_ACTORS_FILE"))
+		return jiracloud.NewWithImportedActors(client, os.Getenv("JIRA_IMPORTED_EVENT_ACTORS_FILE"))
 	})
 }

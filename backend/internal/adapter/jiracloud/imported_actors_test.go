@@ -15,7 +15,7 @@ func TestImportedStatusActor(t *testing.T) {
 	const fixture = `{
 	  "organization":"00000000-0000-4000-8000-000000000001","connection":"00000000-0000-4000-8000-000000000002",
 	  "cloud_id":"00000000-0000-4000-8000-000000000003","project_id":"10",
-	  "events":[{"issue_id":"12","change_id":"34","at":"2026-01-03T11:00:00+03:00","before":"1","after":"2","actor":"original-author"}]
+	  "events":[{"issue_id":"12","change_id":"34","at":"2026-01-03T11:00:00+03:00","field":"status","before":"1","after":"2","actor":"original-author"}]
 	}`
 	if err := os.WriteFile(path, []byte(fixture), 0o600); err != nil {
 		t.Fatal(err)
@@ -61,5 +61,23 @@ func TestImportedStatusActor(t *testing.T) {
 	_, unchanged := actors.actor(&issue, &change, item, "status")
 	if unchanged != change.ID {
 		t.Fatal("a different transition must keep its original revision")
+	}
+	// Jira sends summary changes as display strings, and removes an assignee
+	// with a null destination. Both transitions must keep their original author.
+	for _, sample := range []struct {
+		field    string
+		from, to *string
+	}{
+		{"summary", new("Old title"), new("New title")},
+		{"assignee", new("previous-account"), nil},
+	} {
+		entry := actors.byChange["34/status"]
+		entry.Field = sample.field
+		entry.Before, entry.After = originalFieldValue(nil, sample.from), originalFieldValue(nil, sample.to)
+		actors.byChange["34/"+sample.field] = entry
+		actor, _ := actors.actor(&issue, &change, changeItem{FromString: sample.from, ToString: sample.to}, sample.field)
+		if actor != "original-author" {
+			t.Fatalf("unresolved author for %s", sample.field)
+		}
 	}
 }
