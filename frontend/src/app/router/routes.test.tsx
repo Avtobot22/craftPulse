@@ -1674,7 +1674,7 @@ describe('technical screen routes', () => {
     [`/checks/baselines/${project.id}`, 'Базовые линии', 'ci.read'],
     [
       `/checks/setup/${project.id}?ci_system=gitlab_ci`,
-      'Подключение шага CI',
+      'Запуск проверок',
       'check_profiles.manage',
     ],
     [`/documentation/roots/${service.id}`, 'Корни документации', 'docs.read'],
@@ -1775,9 +1775,9 @@ describe('technical screen routes', () => {
       'check_profiles.manage',
     ],
     [
-      'Подключение шага CI',
+      'Запуск проверок',
       '/checks/setup',
-      'Подключение шага CI',
+      'Запуск проверок',
       'check_profiles.manage',
     ],
   ] as const
@@ -2114,6 +2114,46 @@ describe('MR summary and technical comparison', () => {
       }
     })
   }
+
+  it('separates improvements, regressions and unverified checks on the exact head', async () => {
+    const comparison = {
+      analysis_kind: 'code',
+      expected: 2,
+      complete: 2,
+      comparable: 2,
+      introduced: 3,
+      resolved: 5,
+      persisting: 7,
+      accepted: 1,
+      reasons: [],
+    } as const
+    mount(
+      summaryPath,
+      technicalApi({
+        ...readySummary,
+        review_impact: [
+          { ...comparison, reasons: [] },
+          {
+            ...comparison,
+            analysis_kind: 'docs',
+            expected: 1,
+            complete: 1,
+            comparable: 0,
+            introduced: 0,
+            resolved: 0,
+            persisting: 0,
+            accepted: 0,
+            reasons: ['base_scan_missing'],
+          },
+        ],
+      }),
+    )
+    expect(await screen.findByText('Новых находок · 3')).toBeVisible()
+    expect(screen.getByText('Устранено · 5')).toBeVisible()
+    expect(screen.getByText('Сопоставлено 2 из 3')).toBeVisible()
+    expect(screen.getByText('Было 12 → стало 10')).toBeVisible()
+    expect(screen.getByText(/нет проверки базового коммита/u)).toBeVisible()
+  })
 
   it.each([
     'Причины изменения результата',

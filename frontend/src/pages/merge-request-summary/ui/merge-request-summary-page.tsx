@@ -10,6 +10,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router'
+import { ReviewImpact } from '@/entities/merge-request'
 import { SourceLink } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
 import { ApiError, getMergeRequest, isUnavailableError } from '@/shared/api'
@@ -198,6 +199,7 @@ function SummaryContent({
           </InspectionLink>
         </div>
       )}
+      <ReviewImpact summary={s} />
       <section
         className="cp-summary-card cp-surface"
         aria-labelledby="summary-ci"

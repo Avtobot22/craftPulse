@@ -32,6 +32,33 @@ export function TaskProductionEvidence({
             : 'По доступным данным подтвердить выпуск в production не удалось.'}
         </p>
       )}
+      {state === 'confirmed' && release?.rolled_back && <p>Выпуск откатили.</p>}
+      {state === 'confirmed' && release?.confirmed_incidents?.length ? (
+        <section>
+          <h3>Инциденты после выпуска</h3>
+          <p>
+            Причина подтверждена для выпуска целиком. В него могли войти
+            изменения из нескольких задач.
+          </p>
+          <ul>
+            {release.confirmed_incidents.map((incident, index) => (
+              <li key={String(index) + incident.source_url}>
+                <SourceLink url={incident.source_url}>
+                  {incident.title}
+                </SourceLink>{' '}
+                · <ActivityTime instant={incident.occurred_at} />
+                {incident.recovered_at && (
+                  <>
+                    {' '}
+                    · восстановлено{' '}
+                    <ActivityTime instant={incident.recovered_at} />
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <p>
         Период поиска, <ActivityTime instant={from} /> —{' '}
         <ActivityTime instant={to} />

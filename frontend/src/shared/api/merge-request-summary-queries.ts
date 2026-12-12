@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
+import { ApiError } from './problem'
 import type { ApiClient } from './client'
 import type { components, operations } from './generated/schema'
 import type { OpenCodes } from './read-fields'
@@ -103,6 +104,33 @@ function readSummaryExtras(
   return extras
 }
 
+function readImpact(value: unknown) {
+  const row = readRecord(value)
+  const count = (key: string) => {
+    const n = readNumber(row[key])
+    if (!Number.isSafeInteger(n) || n < 0) throw new InvalidResponse()
+    return n
+  }
+  const result = {
+    analysis_kind: readString(row.analysis_kind),
+    expected: count('expected'),
+    complete: count('complete'),
+    comparable: count('comparable'),
+    introduced: count('introduced'),
+    resolved: count('resolved'),
+    persisting: count('persisting'),
+    accepted: count('accepted'),
+    reasons: readArray(row.reasons, readString),
+  }
+  if (
+    !result.expected ||
+    result.comparable > result.complete ||
+    result.complete > result.expected
+  )
+    throw new InvalidResponse()
+  return result
+}
+
 function readSummary(value: unknown): Summary {
   const raw = readRecord(value)
   const publication = readRecord(raw.publication)
@@ -128,6 +156,28 @@ function readSummary(value: unknown): Summary {
     }),
     coverage_changed_lines: readMetricValue(raw.coverage_changed_lines),
     ...readSummaryExtras(raw),
+    ...(raw.review_impact === undefined
+      ? {}
+      : { review_impact: readArray(raw.review_impact, readImpact) }),
+    ...(raw.simplified_functions === undefined
+      ? {}
+      : { simplified_functions: readMetricValue(raw.simplified_functions) }),
+    ...(raw.added_functions === undefined
+      ? {}
+      : { added_functions: readMetricValue(raw.added_functions) }),
+    ...(raw.function_impact === undefined
+      ? {}
+      : {
+          function_impact: readArray(raw.function_impact, (item) => {
+            const fn = readRecord(item)
+            return {
+              path: readString(fn.path),
+              name: readString(fn.name),
+              before: readNumber(fn.before),
+              after: readNumber(fn.after),
+            }
+          }),
+        }),
     ci: readSummaryCI(raw.ci),
     publication: {
       status: readString(publication.status),
@@ -167,5 +217,32 @@ export function getMergeRequestSummary(
       return data
     },
     retry: false,
+    refetchInterval: ({ state }) => {
+      if (params.revision_no !== undefined) return false
+      // Long-running worker jobs can outlive the initial few minutes.
+      const delay = (attempt: number) =>
+        attempt < 15 ? 20_000 : attempt < 60 ? 60_000 : false
+      if (state.error) {
+        return state.error instanceof ApiError &&
+          state.error.kind === 'not-found'
+          ? delay(state.errorUpdateCount)
+          : false
+      }
+      const summary = state.data
+      if (
+        summary?.pipeline_state === 'running' ||
+        summary?.status === 'building'
+      )
+        return 20_000
+      if (
+        summary?.pipeline_state === 'reports_missing' ||
+        summary?.review_impact?.some((row) =>
+          row.reasons.includes('base_scan_missing'),
+        )
+      ) {
+        return delay(state.dataUpdateCount)
+      }
+      return false
+    },
   })
 }
