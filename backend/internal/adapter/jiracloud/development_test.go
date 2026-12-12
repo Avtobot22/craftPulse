@@ -25,6 +25,8 @@ func TestJiraDevelopmentPulls(t *testing.T) {
 	const detailPrefix = "/rest/dev-status/latest/issue/"
 	const one = `{"summary":{"pullrequest":{"overall":{"count":1},"byInstanceType":{"arbitrary-instance":{"count":1}}}}}`
 	const two = `{"summary":{"pullrequest":{"overall":{"count":2},"byInstanceType":{"arbitrary-instance":{"count":1},"other":{"count":1}}}}}`
+	const mixed = `{"summary":{"pullrequest":{"overall":{"count":2,"state":"MERGED","stateCount":1},"byInstanceType":{"arbitrary-instance":{"count":1}}}}}`
+	const mixedDetail = `{"detail":[{"pullRequests":[{"url":"https://github.com/acme/demo/pull/42","status":"MERGED"},{"url":"https://hub.example/acme/other/pull/42","status":"DECLINED"}]}]}`
 	const detail = `{"detail":[{"pullRequests":[{"url":"https://github.com/ACME/Demo/pull/42"}]}],"errors":[]}`
 	const second = `{"detail":[{"pullRequests":[{"url":"https://hub.example/acme/other/pull/42"}]}]}`
 	for _, tc := range []struct {
@@ -34,6 +36,9 @@ func TestJiraDevelopmentPulls(t *testing.T) {
 		code                        adaptersdk.AdapterErrorCode
 	}{
 		{name: "different applications including custom provider ID", summary: two, detail: detail, first: true, both: true},
+		{name: "mixed states from one provider", summary: mixed, detail: mixedDetail, first: true, both: true},
+		{name: "mixed states with truncated detail", summary: mixed, detail: detail, unavailable: true, first: true},
+		{name: "two providers report the same PR", summary: two, detail: second},
 		{name: "verified removal", summary: `{"summary":{"pullrequest":{"overall":{"count":0},"byInstanceType":{}}}}`},
 		{name: "provider withheld a PR", summary: two, detail: `{"detail":[]}`, unavailable: true},
 		{name: "provider returned errors", summary: one, detail: `{"errors":["redacted"],"detail":[]}`, unavailable: true},
@@ -102,8 +107,8 @@ func TestJiraDevelopmentPulls(t *testing.T) {
 			if got := raw[envelope.JiraPullFieldPrefix+pr]; got == nil || (*got == envelope.JiraDevelopmentSource) != tc.first {
 				t.Fatal("incorrect first PR or custom field fallback")
 			}
-			if tc.both && *raw[envelope.JiraPullFieldPrefix+other] != envelope.JiraDevelopmentSource {
-				t.Fatal("missing second provider")
+			if got := raw[envelope.JiraPullFieldPrefix+other]; tc.both && (got == nil || *got != envelope.JiraDevelopmentSource) {
+				t.Fatal("missing second PR")
 			}
 		})
 	}

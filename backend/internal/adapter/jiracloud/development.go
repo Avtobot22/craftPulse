@@ -129,7 +129,8 @@ func (s source) readDevelopment(ctx context.Context, id string, raw map[string]*
 			}
 		}
 		seen += len(urls)
-		if len(urls) != *count {
+		// Jira can report only the dominant PR status for this application. The overall count covers every status.
+		if len(urls) < *count {
 			complete = false
 		}
 	}
