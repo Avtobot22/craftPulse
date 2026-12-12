@@ -71,7 +71,11 @@ func execute(ctx context.Context, args []string, stdout, stderr io.Writer, geten
 		}
 		scanCtx, cancel := context.WithTimeout(ctx, _defaultTimeout)
 		var err error
-		secretScan, err = ci.ScanSecrets(scanCtx, repo, baseSHA(getenv), ci.HeadSHA(getenv))
+		if getenv("CRAFTPULSE_SNAPSHOT") == "1" {
+			secretScan, err = ci.ScanSnapshotSecrets(scanCtx, repo, ci.HeadSHA(getenv))
+		} else {
+			secretScan, err = ci.ScanSecrets(scanCtx, repo, baseSHA(getenv), ci.HeadSHA(getenv))
+		}
 		cancel()
 		if err != nil {
 			fmt.Fprintln(stderr, "craftpulse-ci: secrets scan failed; no output or package released")
@@ -152,6 +156,15 @@ type session struct {
 }
 
 func (a *app) session(ctx context.Context, fresh bool) (*session, error) {
+	if a.getenv("CRAFTPULSE_SNAPSHOT") == "1" {
+		job := ci.Job{Snapshot: true, WorkDir: a.getenv("CRAFTPULSE_WORK_DIR"), SHA: ci.HeadSHA(a.getenv), Provider: envelope.SourceProvider(a.getenv("CRAFTPULSE_PROVIDER")), InstanceKey: a.getenv("CRAFTPULSE_INSTANCE_KEY"), ProjectID: a.getenv("CI_PROJECT_ID")}
+		store := ci.NewStore(job.WorkDir)
+		profile, ok, err := store.Profile()
+		if err != nil || !ok {
+			return nil, errors.New("snapshot requires a local check profile")
+		}
+		return &session{job: job, store: store, profile: profile}, nil
+	}
 	job, err := ci.JobFromEnv(a.getenv)
 	if err != nil {
 		return nil, err
@@ -654,6 +667,9 @@ func (a *app) uploadCmd() *cobra.Command {
 		Short: "pack the runs of the job, upload the package and print the intake result",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if a.getenv("CRAFTPULSE_SNAPSHOT") == "1" && !dryRun {
+				return errors.New("snapshot packages are collected by the worker")
+			}
 			if dryRun && save == "" {
 				return errors.New("--dry-run requires --save")
 			}

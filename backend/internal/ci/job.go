@@ -26,6 +26,7 @@ var (
 
 // Job holds the step settings and the coordinates of the current CI job.
 type Job struct {
+	Snapshot       bool
 	Site           *url.URL
 	Provider       envelope.SourceProvider
 	AttemptNo      int
@@ -258,6 +259,9 @@ func sourceInstanceKey(address string, fromBuildURL bool) (string, error) {
 // ci gives the coordinates of a tool run in the current pipeline. GitLab gives a new job ID at every retry,
 // so the job ID is also the attempt; an empty job leaves the producer job unknown.
 func (j *Job) ci(job string) *envelope.ScanCiCoordinates {
+	if j.Snapshot {
+		return nil
+	}
 	c := &envelope.ScanCiCoordinates{
 		Provider: envelope.ScanCiCoordinatesProviderGitlab, ProjectNativeId: j.ProjectID, RunNativeId: j.PipelineID,
 		RefName: j.RefName,

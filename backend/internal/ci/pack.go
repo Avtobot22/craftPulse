@@ -148,7 +148,7 @@ func belongsToCIExecution(run *envelope.ScanToolRun, current *envelope.ScanCiCoo
 	if recorded == nil {
 		return true
 	}
-	if recorded.Provider != current.Provider || recorded.ProjectNativeId != current.ProjectNativeId ||
+	if current == nil || recorded.Provider != current.Provider || recorded.ProjectNativeId != current.ProjectNativeId ||
 		recorded.RunNativeId != current.RunNativeId {
 		return false
 	}
@@ -273,6 +273,9 @@ func reportRecord(run *envelope.ScanToolRun, report *envelope.ScanReport, now ti
 	ns := ""
 	if run.Sha != nil {
 		ns = *run.Sha
+		if run.Ci == nil && run.Component != nil && run.Component.Id != nil {
+			ns += "/" + run.Component.Id.String()
+		}
 	}
 	if run.Ci != nil {
 		payload.RunNativeId, payload.AttemptNativeId = &run.Ci.RunNativeId, run.Ci.AttemptNativeId

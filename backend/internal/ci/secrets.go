@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
@@ -270,4 +272,58 @@ func (s *SecretScan) Record(r *Runner, component string) error {
 		}
 	}
 	return nil
+}
+
+// ScanSnapshotSecrets checks the extracted tree at its actual revision. An
+// archive has no parent objects, so the history result stays explicitly partial.
+func ScanSnapshotSecrets(ctx context.Context, root, sha string) (*SecretScan, error) {
+	if !_sha.MatchString(sha) {
+		return nil, errors.New("invalid snapshot SHA")
+	}
+	detector, err := secrets.New(ctx)
+	if err != nil {
+		return nil, err
+	}
+	scan := &SecretScan{
+		StartedAt: time.Now().UTC(), RulesHash: secrets.RulesHash(), Scrubber: detector.Scrubber,
+		Head: []secrets.Finding{}, Diff: []secrets.Finding{}, History: envelope.ScanHistory{FromSha: sha, ToSha: sha, Truncated: true},
+	}
+	var size int64
+	snapshot, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	defer snapshot.Close()
+	err = fs.WalkDir(snapshot.FS(), ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return errors.New("unexpected snapshot entry")
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		size += info.Size()
+		if size > _scanByteLimit || info.Size() > _gitOutputLimit {
+			return errors.New("snapshot too large")
+		}
+		data, err := snapshot.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		found, err := detector.Scan(ctx, data, name, sha)
+		if err != nil {
+			return err
+		}
+		scan.Head = append(scan.Head, found...)
+		scan.Files++
+		return ctx.Err()
+	})
+	scan.FinishedAt = time.Now().UTC()
+	return scan, err
 }
