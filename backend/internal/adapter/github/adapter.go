@@ -19,6 +19,7 @@ type Adapter struct {
 	client        *adaptersdk.SourceClient
 	publicationMu sync.Mutex
 	publications  map[publicationKey]chan struct{}
+	runs          runListings
 }
 
 // New constructs the GitHub.com adapter with the SDK source client.
@@ -48,7 +49,7 @@ func (a *Adapter) bound(ctx context.Context, call adaptersdk.Call) (source, erro
 		return source{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnsupportedEdition, "GitHub.com binding required")
 	}
 	token, err := readToken(secret)
-	return source{client: a.client, token: token}, err
+	return source{client: a.client, token: token, runs: &a.runs, org: call.Organization, conn: call.Connection}, err
 }
 
 type repository struct {

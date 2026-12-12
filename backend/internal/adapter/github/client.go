@@ -24,8 +24,10 @@ const (
 )
 
 type source struct {
-	client *adaptersdk.SourceClient
-	token  string
+	client    *adaptersdk.SourceClient
+	token     string
+	runs      *runListings
+	org, conn [16]byte
 }
 
 func (s source) request(ctx context.Context, operation, path string) (*http.Response, error) {
