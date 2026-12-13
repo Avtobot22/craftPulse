@@ -263,9 +263,19 @@ func (s *activitySource) hash(from, to time.Time) []byte {
 	for i := range s.events {
 		e := &s.events[i]
 		if part.has(e.at) || part.has(e.observed) {
+			// A correction can affect both the event and delivery periods.
 			d.id(e.id)
+			d.id(e.object)
+			d.text(string(e.kind))
 			d.id(e.connection)
 			d.text(e.actor)
+			d.text(string(e.via))
+			d.time(e.at)
+			d.time(e.observed)
+			d.flag(e.account != nil)
+			if e.account != nil {
+				d.id(*e.account)
+			}
 		}
 	}
 	for i := range s.history {

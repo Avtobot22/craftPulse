@@ -32,16 +32,8 @@ func TestCalcStorage_LiveTailAndRetention(t *testing.T) {
 	require.Len(t, b, 6)
 	require.Equal(t, a[:5], b[:5])
 	require.NotEqual(t, a[5], b[5])
+	e.requireFullCalculation(t, current)
 	points := e.points(t, current.ID)
-	for _, s := range e.formula(t, current).Series {
-		for _, pt := range s.Points {
-			idx := indexPoint(points, s.MetricID, s.Estimator, pt.Start)
-			require.GreaterOrEqual(t, idx, 0)
-			require.Equal(t, pt.Value, points[idx].Value)
-			require.Equal(t, pt.State, points[idx].State)
-			require.Equal(t, pt.End, points[idx].End)
-		}
-	}
 	gc := func(c *calc.UseCase) {
 		require.NoError(t, c.RunGC(ctx, entity.CalcGCJob{OrganizationID: e.orgID}, func(context.Context) error { return nil }))
 	}
@@ -120,4 +112,42 @@ func TestCalcStorage_ContributionBatchRollback(t *testing.T) {
 	pt.Contributions[4000].ItemNo = 4001
 	require.NoError(t, save())
 	require.Equal(t, 4001, count(t, ctx, e.owner, sql))
+}
+
+func (e *seriesEnv) requireFullCalculation(t *testing.T, current entity.CalcRevision) {
+	t.Helper()
+	points := e.points(t, current.ID)
+	for _, s := range e.formula(t, current).Series {
+		for i := range s.Points {
+			pt := &s.Points[i]
+			idx := indexPoint(points, s.MetricID, s.Estimator, pt.Start)
+			require.GreaterOrEqual(t, idx, 0)
+			require.Equal(t, pt.Value, points[idx].Value)
+			require.Equal(t, pt.State, points[idx].State)
+			require.Equal(t, pt.End, points[idx].End)
+		}
+	}
+}
+
+func TestCalcStorage_LateEventInClosedTail(t *testing.T) {
+	t.Parallel()
+	e := newSeriesEnv(t)
+	at := _seriesAsOf.AddDate(0, 0, -14)
+	e.refresh(t, at)
+	e.runJobs(t, 0)
+	first := e.current(t)
+	a := e.parts(t, first.ID)
+	require.Len(t, a, 5)
+	original := e.points(t, first.ID)
+	e.flag(t, "20004", time.Date(2026, 2, 17, 10, 0, 0, 0, time.UTC), time.Date(2026, 2, 18, 10, 0, 0, 0, time.UTC))
+	e.refresh(t, at.Add(time.Hour))
+	e.runJobs(t, 0)
+	second := e.current(t)
+	b := e.parts(t, second.ID)
+	require.Len(t, b, 5)
+	require.Equal(t, a[:3], b[:3])
+	require.NotEqual(t, a[3], b[3], "late flag changes the closed weeks")
+	require.NotEqual(t, a[4], b[4], "live week advances")
+	e.requireFullCalculation(t, second)
+	require.Equal(t, original, e.points(t, first.ID))
 }

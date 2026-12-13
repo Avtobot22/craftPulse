@@ -161,3 +161,28 @@ func TestActivityHashChangesWhenMROpeningMovesBetweenPoints(t *testing.T) {
 		})
 	}
 }
+
+func TestActivityHashTracksCorrectedEvent(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	boundary := start.AddDate(0, 1, 0)
+	s := activitySource{
+		window: entity.Window{From: start, To: boundary.AddDate(0, 1, 0), Step: entity.StepMonth},
+		asOf:   boundary.AddDate(0, 0, 5), location: time.UTC, series: &entity.CalcSeries{Step: entity.StepMonth},
+		events: []activityEvent{{
+			id: entity.ID{1}, object: entity.ID{2}, kind: entity.ObjectTask,
+			via: entity.ViaWebhook, actor: ActorHuman,
+			at: boundary.Add(-time.Hour), observed: boundary.Add(time.Hour),
+		}},
+	}
+	ps := s.periods()
+	require.Len(t, ps, 2)
+	for _, p := range ps {
+		old := s.hash(p.start, p.end)
+		before := s.stored([]period{p}, nil, p.start, p.end)
+		s.events[0].observed = s.events[0].observed.Add(time.Minute)
+		after := s.stored([]period{p}, nil, p.start, p.end)
+		require.NotEqual(t, before.Points, after.Points)
+		assert.NotEqual(t, old, s.hash(p.start, p.end))
+	}
+}
