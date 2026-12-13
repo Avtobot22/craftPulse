@@ -344,6 +344,9 @@ const (
 // of every series of the organization when neither is set; normalize, process and org queue it without depending
 // on calc (TZ 10.3, rule 6).
 type CalcRecountJob struct {
+	// Keep a scheduled backfill from delaying a live update of the same area.
+	Backfill bool `json:"backfill,omitempty" river:"unique"`
+
 	OrganizationID    ID `json:"organization_id" river:"unique"`
 	AreaID            ID `json:"area_id,omitzero" river:"unique"`
 	TeamID            ID `json:"team_id,omitzero" river:"unique"`

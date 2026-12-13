@@ -287,7 +287,14 @@ func (u *UseCase) part(ctx context.Context, job entity.CalcSliceJob, complete Co
 	if err != nil {
 		return err
 	}
-	chunks := chunk(src.periods(), u.d.PartPoints)
+	ps := src.periods()
+	chunks := chunk(ps, u.d.PartPoints)
+	// Only the final chunk can change shape. Earlier part numbers, including
+	// those of chains already in progress during an upgrade, stay stable.
+	if (series.MetricSet == entity.MetricSetActivity || series.MetricSet == entity.MetricSetFlow) &&
+		rev.AsOf.Before(rev.Window.To) && scope.ValidationID.IsZero() {
+		chunks = splitLivePeriod(chunks)
+	}
 	var (
 		stored *entity.StoredPart
 		kept   entity.ID
@@ -467,6 +474,21 @@ func (u *UseCase) publish(ctx context.Context, org entity.ID, rev *entity.CalcRe
 		return errPublishOrder
 	}
 	return nil
+}
+
+// splitLivePeriod lets closed periods keep a stable hash as the live end advances.
+// The live period still includes the exact as-of time and all freshness inputs.
+func splitLivePeriod(parts [][]period) [][]period {
+	if len(parts) == 0 {
+		return parts
+	}
+	last := parts[len(parts)-1]
+	if len(last) < 2 {
+		return parts
+	}
+	n := len(last) - 1
+	parts[len(parts)-1] = last[:n:n]
+	return append(parts, last[n:])
 }
 
 // chunk cuts the points of a window into parts of n points.

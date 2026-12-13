@@ -223,7 +223,7 @@ func RunWorker(cfg config.Config, adapters config.Adapters, checks config.Checks
 	if err != nil {
 		return err
 	}
-	calculator, err := newCalc(pool, calcModules{catalog: catalog, structure: orgs, facts: normalizer, testCoverage: normalizer, security: normalizer, settings: settings, collection: collection, activity: collection, wiki: collection, rights: rights, decisions: exceptions},
+	calculator, err := newCalc(pool, calcModules{retentionDays: cfg.CalcRetentionDays, catalog: catalog, structure: orgs, facts: normalizer, testCoverage: normalizer, security: normalizer, settings: settings, collection: collection, activity: collection, wiki: collection, rights: rights, decisions: exceptions},
 		clock.System{}, reg)
 	if err != nil {
 		return err

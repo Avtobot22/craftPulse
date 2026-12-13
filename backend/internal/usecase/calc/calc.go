@@ -119,7 +119,9 @@ type Deps struct {
 	NewID   func() (entity.ID, error)
 	// PartPoints is the points of one part of a window; _partPoints when zero.
 	PartPoints int
-	// GCBatch is the parts one portion of the collection deletes; _gcBatch when zero.
+	// RetentionDays enables automatic removal of superseded, unpinned revisions when positive.
+	RetentionDays int
+	// GCBatch bounds cascading deletes of parts in one transaction.
 	GCBatch int
 }
 
@@ -135,7 +137,7 @@ func New(d Deps) *UseCase {
 		d.PartPoints = _partPoints
 	}
 	if d.GCBatch == 0 {
-		d.GCBatch = _gcBatch
+		d.GCBatch = _partGCBatch
 	}
 	if d.Metrics == nil {
 		d.Metrics = noMetrics{}

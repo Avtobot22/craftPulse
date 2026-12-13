@@ -56,7 +56,7 @@ func (u *UseCase) DecideLink(ctx context.Context, s entity.Subject, scope entity
 		if to := ends[out.To].AreaID; to != areas[0] {
 			areas = append(areas, to)
 		}
-		return u.recount(ctx, org, areas, entity.ID(logger.CorrelationID(ctx)))
+		return u.recount(ctx, org, areas, entity.ID(logger.CorrelationID(ctx)), false)
 	})
 	if err != nil {
 		return entity.LinkResult{}, err
