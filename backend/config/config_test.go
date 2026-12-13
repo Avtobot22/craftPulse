@@ -203,3 +203,20 @@ func TestLoadGitHubOAuthPair(t *testing.T) {
 	_, err = config.Load(env)
 	require.Error(t, err)
 }
+
+func TestLoad_CalcRetention(t *testing.T) {
+	t.Parallel()
+	env := validEnv(t)
+	cfg, err := config.Load(env)
+	require.NoError(t, err)
+	assert.Zero(t, cfg.CalcRetentionDays)
+	env["CALC_SUPERSEDED_RETENTION_DAYS"] = "7"
+	cfg, err = config.Load(env)
+	require.NoError(t, err)
+	assert.Equal(t, 7, cfg.CalcRetentionDays)
+	for _, invalid := range []string{"-1", "36501", "oops"} {
+		env["CALC_SUPERSEDED_RETENTION_DAYS"] = invalid
+		_, err = config.Load(env)
+		require.Error(t, err, invalid)
+	}
+}

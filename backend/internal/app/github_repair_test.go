@@ -141,6 +141,10 @@ func TestGitHubRepairResumeAndDrain(t *testing.T) {
 	step(true)
 	require.Equal(t, 4, src.lists)
 	require.Equal(t, 3, src.fetches)
+	// All pages in the repository share one deferred area recount.
+	var deferred int
+	require.NoError(t, e.owner.QueryRow(ctx, "SELECT count(*) FROM river_job WHERE kind='calc.recount' AND args->>'backfill'='true' AND state='scheduled'").Scan(&deferred))
+	require.Equal(t, 1, deferred)
 	var count int
 	require.NoError(t, e.owner.QueryRow(ctx, "SELECT count(*) FROM normalize.ci_run_version WHERE mr_id IS NOT NULL").Scan(&count))
 	require.Equal(t, 1, count)

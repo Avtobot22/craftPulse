@@ -10,7 +10,9 @@ import (
 
 const (
 	_contributionPage = 200
-	// _gcBatch is a portion of the collection of parts, one transaction each, as retention.apply (TZ 10.6).
+	// Deleting a part also deletes all of its points and contributions.
+	_partGCBatch = 5
+	// Revision deletion only unlinks parts.
 	_gcBatch = 500
 	// _gcAge keeps a part a day: a part saved by a chain is referred to by the time it commits.
 	_gcAge = 24 * time.Hour
@@ -165,8 +167,24 @@ func (u *UseCase) TickGC(ctx context.Context) error {
 // transaction with the job of the next portion.
 func (u *UseCase) RunGC(ctx context.Context, job entity.CalcGCJob, complete Complete) error {
 	org := job.OrganizationID
-	before := u.d.Clock.Now().Add(-_gcAge)
+	now := u.d.Clock.Now()
+	before := now.Add(-_gcAge)
 	return u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+		// Expire references before walking the part cursor. Recheck the
+		// worker setting on every batch so disabling retention stops a backlog.
+		if job.AfterPartID.IsZero() && u.d.RetentionDays > 0 {
+			cutoff := now.AddDate(0, 0, -u.d.RetentionDays)
+			n, err := u.d.Repo.PurgeRevisions(ctx, org, cutoff, now, _gcBatch)
+			if err != nil {
+				return err
+			}
+			if n == _gcBatch {
+				if err := complete(ctx); err != nil {
+					return err
+				}
+				return u.d.Queue.EnqueueAt(ctx, job, entity.QueueBulk, now.Add(time.Second))
+			}
+		}
 		ids, err := u.d.Repo.UnusedParts(ctx, org, job.AfterPartID, before, u.d.GCBatch)
 		if err != nil {
 			return err

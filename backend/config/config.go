@@ -31,6 +31,8 @@ func (s *Secret) UnmarshalText(b []byte) error {
 }
 
 type Config struct {
+	CalcRetentionDays int `env:"CALC_SUPERSEDED_RETENTION_DAYS"`
+
 	GitHubOAuth    GitHubOAuth
 	RunnerNetwork  []netip.Prefix `env:"RUNNER_NETWORK"`
 	TrustedProxies []string       `env:"TRUSTED_PROXIES"`
@@ -127,6 +129,9 @@ func Load(environ map[string]string) (Config, error) {
 	}
 	if cfg.HTTPAddr == cfg.MetricsAddr {
 		errs = append(errs, errors.New("METRICS_ADDR must differ from HTTP_ADDR"))
+	}
+	if cfg.CalcRetentionDays < 0 || cfg.CalcRetentionDays > 36500 {
+		errs = append(errs, errors.New("CALC_SUPERSEDED_RETENTION_DAYS must be between 0 (disabled) and 36500"))
 	}
 	if cfg.DB.MaxConns < 1 {
 		errs = append(errs, errors.New("DATABASE_MAX_CONNS must be positive"))

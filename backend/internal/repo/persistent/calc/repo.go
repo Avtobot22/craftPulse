@@ -236,7 +236,7 @@ func (r *Repo) SavePart(ctx context.Context, orgID, newID entity.ID, p *entity.S
 	if err := q.InsertPoints(ctx, points); err != nil {
 		return entity.ID{}, false, fmt.Errorf("calc: insert points: %w", err)
 	}
-	if err := q.InsertContributions(ctx, contributions); err != nil {
+	if err := insertContributionBatches(ctx, q, contributions); err != nil {
 		return entity.ID{}, false, fmt.Errorf("calc: insert contributions: %w", err)
 	}
 	intervals, err := intervalParams(org, id, p.Intervals)
@@ -503,6 +503,26 @@ func pointParams(org, part uuid.UUID, points []entity.SeriesPoint) (InsertPoints
 		}
 	}
 	return p, c, nil
+}
+
+// Keep each unnest statement bounded. The caller's transaction still covers
+// the entire part, including its points, links and every contribution batch.
+func insertContributionBatches(ctx context.Context, q *Queries, c InsertContributionsParams) error {
+	const batch = 2000
+	for lo := 0; lo < len(c.MetricIds); lo += batch {
+		hi := min(lo+batch, len(c.MetricIds))
+		err := q.InsertContributions(ctx, InsertContributionsParams{
+			OrganizationID: c.OrganizationID, PartID: c.PartID,
+			MetricIds: c.MetricIds[lo:hi], Estimators: c.Estimators[lo:hi], Starts: c.Starts[lo:hi],
+			ObjectIds: c.ObjectIds[lo:hi], ItemNos: c.ItemNos[lo:hi], Kinds: c.Kinds[lo:hi],
+			Roles: c.Roles[lo:hi], HasValues: c.HasValues[lo:hi], ContributionValues: c.ContributionValues[lo:hi],
+			Reasons: c.Reasons[lo:hi], Evidence: c.Evidence[lo:hi],
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func intervalParams(org, part uuid.UUID, intervals []entity.WorkflowInterval) (InsertIntervalsParams, error) {

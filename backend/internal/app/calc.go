@@ -70,6 +70,8 @@ func (m calcMetrics) ChainPublished(d time.Duration) { m.chain.Observe(d.Seconds
 // settings and the confirmation of a target from process, the state of collection from sync and the rights of a
 // reader from access. None of them depends on calc.
 type calcModules struct {
+	retentionDays int
+
 	catalog      entity.CheckCatalog
 	structure    calc.Structure
 	facts        calc.Facts
@@ -115,8 +117,8 @@ func newCalc(pool *pgxpool.Pool, m calcModules, c clock.Clock, reg prometheus.Re
 		evidence = reader.TechnicalSnapshot
 	}
 	return calc.New(calc.Deps{
-		ReportEvidence: evidence,
-		Structure:      m.structure, Facts: m.facts, TestCoverage: m.testCoverage, Security: m.security, Settings: m.settings,
+		ReportEvidence: evidence, RetentionDays: m.retentionDays,
+		Structure: m.structure, Facts: m.facts, TestCoverage: m.testCoverage, Security: m.security, Settings: m.settings,
 		Collection: m.collection, Activity: m.activity, Code: code, CodeSources: codeSources, CodeExamples: normalizerepo.NewRepo(pool), Rights: m.rights, Links: links,
 		Docs: documentation, Wiki: m.wiki, DocReports: docReports, Decisions: m.decisions, Analysis: analysis,
 		Repo: calcrepo.NewRepo(pool), Tenants: platform.NewRepo(pool), Queue: queue.New(jobs), Tx: tx,

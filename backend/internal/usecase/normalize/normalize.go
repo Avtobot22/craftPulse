@@ -160,7 +160,8 @@ func (u *UseCase) RunBatch(ctx context.Context, job entity.NormalizeBatchJob, co
 				return err
 			}
 		}
-		if err := u.recount(ctx, org, areas, job.CorrelationID); err != nil {
+		backfill := job.ObservedVia == entity.ViaBackfill && (rc.SchemaID == "merge_requests" || rc.SchemaID == "ci_runs")
+		if err := u.recount(ctx, org, areas, job.CorrelationID, backfill); err != nil {
 			return err
 		}
 		if codeReports {
@@ -204,9 +205,18 @@ func (u *UseCase) RunBatch(ctx context.Context, job entity.NormalizeBatchJob, co
 }
 
 // recount asks calc to recount the areas the receipt changed once its last part is written (TZ 10.3, rule 6).
-func (u *UseCase) recount(ctx context.Context, org entity.ID, areas []entity.ID, corr entity.ID) error {
+func (u *UseCase) recount(ctx context.Context, org entity.ID, areas []entity.ID, corr entity.ID, backfill bool) error {
 	for _, area := range areas {
 		job := entity.CalcRecountJob{OrganizationID: org, AreaID: area, CorrelationID: corr}
+		// River coalesces scheduled jobs by organization and area. Keep the
+		// first deadline even when more history arrives continuously.
+		if backfill {
+			job.Backfill = true
+			if err := u.d.Queue.EnqueueAt(ctx, job, entity.QueueBulk, u.d.Clock.Now().Add(5*time.Minute)); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := u.d.Queue.Enqueue(ctx, job, entity.QueueBulk); err != nil {
 			return err
 		}
