@@ -24,6 +24,10 @@ func TestCloudReportObservations(t *testing.T) {
 	}
 	review := observe()
 	require.Equal(t, review, observe(), "processing the same receipt is idempotent")
+	result.Records[0].Hash = strings.Repeat("d", 64)
+	conflict := observe()
+	require.Equal(t, review.SourceRevision, conflict.SourceRevision)
+	require.NotEqual(t, review.ContentHash, conflict.ContentHash, "conflicting metadata in the same execution remains detectable")
 	receipt.ID, receipt.CloudRef = entity.ID{2}, "main"
 	result.Records[0].Hash = strings.Repeat("c", 64) // new execution times, identical file
 	main := observe()

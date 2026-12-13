@@ -11,7 +11,7 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
-func TestReportRevisionIdentifiesExecution(t *testing.T) {
+func TestReportRevisionPreservesFileIdentity(t *testing.T) {
 	t.Parallel()
 	start := time.Unix(100, 0)
 	run := envelope.ScanToolRun{StartedAt: start, FinishedAt: start.Add(time.Second)}
@@ -24,7 +24,10 @@ func TestReportRevisionIdentifiesExecution(t *testing.T) {
 	run.StartedAt, run.FinishedAt = start.Add(time.Minute), start.Add(2*time.Minute)
 	second, err := reportRecord(&run, &report, start)
 	require.NoError(t, err)
-	require.NotEqual(t, *first.SourceRevision, *second.SourceRevision)
+	// Cloud intake distinguishes executions after package deduplication.
+	require.Equal(t, report.File.Sha256, *first.SourceRevision)
+	require.Equal(t, first.SourceRevision, second.SourceRevision)
+	require.NotEqual(t, first.Payload, second.Payload)
 	run.Producer = "different"
 	conflict, err := reportRecord(&run, &report, start)
 	require.NoError(t, err)
