@@ -303,7 +303,12 @@ func (s source) fetchPull(ctx context.Context, repo repository, item coordinate,
 			h.remember(p.User)
 		}
 		if h.page != nil {
-			if err := h.writePull(repo.ID, reviewers, s.ownership(ctx, repo, &p)); err != nil {
+			diagnostics, limit := s.ownership(ctx, repo, &p)
+			// A targeted reread should not commit a missing thread count on throttling.
+			if limit != nil && len(in.ObjectKeys) > 0 {
+				return limit
+			}
+			if err := h.writePull(repo.ID, reviewers, diagnostics); err != nil {
 				return err
 			}
 		}

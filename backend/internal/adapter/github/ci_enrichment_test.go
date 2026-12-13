@@ -52,9 +52,20 @@ func TestReviewThreadCountsRejectIncompleteData(t *testing.T) {
 		if err := json.Unmarshal([]byte(tc.body), &page); err != nil {
 			t.Fatal(err)
 		}
-		_, _, ok := (source{}).threadCounts(t.Context(), "owner", "repo", &pull{}, &page)
+		_, _, ok, _ := (source{}).threadCounts(t.Context(), "owner", "repo", &pull{}, &page)
 		if ok != tc.valid {
 			t.Errorf("unexpected completeness for %s", tc.body)
 		}
+	}
+}
+
+func TestReviewThreadGraphQLRateLimit(t *testing.T) {
+	t.Parallel()
+	var body ownerPage
+	if err := json.Unmarshal([]byte(`{"errors":[{"type":"RATE_LIMITED"}]}`), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.rateLimit(nil) == nil {
+		t.Fatal("lost rate limit in successful GraphQL response")
 	}
 }
