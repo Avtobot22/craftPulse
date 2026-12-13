@@ -347,7 +347,7 @@
   gap: 12px;
 }
 .pv-head a,
-.pv-head summary {
+.pv-head .pv-text {
   font-weight: 600;
   cursor: pointer;
   font-size: 14px;
@@ -359,17 +359,15 @@
   color: var(--ws-surface);
   text-decoration: none;
 }
-.pv-head details[open] {
-  flex-basis: 100%;
-  display: grid;
-  gap: 12px;
+.pv-head h1,
+.pv-overview-details h2 {
+  scroll-margin-block-start: var(--pv-gap);
 }
-.pv-head details[open] > * {
-  margin-bottom: 10px;
+.pv-overview-details {
+  margin-block-start: var(--pv-gap);
 }
-.pv-head summary {
-  padding: 8px 0;
-  color: var(--ws-muted);
+.pv-overview-details .cp-workspace-preset {
+  max-width: 100%;
 }
 .pv-card .pv-bars {
   background: none;
