@@ -657,3 +657,22 @@ it('показывает новую версию вместо отправки �
   expect(posts).toBe(1)
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it('объясняет пустой журнал и направляет к находкам', async () => {
+  mount({
+    at: '/exceptions',
+    handle: (url) =>
+      url.pathname === path
+        ? jsonResponse({
+            data: [],
+            next_cursor: null,
+            access_limited: false,
+            access_notes: [],
+          } satisfies Schema['ExceptionPage'])
+        : undefined,
+  })
+  expect(
+    await screen.findByRole('link', { name: 'Перейти к находкам' }),
+  ).toHaveAttribute('href', '/findings')
+  expect(screen.getByText(/Если исправление нужно отложить/)).toBeVisible()
+})

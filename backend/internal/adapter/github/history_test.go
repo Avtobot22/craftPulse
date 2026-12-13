@@ -138,3 +138,27 @@ func TestEnrichProfilesResumesAfterSoftDeadline(t *testing.T) {
 		}
 	})
 }
+
+func TestOpeningHeadRequiresCorroboratingActivity(t *testing.T) {
+	t.Parallel()
+	sha := strings.Repeat("a", 40)
+	h := history{openingBefore: sha}
+	for _, event := range []string{"branch_creation", "push", "force_push"} {
+		if got := h.openingHead(repositoryActivity{Type: event, After: sha}); got != sha {
+			t.Errorf("missing opening head after %s", event)
+		}
+	}
+	for _, previous := range []repositoryActivity{
+		{Type: "branch_deletion", After: sha},
+		{Type: "push", After: strings.Repeat("b", 40)},
+		{Type: "push"},
+	} {
+		if got := h.openingHead(previous); got != "" {
+			t.Errorf("unconfirmed opening head %s", got)
+		}
+	}
+	h.openingBefore = ""
+	if got := h.openingHead(repositoryActivity{Type: "push", After: sha}); got != "" {
+		t.Errorf("no push inside PR but got %s", got)
+	}
+}

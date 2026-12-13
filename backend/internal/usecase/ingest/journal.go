@@ -152,6 +152,7 @@ func (u *UseCase) channel(ctx context.Context, rc entity.Receipt, res *envelope.
 // records turns the checked records into journal rows. A record without its own revision is revised by its
 // content hash, a snapshot by the hash together with the read ID (TZ 12.6).
 func records(res *envelope.Result, instance entity.ID, receipt entity.Receipt, allowed bool) []entity.IngestRecord {
+	cloud := receipt.Channel == entity.ChannelCI && receipt.ScopeID != nil && receipt.UploadTokenID == nil
 	jiraTasks := receipt.Channel == entity.ChannelSync && res.Manifest != nil &&
 		res.Manifest.SchemaId == envelope.ManifestSchemaIdTasks && res.Manifest.Source.Provider == envelope.SourceProviderJiraCloud
 	readID := ""
@@ -178,6 +179,12 @@ func records(res *envelope.Result, instance entity.ID, receipt entity.Receipt, a
 				rec.SourceRevision = hex.EncodeToString(sum[:])
 			} else if r.SourceRevision != nil && *r.SourceRevision != "" {
 				rec.SourceRevision = *r.SourceRevision
+				// A cloud run has no upstream CI attempt ID. Two runs of the same
+				// SHA can produce identical files with different times and refs.
+				// The receipt identifies the run after package deduplication.
+				if cloud && r.Kind == "report_file" && len(rec.SourceRevision) == sha256.Size*2 {
+					rec.SourceRevision = "cloud/" + receipt.ID.String() + "/" + rec.SourceRevision
+				}
 				if jiraTasks && r.Kind == "task" && len(rec.SourceRevision) == sha256.Size*2 {
 					rec.SourceRevision = entity.JiraTaskObservation(receipt.ID, rec.SourceRevision)
 				}

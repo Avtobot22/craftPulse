@@ -48,8 +48,29 @@ func (u *UseCase) ListSourceLinks(ctx context.Context, s entity.Subject) ([]enti
 		return nil, err
 	}
 	out := make([]entity.SourceLink, 0, len(connections))
+	githubShown := false
 	for _, c := range connections {
-		if c.AccessMode != entity.AccessUserToken || c.Status != entity.ConnectionActive {
+		if c.Status != entity.ConnectionActive {
+			continue
+		}
+		// One verified GitHub identity covers all visible GitHub repositories.
+		// Never represent it as a per-connection user token.
+		if c.Provider == entity.ProviderGitHub && c.AccessMode == entity.AccessServiceAccount && !githubShown {
+			githubShown = true
+			link := entity.SourceLink{ConnectionID: c.ID, Provider: c.Provider, DisplayName: "GitHub", AuthorizationMethod: "github_identity", State: "not_linked"}
+			err = u.tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
+				linked, err := u.linkRepo.GitHubIdentityLinked(ctx, s.OrganizationID, s.UserID)
+				if linked {
+					link.State = "linked"
+				}
+				return err
+			})
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, link)
+		}
+		if c.AccessMode != entity.AccessUserToken {
 			continue
 		}
 		l := entity.SourceLink{State: "not_linked"}

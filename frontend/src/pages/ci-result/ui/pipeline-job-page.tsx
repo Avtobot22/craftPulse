@@ -287,7 +287,9 @@ function JobAttempts({
                 </span>
               </div>,
               attempt.queued_duration_seconds == null
-                ? 'Очередь неизвестна'
+                ? attempt.start_delay_seconds == null
+                  ? 'Очередь неизвестна'
+                  : `До старта ${secondsText(attempt.start_delay_seconds)}`
                 : secondsText(attempt.queued_duration_seconds),
               <AttemptDetails key="details" attempt={attempt} />,
             ],

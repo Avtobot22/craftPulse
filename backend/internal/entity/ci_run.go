@@ -100,6 +100,7 @@ type CIAttemptVersion struct {
 	FinishedAt            *time.Time
 	DurationS             *int64
 	QueuedDurationSeconds *float64
+	StartDelaySeconds     *float64
 }
 
 // CIRun is a run with the attempts of its jobs and of the jobs of its child runs, each counted once.

@@ -145,7 +145,7 @@ func newReportEnv(t *testing.T, mapped bool) *reportEnv {
 				rule(entity.RuleBlockedFlag, "customfield_10020", "Impediment", entity.MeaningBlocked, nil),
 				rule(entity.RuleIssueType, "10001", "", "Story", nil), rule(entity.RuleIssueType, "10002", "", "Bug", nil),
 				rule(entity.RuleSizeField, "customfield_10016", "", "", nil),
-				rule(entity.RuleSizeValue, "customfield_10016", "S", "S", new(1)), rule(entity.RuleSizeValue, "customfield_10016", "M", "M", new(2)),
+				rule(entity.RuleSizeValue, "customfield_10016", "S", "S", ptr(1)), rule(entity.RuleSizeValue, "customfield_10016", "M", "M", ptr(2)),
 			},
 		})
 		require.NoError(t, err)
@@ -626,13 +626,13 @@ func TestReport_TaskValidationRevision(t *testing.T) {
 	require.Equal(t, id, report.Revision.ID)
 	blocked := report.value(t, "T15", "completed_seconds", window.From)
 	require.Equal(t, "ASSESSED", blocked.State)
-	require.Equal(t, new(0.0), blocked.Value)
-	require.Equal(t, new(2*24*60*60.0), blocked.Denominator)
+	require.Equal(t, ptr(0.0), blocked.Value)
+	require.Equal(t, ptr(2*24*60*60.0), blocked.Denominator)
 	cohort := e.cohort(t, e.admin, id, url.Values{
 		"metric_id": {"T15"}, "estimator": {"completed_seconds"}, "point_start": {window.From.Format(time.RFC3339)},
 	})
 	require.Equal(t, []string{"R-A:denominator"}, cohort.keys())
-	require.Equal(t, new(1), report.value(t, "T15", "completed_seconds", e.next).N)
+	require.Equal(t, ptr(1), report.value(t, "T15", "completed_seconds", e.next).N)
 
 	// Model a persisted definition whose version differs from the in-process registry.
 	_, err = e.owner.Exec(t.Context(), `UPDATE calc.revision_input SET version = '2'

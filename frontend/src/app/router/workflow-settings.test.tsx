@@ -502,12 +502,14 @@ it('replays the original mapping attempt after a later version has become curren
 })
 
 it('returns to the calendar draft after a manual reread recovers the same version', async () => {
+  const failRead = (): Response => {
+    throw new TypeError('Network error while rereading versions')
+  }
   const readCalendarVersions = vi
     .fn(emptyCalendarVersions)
     .mockImplementationOnce(emptyCalendarVersions)
-    .mockImplementationOnce(() => {
-      throw new TypeError('Network error while rereading versions')
-    })
+    .mockImplementationOnce(failRead)
+    .mockImplementationOnce(failRead)
   const createCalendar = vi.fn<() => Response>(() => {
     throw new TypeError('Network error before sending POST')
   })

@@ -46,15 +46,6 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
   const current = useOutletContext<CurrentUser>()
   const projectId = readTechnicalId(search.get('project_id'))
   const canList = projectId !== undefined && current.actions.includes('ci.read')
-  const catalog = useQuery({
-    ...listBaselines(api, projectId ?? ''),
-    enabled: !componentId && canList,
-    refetchOnMount: 'always',
-    retry: false,
-  })
-  const catalogReady = catalog.isSuccess && catalog.isFetchedAfterMount
-  const components = catalogReady ? catalog.data.components : undefined
-  const catalogWaiting = canList && !catalog.isFetchedAfterMount
   const query = useQuery({
     ...getComponentOverview(api, componentId ?? ''),
     enabled: componentId !== undefined,
@@ -67,6 +58,33 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
   const waiting =
     componentId !== undefined && !query.isFetchedAfterMount && !query.isError
   const ready = query.isSuccess && !waiting
+  const missingProfile =
+    ready && query.data.facts_reason === 'code_profile_missing'
+  const catalog = useQuery({
+    ...listBaselines(api, projectId ?? ''),
+    enabled: (!componentId || missingProfile) && canList,
+    refetchOnMount: 'always',
+    retry: false,
+  })
+  const catalogReady = catalog.isSuccess && catalog.isFetchedAfterMount
+  const components = catalogReady ? catalog.data.components : undefined
+  const catalogWaiting = canList && !catalog.isFetchedAfterMount
+  const codeIds = new Set(
+    catalog.data?.data
+      .filter(
+        (row) =>
+          row.analysis_kind === 'code' &&
+          row.state === 'ready' &&
+          row.report_id,
+      )
+      .map((row) => row.component_id),
+  )
+  const codeComponents =
+    missingProfile && canList
+      ? components?.filter(
+          (item) => item.id !== componentId && codeIds.has(item.id),
+        )
+      : undefined
   useInspectionReturn(componentId ? ready : catalogReady && !catalogWaiting)
 
   function openComponent(event: SubmitEvent<HTMLFormElement>) {
@@ -252,6 +270,16 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
           findingsSearch={findingsSearch}
           current={current}
         />
+      )}
+      {codeComponents && codeComponents.length > 0 && (
+        <section className="cp-surface cp-detail-panel cp-component-overview__section">
+          <h2>Компоненты с готовым анализом кода</h2>
+          <ComponentCatalog
+            components={codeComponents}
+            services={current.areas.services}
+            context={baselineContext(search)}
+          />
+        </section>
       )}
     </article>
   )

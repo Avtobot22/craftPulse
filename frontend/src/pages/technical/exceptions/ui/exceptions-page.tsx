@@ -24,7 +24,7 @@ function ExceptionHeading({ footer }: { footer?: ReactNode }) {
     <PageHeading
       title="История исключений"
       icon={ClockArrowRotateLeft}
-      description="Действующие, истёкшие и отозванные исключения для находок."
+      description="Кто и на какой срок принял риск по находке. Журнал включает решения по всем доступным проектам."
       footer={footer}
     />
   )

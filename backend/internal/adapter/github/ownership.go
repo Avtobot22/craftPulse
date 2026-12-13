@@ -2,7 +2,6 @@ package github
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"regexp"
 	"slices"
@@ -11,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 	"github.com/Avtobot22/craftPulse/backend/pkg/envelope"
 )
 
@@ -24,6 +24,7 @@ const _ownershipQuery = `query($owner:String!, $name:String!, $number:Int!, $cur
     assignableUsers(first:100) @include(if:$first) { nodes { login databaseId } }
     pullRequest(number:$number) {
       headRefOid baseRefOid
+      reviewThreads(first:100) @include(if:$first) { totalCount nodes { id isResolved } pageInfo { hasNextPage endCursor } }
       files(first:100, after:$cursor) { totalCount nodes { path } pageInfo { hasNextPage endCursor } }
     }
   }
@@ -35,7 +36,7 @@ type ownerBlob struct {
 }
 
 type ownerPage struct {
-	Errors []json.RawMessage
+	Errors []struct{ Type string }
 	Data   struct {
 		Repository struct {
 			Config, Root, Docs *ownerBlob
@@ -47,6 +48,7 @@ type ownerPage struct {
 			}
 			PullRequest struct {
 				HeadRefOid, BaseRefOid string
+				ReviewThreads          *threadPage
 				Files                  struct {
 					TotalCount int
 					Nodes      []struct{ Path string }
@@ -60,11 +62,24 @@ type ownerPage struct {
 	}
 }
 
+// GraphQL may report a limit in a successful HTTP response.
+func (p *ownerPage) rateLimit(err error) error {
+	if hasCode(err, adaptersdk.AdapterErrorCodeRateLimited) {
+		return err
+	}
+	for _, e := range p.Errors {
+		if e.Type == "RATE_LIMITED" {
+			return adaptersdk.NewError(adaptersdk.AdapterErrorCodeRateLimited, "GitHub GraphQL rate limited")
+		}
+	}
+	return nil
+}
+
 // Ownership is optional. A missing file, unavailable API, changing diff or
 // incomplete page must not invalidate the main history or invent ownership.
-func (s source) ownership(ctx context.Context, repo repository, p *pull) *envelope.MrReviewDiagnostics {
+func (s source) ownership(ctx context.Context, repo repository, p *pull) (diagnostics *envelope.MrReviewDiagnostics, limit error) {
 	if !validSHA(p.Base.SHA) || p.ChangedFiles <= 0 || p.ChangedFiles > 3000 {
-		return nil
+		return nil, nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -73,6 +88,23 @@ func (s source) ownership(ctx context.Context, repo repository, p *pull) *envelo
 		"owner": owner, "name": name, "number": p.Number, "first": true,
 		"config": p.Base.SHA + ":.github/CODEOWNERS", "root": p.Base.SHA + ":CODEOWNERS", "docs": p.Base.SHA + ":docs/CODEOWNERS",
 	}
+	// Keep thread totals even when there is no CODEOWNERS file.
+	var firstThreads *threadPage
+	defer func() {
+		if limit != nil {
+			return
+		}
+		total, unresolved, ok, err := s.threadCounts(ctx, owner, name, p, firstThreads)
+		if !ok {
+			limit = err
+			return
+		}
+		if diagnostics == nil {
+			diagnostics = &envelope.MrReviewDiagnostics{}
+		}
+		diagnostics.ResolvableDiscussions = &total
+		diagnostics.UnresolvedDiscussions = &unresolved
+	}()
 	var content *string
 	users := map[string]string{}
 	paths := make([]string, 0, p.ChangedFiles)
@@ -81,25 +113,31 @@ func (s source) ownership(ctx context.Context, repo repository, p *pull) *envelo
 		var page ownerPage
 		payload := map[string]any{"query": _ownershipQuery, "variables": vars}
 		if err := s.sendJSON(ctx, "review_ownership", http.MethodPost, "/graphql", payload, &page); err != nil || len(page.Errors) > 0 {
-			return nil
+			return nil, page.rateLimit(err)
 		}
 		r := &page.Data.Repository
 		pr := &r.PullRequest
-		if pr.BaseRefOid != p.Base.SHA || pr.HeadRefOid != p.Head.SHA || pr.Files.TotalCount != p.ChangedFiles || len(pr.Files.Nodes) == 0 {
-			return nil
+		if pr.BaseRefOid != p.Base.SHA || pr.HeadRefOid != p.Head.SHA {
+			return nil, nil
+		}
+		if vars["first"] == true {
+			firstThreads = pr.ReviewThreads
+		}
+		if pr.Files.TotalCount != p.ChangedFiles || len(pr.Files.Nodes) == 0 {
+			return nil, nil
 		}
 		if content == nil {
 			for _, blob := range []*ownerBlob{r.Config, r.Root, r.Docs} {
 				if blob != nil {
 					if blob.IsTruncated || blob.Text == nil || len(*blob.Text) > 256<<10 {
-						return nil
+						return nil, nil
 					}
 					content = blob.Text
 					break
 				}
 			}
 			if content == nil {
-				return nil
+				return nil, nil
 			}
 			for _, u := range r.AssignableUsers.Nodes {
 				if u.DatabaseID > 0 && u.Login != "" {
@@ -109,7 +147,7 @@ func (s source) ownership(ctx context.Context, repo repository, p *pull) *envelo
 		}
 		for _, f := range pr.Files.Nodes {
 			if f.Path == "" || seen[f.Path] || len(paths) >= p.ChangedFiles {
-				return nil
+				return nil, nil
 			}
 			paths = append(paths, f.Path)
 			seen[f.Path] = true
@@ -119,14 +157,14 @@ func (s source) ownership(ctx context.Context, repo repository, p *pull) *envelo
 			break
 		}
 		if info.EndCursor == "" || len(paths) >= p.ChangedFiles {
-			return nil
+			return nil, nil
 		}
 		vars["cursor"], vars["first"] = info.EndCursor, false
 	}
 	if len(paths) != p.ChangedFiles {
-		return nil
+		return nil, nil
 	}
-	return matchOwners(*content, paths, users, p.UpdatedAt)
+	return matchOwners(*content, paths, users, p.UpdatedAt), nil
 }
 
 type ownerRule struct {

@@ -635,7 +635,7 @@ paths:
     get:
       operationId: listSourceLinks
       summary: Список подключений, которым нужен доступ пользователя
-      description: Подключения с режимом проверки прав токеном пользователя, например Confluence Cloud (раздел 13.5), и состояние связи пользователя с каждым.
+      description: Состояние личного доступа к источникам и привязки GitHub для текущего участника. Для github_identity вызывайте startGitHubLogin с intent=link. Привязка профиля не даёт прав на репозитории.
       tags: [credentials]
       x-craftpulse-action: profile.manage
       x-craftpulse-delivery: M0
@@ -7283,7 +7283,7 @@ components:
         connection_id: {type: string, format: uuid}
         provider: {$ref: '#/components/schemas/Provider'}
         display_name: {type: string}
-        authorization_method: {type: string, enum: [oauth, personal_token], description: Способ подключения личной учётной записи в этой установке.}
+        authorization_method: {type: string, enum: [oauth, personal_token, github_identity], description: Способ привязки. Для github_identity используется привязка профиля через GitHub в текущей сессии.}
         state: {type: string, enum: [not_linked, linked, expired, revoked]}
         linked_at: {type: [string, 'null'], format: date-time}
     SourceLinkList:
@@ -9256,6 +9256,7 @@ components:
         started_at: {type: [string, 'null'], format: date-time}
         finished_at: {type: [string, 'null'], format: date-time}
         duration_seconds: {type: [integer, 'null'], minimum: 0}
+        start_delay_seconds: {type: number, format: double, minimum: 0, description: "Время от создания задания GitHub до старта, включая ожидание зависимостей."}
         queued_duration_seconds: {type: number, format: double, minimum: 0, description: Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.}
         source_url: {type: [string, 'null'], format: uri}
     TestHistory:

@@ -159,7 +159,14 @@ func githubJob(t *testing.T, j actionsJob) *envelope.Record {
 		"native_status": j.status, "outcome": "unknown", "allow_failure": false, "runner_class": "ubuntu-latest",
 		"started_at": _t1, "finished_at": _t1.Add(time.Duration(j.seconds) * time.Second), "duration_s": j.seconds,
 	}
-	return mrRecord(t, "ci_attempt", strconv.Itoa(j.attempt)+"/"+j.id, j.run, "r1", p)
+	if j.run == "5004" {
+		p["created_at"] = _t1.Add(-15 * time.Second)
+	}
+	rec := mrRecord(t, "ci_attempt", strconv.Itoa(j.attempt)+"/"+j.id, j.run, "r1", p)
+	if j.run == "5004" {
+		rec.PayloadSchema = "ci_attempt/2"
+	}
+	return rec
 }
 
 func ciManifestOf(provider envelope.SourceProvider, instance, area string) *envelope.Manifest {
@@ -243,6 +250,12 @@ func TestNormalizeGitHub_WorkflowRunsAndRerun(t *testing.T) {
 	require.Len(t, jobs.Attempts, len(want))
 	for _, a := range jobs.Attempts {
 		assert.Equal(t, want[a.NativeStatus], a.Outcome, a.NativeStatus)
+		assert.Nil(t, a.QueuedDurationSeconds)
+		if a.Outcome == entity.CISkipped {
+			assert.Nil(t, a.StartDelaySeconds)
+		} else {
+			assert.Equal(t, ptr(15.0), a.StartDelaySeconds)
+		}
 		assert.Equal(t, "job-"+a.NativeStatus, a.JobKey, "the native value stays with the attempt")
 	}
 

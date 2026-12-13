@@ -248,6 +248,13 @@ func RunWorker(cfg config.Config, adapters config.Adapters, checks config.Checks
 	log.Info().Str("commit_sha", health.CommitSHA()).Int("job_kinds", kinds).Msg("worker started")
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return queueMetrics.run(gctx, pool, log) })
+	// TEMP github-repair: remove this registration after synchronization.
+	g.Go(func() error {
+		if !waitReady(gctx, probes.Ready) {
+			return nil
+		}
+		return runGitHubRepair(gctx, pool, collection, log)
+	})
 	if socket := os.Getenv("CRAFTPULSE_CLOUD_SOCKET"); socket != "" && len(catalog.Profiles) > 0 {
 		worker := cloudWorker{pool: pool, queue: summary.Queue, repo: newCloudRepo(pool), orgs: orgs, connections: connections, packages: packages, runner: sandbox.New(socket), catalog: catalog, log: log}
 		g.Go(func() error {

@@ -622,9 +622,9 @@ export class ApiClient {
     const version = { etag: method === 'GET' || versioned ? null : cached }
     this.versions.set(url, version)
     try {
-      let response: Response
-      try {
-        response = await this.fetcher(url, {
+      const response = await this.fetchResponse(
+        url,
+        {
           method,
           headers,
           credentials: 'same-origin',
@@ -633,12 +633,9 @@ export class ApiClient {
           ...(body === undefined
             ? {}
             : { body: multipart ? body : JSON.stringify(body) }),
-        })
-      } catch (error) {
-        this.assertSession(epoch)
-        if (options.signal?.aborted) throw error
-        throw new ApiError('network')
-      }
+        },
+        epoch,
+      )
       const result = await this.decodeResponse(response, decode, options, epoch)
       this.assertSession(epoch)
       options.signal?.throwIfAborted()
@@ -647,6 +644,38 @@ export class ApiClient {
     } finally {
       if (version.etag === null && this.versions.get(url) === version)
         this.versions.delete(url)
+    }
+  }
+
+  private async fetchResponse(
+    url: string,
+    init: RequestInit,
+    epoch: number,
+  ): Promise<Response> {
+    // Keep retries inside the original request so a late retry cannot own a newer ETag.
+    for (let attempt = 0; ; attempt++) {
+      this.assertSession(epoch)
+      init.signal?.throwIfAborted()
+      const canRetry = init.method === 'GET' && attempt === 0
+      try {
+        const response = await this.fetcher(url, init)
+        if (
+          !canRetry ||
+          ![502, 503, 504].includes(response.status) ||
+          response.headers.has('Retry-After') ||
+          response.headers
+            .get('Content-Type')
+            ?.startsWith('application/problem+json')
+        )
+          return response
+        void response.body?.cancel().catch(() => undefined)
+      } catch (error) {
+        this.assertSession(epoch)
+        if (init.signal?.aborted) throw error
+        if (!canRetry || !(error instanceof TypeError))
+          throw new ApiError('network')
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, 250))
     }
   }
 

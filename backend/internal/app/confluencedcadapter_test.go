@@ -296,8 +296,8 @@ func TestConfluenceDCInventory(t *testing.T) {
 	e, f := newConfluenceTestEnv(t)
 	probe := e.probe(t)
 	assert.Equal(t, "fixture-dc-server", probe.InstanceKey)
-	assert.Equal(t, new("9.2.4"), probe.Version)
-	assert.Equal(t, new("Data Center"), probe.Edition)
+	assert.Equal(t, ptr("9.2.4"), probe.Version)
+	assert.Equal(t, ptr("Data Center"), probe.Edition)
 	assert.Equal(t, new(adaptersdk.ProbeResultAccessModeUserToken), probe.AccessMode)
 	require.Len(t, probe.Capabilities, 1)
 	assert.Equal(t, adaptersdk.CapabilityStateVerified, probe.Capabilities[0].State)
@@ -319,21 +319,21 @@ func TestConfluenceDCInventory(t *testing.T) {
 	for id, revision := range map[string]string{"101": "3", "102": "1", "103": "1", "104": "1"} {
 		assert.Equal(t, &revision, inventory[id].Version, id)
 		p := first[id+"/"+revision]
-		assert.Equal(t, new("https://confluence.example/wiki/pages/viewpage.action?pageId="+id), p.SourceUrl)
+		assert.Equal(t, ptr("https://confluence.example/wiki/pages/viewpage.action?pageId="+id), p.SourceUrl)
 		assert.Equal(t, new(_confluenceTitle), p.Title)
 		sum := sha256.Sum256([]byte(_confluenceText))
-		assert.Equal(t, new(hex.EncodeToString(sum[:])), p.ContentSha256)
+		assert.Equal(t, ptr(hex.EncodeToString(sum[:])), p.ContentSha256)
 	}
-	assert.Equal(t, new("101"), first["101/3"].Restriction)
-	assert.Equal(t, new("101"), first["102/1"].Restriction)
-	assert.Equal(t, new([]string{"101"}), first["102/1"].AncestorNativeIds)
+	assert.Equal(t, ptr("101"), first["101/3"].Restriction)
+	assert.Equal(t, ptr("101"), first["102/1"].Restriction)
+	assert.Equal(t, ptr([]string{"101"}), first["102/1"].AncestorNativeIds)
 	assert.Equal(t, envelope.DocumentV1AclStateUnknown, first["103/1"].AclState)
-	assert.Equal(t, new([]string{"105"}), first["103/1"].AncestorNativeIds)
+	assert.Equal(t, ptr([]string{"105"}), first["103/1"].AncestorNativeIds)
 	assert.Equal(t, envelope.DocumentV1AclStateKnown, first["104/1"].AclState)
 	assert.Nil(t, first["104/1"].Restriction)
-	assert.Equal(t, new("user-1"), first["101/3"].AuthorNativeId)
-	assert.Equal(t, new("user-2"), first["101/2"].AuthorNativeId)
-	assert.Equal(t, new("user-3"), first["101/1"].AuthorNativeId)
+	assert.Equal(t, ptr("user-1"), first["101/3"].AuthorNativeId)
+	assert.Equal(t, ptr("user-2"), first["101/2"].AuthorNativeId)
+	assert.Equal(t, ptr("user-3"), first["101/1"].AuthorNativeId)
 	assert.Nil(t, first["101/2"].ContentPath)
 	assert.Nil(t, first["101/1"].ContentSha256)
 
@@ -361,7 +361,7 @@ func TestConfluenceDCInventory(t *testing.T) {
 		require.True(t, found)
 		var child envelope.DocumentV1
 		require.NoError(t, json.Unmarshal(rec.Payload, &child))
-		assert.Equal(t, new("101"), child.Restriction)
+		assert.Equal(t, ptr("101"), child.Restriction)
 		assert.Equal(t, open.Version, rec.SourceRevision)
 		assert.Equal(t, first["102/1"].ContentSha256, child.ContentSha256)
 	})
@@ -584,7 +584,7 @@ func TestConfluenceDCIngestsPageEditAndReplays(t *testing.T) {
 	t.Run("page edit", func(t *testing.T) {
 		collect(t, cursor)
 		versions(t, after)
-		require.Equal(t, new("2"), confluenceManifest(t, adapter.gitLabTestEnv)["104"].Version)
+		require.Equal(t, ptr("2"), confluenceManifest(t, adapter.gitLabTestEnv)["104"].Version)
 	})
 	t.Run("three replays", func(t *testing.T) {
 		for range 3 {

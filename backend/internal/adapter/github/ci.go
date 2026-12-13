@@ -73,6 +73,11 @@ func (s source) commitPull(ctx context.Context, repo repository, run *workflowRu
 		if p.Base.Repo.ID != repo.ID || p.Head.Repo.ID != run.HeadRepository.ID || p.Head.Ref != run.HeadBranch {
 			return nil
 		}
+		// Branches can be reused after a PR closes. Reject a known time mismatch.
+		if run.CreatedAt != nil && (p.OpenedAt.After(*run.CreatedAt) ||
+			(p.ClosedAt != nil && p.ClosedAt.Before(*run.CreatedAt))) {
+			return nil
+		}
 		if p.ID <= 0 || (found != 0 && found != p.ID) {
 			ambiguous = true
 		}

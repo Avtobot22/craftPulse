@@ -695,3 +695,25 @@ it('даёт выбрать подтверждённый компонент по
     expect(router.state.location.pathname).toBe(componentPath)
   })
 })
+
+it('для компонента без профиля предлагает проверенный код вместо пустых блоков', async () => {
+  mount(componentPath + '?project_id=' + projectId, {
+    componentOverview: { ...empty, facts_reason: 'code_profile_missing' },
+    loadBaselines: () => ({
+      ...baselines,
+      components: [
+        ...baselines.components,
+        { id: reportId, path_prefix: 'backend', service_id: service.id },
+      ],
+      data: baselines.data.map((row) => ({ ...row, component_id: reportId })),
+    }),
+  })
+  const link = await screen.findByRole('link', { name: 'backend' })
+  expect(link).toHaveAttribute(
+    'href',
+    '/components/overview/' + reportId + '?project_id=' + projectId,
+  )
+  expect(screen.getByText(/анализ кода не настроен/)).toBeVisible()
+  expect(screen.queryByText('История изменений Git')).toBeNull()
+  expect(screen.queryByText('Дублирование кода (jscpd)')).toBeNull()
+})

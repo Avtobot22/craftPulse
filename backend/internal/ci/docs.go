@@ -158,19 +158,24 @@ func (p *DocsProfile) walkRoot(ctx context.Context, root, prefix string) (docsRo
 		if !d.Type().IsRegular() || (!markdown && ext != ".yaml" && ext != ".yml" && ext != ".json") {
 			return nil
 		}
+		// Classify configuration files with the same bounded probe regardless of
+		// their size. Only documents and actual API candidates count as skipped.
+		if !markdown {
+			spec, err := isOpenAPI(name)
+			if err != nil {
+				r.skipped = append(r.skipped, envelope.ScanSkippedTarget{Path: rel, Reason: envelope.ScanSkippedTargetReasonUnavailable})
+				return nil //nolint:nilerr // record unreadable targets
+			}
+			if !spec {
+				return nil
+			}
+		}
 		info, err := d.Info()
 		if err != nil || info.Size() > _maxDocBytes {
 			r.skipped = append(r.skipped, envelope.ScanSkippedTarget{Path: rel, Reason: envelope.ScanSkippedTargetReasonLimit})
-			return nil //nolint:nilerr // a file that cannot be read is skipped, not a failed walk
-		}
-		if markdown {
+		} else if markdown {
 			r.markdown = append(r.markdown, rel)
-			return nil
-		}
-		spec, err := isOpenAPI(name)
-		if err != nil {
-			r.skipped = append(r.skipped, envelope.ScanSkippedTarget{Path: rel, Reason: envelope.ScanSkippedTargetReasonUnavailable})
-		} else if spec {
+		} else {
 			r.specs = append(r.specs, rel)
 		}
 		return nil

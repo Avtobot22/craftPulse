@@ -24,6 +24,7 @@ func parseLizard(r io.Reader, in parseInput) (*parsedReport, error) {
 	reader.FieldsPerRecord = -1
 	out := &parsedReport{formatVersion: "1", code: &entity.CodeFacts{}}
 	files := map[string]bool{}
+	skipped := map[string]bool{}
 	for row := 0; ; row++ {
 		record, err := reader.Read()
 		if errors.Is(err, io.EOF) {
@@ -59,6 +60,18 @@ func parseLizard(r io.Reader, in parseInput) (*parsedReport, error) {
 			if err != nil {
 				return nil, fmt.Errorf("row %d: %w", row+1, err)
 			}
+			// Lizard can overcount TSX expressions. Do not invent a
+			// corrected NLOC or discard valid functions in other files.
+			if fn.NLOC > fn.End-fn.Start+1 {
+				if out.code.Files == nil || !files[fn.Path] {
+					return nil, fmt.Errorf("invalid function inventory at row %d", row+1)
+				}
+				if !skipped[fn.Path] {
+					skipped[fn.Path] = true
+					out.excluded = append(out.excluded, entity.SkippedTarget{Path: fn.Path, Reason: "unsupported"})
+				}
+				continue
+			}
 			out.code.Functions = append(out.code.Functions, fn)
 		default:
 			return nil, fmt.Errorf("invalid CSV layout at row %d", row+1)
@@ -68,6 +81,11 @@ func parseLizard(r io.Reader, in parseInput) (*parsedReport, error) {
 		if out.code.Files != nil && !files[fn.Path] {
 			return nil, errors.New("function is outside the file inventory")
 		}
+	}
+	if len(skipped) > 0 {
+		out.code.GitHistory = nil
+		out.code.Functions = slices.DeleteFunc(out.code.Functions, func(fn entity.CodeFunction) bool { return skipped[fn.Path] })
+		*out.code.Files = slices.DeleteFunc(*out.code.Files, func(f entity.CodeFile) bool { return skipped[f.Path] })
 	}
 	return out, nil
 }
@@ -81,7 +99,7 @@ func lizardFunction(row []string, in parseInput) (entity.CodeFunction, error) {
 		fn.Parameters = &n
 	}
 	if !validCodeRange(fn.CodeRange) || fn.Name == "" || len(fn.Name) > _maxPath || strings.ContainsRune(fn.Name, 0) ||
-		fn.NLOC < 0 || fn.CCN < 0 || fn.NLOC > fn.End-fn.Start+1 {
+		fn.NLOC < 0 || fn.CCN < 0 {
 		return entity.CodeFunction{}, errors.New("invalid function coordinates or metrics")
 	}
 	return fn, nil

@@ -337,6 +337,11 @@ func checkCloudSummary(t *testing.T, reuse bool) {
 			forced, err := store.Reuse(ctx, manual, job.Scanned)
 			require.NoError(t, err)
 			require.Empty(t, forced)
+			main := review
+			main.Reason, main.Ref = "default", "main"
+			cached, err := store.Reuse(ctx, main, job.Scanned)
+			require.NoError(t, err)
+			require.Empty(t, cached, "a review report cannot establish a missing default branch baseline")
 			review.Reused, err = store.Reuse(ctx, review, job.Scanned)
 			require.NoError(t, err)
 			require.Equal(t, job.ID.String(), review.Reused[key])

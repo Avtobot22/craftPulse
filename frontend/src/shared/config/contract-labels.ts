@@ -80,6 +80,9 @@ export const contractLabels = {
   } satisfies Record<Schema['Link']['status'], string>,
   ciOutcome,
   failureKind: {
+    step_failure: 'Ошибка шага задания',
+    startup_failure: 'Ошибка запуска задания',
+    timed_out: 'Превышено время выполнения',
     script_failure: 'Ошибка сценария задания',
     runner_system_failure: 'Сбой раннера',
     stuck_or_timeout_failure: 'Задание зависло или превысило лимит времени',

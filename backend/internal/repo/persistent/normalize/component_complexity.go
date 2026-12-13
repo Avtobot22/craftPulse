@@ -20,16 +20,18 @@ func (r *Repo) ComponentComplexity(ctx context.Context, org entity.ID, targets [
 	}
 	// Select one area-readable report per confirmed stream. Restricted executions need object-level access
 	// and are excluded from this area-level chart. An incomplete rerun cannot replace a full measurement.
+	// Extract the threshold before expanding functions to avoid decompressing the report per function.
 	rows, err := postgres.Conn(ctx, r.pool).Query(ctx, `
 		SELECT t.component_id, t.language, t.profile_id, COALESCE(NULLIF(repo.name,''),repo.path,''),
 		       COALESCE(repo.default_branch,''), COALESCE(observed.sha,''), observed.run_id, observed.complete,
-		       (observed.facts #>> '{thresholds,ccn_threshold}')::int, totals.measured, totals.above
+		       observed.threshold, totals.measured, totals.above
 		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::text[])
 		     WITH ORDINALITY AS t(component_id, area_id, language, profile_id, position)
 		LEFT JOIN normalize.repository_version repo ON repo.organization_id = $1 AND repo.repository_id = t.area_id
 		  AND repo.superseded_seq IS NULL
 		LEFT JOIN LATERAL (
 		    SELECT r.sha, CASE WHEN run.current_area_id = t.area_id AND run.deleted_at IS NULL THEN run.id END AS run_id, f.facts,
+		           (f.facts #>> '{thresholds,ccn_threshold}')::int AS threshold,
 		           (r.completeness = 'complete' AND r.exit_class IN ('success','findings')
 		            AND NOT COALESCE(a.outcome = 'canceled',false)) AS complete
 		    FROM normalize.report r
@@ -49,7 +51,7 @@ func (r *Repo) ComponentComplexity(ctx context.Context, org entity.ID, targets [
 		) observed ON true
 		LEFT JOIN LATERAL (
 		    SELECT count(*)::int AS measured,
-		           count(*) FILTER (WHERE (fn->>'ccn')::int > (observed.facts #>> '{thresholds,ccn_threshold}')::int)::int AS above
+		           count(*) FILTER (WHERE (fn->>'ccn')::int > observed.threshold)::int AS above
 		    FROM jsonb_array_elements(COALESCE(observed.facts->'functions','[]'::jsonb)) fn
 		) totals ON observed.complete
 		ORDER BY t.position`, uuid.UUID(org), components, areas, languages, profiles)

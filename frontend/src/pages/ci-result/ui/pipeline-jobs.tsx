@@ -157,7 +157,9 @@ function PipelineJobTable({
           </span>
         </div>,
         last.queued_duration_seconds == null
-          ? 'Очередь неизвестна'
+          ? last.start_delay_seconds == null
+            ? 'Очередь неизвестна'
+            : `До старта ${secondsText(last.start_delay_seconds)}`
           : secondsText(last.queued_duration_seconds),
       ],
     }

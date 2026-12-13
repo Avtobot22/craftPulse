@@ -3690,13 +3690,16 @@ func (e SourceAccountProposalsBasis) Valid() bool {
 
 // Defines values for SourceLinkAuthorizationMethod.
 const (
-	Oauth         SourceLinkAuthorizationMethod = "oauth"
-	PersonalToken SourceLinkAuthorizationMethod = "personal_token"
+	GithubIdentity SourceLinkAuthorizationMethod = "github_identity"
+	Oauth          SourceLinkAuthorizationMethod = "oauth"
+	PersonalToken  SourceLinkAuthorizationMethod = "personal_token"
 )
 
 // Valid indicates whether the value is a known member of the SourceLinkAuthorizationMethod enum.
 func (e SourceLinkAuthorizationMethod) Valid() bool {
 	switch e {
+	case GithubIdentity:
+		return true
 	case Oauth:
 		return true
 	case PersonalToken:
@@ -6362,10 +6365,13 @@ type Attempt struct {
 	PipelineId *openapi_types.UUID `json:"pipeline_id,omitempty"`
 
 	// QueuedDurationSeconds Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.
-	QueuedDurationSeconds *float64   `json:"queued_duration_seconds,omitempty"`
-	RunnerClass           *string    `json:"runner_class"`
-	SourceUrl             *string    `json:"source_url"`
-	StartedAt             *time.Time `json:"started_at"`
+	QueuedDurationSeconds *float64 `json:"queued_duration_seconds,omitempty"`
+	RunnerClass           *string  `json:"runner_class"`
+	SourceUrl             *string  `json:"source_url"`
+
+	// StartDelaySeconds Время от создания задания GitHub до старта, включая ожидание зависимостей.
+	StartDelaySeconds *float64   `json:"start_delay_seconds,omitempty"`
+	StartedAt         *time.Time `json:"started_at"`
 }
 
 // AttemptOutcome defines model for Attempt.Outcome.
@@ -9854,7 +9860,7 @@ type SourceAccountPage struct {
 
 // SourceLink defines model for SourceLink.
 type SourceLink struct {
-	// AuthorizationMethod Способ подключения личной учётной записи в этой установке.
+	// AuthorizationMethod Способ привязки. Для github_identity используется привязка профиля через GitHub в текущей сессии.
 	AuthorizationMethod *SourceLinkAuthorizationMethod `json:"authorization_method,omitempty"`
 	ConnectionId        openapi_types.UUID             `json:"connection_id"`
 	DisplayName         string                         `json:"display_name"`
@@ -9865,7 +9871,7 @@ type SourceLink struct {
 	State    SourceLinkState `json:"state"`
 }
 
-// SourceLinkAuthorizationMethod Способ подключения личной учётной записи в этой установке.
+// SourceLinkAuthorizationMethod Способ привязки. Для github_identity используется привязка профиля через GitHub в текущей сессии.
 type SourceLinkAuthorizationMethod string
 
 // SourceLinkState defines model for SourceLink.State.

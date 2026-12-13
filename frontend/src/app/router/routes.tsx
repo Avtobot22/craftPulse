@@ -6,6 +6,7 @@ import {
   AccountEntry,
   AccountOrganizations,
   AccountSecurity,
+  GitHubSourceLink,
   LoginPage,
   PublicHome,
 } from '@/pages/login'
@@ -76,7 +77,12 @@ export function createAppRoutes(runtime: AppRuntime): RouteObject[] {
                 },
                 {
                   path: routePaths.sourceLinks,
-                  element: <UnavailablePage api={runtime.api} />,
+                  element: (
+                    <UnavailablePage
+                      api={runtime.api}
+                      githubLink={<GitHubSourceLink />}
+                    />
+                  ),
                 },
                 {
                   path: routePaths.installation,

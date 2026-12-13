@@ -47,19 +47,25 @@ it.each([
   [
     'only a linked connection',
     () => Response.json({ data: [{ ...source, state: 'linked' }] }),
+    1,
   ],
-  ['no user-token connections', () => Response.json({ data: [] })],
-  ['a list failure', () => new Response(null, { status: 503 })],
-] as const)('keeps the basic denial with %s', async (_scenario, response) => {
-  const { fetcher, queries } = mount(response())
-  await waitFor(() => {
-    expect(fetcher).toHaveBeenCalledTimes(1)
-    expect(queries.isFetching()).toBe(0)
-  })
-  expect(
-    screen.getByRole('heading', { name: 'Объект или область недоступны' }),
-  ).toBeVisible()
-  expect(screen.getByRole('button', { name: 'К обзору' })).toBeVisible()
-  expect(screen.queryByRole('button', { name: 'Разрешить доступ' })).toBeNull()
-  expect(screen.queryByRole('region', { name: 'Confluence' })).toBeNull()
-})
+  ['no user-token connections', () => Response.json({ data: [] }), 1],
+  ['a list failure', () => new Response(null, { status: 503 }), 2],
+] as const)(
+  'keeps the basic denial with %s',
+  async (_scenario, response, expectedRequests) => {
+    const { fetcher, queries } = mount(response())
+    await waitFor(() => {
+      expect(fetcher).toHaveBeenCalledTimes(expectedRequests)
+      expect(queries.isFetching()).toBe(0)
+    })
+    expect(
+      screen.getByRole('heading', { name: 'Объект или область недоступны' }),
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'К обзору' })).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Разрешить доступ' }),
+    ).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Confluence' })).toBeNull()
+  },
+)

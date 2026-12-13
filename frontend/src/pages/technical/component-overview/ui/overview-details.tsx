@@ -54,9 +54,15 @@ export function OverviewDetails({
         rows={overview.findings_by_state}
         search={findingsSearch}
       />
-      <OverviewHistory reports={overview.git_histories ?? []} />
+      {(overview.facts_reason !== 'code_profile_missing' ||
+        Boolean(overview.git_histories?.length)) && (
+        <OverviewHistory reports={overview.git_histories ?? []} />
+      )}
       <OverviewFunctions functions={overview.measured_functions ?? []} />
-      <OverviewClones reports={overview.clone_reports ?? []} />
+      {(overview.facts_reason !== 'code_profile_missing' ||
+        Boolean(overview.clone_reports?.length)) && (
+        <OverviewClones reports={overview.clone_reports ?? []} />
+      )}
       <OverviewCodeFacts
         facts={overview.facts}
         reason={overview.facts_reason}

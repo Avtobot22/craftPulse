@@ -216,10 +216,12 @@ export function SummaryHeader({
           <div>
             Отчёты по матрице ·{' '}
             <span>
-              {contractLabel(
-                technicalLabels.pipelineState,
-                summary.pipeline_state,
-              )}
+              {summary.pipeline_state === 'running' && !summary.ci
+                ? 'Ожидаем данные CI'
+                : contractLabel(
+                    technicalLabels.pipelineState,
+                    summary.pipeline_state,
+                  )}
             </span>
           </div>
           {!summary.base_sha && <span>Сопоставимой базы нет</span>}

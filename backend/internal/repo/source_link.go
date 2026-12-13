@@ -8,6 +8,7 @@ import (
 )
 
 type SourceLinkRepo interface {
+	GitHubIdentityLinked(context.Context, entity.ID, entity.ID) (bool, error)
 	SourceLinks(context.Context, entity.ID, entity.ID) ([]entity.SourceLink, error)
 	ReserveSourceLink(context.Context, entity.ID, entity.ID, entity.ID) (int64, error)
 	CreateSourceLinkAttempt(context.Context, entity.ID, entity.SourceLinkAttempt) error
