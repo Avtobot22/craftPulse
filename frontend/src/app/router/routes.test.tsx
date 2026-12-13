@@ -2887,3 +2887,36 @@ describe('MR summary and technical comparison', () => {
     expect(screen.queryByText('Устранённые')).toBeNull()
   })
 })
+
+it('opens the visual trial only for this account, honours permissions and restores the original view', async () => {
+  const api = mockApi()
+  const path = '/?team_id=' + team.id + '&project_id=' + project.id
+  const { router } = mount(path + '#visual', api)
+  const key =
+    'craftpulse.visual.' +
+    currentUser.organization.id +
+    '.' +
+    currentUser.user.id
+  try {
+    expect(
+      await screen.findByText('Канбан', {}, { timeout: 5000 }),
+    ).toBeVisible()
+    expect(sessionStorage.getItem(key)).toBe('visual')
+    expect(screen.queryByText('Сборки по неделям')).not.toBeInTheDocument()
+    expect(screen.queryByText('Облачные проверки')).not.toBeInTheDocument()
+    expect(
+      api.mock.calls
+        .map(([url]) => (typeof url === 'string' ? url : ''))
+        .join(' '),
+    ).not.toMatch(/baselines|check-execution|merge-requests|findings/u)
+    fireEvent.click(screen.getByText('Канбан'))
+    expect(await screen.findByText('Показать таблицу')).toBeVisible()
+    fireEvent.click(screen.getByText('Старый вид'))
+    expect(await screen.findByText('Новый вид')).toBeVisible()
+    expect(sessionStorage.getItem(key)).toBeNull()
+    expect(router.state.location.search).toContain(project.id)
+    expect(screen.queryByText('Показать таблицу')).not.toBeInTheDocument()
+  } finally {
+    sessionStorage.removeItem(key)
+  }
+})

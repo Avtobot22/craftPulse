@@ -1,3 +1,5 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { AttemptChart } from './attempt-chart'
 import { Card, Text } from '@gravity-ui/uikit'
 import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
@@ -27,6 +29,7 @@ export function PipelineJobs({
   pipeline: Pipeline
   query: ReturnType<typeof usePipelineAttempts>
 }) {
+  const visual = useVisualMode()
   const pages = isAccessError(query.error) ? undefined : query.data?.pages
   const jobs = groupJobs(pages?.flatMap(({ data }) => data) ?? [], pipeline.id)
   const attempts = jobs.flatMap((job) => job.attempts)
@@ -41,6 +44,16 @@ export function PipelineJobs({
       <Text as="h2" variant="subheader-2">
         Этапы сборки и попытки
       </Text>
+      {visual &&
+        attempts.length > 0 &&
+        !query.isError &&
+        (!query.isFetching || query.isFetchedAfterMount) && (
+          <AttemptChart
+            attempts={attempts}
+            pipelineId={pipeline.id}
+            partial={partial}
+          />
+        )}
       <details className="cp-ci-technical">
         <summary>Статистика попыток</summary>
         <AttemptTotals

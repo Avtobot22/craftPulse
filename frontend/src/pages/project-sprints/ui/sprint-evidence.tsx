@@ -1,3 +1,4 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { Button } from '@gravity-ui/uikit'
 import { Link, useLocation } from 'react-router'
 import type { SprintMetrics, SprintRow } from '@/shared/api'
@@ -237,6 +238,7 @@ export function SprintEvidence({
   cohort: Cohort
   receipts: boolean
 }) {
+  const visual = useVisualMode()
   const returnId = readTaskReturnFocus(useLocation().state)
   const timezone = s.timezone ?? 'UTC'
   function taskLink(t: Pick<SprintTask, 'id' | 'key' | 'title'>, id: string) {
@@ -288,6 +290,34 @@ export function SprintEvidence({
       {s.coverage !== 'complete' && (
         <p role="status">Неполная история. {coverageReason(s.reason)}</p>
       )}
+      {visual &&
+        s.metrics.planned !== null &&
+        s.metrics.planned > 0 &&
+        s.metrics.completed !== null && (
+          <div className="pv-card">
+            <div className="pv-between">
+              <h3>Выполнение плана</h3>
+              <b>
+                {s.metrics.completed} из {s.metrics.planned}
+              </b>
+            </div>
+            <span className="pv-track">
+              <i
+                className="pv-ok"
+                style={{
+                  width:
+                    String(
+                      Math.min(
+                        100,
+                        (100 * s.metrics.completed) / s.metrics.planned,
+                      ),
+                    ) + '%',
+                }}
+              />
+            </span>
+            <small>Осталось по плану · {s.metrics.remaining ?? '—'}</small>
+          </div>
+        )}
       {s.metrics.planned !== null && (
         <p>
           Исходный план — {s.metrics.planned}, готово из плана —{' '}

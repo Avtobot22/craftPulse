@@ -63,3 +63,4 @@ export {
 export { SingleSelect } from './single-select'
 
 export { LoadMoreRows } from './load-more-rows'
+export { CloudStatus } from './cloud-status'
