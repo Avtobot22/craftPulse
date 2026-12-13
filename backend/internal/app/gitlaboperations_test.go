@@ -392,7 +392,7 @@ func TestContract_GitLabPublishAndFindPublished(t *testing.T) {
 	assert.False(t, readGitLabOperation[adaptersdk.FindPublishedResult](t, e, "find-published", find).Found)
 
 	// A request to update a missing note must never turn into a POST.
-	in.ExternalId = new("1234")
+	in.ExternalId = ptr("1234")
 	out := readGitLabOperation[adaptersdk.PublishResult](t, e, "publish", in)
 	assert.Equal(t, adaptersdk.PublishResultOutcomeFailed, out.Outcome)
 	in.ExternalId = nil

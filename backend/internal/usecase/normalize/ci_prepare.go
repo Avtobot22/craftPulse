@@ -144,6 +144,14 @@ func (in *input) ciAttempt(rec *envelope.Record, b baseFact) (*ciAttemptCandidat
 		failure = ""
 	}
 	native := in.nativeCIStatus(p.NativeStatus, p.NativeConclusion)
+	var delay *float64
+	// GitHub job creation to start can include dependencies. I12 requires
+	// an independent provider measurement of the runner queue.
+	if in.provider == _providerGitHub && p.CreatedAt != nil && !p.CreatedAt.IsZero() &&
+		p.StartedAt != nil && !p.StartedAt.Before(*p.CreatedAt) && native != "skipped" && native != "neutral" {
+		seconds := p.StartedAt.Sub(*p.CreatedAt).Seconds()
+		delay = &seconds
+	}
 	return &ciAttemptCandidate{
 		key: in.attemptKey(rec.NativeNs, rec.NativeId), run: in.ciKey(entity.ObjectCIRun, p.RunNativeId),
 		version: entity.CIAttemptVersion{
@@ -151,7 +159,7 @@ func (in *input) ciAttempt(rec *envelope.Record, b baseFact) (*ciAttemptCandidat
 			AttemptNo: p.AttemptNo, NativeStatus: native, Outcome: in.outcome(native, entity.CIOutcome(p.Outcome)),
 			AllowFailure: p.AllowFailure != nil && *p.AllowFailure, FailureKind: failure, RunnerClass: deref(p.RunnerClass),
 			StartedAt: p.StartedAt, FinishedAt: p.FinishedAt,
-			StartOffsetS: sourceTimeOffset(p.StartedAt), FinishOffsetS: sourceTimeOffset(p.FinishedAt), DurationS: duration(p.DurationS), QueuedDurationSeconds: p.QueuedDurationSeconds,
+			StartOffsetS: sourceTimeOffset(p.StartedAt), FinishOffsetS: sourceTimeOffset(p.FinishedAt), DurationS: duration(p.DurationS), QueuedDurationSeconds: p.QueuedDurationSeconds, StartDelaySeconds: delay,
 		},
 	}, nil
 }

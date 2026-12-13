@@ -20,13 +20,16 @@ const (
 )
 
 type workflowJob struct {
-	ID           int64      `json:"id"`
-	RunID        int64      `json:"run_id"`
-	RunAttempt   int        `json:"run_attempt"`
-	HeadSHA      string     `json:"head_sha"`
-	Name         string     `json:"name"`
-	Status       string     `json:"status"`
-	Conclusion   *string    `json:"conclusion"`
+	ID         int64   `json:"id"`
+	RunID      int64   `json:"run_id"`
+	RunAttempt int     `json:"run_attempt"`
+	HeadSHA    string  `json:"head_sha"`
+	Name       string  `json:"name"`
+	Status     string  `json:"status"`
+	Conclusion *string `json:"conclusion"`
+	Steps      []struct {
+		Conclusion string `json:"conclusion"`
+	} `json:"steps"`
 	Labels       *[]string  `json:"labels"`
 	CreatedAt    *time.Time `json:"created_at"`
 	StartedAt    *time.Time `json:"started_at"`
@@ -74,6 +77,8 @@ func (s source) workflowHistory(ctx context.Context, path string, run workflowRu
 		detail := run
 		var err error
 		if run.Attempt > 1 {
+			// Decoding into a shallow copy overwrites shared timestamps and conclusion.
+			detail = workflowRun{}
 			err = s.get(ctx, "workflow_attempt", attemptPath, &detail)
 		}
 		if err != nil && retryCI(ctx, err) {
@@ -137,7 +142,8 @@ func (h *workflowHistory) useLatestAttempt(run, detail workflowRun, attempt work
 	}
 	// There is no separate run-completed timestamp in the API. The last
 	// reported job completion is the observable end of execution.
-	for _, job := range attempt.jobs {
+	for i := range attempt.jobs {
+		job := &attempt.jobs[i]
 		if job.CompletedAt != nil && (h.started == nil || !job.CompletedAt.Before(*h.started)) &&
 			(h.finished == nil || job.CompletedAt.After(*h.finished)) {
 			h.finished = job.CompletedAt
@@ -157,13 +163,15 @@ func (h *workflowHistory) write(run workflowRun, repoID int64, m *envelope.Manif
 			m.Completeness = envelope.ManifestCompletenessPartial
 		}
 		configs := make(map[workflowJobConfig]int)
-		for _, job := range attempt.jobs {
+		for i := range attempt.jobs {
+			job := &attempt.jobs[i]
 			configs[githubJobConfig(job.Name)]++
 			allowSemantics = allowSemantics && job.AllowFailure != nil
 			count++
 		}
 		slices.SortFunc(attempt.jobs, func(a, b workflowJob) int { return cmp.Compare(a.ID, b.ID) })
-		for _, job := range attempt.jobs {
+		for i := range attempt.jobs {
+			job := &attempt.jobs[i]
 			cfg := githubJobConfig(job.Name)
 			fingerprint := cfg.matrix
 			if configs[cfg] > 1 {
@@ -194,7 +202,50 @@ func (h *workflowHistory) write(run workflowRun, repoID int64, m *envelope.Manif
 	})
 }
 
-func (a workflowAttempt) writeJob(runID int64, job workflowJob, key, config string, now time.Time, page *adaptersdk.Page) error {
+func (j workflowJob) failureKind() *string {
+	if j.Conclusion == nil {
+		return nil
+	}
+	switch *j.Conclusion {
+	case "timed_out", "startup_failure":
+		return j.Conclusion
+	case "failure":
+		for _, step := range j.Steps {
+			if step.Conclusion == "failure" {
+				return optional("step_failure")
+			}
+		}
+	}
+	// A generic failure alone is not evidence that a step failed.
+	return nil
+}
+
+// Keep only known platform labels. Custom labels can identify individual hosts.
+func (j workflowJob) runnerClass() *string {
+	if j.Labels == nil {
+		return nil
+	}
+	var platform string
+	selfHosted := false
+	for _, label := range *j.Labels {
+		switch l := strings.ToLower(label); {
+		case l == "self-hosted":
+			selfHosted = true
+		case l == "linux" || strings.HasPrefix(l, "ubuntu-"):
+			platform = "linux"
+		case l == "windows" || strings.HasPrefix(l, "windows-"):
+			platform = "windows"
+		case l == "macos" || strings.HasPrefix(l, "macos-"):
+			platform = "macos"
+		}
+	}
+	if selfHosted {
+		platform = strings.TrimSuffix("self-hosted/"+platform, "/")
+	}
+	return optional(platform)
+}
+
+func (a workflowAttempt) writeJob(runID int64, job *workflowJob, key, config string, now time.Time, page *adaptersdk.Page) error {
 	sum := sha256.Sum256([]byte(config))
 	var duration *int
 	var precise *float64
@@ -203,22 +254,19 @@ func (a workflowAttempt) writeJob(runID int64, job workflowJob, key, config stri
 		value := int(seconds)
 		duration, precise = &value, &seconds
 	}
-	var failureKind *string
-	if job.Conclusion != nil && *job.Conclusion == "timed_out" {
-		failureKind = job.Conclusion
-	}
+	failureKind := job.failureKind()
 	payload := envelope.CiAttemptV2{
 		RunNativeId: id(runID), JobKey: key, JobName: job.Name, ConfigFingerprint: hex.EncodeToString(sum[:]),
 		AttemptNo: a.number, RunAttempt: &a.number, NativeStatus: job.Status, NativeConclusion: job.Conclusion,
 		Outcome: envelope.CiAttemptV2Outcome(workflowOutcome(job.Status, job.Conclusion)), FailureKind: failureKind,
-		AllowFailure: job.AllowFailure, RunnerLabels: job.Labels,
+		AllowFailure: job.AllowFailure, RunnerLabels: job.Labels, RunnerClass: job.runnerClass(),
 		CreatedAt: job.CreatedAt, StartedAt: job.StartedAt, FinishedAt: job.CompletedAt,
 		DurationS: duration, DurationSeconds: precise, ArtifactStatus: a.artifactStatus,
 	}
 	return writeRecord(page, ciObject("ci_attempt", id(runID), a.jobID(job), now), payload)
 }
 
-func (a workflowAttempt) jobID(job workflowJob) string {
+func (a workflowAttempt) jobID(job *workflowJob) string {
 	return id(int64(a.number)) + "/" + id(job.ID)
 }
 

@@ -510,7 +510,7 @@ func TestSync_ManualReconcileCannotAdvanceWatermarkBetweenPages(t *testing.T) {
 	status, _ := e.status(t, conn)
 	require.NotNil(t, status.LastReconcile)
 	assert.Equal(t, entity.ReconcileIncomplete, status.LastReconcile.Outcome)
-	assert.Equal(t, new(0), status.LastReconcile.MissingCount, "the source versions matched")
+	assert.Equal(t, ptr(0), status.LastReconcile.MissingCount, "the source versions matched")
 
 	e.runner().settle(t)
 	done := e.state(t, conn)

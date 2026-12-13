@@ -6270,6 +6270,11 @@ export interface components {
             duration_seconds: number | null;
             /**
              * Format: double
+             * @description Время от создания задания GitHub до старта, включая ожидание зависимостей.
+             */
+            start_delay_seconds?: number;
+            /**
+             * Format: double
              * @description Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.
              */
             queued_duration_seconds?: number;

@@ -307,11 +307,6 @@ func (u *UseCase) buildSummary(ctx context.Context, org entity.ID, mr entity.Sum
 	if ciOnly || mr.ArchiveOnly {
 		v.Publication.Status = entity.PublicationNotRequested
 	}
-	if ciOnly {
-		if run.Run.Outcome == entity.CIRunning || run.Run.Outcome == entity.CIUnknown {
-			v.PipelineState = "running"
-		}
-	}
 	v.Technical.EffectiveAt = mr.ObservedAt
 	if mr.SourceUpdatedAt != nil {
 		v.Technical.EffectiveAt = *mr.SourceUpdatedAt
@@ -328,13 +323,11 @@ func (u *UseCase) buildSummary(ctx context.Context, org entity.ID, mr entity.Sum
 	if err != nil {
 		return nil, time.Time{}, err
 	}
-	if v.PipelineState != "complete" && mr.CloudCheckedAt == nil {
-		v.PipelineState = "running"
-		switch run.Run.Outcome {
-		case entity.CISuccess, entity.CIFailed, entity.CICanceled, entity.CISkipped:
-			v.PipelineState = "reports_missing"
-		case entity.CIRunning, entity.CIUnknown:
-			// Keep the pipeline running while awaiting reports or a terminal outcome.
+	if mr.CloudCheckedAt == nil && (ciOnly || v.PipelineState != "complete") {
+		v.PipelineState = pipelineState(mr.State, run.Run, v.PipelineState)
+		if run.Run.RunID.IsZero() || run.Run.Outcome == entity.CIUnknown {
+			// A missing pipeline is not a terminal CI event for publication.
+			v.Publication.Status = entity.PublicationNotRequested
 		}
 	}
 	if err := u.d.Summary.Calculations.SummarizeMetrics(ctx, org, mr, run, u.summaryCheckJobs(entries), v); err != nil {
@@ -414,4 +407,20 @@ func hashSummary(v *entity.SummaryRevision) error {
 	sum := sha256.Sum256(body)
 	v.InputHash = sum[:]
 	return nil
+}
+
+// Open requests may still be awaiting their first pipeline. Once closed,
+// only an observed active run justifies keeping the summary in progress.
+func pipelineState(state string, run entity.CIRunVersion, reports string) string {
+	switch {
+	case run.RunID.IsZero(), run.Outcome == entity.CIUnknown, run.Outcome == "":
+		if state == "open" {
+			return "running"
+		}
+		return "reports_missing"
+	case run.Outcome == entity.CIRunning:
+		return "running"
+	default:
+		return reports
+	}
 }

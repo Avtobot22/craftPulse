@@ -211,7 +211,8 @@ func (a *Adapter) cloudManifest(ctx context.Context, call adaptersdk.Call, in ad
 		if ctx.Err() != nil {
 			return adaptersdk.ManifestPage{}, ctx.Err()
 		}
-		out.Items = append(out.Items, adaptersdk.ManifestItem{RecordKind: "document", NativeId: p.ID, Version: new(strconv.FormatInt(p.Version.Number, 10)), UpdatedAt: &p.Version.When, WikiAclState: &state})
+		version := strconv.FormatInt(p.Version.Number, 10)
+		out.Items = append(out.Items, adaptersdk.ManifestItem{RecordKind: "document", NativeId: p.ID, Version: &version, UpdatedAt: &p.Version.When, WikiAclState: &state})
 	}
 	if next != "" {
 		out.NextCursor = &next

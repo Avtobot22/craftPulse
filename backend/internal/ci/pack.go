@@ -292,7 +292,12 @@ func reportRecord(run *envelope.ScanToolRun, report *envelope.ScanReport, now ti
 	if err != nil {
 		return nil, fmt.Errorf("encode report record: %w", err)
 	}
-	revision := report.File.Sha256
+	// A fresh execution can emit byte-identical files. Keep the revision
+	// stable on redelivery, but distinguish executions without weakening
+	// payload conflict checks within one execution.
+	key := report.File.Sha256 + "/" + started.UTC().Format(time.RFC3339Nano) + "/" + finished.UTC().Format(time.RFC3339Nano)
+	digest := sha256.Sum256([]byte(key))
+	revision := hex.EncodeToString(digest[:])
 	return &envelope.Record{
 		RecordClass: envelope.RecordRecordClassFile, RecordKind: envelope.RecordRecordKindReportFile, PayloadSchema: "report_file/1",
 		NativeNs: ns, NativeId: string(report.ReportKind) + ":" + report.File.Path, SourceRevision: &revision,

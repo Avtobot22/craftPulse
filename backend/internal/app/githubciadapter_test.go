@@ -205,6 +205,7 @@ func TestGitHubAdapterCIRerunAndReports(t *testing.T) {
 	assert.Equal(t, "failure", *first.NativeConclusion)
 	assert.Equal(t, envelope.CiAttemptV2OutcomeFailed, first.Outcome)
 	assert.Equal(t, envelope.CiAttemptV2OutcomeSuccess, second.Outcome)
+	require.Equal(t, ptr("linux"), first.RunnerClass)
 	require.NotNil(t, first.RunnerLabels)
 	assert.Equal(t, []string{"ubuntu-latest"}, *first.RunnerLabels)
 	require.NotNil(t, first.CreatedAt)
@@ -218,6 +219,10 @@ func TestGitHubAdapterCIRerunAndReports(t *testing.T) {
 	assert.Equal(t, envelope.CiAttemptV2ArtifactStatusExpired, *first.ArtifactStatus)
 
 	run := decodeGitLabCIRun(t, records["ci_run/500"])
+	require.NotNil(t, run.CreatedAt)
+	require.NotNil(t, run.StartedAt)
+	assert.Equal(t, "2026-10-05T10:00:00Z", run.CreatedAt.Format(time.RFC3339))
+	assert.Equal(t, "2026-11-25T11:00:00Z", run.StartedAt.Format(time.RFC3339))
 	require.NotNil(t, run.AllowFailureSemantics)
 	assert.False(t, *run.AllowFailureSemantics)
 	require.NotNil(t, run.RunAttempt)
@@ -450,6 +455,8 @@ func TestGitHubAdapterCICommitPull(t *testing.T) {
 	}{
 		{name: "empty array", event: "pull_request", first: match, calls: 1, want: "5018"},
 		{name: "moved head", event: "pull_request", first: strings.Replace(match, sha, strings.Repeat("a", 40), 1), calls: 1, want: "5018"},
+		{name: "opened later", event: "pull_request", first: strings.Replace(match, `"number":18`, `"created_at":"2026-10-06T00:00:00Z"`, 1), calls: 1},
+		{name: "closed earlier", event: "pull_request", first: strings.Replace(match, `"number":18`, `"closed_at":"2026-10-04T00:00:00Z"`, 1), calls: 1},
 		{name: "another branch", event: "pull_request", first: strings.Replace(match, "topic", "other", 1), calls: 1},
 		{name: "different base", event: "pull_request", first: strings.Replace(match, `"id":7`, `"id":8`, 1), calls: 1},
 		{name: "different fork", event: "pull_request", first: strings.Replace(match, `"id":7},"ref"`, `"id":8},"ref"`, 1), calls: 1},

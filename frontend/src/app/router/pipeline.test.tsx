@@ -188,6 +188,16 @@ it('показывает V-28 с расходом 130 с, повтором 30 с
   ).not.toBeInTheDocument()
 })
 
+it('отличает время до старта GitHub от измеренной очереди', async () => {
+  const data = v28Attempts.data.map((attempt) => ({
+    ...attempt,
+    start_delay_seconds: 24,
+  }))
+  mount({ attempts: () => jsonResponse({ ...v28Attempts, data }) })
+  const job = await jobFor(linux)
+  expect(within(job.row).getByText('До старта 24 с')).toBeVisible()
+})
+
 it('показывает измеренную очередь отдельно от исполнения и неизвестного значения', async () => {
   const data = v28Attempts.data.map((attempt) =>
     attempt.config_fingerprint === linux

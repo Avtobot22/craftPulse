@@ -9256,6 +9256,7 @@ components:
         started_at: {type: [string, 'null'], format: date-time}
         finished_at: {type: [string, 'null'], format: date-time}
         duration_seconds: {type: [integer, 'null'], minimum: 0}
+        start_delay_seconds: {type: number, format: double, minimum: 0, description: "Время от создания задания GitHub до старта, включая ожидание зависимостей."}
         queued_duration_seconds: {type: number, format: double, minimum: 0, description: Измеренное источником время в очереди до начала попытки. Поле отсутствует при неизвестном времени.}
         source_url: {type: [string, 'null'], format: uri}
     TestHistory:

@@ -403,7 +403,7 @@ func TestProcess_DraftErrors(t *testing.T) {
 		{"wrong gate meaning", moscowDraft(e.rule("acceptance_gate", "3", "", "active")), "/rules/0/meaning", entity.FieldNotAllowedValue},
 		{"repeated rule", moscowDraft(e.rule("status", "3", "", "active"), e.rule("status", "3", "", "wait")), "/rules/1", entity.FieldDuplicate},
 		{"unknown time zone", mappingDraftBody{Timezone: "Mars/Olympus", Rules: []mappingRuleBody{}}, "/timezone", entity.FieldNotAllowedValue},
-		{"unknown calendar", mappingDraftBody{Timezone: "UTC", CalendarVersionNo: new(4), Rules: []mappingRuleBody{}}, "/calendar_version_no", entity.FieldUnknownReference},
+		{"unknown calendar", mappingDraftBody{Timezone: "UTC", CalendarVersionNo: ptr(4), Rules: []mappingRuleBody{}}, "/calendar_version_no", entity.FieldUnknownReference},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

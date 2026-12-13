@@ -213,6 +213,14 @@ func (u *UseCase) RunPage(ctx context.Context, job entity.SyncPageJob, holder st
 	if failure != nil {
 		return u.fail(ctx, job, st, page, failure, holder, complete)
 	}
+	snapshotOnly := job.DataKind == "sprints"
+	if job.DataKind == "accounts" && sel.End && i+1 == len(steps) {
+		cs, stateErr := u.d.Connect.State(ctx, org, conn)
+		if stateErr != nil {
+			return stateErr
+		}
+		snapshotOnly = accountsWithoutManifest(cs.Connection)
+	}
 	firstPage := st.CheckpointAt == nil
 	historyIncomplete := p.HistoryIncomplete
 	if isHistory {
@@ -258,9 +266,9 @@ func (u *UseCase) RunPage(ctx context.Context, job entity.SyncPageJob, holder st
 				return err
 			}
 		}
-		// A completed Agile pagination run is a current membership observation.
-		// Jira does not supply an independent historical manifest for sprint plans.
-		if reconcile && job.DataKind == "sprints" {
+		// A finished snapshot is useful but cannot prove full coverage
+		// without an independent source manifest.
+		if reconcile && snapshotOnly {
 			st.LastSuccessAt = &now
 			st.Completeness = completePartial
 			reconcile = false

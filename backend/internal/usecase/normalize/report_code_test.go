@@ -177,3 +177,16 @@ func TestJscpd_ManifestScope(t *testing.T) {
 		})
 	}
 }
+
+func TestLizardIsolatesOvercountedFile(t *testing.T) {
+	t.Parallel()
+	data := "craftpulse-lizard,3\nfile,a.tsx,120\n9,1,7,1,6,f,a.tsx,f,f,78,83\n" +
+		"2,1,7,1,2,g,a.tsx,g,g,90,91\nfile,b.tsx,10\n2,1,7,1,2,h,b.tsx,h,h,4,5\n"
+	out, err := parseLizard(strings.NewReader(data), parseInput{kind: entity.AnalysisCode})
+	require.NoError(t, err)
+	require.Len(t, out.excluded, 1)
+	require.Equal(t, "a.tsx", out.excluded[0].Path)
+	require.Len(t, *out.code.Files, 1)
+	require.Len(t, out.code.Functions, 1)
+	require.Equal(t, "b.tsx", out.code.Functions[0].Path)
+}

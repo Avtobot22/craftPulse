@@ -90,7 +90,7 @@ func newTargetEnv(t *testing.T) *targetEnv {
 			rule(entity.RuleStatus, "1", "", entity.MeaningIntake, nil), rule(entity.RuleStatus, "3", "", entity.MeaningActive, nil),
 			rule(entity.RuleStatus, "5", "", entity.MeaningDone, nil), rule(entity.RuleResolution, "10000", "", entity.MeaningAccepted, nil),
 			rule(entity.RuleIssueType, "10001", "", "Story", nil), rule(entity.RuleSizeField, "customfield_10016", "", "", nil),
-			rule(entity.RuleSizeValue, "customfield_10016", "S", "S", new(1)), rule(entity.RuleSizeValue, "customfield_10016", "M", "M", new(2)),
+			rule(entity.RuleSizeValue, "customfield_10016", "S", "S", ptr(1)), rule(entity.RuleSizeValue, "customfield_10016", "M", "M", ptr(2)),
 		},
 	})
 	require.NoError(t, err)

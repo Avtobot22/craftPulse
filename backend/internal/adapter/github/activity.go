@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
@@ -52,15 +53,23 @@ func (s source) readActivityPage(ctx context.Context, repo repository, h *histor
 		}
 		if item.Timestamp.Before(h.pull.OpenedAt) && !item.Timestamp.IsZero() {
 			h.activityCovered = true
+			if head := h.openingHead(item); head != "" {
+				h.truncated = true // No historical base at opening.
+				if err := h.revision("activity/opening", head, nil, h.pull.OpenedAt); err != nil {
+					return err
+				}
+			}
 			return errBeforeWindow
 		}
 		if item.Type != "push" && item.Type != "force_push" {
+			h.openingBefore = ""
 			return nil
 		}
 		if h.pull.ClosedAt != nil && item.Timestamp.After(*h.pull.ClosedAt) ||
 			h.pull.MergedAt != nil && item.Timestamp.After(*h.pull.MergedAt) {
 			return nil
 		}
+		h.openingBefore = ""
 		if item.Timestamp.Equal(h.pull.OpenedAt) {
 			h.truncated = true // GitHub's timestamps cannot order this push relative to opening.
 			return nil
@@ -72,6 +81,10 @@ func (s source) readActivityPage(ctx context.Context, repo repository, h *histor
 		}
 		if h.duplicate(seen, collection, native) {
 			return nil
+		}
+		// Capture the transition even when timeline already emitted its After.
+		if !item.Timestamp.IsZero() && validSHA(item.After) && item.Before != item.After {
+			h.openingBefore = item.Before
 		}
 		if item.Type == "force_push" && !item.Timestamp.IsZero() && validSHA(item.After) {
 			if err := s.loadTimelinePushes(ctx, basePath, h); err != nil {
@@ -139,4 +152,18 @@ func (h *history) addPush(key string, item repositoryActivity) error {
 		MrNativeId: id(h.pull.ID), EventKind: envelope.MrEventV2EventKindHeadPushed, ActorAccountNativeId: item.Actor.nativeID(),
 		HeadSha: &item.After, SystemNote: &system, EventTimeUnknown: &unknown,
 	})
+}
+
+// Activity arrives newest first. Require the oldest observed push inside
+// the PR and the preceding branch state to agree across the opening.
+// Missing pages or a cut between those observations cannot prove a head.
+func (h *history) openingHead(previous repositoryActivity) string {
+	switch previous.Type {
+	case "push", "force_push", "branch_creation":
+		if previous.After == h.openingBefore && validSHA(previous.After) &&
+			previous.After != h.pull.Head.SHA && strings.Trim(previous.After, "0") != "" {
+			return previous.After
+		}
+	}
+	return ""
 }

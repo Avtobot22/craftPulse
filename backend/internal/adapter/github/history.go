@@ -51,6 +51,7 @@ type history struct {
 	timelineDone    bool
 	timelinePushes  map[pushTransition]struct{}
 	activityCovered bool
+	openingBefore   string
 }
 
 type timelineProgress struct {
@@ -292,7 +293,7 @@ func (h *history) add(collection, native string, item historyItem) error {
 				h.timelinePushes[pushTransition{at: at.UTC(), head: sha}] = struct{}{}
 			}
 			var base *string
-			if validSHA(item.BaseSHA) {
+			if validSHA(item.BaseSHA) && strings.Trim(item.BaseSHA, "0") != "" {
 				base = &item.BaseSHA
 			} else {
 				h.truncated = true // The timeline did not supply the historical base.

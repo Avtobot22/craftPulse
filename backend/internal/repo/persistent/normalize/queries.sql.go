@@ -270,7 +270,7 @@ func (q *Queries) CodeReportAt(ctx context.Context, arg CodeReportAtParams) (Cod
 }
 
 const currentCIAttemptVersions = `-- name: CurrentCIAttemptVersions :many
-SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, observed_via, start_offset_s, finish_offset_s, queued_duration_seconds FROM normalize.ci_attempt_version WHERE organization_id = $1 AND attempt_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
+SELECT organization_id, id, known_seq, superseded_seq, superseded_at, receipt_id, record_no, source_revision, content_hash, observed_at, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, observed_via, start_offset_s, finish_offset_s, queued_duration_seconds, start_delay_seconds FROM normalize.ci_attempt_version WHERE organization_id = $1 AND attempt_id = ANY ($2::uuid[]) AND superseded_seq IS NULL
 `
 
 type CurrentCIAttemptVersionsParams struct {
@@ -315,6 +315,7 @@ func (q *Queries) CurrentCIAttemptVersions(ctx context.Context, arg CurrentCIAtt
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
 			&i.QueuedDurationSeconds,
+			&i.StartDelaySeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -3279,7 +3280,7 @@ func (q *Queries) ReadAnalysisRuns(ctx context.Context, arg ReadAnalysisRunsPara
 }
 
 const readCIAttemptVersions = `-- name: ReadCIAttemptVersions :many
-SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.attempt_id, v.run_id, v.job_key, v.config_fingerprint, v.attempt_no, v.native_status, v.outcome, v.allow_failure, v.failure_kind, v.runner_class, v.started_at, v.finished_at, v.duration_s, v.observed_via, v.start_offset_s, v.finish_offset_s, v.queued_duration_seconds FROM normalize.ci_attempt_version v
+SELECT v.organization_id, v.id, v.known_seq, v.superseded_seq, v.superseded_at, v.receipt_id, v.record_no, v.source_revision, v.content_hash, v.observed_at, v.attempt_id, v.run_id, v.job_key, v.config_fingerprint, v.attempt_no, v.native_status, v.outcome, v.allow_failure, v.failure_kind, v.runner_class, v.started_at, v.finished_at, v.duration_s, v.observed_via, v.start_offset_s, v.finish_offset_s, v.queued_duration_seconds, v.start_delay_seconds FROM normalize.ci_attempt_version v
 JOIN normalize.source_object o ON o.organization_id = v.organization_id AND o.id = v.run_id
 WHERE v.organization_id = $1 AND o.deleted_at IS NULL AND o.current_area_id = ANY($2::uuid[])
     AND (NOT o.restricted OR o.id = ANY($3::uuid[]))
@@ -3339,6 +3340,7 @@ func (q *Queries) ReadCIAttemptVersions(ctx context.Context, arg ReadCIAttemptVe
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
 			&i.QueuedDurationSeconds,
+			&i.StartDelaySeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -3705,7 +3707,7 @@ func (q *Queries) ReadMRVersions(ctx context.Context, arg ReadMRVersionsParams) 
 }
 
 const readProjectCIDiagnosticAttempts = `-- name: ReadProjectCIDiagnosticAttempts :many
-SELECT a.organization_id, a.id, a.known_seq, a.superseded_seq, a.superseded_at, a.receipt_id, a.record_no, a.source_revision, a.content_hash, a.observed_at, a.attempt_id, a.run_id, a.job_key, a.config_fingerprint, a.attempt_no, a.native_status, a.outcome, a.allow_failure, a.failure_kind, a.runner_class, a.started_at, a.finished_at, a.duration_s, a.observed_via, a.start_offset_s, a.finish_offset_s, a.queued_duration_seconds FROM normalize.ci_attempt_version a
+SELECT a.organization_id, a.id, a.known_seq, a.superseded_seq, a.superseded_at, a.receipt_id, a.record_no, a.source_revision, a.content_hash, a.observed_at, a.attempt_id, a.run_id, a.job_key, a.config_fingerprint, a.attempt_no, a.native_status, a.outcome, a.allow_failure, a.failure_kind, a.runner_class, a.started_at, a.finished_at, a.duration_s, a.observed_via, a.start_offset_s, a.finish_offset_s, a.queued_duration_seconds, a.start_delay_seconds FROM normalize.ci_attempt_version a
 JOIN normalize.source_object p ON (p.organization_id,p.id) = (a.organization_id,a.run_id)
 JOIN normalize.source_object j ON (j.organization_id,j.id) = (a.organization_id,a.attempt_id)
 WHERE a.organization_id = $1 AND a.superseded_seq IS NULL AND j.deleted_at IS NULL
@@ -3766,6 +3768,7 @@ func (q *Queries) ReadProjectCIDiagnosticAttempts(ctx context.Context, arg ReadP
 			&i.StartOffsetS,
 			&i.FinishOffsetS,
 			&i.QueuedDurationSeconds,
+			&i.StartDelaySeconds,
 		); err != nil {
 			return nil, err
 		}

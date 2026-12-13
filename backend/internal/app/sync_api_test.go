@@ -206,8 +206,8 @@ func TestConnections_SyncRunsAreBackgroundOperations(t *testing.T) {
 	assert.Equal(t, "access_lost", op.Error.Code, "a safe class, the cause stays in the logs")
 	assert.NotEqual(t, uuid.Nil, op.Error.CorrelationID)
 	afterFault := tasksStatus()
-	assert.Equal(t, new("unauthorized"), afterFault.LastErrorCode)
-	assert.Equal(t, new("error"), afterFault.LastOutcome)
+	assert.Equal(t, ptr("unauthorized"), afterFault.LastErrorCode)
+	assert.Equal(t, ptr("error"), afterFault.LastOutcome)
 	assert.Equal(t, beforeFault.LastSuccessAt, afterFault.LastSuccessAt)
 	assert.Equal(t, beforeFault.Watermark, afterFault.Watermark)
 

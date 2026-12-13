@@ -55,7 +55,9 @@ function JobAttempts({ attempts }: { attempts: Attempt[] }) {
               : `${String(attempt.duration_seconds)} с`}
             {', '}
             {attempt.queued_duration_seconds == null
-              ? 'Очередь неизвестна'
+              ? attempt.start_delay_seconds == null
+                ? 'Очередь неизвестна'
+                : `До старта ${String(attempt.start_delay_seconds)} с`
               : `Очередь ${String(attempt.queued_duration_seconds)} с`}
             {attempt.outcome === 'failed' && (
               <>

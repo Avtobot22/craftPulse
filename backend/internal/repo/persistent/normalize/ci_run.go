@@ -156,7 +156,7 @@ func (r *Repo) InsertCIAttemptVersions(ctx context.Context, orgID entity.ID, ver
 			OrganizationID: uuid.UUID(orgID), AttemptID: uuid.UUID(v.AttemptID), RunID: uuid.UUID(v.RunID), JobKey: v.JobKey,
 			ConfigFingerprint: v.ConfigFingerprint, AttemptNo: int32(v.AttemptNo), NativeStatus: v.NativeStatus, Outcome: string(v.Outcome),
 			AllowFailure: v.AllowFailure, FailureKind: text(v.FailureKind), RunnerClass: text(v.RunnerClass),
-			StartedAt: tstz(v.StartedAt), FinishedAt: tstz(v.FinishedAt), DurationS: int8Of(v.DurationS), QueuedDurationSeconds: float8Of(v.QueuedDurationSeconds),
+			StartedAt: tstz(v.StartedAt), FinishedAt: tstz(v.FinishedAt), DurationS: int8Of(v.DurationS), QueuedDurationSeconds: float8Of(v.QueuedDurationSeconds), StartDelaySeconds: float8Of(v.StartDelaySeconds),
 			KnownSeq: v.KnownSeq, ReceiptID: uuid.UUID(v.Record.ReceiptID), RecordNo: no, SourceRevision: v.Revision.Source,
 			ContentHash: v.Revision.Hash, ObservedAt: v.ObservedAt,
 			ObservedVia: text(string(v.ObservedVia)), StartOffsetS: v.StartOffsetS, FinishOffsetS: v.FinishOffsetS,
@@ -183,6 +183,9 @@ func mapCIAttemptVersions(rows []NormalizeCiAttemptVersion) []entity.CIAttemptVe
 			JobKey: row.JobKey, ConfigFingerprint: row.ConfigFingerprint, AttemptNo: int(row.AttemptNo), NativeStatus: row.NativeStatus,
 			Outcome: entity.CIOutcome(row.Outcome), AllowFailure: row.AllowFailure, FailureKind: row.FailureKind.String,
 			RunnerClass: row.RunnerClass.String, StartedAt: timePtr(row.StartedAt), FinishedAt: timePtr(row.FinishedAt),
+		}
+		if row.StartDelaySeconds.Valid {
+			out[i].StartDelaySeconds = new(row.StartDelaySeconds.Float64)
 		}
 		if row.QueuedDurationSeconds.Valid {
 			out[i].QueuedDurationSeconds = new(row.QueuedDurationSeconds.Float64)

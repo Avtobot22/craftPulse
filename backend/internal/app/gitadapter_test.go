@@ -757,7 +757,7 @@ func TestGitAdapter_TargetedPaginationPinsHeadAndDeduplicatesKeys(t *testing.T) 
 	require.Equal(t, http.StatusOK, first.status, "%+v", first.err)
 	require.NotNil(t, first.manifest.ReadId)
 	require.NotNil(t, first.manifest.Selection.NextCursor)
-	assert.Equal(t, new(2), first.manifest.Selection.TotalCount)
+	assert.Equal(t, ptr(2), first.manifest.Selection.TotalCount)
 	assert.Contains(t, documents(first.records), "README.md")
 
 	head := fx.commit(t, "group/docs", "edit guide", map[string]string{"docs/guide.md": "new head"})
@@ -773,7 +773,7 @@ func TestGitAdapter_TargetedPaginationPinsHeadAndDeduplicatesKeys(t *testing.T) 
 		assert.Equal(t, first.manifest.ReadId, last.manifest.ReadId)
 		require.Len(t, last.records, 1)
 		assert.Equal(t, "docs/guide.md", last.records[0].NativeId)
-		assert.Equal(t, new(fx.lsTree(t, "group/docs", *first.manifest.ReadId)["docs/guide.md"]), last.records[0].SourceRevision)
+		assert.Equal(t, ptr(fx.lsTree(t, "group/docs", *first.manifest.ReadId)["docs/guide.md"]), last.records[0].SourceRevision)
 	}
 }
 

@@ -20,8 +20,8 @@ var (
 )
 
 const insertCIAttemptVersions = `-- name: InsertCIAttemptVersions :batchexec
-INSERT INTO normalize.ci_attempt_version (organization_id, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, observed_via, start_offset_s, finish_offset_s, queued_duration_seconds)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+INSERT INTO normalize.ci_attempt_version (organization_id, attempt_id, run_id, job_key, config_fingerprint, attempt_no, native_status, outcome, allow_failure, failure_kind, runner_class, started_at, finished_at, duration_s, known_seq, receipt_id, record_no, source_revision, content_hash, observed_at, observed_via, start_offset_s, finish_offset_s, queued_duration_seconds, start_delay_seconds)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
 `
 
 type InsertCIAttemptVersionsBatchResults struct {
@@ -55,6 +55,7 @@ type InsertCIAttemptVersionsParams struct {
 	StartOffsetS          int32
 	FinishOffsetS         int32
 	QueuedDurationSeconds pgtype.Float8
+	StartDelaySeconds     pgtype.Float8
 }
 
 func (q *Queries) InsertCIAttemptVersions(ctx context.Context, arg []InsertCIAttemptVersionsParams) *InsertCIAttemptVersionsBatchResults {
@@ -85,6 +86,7 @@ func (q *Queries) InsertCIAttemptVersions(ctx context.Context, arg []InsertCIAtt
 			a.StartOffsetS,
 			a.FinishOffsetS,
 			a.QueuedDurationSeconds,
+			a.StartDelaySeconds,
 		}
 		batch.Queue(insertCIAttemptVersions, vals...)
 	}

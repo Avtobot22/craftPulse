@@ -24,6 +24,7 @@ const _ownershipQuery = `query($owner:String!, $name:String!, $number:Int!, $cur
     assignableUsers(first:100) @include(if:$first) { nodes { login databaseId } }
     pullRequest(number:$number) {
       headRefOid baseRefOid
+      reviewThreads(first:100) @include(if:$first) { totalCount nodes { id isResolved } pageInfo { hasNextPage endCursor } }
       files(first:100, after:$cursor) { totalCount nodes { path } pageInfo { hasNextPage endCursor } }
     }
   }
@@ -47,6 +48,7 @@ type ownerPage struct {
 			}
 			PullRequest struct {
 				HeadRefOid, BaseRefOid string
+				ReviewThreads          *threadPage
 				Files                  struct {
 					TotalCount int
 					Nodes      []struct{ Path string }
@@ -62,7 +64,7 @@ type ownerPage struct {
 
 // Ownership is optional. A missing file, unavailable API, changing diff or
 // incomplete page must not invalidate the main history or invent ownership.
-func (s source) ownership(ctx context.Context, repo repository, p *pull) *envelope.MrReviewDiagnostics {
+func (s source) ownership(ctx context.Context, repo repository, p *pull) (diagnostics *envelope.MrReviewDiagnostics) {
 	if !validSHA(p.Base.SHA) || p.ChangedFiles <= 0 || p.ChangedFiles > 3000 {
 		return nil
 	}
@@ -73,6 +75,19 @@ func (s source) ownership(ctx context.Context, repo repository, p *pull) *envelo
 		"owner": owner, "name": name, "number": p.Number, "first": true,
 		"config": p.Base.SHA + ":.github/CODEOWNERS", "root": p.Base.SHA + ":CODEOWNERS", "docs": p.Base.SHA + ":docs/CODEOWNERS",
 	}
+	// Keep thread totals even when there is no CODEOWNERS file.
+	var firstThreads *threadPage
+	defer func() {
+		total, unresolved, ok := s.threadCounts(ctx, owner, name, p, firstThreads)
+		if !ok {
+			return
+		}
+		if diagnostics == nil {
+			diagnostics = &envelope.MrReviewDiagnostics{}
+		}
+		diagnostics.ResolvableDiscussions = &total
+		diagnostics.UnresolvedDiscussions = &unresolved
+	}()
 	var content *string
 	users := map[string]string{}
 	paths := make([]string, 0, p.ChangedFiles)
@@ -85,7 +100,13 @@ func (s source) ownership(ctx context.Context, repo repository, p *pull) *envelo
 		}
 		r := &page.Data.Repository
 		pr := &r.PullRequest
-		if pr.BaseRefOid != p.Base.SHA || pr.HeadRefOid != p.Head.SHA || pr.Files.TotalCount != p.ChangedFiles || len(pr.Files.Nodes) == 0 {
+		if pr.BaseRefOid != p.Base.SHA || pr.HeadRefOid != p.Head.SHA {
+			return nil
+		}
+		if vars["first"] == true {
+			firstThreads = pr.ReviewThreads
+		}
+		if pr.Files.TotalCount != p.ChangedFiles || len(pr.Files.Nodes) == 0 {
 			return nil
 		}
 		if content == nil {

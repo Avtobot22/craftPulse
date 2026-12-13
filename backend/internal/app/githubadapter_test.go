@@ -615,6 +615,12 @@ func TestGitHubAdapterReadsOrdinaryPushesAndDismissedReview(t *testing.T) {
 		require.Len(t, p.Manifest.Selection.Truncated, 1)
 		assert.Equal(t, "601", p.Manifest.Selection.Truncated[0].NativeId)
 		assert.Equal(t, envelope.ManifestCompletenessPartial, p.Manifest.Completeness)
+		var opening envelope.MrRevisionV1
+		require.NoError(t, json.Unmarshal(records["mr_revision/activity/opening"].Payload, &opening))
+		assert.Equal(t, strings.Repeat("4", 40), opening.HeadSha)
+		assert.Equal(t, "2026-11-21T10:00:00+03:00", opening.CreatedAt.Format(time.RFC3339))
+		assert.Nil(t, opening.BaseSha)
+		assert.NotContains(t, records, "mr_event/activity/opening")
 		var heads, pushes []string
 		var dismissed bool
 		for _, rec := range records {
@@ -793,7 +799,9 @@ func TestGitHubAdapterUsesForcePushActivityWithoutDuplicatingTimeline(t *testing
 	assert.Contains(t, first, "mr_event/activity/9/91")
 	assert.Contains(t, first, "mr_revision/activity/9/91")
 	assert.Contains(t, string(first["mr_revision/activity/9/91"].Payload), strings.Repeat("1", 40))
-	assert.Contains(t, first, "mr_revision/timeline/305")
+	var pushed envelope.MrRevisionV1
+	require.NoError(t, json.Unmarshal(first["mr_revision/timeline/305"].Payload, &pushed))
+	require.Equal(t, ptr(strings.Repeat("2", 40)), pushed.BaseSha)
 	assert.NotContains(t, first, "mr_event/timeline/306")
 	next := p.Manifest.Selection.NextCursor
 	require.NotNil(t, next)
@@ -802,6 +810,10 @@ func TestGitHubAdapterUsesForcePushActivityWithoutDuplicatingTimeline(t *testing
 	assert.True(t, p.Manifest.Selection.End)
 	assert.NotContains(t, rest, "mr_event/activity/9/89")
 	assert.NotContains(t, rest, "mr_revision/activity/9/89")
+	var opening envelope.MrRevisionV1
+	require.NoError(t, json.Unmarshal(rest["mr_revision/activity/opening"].Payload, &opening))
+	assert.Equal(t, strings.Repeat("4", 40), opening.HeadSha)
+	assert.Nil(t, opening.BaseSha)
 }
 
 func TestGitHubAdapterResumesAccountEnrichment(t *testing.T) {
@@ -1020,7 +1032,7 @@ func TestGitHubCollaboratorAccess(t *testing.T) {
 			require.Len(t, result.Decisions, 2)
 			assert.Equal(t, tc.want, result.Decisions[0].Decision)
 			assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, result.Decisions[1].Decision)
-			assert.Equal(t, new(0), result.MaxAgeSeconds)
+			assert.Equal(t, ptr(0), result.MaxAgeSeconds)
 		})
 	}
 }
@@ -1049,6 +1061,7 @@ func TestGitHubAdapterReadsOwnershipAtBase(t *testing.T) {
     "root":{"text":"* @wrong","isTruncated":false},
     "assignableUsers":{"nodes":[{"login":"Server","databaseId":201}]},
     "pullRequest":{"headRefOid":"%s","baseRefOid":"%s",
+     "reviewThreads":{"totalCount":2,"nodes":[{"id":"a","isResolved":true},{"id":"b","isResolved":false}],"pageInfo":{"hasNextPage":false}},
      "files":{"totalCount":1,"nodes":[{"path":"backend/main.go"}],"pageInfo":{"hasNextPage":false}}}
    }}}`, strings.Repeat("1", 40), tc.base))
 			page, result := e.fetch(t, e.target.Fetch)
@@ -1066,6 +1079,8 @@ func TestGitHubAdapterReadsOwnershipAtBase(t *testing.T) {
 					return
 				}
 				require.NotNil(t, mr.ReviewDiagnostics)
+				assert.Equal(t, ptr(2), mr.ReviewDiagnostics.ResolvableDiscussions)
+				assert.Equal(t, ptr(1), mr.ReviewDiagnostics.UnresolvedDiscussions)
 				assert.Equal(t, []string{"/backend/"}, *mr.ReviewDiagnostics.OwnershipZones)
 				assert.Equal(t, []string{"201"}, (*mr.ReviewDiagnostics.OwnershipOwners)["/backend/"])
 				return

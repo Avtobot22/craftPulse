@@ -108,6 +108,9 @@ func (u *UseCase) RequestRun(ctx context.Context, orgID, connectionID entity.ID,
 	}
 	now := u.d.Clock.Now()
 	if req.Kind == entity.SyncReconcile {
+		if req.DataKind == "accounts" && accountsWithoutManifest(cs.Connection) {
+			return &entity.ValidationError{Fields: []entity.FieldError{{Field: "/data_kind", Code: entity.FieldNotAllowedValue}}}
+		}
 		return u.queueReconcile(ctx, orgID, connectionID, req.DataKind, corr, 0, now)
 	}
 	// The queue deduplicates active jobs. A checkpoint alone may belong to a discarded job.
@@ -209,4 +212,9 @@ func safeCode(code string) string {
 func unsupported(st *entity.SyncState) bool {
 	return st.Phase == entity.SyncStopped && (st.LastErrorCode == string(entity.CallSource)+":not_supported" ||
 		st.LastErrorCode == string(entity.CallContractUnsupported) || strings.HasPrefix(st.LastErrorCode, string(entity.CallContractUnsupported)+":"))
+}
+
+func accountsWithoutManifest(c entity.Connection) bool {
+	return c.AdapterKind == entity.AdapterBuiltin &&
+		(c.Provider == entity.ProviderGitHub || c.Provider == entity.ProviderJiraCloud)
 }

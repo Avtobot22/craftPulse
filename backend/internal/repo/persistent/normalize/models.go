@@ -39,6 +39,7 @@ type NormalizeCiAttemptVersion struct {
 	StartOffsetS          int32
 	FinishOffsetS         int32
 	QueuedDurationSeconds pgtype.Float8
+	StartDelaySeconds     pgtype.Float8
 }
 
 type NormalizeCiRunVersion struct {

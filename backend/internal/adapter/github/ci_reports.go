@@ -246,7 +246,7 @@ func writeWorkflowReport(page *adaptersdk.Page, run workflowRun, attempt workflo
 		RunAttempt: &attempt.number, Producer: "unknown", ProducerVersion: "unknown",
 	}
 	if attempt.complete && len(attempt.jobs) == 1 {
-		job := attempt.jobs[0]
+		job := &attempt.jobs[0]
 		namespace = attempt.jobID(job)
 		payload.AttemptNativeId = &namespace
 		payload.StartedAt, payload.FinishedAt = job.StartedAt, job.CompletedAt
