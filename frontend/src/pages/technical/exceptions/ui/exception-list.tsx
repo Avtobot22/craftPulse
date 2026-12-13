@@ -11,7 +11,12 @@ import {
 } from '@/entities/exception'
 import { isUnavailableError, listExceptions } from '@/shared/api'
 import type { ApiClient, ExceptionListParams } from '@/shared/api'
-import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
+import {
+  contractLabel,
+  routePaths,
+  technicalLabels,
+  technicalScope,
+} from '@/shared/config'
 import {
   SingleSelect,
   DataTable,
@@ -35,6 +40,12 @@ export function ExceptionList({ api }: { api: ApiClient }) {
   const [search, setSearch] = useSearchParams()
   const [now] = useState(Date.now)
   const filters = readExceptionSearch(search)
+  const filtered = Boolean(
+    filters.state ??
+    filters.finding_id ??
+    filters.component_id ??
+    filters.cursor,
+  )
   const { page: pagination } = useCursorSearch()
   const page = useQuery({
     ...listExceptions(api, filters),
@@ -78,14 +89,30 @@ export function ExceptionList({ api }: { api: ApiClient }) {
             access_limited={page.data.access_limited}
           />
           {page.data.data.length === 0 ? (
-            <EmptyState
-              reason="filters"
-              title={
-                page.data.access_limited || page.data.access_notes.length
-                  ? 'Нет доступных исключений по этим фильтрам.'
-                  : 'Исключений по этим фильтрам нет.'
-              }
-            />
+            !filtered &&
+            !page.data.access_limited &&
+            !page.data.access_notes.length ? (
+              <EmptyState
+                title="Исключений пока нет"
+                description="Если исправление нужно отложить, откройте карточку находки и выберите «Оформить исключение». Укажите причину и срок пересмотра. Исключение не помечает находку как исправленную."
+                action={{
+                  label: 'Перейти к находкам',
+                  to: {
+                    pathname: routePaths.findings,
+                    search: technicalScope(search).toString(),
+                  },
+                }}
+              />
+            ) : (
+              <EmptyState
+                reason="filters"
+                title={
+                  page.data.access_limited || page.data.access_notes.length
+                    ? 'Нет доступных исключений по этим фильтрам.'
+                    : 'Исключений по этим фильтрам нет.'
+                }
+              />
+            )
           ) : (
             <DataTable label="Исключения">
               <thead>

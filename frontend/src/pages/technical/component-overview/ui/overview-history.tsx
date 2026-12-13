@@ -132,8 +132,9 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
       <section className="cp-surface cp-detail-panel cp-component-overview__section">
         <h2>История изменений Git</h2>
         <p>
-          История появится после штатной проверки кода новой версией профиля на
-          checkout с доступным Git.
+          В отчёте нет истории Git. Для её сбора запустите штатный анализ кода в
+          CI на полной копии репозитория с историей коммитов. Облачная проверка
+          получает только архив файлов.
         </p>
       </section>
     )
