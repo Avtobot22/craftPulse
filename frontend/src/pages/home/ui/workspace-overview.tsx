@@ -1,7 +1,7 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { EmptyState, PageHeading, SectionNavigation } from '@/shared/ui'
 import { ChartLine } from '@gravity-ui/icons'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
@@ -66,6 +66,12 @@ export function WorkspaceOverview({
 }: OverviewProps) {
   const location = useLocation()
   const visual = useVisualMode()
+  const top = useRef<HTMLHeadingElement>(null)
+  const details = useRef<HTMLHeadingElement>(null)
+  function jumpTo(heading: HTMLHeadingElement | null) {
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'start' })
+  }
   const testScope = service
     ? { kind: 'service' as const, id: service.id }
     : project
@@ -187,8 +193,13 @@ export function WorkspaceOverview({
             : activePreset === 'original'
               ? 'Все графики'
               : 'Обзор по пресету',
-          to: overviewPath,
-          current: !selectedSection,
+          ...(dashboard
+            ? {
+                onSelect: () => {
+                  jumpTo(top.current)
+                },
+              }
+            : { to: overviewPath, current: !selectedSection }),
         },
         ...(canTasks && (allows('flow') || selectedSection)
           ? [
@@ -216,51 +227,48 @@ export function WorkspaceOverview({
     />
   )
 
+  const picker = available.length > 0 && !selectedSection && (
+    <WorkspacePresetPicker
+      kind="overview"
+      preset={activePreset}
+      available={available}
+      sections={visible}
+      custom={customPreset}
+      onSelect={onPreset}
+      onSave={onSavePreset}
+    />
+  )
+
   return (
     <section className="cp-overview">
       {dashboard ? (
         <header className="pv-head">
           <div className="pv-between">
-            <h1>{project.name}</h1>
+            <h1 tabIndex={-1} ref={top}>
+              {project.name}
+            </h1>
             {permittedSections.some((s) => s.id === 'project-brief') && (
               <Link to={{ ...overviewPath, hash: '#project-brief' }}>
                 Открыть сводку
               </Link>
             )}
           </div>
-          <details>
-            <summary>Разделы и пресеты</summary>
-            <WorkspacePresetPicker
-              kind="overview"
-              preset={activePreset}
-              available={available}
-              sections={visible}
-              custom={customPreset}
-              onSelect={onPreset}
-              onSave={onSavePreset}
-            />
-            {navigation}
-          </details>
+          <button
+            type="button"
+            className="pv-text"
+            onClick={() => {
+              jumpTo(details.current)
+            }}
+          >
+            К подробному обзору
+          </button>
         </header>
       ) : (
         <PageHeading
           title="Обзор"
           icon={ChartLine}
           description={`${project?.name ?? service?.name ?? team?.name ?? current.organization.name}: задачи, ревью, сборки и качество кода.`}
-          actions={
-            available.length > 0 &&
-            !selectedSection && (
-              <WorkspacePresetPicker
-                kind="overview"
-                preset={activePreset}
-                available={available}
-                sections={visible}
-                custom={customPreset}
-                onSelect={onPreset}
-                onSave={onSavePreset}
-              />
-            )
-          }
+          actions={picker}
           footer={navigation}
         />
       )}
@@ -270,166 +278,183 @@ export function WorkspaceOverview({
           description="Команду, проект или сервис можно выбрать справа вверху."
         />
       )}
-      {dashboard && (
-        <Suspense fallback={<p role="status">Загружаем графики…</p>}>
-          <VisualOverview
-            key={project.id + ':' + (team?.id ?? '')}
-            api={api}
-            project={project.id}
-            team={team?.id}
-            actions={current.actions}
-            visible={visible}
-          />
-        </Suspense>
-      )}
-      {!dashboard &&
-        (project ?? team) &&
-        (Boolean(selectedSection) || visible.length > 0) && (
-          <div className="cp-ops">
-            {project && selectedSection === 'project-decisions' && (
-              <div className="cp-ops__wide" id="project-decisions">
-                <Suspense
-                  fallback={<p role="status">Загружаем решения проекта…</p>}
-                >
-                  <ProjectPlanning
-                    api={api}
-                    projectId={project.id}
-                    mode="decisions"
-                  />
-                </Suspense>
+      <Suspense fallback={<p role="status">Загружаем графики…</p>}>
+        {dashboard && (
+          <>
+            <VisualOverview
+              key={project.id + ':' + (team?.id ?? '')}
+              api={api}
+              project={project.id}
+              team={team?.id}
+              actions={current.actions}
+              visible={visible}
+            />
+            <header className="pv-card pv-overview-details">
+              <div className="pv-between">
+                <h2 tabIndex={-1} ref={details}>
+                  Подробный обзор
+                </h2>
+                {picker}
               </div>
-            )}
-            {project && selectedSection === 'project-brief' && (
-              <div className="cp-ops__wide cp-project-brief" id="project-brief">
-                <h2>Рабочая сводка проекта</h2>
-                {canTasks && (
-                  <div id="project-task-delivery">
-                    <TaskDelivery
+              {navigation}
+            </header>
+          </>
+        )}
+        {(project ?? team) &&
+          (Boolean(selectedSection) || visible.length > 0) && (
+            <div className="cp-ops">
+              {project && selectedSection === 'project-decisions' && (
+                <div className="cp-ops__wide" id="project-decisions">
+                  <Suspense
+                    fallback={<p role="status">Загружаем решения проекта…</p>}
+                  >
+                    <ProjectPlanning
+                      api={api}
+                      projectId={project.id}
+                      mode="decisions"
+                    />
+                  </Suspense>
+                </div>
+              )}
+              {project && selectedSection === 'project-brief' && (
+                <div
+                  className="cp-ops__wide cp-project-brief"
+                  id="project-brief"
+                >
+                  <h2>Рабочая сводка проекта</h2>
+                  {canTasks && (
+                    <div id="project-task-delivery">
+                      <TaskDelivery
+                        api={api}
+                        project={project.id}
+                        team={team?.id}
+                      />
+                    </div>
+                  )}
+                  {canMR && (
+                    <ReviewAttention
+                      api={api}
+                      project={project.id}
+                      link={link}
+                    />
+                  )}
+                  {canCI && (
+                    <ProjectCITime
+                      key={project.id}
+                      api={api}
+                      project={project.id}
+                      link={link}
+                    />
+                  )}
+                  {canFindings && (
+                    <ProjectFindingRules
                       api={api}
                       project={project.id}
                       team={team?.id}
                     />
-                  </div>
-                )}
-                {canMR && (
-                  <ReviewAttention api={api} project={project.id} link={link} />
-                )}
-                {canCI && (
-                  <ProjectCITime
-                    key={project.id}
-                    api={api}
-                    project={project.id}
-                    link={link}
-                  />
-                )}
-                {canFindings && (
-                  <ProjectFindingRules
-                    api={api}
-                    project={project.id}
-                    team={team?.id}
-                  />
-                )}
-              </div>
-            )}
-            {!selectedSection && allows('flow') && team && report && (
-              <TaskFlow
-                api={api}
-                team={team.id}
-                project={project?.id}
-                link={link}
-              />
-            )}
-            {project && canTasks && show('project-activity', 'flow') && (
-              <ProjectActivity
-                key={project.id + '-activity'}
-                api={api}
-                project={project.id}
-                link={link}
-                canReadCI={canCI}
-                actions={current.actions}
-              />
-            )}
-            {!selectedSection && allows('delivery') && project && canMR && (
-              <ReviewAttention api={api} project={project.id} link={link} />
-            )}
-            {project && canTasks && show('project-epics', 'flow') && (
-              <ProjectEpics
-                key={project.id + '-epics'}
-                api={api}
-                project={project.id}
-                team={team?.id}
-              />
-            )}
-            {canTasks &&
-              ((!project && allows('flow')) ||
-                selectedSection === 'project-task-aging') && (
-                <div className="cp-ops__wide" id="project-task-aging">
-                  <TaskAging
-                    key={project?.id ?? team?.id}
-                    api={api}
-                    project={project?.id}
-                    team={team?.id}
-                  />
-                  <Link
-                    to={link(routePaths.taskList, {
-                      over_target: 'true',
-                      sort: '-age',
-                    })}
-                  >
-                    Задачи за целевым сроком
-                  </Link>
+                  )}
                 </div>
               )}
-            {!selectedSection && allows('flow') && canTasks && (
-              <WorkDistribution
-                api={api}
-                project={project?.id}
-                team={team?.id}
-                link={link}
-              />
-            )}
-            {project &&
-              show('project-code', 'quality') &&
-              current.actions.includes('ci.read') &&
-              current.actions.includes('findings.read') && (
-                <section id="project-code" className="cp-ops__wide">
-                  <ProjectCodeComplexity
-                    key={project.id}
-                    api={api}
-                    project={project.id}
-                  />
-                </section>
+              {!selectedSection && allows('flow') && team && report && (
+                <TaskFlow
+                  api={api}
+                  team={team.id}
+                  project={project?.id}
+                  link={link}
+                />
               )}
-            {!selectedSection &&
-              project &&
-              canFindings &&
-              (['code', 'docs'] as const)
-                .filter((kind) =>
-                  kind === 'code' ? allows('quality') : allows('docs'),
-                )
-                .map((kind) => (
-                  <QualityChecks
-                    key={kind}
-                    api={api}
-                    kind={kind}
-                    project={project.id}
-                    link={link}
-                    docs={canDocs}
-                  />
-                ))}
-            {project && show('project-documents-title', 'docs') && canDocs && (
-              <ProjectDocuments api={api} project={project.id} />
-            )}
-          </div>
+              {project && canTasks && show('project-activity', 'flow') && (
+                <ProjectActivity
+                  key={project.id + '-activity'}
+                  api={api}
+                  project={project.id}
+                  link={link}
+                  canReadCI={canCI}
+                  actions={current.actions}
+                />
+              )}
+              {!selectedSection && allows('delivery') && project && canMR && (
+                <ReviewAttention api={api} project={project.id} link={link} />
+              )}
+              {project && canTasks && show('project-epics', 'flow') && (
+                <ProjectEpics
+                  key={project.id + '-epics'}
+                  api={api}
+                  project={project.id}
+                  team={team?.id}
+                />
+              )}
+              {canTasks &&
+                ((!project && allows('flow')) ||
+                  selectedSection === 'project-task-aging') && (
+                  <div className="cp-ops__wide" id="project-task-aging">
+                    <TaskAging
+                      key={project?.id ?? team?.id}
+                      api={api}
+                      project={project?.id}
+                      team={team?.id}
+                    />
+                    <Link
+                      to={link(routePaths.taskList, {
+                        over_target: 'true',
+                        sort: '-age',
+                      })}
+                    >
+                      Задачи за целевым сроком
+                    </Link>
+                  </div>
+                )}
+              {!selectedSection && allows('flow') && canTasks && (
+                <WorkDistribution
+                  api={api}
+                  project={project?.id}
+                  team={team?.id}
+                  link={link}
+                />
+              )}
+              {project &&
+                show('project-code', 'quality') &&
+                current.actions.includes('ci.read') &&
+                current.actions.includes('findings.read') && (
+                  <section id="project-code" className="cp-ops__wide">
+                    <ProjectCodeComplexity
+                      key={project.id}
+                      api={api}
+                      project={project.id}
+                    />
+                  </section>
+                )}
+              {!selectedSection &&
+                project &&
+                canFindings &&
+                (['code', 'docs'] as const)
+                  .filter((kind) =>
+                    kind === 'code' ? allows('quality') : allows('docs'),
+                  )
+                  .map((kind) => (
+                    <QualityChecks
+                      key={kind}
+                      api={api}
+                      kind={kind}
+                      project={project.id}
+                      link={link}
+                      docs={canDocs}
+                    />
+                  ))}
+              {project &&
+                show('project-documents-title', 'docs') &&
+                canDocs && <ProjectDocuments api={api} project={project.id} />}
+            </div>
+          )}
+        {canCI && show('test-history', 'delivery') && testScope && (
+          <TestHistoryPanel
+            api={api}
+            canMR={canMR}
+            canTasks={canTasks}
+            {...testScope}
+          />
         )}
-      {!dashboard && canCI && show('test-history', 'delivery') && testScope && (
-        <TestHistoryPanel
-          api={api}
-          canMR={canMR}
-          canTasks={canTasks}
-          {...testScope}
-        />
-      )}
+      </Suspense>
     </section>
   )
 }

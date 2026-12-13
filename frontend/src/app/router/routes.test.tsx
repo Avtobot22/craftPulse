@@ -2902,6 +2902,21 @@ it('opens the visual trial only for this account, honours permissions and restor
       await screen.findByText('Канбан', {}, { timeout: 5000 }),
     ).toBeVisible()
     expect(sessionStorage.getItem(key)).toBe('visual')
+    const details = screen.getByRole('heading', { name: 'Подробный обзор' })
+    expect(
+      screen.getByRole('heading', { name: 'Активность проекта' }),
+    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Состав работ' })).toBeVisible()
+    expect(
+      screen.queryByText('Тесты и покрытие за месяц'),
+    ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('К подробному обзору'))
+    expect(details).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Дашборд' }))
+    expect(
+      screen.getByRole('heading', { name: project.name, level: 1 }),
+    ).toHaveFocus()
+    expect(router.state.location.hash).toBe('#visual')
     expect(screen.queryByText('Сборки по неделям')).not.toBeInTheDocument()
     expect(screen.queryByText('Облачные проверки')).not.toBeInTheDocument()
     expect(
