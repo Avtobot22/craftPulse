@@ -1,3 +1,4 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { EmptyState, PageHeading, SectionNavigation } from '@/shared/ui'
 import { ChartLine } from '@gravity-ui/icons'
 import { lazy, Suspense, useEffect } from 'react'
@@ -33,6 +34,7 @@ import { ProjectFindingRules } from './project-finding-rules'
 import { ReviewAttention } from './review-attention'
 import './operations.css'
 
+const VisualOverview = lazy(() => import('./visual-overview'))
 const ProjectPlanning = lazy(async () => ({
   default: (await import('@/features/project-planning')).ProjectPlanning,
 }))
@@ -63,6 +65,7 @@ export function WorkspaceOverview({
   report,
 }: OverviewProps) {
   const location = useLocation()
+  const visual = useVisualMode()
   const testScope = service
     ? { kind: 'service' as const, id: service.id }
     : project
@@ -172,14 +175,18 @@ export function WorkspaceOverview({
     }
   }, [selectedSection, project?.id])
   const link = operationsLink(project?.id, team?.id)
+  const dashboard = visual && project && !selectedSection && visible.length > 0
   const navigation = project && navigationSections.length > 0 && (
     <SectionNavigation
       label="Графики проекта"
       items={[
         {
           id: 'overview',
-          label:
-            activePreset === 'original' ? 'Все графики' : 'Обзор по пресету',
+          label: visual
+            ? 'Дашборд'
+            : activePreset === 'original'
+              ? 'Все графики'
+              : 'Обзор по пресету',
           to: overviewPath,
           current: !selectedSection,
         },
@@ -211,13 +218,18 @@ export function WorkspaceOverview({
 
   return (
     <section className="cp-overview">
-      <PageHeading
-        title="Обзор"
-        icon={ChartLine}
-        description={`${project?.name ?? service?.name ?? team?.name ?? current.organization.name}: задачи, ревью, сборки и качество кода.`}
-        actions={
-          available.length > 0 &&
-          !selectedSection && (
+      {dashboard ? (
+        <header className="pv-head">
+          <div className="pv-between">
+            <h1>{project.name}</h1>
+            {permittedSections.some((s) => s.id === 'project-brief') && (
+              <Link to={{ ...overviewPath, hash: '#project-brief' }}>
+                Открыть сводку
+              </Link>
+            )}
+          </div>
+          <details>
+            <summary>Разделы и пресеты</summary>
             <WorkspacePresetPicker
               kind="overview"
               preset={activePreset}
@@ -227,17 +239,51 @@ export function WorkspaceOverview({
               onSelect={onPreset}
               onSave={onSavePreset}
             />
-          )
-        }
-        footer={navigation}
-      />
+            {navigation}
+          </details>
+        </header>
+      ) : (
+        <PageHeading
+          title="Обзор"
+          icon={ChartLine}
+          description={`${project?.name ?? service?.name ?? team?.name ?? current.organization.name}: задачи, ревью, сборки и качество кода.`}
+          actions={
+            available.length > 0 &&
+            !selectedSection && (
+              <WorkspacePresetPicker
+                kind="overview"
+                preset={activePreset}
+                available={available}
+                sections={visible}
+                custom={customPreset}
+                onSelect={onPreset}
+                onSave={onSavePreset}
+              />
+            )
+          }
+          footer={navigation}
+        />
+      )}
       {!team && !project && !service && (
         <EmptyState
           reason="selection"
           description="Команду, проект или сервис можно выбрать справа вверху."
         />
       )}
-      {(project ?? team) &&
+      {dashboard && (
+        <Suspense fallback={<p role="status">Загружаем графики…</p>}>
+          <VisualOverview
+            key={project.id + ':' + (team?.id ?? '')}
+            api={api}
+            project={project.id}
+            team={team?.id}
+            actions={current.actions}
+            visible={visible}
+          />
+        </Suspense>
+      )}
+      {!dashboard &&
+        (project ?? team) &&
         (Boolean(selectedSection) || visible.length > 0) && (
           <div className="cp-ops">
             {project && selectedSection === 'project-decisions' && (
@@ -376,7 +422,7 @@ export function WorkspaceOverview({
             )}
           </div>
         )}
-      {canCI && show('test-history', 'delivery') && testScope && (
+      {!dashboard && canCI && show('test-history', 'delivery') && testScope && (
         <TestHistoryPanel
           api={api}
           canMR={canMR}

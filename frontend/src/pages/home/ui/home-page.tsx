@@ -1,3 +1,5 @@
+import { VisualMode, useVisualChoice } from '@/shared/lib/visual-mode'
+import './visual.css'
 import { Bars, Layers } from '@gravity-ui/icons'
 import { Box, Button, Icon, ThemeProvider } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
@@ -200,6 +202,9 @@ function WorkspaceContent({
   personal: ReturnType<typeof useWorkspacePreferences>
 }) {
   const current = useOutletContext<CurrentUser>()
+  const visual = useVisualChoice(
+    'craftpulse.visual.' + current.organization.id + '.' + current.user.id,
+  )
   const location = useLocation()
   const navigate = useNavigate()
   const [personalDialog, setPersonalDialog] = useState<
@@ -973,177 +978,198 @@ function WorkspaceContent({
   }
 
   return (
-    <div className={sidebarCompact ? 'cp-shell cp-shell--compact' : 'cp-shell'}>
-      <a className="cp-shell__skip" href={'#' + workspaceScrollId}>
-        К содержимому
-      </a>
-      <aside className="cp-shell__navigation cp-workspace-chrome">
-        <WorkspaceSidebar
-          {...sidebar}
-          compact={sidebarCompact}
-          onToggleCompact={() => {
-            setSidebarCompact(!sidebarCompact)
-          }}
-        />
-      </aside>
-      <header className="cp-shell__header cp-workspace-chrome">
-        <Button
-          className="cp-shell__menu"
-          view="flat"
-          size="m"
-          aria-label="Разделы"
-          title="Разделы"
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          onClick={() => {
-            setMenuOpen(true)
-          }}
-        >
-          <Icon data={Bars} size={18} />
-        </Button>
-        <WorkspaceBreadcrumbs trail={trail} />
-        {hasAreas && !isUnavailable && (
-          <WorkspaceScope
-            scope={scope}
-            service={service}
-            {...(!usesService && lastService
-              ? { savedService: lastService.name }
-              : {})}
-            serviceChoices={serviceChoices}
-            organization={current.organization.name}
-            availableViews={availableViews}
-            view={params.get('view')}
-            onArea={updateArea}
-            onService={updateService}
-            onView={updateView}
-            structure={
-              isStructure ? undefined : goTo(routePaths.workspaceStructure)
-            }
-            open={scopeOpen}
-            onOpenChange={setScopeOpen}
-            error={scopeError}
-          />
-        )}
-      </header>
-      <WorkspacePanel
-        title="Разделы"
-        side="left"
-        open={menuOpen}
-        onClose={() => {
-          setMenuOpen(false)
-        }}
+    <VisualMode value={visual.active}>
+      <div
+        className={sidebarCompact ? 'cp-shell cp-shell--compact' : 'cp-shell'}
       >
-        <WorkspaceSidebar
-          {...sidebar}
-          onNavigate={() => {
+        <a className="cp-shell__skip" href={'#' + workspaceScrollId}>
+          К содержимому
+        </a>
+        <aside className="cp-shell__navigation cp-workspace-chrome">
+          <WorkspaceSidebar
+            {...sidebar}
+            compact={sidebarCompact}
+            onToggleCompact={() => {
+              setSidebarCompact(!sidebarCompact)
+            }}
+          />
+        </aside>
+        <header className="cp-shell__header cp-workspace-chrome">
+          <Button
+            className="cp-shell__menu"
+            view="flat"
+            size="m"
+            aria-label="Разделы"
+            title="Разделы"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setMenuOpen(true)
+            }}
+          >
+            <Icon data={Bars} size={18} />
+          </Button>
+          <WorkspaceBreadcrumbs trail={trail} />
+          {hasAreas && !isUnavailable && (
+            <Button
+              size="m"
+              view={visual.active ? 'outlined' : 'flat'}
+              onClick={visual.toggle}
+              title={
+                visual.active
+                  ? 'Вернуться к старому виду'
+                  : 'Открыть новый вид в этой вкладке'
+              }
+            >
+              {visual.active ? 'Старый вид' : 'Новый вид'}
+            </Button>
+          )}
+          {hasAreas && !isUnavailable && (
+            <WorkspaceScope
+              scope={scope}
+              service={service}
+              {...(!usesService && lastService
+                ? { savedService: lastService.name }
+                : {})}
+              serviceChoices={serviceChoices}
+              organization={current.organization.name}
+              availableViews={availableViews}
+              view={params.get('view')}
+              onArea={updateArea}
+              onService={updateService}
+              onView={updateView}
+              structure={
+                isStructure ? undefined : goTo(routePaths.workspaceStructure)
+              }
+              open={scopeOpen}
+              onOpenChange={setScopeOpen}
+              error={scopeError}
+            />
+          )}
+        </header>
+        <WorkspacePanel
+          title="Разделы"
+          side="left"
+          open={menuOpen}
+          onClose={() => {
             setMenuOpen(false)
           }}
-        />
-      </WorkspacePanel>
-      <main id={workspaceScrollId} tabIndex={-1} className="cp-shell__main">
-        <Box className="cp-shell__content" maxWidth={layoutSizes.content}>
-          {canPersonalize &&
-            !preferences.onboardingDone &&
-            personalDialog !== 'onboarding' && (
-              <WorkspaceOnboardingOffer
-                onStart={() => {
-                  setPersonalDialog('onboarding')
+        >
+          <WorkspaceSidebar
+            {...sidebar}
+            onNavigate={() => {
+              setMenuOpen(false)
+            }}
+          />
+        </WorkspacePanel>
+        <main id={workspaceScrollId} tabIndex={-1} className="cp-shell__main">
+          <Box className="cp-shell__content" maxWidth={layoutSizes.content}>
+            {canPersonalize &&
+              !(visual.active && isHome && scope.project) &&
+              !preferences.onboardingDone &&
+              personalDialog !== 'onboarding' && (
+                <WorkspaceOnboardingOffer
+                  onStart={() => {
+                    setPersonalDialog('onboarding')
+                  }}
+                  onSkip={skipOnboarding}
+                />
+              )}
+            {areaMessage && <p role="status">{areaMessage}</p>}
+            {!scopeOpen && scopeError}
+            {checkingSetup ? (
+              <LoadingState />
+            ) : setupError ? (
+              <ErrorState
+                reason="Не удалось проверить структуру организации"
+                retrying={structure.isFetching}
+                onRetry={() => {
+                  void structure.refetch()
                 }}
-                onSkip={skipOnboarding}
               />
+            ) : checkingScope ? (
+              teamError || projectError ? null : (
+                <LoadingState
+                  minHeight={360}
+                  blocks={[{ width: '100%', height: 360 }]}
+                />
+              )
+            ) : noArea ? (
+              <EmptyState
+                reason="inapplicable"
+                titleAs="h1"
+                title="Нет доступной области"
+                icon={Layers}
+                description="Обратитесь к администратору."
+              />
+            ) : (
+              (outlet ?? (
+                <WorkspaceOverview
+                  api={api}
+                  current={current}
+                  preset={preferences.preset}
+                  customPreset={preferences.customPreset}
+                  onPreset={(preset) =>
+                    updatePreferences({ preset }, { requirePersistence: true })
+                  }
+                  onSavePreset={(customPreset) =>
+                    updatePreferences(
+                      { preset: 'custom', customPreset },
+                      { requirePersistence: true },
+                    )
+                  }
+                  team={scope.team}
+                  project={scope.project}
+                  service={service}
+                  report={
+                    overview && scope.team ? goTo(report.path) : undefined
+                  }
+                />
+              ))
             )}
-          {areaMessage && <p role="status">{areaMessage}</p>}
-          {!scopeOpen && scopeError}
-          {checkingSetup ? (
-            <LoadingState />
-          ) : setupError ? (
-            <ErrorState
-              reason="Не удалось проверить структуру организации"
-              retrying={structure.isFetching}
-              onRetry={() => {
-                void structure.refetch()
-              }}
-            />
-          ) : checkingScope ? (
-            teamError || projectError ? null : (
-              <LoadingState
-                minHeight={360}
-                blocks={[{ width: '100%', height: 360 }]}
-              />
-            )
-          ) : noArea ? (
-            <EmptyState
-              reason="inapplicable"
-              titleAs="h1"
-              title="Нет доступной области"
-              icon={Layers}
-              description="Обратитесь к администратору."
-            />
-          ) : (
-            (outlet ?? (
-              <WorkspaceOverview
-                api={api}
-                current={current}
-                preset={preferences.preset}
-                customPreset={preferences.customPreset}
-                onPreset={(preset) =>
-                  updatePreferences({ preset }, { requirePersistence: true })
-                }
-                onSavePreset={(customPreset) =>
-                  updatePreferences(
-                    { preset: 'custom', customPreset },
-                    { requirePersistence: true },
-                  )
-                }
-                team={scope.team}
-                project={scope.project}
-                service={service}
-                report={overview && scope.team ? goTo(report.path) : undefined}
-              />
-            ))
-          )}
-        </Box>
-      </main>
-      {personalDialog === 'settings' && (
-        <WorkspaceAppearance
-          onClose={() => {
-            setPersonalDialog(undefined)
-          }}
-          theme={preferences.theme}
-          onTheme={(theme) =>
-            updatePreferences({ theme }, { requirePersistence: true })
-          }
-          timeZone={preferences.timeZone}
-          onTimeZone={(timeZone) =>
-            updatePreferences({ timeZone }, { requirePersistence: true })
-          }
-          available={allowedSections}
-          preset={preferences.menuPreset}
-          customPreset={preferences.customMenuPreset}
-          selected={allowedSections.filter(
-            (id) => !preferences.hiddenSections.includes(id),
-          )}
-          onPreset={applyMenuPreset}
-          onSavePreset={(customPreset) =>
-            applyMenuPreset('custom', customPreset)
-          }
-          onRestart={
-            canPersonalize
-              ? () => {
-                  setPersonalDialog('onboarding')
-                }
-              : undefined
-          }
-        />
-      )}
-      {canPersonalize && personalDialog === 'onboarding' && (
-        <WorkspaceOnboarding
-          preferences={preferences}
-          available={allowedSections}
-          onFinish={finishOnboarding}
-          onSkip={skipOnboarding}
-        />
-      )}
-    </div>
+          </Box>
+        </main>
+        {personalDialog === 'settings' && (
+          <WorkspaceAppearance
+            onClose={() => {
+              setPersonalDialog(undefined)
+            }}
+            theme={preferences.theme}
+            onTheme={(theme) =>
+              updatePreferences({ theme }, { requirePersistence: true })
+            }
+            timeZone={preferences.timeZone}
+            onTimeZone={(timeZone) =>
+              updatePreferences({ timeZone }, { requirePersistence: true })
+            }
+            available={allowedSections}
+            preset={preferences.menuPreset}
+            customPreset={preferences.customMenuPreset}
+            selected={allowedSections.filter(
+              (id) => !preferences.hiddenSections.includes(id),
+            )}
+            onPreset={applyMenuPreset}
+            onSavePreset={(customPreset) =>
+              applyMenuPreset('custom', customPreset)
+            }
+            onRestart={
+              canPersonalize
+                ? () => {
+                    setPersonalDialog('onboarding')
+                  }
+                : undefined
+            }
+          />
+        )}
+        {canPersonalize && personalDialog === 'onboarding' && (
+          <WorkspaceOnboarding
+            preferences={preferences}
+            available={allowedSections}
+            onFinish={finishOnboarding}
+            onSkip={skipOnboarding}
+          />
+        )}
+      </div>
+    </VisualMode>
   )
 }

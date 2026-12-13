@@ -1,3 +1,4 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { Button, Label } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { ComponentProps } from 'react'
@@ -72,7 +73,7 @@ function rowKey({ component_id, language, analysis_kind }: Baseline) {
 }
 
 export function BaselineMatrix({
-  rows,
+  rows: all,
   projectId,
   context,
   canReadFindings,
@@ -82,6 +83,11 @@ export function BaselineMatrix({
   context: URLSearchParams
   canReadFindings: boolean
 }) {
+  const visual = useVisualMode()
+  const [onlyMissing, filter] = useState(false)
+  const missing = all.filter((r) => r.state !== 'ready' || !r.report_id)
+  const filtered = visual && onlyMissing && missing.length > 0
+  const rows = filtered ? missing : all
   const [view, setView] = useState<'list' | 'matrix'>('list')
   const checks = [...new Set(rows.map(({ analysis_kind }) => analysis_kind))]
   const components = new Map<string, Baseline[]>()
@@ -101,7 +107,39 @@ export function BaselineMatrix({
     )
   return (
     <>
-      {checks.length > 1 && (
+      {visual && (
+        <div className="pv-card">
+          <div className="pv-between">
+            <h2>
+              Готовы к сравнению · {all.length - missing.length} из {all.length}
+            </h2>
+            {missing.length > 0 && (
+              <button
+                className="pv-text"
+                aria-pressed={filtered}
+                onClick={() => {
+                  filter(!filtered)
+                }}
+              >
+                {filtered
+                  ? 'Все проверки'
+                  : 'Без базы · ' + String(missing.length)}
+              </button>
+            )}
+          </div>
+          <span className="pv-track pv-hatch">
+            <i
+              className="pv-ok"
+              style={{
+                width:
+                  String((100 * (all.length - missing.length)) / all.length) +
+                  '%',
+              }}
+            />
+          </span>
+        </div>
+      )}
+      {(checks.length > 1 || view === 'matrix') && (
         <div
           role="group"
           aria-label="Вид базовых линий"
@@ -249,6 +287,28 @@ export function BaselineMatrix({
                   </td>
                   <td>
                     <BaselineStatus {...row} />
+                    {visual &&
+                      canReadFindings &&
+                      row.state === 'ready' &&
+                      row.report_id &&
+                      row.sha && (
+                        <InspectionLink
+                          id={'compare-' + key}
+                          to={{
+                            pathname: generatePath(
+                              routePaths.technicalComparison,
+                              { componentId: row.component_id },
+                            ),
+                            search: new URLSearchParams([
+                              ...context,
+                              ['base_sha', row.sha],
+                              ['analysis_kind', row.analysis_kind],
+                            ]).toString(),
+                          }}
+                        >
+                          Сравнить с коммитом
+                        </InspectionLink>
+                      )}
                   </td>
                   <td>
                     {row.branch ? (
