@@ -1,7 +1,7 @@
 import { ShieldCheck } from '@gravity-ui/icons'
 import { Button, Flex } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient } from '@/shared/api'
@@ -21,11 +21,13 @@ export function UnavailablePage({
   currentUser,
   correlationId,
   forbidden,
+  githubLink,
 }: {
   api: ApiClient
   currentUser?: CurrentUser
   correlationId?: string | undefined
   forbidden?: boolean
+  githubLink?: ReactNode
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -122,6 +124,7 @@ export function UnavailablePage({
         key={location.key}
         api={api}
         identity={identity}
+        githubLink={githubLink}
         deniedFrom={
           'deniedFrom' in navigation ? navigation.deniedFrom : undefined
         }

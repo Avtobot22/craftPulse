@@ -71,7 +71,10 @@ export function TaskDelivery({ api, project, team }: Props) {
           </p>
           {data.access_limited && (
             <p>
-              Права в источниках ограничивают охват. Показаны доступные данные.
+              Права в источниках ограничивают охват. Показаны доступные данные.{' '}
+              <Link to={routePaths.sourceLinks}>
+                Проверить привязку учётных записей
+              </Link>
             </p>
           )}
           {data.scan_limited && (

@@ -421,7 +421,7 @@ export interface paths {
         };
         /**
          * Список подключений, которым нужен доступ пользователя
-         * @description Подключения с режимом проверки прав токеном пользователя, например Confluence Cloud (раздел 13.5), и состояние связи пользователя с каждым.
+         * @description Состояние личного доступа к источникам и привязки GitHub для текущего участника. Для github_identity вызывайте startGitHubLogin с intent=link. Привязка профиля не даёт прав на репозитории.
          */
         get: operations["listSourceLinks"];
         put?: never;
@@ -4253,10 +4253,10 @@ export interface components {
             provider: components["schemas"]["Provider"];
             display_name: string;
             /**
-             * @description Способ подключения личной учётной записи в этой установке.
+             * @description Способ привязки. Для github_identity используется привязка профиля через GitHub в текущей сессии.
              * @enum {string}
              */
-            authorization_method?: "oauth" | "personal_token";
+            authorization_method?: "oauth" | "personal_token" | "github_identity";
             /** @enum {string} */
             state: "not_linked" | "linked" | "expired" | "revoked";
             /** Format: date-time */

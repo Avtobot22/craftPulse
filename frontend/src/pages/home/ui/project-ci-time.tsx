@@ -105,7 +105,12 @@ function CITimeResults({ result, link }: { result: CITime; link: ScopeLink }) {
   return (
     <>
       {result.access_limited && (
-        <p>Показаны данные CI из источников, доступных вам.</p>
+        <p>
+          Показаны данные CI из источников, доступных вам.{' '}
+          <Link to={routePaths.sourceLinks}>
+            Проверить привязку учётных записей
+          </Link>
+        </p>
       )}
       {result.incomplete_history && (
         <p>Некоторые источники передали часть истории попыток.</p>

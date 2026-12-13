@@ -3690,13 +3690,16 @@ func (e SourceAccountProposalsBasis) Valid() bool {
 
 // Defines values for SourceLinkAuthorizationMethod.
 const (
-	Oauth         SourceLinkAuthorizationMethod = "oauth"
-	PersonalToken SourceLinkAuthorizationMethod = "personal_token"
+	GithubIdentity SourceLinkAuthorizationMethod = "github_identity"
+	Oauth          SourceLinkAuthorizationMethod = "oauth"
+	PersonalToken  SourceLinkAuthorizationMethod = "personal_token"
 )
 
 // Valid indicates whether the value is a known member of the SourceLinkAuthorizationMethod enum.
 func (e SourceLinkAuthorizationMethod) Valid() bool {
 	switch e {
+	case GithubIdentity:
+		return true
 	case Oauth:
 		return true
 	case PersonalToken:
@@ -9857,7 +9860,7 @@ type SourceAccountPage struct {
 
 // SourceLink defines model for SourceLink.
 type SourceLink struct {
-	// AuthorizationMethod Способ подключения личной учётной записи в этой установке.
+	// AuthorizationMethod Способ привязки. Для github_identity используется привязка профиля через GitHub в текущей сессии.
 	AuthorizationMethod *SourceLinkAuthorizationMethod `json:"authorization_method,omitempty"`
 	ConnectionId        openapi_types.UUID             `json:"connection_id"`
 	DisplayName         string                         `json:"display_name"`
@@ -9868,7 +9871,7 @@ type SourceLink struct {
 	State    SourceLinkState `json:"state"`
 }
 
-// SourceLinkAuthorizationMethod Способ подключения личной учётной записи в этой установке.
+// SourceLinkAuthorizationMethod Способ привязки. Для github_identity используется привязка профиля через GitHub в текущей сессии.
 type SourceLinkAuthorizationMethod string
 
 // SourceLinkState defines model for SourceLink.State.

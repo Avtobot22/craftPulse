@@ -10,6 +10,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { components } from '@/shared/api'
+import { rememberGitHubLinkOrigin, restoreGitHubReturn } from '@/shared/auth'
 import { routePaths, taskAnalysisLinks } from '@/shared/config'
 import {
   currentUser,
@@ -77,7 +78,22 @@ function mount(
         )
       case listPath:
         return Promise.resolve(
-          jsonResponse({ data: [{ ...source, state, provider }] }),
+          jsonResponse({
+            data:
+              provider === 'github'
+                ? [
+                    source,
+                    {
+                      ...source,
+                      connection_id: taskId,
+                      display_name: 'GitHub',
+                      state,
+                      provider,
+                      authorization_method: 'github_identity',
+                    },
+                  ]
+                : [{ ...source, state, provider }],
+          }),
         )
       case startPath:
         return start()
@@ -109,6 +125,7 @@ function dispose() {
 
 afterEach(() => {
   dispose()
+  vi.unstubAllGlobals()
   sessionStorage.clear()
   window.history.replaceState(
     null,
@@ -392,3 +409,55 @@ it.each([
     })
   },
 )
+
+it('предлагает привязку GitHub рядом с Confluence через сессию пользователя', async () => {
+  const send = vi
+    .fn<typeof fetch>()
+    .mockImplementation((path) =>
+      Promise.resolve(
+        path === '/api/v1/session/methods/example'
+          ? jsonResponse({ github: true, local: true, sso_host: '' })
+          : problemResponse('state_conflict', 409),
+      ),
+    )
+  vi.stubGlobal('fetch', send)
+  const { fetcher } = mount('/source-links', { provider: 'github' })
+  const button = await screen.findByRole('button', { name: 'Привязать GitHub' })
+  expect(screen.getByRole('region', { name: 'Confluence' })).toBeVisible()
+  fireEvent.click(button)
+  await screen.findByText(/Войдите в организацию ещё раз/)
+  expect(send).toHaveBeenCalledWith(
+    '/api/v1/session/github/start',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ intent: 'link' }),
+    }),
+  )
+  expect(
+    fetcher.mock.calls.some(
+      ([url]) => typeof url === 'string' && url.includes('/authorization'),
+    ),
+  ).toBe(false)
+})
+it('показывает статус привязанного профиля без повторного запроса доступа', async () => {
+  mount('/source-links', { provider: 'github', state: 'linked' })
+  expect(await screen.findByText(/Профиль GitHub привязан/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Привязать GitHub' })).toBeNull()
+})
+it.each([
+  ['linked=github', '/source-links'],
+  ['github_error=cancelled', '/source-links?github_error=cancelled'],
+])('возвращает только начатую из источников привязку %s', (query, target) => {
+  const prior = window.location.href
+  try {
+    rememberGitHubLinkOrigin('/source-links')
+    window.history.replaceState(null, '', '/account/security?' + query)
+    restoreGitHubReturn()
+    expect(window.location.pathname + window.location.search).toBe(target)
+    window.history.replaceState(null, '', '/account/security?' + query)
+    restoreGitHubReturn()
+    expect(window.location.pathname).toBe('/account/security')
+  } finally {
+    window.history.replaceState(null, '', prior)
+  }
+})

@@ -1,6 +1,6 @@
 import { Alert, Flex, Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError, listSourceLinks } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
@@ -35,10 +35,12 @@ export function SourceLinkAccess({
   api,
   identity,
   deniedFrom,
+  githubLink,
 }: {
   api: ApiClient
   identity: string | undefined
   deniedFrom: unknown
+  githubLink?: ReactNode
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -53,12 +55,15 @@ export function SourceLinkAccess({
     refetchOnReconnect: false,
   })
   const offers =
-    links.data?.filter(
-      ({ state, authorizationMethod }) =>
-        state === 'not_linked' ||
-        state === 'expired' ||
-        state === 'revoked' ||
-        (authorizationMethod === 'personal_token' && state === 'linked'),
+    links.data?.filter(({ state, authorizationMethod }) =>
+      authorizationMethod === 'github_identity'
+        ? Boolean(githubLink)
+        : (location.pathname === routePaths.sourceLinks &&
+            state === 'linked') ||
+          state === 'not_linked' ||
+          state === 'expired' ||
+          state === 'revoked' ||
+          (authorizationMethod === 'personal_token' && state === 'linked'),
     ) ?? []
   const request = useRef<AbortController | null>(null)
   const [pending, setPending] = useState<string>()
@@ -220,7 +225,23 @@ export function SourceLinkAccess({
           state,
         }) => (
           <section key={connection_id} aria-label={display_name}>
-            {authorizationMethod === 'unknown' ? (
+            {authorizationMethod === 'github_identity' ? (
+              <Alert
+                theme={state === 'linked' ? 'success' : 'info'}
+                title="GitHub"
+                message={
+                  state === 'linked'
+                    ? 'Профиль GitHub привязан. Доступ к MR и сборкам CI зависит от прав в репозитории.'
+                    : githubLink
+                }
+              />
+            ) : authorizationMethod === 'oauth' && state === 'linked' ? (
+              <Alert
+                theme="success"
+                title={display_name}
+                message="Доступ разрешён."
+              />
+            ) : authorizationMethod === 'unknown' ? (
               <Alert
                 theme="info"
                 title={display_name}

@@ -6,7 +6,8 @@ type SourceLinkSchema = components['schemas']['SourceLink']
 type SourceLink = Pick<SourceLinkSchema, 'connection_id' | 'display_name'> & {
   state: SourceLinkSchema['state'] | 'unknown'
   provider: SourceLinkSchema['provider'] | 'unknown'
-  authorizationMethod: 'oauth' | 'personal_token' | 'unknown'
+  authorizationMethod:
+    'oauth' | 'personal_token' | 'github_identity' | 'unknown'
 }
 
 function readSourceLink(value: unknown): SourceLink {
@@ -26,7 +27,11 @@ function readSourceLink(value: unknown): SourceLink {
       ? provider === 'jenkins' || provider === 'sonarqube'
         ? 'personal_token'
         : 'oauth'
-      : readEnum(raw.authorization_method, ['oauth', 'personal_token'] as const)
+      : readEnum(raw.authorization_method, [
+          'oauth',
+          'personal_token',
+          'github_identity',
+        ] as const)
   return {
     connection_id: readString(raw.connection_id),
     display_name: readString(raw.display_name),

@@ -19,6 +19,19 @@ type Repo struct{ pool *pgxpool.Pool }
 
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
+// GitHubIdentityLinked reads the same verified membership used for repository access.
+// A login name or a service credential is not proof of the member's identity.
+func (r *Repo) GitHubIdentityLinked(ctx context.Context, org, user entity.ID) (bool, error) {
+	var linked bool
+	err := postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT EXISTS (
+        SELECT 1 FROM auth.member_github_identity WHERE organization_id=$1 AND user_id=$2
+    )`, uuid.UUID(org), uuid.UUID(user)).Scan(&linked)
+	if err != nil {
+		return false, fmt.Errorf("access: github identity: %w", err)
+	}
+	return linked, nil
+}
+
 func (r *Repo) SourceLinks(ctx context.Context, org, user entity.ID) ([]entity.SourceLink, error) {
 	rows, err := New(postgres.Conn(ctx, r.pool)).SourceLinks(ctx, SourceLinksParams{OrganizationID: uuid.UUID(org), UserID: uuid.UUID(user)})
 	if err != nil {
