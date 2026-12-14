@@ -78,10 +78,10 @@
   background: var(--g-color-base-brand);
 }
 .cp-doc-map [data-state='incomplete'] {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--g-color-base-brand) 0 2px,
-    var(--cp-accent-wash) 2px 6px
+  background: color-mix(
+    in srgb,
+    var(--g-color-base-brand) 50%,
+    var(--cp-surface)
   );
 }
 .cp-doc-map [data-state='unchecked'] {

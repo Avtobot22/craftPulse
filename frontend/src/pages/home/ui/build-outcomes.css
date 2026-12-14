@@ -32,11 +32,13 @@
 
 .cp-build-outcomes [data-outcome='success'] {
   --outcome-fill: #176f56;
-  --outcome-pattern: none;
 }
 
 .cp-build-outcomes [data-outcome='failed'] {
   --outcome-fill: #a7263e;
+}
+
+.cp-build-outcomes[data-visual='false'] [data-outcome='failed'] {
   --outcome-pattern: repeating-linear-gradient(
     45deg,
     transparent 0 4px,
@@ -46,6 +48,9 @@
 
 .cp-build-outcomes [data-outcome='canceled'] {
   --outcome-fill: #93510e;
+}
+
+.cp-build-outcomes[data-visual='false'] [data-outcome='canceled'] {
   --outcome-pattern: repeating-linear-gradient(
     transparent 0 3px,
     #00000060 3px 4px
@@ -54,6 +59,9 @@
 
 .cp-build-outcomes [data-outcome='skipped'] {
   --outcome-fill: #554591;
+}
+
+.cp-build-outcomes[data-visual='false'] [data-outcome='skipped'] {
   --outcome-pattern: repeating-linear-gradient(
     90deg,
     transparent 0 3px,
@@ -63,6 +71,9 @@
 
 .cp-build-outcomes [data-outcome='unknown'] {
   --outcome-fill: #46536e;
+}
+
+.cp-build-outcomes[data-visual='false'] [data-outcome='unknown'] {
   --outcome-pattern: radial-gradient(#00000085 1px, transparent 1px);
   background-size: 5px 5px;
 }
@@ -71,7 +82,7 @@
 .cp-build-outcomes a.cp-build-outcomes__segment,
 .cp-build-outcomes a.cp-build-outcomes__segment:visited {
   background-color: var(--outcome-fill);
-  background-image: var(--outcome-pattern);
+  background-image: var(--outcome-pattern, none);
   color: #fff;
   font-weight: 700;
 }
@@ -224,6 +235,11 @@
 }
 
 .cp-build-outcomes__table td[data-empty='true'] {
+  background: var(--g-color-base-generic);
+}
+.cp-build-outcomes[data-visual='false']
+  .cp-build-outcomes__table
+  td[data-empty='true'] {
   background: repeating-linear-gradient(
     135deg,
     transparent 0 5px,
@@ -251,7 +267,7 @@
   height: 19px;
   border-radius: 5px;
   color: #fff;
-  background: var(--outcome-pattern) var(--outcome-fill);
+  background: var(--outcome-fill);
 }
 .cp-build-outcomes[data-visual='true'] .cp-fact-list dd {
   padding-inline-start: 26px;
@@ -271,16 +287,80 @@
   --outcome-fill: #69717e;
 }
 .cp-build-outcomes[data-visual='true'] [data-outcome='skipped'] {
-  --outcome-fill: #565960;
+  --outcome-fill: #835b28;
 }
 .cp-build-outcomes[data-visual='true'] .cp-build-outcomes__segment {
   container: outcome-segment / inline-size;
 }
-@container outcome-segment (max-width: 4.25rem) {
-  .cp-build-outcomes__segment > span {
+
+.cp-build-outcomes[data-visual='true'] a.cp-build-outcomes__segment:any-link {
+  text-decoration: none;
+}
+.cp-build-outcomes[data-visual='true'] .cp-build-outcomes__track {
+  background: var(--cp-canvas);
+}
+.cp-build-outcomes__inside {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.cp-build-outcomes__inside svg {
+  flex-shrink: 0;
+}
+@container outcome-segment (max-width:4.25rem) {
+  .cp-build-outcomes__inside > b {
     display: none;
   }
 }
+@container outcome-segment (max-width:17px) {
+  .cp-build-outcomes__inside {
+    visibility: hidden;
+  }
+}
+.cp-build-outcomes__toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  border: none;
+  background: none;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.cp-build-outcomes__toggle svg {
+  flex-shrink: 0;
+  color: var(--ws-muted);
+}
+.cp-build-outcomes__toggle:hover {
+  text-decoration: underline;
+}
+.cp-build-outcomes__breakdown {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  background: var(--cp-canvas);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.cp-overview .cp-build-outcomes__breakdown a:any-link:not(.g-button) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--ws-ink);
+  font-size: 0.84rem;
+  padding-block: 4px;
+}
+.cp-overview .cp-build-outcomes__breakdown a:any-link:not(.g-button):hover {
+  text-decoration: underline;
+}
+
 @container build-outcomes (max-width: 32rem) {
   .cp-build-outcomes[data-visual='true'] .cp-fact-list > div {
     flex: 1 1 100%;

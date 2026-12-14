@@ -216,10 +216,10 @@
 }
 .cp-queue-composition__legend span:last-child:nth-child(3):before,
 .cp-queue-composition__stack i:nth-of-type(3) {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--cp-divider) 0 2px,
-    var(--cp-surface) 2px 4px
+  background: color-mix(
+    in srgb,
+    var(--g-color-text-secondary) 38%,
+    var(--cp-surface)
   );
 }
 .cp-queue-composition__bars {

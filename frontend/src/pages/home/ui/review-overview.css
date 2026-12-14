@@ -44,11 +44,7 @@
   );
 }
 .cp-age [data-age='-1'] {
-  --age: repeating-linear-gradient(
-    45deg,
-    var(--cp-divider) 0 3px,
-    var(--g-color-text-secondary) 3px 4px
-  );
+  --age: var(--cp-divider);
 }
 .cp-age__split {
   display: flex;

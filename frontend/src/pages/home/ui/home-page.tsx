@@ -984,6 +984,7 @@ function WorkspaceContent({
     <VisualMode value={visual.active}>
       <div
         className={sidebarCompact ? 'cp-shell cp-shell--compact' : 'cp-shell'}
+        data-view={visual.active ? 'visual' : 'classic'}
       >
         <a className="cp-shell__skip" href={'#' + workspaceScrollId}>
           К содержимому

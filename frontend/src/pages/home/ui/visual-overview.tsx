@@ -464,7 +464,7 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
                     }}
                   >
                     <span>{g.name}</span>
-                    <span className="pv-track pv-hatch">
+                    <span className="pv-track pv-wait">
                       <i
                         className="pv-ok"
                         style={{

@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
+import { VisualMode } from '@/shared/lib/visual-mode'
 import { ApiClient } from '@/shared/api'
 import type { ProjectTimelinePageData } from '@/shared/api'
 import { jsonResponse } from '../../../../test/fixtures'
@@ -25,6 +26,7 @@ const project = '0193a5b0-5555-7000-8000-000000000001'
 function mount(
   activity: NonNullable<ProjectTimelinePageData['activity']>,
   accessNotes: ProjectTimelinePageData['access_notes'] = [],
+  visual = false,
 ) {
   const fetcher = vi.fn<typeof fetch>(() =>
     Promise.resolve(
@@ -45,12 +47,14 @@ function mount(
     <ThemeProvider theme="light">
       <MemoryRouter>
         <QueryClientProvider client={client}>
-          <ProjectActivity
-            api={new ApiClient(fetcher)}
-            project={project}
-            link={operationsLink(project)}
-            canReadCI
-          />
+          <VisualMode value={visual}>
+            <ProjectActivity
+              api={new ApiClient(fetcher)}
+              project={project}
+              link={operationsLink(project)}
+              canReadCI
+            />
+          </VisualMode>
         </QueryClientProvider>
       </MemoryRouter>
     </ThemeProvider>,
@@ -458,4 +462,92 @@ it('withholds partial activity totals when source access could not be verified',
   if (!panel) throw new Error('Missing activity panel')
   expect(within(panel).queryByText('447')).toBeNull()
   expect(within(panel).queryByRole('link')).toBeNull()
+})
+
+it('переключает недельные события и уникальные задачи, различая ноль и отсутствие данных', async () => {
+  const period = activityPeriod(8, new Date().toISOString().slice(0, 10))
+  const week = {
+    start: period.from,
+    tasks: 1439,
+    ci: 0,
+    documents: 0,
+    merge_requests: 0,
+  }
+  mount(
+    [
+      { ...week, distinct_tasks: 240 },
+      {
+        ...week,
+        start: new Date(Date.parse(period.from) + weekMs).toISOString(),
+        tasks: 0,
+        distinct_tasks: 0,
+      },
+      {
+        ...week,
+        start: new Date(Date.parse(period.from) + 2 * weekMs).toISOString(),
+      },
+    ],
+    [],
+    true,
+  )
+  const chart = await screen.findByRole('group', {
+    name: 'События задач по неделям',
+  })
+  const first = within(chart).getByRole('link', {
+    name: /событий 1439, задач 240/u,
+  })
+  expect(first).toHaveTextContent(/1\s439/u)
+  expect(first).not.toHaveTextContent('240')
+  const href = first.getAttribute('href')
+  fireEvent.click(screen.getByRole('radio', { name: 'Уникальные задачи' }))
+  expect(first).toHaveTextContent('240')
+  expect(first).not.toHaveTextContent(/1\s439/u)
+  expect(first).toHaveAttribute('href', href)
+  expect(within(chart).getByText('—')).toBeVisible()
+  expect(within(chart).getByText('0')).toBeVisible()
+  fireEvent.click(screen.getByRole('radio', { name: 'События' }))
+  expect(first).toHaveTextContent(/1\s439/u)
+})
+
+it('раскрывает все исходы недели с иконками и ссылками, включая единичные сборки', async () => {
+  const period = activityPeriod(8, new Date().toISOString().slice(0, 10))
+  mount(
+    [
+      {
+        start: period.from,
+        tasks: 0,
+        ci: 1000,
+        documents: 0,
+        merge_requests: 0,
+        finished_runs: {
+          success: 996,
+          failed: 1,
+          canceled: 1,
+          skipped: 1,
+          unknown: 1,
+        },
+      },
+    ],
+    [],
+    true,
+  )
+  const chart = within(
+    await screen.findByRole('figure', { name: 'Число завершённых сборок' }),
+  )
+  const date = chart.getByRole('button')
+  fireEvent.click(date)
+  const detail = chart.getByRole('group', { name: /Исходы за/u })
+  expect(within(detail).getAllByRole('link')).toHaveLength(5)
+  for (const link of within(detail).getAllByRole('link')) {
+    expect(link.querySelector('svg')).toBeInTheDocument()
+    expect(link).toHaveAttribute(
+      'href',
+      expect.stringContaining('pipeline_outcome='),
+    )
+  }
+  expect(
+    within(detail).getByRole('link', { name: /Пропущено/u }),
+  ).toHaveTextContent(/1 · 0,1\s*%/u)
+  fireEvent.click(date)
+  expect(detail).not.toBeInTheDocument()
 })

@@ -43,7 +43,7 @@ export function TaskBoard({
                 title === 'Завершены'
                   ? 'pv-ok'
                   : title === 'Ожидание'
-                    ? 'pv-hatch'
+                    ? 'pv-wait'
                     : 'pv-ink'
               }
               style={{

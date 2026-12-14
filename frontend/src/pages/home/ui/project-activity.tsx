@@ -1,11 +1,13 @@
 import {
   Check,
+  ChevronDown,
+  ChevronRight,
   CircleQuestion,
   Minus,
   SquareFill,
   Xmark,
 } from '@gravity-ui/icons'
-import { Button, Icon } from '@gravity-ui/uikit'
+import { Button, Icon, SegmentedRadioGroup } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { useState } from 'react'
@@ -30,11 +32,14 @@ import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import './build-outcomes.css'
+import './weekly-activity.css'
 import {
   activityCheckUnavailable,
   activitySeries,
   ProjectHistory,
 } from './project-history'
+
+const weeklyCount = new Intl.NumberFormat('ru-RU', { useGrouping: 'always' })
 
 function ActivityChart({
   data,
@@ -49,6 +54,8 @@ function ActivityChart({
   link: ScopeLink
   actions?: readonly string[]
 }) {
+  const visual = useVisualMode()
+  const [distinct, setDistinct] = useState(false)
   const [selection, setSelection] = useState<(typeof activitySeries)[number]>(
     activitySeries[0],
   )
@@ -59,21 +66,22 @@ function ActivityChart({
     kinds.find(({ key }) => key === selection.key) ??
     kinds[0] ??
     activitySeries[0]
-  const max = Math.max(1, ...weeks.map((w) => w[picked.key]))
-  return (
-    <>
-      <div className="cp-ops__series" role="group" aria-label="Вид событий">
-        {kinds.map((k) => (
-          <Button
-            view="outlined"
-            size="m"
-            type="button"
-            key={k.key}
-            selected={picked.key === k.key}
-            onClick={() => {
-              setSelection(k)
-            }}
-          >
+  const unavailable = activityCheckUnavailable(data, picked.key)
+  const canCompare =
+    visual &&
+    !unavailable &&
+    picked.key === 'tasks' &&
+    weeks.some((w) => w.distinct_tasks !== undefined)
+  const measure = canCompare && distinct ? 'distinct_tasks' : picked.key
+  const max = Math.max(1, ...weeks.map((w) => w[measure] ?? 0))
+  const last = weeks.at(-1)
+  const partial =
+    last && Date.parse(last.start) + weekMs > Date.parse(period.to)
+  const series = (
+    <div className="cp-ops__series" role="group" aria-label="Вид событий">
+      {kinds.map((k) => {
+        const label = (
+          <>
             {k.label}{' '}
             <b>
               {activityCheckUnavailable(data, k.key)
@@ -82,67 +90,155 @@ function ActivityChart({
                     .reduce((n, w) => n + w[k.key], 0)
                     .toLocaleString('ru-RU')}
             </b>
+          </>
+        )
+        const choose = () => {
+          setSelection(k)
+        }
+        return visual ? (
+          <button
+            type="button"
+            key={k.key}
+            aria-pressed={picked.key === k.key}
+            onClick={choose}
+          >
+            {label}
+          </button>
+        ) : (
+          <Button
+            view="outlined"
+            size="m"
+            type="button"
+            key={k.key}
+            selected={picked.key === k.key}
+            onClick={choose}
+          >
+            {label}
           </Button>
-        ))}
-      </div>
-      {activityCheckUnavailable(data, picked.key) ? (
+        )
+      })}
+    </div>
+  )
+  return (
+    <>
+      {visual ? (
+        <div className="cp-weekly__controls">
+          {series}
+          {canCompare && (
+            <SegmentedRadioGroup
+              aria-label="Показатель за неделю"
+              value={distinct ? 'unique' : 'events'}
+              options={[
+                { value: 'events', content: 'События' },
+                { value: 'unique', content: 'Уникальные задачи' },
+              ]}
+              onUpdate={(value) => {
+                setDistinct(value === 'unique')
+              }}
+            />
+          )}
+        </div>
+      ) : (
+        series
+      )}
+      {unavailable ? (
         <p role="status">
           Не удалось проверить доступ к источнику. Итог за период недоступен.
         </p>
       ) : (
         <>
-          <div
-            className="cp-ops__plot"
-            role="group"
-            aria-label={picked.label + ' по неделям'}
-          >
-            {weeks.map((w) => {
-              const to = new Date(
-                Math.min(Date.parse(w.start) + weekMs, Date.parse(period.to)),
-              ).toISOString()
-              const weekLabel =
-                shortDate(w.start) +
-                ' – ' +
-                shortDate(new Date(Date.parse(to) - 1).toISOString())
-              const countLabel =
-                'Событий ' +
-                String(w[picked.key]) +
-                (picked.key === 'tasks' && w.distinct_tasks !== undefined
-                  ? ', задач ' + String(w.distinct_tasks)
-                  : '')
-              return (
-                <Link
-                  key={w.start}
-                  aria-label={
-                    weekLabel +
-                    ', ' +
-                    picked.label +
-                    ', ' +
-                    countLabel.toLowerCase()
-                  }
-                  title={weekLabel + ', ' + countLabel}
-                  to={link(routePaths.projectTimeline, {
-                    from: w.start,
-                    to,
-                    object_kind: picked.filter,
-                  })}
-                >
-                  <div className="cp-ops__track">
-                    <b>{w[picked.key]}</b>
-                    <span
-                      style={{
-                        height: String((w[picked.key] / max) * 78) + '%',
-                      }}
-                    />
-                  </div>
-                  <small>{shortDate(w.start)}</small>
-                  {picked.key === 'tasks' && w.distinct_tasks !== undefined && (
-                    <small>Задач {w.distinct_tasks}</small>
-                  )}
-                </Link>
-              )
-            })}
-          </div>
+          {visual && !weeks.length ? (
+            <EmptyState title="Нет данных по неделям." />
+          ) : (
+            <div
+              className={visual ? 'cp-weekly__plot' : 'cp-ops__plot'}
+              data-dense={visual && weeks.length > 8}
+              role="group"
+              aria-label={
+                (measure === 'distinct_tasks'
+                  ? 'Уникальные задачи'
+                  : picked.label) + ' по неделям'
+              }
+            >
+              {weeks.map((w) => {
+                const to = new Date(
+                  Math.min(Date.parse(w.start) + weekMs, Date.parse(period.to)),
+                ).toISOString()
+                const weekLabel =
+                  shortDate(w.start) +
+                  ' – ' +
+                  shortDate(new Date(Date.parse(to) - 1).toISOString())
+                const value = w[measure]
+                const ratio = value === undefined ? undefined : value / max
+                const countLabel =
+                  'Событий ' +
+                  String(w[picked.key]) +
+                  (picked.key === 'tasks' && w.distinct_tasks !== undefined
+                    ? ', задач ' + String(w.distinct_tasks)
+                    : measure === 'distinct_tasks'
+                      ? ', число задач неизвестно'
+                      : '')
+                return (
+                  <Link
+                    key={w.start}
+                    aria-label={
+                      weekLabel +
+                      ', ' +
+                      picked.label +
+                      ', ' +
+                      countLabel.toLowerCase()
+                    }
+                    title={weekLabel + ', ' + countLabel}
+                    to={link(routePaths.projectTimeline, {
+                      from: w.start,
+                      to,
+                      object_kind: picked.filter,
+                    })}
+                  >
+                    {visual ? (
+                      <>
+                        <span className="cp-weekly__date">
+                          {shortDate(w.start)}
+                        </span>
+                        <span className="cp-weekly__track" aria-hidden="true">
+                          {ratio !== undefined && (
+                            <i
+                              style={
+                                {
+                                  '--cp-week-size': String(ratio * 100) + '%',
+                                } as React.CSSProperties
+                              }
+                            />
+                          )}
+                          <b>
+                            {value === undefined
+                              ? '—'
+                              : weeklyCount.format(value)}
+                          </b>
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <div className="cp-ops__track">
+                          <b>{w[picked.key]}</b>
+                          <span
+                            style={{
+                              height: String((w[picked.key] / max) * 78) + '%',
+                            }}
+                          />
+                        </div>
+                        <small>{shortDate(w.start)}</small>
+                        {picked.key === 'tasks' &&
+                          w.distinct_tasks !== undefined && (
+                            <small>Задач {w.distinct_tasks}</small>
+                          )}
+                      </>
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
+          )}
           {picked.key === 'documents' && (
             <p className="cp-ops__note">
               Здесь учитываются версии с известным временем изменения. Доступные
@@ -150,8 +246,20 @@ function ActivityChart({
             </p>
           )}
           <p className="cp-ops__note">
-            Число событий за неделю с понедельника, UTC. Выберите столбец, чтобы
-            открыть записи за эти даты.
+            {visual ? (
+              <>
+                {measure === 'distinct_tasks' &&
+                  'Каждая задача учитывается один раз за неделю. '}
+                Недели с понедельника, UTC.{' '}
+                {partial && 'Последняя неделя неполная. '}Выберите неделю, чтобы
+                открыть события.
+              </>
+            ) : (
+              <>
+                Число событий за неделю с понедельника, UTC. Выберите столбец,
+                чтобы открыть записи за эти даты.
+              </>
+            )}
           </p>
         </>
       )}
@@ -239,6 +347,18 @@ function weekOutcomeLabel(
   return `${week.label}${week.partial ? ', неполная неделя' : ''}. ${pipelineCompletionLabels[outcome]}: ${buildCount.format(count)} из ${buildCount.format(week.total)} (${buildShare.format(count / week.total)})`
 }
 
+function OutcomeKey({ outcome }: { outcome: BuildOutcome }) {
+  return (
+    <span
+      className="cp-build-outcomes__key"
+      data-outcome={outcome}
+      aria-hidden="true"
+    >
+      <Icon data={legendIcons[outcome]} size={14} />
+    </span>
+  )
+}
+
 function OutcomeChart({
   weeks,
   link,
@@ -248,6 +368,8 @@ function OutcomeChart({
   link: ScopeLink
   mode: BuildChartMode
 }) {
+  const visual = useVisualMode()
+  const [expanded, expand] = useState<string>()
   const maximum = Math.max(0, ...weeks.map(({ total }) => total))
   return (
     <figure
@@ -281,7 +403,32 @@ function OutcomeChart({
         {weeks.map((week) => (
           <li key={week.interval.from} className="cp-build-outcomes__week">
             <div className="cp-build-outcomes__date">
-              <span>{week.label}</span>
+              {visual && week.total > 0 ? (
+                <button
+                  type="button"
+                  className="cp-build-outcomes__toggle"
+                  aria-expanded={expanded === week.interval.from}
+                  onClick={() => {
+                    expand(
+                      expanded === week.interval.from
+                        ? undefined
+                        : week.interval.from,
+                    )
+                  }}
+                >
+                  <Icon
+                    data={
+                      expanded === week.interval.from
+                        ? ChevronDown
+                        : ChevronRight
+                    }
+                    size={14}
+                  />
+                  {week.label}
+                </button>
+              ) : (
+                <span>{week.label}</span>
+              )}
               {week.partial && <small>Неполная неделя</small>}
             </div>
             <div className="cp-build-outcomes__track">
@@ -299,6 +446,10 @@ function OutcomeChart({
                     const count = week.counts[outcome] ?? 0
                     if (count === 0) return null
                     const label = weekOutcomeLabel(week, outcome, count)
+                    const value =
+                      mode === 'count'
+                        ? buildCount.format(count)
+                        : buildShare.format(count / week.total)
                     return (
                       <Link
                         key={outcome}
@@ -309,12 +460,19 @@ function OutcomeChart({
                         aria-label={label}
                         title={label}
                       >
-                        <span aria-hidden="true">
-                          {outcomeMarks[outcome]}{' '}
-                          {mode === 'count'
-                            ? buildCount.format(count)
-                            : buildShare.format(count / week.total)}
-                        </span>
+                        {visual ? (
+                          <span
+                            className="cp-build-outcomes__inside"
+                            aria-hidden="true"
+                          >
+                            <Icon data={legendIcons[outcome]} size={14} />
+                            <b>{value}</b>
+                          </span>
+                        ) : (
+                          <span aria-hidden="true">
+                            {outcomeMarks[outcome]} {value}
+                          </span>
+                        )}
                       </Link>
                     )
                   })}
@@ -325,6 +483,29 @@ function OutcomeChart({
               <span className="cp-build-outcomes__sr-only">Всего сборок: </span>
               {buildCount.format(week.total)}
             </strong>
+            {visual && expanded === week.interval.from && (
+              <div
+                className="cp-build-outcomes__breakdown"
+                role="group"
+                aria-label={'Исходы за ' + week.label}
+              >
+                {buildOutcomes.map((outcome) => {
+                  const count = week.counts[outcome]
+                  if (!count) return null
+                  return (
+                    <Link
+                      key={outcome}
+                      to={outcomeLink(link, week.interval, outcome)}
+                    >
+                      <OutcomeKey outcome={outcome} />
+                      {pipelineCompletionLabels[outcome]}{' '}
+                      <b>{buildCount.format(count)}</b> ·{' '}
+                      {buildShare.format(count / week.total)}
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
           </li>
         ))}
       </ol>
@@ -479,15 +660,7 @@ function RunOutcomes({
             return (
               <div key={outcome}>
                 <dt>
-                  {visual && (
-                    <span
-                      className="cp-build-outcomes__key"
-                      data-outcome={outcome}
-                      aria-hidden="true"
-                    >
-                      <Icon data={legendIcons[outcome]} size={14} />
-                    </span>
-                  )}
+                  {visual && <OutcomeKey outcome={outcome} />}
                   {label}
                 </dt>
                 <dd>

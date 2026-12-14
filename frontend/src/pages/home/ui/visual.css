@@ -229,11 +229,7 @@ a.pv-line > span:first-child {
   background: var(--pv-green);
 }
 .pv-dim {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--cp-divider) 0 3px,
-    var(--ws-muted) 3px 5px
-  );
+  background: color-mix(in srgb, var(--ws-muted) 64%, var(--cp-surface));
 }
 .pv-ink {
   background: var(--ws-muted);
@@ -262,8 +258,8 @@ a.pv-line > span:first-child {
   height: 100%;
   display: block;
 }
-.pv-hatch {
-  background: repeating-linear-gradient(-45deg, #c37616 0 2px, #fae1ae 2px 5px);
+.pv-wait {
+  background: var(--pv-warn);
 }
 .pv-list {
   gap: 4px;
