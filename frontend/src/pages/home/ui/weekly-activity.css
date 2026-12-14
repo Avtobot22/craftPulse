@@ -36,7 +36,7 @@
   background: var(--cp-canvas);
 }
 .cp-weekly__controls .cp-ops__series button[aria-pressed='true'] {
-  background: var(--ws-ink);
+  background: var(--ws-accent);
   color: var(--cp-surface);
   border-color: transparent;
 }
@@ -99,10 +99,10 @@
   width: min(50%, 52px);
   height: var(--cp-week-size);
   border-radius: 5px 5px 0 0;
-  background: var(--ws-muted);
+  background: var(--ws-accent);
 }
 .cp-weekly__plot a:is(:hover, :focus-visible) .cp-weekly__track i {
-  background: var(--ws-ink);
+  background: color-mix(in srgb, var(--ws-accent) 78%, var(--ws-ink));
 }
 .cp-weekly__plot a:is(:hover, :focus-visible) .cp-weekly__date {
   text-decoration: underline;
