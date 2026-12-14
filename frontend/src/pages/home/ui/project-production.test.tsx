@@ -85,13 +85,13 @@ it('opens an error spike and inspects a candidate deployment and its changes', a
   expect(
     await screen.findByRole('link', { name: 'Всплеск тайм-аутов' }),
   ).toHaveAttribute('href', 'https://observability.example/spike-17')
-  expect(screen.getByText(/UTC · primary · Refunds/u)).toBeVisible()
+  expect(screen.getByText(/UTC, primary, Refunds/u)).toBeVisible()
   expect(screen.queryByText(/Источник подтвердил связь/u)).toBeNull()
-  fireEvent.click(screen.getByText('Деплои перед сигналом · 1'))
+  fireEvent.click(screen.getByText('Деплои перед сигналом — 1'))
   expect(
     screen.getByRole('link', { name: 'release-gateway/rollout-18' }),
   ).toHaveAttribute('href', 'https://releases.example/rollout-18')
-  fireEvent.click(screen.getByText('Изменения · 1'))
+  fireEvent.click(screen.getByText('Изменения — 1'))
   expect(screen.getByRole('link', { name: 'b'.repeat(12) })).toHaveAttribute(
     'href',
     'https://code.example/changes/18',

@@ -273,7 +273,7 @@ export function ProjectHistory({
                   }}
                 >
                   {label}
-                  {!allowed && ' · нет доступа'}
+                  {!allowed && ' (нет доступа)'}
                 </Button>
               )
             })}
@@ -308,12 +308,12 @@ export function ProjectHistory({
                 const showDataWarning = partial === true || restricted === true
                 const description =
                   picked.label +
-                  ' · ' +
+                  ', ' +
                   label +
-                  ' · ' +
+                  ', ' +
                   display +
-                  (partial ? ' · частичные данные' : '') +
-                  (restricted ? ' · доступ ограничен' : '')
+                  (partial ? ', частичные данные' : '') +
+                  (restricted ? ', доступ ограничен' : '')
                 return (
                   <div className="cp-history__month" key={from}>
                     {value === undefined ? (

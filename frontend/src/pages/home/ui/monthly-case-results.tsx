@@ -53,8 +53,8 @@ export function MonthlyCaseResults({
           <ul>
             {report.case_profiles.map((row) => (
               <li key={row.case_id + row.config}>
-                <strong>{row.name}</strong> · {row.repository}
-                {row.jobs.length > 0 && <span> · {row.jobs.join(', ')}</span>}
+                <strong>{row.name}</strong>, {row.repository}
+                {row.jobs.length > 0 && <span>, {row.jobs.join(', ')}</span>}
                 {row.executions > 0 && (
                   <meter
                     min={0}
@@ -71,9 +71,9 @@ export function MonthlyCaseResults({
                   ). Сборок: {row.runs}.
                 </p>
                 <p>
-                  Медиана {elapsed(row.p50_ms)} · p95 {elapsed(row.p95_ms)} ·
+                  Медиана {elapsed(row.p50_ms)}, p95 {elapsed(row.p95_ms)},
                   максимум {elapsed(row.max_ms)}. Замеров: {row.timed}
-                  {row.timed > 0 && row.timed < 5 ? ' · малая выборка' : ''}.
+                  {row.timed > 0 && row.timed < 5 ? ' (малая выборка)' : ''}.
                 </p>
                 <details>
                   <summary>Конфигурация теста</summary>

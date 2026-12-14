@@ -167,7 +167,7 @@ export function ProjectEpics({
           <tbody>
             {rows.map((row) => {
               const label =
-                [row.key, row.title].filter(Boolean).join(' · ') || 'Эпик'
+                [row.key, row.title].filter(Boolean).join(' ') || 'Эпик'
               const expanded = opened === row.id
               const contentId = `overview-epic-content-${row.id}`
               return (

@@ -1,6 +1,7 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { EmptyState, PageHeading, SectionNavigation } from '@/shared/ui'
-import { ChartLine } from '@gravity-ui/icons'
+import { Button, Icon } from '@gravity-ui/uikit'
+import { ArrowUp, ChartLine } from '@gravity-ui/icons'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
@@ -181,51 +182,59 @@ export function WorkspaceOverview({
     }
   }, [selectedSection, project?.id])
   const link = operationsLink(project?.id, team?.id)
-  const dashboard = visual && project && !selectedSection && visible.length > 0
-  const navigation = project && navigationSections.length > 0 && (
-    <SectionNavigation
-      label="Графики проекта"
-      items={[
-        {
-          id: 'overview',
-          label: visual
-            ? 'Дашборд'
-            : activePreset === 'original'
-              ? 'Все графики'
-              : 'Обзор по пресету',
-          ...(dashboard
-            ? {
-                onSelect: () => {
-                  jumpTo(top.current)
+  const dashboard =
+    visual && !!project && !selectedSection && visible.length > 0
+  const showBrief =
+    dashboard && permittedSections.some(({ id }) => id === 'project-brief')
+  const navigation = project &&
+    (dashboard || navigationSections.length > 0) && (
+      <SectionNavigation
+        label="Графики проекта"
+        items={[
+          {
+            id: 'overview',
+            label: dashboard
+              ? 'К подробному обзору'
+              : visual
+                ? 'Дашборд'
+                : activePreset === 'original'
+                  ? 'Все графики'
+                  : 'Обзор по пресету',
+            ...(dashboard
+              ? {
+                  onSelect: () => {
+                    jumpTo(details.current)
+                  },
+                }
+              : { to: overviewPath, current: !selectedSection }),
+          },
+          ...(canTasks && (allows('flow') || selectedSection)
+            ? [
+                {
+                  id: 'daily',
+                  label: 'Что обсудить на дейли',
+                  to: {
+                    pathname: routePaths.projectTimeline,
+                    search: new URLSearchParams({
+                      project_id: project.id,
+                      daily: 'true',
+                      ...(team ? { team_id: team.id } : {}),
+                    }).toString(),
+                  },
                 },
-              }
-            : { to: overviewPath, current: !selectedSection }),
-        },
-        ...(canTasks && (allows('flow') || selectedSection)
-          ? [
-              {
-                id: 'daily',
-                label: 'Что обсудить на дейли',
-                to: {
-                  pathname: routePaths.projectTimeline,
-                  search: new URLSearchParams({
-                    project_id: project.id,
-                    daily: 'true',
-                    ...(team ? { team_id: team.id } : {}),
-                  }).toString(),
-                },
-              },
-            ]
-          : []),
-        ...navigationSections.map(({ id, label }) => ({
-          id,
-          label,
-          to: { ...overviewPath, hash: '#' + id },
-          current: selectedSection === id,
-        })),
-      ]}
-    />
-  )
+              ]
+            : []),
+          ...navigationSections
+            .filter(({ id }) => !showBrief || id !== 'project-brief')
+            .map(({ id, label }) => ({
+              id,
+              label,
+              to: { ...overviewPath, hash: '#' + id },
+              current: selectedSection === id,
+            })),
+        ]}
+      />
+    )
 
   const picker = available.length > 0 && !selectedSection && (
     <WorkspacePresetPicker
@@ -241,37 +250,29 @@ export function WorkspaceOverview({
 
   return (
     <section className="cp-overview">
-      {dashboard ? (
-        <header className="pv-head">
-          <div className="pv-between">
-            <h1 tabIndex={-1} ref={top}>
-              {project.name}
-            </h1>
-            {permittedSections.some((s) => s.id === 'project-brief') && (
-              <Link to={{ ...overviewPath, hash: '#project-brief' }}>
+      <PageHeading
+        headingRef={top}
+        title="Обзор"
+        icon={ChartLine}
+        description={`${project?.name ?? service?.name ?? team?.name ?? current.organization.name}: задачи, ревью, сборки и качество кода.`}
+        actions={
+          <>
+            {picker}
+            {showBrief && (
+              <Button
+                view="action"
+                size="xl"
+                component={Link}
+                role="link"
+                to={{ ...overviewPath, hash: '#project-brief' }}
+              >
                 Открыть сводку
-              </Link>
+              </Button>
             )}
-          </div>
-          <button
-            type="button"
-            className="pv-text"
-            onClick={() => {
-              jumpTo(details.current)
-            }}
-          >
-            К подробному обзору
-          </button>
-        </header>
-      ) : (
-        <PageHeading
-          title="Обзор"
-          icon={ChartLine}
-          description={`${project?.name ?? service?.name ?? team?.name ?? current.organization.name}: задачи, ревью, сборки и качество кода.`}
-          actions={picker}
-          footer={navigation}
-        />
-      )}
+          </>
+        }
+        footer={navigation}
+      />
       {!team && !project && !service && (
         <EmptyState
           reason="selection"
@@ -294,9 +295,17 @@ export function WorkspaceOverview({
                 <h2 tabIndex={-1} ref={details}>
                   Подробный обзор
                 </h2>
-                {picker}
+                <Button
+                  view="outlined"
+                  size="m"
+                  onClick={() => {
+                    jumpTo(top.current)
+                  }}
+                >
+                  <Icon data={ArrowUp} size={16} />
+                  Дашборд
+                </Button>
               </div>
-              {navigation}
             </header>
           </>
         )}

@@ -50,7 +50,7 @@
 }
 
 .cp-task-aging__grid td a {
-  --cp-aging-tint: var(--g-color-base-info-light);
+  --cp-aging-tint: var(--cp-divider);
 
   background: color-mix(
     in srgb,

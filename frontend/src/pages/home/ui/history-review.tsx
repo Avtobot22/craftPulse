@@ -54,7 +54,7 @@ export function HistoryReview({
   const stats = query.data
   return (
     <section aria-label="Ожидание ревью за месяц">
-      <h3>Ожидание ревью · {from.slice(0, 7)}</h3>
+      <h3>Ожидание ревью за {from.slice(0, 7)}</h3>
       <p>
         В выборку входят MR с отметкой готовности в этом месяце. Ожидание
         заканчивается при ревью, одобрении, возврате в черновик, закрытии или
@@ -83,7 +83,7 @@ export function HistoryReview({
           </p>
           <p>
             Максимальная очередь этой выборки: {stats.peak}
-            {stats.peak > 0 ? ' MR · ' + formatter.format(stats.peakAt) : ''}.
+            {stats.peak > 0 ? ' MR на ' + formatter.format(stats.peakAt) : ''}.
           </p>
           {stats.peak > 0 && (
             <DataTable label="MR в максимальной очереди" bounded>

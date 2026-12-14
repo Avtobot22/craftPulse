@@ -111,7 +111,7 @@ it('opens each accessible link and distinguishes an unconfirmed link from restri
     )
     expect(debt.getByText('Баланс -2')).toBeVisible()
     expect(debt.getByText('Изменение -5')).toBeVisible()
-    expect(debt.getByText(/Слияний без сравнения · 1/u)).toBeVisible()
+    expect(debt.getByText(/Слияний без сравнения 1/u)).toBeVisible()
     expect(debt.getByRole('link', { name: /PAY-132/u })).toBeVisible()
     fireEvent.click(debt.getByRole('button', { name: 'Предыдущее слияние' }))
     expect(debt.getByText('Изменение +3')).toBeVisible()
@@ -127,18 +127,18 @@ it('opens each accessible link and distinguishes an unconfirmed link from restri
     expect(screen.getByText(/Права в источниках/u)).toBeVisible()
     const scoped = `project_id=${project}&team_id=${team}`
     expect(
-      within(table).getByRole('link', { name: 'PAYS-129 · Проверить возврат' }),
+      within(table).getByRole('link', { name: 'PAYS-129 Проверить возврат' }),
     ).toHaveAttribute('href', `/tasks/task1?${scoped}`)
     expect(
       within(table).getByRole('link', {
-        name: '!18 · Показать причину задержки',
+        name: '!18 Показать причину задержки',
       }),
     ).toHaveAttribute(
       'href',
       `/merge-requests/mr1/summary?head_sha=abc&${scoped}`,
     )
     expect(
-      within(table).getByRole('link', { name: /Сборка #82 · /u }),
+      within(table).getByRole('link', { name: /Сборка #82, /u }),
     ).toHaveAttribute('href', `/pipelines/run1?${scoped}`)
     expect(within(table).getByText('Связь с MR не подтверждена')).toBeVisible()
     expect(within(table).getByText('Данные о MR недоступны')).toBeVisible()

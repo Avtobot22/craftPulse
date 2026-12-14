@@ -48,7 +48,7 @@ function Measurement({
     >
       <meter aria-label="Доля покрытых строк" value={value} min={0} max={1} />
       <span>
-        {percent.format(value)} · {sample.covered}/{sample.total} строк ·{' '}
+        {percent.format(value)} ({sample.covered}/{sample.total} строк),{' '}
         {date.format(new Date(sample.at))}
       </span>
     </InspectionLink>
@@ -186,7 +186,7 @@ export function TestHistoryPanel({
                           )}
                           value={m.added}
                         />{' '}
-                        {m.added} новых · {m.seen} уникальных
+                        {m.added} новых из {m.seen} уникальных
                       </>
                     ) : (
                       'Нет отчёта JUnit'
@@ -218,9 +218,9 @@ export function TestHistoryPanel({
                   {result.coverage.slice(0, limit).map((row, index) => (
                     <tr key={row.current.run + '-' + String(index)}>
                       <th scope="row">
-                        {row.repository} · {row.ref}
-                        {row.path && ' · ' + row.path}
-                        {row.producer && ' · ' + row.producer}
+                        {row.repository}, {row.ref}
+                        {row.path && ', ' + row.path}
+                        {row.producer && ', ' + row.producer}
                       </th>
                       <td>
                         {row.previous ? (

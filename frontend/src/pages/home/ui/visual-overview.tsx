@@ -150,7 +150,7 @@ function Builds({ api, project, link, actions }: Panel) {
                     from +
                     ' – ' +
                     shortDate(new Date(w.end - 1).toISOString()) +
-                    ' · ошибок ' +
+                    ', ошибок ' +
                     String(w.bad) +
                     ' из ' +
                     String(w.total)
@@ -201,7 +201,7 @@ function Builds({ api, project, link, actions }: Panel) {
                 </span>
               </div>
               <div className="pv-between">
-                <small>UTC · по текущий день</small>
+                <small>Включая сегодня (UTC)</small>
                 {data.latest_failed_pipeline && (
                   <Link
                     to={link(
@@ -280,7 +280,7 @@ function Reviews({ api, project, link, actions }: Panel) {
                           {m.iid != null
                             ? '#' + String(m.iid)
                             : (m.title ?? 'MR')}
-                          {m.draft ? ' · черновик' : ''}
+                          {m.draft ? ' (черновик)' : ''}
                         </Link>
                       ))}
                       {!rows.length && '—'}
@@ -299,8 +299,9 @@ function Reviews({ api, project, link, actions }: Panel) {
                 )
               })}
               <small>
-                Возраст с открытия
-                {page.next_cursor ? ' · первые 50 по возрасту' : ''}
+                {page.next_cursor
+                  ? 'Показаны 50 самых старых запросов'
+                  : 'Срок считаем с даты открытия запроса'}
               </small>
               {page.access_limited && <Limited actions={actions} />}
             </>
@@ -330,8 +331,8 @@ function DeliveryRows({
   return (
     <>
       <small>
-        {shortDate(data.from)} – {shortDate(data.as_of)} · выборка, сначала
-        подтверждённые связи
+        {shortDate(data.from)} – {shortDate(data.as_of)}, сначала задачи с
+        подтверждёнными связями
       </small>
       <div className="pv-flow">
         {titles.map((title, i) => (
@@ -354,7 +355,7 @@ function DeliveryRows({
           pick(3)
         }}
       >
-        Без полной цепочки · {all.length - ci.length}
+        Без полной цепочки ({all.length - ci.length})
       </button>
       {selected !== undefined && (
         <div className="pv-list">
@@ -426,7 +427,11 @@ function Delivery({ api, project, team, link, actions }: Panel) {
     <>
       <Card
         title="Путь задачи"
-        action={<Link to={link(routePaths.taskList)}>Канбан</Link>}
+        action={
+          <Link to={{ ...link(routePaths.taskList), hash: '#kanban' }}>
+            Канбан
+          </Link>
+        }
       >
         <Result query={query}>
           {(page) => (
@@ -534,7 +539,7 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
                   </button>
                 ))}
                 <div className="pv-between">
-                  <small>Штриховка · нет базы</small>
+                  <small>Штриховкой отмечены проверки без базы</small>
                   {groups.length > 3 && (
                     <button
                       className="pv-text"
@@ -545,7 +550,7 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
                     >
                       {expanded
                         ? 'Свернуть'
-                        : 'Все компоненты · ' + String(groups.length)}
+                        : 'Все компоненты (' + String(groups.length) + ')'}
                     </button>
                   )}
                 </div>
@@ -554,7 +559,7 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
                     {chosen.rows.map((r) => (
                       <div key={r.language + '/' + r.analysis_kind}>
                         <span>
-                          {r.language} ·{' '}
+                          {r.language},{' '}
                           {contractLabel(
                             technicalLabels.analysisKind,
                             r.analysis_kind,
@@ -620,15 +625,15 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
                         )}
                         style={{
                           background:
-                            'color-mix(in srgb,var(--pv-warn) ' +
-                            String(Math.min(48, 6 + 100 * r.share)) +
+                            'color-mix(in srgb,var(--ws-accent) ' +
+                            String(Math.min(22, 4 + 50 * r.share)) +
                             '%,var(--ws-surface))',
                         }}
                       >
                         <span>
                           {r.component_path ||
                             (r.repository_name ?? 'Весь репозиторий')}{' '}
-                          · {r.language}
+                          ({r.language})
                         </span>
                         <b>
                           {(100 * r.share).toLocaleString('ru-RU', {
@@ -638,14 +643,14 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
                         </b>
                         <small>
                           {r.functions_above_threshold} из{' '}
-                          {r.measured_functions} · CCN &gt; {r.ccn_threshold}
+                          {r.measured_functions} при CCN &gt; {r.ccn_threshold}
                         </small>
                       </Link>
                     ))}
                   </div>
                   <small>
-                    Измерений по компонентам и языкам · {rows.length}
-                    {rows.length > 8 ? ' · показаны первые 8' : ''}
+                    Измерений по компонентам и языкам — {rows.length}
+                    {rows.length > 8 ? ', показаны первые 8' : ''}
                   </small>
                 </>
               ) : (

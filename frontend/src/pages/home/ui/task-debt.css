@@ -24,7 +24,7 @@
 .cp-task-debt [data-change='better'] {
   color: var(--g-color-text-positive);
 }
-.cp-task-debt [data-change='worse'] {
+.cp-task-debt__point[data-change='worse'] {
   color: var(--g-color-text-danger);
 }
 .cp-task-debt__plot {

@@ -123,10 +123,10 @@ function DeliveryTable({
         {rows.map((row) => {
           const task = [row.task.display_key, row.task.title]
             .filter(Boolean)
-            .join(' · ')
+            .join(' ')
           const mr = [row.mr?.object.display_key, row.mr?.object.title]
             .filter(Boolean)
-            .join(' · ')
+            .join(' ')
           return (
             <tr key={row.task.id}>
               <th scope="row">
@@ -171,8 +171,8 @@ function DeliveryTable({
                   >
                     {['Сборка', row.pipeline.object.display_key]
                       .filter(Boolean)
-                      .join(' ')}{' '}
-                    ·{' '}
+                      .join(' ')}
+                    ,{' '}
                     {contractLabel(
                       contractLabels.ciOutcome,
                       row.pipeline.outcome,

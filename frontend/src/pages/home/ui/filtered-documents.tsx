@@ -70,16 +70,15 @@ export function FilteredDocuments({
                   <small>
                     {linked
                       .map(({ service_name }) => service_name)
-                      .join(' · ') || 'Общий документ'}
+                      .join(', ') || 'Общий документ'}
                     {document.source_updated_at && (
                       <>
-                        {' '}
-                        · Версия {document.version_ref} от{' '}
+                        , версия {document.version_ref} от{' '}
                         <ActivityTime instant={document.source_updated_at} />
                       </>
                     )}
                     {document.open_violations != null &&
-                      ' · замечаний: ' + String(document.open_violations)}
+                      ', замечаний ' + String(document.open_violations)}
                   </small>
                 </li>
               ))}
