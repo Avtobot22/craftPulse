@@ -5,7 +5,12 @@ import { useLocation, useSearchParams } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import type { TaskEpic } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
-import { DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
+import {
+  EventJournal,
+  DataTable,
+  TaskDetailLink,
+  EmptyState,
+} from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import {
   epicEventKinds,
@@ -446,25 +451,37 @@ function EpicPeriodEvidence({
           {kind && events.length < period[kind] && (
             <p>Подробности доступны для части событий.</p>
           )}
-          <ul
-            className="cp-epic-members"
-            aria-label="События выбранного периода"
+          <EventJournal
+            id="epic-events"
+            label="Изменения за выбранный период"
+            disclosure="Список событий и задач"
+            entries={events.map((e, i) => ({
+              id: String(i),
+              at: e.at,
+              state: epicEventName(e.kind),
+              title: basisLabel(e.task) || 'Задача',
+            }))}
           >
-            {events.map((event, index) => {
-              const id = `epic-event-${event.task.id}-${String(index)}`
-              return (
-                <EpicEvidenceRow
-                  key={id}
-                  id={id}
-                  task={event.task}
-                  detail={epicEventName(event.kind)}
-                  scope={scope}
-                  requests={requests.get(event.task.id)}
-                  event={event}
-                />
-              )
-            })}
-          </ul>
+            <ul
+              className="cp-epic-members"
+              aria-label="События выбранного периода"
+            >
+              {events.map((event, index) => {
+                const id = `epic-event-${event.task.id}-${String(index)}`
+                return (
+                  <EpicEvidenceRow
+                    key={id}
+                    id={id}
+                    task={event.task}
+                    detail={epicEventName(event.kind)}
+                    scope={scope}
+                    requests={requests.get(event.task.id)}
+                    event={event}
+                  />
+                )
+              })}
+            </ul>
+          </EventJournal>
         </>
       ) : (
         <EmptyState title="Подробности событий недоступны." />

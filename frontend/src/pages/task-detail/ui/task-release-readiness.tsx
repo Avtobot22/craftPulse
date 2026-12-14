@@ -1,3 +1,4 @@
+import { requirementEntry } from './requirement-entry'
 import { Button, TextArea } from '@gravity-ui/uikit'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
@@ -5,7 +6,12 @@ import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { SingleSelect, InspectionLink, EmptyState } from '@/shared/ui'
+import {
+  EventJournal,
+  SingleSelect,
+  InspectionLink,
+  EmptyState,
+} from '@/shared/ui'
 import {
   readDemoFeedback,
   releaseReadinessKey,
@@ -108,30 +114,37 @@ export function TaskReleaseReadiness({
             <dt>Автотесты демо-версии</dt>
             <dd>
               {current.tests.length > 0 ? (
-                <ul>
-                  {current.tests.map((run) => (
-                    <li key={run.id}>
-                      <InspectionLink
-                        id={`readiness-run-${run.id}`}
-                        to={{
-                          pathname: generatePath(routePaths.pipeline, {
-                            pipelineId: run.id,
-                          }),
-                          search: scope.toString(),
-                          hash: '#test-executions',
-                        }}
-                      >
-                        Результаты тестов, {run.ref}
-                        {run.started_at && (
-                          <>
-                            {', '}
-                            <ActivityTime instant={run.started_at} />
-                          </>
-                        )}
-                      </InspectionLink>
-                    </li>
-                  ))}
-                </ul>
+                <EventJournal
+                  id="release-tests"
+                  label="Сборки демо-версии"
+                  disclosure="Список результатов"
+                  entries={current.tests.map((r) => requirementEntry(r, scope))}
+                >
+                  <ul>
+                    {current.tests.map((run) => (
+                      <li key={run.id}>
+                        <InspectionLink
+                          id={`readiness-run-${run.id}`}
+                          to={{
+                            pathname: generatePath(routePaths.pipeline, {
+                              pipelineId: run.id,
+                            }),
+                            search: scope.toString(),
+                            hash: '#test-executions',
+                          }}
+                        >
+                          Результаты тестов, {run.ref}
+                          {run.started_at && (
+                            <>
+                              {', '}
+                              <ActivityTime instant={run.started_at} />
+                            </>
+                          )}
+                        </InspectionLink>
+                      </li>
+                    ))}
+                  </ul>
+                </EventJournal>
               ) : current.demo ? (
                 'По этому SHA нет доступных выполнений тестов с ключом задачи.'
               ) : (

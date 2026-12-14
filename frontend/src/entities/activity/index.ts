@@ -5,3 +5,4 @@ export { SourceLink } from './ui/source-link'
 
 export { ActivityTime } from './ui/activity-time'
 export { activitySourceName } from './lib/source-name'
+export { activityEntry } from './lib/journal'

@@ -1,3 +1,4 @@
+import { pipelineCompletionLabels } from '@/shared/config'
 import { Alert, Button, Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect } from 'react'
@@ -11,6 +12,8 @@ import {
 } from '@/shared/api'
 import type { ApiClient, ProjectTimelineParams } from '@/shared/api'
 import {
+  EventJournal,
+  JournalRecords,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -212,20 +215,41 @@ export function TimelineResults({
               returnPosition={returnPosition}
             />
           ) : completion ? (
-            <CompletedPipelineRows
-              events={events}
-              projectId={projectId}
-              outcome={completion}
-              canReadCI={canReadCI}
-            />
+            <EventJournal
+              id="timeline-completed"
+              label="Завершения по времени"
+              disclosure="Список сборок"
+              entries={events.map((e) => ({
+                id: e.id,
+                title: e.object.display_key ?? e.object.title ?? 'Сборка',
+                state: pipelineCompletionLabels[completion],
+                at: e.event_time,
+                ...(completion === 'failed' ? { tone: 'issue' } : {}),
+              }))}
+            >
+              <CompletedPipelineRows
+                events={events}
+                projectId={projectId}
+                outcome={completion}
+                canReadCI={canReadCI}
+              />
+            </EventJournal>
           ) : (
-            <TimelineEvents
-              events={events}
-              projectId={projectId}
-              params={params}
-              returnPosition={returnPosition}
-              pageCount={pageCount}
-            />
+            <JournalRecords
+              id="timeline-rows"
+              label={'Все события (' + String(events.length) + ')'}
+              initiallyOpen={
+                !!returnPosition || location.hash === '#timeline-results'
+              }
+            >
+              <TimelineEvents
+                events={events}
+                projectId={projectId}
+                params={params}
+                returnPosition={returnPosition}
+                pageCount={pageCount}
+              />
+            </JournalRecords>
           )
         ) : (
           !query.hasNextPage && (

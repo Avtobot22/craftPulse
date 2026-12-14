@@ -17,6 +17,7 @@ import type {
 import type { CurrentUser } from '@/shared/auth'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import {
+  EventJournal,
   DataTable,
   HistoryDisclosure,
   InspectionLink,
@@ -184,42 +185,58 @@ export function ExceptionHistory({
           Переходы
         </Text>
         {data.transitions.length ? (
-          <DataTable label="Переходы между состояниями">
-            <thead>
-              <tr>
-                <th scope="col">Версия</th>
-                <th scope="col">Состояние</th>
-                <th scope="col">Кто изменил</th>
-                <th scope="col">Когда</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...data.transitions]
-                .sort(
-                  (a, b) =>
-                    Date.parse(b.occurred_at) - Date.parse(a.occurred_at),
-                )
-                .map((event, index) => (
-                  <tr key={index}>
-                    <th scope="row">{event.version_no}</th>
-                    <td>
-                      <Label>
-                        {contractLabel(
-                          technicalLabels.exceptionVersionStatus,
-                          event.status,
-                        )}
-                      </Label>
-                    </td>
-                    <td>{event.actor_user_id}</td>
-                    <td>
-                      <time dateTime={event.occurred_at}>
-                        {formatExceptionDate(event.occurred_at)}
-                      </time>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </DataTable>
+          <EventJournal
+            id={'transitions-' + data.id}
+            label="Изменения решения"
+            disclosure="Таблица переходов"
+            entries={data.transitions.map((e, i) => ({
+              id: String(i),
+              at: e.occurred_at,
+              state: contractLabel(
+                technicalLabels.exceptionVersionStatus,
+                e.status,
+              ),
+              title: 'Версия ' + String(e.version_no),
+              note: 'Автор · ' + e.actor_user_id,
+            }))}
+          >
+            <DataTable label="Переходы между состояниями">
+              <thead>
+                <tr>
+                  <th scope="col">Версия</th>
+                  <th scope="col">Состояние</th>
+                  <th scope="col">Кто изменил</th>
+                  <th scope="col">Когда</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...data.transitions]
+                  .sort(
+                    (a, b) =>
+                      Date.parse(b.occurred_at) - Date.parse(a.occurred_at),
+                  )
+                  .map((event, index) => (
+                    <tr key={index}>
+                      <th scope="row">{event.version_no}</th>
+                      <td>
+                        <Label>
+                          {contractLabel(
+                            technicalLabels.exceptionVersionStatus,
+                            event.status,
+                          )}
+                        </Label>
+                      </td>
+                      <td>{event.actor_user_id}</td>
+                      <td>
+                        <time dateTime={event.occurred_at}>
+                          {formatExceptionDate(event.occurred_at)}
+                        </time>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </DataTable>
+          </EventJournal>
         ) : (
           <EmptyState title="Переходов пока нет." />
         )}

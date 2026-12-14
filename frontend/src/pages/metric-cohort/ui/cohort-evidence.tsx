@@ -1,11 +1,11 @@
 import { Button } from '@gravity-ui/uikit'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { ActivityTime, EventRow } from '@/entities/activity'
+import { activityEntry, ActivityTime, EventRow } from '@/entities/activity'
 import { isRevisionAccessDenied } from '@/entities/metric'
 import { RestrictedResults } from '@/entities/result-access'
 import { getTask, taskEventPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
-import { ErrorState, LoadingState, EmptyState } from '@/shared/ui'
+import { EventJournal, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 import type { CohortItem } from '@/shared/api'
 
 export function ContributionInterval({
@@ -147,13 +147,20 @@ export function CohortEvidence({
       ) : (
         <>
           {events.size ? (
-            <ol>
-              {[...events.values()].map((event) => (
-                <li key={event.id}>
-                  <EventRow event={event} />
-                </li>
-              ))}
-            </ol>
+            <EventJournal
+              id={'cohort-' + taskId}
+              label="Изменения до даты среза"
+              disclosure="Список событий"
+              entries={[...events.values()].map(activityEntry)}
+            >
+              <ol>
+                {[...events.values()].map((event) => (
+                  <li key={event.id}>
+                    <EventRow event={event} />
+                  </li>
+                ))}
+              </ol>
+            </EventJournal>
           ) : (
             <EmptyState title="На загруженных страницах событий до даты среза нет." />
           )}

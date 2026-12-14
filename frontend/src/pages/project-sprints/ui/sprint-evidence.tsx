@@ -3,7 +3,13 @@ import { Button } from '@gravity-ui/uikit'
 import { Link, useLocation } from 'react-router'
 import type { SprintMetrics, SprintRow } from '@/shared/api'
 import { adminLinks, readTaskReturnFocus } from '@/shared/config'
-import { FactBar, DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
+import {
+  JournalPlot,
+  FactBar,
+  DataTable,
+  TaskDetailLink,
+  EmptyState,
+} from '@/shared/ui'
 import { SprintDaily } from './sprint-daily'
 
 const outcomes: Record<string, string> = {
@@ -393,6 +399,24 @@ export function SprintEvidence({
         <EmptyState title="В этой группе нет доступных задач спринта." />
       )}
       <SprintDaily sprint={s} project={project} />
+      {visual && s.events.length > 0 && (
+        <JournalPlot
+          label="Изменения спринта"
+          entries={s.events.map((e) => {
+            const task = visible.get(e.task)
+            return {
+              id: e.id,
+              at: e.at,
+              state: kinds[e.kind] ?? e.kind,
+              title: task
+                ? [task.key, task.title].join(' ')
+                : 'Событие спринта',
+              note: [e.status, e.estimate].filter((n) => n != null).join(' · '),
+              ...(e.kind === 'removed' ? { tone: 'partial' } : {}),
+            }
+          })}
+        />
+      )}
       <details
         open={returnId?.startsWith('event-' + s.id + '-') ? true : undefined}
       >

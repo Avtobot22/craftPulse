@@ -1,7 +1,7 @@
 import { generatePath, Link } from 'react-router'
 import type { ProjectCITime } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { FactList, FactBar, DataTable } from '@/shared/ui'
+import { EventJournal, FactList, FactBar, DataTable } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 
 type Diagnostics = NonNullable<ProjectCITime['diagnostics']>
@@ -169,54 +169,74 @@ export function CIDiagnostics({
             можно проверить отдельно в JUnit.
           </p>
           {retry_flips.length > 0 && (
-            <ul>
-              {retry_flips.map((row) => (
-                <li key={row.passed_id}>
-                  <Link
-                    to={link(
-                      generatePath(routePaths.pipelineJob, {
-                        pipelineId: row.pipeline_id,
-                        jobKey: row.job_key,
-                      }),
-                      { config_fingerprint: row.config },
+            <EventJournal
+              id="ci-recoveries"
+              label="Успешные повторы по источникам"
+              disclosure="Список повторных попыток"
+              entries={retry_flips.map((r) => ({
+                id: r.passed_id,
+                at: r.passed_at,
+                state: r.source_name,
+                title: r.job_key + ' · ' + r.sha.slice(0, 12),
+                note:
+                  'Сбой № ' +
+                  String(r.before) +
+                  ' → успех № ' +
+                  String(r.after) +
+                  (r.retry_seconds !== null
+                    ? ' · ' + formatSeconds(r.retry_seconds)
+                    : ''),
+              }))}
+            >
+              <ul>
+                {retry_flips.map((row) => (
+                  <li key={row.passed_id}>
+                    <Link
+                      to={link(
+                        generatePath(routePaths.pipelineJob, {
+                          pipelineId: row.pipeline_id,
+                          jobKey: row.job_key,
+                        }),
+                        { config_fingerprint: row.config },
+                      )}
+                    >
+                      {row.job_key}
+                    </Link>
+                    {', '}
+                    {row.source_name}
+                    {', '}
+                    <code title={row.sha}>{row.sha.slice(0, 12)}</code>
+                    {', '}
+                    {timestamp.format(Date.parse(row.failed_at))} UTC, попытка{' '}
+                    {row.before} упала
+                    {' → '}
+                    {timestamp.format(Date.parse(row.passed_at))} UTC, попытка{' '}
+                    {row.after} прошла
+                    {row.failure_reason && (
+                      <>
+                        {', '}
+                        <code>{row.failure_reason}</code>
+                      </>
                     )}
-                  >
-                    {row.job_key}
-                  </Link>
-                  {', '}
-                  {row.source_name}
-                  {', '}
-                  <code title={row.sha}>{row.sha.slice(0, 12)}</code>
-                  {', '}
-                  {timestamp.format(Date.parse(row.failed_at))} UTC, попытка{' '}
-                  {row.before} упала
-                  {' → '}
-                  {timestamp.format(Date.parse(row.passed_at))} UTC, попытка{' '}
-                  {row.after} прошла
-                  {row.failure_reason && (
-                    <>
-                      {', '}
-                      <code>{row.failure_reason}</code>
-                    </>
-                  )}
-                  {row.retry_seconds !== null && (
-                    <>
-                      . Выполнение успешного повтора{' '}
-                      {formatSeconds(row.retry_seconds)}
-                    </>
-                  )}
-                  {', '}
-                  <Link
-                    to={{
-                      ...link(pipeline(row.pipeline_id)),
-                      hash: 'test-executions',
-                    }}
-                  >
-                    JUnit в сборке
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                    {row.retry_seconds !== null && (
+                      <>
+                        . Выполнение успешного повтора{' '}
+                        {formatSeconds(row.retry_seconds)}
+                      </>
+                    )}
+                    {', '}
+                    <Link
+                      to={{
+                        ...link(pipeline(row.pipeline_id)),
+                        hash: 'test-executions',
+                      }}
+                    >
+                      JUnit в сборке
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </EventJournal>
           )}
         </details>
       )}

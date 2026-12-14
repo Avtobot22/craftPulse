@@ -1018,3 +1018,67 @@ it('keeps a single manual request while GitHub is rate limited', async () => {
   fireEvent.click(pending)
   expect(requests).toBe(1)
 })
+
+it('в новом виде собирает одинаковые сообщения и сохраняет запуски на одном SHA', async () => {
+  const run = {
+    repository: 'team/repo',
+    sha: 'b'.repeat(40),
+    created_at: '2026-12-14T08:00:00Z',
+    profiles: ['js-default', 'python-default'],
+    status: 'partial',
+    detail: 'Не завершены проверки eslint, ruff',
+    reason: 'push',
+  }
+  mount({
+    at: setupPath + '#visual',
+    handle(url) {
+      if (!url.pathname.endsWith('/check-execution')) return
+      return jsonResponse({
+        mode: 'cloud',
+        available: true,
+        pending: false,
+        repositories: 1,
+        discovered: [],
+        runs: [
+          {
+            ...run,
+            reason: 'poll',
+            status: 'queued',
+            detail: 'Ожидание синхронизации',
+          },
+          run,
+          { ...run, reason: 'request' },
+          {
+            ...run,
+            reason: 'manual',
+            status: 'completed',
+            created_at: '2026-12-13T10:00:00Z',
+            detail: '',
+          },
+        ],
+      } satisfies Schema['CheckExecution'])
+    },
+  })
+  const plot = within(
+    await screen.findByRole('group', { name: 'Последние запуски' }),
+  )
+  expect(screen.getByText(/Ожидание синхронизации/)).toBeVisible()
+  expect(screen.getByText('2 из 3')).toBeVisible()
+  const marks = within(plot.getByRole('group', { name: /По порядку событий/ }))
+  expect(marks.getAllByRole('button')).toHaveLength(3)
+  fireEvent.click(plot.getByRole('button', { name: 'Частично 2' }))
+  expect(marks.getAllByRole('button')).toHaveLength(2)
+  const list = screen.getByText('Все запуски и профили (3)').closest('details')
+  expect(list).not.toHaveAttribute('open')
+  fireEvent.click(screen.getByText('Все запуски и профили (3)'))
+  expect(list).toHaveAttribute('open')
+  expect(screen.getAllByText('js-default · python-default')).toHaveLength(3)
+  expect(screen.getAllByText('bbbbbbbb')).toHaveLength(3)
+  fireEvent.click(screen.getByText('Старый вид'))
+  await waitFor(() => {
+    expect(
+      screen.queryByRole('group', { name: 'Последние запуски' }),
+    ).toBeNull()
+  })
+  expect(screen.getAllByText('bbbbbbbb')).toHaveLength(3)
+})

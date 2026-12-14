@@ -7,6 +7,7 @@ import { testExecutionPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
 import {
+  EventJournal,
   FactList,
   FactBar,
   SingleSelect,
@@ -228,6 +229,22 @@ export function PipelineTestExecutions({
             // The API does not return an execution ID. Even identical rows can
             // represent separate report executions.
             key: `${String(page)}:${String(index)}`,
+            entry: {
+              id: `${String(page)}:${String(index)}`,
+              state: contractLabel(testOutcomeLabels, execution.outcome),
+              title: execution.test_case.key,
+              note: [
+                attemptLabel,
+                execution.duration_ms !== null &&
+                  String(execution.duration_ms) + ' мс',
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              ...(execution.outcome === 'failed' ||
+              execution.outcome === 'error'
+                ? { tone: 'issue' as const }
+                : {}),
+            },
             cells: [
               <div key="case">
                 <code>{execution.test_case.key}</code>
@@ -359,17 +376,24 @@ export function PipelineTestExecutions({
             />
           )}
           {rows.length > 0 && (
-            <PipelineTable
-              label="Выполнения тестов"
-              columns={[
-                'Тест',
-                'Конфигурация',
-                'Попытка',
-                'Исход',
-                'Длительность',
-              ]}
-              rows={rows}
-            />
+            <EventJournal
+              id={'tests-' + pipelineId}
+              label="Исходы загруженных выполнений"
+              disclosure="Таблица выполнений"
+              entries={rows.map((r) => r.entry)}
+            >
+              <PipelineTable
+                label="Выполнения тестов"
+                columns={[
+                  'Тест',
+                  'Конфигурация',
+                  'Попытка',
+                  'Исход',
+                  'Длительность',
+                ]}
+                rows={rows}
+              />
+            </EventJournal>
           )}
           {query.isSuccess && rows.length === 0 && !query.hasNextPage && (
             <EmptyState

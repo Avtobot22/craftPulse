@@ -1,9 +1,15 @@
 import { Button } from '@gravity-ui/uikit'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityTime, activitySourceName, EventRow } from '@/entities/activity'
+import {
+  activityEntry,
+  ActivityTime,
+  activitySourceName,
+  EventRow,
+} from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
 import type { TimelineEvent, components, OpenCodes } from '@/shared/api'
 import {
+  EventJournal,
   SingleSelect,
   EmptyState,
   ErrorState,
@@ -143,24 +149,33 @@ export function TaskHistory({
         </Button>
       )}
       {visible.length > 0 ? (
-        <ol className="cp-task-detail__cards">
-          {visible.map((event) => {
-            const sourceName = activitySourceName(event.object.source_url)
-            return (
-              <li
-                key={event.id}
-                id={taskHistoryFragment(event.id)}
-                tabIndex={event.id === focusEventId ? -1 : undefined}
-              >
-                <EventRow
-                  event={event}
-                  grouped
-                  {...(sourceName ? { sourceName } : {})}
-                />
-              </li>
-            )
-          })}
-        </ol>
+        <EventJournal
+          key={focusEvent?.id ?? 'task-log'}
+          id={'task-log-' + (focusEvent?.id ?? 'all')}
+          label="Изменения задачи"
+          disclosure="Список событий"
+          initiallyOpen={!!focusEvent}
+          entries={visible.map(activityEntry)}
+        >
+          <ol className="cp-task-detail__cards">
+            {visible.map((event) => {
+              const sourceName = activitySourceName(event.object.source_url)
+              return (
+                <li
+                  key={event.id}
+                  id={taskHistoryFragment(event.id)}
+                  tabIndex={event.id === focusEventId ? -1 : undefined}
+                >
+                  <EventRow
+                    event={event}
+                    grouped
+                    {...(sourceName ? { sourceName } : {})}
+                  />
+                </li>
+              )
+            })}
+          </ol>
+        </EventJournal>
       ) : (
         <EmptyState
           reason={actor === '' ? 'history' : 'filters'}

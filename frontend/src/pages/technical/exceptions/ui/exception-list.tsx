@@ -18,6 +18,7 @@ import {
   technicalScope,
 } from '@/shared/config'
 import {
+  EventJournal,
   useInspectionSearchParams,
   FilterPanel,
   FilterRow,
@@ -62,6 +63,12 @@ export function ExceptionList({ api }: { api: ApiClient }) {
   if (isUnavailableError(page.error))
     return <UnavailableRedirect error={page.error} />
 
+  const due = page.data?.data.filter(
+    ({ state, current_version: v }) =>
+      state === 'active' &&
+      Date.parse(v.expires_at) > now &&
+      Date.parse(v.expires_at) - now <= 7 * 86400000,
+  ).length
   return (
     <>
       <ExceptionFilters
@@ -117,73 +124,122 @@ export function ExceptionList({ api }: { api: ApiClient }) {
               />
             )
           ) : (
-            <DataTable label="Исключения">
-              <thead>
-                <tr>
-                  <th scope="col">Решение</th>
-                  <th scope="col">Состояние</th>
-                  <th scope="col">Область</th>
-                  <th scope="col">Срок пересмотра</th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.data.data.map(
-                  ({ id, state, current_version: version }) => (
-                    <tr key={id}>
-                      <th scope="row">
-                        <InspectionLink
-                          id={`exception-${id}`}
-                          to={{
-                            pathname: generatePath(routePaths.exceptions, {
-                              exceptionId: id,
-                            }),
-                            search: search.toString(),
-                          }}
-                        >
-                          {contractLabel(
-                            technicalLabels.exceptionDecisionType,
-                            version.decision_type,
-                          )}
-                          {', '}
-                          {version.reason}
-                        </InspectionLink>
-                      </th>
-                      <td>
-                        <Label
-                          theme={
-                            state === 'active'
-                              ? 'success'
-                              : state === 'pending'
-                                ? 'warning'
-                                : 'normal'
-                          }
-                        >
-                          {exceptionStatus(state)}
-                        </Label>
-                        {version.status === 'pending' && state === 'active' && (
-                          <p>Новая версия ждёт подтверждения ревьюером.</p>
-                        )}
-                      </td>
-                      <td>{describeExceptionScope(version.scope)}</td>
-                      <td>
-                        {state === 'expired' && 'Срок истёк '}
-                        {state === 'active' &&
-                          Date.parse(version.expires_at) > now &&
-                          Date.parse(version.expires_at) - now <=
-                            7 * 86400000 && (
-                            <Label size="s" theme="warning">
-                              В ближайшие 7 дней
-                            </Label>
-                          )}
-                        <time dateTime={version.expires_at}>
-                          {formatExceptionDate(version.expires_at)}
-                        </time>
-                      </td>
-                    </tr>
+            <EventJournal
+              id="exception-log"
+              label="Сроки пересмотра на странице"
+              disclosure="Таблица исключений"
+              notice={
+                due ? (
+                  <span className="cp-fact-note" data-alert>
+                    Пересмотр в ближайшие 7 дней · {due}
+                  </span>
+                ) : undefined
+              }
+              entries={page.data.data.map(
+                ({ id, state, current_version: v }) => ({
+                  id,
+                  at: v.expires_at,
+                  state: exceptionStatus(state),
+                  ...(state === 'expired'
+                    ? { tone: 'issue' }
+                    : state === 'pending'
+                      ? { tone: 'partial' }
+                      : {}),
+                  title:
+                    contractLabel(
+                      technicalLabels.exceptionDecisionType,
+                      v.decision_type,
+                    ) +
+                    ' · ' +
+                    v.reason,
+                  note: (
+                    <>
+                      {describeExceptionScope(v.scope)} ·{' '}
+                      <InspectionLink
+                        id={'exception-preview-' + id}
+                        to={{
+                          pathname: generatePath(routePaths.exceptions, {
+                            exceptionId: id,
+                          }),
+                          search: search.toString(),
+                        }}
+                      >
+                        Открыть решение
+                      </InspectionLink>
+                    </>
                   ),
-                )}
-              </tbody>
-            </DataTable>
+                }),
+              )}
+            >
+              <DataTable label="Исключения">
+                <thead>
+                  <tr>
+                    <th scope="col">Решение</th>
+                    <th scope="col">Состояние</th>
+                    <th scope="col">Область</th>
+                    <th scope="col">Срок пересмотра</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {page.data.data.map(
+                    ({ id, state, current_version: version }) => (
+                      <tr key={id}>
+                        <th scope="row">
+                          <InspectionLink
+                            id={`exception-${id}`}
+                            to={{
+                              pathname: generatePath(routePaths.exceptions, {
+                                exceptionId: id,
+                              }),
+                              search: search.toString(),
+                            }}
+                          >
+                            {contractLabel(
+                              technicalLabels.exceptionDecisionType,
+                              version.decision_type,
+                            )}
+                            {', '}
+                            {version.reason}
+                          </InspectionLink>
+                        </th>
+                        <td>
+                          <Label
+                            theme={
+                              state === 'active'
+                                ? 'success'
+                                : state === 'pending'
+                                  ? 'warning'
+                                  : 'normal'
+                            }
+                          >
+                            {exceptionStatus(state)}
+                          </Label>
+                          {version.status === 'pending' &&
+                            state === 'active' && (
+                              <p>Новая версия ждёт подтверждения ревьюером.</p>
+                            )}
+                        </td>
+                        <td>{describeExceptionScope(version.scope)}</td>
+                        <td>
+                          {state === 'expired' && 'Срок истёк '}
+                          {state === 'active' &&
+                            Date.parse(version.expires_at) > now &&
+                            Date.parse(version.expires_at) - now <=
+                              7 * 86400000 && (
+                              <Label size="s" theme="warning">
+                                В ближайшие 7 дней
+                              </Label>
+                            )}
+                          <time dateTime={version.expires_at}>
+                            {formatExceptionDate(version.expires_at)}
+                          </time>
+                        </td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              </DataTable>
+            </EventJournal>
           )}
           {(page.data.data.length > 0 ||
             Boolean(filters.cursor ?? page.data.next_cursor)) && (

@@ -478,3 +478,26 @@ it.each([receiptApi, recordsApi])(
     expect(screen.queryByText('Принят частично')).not.toBeInTheDocument()
   },
 )
+
+it('переводит из визуального журнала к квитанции и раскрывает исходные записи пакета', async () => {
+  mount({
+    path: adminLinks.receiptJournal() + '#visual',
+    respond: ({ pathname }) =>
+      pathname === journalApi
+        ? jsonResponse({
+            data: [receiptExample],
+            next_cursor: null,
+          } satisfies Schema['ReceiptPage'])
+        : undefined,
+  })
+  const link = await screen.findByRole('link', { name: 'Открыть квитанцию' })
+  expect(
+    screen.getByText('Таблица пакетов (1)').closest('details'),
+  ).not.toHaveAttribute('open')
+  fireEvent.click(link)
+  const summary = await screen.findByText('Таблица записей (2)')
+  expect(summary.closest('details')).not.toHaveAttribute('open')
+  fireEvent.click(summary)
+  expect(screen.getByRole('table', { name: 'Исходы записей' })).toBeVisible()
+  expect(screen.getByText('missing_source_id')).toBeVisible()
+})

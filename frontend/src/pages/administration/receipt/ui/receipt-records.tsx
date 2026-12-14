@@ -4,6 +4,7 @@ import { isUnavailableError, listReceiptRecords } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { adminLabels, contractLabel } from '@/shared/config'
 import {
+  EventJournal,
   SingleSelect,
   CursorPagination,
   DataTable,
@@ -83,49 +84,77 @@ export function ReceiptRecords({
       {data && (
         <>
           {data.data.length ? (
-            <DataTable label="Исходы записей">
-              <thead>
-                <tr>
-                  <th scope="col">Номер</th>
-                  <th scope="col">Вид</th>
-                  <th scope="col">Исходные координаты</th>
-                  <th scope="col">Исход</th>
-                  <th scope="col">Причина</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.data.map((record) => (
-                  <tr key={record.record_no}>
-                    <th scope="row">{record.record_no}</th>
-                    <td>{record.record_kind}</td>
-                    <td>{record.native_key ?? 'идентичность не определена'}</td>
-                    <td>
-                      {contractLabel(adminLabels.recordOutcome, record.outcome)}
-                    </td>
-                    <td>
-                      {record.reason_code ? (
-                        <>
-                          {Object.hasOwn(
-                            adminLabels.recordReason,
-                            record.reason_code,
-                          ) && (
-                            <div>
-                              {contractLabel(
-                                adminLabels.recordReason,
-                                record.reason_code,
-                              )}
-                            </div>
-                          )}
-                          <code>{record.reason_code}</code>
-                        </>
-                      ) : (
-                        '–'
-                      )}
-                    </td>
+            <EventJournal
+              id={'package-' + receiptId}
+              label="Исходы на странице"
+              disclosure="Таблица записей"
+              entries={data.data.map((r) => ({
+                id: String(r.record_no),
+                state: contractLabel(adminLabels.recordOutcome, r.outcome),
+                ...(r.outcome === 'conflict' || r.outcome === 'rejected'
+                  ? { tone: 'issue' }
+                  : {}),
+                title: '№ ' + String(r.record_no) + ' · ' + r.record_kind,
+                note: [
+                  r.native_key,
+                  r.reason_code &&
+                    (Object.hasOwn(adminLabels.recordReason, r.reason_code)
+                      ? contractLabel(adminLabels.recordReason, r.reason_code)
+                      : r.reason_code),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }))}
+            >
+              <DataTable label="Исходы записей">
+                <thead>
+                  <tr>
+                    <th scope="col">Номер</th>
+                    <th scope="col">Вид</th>
+                    <th scope="col">Исходные координаты</th>
+                    <th scope="col">Исход</th>
+                    <th scope="col">Причина</th>
                   </tr>
-                ))}
-              </tbody>
-            </DataTable>
+                </thead>
+                <tbody>
+                  {data.data.map((record) => (
+                    <tr key={record.record_no}>
+                      <th scope="row">{record.record_no}</th>
+                      <td>{record.record_kind}</td>
+                      <td>
+                        {record.native_key ?? 'идентичность не определена'}
+                      </td>
+                      <td>
+                        {contractLabel(
+                          adminLabels.recordOutcome,
+                          record.outcome,
+                        )}
+                      </td>
+                      <td>
+                        {record.reason_code ? (
+                          <>
+                            {Object.hasOwn(
+                              adminLabels.recordReason,
+                              record.reason_code,
+                            ) && (
+                              <div>
+                                {contractLabel(
+                                  adminLabels.recordReason,
+                                  record.reason_code,
+                                )}
+                              </div>
+                            )}
+                            <code>{record.reason_code}</code>
+                          </>
+                        ) : (
+                          '–'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            </EventJournal>
           ) : (
             <EmptyState
               reason={outcome || page.cursor ? 'filters' : 'source'}
