@@ -92,26 +92,17 @@ function ActivityChart({
             </b>
           </>
         )
-        const choose = () => {
-          setSelection(k)
-        }
-        return visual ? (
-          <button
-            type="button"
-            key={k.key}
-            aria-pressed={picked.key === k.key}
-            onClick={choose}
-          >
-            {label}
-          </button>
-        ) : (
+        return (
           <Button
-            view="outlined"
+            view={visual && picked.key === k.key ? 'action' : 'outlined'}
             size="m"
             type="button"
             key={k.key}
-            selected={picked.key === k.key}
-            onClick={choose}
+            selected={!visual && picked.key === k.key}
+            aria-pressed={visual ? picked.key === k.key : undefined}
+            onClick={() => {
+              setSelection(k)
+            }}
           >
             {label}
           </Button>
@@ -195,45 +186,37 @@ function ActivityChart({
                       object_kind: picked.filter,
                     })}
                   >
-                    {visual ? (
-                      <>
-                        <span className="cp-weekly__date">
-                          {shortDate(w.start)}
-                        </span>
-                        <span className="cp-weekly__track" aria-hidden="true">
-                          {ratio !== undefined && (
-                            <i
-                              style={
-                                {
+                    <div
+                      className={visual ? 'cp-weekly__track' : 'cp-ops__track'}
+                      aria-hidden="true"
+                    >
+                      <b>
+                        {value === undefined
+                          ? '—'
+                          : visual
+                            ? weeklyCount.format(value)
+                            : value}
+                      </b>
+                      {ratio !== undefined && (
+                        <span
+                          style={
+                            visual
+                              ? ({
                                   '--cp-week-size': String(ratio * 100) + '%',
-                                } as React.CSSProperties
-                              }
-                            />
-                          )}
-                          <b>
-                            {value === undefined
-                              ? '—'
-                              : weeklyCount.format(value)}
-                          </b>
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <div className="cp-ops__track">
-                          <b>{w[picked.key]}</b>
-                          <span
-                            style={{
-                              height: String((w[picked.key] / max) * 78) + '%',
-                            }}
-                          />
-                        </div>
-                        <small>{shortDate(w.start)}</small>
-                        {picked.key === 'tasks' &&
-                          w.distinct_tasks !== undefined && (
-                            <small>Задач {w.distinct_tasks}</small>
-                          )}
-                      </>
-                    )}
+                                } as React.CSSProperties)
+                              : { height: String(ratio * 78) + '%' }
+                          }
+                        />
+                      )}
+                    </div>
+                    <small className={visual ? 'cp-weekly__date' : undefined}>
+                      {shortDate(w.start)}
+                    </small>
+                    {!visual &&
+                      picked.key === 'tasks' &&
+                      w.distinct_tasks !== undefined && (
+                        <small>Задач {w.distinct_tasks}</small>
+                      )}
                   </Link>
                 )
               })}
@@ -650,7 +633,7 @@ function RunOutcomes({
       <h2 id="build-outcomes-heading">Исходы сборок за период</h2>
       <p>По времени завершения сборки, недели с понедельника, UTC.</p>
       {finished ? (
-        <FactList classicClassName="cp-ops__facts">
+        <FactList layout="inline" classicClassName="cp-ops__facts">
           {buildOutcomes.map((outcome) => {
             const label = pipelineCompletionLabels[outcome]
             const count = weeks.reduce(

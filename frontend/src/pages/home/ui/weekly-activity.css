@@ -12,33 +12,19 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.cp-weekly__controls .cp-ops__series button {
+.cp-weekly__controls .cp-ops__series .g-button__text {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 4px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  font: inherit;
   font-size: 0.84rem;
-  line-height: 1.4;
-  text-align: left;
-  color: var(--ws-muted);
-  background: none;
-  border: 1px solid var(--cp-divider);
-  cursor: pointer;
+  white-space: normal;
 }
 .cp-weekly__controls .cp-ops__series b {
   white-space: nowrap;
-  flex-shrink: 0;
 }
-.cp-weekly__controls .cp-ops__series button:hover {
-  background: var(--cp-canvas);
-}
-.cp-weekly__controls .cp-ops__series button[aria-pressed='true'] {
-  background: var(--ws-accent);
-  color: var(--cp-surface);
-  border-color: transparent;
+.cp-weekly__controls .g-button[aria-pressed='true'] {
+  --g-button-background-color: var(--ws-accent);
+  --g-button-text-color: var(--cp-surface);
 }
 .cp-weekly__plot {
   display: grid;
@@ -68,7 +54,8 @@
   position: relative;
   z-index: 1;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   text-decoration: none;
@@ -83,7 +70,8 @@
 }
 .cp-weekly__track {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
+  justify-content: flex-end;
   align-items: center;
   height: 136px;
   width: 100%;
@@ -93,7 +81,7 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.cp-weekly__track i {
+.cp-weekly__track > span {
   display: block;
   flex-shrink: 0;
   width: min(50%, 52px);
@@ -101,7 +89,7 @@
   border-radius: 5px 5px 0 0;
   background: var(--ws-accent);
 }
-.cp-weekly__plot a:is(:hover, :focus-visible) .cp-weekly__track i {
+.cp-weekly__plot a:is(:hover, :focus-visible) .cp-weekly__track > span {
   background: color-mix(in srgb, var(--ws-accent) 78%, var(--ws-ink));
 }
 .cp-weekly__plot a:is(:hover, :focus-visible) .cp-weekly__date {
@@ -116,13 +104,18 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .cp-weekly__controls .cp-ops__series button {
-    padding: 7px 10px;
+    height: auto;
+    padding: 7px 0;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .cp-weekly__controls .cp-ops__series .g-button__text {
+    flex: 1;
     flex-direction: column;
     align-items: flex-start;
+    line-height: 1.4;
     gap: 3px;
   }
-}
-@container weekly (max-width:38rem) {
   .cp-weekly__controls .cp-ops__series b {
     margin: 0;
     font-size: 1rem;
@@ -161,16 +154,17 @@
     padding: 10px 0;
   }
   .cp-weekly__track {
+    grid-area: 1/2;
     height: auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 4rem;
     gap: 6px;
   }
   .cp-weekly__track b {
-    grid-column: 2;
+    grid-area: 1 / 2;
     text-align: right;
   }
-  .cp-weekly__track i {
+  .cp-weekly__track > span {
     width: var(--cp-week-size);
     height: 11px;
     border-radius: 0 4px 4px 0;

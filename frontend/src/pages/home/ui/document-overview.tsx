@@ -1,28 +1,27 @@
+import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
 import { filteredProjectDocuments, listProjectTimeline } from '@/shared/api'
-import type {
-  ApiClient,
-  components,
-  OpenCodes,
-  DocumentCheckFilter,
-} from '@/shared/api'
+import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import {
   technicalScope,
   documentationCorpus,
   routePaths,
 } from '@/shared/config'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui'
-import { formats, states, stateKeys, knownFormat } from './document-check-chart'
-import { FilteredDocuments } from './filtered-documents'
+import {
+  formats,
+  DocumentCheckChart,
+  knownFormat,
+} from './document-check-chart'
 import { WikiReview } from './wiki-review'
+import { PreviewList } from './preview-list'
 import './document-overview.css'
 
 type Entry = OpenCodes<components['schemas']['ProjectDocumentEntry']>
-type Counts = components['schemas']['DocumentCheckCounts']
 interface Props {
   api: ApiClient
   project: string
@@ -31,103 +30,6 @@ const label = (format: string) =>
   knownFormat(format) ? formats[format] : format
 const title = (row: Entry) =>
   row.document.title ?? row.document.path ?? 'Документ'
-function DocumentChecks({
-  api,
-  project,
-  counts,
-}: { counts: Counts[] } & Props) {
-  const [picked, pick] = useState<DocumentCheckFilter>()
-  const total = (row: Counts) => stateKeys.reduce((n, k) => n + row[k], 0)
-  const all = counts.reduce((sum, c) => sum + total(c), 0)
-  const complete = counts.reduce((sum, c) => sum + c.clear, 0)
-  const findings = counts.reduce((sum, c) => sum + c.findings, 0)
-  if (!all) return <p>Разбивка по результатам проверки недоступна.</p>
-  return (
-    <section
-      className="cp-doc-map__checks"
-      aria-label="Проверки документов по источникам"
-    >
-      <h3>Проверки по форматам</h3>
-      <div className="cp-doc-map__score">
-        <strong>
-          {complete} из {all}
-        </strong>
-        <div>
-          проверены без замечаний
-          <div>
-            С замечаниями · {findings} &nbsp; Без полного результата ·{' '}
-            {all - complete - findings}
-          </div>
-        </div>
-      </div>
-      {counts.map((c) => {
-        const format = c.doc_format
-        const name = label(format)
-        const size = total(c)
-        if (!size) return null
-        return (
-          <div key={format} className="cp-doc-map__format">
-            <h4>
-              {name}
-              <span>{size}</span>
-            </h4>
-            <div className="cp-doc-map__bar" aria-hidden="true">
-              {stateKeys.map(
-                (k) =>
-                  c[k] > 0 && (
-                    <i key={k} data-state={k} style={{ flex: c[k] }} />
-                  ),
-              )}
-            </div>
-            <div className="cp-doc-map__filters">
-              {stateKeys.map((k) => {
-                if (!c[k]) return null
-                const active =
-                  picked?.doc_format === format && picked.check_state === k
-                return knownFormat(format) ? (
-                  <button
-                    type="button"
-                    key={k}
-                    aria-label={[name, states[k], c[k]].join(', ')}
-                    aria-pressed={active}
-                    onClick={() => {
-                      pick(
-                        active
-                          ? undefined
-                          : { doc_format: format, check_state: k },
-                      )
-                    }}
-                  >
-                    <i data-state={k} />
-                    {states[k]} <b>{c[k]}</b>
-                  </button>
-                ) : (
-                  <span key={k}>
-                    {states[k]} · {c[k]}
-                  </span>
-                )
-              })}
-            </div>
-          </div>
-        )
-      })}
-      {picked && (
-        <FilteredDocuments
-          api={api}
-          project={project}
-          filter={picked}
-          title={
-            formats[picked.doc_format] + ' · ' + states[picked.check_state]
-          }
-          onClose={() => {
-            pick(undefined)
-          }}
-        />
-      )}
-    </section>
-  )
-}
-
 function RecentVersions({
   rows,
   api,
@@ -207,7 +109,6 @@ function RecentVersions({
   const items = (checks ? reviewed : [...wiki, ...git]).sort(
     (a, b) => Date.parse(b.date) - Date.parse(a.date),
   )
-  const [more, expand] = useState(false)
   return (
     <section
       className="cp-doc-map__recent"
@@ -215,26 +116,20 @@ function RecentVersions({
     >
       <h3>Что нового</h3>
       <div className="cp-doc-map__switch">
-        <button
-          type="button"
-          aria-pressed={!checks}
-          onClick={() => {
-            toggle(false)
-            expand(false)
-          }}
-        >
-          Версии за 30 дней
-        </button>
-        <button
-          type="button"
-          aria-pressed={checks}
-          onClick={() => {
-            toggle(true)
-            expand(false)
-          }}
-        >
-          Последние проверки
-        </button>
+        {[false, true].map((value) => (
+          <Button
+            type="button"
+            key={String(value)}
+            size="s"
+            view={checks === value ? 'raised' : 'flat'}
+            aria-pressed={checks === value}
+            onClick={() => {
+              toggle(value)
+            }}
+          >
+            {value ? 'Последние проверки' : 'Версии за 30 дней'}
+          </Button>
+        ))}
       </div>
       {!checks && canReadTimeline && query.isPending && (
         <p role="status">Загружаем версии Git…</p>
@@ -242,14 +137,24 @@ function RecentVersions({
       {!checks && canReadTimeline && query.isError && (
         <p role="status">
           Не удалось загрузить версии Git.{' '}
-          <button type="button" onClick={() => void query.refetch()}>
+          <Button
+            view="flat"
+            type="button"
+            onClick={() => void query.refetch()}
+          >
             Повторить
-          </button>
+          </Button>
         </p>
       )}
       {items.length > 0 ? (
-        <div role="list" className="cp-doc-map__stream">
-          {items.slice(0, more ? undefined : 4).map((e) => (
+        <PreviewList
+          key={String(checks)}
+          className="cp-doc-map__stream"
+          items={items}
+          limit={4}
+          label={checks ? 'Проверки' : 'Версии'}
+        >
+          {(e) => (
             <div role="listitem" key={e.id}>
               <SourceLink url={e.url}>{e.name}</SourceLink>
               <small>{e.info}</small>
@@ -257,8 +162,8 @@ function RecentVersions({
                 <ActivityTime instant={e.date} />
               </small>
             </div>
-          ))}
-        </div>
+          )}
+        </PreviewList>
       ) : (
         (checks || !canReadTimeline || !query.isPending) && (
           <p>
@@ -267,17 +172,6 @@ function RecentVersions({
               : 'Среди загруженных документов нет версий с датой за этот период.'}
           </p>
         )
-      )}
-      {items.length > 4 && (
-        <button
-          type="button"
-          aria-expanded={more}
-          onClick={() => {
-            expand(!more)
-          }}
-        >
-          {more ? 'Свернуть' : 'Показать ещё ' + String(items.length - 4)}
-        </button>
       )}
       {!checks && (
         <>
@@ -470,10 +364,10 @@ export function DocumentOverview({
             <>
               <div className="cp-doc-map__columns">
                 <div>
-                  <DocumentChecks
+                  <DocumentCheckChart
                     api={api}
                     project={project}
-                    counts={first.check_counts ?? []}
+                    rows={first.check_counts ?? []}
                   />
                   <DocumentTree rows={rows} context={context} />
                 </div>
@@ -497,13 +391,14 @@ export function DocumentOverview({
               {query.isFetchNextPageError &&
                 'Не удалось загрузить продолжение. '}
               {query.hasNextPage && (
-                <button
+                <Button
+                  view="flat"
                   disabled={query.isFetching}
                   type="button"
                   onClick={() => void query.fetchNextPage()}
                 >
                   {query.isFetching ? 'Загружаем…' : 'Загрузить ещё'}
-                </button>
+                </Button>
               )}
             </div>
           )}

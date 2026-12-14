@@ -1,5 +1,4 @@
-import { useVisualMode } from '@/shared/lib/visual-mode'
-import { EmptyState, ErrorState } from '@/shared/ui'
+import { FactList, EmptyState, ErrorState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link } from 'react-router'
 import { findingRuleTitle, formatFindingLocation } from '@/entities/finding'
@@ -33,7 +32,6 @@ export function QualityChecks({
     }),
   )
   const counts = query.isError ? undefined : query.data?.state_counts
-  const visual = useVisualMode()
   const isDoc = kind === 'docs'
   return (
     <section className="cp-ops__panel cp-quality-checks">
@@ -44,9 +42,10 @@ export function QualityChecks({
           : 'Открытые замечания анализаторов по файлам проекта.'}
       </p>
       {counts && Object.keys(counts).length > 0 && (
-        <ul
-          className={visual ? 'cp-fact-actions' : 'cp-quality-checks__counts'}
-          aria-label="Замечания по состояниям"
+        <FactList
+          layout="actions"
+          classicClassName="cp-quality-checks__counts"
+          label="Замечания по состояниям"
         >
           {(
             [
@@ -80,7 +79,7 @@ export function QualityChecks({
                 </li>
               )
             })}
-        </ul>
+        </FactList>
       )}
       {!query.isError && query.data?.data.length ? (
         <ul>
