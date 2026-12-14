@@ -43,9 +43,11 @@ const (
 )
 
 type CIRunVersion struct {
-	ID     ID
-	RunID  ID
-	AreaID ID
+	// Provider is supplied at read time for task views combining multiple repositories.
+	Provider Provider `json:"-"`
+	ID       ID
+	RunID    ID
+	AreaID   ID
 	// MRID is set only when the source links the run to the MR, both are in one repository and the SHA of
 	// the run is a head of a revision of the MR.
 	MRID *ID

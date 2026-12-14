@@ -3002,12 +3002,15 @@ func (q *Queries) PlaceObjects(ctx context.Context, arg PlaceObjectsParams) erro
 }
 
 const projectCIJobTimes = `-- name: ProjectCIJobTimes :many
-WITH executions AS (
+WITH visible AS (
     SELECT p.current_area_id AS area_id, a.run_id, a.job_key, a.config_fingerprint,
-        a.attempt_no, a.duration_s, a.finished_at, a.attempt_id, v.attempt_history
+        CASE WHEN src.provider = 'github' AND v.attempt_history = 'complete' THEN
+            row_number() OVER (PARTITION BY a.run_id, a.job_key, a.config_fingerprint ORDER BY a.attempt_no, a.attempt_id)
+        ELSE a.attempt_no END AS attempt_no, a.duration_s, a.started_at, a.finished_at, a.attempt_id, v.attempt_history
     FROM normalize.ci_run_version v
     JOIN normalize.source_object p ON p.organization_id = v.organization_id AND p.id = v.run_id
     JOIN normalize.ci_attempt_version a ON a.organization_id = v.organization_id AND a.run_id = v.run_id
+    JOIN connect.source_instance src ON (src.organization_id,src.id) = (p.organization_id,p.instance_id)
     JOIN normalize.source_object j ON j.organization_id = a.organization_id AND j.id = a.attempt_id
     WHERE v.organization_id = $1
         AND v.superseded_seq IS NULL AND a.superseded_seq IS NULL
@@ -3016,8 +3019,12 @@ WITH executions AS (
         AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
         AND (NOT p.restricted OR p.id = ANY($3::uuid[]))
         AND (NOT j.restricted OR j.id = ANY($3::uuid[]))
-        AND a.started_at IS NOT NULL AND a.finished_at >= $4::timestamptz
-        AND a.finished_at < $5::timestamptz
+        AND a.outcome <> 'skipped' AND lower(a.native_status) <> 'skipped'
+        AND v.finished_at >= $4::timestamptz
+        AND v.finished_at < $5::timestamptz
+), executions AS (
+    -- Missing timestamps do not reset the attempt number of a later retry.
+    SELECT area_id, run_id, job_key, config_fingerprint, attempt_no, duration_s, started_at, finished_at, attempt_id, attempt_history FROM visible WHERE started_at IS NOT NULL AND finished_at IS NOT NULL
 ), grouped AS (
     SELECT area_id, job_key, count(*) AS attempts, count(duration_s) AS measured,
         COALESCE(sum(duration_s), 0)::bigint AS total_seconds,
@@ -5095,8 +5102,7 @@ WHERE a.organization_id = $1 AND a.superseded_seq IS NULL
     AND p.current_area_id = ANY($2::uuid[])
     AND (j.current_area_id IS NULL OR j.current_area_id = p.current_area_id)
     AND (NOT p.restricted OR p.id = ANY($3::uuid[]))
-    AND ((a.started_at IS NOT NULL AND a.finished_at >= $4::timestamptz AND a.finished_at < $5::timestamptz)
-      OR (v.finished_at >= $4::timestamptz AND v.finished_at < $5::timestamptz)
+    AND ((v.finished_at >= $4::timestamptz AND v.finished_at < $5::timestamptz)
       OR (v.started_at >= $4::timestamptz AND v.started_at < $5::timestamptz))
 ORDER BY p.current_area_id, j.id
 `

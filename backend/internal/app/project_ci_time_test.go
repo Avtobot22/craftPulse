@@ -39,7 +39,11 @@ func TestProjectCITime_AggregatesVisibleFinishedExecutions(t *testing.T) {
 		attempt("7702", "test", _linux, 2, new(30), from.Add(time.Minute)),
 		attempt("7703", "test", _windows, 1, nil, from.Add(time.Minute)),
 		attempt("7704", "other", _linux, 2, nil, from.Add(2*time.Minute)),
-		attempt("7705", "test", _windows, 2, new(500), to),
+		mrRecord(t, "ci_attempt", "7705", "", "r1", map[string]any{
+			"run_native_id": "5701", "job_key": "skipped", "job_name": "skipped", "config_fingerprint": _linux,
+			"attempt_no": 1, "native_status": "skipped", "outcome": "skipped", "allow_failure": false,
+			"started_at": to, "finished_at": to, "duration_s": 0,
+		}),
 	)
 	area, err := e.runner.norm.AreaOf(t.Context(), e.orgID, *receipt.SourceInstanceID, entity.ObjectRepository, "42")
 	require.NoError(t, err)
@@ -51,6 +55,11 @@ func TestProjectCITime_AggregatesVisibleFinishedExecutions(t *testing.T) {
 	path := "/api/v1/projects/" + e.project.String() + "/ci-time?"
 	recorder := codeRead(t, e.loginEnv, e.admin, path+params.Encode(), "ProjectCITime")
 	page := decode[openapi.ProjectCITime](t, recorder)
+	// A run finishing exactly at the exclusive end belongs to the next period,
+	// including all of its earlier jobs.
+	require.Empty(t, page.Data)
+	params.Set("to", to.Add(time.Second).Format(time.RFC3339))
+	page = decode[openapi.ProjectCITime](t, codeRead(t, e.loginEnv, e.admin, path+params.Encode(), "ProjectCITime"))
 	require.Len(t, page.Data, 2)
 	assert.EqualValues(t, 2, page.JobCount)
 	assert.EqualValues(t, 4, page.Attempts)
