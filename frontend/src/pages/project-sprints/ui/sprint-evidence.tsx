@@ -3,7 +3,7 @@ import { Button } from '@gravity-ui/uikit'
 import { Link, useLocation } from 'react-router'
 import type { SprintMetrics, SprintRow } from '@/shared/api'
 import { adminLinks, readTaskReturnFocus } from '@/shared/config'
-import { DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
+import { FactBar, DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
 import { SprintDaily } from './sprint-daily'
 
 const outcomes: Record<string, string> = {
@@ -98,6 +98,7 @@ export function Scorecard({
   select: (cohort: Cohort) => void
   selected: Cohort
 }) {
+  const visual = useVisualMode()
   const count = (n: number | null) => (n === null ? '—' : int.format(n))
   const fraction = (n: number | null, ratio: number | null) =>
     count(n) + ' / ' + count(summary.planned) + ' (' + percent(ratio) + ')'
@@ -111,7 +112,7 @@ export function Scorecard({
     extra: count(summary.extra),
   }
   return (
-    <div className="cp-sprints__metrics">
+    <div className={visual ? 'cp-fact-actions' : 'cp-sprints__metrics'}>
       {(Object.keys(values) as (keyof typeof values)[]).map((key) => (
         <Button
           view="outlined"
@@ -125,6 +126,14 @@ export function Scorecard({
         >
           {cohorts[key]}
           <strong>{values[key]}</strong>
+          {(key === 'completed' || key === 'remaining') && (
+            <FactBar
+              label={cohorts[key] + ' от исходного плана'}
+              value={
+                key === 'completed' ? summary.ratio : summary.remainingRatio
+              }
+            />
+          )}
           {key === 'added' && (
             <small>Операций добавления: {count(summary.adds)}</small>
           )}

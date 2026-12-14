@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { FactList, FactBar, EmptyState } from '@/shared/ui'
 import type { components, OpenCodes } from '@/shared/api'
 
 type Pipeline = OpenCodes<components['schemas']['Pipeline']>
@@ -21,7 +21,7 @@ export function PipelineMeasures({ pipeline }: { pipeline: Pipeline }) {
     return n === null ||
       (n === 0 && (outcome === 'error' || outcome === 'skipped'))
       ? []
-      : [{ label: testLabels[outcome], value: String(n) }]
+      : [{ label: testLabels[outcome], value: String(n), fraction: undefined }]
   })
   const coverage = (
     Object.keys(coverageLabels) as (keyof typeof coverageLabels)[]
@@ -31,6 +31,10 @@ export function PipelineMeasures({ pipeline }: { pipeline: Pipeline }) {
     return [
       {
         label: coverageLabels[kind],
+        fraction:
+          measure.state === 'ASSESSED' && measure.denominator > 0
+            ? measure.numerator / measure.denominator
+            : undefined,
         value: String(measure.numerator) + ' / ' + String(measure.denominator),
       },
     ]
@@ -39,14 +43,17 @@ export function PipelineMeasures({ pipeline }: { pipeline: Pipeline }) {
   return (
     <>
       {values.length > 0 && (
-        <dl className="cp-ops__facts">
-          {values.map(({ label, value }) => (
+        <FactList classicClassName="cp-ops__facts">
+          {values.map(({ label, value, fraction }) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dd>
+                {value}
+                <FactBar value={fraction} label={label} />
+              </dd>
             </div>
           ))}
-        </dl>
+        </FactList>
       )}
       {tests.length === 0 && (
         <EmptyState title="В этом запуске нет доступного результата тестов JUnit." />

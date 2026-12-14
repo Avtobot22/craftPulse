@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { SourceLink } from '@/entities/activity'
 import type { components } from '@/shared/api'
 import {
+  FactBar,
   DataTable,
   HistoryDisclosure,
   SingleSelect,
@@ -73,7 +74,10 @@ function Measurement({ report, row }: { report: History; row: Measure }) {
   return (
     <tr>
       <td>{titles[row.measure] ?? row.measure}</td>
-      <td>{formatted}</td>
+      <td>
+        {formatted}
+        {ratios.has(row.id) && <FactBar label={formatted} value={row.value} />}
+      </td>
       <td>
         {row.samples}
         {row.missing > 0 && (

@@ -1,4 +1,6 @@
-import { EmptyState } from '@/shared/ui'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { languageName } from '../model/code-facts'
+import { FactTable, EmptyState } from '@/shared/ui'
 import { SourceLink } from '@/entities/activity'
 import { formatFindingLocation } from '@/entities/finding'
 import type { components, OpenCodes } from '@/shared/api'
@@ -30,6 +32,7 @@ const languages = {
 }
 
 export function OverviewClones({ reports }: { reports: readonly Report[] }) {
+  const visual = useVisualMode()
   return (
     <section
       className="cp-surface cp-detail-panel cp-component-overview__section"
@@ -38,6 +41,39 @@ export function OverviewClones({ reports }: { reports: readonly Report[] }) {
       <h2 id="overview-clones-heading">Дублирование кода (jscpd)</h2>
       {reports.length === 0 ? (
         <EmptyState title="Нет доступного отчёта штатной проверки jscpd." />
+      ) : visual ? (
+        <FactTable
+          label="Дублирование кода (jscpd)"
+          dimension="Язык"
+          columns={[
+            'Результат проверки',
+            'Фрагменты на одном коммите',
+            'Исходный код',
+          ]}
+          rows={reports.map((report, index) => ({
+            key: String(index),
+            label: languageName(report.language),
+            cells: [
+              Object.hasOwn(states, report.state)
+                ? contractLabel(states, report.state)
+                : 'Результат проверки дублирования недоступен.',
+              report.locations.length === 2
+                ? report.locations.map((location, i) => (
+                    <div key={i}>
+                      <SourceLink url={location.source_url ?? null}>
+                        {formatFindingLocation(location)}
+                      </SourceLink>
+                    </div>
+                  ))
+                : '—',
+              report.commit_url ? (
+                <SourceLink key="commit" url={report.commit_url}>
+                  Открыть проверенный коммит
+                </SourceLink>
+              ) : undefined,
+            ],
+          }))}
+        />
       ) : (
         <ul className="cp-component-overview__function-list">
           {reports.map((report, index) => (

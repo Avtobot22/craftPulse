@@ -13,6 +13,7 @@ import {
   technicalScope,
 } from '@/shared/config'
 import {
+  FactList,
   ErrorState,
   InspectionLink,
   LoadingState,
@@ -143,7 +144,7 @@ function PipelineDetails({
 
       <details className="cp-task-detail__disclosure">
         <summary>Сводка попыток и отчётов CI</summary>
-        <dl className="cp-task-detail__meta">
+        <FactList classicClassName="cp-task-detail__meta">
           <div>
             <dt>Известные попытки</dt>
             <dd>{pipeline.attempts_total}</dd>
@@ -160,7 +161,7 @@ function PipelineDetails({
             <dt>История попыток</dt>
             <dd>{contractLabel(attemptHistory, pipeline.attempt_history)}</dd>
           </div>
-        </dl>
+        </FactList>
         {pipeline.reports.length > 0 && (
           <ul aria-label="Отчёты CI">
             {pipeline.reports.map((report) => (

@@ -5,7 +5,7 @@ import { ActivityTime, SourceLink } from '@/entities/activity'
 import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
 import type { Attempt, Job } from '@/entities/check-report'
 import type { ApiClient } from '@/shared/api'
-import { InspectionBack, EmptyState } from '@/shared/ui'
+import { FactList, InspectionBack, EmptyState } from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
@@ -188,7 +188,7 @@ function JobAttempts({
           value={job.pipelineId}
         />
       )}
-      <dl className="cp-ci-facts">
+      <FactList classicClassName="cp-ci-facts">
         <div>
           <dt>Расход задания</dt>
           <dd>{attemptUsage(attempts, incomplete)}</dd>
@@ -201,7 +201,7 @@ function JobAttempts({
           <dt>Время повторов</dt>
           <dd>{attemptUsage(retries, incomplete)}</dd>
         </div>
-      </dl>
+      </FactList>
       {spans.size > 0 && end > start && (
         <p>
           Дорожки от {<ActivityTime instant={new Date(start).toISOString()} />}{' '}

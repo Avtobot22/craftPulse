@@ -1,3 +1,4 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { EmptyState, ErrorState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link } from 'react-router'
@@ -32,6 +33,7 @@ export function QualityChecks({
     }),
   )
   const counts = query.isError ? undefined : query.data?.state_counts
+  const visual = useVisualMode()
   const isDoc = kind === 'docs'
   return (
     <section className="cp-ops__panel cp-quality-checks">
@@ -43,7 +45,7 @@ export function QualityChecks({
       </p>
       {counts && Object.keys(counts).length > 0 && (
         <ul
-          className="cp-quality-checks__counts"
+          className={visual ? 'cp-fact-actions' : 'cp-quality-checks__counts'}
           aria-label="Замечания по состояниям"
         >
           {(

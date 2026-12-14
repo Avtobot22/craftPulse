@@ -7,6 +7,8 @@ import { testExecutionPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
 import {
+  FactList,
+  FactBar,
   SingleSelect,
   DataStateBadge,
   ErrorState,
@@ -86,7 +88,7 @@ export function PipelineTests({
       <DataStateBadge state={testState(state)} />
       {junitMessage && <p>{junitMessage}</p>}
       {(counts.length > 0 || distinct_cases != null || executions != null) && (
-        <dl className="cp-ci-facts cp-ci-test-counts">
+        <FactList classicClassName="cp-ci-facts cp-ci-test-counts">
           {counts.map(([outcome, count]) => (
             <div key={outcome}>
               <dt>{contractLabel(testOutcomeLabels, outcome)}</dt>
@@ -108,10 +110,17 @@ export function PipelineTests({
           {passRate && (
             <div>
               <dt>Доля успешных без пропущенных</dt>
-              <dd>{passRate}</dd>
+              <dd>
+                {passRate}
+                <FactBar
+                  value={passed}
+                  maximum={denominator}
+                  label="Доля успешных без пропущенных"
+                />
+              </dd>
             </div>
           )}
-        </dl>
+        </FactList>
       )}
       {(junit === 'received' || junit === 'partial') && (
         <div className="cp-ci-actions">

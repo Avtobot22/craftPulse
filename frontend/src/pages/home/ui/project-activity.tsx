@@ -19,6 +19,7 @@ import {
   technicalLabels,
 } from '@/shared/config'
 import {
+  FactList,
   DataTable,
   SingleSelect,
   EmptyState,
@@ -465,7 +466,7 @@ function RunOutcomes({
       <h2 id="build-outcomes-heading">Исходы сборок за период</h2>
       <p>По времени завершения сборки, недели с понедельника, UTC.</p>
       {finished ? (
-        <dl className="cp-ops__facts">
+        <FactList classicClassName="cp-ops__facts">
           {buildOutcomes.map((outcome) => {
             const label = pipelineCompletionLabels[outcome]
             const count = weeks.reduce(
@@ -490,7 +491,7 @@ function RunOutcomes({
               </div>
             )
           })}
-        </dl>
+        </FactList>
       ) : (
         <p>
           За выбранный период не получено событий завершения доступных запусков
