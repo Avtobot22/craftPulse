@@ -104,6 +104,7 @@ type RestrictedObject struct {
 // AreaSource is a scope of a connection that collected a source area; an area without one came only from
 // an import.
 type AreaSource struct {
+	CommentWriteBlocked        bool
 	ComponentManifestDiscovery bool
 	ScopeID                    ID
 	UserToken                  bool

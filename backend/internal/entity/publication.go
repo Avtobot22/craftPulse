@@ -38,9 +38,10 @@ type PublishInput struct {
 
 // SummaryPublication carries the normalized MR and the revision selected for delivery.
 type SummaryPublication struct {
-	MR           SummaryMR
-	Revision     SummaryRevision
-	ConnectionID ID
+	CommentWriteBlocked bool
+	MR                  SummaryMR
+	Revision            SummaryRevision
+	ConnectionID        ID
 }
 
 type SummarySignalLocation struct {
@@ -48,4 +49,18 @@ type SummarySignalLocation struct {
 	Path    string `json:"path,omitempty"`
 	Package string `json:"package,omitempty"`
 	Line    *int   `json:"line,omitempty"`
+}
+
+// CanPublishComment is checked both when scheduling and when a worker picks
+// up the latest revision. A job may have been queued for an older revision.
+func (v *SummaryRevision) CanPublishComment() bool {
+	if v.CISourceAreaID != nil || v.PipelineState == "running" || v.Status == "stale" || v.Status == "superseded" {
+		return false
+	}
+	switch v.Publication.Status {
+	case PublicationNotRequested, PublicationSucceeded, PublicationStale:
+		return false
+	default:
+		return true
+	}
 }

@@ -8,15 +8,15 @@ var ciTimingDefinitions = []Definition{
 		Roles:      _ciRoles, Inputs: _ciInputs,
 	},
 	{
-		ID: "I12", Version: 1, Name: "Runner queue", Unit: UnitSeconds, CatalogRef: _ciCatalog + "i12",
+		ID: "I12", Version: 2, Name: "Runner queue", Unit: UnitSeconds, CatalogRef: _ciCatalog + "i12",
 		Estimators: []string{EstimatorP50, EstimatorP85, _estimatorP95},
-		Formula:    "nearest-rank quantiles of provider-measured runner queue seconds of started attempts with an observed finish; the job creation clock is not used as the queue clock" + _ciCohort,
+		Formula:    "nearest-rank quantiles of provider-measured runner queue seconds of started non-skipped attempts with an observed finish; the job creation clock is not used as the queue clock" + _ciCohort,
 		Roles:      _ciRoles, Inputs: _ciInputs,
 	},
 	{
-		ID: "I13", Version: 1, Name: "CI execution consumption", Unit: UnitSeconds, CatalogRef: _ciCatalog + "i13",
+		ID: "I13", Version: 2, Name: "CI execution consumption", Unit: UnitSeconds, CatalogRef: _ciCatalog + "i13",
 		Estimators: []string{"first_attempts", "retries", "total"},
-		Formula:    "sum of supplied execution seconds of completed attempts, including concurrent jobs; retries have attempt_no > 1 and incomplete observations produce a lower bound" + _ciCohort,
+		Formula:    "sum of supplied execution seconds of completed non-skipped attempts, including concurrent jobs; GitHub retries count prior observed executions of the same job and incomplete observations produce a lower bound" + _ciCohort,
 		Roles:      _ciRoles, Inputs: _ciInputs,
 	},
 	{

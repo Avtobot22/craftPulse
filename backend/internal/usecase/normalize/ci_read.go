@@ -36,6 +36,9 @@ func (u *UseCase) readRunAt(ctx context.Context, orgID, runID entity.ID, areas, 
 			return entity.ErrNotFound
 		}
 		out.Run = runs[0]
+		if out.Run.Provider, err = u.d.Repo.AreaProvider(ctx, orgID, out.Run.AreaID); err != nil {
+			return err
+		}
 		ids := []entity.ID{runID}
 		for parents := ids; len(parents) > 0; {
 			children, err := u.d.Repo.FindCIRunIDs(ctx, orgID, areas, allowed, entity.RunsQuery{Parents: parents}, seq)

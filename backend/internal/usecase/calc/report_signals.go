@@ -76,7 +76,9 @@ func (u *UseCase) reportSignals(ctx context.Context, org entity.ID, scope series
 		for i := range ci.Runs {
 			run := &ci.Runs[i]
 			if _, ok := x.runs[run.RunID]; ok {
-				x.facts.CI.Runs = append(x.facts.CI.Runs, *run)
+				version := *run
+				version.Provider = ci.Provider
+				x.facts.CI.Runs = append(x.facts.CI.Runs, version)
 			}
 		}
 		for i := range ci.Attempts {
@@ -198,6 +200,7 @@ func (x *reportSignals) hashCI(d *digest, to time.Time) {
 		if !runOrderTime(r).After(to) {
 			d.id(r.ID)
 			d.id(x.runs[r.RunID])
+			d.text(string(r.Provider))
 		}
 	}
 	for i := range x.facts.CI.Attempts {

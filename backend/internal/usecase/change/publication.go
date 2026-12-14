@@ -15,6 +15,25 @@ type PublicationStore interface {
 	SummaryItems(context.Context, entity.ID, entity.ID) ([]entity.SummaryItem, error)
 }
 
+// Both the summary worker and the handoff from an older publication must
+// honor the latest revision's request and the current connection probe.
+func (u *UseCase) enqueuePublication(ctx context.Context, org entity.ID, mr entity.SummaryMR, v *entity.SummaryRevision) error {
+	if !v.CanPublishComment() {
+		return nil
+	}
+	source, err := u.summaryAreaSource(ctx, org, mr)
+	if err != nil && !errors.Is(err, entity.ErrNotFound) {
+		return err
+	}
+	if source.CommentWriteBlocked {
+		if v.Publication.Status == entity.PublicationUnknown {
+			return nil
+		}
+		return u.d.Summary.Publication.SavePublication(ctx, org, v.ID, entity.Publication{Status: entity.PublicationFailed, ErrorCode: entity.WritePermissionMissing})
+	}
+	return u.d.Summary.Queue.Enqueue(ctx, entity.OutboundPublishJob{OrganizationID: org, MRID: mr.MRID, SummaryRevisionID: v.ID}, entity.QueueInteractive)
+}
+
 func (u *UseCase) PublicationSummary(ctx context.Context, org, mr entity.ID) (entity.SummaryPublication, error) {
 	var out entity.SummaryPublication
 	err := u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
@@ -24,19 +43,20 @@ func (u *UseCase) PublicationSummary(ctx context.Context, org, mr entity.ID) (en
 			return err
 		}
 		out.Revision, err = u.d.Summary.Publication.PublicationRevision(ctx, org, mr)
-		if err != nil || out.Revision.PipelineState == "running" || out.Revision.Publication.Status == entity.PublicationSucceeded {
+		if err != nil || !out.Revision.CanPublishComment() {
 			return err
 		}
 		out.Revision.Items, err = u.d.Summary.Publication.PublicationItems(ctx, org, out.Revision.ID)
 		return err
 	})
-	if err != nil || out.Revision.PipelineState == "running" || out.Revision.Publication.Status == entity.PublicationSucceeded {
+	if err != nil || !out.Revision.CanPublishComment() {
 		return out, err
 	}
 	source, err := u.summaryAreaSource(ctx, org, out.MR)
 	if errors.Is(err, entity.ErrNotFound) {
 		return out, nil
 	}
+	out.CommentWriteBlocked = source.CommentWriteBlocked
 	out.ConnectionID = source.ConnectionID
 	return out, err
 }
@@ -83,7 +103,7 @@ func (u *UseCase) CheckPublicationHead(ctx context.Context, org entity.ID, s *en
 	if errors.Is(err, entity.ErrNotFound) {
 		return false, nil
 	}
-	return latest.ID == s.Revision.ID && latest.Status == "ready", err
+	return latest.ID == s.Revision.ID && latest.Status == "ready" && latest.CanPublishComment(), err
 }
 
 var errPublicationConnectionChanged = errors.New("change: publication connection changed")
@@ -93,7 +113,7 @@ func (u *UseCase) FinishPublication(ctx context.Context, org, mr, revision entit
 	complete func(context.Context) error,
 ) error {
 	// Serialize job completion with finishSummary, which persists a ready revision and enqueues in the same transaction.
-	_, err := u.d.Summary.Facts.SummaryMR(ctx, org, mr, true)
+	current, err := u.d.Summary.Facts.SummaryMR(ctx, org, mr, true)
 	if err != nil && !errors.Is(err, entity.ErrNotFound) {
 		return err
 	}
@@ -115,9 +135,8 @@ func (u *UseCase) FinishPublication(ctx context.Context, org, mr, revision entit
 	if err != nil {
 		return err
 	}
-	if latest.ID != revision && latest.Status == "ready" && latest.PipelineState != "running" &&
-		latest.Publication.Status != entity.PublicationSucceeded {
-		return u.d.Summary.Queue.Enqueue(ctx, entity.OutboundPublishJob{OrganizationID: org, MRID: mr, SummaryRevisionID: latest.ID}, entity.QueueInteractive)
+	if latest.ID != revision && latest.Status == "ready" && !current.MRID.IsZero() {
+		return u.enqueuePublication(ctx, org, current, &latest)
 	}
 	return nil
 }

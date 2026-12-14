@@ -30,14 +30,17 @@ func TestCalc_DefinitionRowsFollowRegistry(t *testing.T) {
 	require.NoError(t, rows.Err())
 
 	defs := calc.Definitions()
-	want := make([]calc.Definition, 0, len(defs)+2)
+	want := make([]calc.Definition, 0, len(defs)+5)
 	for _, def := range defs {
 		want = append(want, calc.Definition{ID: def.ID, Version: def.Version, Unit: def.Unit, CatalogRef: def.CatalogRef})
 	}
-	// Historical results still reference the original C03 and A16 definitions.
+	// Historical results still reference the original definitions.
 	want = append(want,
 		calc.Definition{ID: "C03", Version: 1, Unit: calc.UnitRatio, CatalogRef: "docs/product/metrics/code.md#c03"},
 		calc.Definition{ID: "A16", Version: 1, Unit: calc.UnitCount, CatalogRef: "docs/product/metrics/activity.md#a16"},
+		calc.Definition{ID: "I04", Version: 1, Unit: calc.UnitSeconds, CatalogRef: "docs/product/metrics/ci-cd.md#i04"},
+		calc.Definition{ID: "I12", Version: 1, Unit: calc.UnitSeconds, CatalogRef: "docs/product/metrics/ci-cd.md#i12"},
+		calc.Definition{ID: "I13", Version: 1, Unit: calc.UnitSeconds, CatalogRef: "docs/product/metrics/ci-cd.md#i13"},
 	)
 	assert.ElementsMatch(t, want, got, "the stored definitions include current and historical metric versions")
 	_, err = app.Exec(t.Context(), "UPDATE calc.definition SET unit = 'count' WHERE metric_id = 'T08'")

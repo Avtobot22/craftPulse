@@ -110,7 +110,7 @@ func (u *UseCase) finish(ctx context.Context, cb entity.LoginCallback, trace *lo
 	token := newToken()
 	now := u.d.Clock.Now()
 	res := entity.LoginResult{
-		SessionToken: token, ReturnPath: attempt.ReturnPath, ExpiresAt: now.Add(entity.SessionLifetime), Issuer: reg.Issuer,
+		SessionToken: token, ReturnPath: attempt.ReturnPath, ExpiresAt: now.Add(u.d.SessionLifetime), Issuer: reg.Issuer,
 	}
 	err = u.d.Tx.InOrgTx(ctx, orgID, func(ctx context.Context) error {
 		in, err := u.d.Users.SignIn(ctx, orgID, id, now)
@@ -179,7 +179,7 @@ func (u *UseCase) openSession(ctx context.Context, orgID, userID entity.ID, brow
 			return err
 		}
 	}
-	live, err := u.d.Repo.LiveSessions(ctx, orgID, userID, now, now.Add(-entity.SessionIdleTimeout))
+	live, err := u.d.Repo.LiveSessions(ctx, orgID, userID, now, now.Add(-u.d.SessionIdle))
 	if err != nil {
 		return err
 	}

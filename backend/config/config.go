@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/caarlos0/env/v11"
 	"github.com/rs/zerolog"
@@ -31,7 +32,9 @@ func (s *Secret) UnmarshalText(b []byte) error {
 }
 
 type Config struct {
-	CalcRetentionDays int `env:"CALC_SUPERSEDED_RETENTION_DAYS"`
+	SessionIdle       time.Duration `env:"SESSION_IDLE_TIMEOUT" envDefault:"168h"`
+	SessionLifetime   time.Duration `env:"SESSION_LIFETIME" envDefault:"720h"`
+	CalcRetentionDays int           `env:"CALC_SUPERSEDED_RETENTION_DAYS"`
 
 	GitHubOAuth    GitHubOAuth
 	RunnerNetwork  []netip.Prefix `env:"RUNNER_NETWORK"`
@@ -129,6 +132,9 @@ func Load(environ map[string]string) (Config, error) {
 	}
 	if cfg.HTTPAddr == cfg.MetricsAddr {
 		errs = append(errs, errors.New("METRICS_ADDR must differ from HTTP_ADDR"))
+	}
+	if cfg.SessionIdle < time.Minute || cfg.SessionIdle > cfg.SessionLifetime || cfg.SessionLifetime > 365*24*time.Hour || cfg.SessionLifetime%time.Second != 0 {
+		errs = append(errs, errors.New("SESSION_IDLE_TIMEOUT must be at least one minute and at most SESSION_LIFETIME (whole seconds, maximum 365 days)"))
 	}
 	if cfg.CalcRetentionDays < 0 || cfg.CalcRetentionDays > 36500 {
 		errs = append(errs, errors.New("CALC_SUPERSEDED_RETENTION_DAYS must be between 0 (disabled) and 36500"))

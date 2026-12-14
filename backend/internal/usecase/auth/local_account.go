@@ -182,7 +182,7 @@ func (u *LocalAccounts) Enroll(ctx context.Context, f entity.LocalAccountForm, c
 				return err
 			}
 		}
-		if err := u.openSession(ctx, orgID, in.User.ID, currentCookie, hashToken(res.SessionToken), now.Add(entity.SessionLifetime)); err != nil {
+		if err := u.openSession(ctx, orgID, in.User.ID, currentCookie, hashToken(res.SessionToken), now.Add(u.d.SessionLifetime)); err != nil {
 			return err
 		}
 		operation := "member_invitation.accept"
@@ -219,7 +219,7 @@ func (u *LocalAccounts) LoginLocal(ctx context.Context, f entity.LocalAccountFor
 		if err != nil {
 			return err
 		}
-		if err := u.openSession(ctx, orgID, in.User.ID, currentCookie, hashToken(token), now.Add(entity.SessionLifetime)); err != nil {
+		if err := u.openSession(ctx, orgID, in.User.ID, currentCookie, hashToken(token), now.Add(u.d.SessionLifetime)); err != nil {
 			return err
 		}
 		return u.recordLocal(ctx, orgID, in.User.ID, _operationLogin)

@@ -2,6 +2,7 @@ package calc
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/binary"
 	"encoding/hex"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
@@ -88,7 +90,7 @@ func ciRunsOf(f entity.CIFacts) []ciRun {
 	out := make([]ciRun, 0, len(f.Runs))
 	for i := range f.Runs {
 		v := &f.Runs[i]
-		r := ciRun{version: *v, provider: f.Provider, hasChildren: parents[v.RunID], complete: v.AttemptHistory == entity.AttemptHistoryComplete}
+		r := ciRun{version: *v, provider: cmp.Or(v.Provider, f.Provider), hasChildren: parents[v.RunID], complete: v.AttemptHistory == entity.AttemptHistoryComplete}
 		jobs := make(map[entity.ID][]entity.CIAttemptVersion)
 		runAttempts := byRun[v.RunID]
 		for k := range runAttempts {
@@ -110,7 +112,12 @@ func ciRunsOf(f entity.CIFacts) []ciRun {
 			})
 			complete := r.version.AttemptHistory == entity.AttemptHistoryComplete
 			for i := range attempts {
-				complete = complete && attempts[i].AttemptNo == i+1
+				// GitHub numbers workflow runs. A job may first appear after a rerun.
+				if r.provider == entity.ProviderGitHub {
+					complete = complete && attempts[i].AttemptNo > 0 && (i == 0 || attempts[i-1].AttemptNo != attempts[i].AttemptNo)
+				} else {
+					complete = complete && attempts[i].AttemptNo == i+1
+				}
 			}
 			r.jobs = append(r.jobs, ciJob{id: id, attempts: attempts, complete: complete})
 			r.complete = r.complete && complete
@@ -119,6 +126,37 @@ func ciRunsOf(f entity.CIFacts) []ciRun {
 		out = append(out, r)
 	}
 	return out
+}
+
+func skippedExecution(a *entity.CIAttemptVersion) bool {
+	return a.Outcome == entity.CISkipped || strings.EqualFold(a.NativeStatus, "skipped")
+}
+
+// Zero means the first visible execution could itself be a retry. Later
+// executions are proven retries even if earlier workflow history is missing.
+func (j ciJob) executionNo(r *ciRun, index int) int {
+	if r.provider != entity.ProviderGitHub {
+		return j.attempts[index].AttemptNo
+	}
+	n := 0
+	for i := range j.attempts[:index+1] {
+		if !skippedExecution(&j.attempts[i]) {
+			n++
+		}
+	}
+	if n == 1 && !j.complete && j.attempts[index].AttemptNo > 1 {
+		return 0
+	}
+	return n
+}
+
+func (j ciJob) retried(r *ciRun) bool {
+	for i := len(j.attempts) - 1; i >= 0; i-- {
+		if !skippedExecution(&j.attempts[i]) {
+			return j.executionNo(r, i) > 1
+		}
+	}
+	return false
 }
 
 func (c *ciSource) periods() []period { return periods(c.window, c.asOf, c.location) }

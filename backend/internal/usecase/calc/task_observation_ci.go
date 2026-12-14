@@ -14,7 +14,7 @@ type taskCI struct {
 
 func observationCI(f *entity.TaskObservationFacts, links map[entity.ID]entity.ID) taskCI {
 	out := taskCI{source: ciSource{asOf: f.AsOf}, byMR: map[entity.ID][]int{}}
-	var selected entity.CIFacts
+	selected := entity.CIFacts{Provider: f.CI.Provider}
 	kept := map[entity.ID]bool{}
 	for i := range f.CI.Runs {
 		run := &f.CI.Runs[i]
@@ -121,7 +121,7 @@ func taskPipelineObservation(f *entity.TaskObservationFacts, c *taskCI, run *ciR
 	for _, job := range run.jobs {
 		for i := range job.attempts {
 			a := &job.attempts[i]
-			if ciFailure(c.source.attemptClass(a)) || o.Retry != nil && a.AttemptNo > 1 {
+			if ciFailure(c.source.attemptClass(a)) || o.Retry != nil && !skippedExecution(a) && job.executionNo(run, i) > 1 {
 				o.Basis = append(o.Basis, observationRef(f, entity.ObjectCIAttempt, a.AttemptID))
 			}
 		}
