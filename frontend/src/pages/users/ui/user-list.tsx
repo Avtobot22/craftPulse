@@ -5,6 +5,8 @@ import { isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import {
+  FilterPanel,
+  FilterRow,
   SingleSelect,
   CursorPagination,
   DataTable,
@@ -77,99 +79,116 @@ export function UserList({
   }
 
   return (
-    <section
-      aria-labelledby="users-list-title"
-      className="cp-surface cp-users__panel"
-    >
-      <h2 id="users-list-title" tabIndex={-1}>
-        Список пользователей
-      </h2>
-      <div className="cp-users__controls">
-        <label>
-          Статус
-          <SingleSelect
-            value={status}
-            onValueChange={(value) => {
-              if (value !== '' && value !== 'active' && value !== 'blocked')
-                return
-              setStatus(value)
-              setPaging({ cursor: '', previous: [], limit })
-            }}
-            options={[
-              { value: '', content: 'Все статусы' },
-              { value: 'active', content: 'Активен' },
-              { value: 'blocked', content: 'Заблокирован' },
-            ]}
+    <div className="cp-users__column">
+      <FilterPanel
+        label="Фильтры пользователей"
+        resetDisabled={!status && sort === 'display_name'}
+        onReset={() => {
+          setStatus('')
+          setSort('display_name')
+          setPaging({ cursor: '', previous: [], limit })
+        }}
+      >
+        <FilterRow>
+          <label>
+            Статус
+            <SingleSelect
+              value={status}
+              onValueChange={(value) => {
+                if (value !== '' && value !== 'active' && value !== 'blocked')
+                  return
+                setStatus(value)
+                setPaging({ cursor: '', previous: [], limit })
+              }}
+              options={[
+                { value: '', content: 'Все статусы' },
+                { value: 'active', content: 'Активен' },
+                { value: 'blocked', content: 'Заблокирован' },
+              ]}
+            />
+          </label>
+          <label>
+            Сортировка
+            <SingleSelect
+              value={sort}
+              onValueChange={(value) => {
+                const order = sortOrders.find((item) => item === value)
+                if (!order) return
+                setSort(order)
+                setPaging({ cursor: '', previous: [], limit })
+              }}
+              options={sortOrders.map((order) => ({
+                value: order,
+                content: sortLabels[order],
+              }))}
+            />
+          </label>
+        </FilterRow>
+      </FilterPanel>
+      <section
+        aria-labelledby="users-list-title"
+        className="cp-surface cp-users__panel"
+      >
+        <h2 id="users-list-title" tabIndex={-1}>
+          Список пользователей
+        </h2>
+
+        {query.isPending && <LoadingState />}
+        {query.isError && (
+          <ErrorState
+            reason="Не удалось загрузить пользователей"
+            retrying={query.isFetching}
+            onRetry={() => void query.refetch()}
           />
-        </label>
-        <label>
-          Сортировка
-          <SingleSelect
-            value={sort}
-            onValueChange={(value) => {
-              const order = sortOrders.find((item) => item === value)
-              if (!order) return
-              setSort(order)
-              setPaging({ cursor: '', previous: [], limit })
-            }}
-            options={sortOrders.map((order) => ({
-              value: order,
-              content: sortLabels[order],
-            }))}
-          />
-        </label>
-      </div>
-      {query.isPending && <LoadingState />}
-      {query.isError && (
-        <ErrorState
-          reason="Не удалось загрузить пользователей"
-          retrying={query.isFetching}
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      {page &&
-        !query.isError &&
-        (page.data.length === 0 ? (
-          <EmptyState reason="filters" title="Пользователи не найдены" />
-        ) : (
-          <DataTable label="Список пользователей" className="cp-users__table">
-            <thead>
-              <tr>
-                <th scope="col">Имя</th>
-                <th scope="col">Статус</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.data.map((user) => (
-                <tr
-                  key={user.id}
-                  data-selected={selected === user.id || undefined}
-                >
-                  <td>
-                    <Link
-                      to={routePaths.users + '/' + encodeURIComponent(user.id)}
-                      aria-current={selected === user.id ? 'page' : undefined}
-                    >
-                      {userName(user)}
-                    </Link>
-                  </td>
-                  <td>{userStatus(user.status)}</td>
+        )}
+        {page &&
+          !query.isError &&
+          (page.data.length === 0 ? (
+            <EmptyState reason="filters" title="Пользователи не найдены" />
+          ) : (
+            <DataTable label="Список пользователей" className="cp-users__table">
+              <thead>
+                <tr>
+                  <th scope="col">Имя</th>
+                  <th scope="col">Статус</th>
                 </tr>
-              ))}
-            </tbody>
-          </DataTable>
-        ))}
-      <CursorPagination
-        label="Страницы пользователей"
-        cursor={cursor}
-        previous={previous}
-        next={
-          query.isError || query.isFetching ? null : (page?.next_cursor ?? null)
-        }
-        received={query.isError ? undefined : page?.data.length}
-        limit={limit}
-        goTo={goTo}
-      />
-    </section>
+              </thead>
+              <tbody>
+                {page.data.map((user) => (
+                  <tr
+                    key={user.id}
+                    data-selected={selected === user.id || undefined}
+                  >
+                    <td>
+                      <Link
+                        to={
+                          routePaths.users + '/' + encodeURIComponent(user.id)
+                        }
+                        aria-current={selected === user.id ? 'page' : undefined}
+                      >
+                        {userName(user)}
+                      </Link>
+                    </td>
+                    <td>{userStatus(user.status)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          ))}
+        <CursorPagination
+          label="Страницы пользователей"
+          cursor={cursor}
+          previous={previous}
+          next={
+            query.isError || query.isFetching
+              ? null
+              : (page?.next_cursor ?? null)
+          }
+          received={query.isError ? undefined : page?.data.length}
+          limit={limit}
+          goTo={goTo}
+        />
+      </section>
+    </div>
   )
 }

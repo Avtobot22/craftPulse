@@ -1,7 +1,11 @@
-import { PageHeading } from '@/shared/ui'
+import {
+  useInspectionSearchParams,
+  PageHeading,
+  SectionNavigation,
+} from '@/shared/ui'
 import { TriangleExclamation } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useOutletContext, useSearchParams } from 'react-router'
+import { useLocation, useOutletContext } from 'react-router'
 import { ApiError, isUnavailableError, listIngestConflicts } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
@@ -37,7 +41,7 @@ export function IngestConflictsPage({ api }: { api: ApiClient }) {
   const { actions } = useOutletContext<CurrentUser>()
   const canRead = actions.includes('sync.read')
   const canResolve = actions.includes('connections.manage')
-  const [search, setSearch] = useSearchParams()
+  const [search, setSearch] = useInspectionSearchParams()
   const location = useLocation()
   const status = search.get('status') === 'resolved' ? 'resolved' : 'open'
   const cursor = search.get('cursor') ?? ''
@@ -81,24 +85,27 @@ export function IngestConflictsPage({ api }: { api: ApiClient }) {
       aria-labelledby="ingest-conflicts-heading"
     >
       <PageHeading
+        footer={<SectionNavigation label="Возврат" back />}
         title="Конфликты приёма"
         icon={TriangleExclamation}
         description="Записи, которые требуют внимания при приёме данных из источников."
+        actions={
+          <SingleSelect
+            className="cp-page-filter"
+            aria-label="Статус конфликта"
+            value={status}
+            onValueChange={(value) => {
+              update(value === 'resolved' ? 'resolved' : 'open', '', limit)
+            }}
+            options={[
+              { value: 'open', content: 'Открытые' },
+              { value: 'resolved', content: 'Решённые' },
+            ]}
+          />
+        }
         id="ingest-conflicts-heading"
       />
-      <label className="cp-ingest-conflicts__filter">
-        Статус конфликта
-        <SingleSelect
-          value={status}
-          onValueChange={(value) => {
-            update(value === 'resolved' ? 'resolved' : 'open', '', limit)
-          }}
-          options={[
-            { value: 'open', content: 'Открытые' },
-            { value: 'resolved', content: 'Решённые' },
-          ]}
-        />
-      </label>
+
       {list.isPending && <LoadingState />}
       {list.isError && (
         <ErrorState

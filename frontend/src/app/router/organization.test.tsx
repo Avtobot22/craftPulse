@@ -737,7 +737,9 @@ it('сохраняет строки, скрытые пагинацией и по
   fireEvent.change(screen.getByLabelText('Поиск в списке'), {
     target: { value: 'Команда 25' },
   })
-  press('Изменить Команда 25')
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Изменить Команда 25' }),
+  )
   await fill('Имя', 'Отчёты')
   await confirm()
   await screen.findByText('Сохранённая версия структуры: 8')
@@ -753,8 +755,11 @@ it('показывает архивную команду при включени
   await screen.findByText('Сохранённая версия структуры: 7')
   const archived = { name: 'Изменить ' + team.name }
   expect(screen.queryByRole('button', archived)).not.toBeInTheDocument()
-  fireEvent.click(
-    screen.getByRole('checkbox', { name: 'Показать архивные записи' }),
-  )
+  const visibility = screen.getByRole('combobox', { name: 'Показывать' })
+  expect(visibility).toHaveTextContent('Только активные')
+  await chooseOption(visibility, 'Все, включая архивные')
   expect(screen.getByRole('button', archived)).toBeVisible()
+  press('Сбросить')
+  expect(visibility).toHaveTextContent('Только активные')
+  expect(screen.queryByRole('button', archived)).not.toBeInTheDocument()
 })

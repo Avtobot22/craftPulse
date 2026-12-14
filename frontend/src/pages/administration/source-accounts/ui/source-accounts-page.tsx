@@ -1,4 +1,4 @@
-import { PageHeading } from '@/shared/ui'
+import { FilterPanel, FilterRow, PageHeading } from '@/shared/ui'
 import { Persons } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
@@ -93,14 +93,14 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
         description="Сопоставьте аккаунты источников с участниками организации."
         id="accounts-heading"
       />
-      <form
-        ref={form}
-        className="cp-accounts"
-        onSubmit={(event) => {
-          event.preventDefault()
+      <FilterPanel
+        label="Фильтры учётных записей"
+        resetDisabled={!filters.assignment && !filters.instance}
+        onReset={() => {
+          filters.update({ nextAssignment: '', nextInstance: '' })
         }}
       >
-        <div className="cp-accounts__bar">
+        <FilterRow>
           <label>
             Статус привязки
             <SingleSelect
@@ -135,7 +135,15 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
               ]}
             />
           </label>
-        </div>
+        </FilterRow>
+      </FilterPanel>
+      <form
+        ref={form}
+        className="cp-accounts"
+        onSubmit={(event) => {
+          event.preventDefault()
+        }}
+      >
         {instancesQuery.isError && (
           <ErrorState
             reason="Не удалось загрузить экземпляры источников"

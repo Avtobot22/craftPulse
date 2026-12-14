@@ -212,6 +212,7 @@ export function WorkspaceOverview({
             ? [
                 {
                   id: 'daily',
+                  inspection: true,
                   label: 'Что обсудить на дейли',
                   to: {
                     pathname: routePaths.projectTimeline,

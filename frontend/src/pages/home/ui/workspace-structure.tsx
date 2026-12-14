@@ -1,15 +1,16 @@
-import { PageHeading } from '@/shared/ui'
 import { Layers } from '@gravity-ui/icons'
 import { TextInput } from '@gravity-ui/uikit'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import {
   EmptyState,
   ErrorState,
-  FormField,
   LoadingState,
+  PageHeading,
+  SectionNavigation,
+  useFilterSearch,
   useInspectionReturn,
 } from '@/shared/ui'
 import { useStructureLinks } from '../model/workspace-structure'
@@ -17,6 +18,24 @@ import type { WorkspaceStructureContext } from '../model/workspace-structure'
 import { WorkspaceStructureTables } from './workspace-structure-tables'
 import { StructureEditLink } from './structure-edit-link'
 import './workspace-structure.css'
+
+function StructureSearch({ onSearch }: { onSearch: (term: string) => void }) {
+  const { value, onUpdate, search } = useFilterSearch()
+  useEffect(() => {
+    onSearch(search)
+  }, [onSearch, search])
+
+  return (
+    <TextInput
+      className="cp-page-filter cp-page-filter_search"
+      aria-label="Поиск по структуре"
+      value={value}
+      onUpdate={onUpdate}
+      placeholder="Поиск по структуре"
+      hasClear
+    />
+  )
+}
 
 export function WorkspaceStructure({ api }: { api: ApiClient }) {
   const current = useOutletContext<
@@ -50,24 +69,16 @@ export function WorkspaceStructure({ api }: { api: ApiClient }) {
       <PageHeading
         title="Структура рабочего пространства"
         icon={Layers}
-        actions={canManage && <StructureEditLink />}
+        actions={
+          (hasChoices || loading) && <StructureSearch onSearch={setSearch} />
+        }
+        footer={
+          <SectionNavigation label="Навигация по структуре" back>
+            {canManage && <StructureEditLink />}
+          </SectionNavigation>
+        }
         description="Команды, проекты, сервисы и компоненты, доступные в рабочем пространстве."
       />
-      {(hasChoices || loading) && (
-        <div className="cp-structure__search">
-          <FormField label="Поиск по структуре">
-            {(id) => (
-              <TextInput
-                id={id}
-                value={search}
-                onUpdate={setSearch}
-                placeholder="Команда, проект, сервис или компонент"
-                hasClear
-              />
-            )}
-          </FormField>
-        </div>
-      )}
       {scope.directoryProjects.isError && (
         <ErrorState
           reason="Не удалось загрузить список проектов"

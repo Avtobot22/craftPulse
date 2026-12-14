@@ -1,3 +1,4 @@
+import { CalendarField } from '@/shared/ui'
 import { Button } from '@gravity-ui/uikit'
 import type { CalendarDraft } from '../api/workflow-responses'
 import { weekdays } from '../api/workflow-responses'
@@ -73,35 +74,35 @@ export function CalendarForm({
       </fieldset>
       <div className="cp-workflow__row">
         {(['work_start', 'work_end'] as const).map((key) => (
-          <label key={key} className="cp-workflow__field">
-            {labels['/' + key]}
-            <input
+          <div key={key} className="cp-workflow__field">
+            <CalendarField
+              label={labels['/' + key]}
               {...fieldProps(scope, issues, '/' + key)}
-              type="time"
+              kind="time"
               value={draft[key] ?? ''}
-              onChange={(event) => {
-                onChange({ ...draft, [key]: event.target.value || null })
+              onUpdate={(nextValue) => {
+                onChange({ ...draft, [key]: nextValue || null })
               }}
             />
             <FieldMessage scope={scope} issues={issues} path={'/' + key} />
-          </label>
+          </div>
         ))}
       </div>
       <fieldset {...fieldProps(scope, issues, '/holidays')}>
         <legend>Праздники</legend>
         {draft.holidays.map((day, index) => (
           <div className="cp-workflow__row" key={index}>
-            <label className="cp-workflow__field">
-              Дата праздника {index + 1}
-              <input
+            <div className="cp-workflow__field">
+              <CalendarField
+                label={'Дата праздника ' + String(index + 1)}
                 {...fieldProps(scope, issues, `/holidays/${String(index)}`)}
-                type="date"
+                kind="date"
                 value={day}
-                onChange={(event) => {
+                onUpdate={(nextValue) => {
                   onChange({
                     ...draft,
                     holidays: draft.holidays.map((value, at) =>
-                      at === index ? event.target.value : value,
+                      at === index ? nextValue : value,
                     ),
                   })
                 }}
@@ -111,7 +112,7 @@ export function CalendarForm({
                 issues={issues}
                 path={`/holidays/${String(index)}`}
               />
-            </label>
+            </div>
             <Button
               type="button"
               view="outlined"

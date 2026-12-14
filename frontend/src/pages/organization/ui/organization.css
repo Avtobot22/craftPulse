@@ -48,17 +48,6 @@
   margin: 0;
 }
 
-.cp-org__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px 20px;
-}
-
-.cp-org__search {
-  flex: 0 1 22rem;
-}
-
 .cp-org__table {
   margin-block: 12px;
 }

@@ -65,15 +65,24 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
     : query.data?.data.slice(0, limit)
   const nextCursor = connections ? (query.data?.next_cursor ?? null) : null
 
-  const addConnection = () => void navigate(routePaths.connectionNew)
+  const addConnection = () =>
+    void navigate(routePaths.connectionNew, { state: { fromInspection: true } })
   const navigation = [
     ...(actions.includes('imports.create')
-      ? [{ id: 'import', label: 'Импорт', to: routePaths.importPackage }]
+      ? [
+          {
+            id: 'import',
+            inspection: true,
+            label: 'Импорт',
+            to: routePaths.importPackage,
+          },
+        ]
       : []),
     ...(canReadSync
       ? [
           {
             id: 'receipts',
+            inspection: true,
             label: 'Журнал приёма',
             to: routePaths.receiptJournal,
           },
@@ -89,9 +98,33 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
         id="connections-heading"
         description="Источники организации, области сбора и результаты последней синхронизации."
         actions={
-          <Button view="normal" size="xl" onClick={addConnection}>
-            Добавить подключение
-          </Button>
+          <>
+            <SingleSelect
+              className="cp-page-filter"
+              aria-label="Статус подключения"
+              value={status ?? 'all'}
+              onValueChange={(value) => {
+                updateFilter('status', value)
+              }}
+              options={[
+                { value: 'all', content: 'Все статусы' },
+                ...connectionStatuses.map((value) => ({
+                  value: value,
+                  content: connectionStatusLabels[value],
+                })),
+              ]}
+            />
+
+            <Button
+              view="normal"
+              size="xl"
+              aria-label="Добавить подключение"
+              onClick={addConnection}
+            >
+              Добавить
+              <span className="cp-connections__add-detail"> подключение</span>
+            </Button>
+          </>
         }
         footer={
           navigation.length > 0 && (
@@ -102,22 +135,7 @@ export function ConnectionsPage({ api }: { api: ApiClient }) {
           )
         }
       />
-      <label className="cp-connections__filter">
-        Статус подключения
-        <SingleSelect
-          value={status ?? 'all'}
-          onValueChange={(value) => {
-            updateFilter('status', value)
-          }}
-          options={[
-            { value: 'all', content: 'Все статусы' },
-            ...connectionStatuses.map((value) => ({
-              value: value,
-              content: connectionStatusLabels[value],
-            })),
-          ]}
-        />
-      </label>
+
       {query.isPending && <LoadingState />}
       {query.isError && (
         <ErrorState

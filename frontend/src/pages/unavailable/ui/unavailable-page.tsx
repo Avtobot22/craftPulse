@@ -102,6 +102,8 @@ export function UnavailablePage({
         actions={
           !sourceLinks && (
             <Button
+              view="normal"
+              size="xl"
               onClick={() => {
                 if (back?.viaHistory) {
                   void navigate(-1)

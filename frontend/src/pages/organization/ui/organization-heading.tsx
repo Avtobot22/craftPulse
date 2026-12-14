@@ -1,11 +1,12 @@
-import { Link, useLocation } from 'react-router'
-import { Button } from '@gravity-ui/uikit'
+import { useLocation } from 'react-router'
 import { routePaths } from '@/shared/config'
 import { Layers } from '@gravity-ui/icons'
-import type { ReactNode } from 'react'
-import { PageHeading } from '@/shared/ui'
+import type { ComponentProps } from 'react'
+import { PageHeading, SectionNavigation } from '@/shared/ui'
 
-export function OrganizationHeading({ footer }: { footer?: ReactNode }) {
+export function OrganizationHeading({
+  items = [],
+}: Pick<ComponentProps<typeof SectionNavigation>, 'items'>) {
   const state: unknown = useLocation().state
   const search =
     state &&
@@ -13,23 +14,23 @@ export function OrganizationHeading({ footer }: { footer?: ReactNode }) {
     'structureSearch' in state &&
     typeof state.structureSearch === 'string'
       ? state.structureSearch
-      : ''
+      : undefined
   return (
     <PageHeading
       title="Структура рабочего пространства"
       icon={Layers}
       description="Настройка команд, проектов, сервисов, компонентов и связей между ними."
-      actions={
-        <Button
-          component={Link}
-          to={{ pathname: routePaths.workspaceStructure, search }}
-          role="link"
-          view="outlined"
-        >
-          К просмотру структуры
-        </Button>
+      footer={
+        <SectionNavigation
+          label="Разделы структуры"
+          back={
+            search !== undefined
+              ? { pathname: routePaths.workspaceStructure, search }
+              : true
+          }
+          items={items}
+        />
       }
-      footer={footer}
     />
   )
 }

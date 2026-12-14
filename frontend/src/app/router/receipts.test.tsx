@@ -403,6 +403,17 @@ it('opens the journal from UI-11 with a connection filter and combines all four 
       project_id: project.id,
     })
   })
+  fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+  await waitFor(() => {
+    const query = requests
+      .filter(({ pathname }) => pathname === journalApi)
+      .at(-1)?.searchParams
+    expect(Object.fromEntries(query ?? [])).toEqual({
+      limit: '25',
+      project_id: project.id,
+    })
+  })
+  expect(screen.getByRole('button', { name: 'Сбросить' })).toBeDisabled()
   fireEvent.click(await screen.findByRole('link', { name: id }))
   expect(
     await screen.findByRole('heading', { name: 'Квитанция приёма' }),

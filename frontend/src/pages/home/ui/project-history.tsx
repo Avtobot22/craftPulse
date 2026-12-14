@@ -6,7 +6,13 @@ import { Link, useSearchParams } from 'react-router'
 import { isUnavailableError, listProjectTimeline } from '@/shared/api'
 import type { ApiClient, ProjectTimelinePageData } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ErrorState, FormField, SingleSelect, EmptyState } from '@/shared/ui'
+import {
+  CalendarField,
+  ErrorState,
+  FormField,
+  SingleSelect,
+  EmptyState,
+} from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 import { HistoryReview } from './history-review'
 import { ProjectCITime } from './project-ci-time'
@@ -229,11 +235,10 @@ export function ProjectHistory({
             </FormField>
             <FormField label="По месяц включительно">
               {(id) => (
-                <input
-                  className="cp-form-field__calendar"
+                <CalendarField
                   id={id}
                   name="month"
-                  type="month"
+                  kind="month"
                   required
                   min="1000-01"
                   max={latest}

@@ -1,3 +1,4 @@
+import { CalendarField } from '@/shared/ui'
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
@@ -38,26 +39,22 @@ export function TargetPeriodForm({
       <fieldset>
         <legend>Период исторического ориентира</legend>
         <div className="cp-targets__fields">
-          <label>
-            Начало периода
-            <input
-              type="date"
-              name="from"
-              defaultValue={from}
-              aria-invalid={error}
-              aria-describedby={error ? 'target-period-error' : undefined}
-            />
-          </label>
-          <label>
-            Конец периода (исключительно)
-            <input
-              type="date"
-              name="to"
-              defaultValue={to}
-              aria-invalid={error}
-              aria-describedby={error ? 'target-period-error' : undefined}
-            />
-          </label>
+          <CalendarField
+            label="Начало периода"
+            kind="date"
+            name="from"
+            defaultValue={from}
+            aria-invalid={error}
+            aria-describedby={error ? 'target-period-error' : undefined}
+          />
+          <CalendarField
+            label="Конец периода (исключительно)"
+            kind="date"
+            name="to"
+            defaultValue={to}
+            aria-invalid={error}
+            aria-describedby={error ? 'target-period-error' : undefined}
+          />
           <Button type="submit" size="xl" view="outlined" disabled={loading}>
             Показать ориентир
           </Button>

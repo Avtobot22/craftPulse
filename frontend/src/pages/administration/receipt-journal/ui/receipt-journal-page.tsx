@@ -25,7 +25,7 @@ import './receipt-journal.css'
 export function ReceiptJournalPage({ api }: { api: ApiClient }) {
   const { actions } = useOutletContext<CurrentUser>()
   const allowed = actions.includes('sync.read')
-  const { search, filter, page } = useCursorSearch()
+  const { search, filter, updateFilters, page } = useCursorSearch()
   const filters = readJournalFilters(search)
   const receipts = useQuery({
     ...listReceipts(api, {
@@ -58,11 +58,13 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
         footer={
           <SectionNavigation
             label="Импорт и конфликты приёма"
+            back
             items={[
               ...(actions.includes('imports.create')
                 ? [
                     {
                       id: 'import',
+                      inspection: true,
                       label: 'Импортировать файл',
                       to: routePaths.importPackage,
                     },
@@ -70,6 +72,7 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
                 : []),
               {
                 id: 'conflicts',
+                inspection: true,
                 label: 'Конфликты приёма организации',
                 to: adminLinks.ingestConflicts(),
               },
@@ -82,6 +85,9 @@ export function ReceiptJournalPage({ api }: { api: ApiClient }) {
         actions={actions}
         filters={filters}
         onChange={filter}
+        onReset={() => {
+          updateFilters({ channel: '', status: '', connection_id: '' })
+        }}
       />
       {receipts.isPending && <LoadingState />}
       {receipts.isError && (

@@ -1,8 +1,19 @@
 .cp-structure {
+  container: structure / inline-size;
   display: grid;
   gap: var(--g-spacing-4);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+@container structure (max-width: 42rem) {
+  .cp-page-heading:has(> .cp-page-heading__actions:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-page-heading__actions > .cp-page-filter_search {
+    flex-grow: 1;
+  }
 }
 
 .cp-structure h1,
@@ -14,10 +25,6 @@
   min-width: 0;
   border-radius: var(--cp-panel-radius);
   background: var(--cp-surface);
-}
-
-.cp-structure__search {
-  width: min(100%, 28rem);
 }
 
 .cp-structure__groups {

@@ -5,7 +5,12 @@ import { generatePath, useSearchParams } from 'react-router'
 import { testHistory } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
+import {
+  CalendarField,
+  DataTable,
+  EmptyState,
+  InspectionLink,
+} from '@/shared/ui'
 import { MonthlyCaseResults } from './monthly-case-results'
 import { TestAttention } from './test-attention'
 import './test-history.css'
@@ -95,18 +100,16 @@ export function TestHistoryPanel({
     >
       <header className="cp-test-history__header">
         <h2 id="test-history-title">Тесты и покрытие за месяц</h2>
-        <label>
-          Месяц (UTC){' '}
-          <input
-            type="month"
-            max={current}
-            value={month}
-            onChange={(event) => {
-              if (event.target.value && event.target.value <= current)
-                setMonth(event.target.value)
-            }}
-          />
-        </label>
+        <CalendarField
+          label="Месяц (UTC)"
+          kind="month"
+          required
+          max={current}
+          value={month}
+          onUpdate={(nextValue) => {
+            if (nextValue && nextValue <= current) setMonth(nextValue)
+          }}
+        />
       </header>
       {query.isError ? (
         <p role="status">

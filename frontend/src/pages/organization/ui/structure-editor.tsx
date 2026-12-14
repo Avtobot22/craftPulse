@@ -1,14 +1,18 @@
 import { ComponentDiscovery } from './component-discovery'
 import { Button, TextInput } from '@gravity-ui/uikit'
-import { useId, useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import type { SubmitEvent } from 'react'
 import type { ApiClient, ApiResponse } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import {
   ChangeConfirmationDialog,
-  SectionNavigation,
+  FilterPanel,
+  FilterRow,
+  FormField,
+  SingleSelect,
   UnsavedChangesDialog,
+  useFilterSearch,
 } from '@/shared/ui'
 import type { Structure } from '../api/structure'
 import { recordKey, readSelection, tabFor, tabs } from '../model/selection'
@@ -51,11 +55,11 @@ export function StructureEditor({
   const [params, setParams] = useSearchParams()
   const state: unknown = useLocation().state
   const navigate = useNavigate()
-  const [filter, setFilter] = useState('')
+  const listSearch = useFilterSearch()
+  const filter = listSearch.search
   const [showArchived, setShowArchived] = useState(false)
   const [discardRequested, setDiscardRequested] = useState(false)
   const [scrollTarget, setScrollTarget] = useState<string>()
-  const filterId = useId()
   const externalNames = new Map(
     [...catalog.areas, ...catalog.people].map(({ id, name }) => [id, name]),
   )
@@ -203,8 +207,8 @@ export function StructureEditor({
     )
   }
 
-  const matches = (text: string) =>
-    text.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())
+  const query = filter.toLocaleLowerCase()
+  const matches = (text: string) => text.toLocaleLowerCase().includes(query)
   const ownerId =
     section === 'teams' || section === 'projects'
       ? draft[section][index]?.id
@@ -375,21 +379,54 @@ export function StructureEditor({
   return (
     <>
       <OrganizationHeading
-        footer={
-          <SectionNavigation
-            label="Разделы структуры"
-            items={tabs.map((item) => ({
-              id: item.id,
-              label: item.label,
-              current: tab.id === item.id,
-              onSelect: () => {
-                setFilter('')
-                select(item.section)
-              },
-            }))}
-          />
-        }
+        items={tabs.map((item) => ({
+          id: item.id,
+          label: item.label,
+          current: tab.id === item.id,
+          onSelect: () => {
+            listSearch.reset()
+            select(item.section)
+          },
+        }))}
       />
+      <FilterPanel
+        label="Фильтры структуры"
+        resetDisabled={!listSearch.value && !showArchived}
+        onReset={() => {
+          listSearch.reset()
+          setShowArchived(false)
+        }}
+      >
+        <FilterRow>
+          {tab.id !== 'links' && (
+            <FormField label="Поиск в списке">
+              {(id) => (
+                <TextInput
+                  id={id}
+                  value={listSearch.value}
+                  onUpdate={listSearch.onUpdate}
+                  hasClear
+                />
+              )}
+            </FormField>
+          )}
+          <FormField label="Показывать">
+            {(id) => (
+              <SingleSelect
+                id={id}
+                value={showArchived ? 'all' : 'active'}
+                options={[
+                  { value: 'active', content: 'Только активные' },
+                  { value: 'all', content: 'Все, включая архивные' },
+                ]}
+                onValueChange={(value) => {
+                  setShowArchived(value === 'all')
+                }}
+              />
+            )}
+          </FormField>
+        </FilterRow>
+      </FilterPanel>
       {editor.recovery && (
         <section role="status">
           <p>{editor.recovery.message}</p>
@@ -413,24 +450,6 @@ export function StructureEditor({
       )}
       <form className="cp-org" onSubmit={submit} noValidate>
         <StructureErrors issues={editor.issues} showIssue={showIssue} />
-        <div className="cp-org__toolbar">
-          {tab.id !== 'links' && (
-            <div className="cp-org__field cp-org__search">
-              <label htmlFor={filterId}>Поиск в списке</label>
-              <TextInput id={filterId} value={filter} onUpdate={setFilter} />
-            </div>
-          )}
-          <label>
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(event) => {
-                setShowArchived(event.target.checked)
-              }}
-            />
-            Показать архивные записи
-          </label>
-        </div>
         <div className="cp-org__workspace">
           <div className="cp-org__lists">
             {tab.id === 'links' ? (

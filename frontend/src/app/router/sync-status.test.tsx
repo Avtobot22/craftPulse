@@ -1,3 +1,4 @@
+import { pasteCalendar } from '../../../test/paste-calendar'
 import { focusManager } from '@tanstack/react-query'
 import {
   act,
@@ -633,9 +634,10 @@ it('shows which reports depend on the connection and updates the administrator s
   )
   expect(section.getByText('Указанный срок ключа истёк')).toBeVisible()
   expect(section.getByText('Поток задач и динамика эпиков')).toBeVisible()
-  fireEvent.change(section.getByLabelText('Срок действия ключа (UTC)'), {
-    target: { value: '2028-05-04T10:00' },
-  })
+  pasteCalendar(
+    section.getByLabelText('Срок действия ключа (UTC)'),
+    '04.05.2028 10:00',
+  )
   fireEvent.click(section.getByRole('button', { name: 'Сохранить срок' }))
   await waitFor(() => {
     expect(writes).toHaveBeenCalledTimes(1)
