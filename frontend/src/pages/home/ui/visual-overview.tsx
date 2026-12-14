@@ -28,6 +28,7 @@ import type { ScopeLink } from '../model/operations'
 import type { SectionId } from '../model/workspace-sections'
 import { activityCheckUnavailable } from './project-history'
 import { TaskDebt } from './task-debt'
+import { ReviewAge } from './review-overview'
 import { CloudStatus } from '@/shared/ui'
 
 interface Props {
@@ -233,80 +234,18 @@ function Reviews({ api, project, link, actions }: Panel) {
     }),
     refetchOnMount: 'always',
   })
-  const [more, setMore] = useState(false)
   return (
     <Card
       title="Открытые запросы на слияние"
       action={<Link to={link(routePaths.mergeRequestQueue)}>Ревью</Link>}
     >
       <Result query={query}>
-        {(page) => {
-          const since = (v: string) =>
-            Math.max(
-              0,
-              Math.floor((query.dataUpdatedAt - Date.parse(v)) / 86400000),
-            )
-          const groups = [
-            ['Больше 14 дней', 15, Infinity],
-            ['8–14 дней', 8, 14],
-            ['До 7 дней', 0, 7],
-          ] as const
-          const old = page.data.filter((m) => since(m.opened_at) > 14).length
-          return (
-            <>
-              <div className="pv-stat">
-                <b>{old}</b> из {page.data.length} открыты дольше двух недель
-              </div>
-              {groups.map(([label, lo, hi]) => {
-                const rows = page.data.filter(
-                  (m) => since(m.opened_at) >= lo && since(m.opened_at) <= hi,
-                )
-                return (
-                  <div key={label} className="pv-group">
-                    <small>{label}</small>
-                    <div>
-                      {(more ? rows : rows.slice(0, 10)).map((m) => (
-                        <Link
-                          key={m.id}
-                          className={lo === 15 ? 'pv-old' : ''}
-                          title={m.title ?? m.id}
-                          to={link(
-                            generatePath(routePaths.mergeRequestSummary, {
-                              mr: m.id,
-                            }),
-                            { head_sha: m.head_sha },
-                          )}
-                        >
-                          {m.iid != null
-                            ? '#' + String(m.iid)
-                            : (m.title ?? 'MR')}
-                          {m.draft ? ' (черновик)' : ''}
-                        </Link>
-                      ))}
-                      {!rows.length && '—'}
-                      {!more && rows.length > 10 && (
-                        <button
-                          className="pv-text"
-                          onClick={() => {
-                            setMore(true)
-                          }}
-                        >
-                          +{rows.length - 10}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-              <small>
-                {page.next_cursor
-                  ? 'Показаны 50 самых старых запросов'
-                  : 'Срок считаем с даты открытия запроса'}
-              </small>
-              {page.access_limited && <Limited actions={actions} />}
-            </>
-          )
-        }}
+        {(page) => (
+          <>
+            <ReviewAge page={page} updated={query.dataUpdatedAt} link={link} />
+            {page.access_limited && <Limited actions={actions} />}
+          </>
+        )}
       </Result>
     </Card>
   )

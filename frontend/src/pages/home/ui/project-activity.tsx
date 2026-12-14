@@ -7,6 +7,7 @@ import {
 } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { useState } from 'react'
 import { Link, generatePath, useSearchParams } from 'react-router'
 import { CheckReportState, CIOutcome } from '@/entities/check-report'
@@ -436,6 +437,7 @@ function RunOutcomes({
   period: BuildPeriod
 }) {
   const [search, setSearch] = useSearchParams()
+  const visual = useVisualMode()
   const mode: BuildChartMode =
     search.get('build_mode') === 'share' ? 'share' : 'count'
   function setMode(value: BuildChartMode) {
@@ -461,6 +463,7 @@ function RunOutcomes({
   return (
     <section
       className="cp-ops__panel cp-build-outcomes"
+      data-visual={visual}
       aria-labelledby="build-outcomes-heading"
     >
       <h2 id="build-outcomes-heading">Исходы сборок за период</h2>
@@ -475,7 +478,18 @@ function RunOutcomes({
             )
             return (
               <div key={outcome}>
-                <dt>{label}</dt>
+                <dt>
+                  {visual && (
+                    <span
+                      className="cp-build-outcomes__key"
+                      data-outcome={outcome}
+                      aria-hidden="true"
+                    >
+                      <Icon data={legendIcons[outcome]} size={14} />
+                    </span>
+                  )}
+                  {label}
+                </dt>
                 <dd>
                   {count > 0 ? (
                     <Link
@@ -526,20 +540,22 @@ function RunOutcomes({
           Доля
         </Button>
       </div>
-      <ul
-        className="cp-build-outcomes__legend"
-        role="list"
-        aria-label="Легенда исходов"
-      >
-        {buildOutcomes.map((outcome) => (
-          <li key={outcome}>
-            <span data-outcome={outcome} aria-hidden="true">
-              <Icon data={legendIcons[outcome]} size={14} />
-            </span>
-            <span>{pipelineCompletionLabels[outcome]}</span>
-          </li>
-        ))}
-      </ul>
+      {(!visual || !finished) && (
+        <ul
+          className="cp-build-outcomes__legend"
+          role="list"
+          aria-label="Легенда исходов"
+        >
+          {buildOutcomes.map((outcome) => (
+            <li key={outcome}>
+              <span data-outcome={outcome} aria-hidden="true">
+                <Icon data={legendIcons[outcome]} size={14} />
+              </span>
+              <span>{pipelineCompletionLabels[outcome]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <OutcomeChart weeks={weeks} link={link} mode={mode} />
       {mode === 'share' && weeks.some((week) => week.total === 0) && (
         <p className="cp-ops__note">

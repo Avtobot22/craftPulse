@@ -453,7 +453,13 @@ export function WorkspaceOverview({
                   ))}
               {project &&
                 show('project-documents-title', 'docs') &&
-                canDocs && <ProjectDocuments api={api} project={project.id} />}
+                canDocs && (
+                  <ProjectDocuments
+                    api={api}
+                    project={project.id}
+                    canReadTimeline={canTasks}
+                  />
+                )}
             </div>
           )}
         {canCI && show('test-history', 'delivery') && testScope && (

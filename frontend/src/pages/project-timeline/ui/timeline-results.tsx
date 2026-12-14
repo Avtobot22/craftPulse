@@ -1,4 +1,6 @@
-import { pipelineCompletionLabels } from '@/shared/config'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { DailyAgenda } from './daily-agenda'
+import { providerLabel, pipelineCompletionLabels } from '@/shared/config'
 import { Alert, Button, Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect } from 'react'
@@ -39,6 +41,7 @@ export function TimelineResults({
   canReadRevision: boolean
   canReadCI: boolean
 }) {
+  const agenda = useVisualMode() && params.daily
   const query = useInfiniteQuery({
     ...projectTimelinePages(api, projectId, params),
     refetchOnMount: 'always',
@@ -176,7 +179,9 @@ export function TimelineResults({
           }
         />
       )}
-      <TimelineCoverage page={page} from={params.from} to={params.to} />
+      {(!agenda || historyMissing || historyUncertain) && (
+        <TimelineCoverage page={page} from={params.from} to={params.to} />
+      )}
       <RestrictedResults access_limited={limited} />
       <section
         className="cp-timeline__results"
@@ -190,24 +195,35 @@ export function TimelineResults({
           tabIndex={-1}
         >
           {params.daily
-            ? 'Изменения плана и проверок'
+            ? agenda
+              ? 'Повестка дня'
+              : 'Изменения плана и проверок'
             : completion
               ? 'Завершённые сборки'
               : 'События'}
         </Text>
-        {params.daily && (
+        {params.daily && !agenda && (
           <p>
             До трёх изменений за день. Сначала сбои проверок и изменения связей,
             сроков и ответственных за ревью.
           </p>
         )}
-        {events.length > 0 && (
+        {!agenda && events.length > 0 && (
           <Text as="p" role="status" color="secondary">
             Получено: {events.length}
           </Text>
         )}
         {events.length ? (
-          params.daily ? (
+          agenda ? (
+            <DailyAgenda
+              api={api}
+              events={events}
+              projectId={projectId}
+              params={params}
+              returnPosition={returnPosition}
+              canReadCI={canReadCI}
+            />
+          ) : params.daily ? (
             <DailyBrief
               events={events}
               params={params}
@@ -276,6 +292,20 @@ export function TimelineResults({
           </Button>
         )}
       </section>
+      {agenda &&
+        !historyMissing &&
+        !historyUncertain &&
+        ((page.sources?.length ?? 0) > 0 || page.history_from !== null) && (
+          <details className="cp-surface cp-agenda-sources">
+            <summary>
+              История по источникам ·{' '}
+              {page.sources?.length
+                ? page.sources.map((s) => providerLabel(s.provider)).join(' · ')
+                : 'Проект'}
+            </summary>
+            <TimelineCoverage page={page} from={params.from} to={params.to} />
+          </details>
+        )}
     </>
   )
   return stale ? (

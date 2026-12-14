@@ -230,3 +230,83 @@
     var(--g-color-base-generic) 5px 8px
   );
 }
+
+.cp-build-outcomes[data-visual='true'] .cp-fact-list {
+  margin-block: 14px 18px;
+}
+.cp-build-outcomes[data-visual='true'] .cp-ops__series {
+  position: relative;
+  margin-block: 0 14px;
+  padding: 2px 0;
+}
+.cp-build-outcomes[data-visual='true'] .cp-fact-list dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cp-build-outcomes__key {
+  display: grid;
+  place-items: center;
+  flex: 0 0 19px;
+  height: 19px;
+  border-radius: 5px;
+  color: #fff;
+  background: var(--outcome-pattern) var(--outcome-fill);
+}
+.cp-build-outcomes[data-visual='true'] .cp-fact-list dd {
+  padding-inline-start: 26px;
+}
+.cp-build-outcomes[data-visual='true'] .cp-fact-list dd a {
+  color: var(--ws-ink);
+  text-decoration: none;
+}
+.cp-build-outcomes[data-visual='true'] .cp-fact-list dd a:hover {
+  color: var(--ws-accent);
+  text-decoration: underline;
+}
+.cp-build-outcomes[data-visual='true'] [data-outcome='success'] {
+  --outcome-fill: #414754;
+}
+.cp-build-outcomes[data-visual='true'] [data-outcome='failed'] {
+  --outcome-fill: #b52339;
+}
+.cp-build-outcomes[data-visual='true'] [data-outcome='canceled'] {
+  --outcome-fill: #69717e;
+}
+.cp-build-outcomes[data-visual='true'] [data-outcome='skipped'] {
+  --outcome-fill: #565960;
+}
+.cp-build-outcomes[data-visual='true'] .cp-build-outcomes__segment {
+  container: outcome-segment / inline-size;
+}
+@container outcome-segment (max-width: 4.25rem) {
+  .cp-build-outcomes__segment > span {
+    display: none;
+  }
+}
+@container build-outcomes (max-width: 32rem) {
+  .cp-build-outcomes[data-visual='true'] .cp-fact-list > div {
+    flex: 1 1 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+  }
+  .cp-build-outcomes[data-visual='true'] .cp-fact-list dd {
+    font-size: 1.0625rem;
+    padding: 0;
+    white-space: nowrap;
+    margin: 0;
+  }
+  .cp-build-outcomes[data-visual='true']
+    :is(.cp-build-outcomes__axis, .cp-build-outcomes__week) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 6px;
+    padding-block: 8px;
+  }
+  .cp-build-outcomes[data-visual='true']
+    :is(.cp-build-outcomes__axis > div, .cp-build-outcomes__track) {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+}

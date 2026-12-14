@@ -1,3 +1,4 @@
+import { VisualMode } from '@/shared/lib/visual-mode'
 import { Provider } from '@gravity-ui/uikit'
 import { pasteCalendar } from '../../../../test/paste-calendar'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -22,7 +23,10 @@ const wikiURL =
 
 afterEach(cleanup)
 
-function mount(data: components['schemas']['ProjectDocumentCatalog']) {
+function mount(
+  data: components['schemas']['ProjectDocumentCatalog'],
+  visual = false,
+) {
   const fetcher = vi.fn<typeof fetch>(() => Promise.resolve(jsonResponse(data)))
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -31,7 +35,9 @@ function mount(data: components['schemas']['ProjectDocumentCatalog']) {
     <Provider lang="ru">
       <MemoryRouter initialEntries={[`/?project_id=${project}&mr_id=ignored`]}>
         <QueryClientProvider client={client}>
-          <ProjectDocuments api={new ApiClient(fetcher)} project={project} />
+          <VisualMode value={visual}>
+            <ProjectDocuments api={new ApiClient(fetcher)} project={project} />
+          </VisualMode>
         </QueryClientProvider>
       </MemoryRouter>
     </Provider>,
@@ -242,4 +248,66 @@ it('показывает путь к доступу, когда выборка C
       name: 'Проверить подключение учётной записи Confluence',
     }),
   ).toHaveAttribute('href', '/source-links')
+})
+
+it('разделяет даты версий и проверок и раскрывает структуру по сервисам', async () => {
+  const git = documentPage.data[0]
+  if (!git) throw new Error('Missing Git document fixture')
+  const recent = new Date(Date.now() - 86400000).toISOString()
+  mount(
+    {
+      access_limited: false,
+      access_notes: [],
+      data: [
+        {
+          services: [{ service_id: service.id, service_name: service.name }],
+          document: { ...git, last_checked_at: recent },
+        },
+        {
+          services: [],
+          document: {
+            ...git,
+            id: '0193a5b0-e5e5-7000-8000-000000000005',
+            doc_format: 'confluence',
+            title: 'План',
+            path: null,
+            source_url: wikiURL,
+            source_updated_at: recent,
+            last_checked_at: null,
+            open_violations: null,
+          },
+        },
+      ],
+      check_counts: [
+        {
+          doc_format: 'confluence',
+          unchecked: 1,
+          incomplete: 0,
+          clear: 0,
+          findings: 0,
+        },
+        {
+          doc_format: 'markdown',
+          unchecked: 0,
+          incomplete: 0,
+          clear: 0,
+          findings: 1,
+        },
+      ],
+    },
+    true,
+  )
+  const news = within(
+    await screen.findByRole('region', {
+      name: 'Последние события документации',
+    }),
+  )
+  expect(news.getByText('План')).toBeVisible()
+  expect(news.queryByText('Руководство Billing')).toBeNull()
+  fireEvent.click(news.getByText('Последние проверки'))
+  expect(news.getByText('Руководство Billing')).toBeVisible()
+  expect(news.queryByText('План')).toBeNull()
+  fireEvent.click(screen.getByText('Billing'))
+  expect(screen.getByText(/Каталог сервиса «Billing»/u)).toBeVisible()
+  expect(screen.getByText('0 из 2')).toBeVisible()
 })

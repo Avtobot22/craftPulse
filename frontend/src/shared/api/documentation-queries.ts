@@ -187,9 +187,10 @@ export function filteredProjectDocuments(
   api: ApiClient,
   project: string,
   filter: Omit<ProjectDocumentParams, 'limit' | 'cursor'>,
+  limit = 20,
 ) {
   return infiniteQueryOptions({
-    queryKey: ['documentation', 'project-checks', project, filter],
+    queryKey: ['documentation', 'project-checks', project, filter, limit],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) =>
       (
@@ -200,7 +201,7 @@ export function filteredProjectDocuments(
             pathParams: { project_id: project },
             query: {
               ...filter,
-              limit: 20,
+              limit,
               ...(pageParam ? { cursor: pageParam } : {}),
             },
             signal,

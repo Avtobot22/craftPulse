@@ -4,15 +4,12 @@ import { generatePath, Link } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { ReviewWaitDetails } from '@/entities/merge-request'
 import { RestrictedResults } from '@/entities/result-access'
-import { listMergeRequests } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import type { ScopeLink } from '../model/operations'
 
-const groups = {
-  no_reviewer: 'Нужен ревьюер',
-  awaiting_first_response: 'Нужен первый ответ человека',
-}
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { ReviewQueues, groups, waitingQuery } from './review-overview'
 interface Props {
   api: ApiClient
   project: string
@@ -24,16 +21,7 @@ function WaitingGroup({
   link,
   group,
 }: Props & { group: keyof typeof groups }) {
-  const query = useQuery({
-    ...listMergeRequests(api, {
-      project_id: project,
-      review_wait: group,
-      state: 'open',
-      sort: '-wait',
-      limit: 5,
-    }),
-    refetchOnMount: 'always',
-  })
+  const query = useQuery(waitingQuery(api, project, group))
   const result =
     query.isError || (query.isFetching && !query.isFetchedAfterMount)
       ? undefined
@@ -124,6 +112,8 @@ function WaitingGroup({
 }
 
 export function ReviewAttention(props: Props) {
+  const visual = useVisualMode()
+  if (visual) return <ReviewQueues {...props} />
   return (
     <section className="cp-ops__panel cp-ops__wide" aria-label="Что ждёт ревью">
       <h2>Что ждёт ревью</h2>

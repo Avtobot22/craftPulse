@@ -3,20 +3,20 @@ import { useState } from 'react'
 import { FilteredDocuments } from './filtered-documents'
 import type { ApiClient, components, DocumentCheckFilter } from '@/shared/api'
 
-const formats = {
+export const formats = {
   markdown: 'Markdown в Git',
   openapi: 'OpenAPI в Git',
   confluence: 'Confluence',
 }
-const states = {
+export const states = {
   findings: 'С замечаниями',
   clear: 'Проверены без замечаний',
   unchecked: 'Без проверки',
   incomplete: 'Нет полного результата',
 }
-const stateKeys = Object.keys(states) as (keyof typeof states)[]
+export const stateKeys = Object.keys(states) as (keyof typeof states)[]
 type Group = components['schemas']['DocumentCheckCounts']
-function knownFormat(value: string): value is keyof typeof formats {
+export function knownFormat(value: string): value is keyof typeof formats {
   return value === 'markdown' || value === 'openapi' || value === 'confluence'
 }
 

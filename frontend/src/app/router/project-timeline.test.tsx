@@ -19,6 +19,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { v28Attempts, jobKey } from '../../../test/pipeline-fixtures'
 import { chooseOption } from '../../../test/choose-option'
 import {
   mrReference,
@@ -121,11 +122,14 @@ function mount(
       ),
     } satisfies Schema['TimelinePage']),
   ciRead = false,
+  attempts?: () => Response,
 ) {
   const requests = vi.fn(respond)
   const runtime = createAppRuntime((input) => {
     if (typeof input !== 'string') throw new Error('Expected a request URL')
     const url = new URL(input, 'https://craftpulse.test')
+    if (attempts && url.pathname.endsWith('/attempts'))
+      return Promise.resolve(attempts())
     switch (url.pathname) {
       case '/api/v1/me':
         return Promise.resolve(
@@ -736,4 +740,70 @@ it('uses the account time zone for the visible chart and the requested interval'
   expect(range.value.replace(/[\u2066-\u2069]/gu, '')).toBe(
     '02.10.2026 09:00 — 02.10.2026 10:00',
   )
+})
+
+const dailyFailures = ['07:58:31', '07:57:12', '07:56:07'].map(
+  (time, index) => ({
+    ...systemEvent,
+    id: systemEvent.id.slice(0, -1) + String(index),
+    object: {
+      ...pipelineReference,
+      id: pipelineReference.id.slice(0, -1) + String(index),
+      display_key: '#' + String(index + 1),
+    },
+    event_kind: 'pipeline_finished' as const,
+    event_time: date + 'T' + time + 'Z',
+    field: null,
+    before_value: null,
+    after_value: 'failed',
+  }),
+)
+
+it('собирает три сбоя в одну тему дейли, сохраняет фильтры и подробности без доступа к CI', async () => {
+  const data = dailyFailures
+  mount(origin + '&daily=true#visual', () =>
+    jsonResponse({ ...emptyPage, data } satisfies Schema['TimelinePage']),
+  )
+  expect(
+    await screen.findByRole('heading', { name: 'Сборки с ошибкой' }),
+  ).toBeVisible()
+  expect(screen.getByText(/2 мин 24 с/u)).toBeVisible()
+  expect(screen.getByText(/Кто разберёт сбой/u)).toBeVisible()
+  expect(screen.queryByText(/Открыть сборку/u)).toBeNull()
+  expect(screen.queryByText(/failed/u)).toBeNull()
+  const rows = screen.getAllByRole('button', { name: 'Открыть событие' })
+  expect(rows).toHaveLength(3)
+  const [first] = rows
+  if (!first) throw new Error('Missing event')
+  fireEvent.click(first)
+  expect(first).toHaveAttribute('aria-expanded', 'true')
+  const filters = screen.getByText('Дата и фильтры')
+  expect(filters.closest('details')).not.toHaveAttribute('open')
+  fireEvent.click(filters)
+  expect(filters.closest('details')).toHaveAttribute('open')
+})
+
+it('выносит общие задания в тему и не запрашивает текущие попытки для прошлой ревизии', async () => {
+  const attempts = vi.fn(() => jsonResponse(v28Attempts))
+  const { router } = mount(
+    origin + '&daily=true#visual',
+    () => jsonResponse({ ...emptyPage, data: dailyFailures }),
+    true,
+    attempts,
+  )
+  expect(
+    await screen.findByText(/Задания с неудачными попытками/u),
+  ).toHaveTextContent(jobKey)
+  expect(screen.getAllByText(jobKey)).toHaveLength(1)
+  expect(attempts).toHaveBeenCalledTimes(3)
+  await act(async () => {
+    await router.navigate(
+      origin + '&daily=true&revision_id=' + revisionId + '#visual',
+    )
+  })
+  expect(
+    await screen.findByRole('heading', { name: 'Сборки с ошибкой' }),
+  ).toBeVisible()
+  expect(screen.queryByText(jobKey)).toBeNull()
+  expect(attempts).toHaveBeenCalledTimes(3)
 })
