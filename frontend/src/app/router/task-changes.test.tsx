@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import {
   act,
   fireEvent,
@@ -520,6 +521,7 @@ it('shows paginated attempts by configuration, fail-to-pass, missing reports and
   expect(ci.getByText('Неполная')).toBeVisible()
   expect(ci.getByText(/Не получен/)).toBeVisible()
   expect(await ci.findByText(/Не менее/)).toBeVisible()
+  await openRecords('Задания и попытки')
   expect(ci.getByText(/Причина неизвестна/)).toBeVisible()
   expect(ci.queryByText('Сбой → успех после повтора')).not.toBeInTheDocument()
   fireEvent.click(ci.getByRole('button', { name: 'Загрузить ещё попытки' }))

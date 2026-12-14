@@ -307,7 +307,7 @@ it('показывает два исходника одного дубликат
     await screen.findByRole('region', { name: 'Дублирование кода (jscpd)' }),
   )
   const pair = within(
-    section.getByRole('list', { name: 'Фрагменты на одном коммите' }),
+    section.getByRole('table', { name: 'Дублирование кода (jscpd)' }),
   )
   expect(
     pair.getByRole('link', { name: 'payment/refunds.go:4-9' }),
@@ -406,6 +406,7 @@ function mount(
 }
 
 afterEach(() => {
+  sessionStorage.clear()
   for (const cleanup of cleanups.splice(0)) cleanup()
   localStorage.clear()
 })
@@ -484,7 +485,7 @@ it('сравнивает измеренные функции в пределах
 })
 
 it('показывает факты каждого источника со своим окном и состоянием доступа', async () => {
-  mount(componentPath)
+  mount(componentPath + '#classic')
   const facts = await screen.findByRole('region', { name: 'Структура кода' })
   const complexity = within(facts)
     .getByRole('heading', { name: 'Доля функций выше порога сложности' })
@@ -770,7 +771,7 @@ it('в новом виде сравнивает языки в одном сре�
       ]
     },
   )
-  mount(componentPath + '#visual', { componentOverview: { ...empty, facts } })
+  mount(componentPath, { componentOverview: { ...empty, facts } })
   const section = within(
     await screen.findByRole('region', { name: 'Структура кода' }),
   )

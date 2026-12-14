@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import {
   act,
   fireEvent,
@@ -391,6 +392,7 @@ it('opens a confirmed MR at the supplied head from epic evidence and restores th
   fireEvent.click(
     within(table).getByRole('button', { name: /Впервые завершены 1$/u }),
   )
+  await openRecords('Список событий и задач')
   const evidence = await within(epic).findByRole('list', {
     name: 'События выбранного периода',
   })
@@ -605,7 +607,8 @@ it('shows source task text as plain text with named relationships and descriptio
     'href',
     taskAnalysisLinks.taskDetail(relatedId),
   )
-  expect(await screen.findByText('Описание обновлено')).toBeVisible()
+  const records = await openRecords('Список событий')
+  expect(records.getByText('Описание обновлено')).toBeVisible()
 })
 
 it('shows the ready MR, the original ready event, and the GitLab reviewer action', async () => {
@@ -911,6 +914,7 @@ it('filters human and bot events across cursor pages while keeping their source 
     await screen.findByRole('region', { name: 'История задачи' }),
   )
   const filter = await history.findByRole('combobox', { name: 'Вид участника' })
+  await openRecords('Список событий')
   expect(history.getByText(/Граница истории/)).toBeVisible()
   expect(
     history.getByRole('link', { name: 'Открыть в example.atlassian.net' }),
@@ -1189,8 +1193,11 @@ it('separates later link edits from the work history and keeps them accessible',
   const expand = await history.findByRole('button', {
     name: 'Показать изменения связей и полей (1)',
   })
+  await openRecords('Список событий')
   expect(history.getAllByRole('listitem')).toHaveLength(1)
   fireEvent.click(expand)
   expect(history.getAllByRole('listitem')).toHaveLength(2)
-  expect(history.getByText('Изменение связи')).toBeVisible()
+  expect(
+    within(history.getByRole('list')).getByText('Изменение связи'),
+  ).toBeVisible()
 })

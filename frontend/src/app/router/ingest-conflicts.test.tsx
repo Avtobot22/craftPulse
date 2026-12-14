@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import {
   fireEvent,
   render,
@@ -235,7 +236,12 @@ it('меняет статус списка и передаёт непрозра�
     screen.getByRole('combobox', { name: 'Статус конфликта' }),
     'Решённые',
   )
-  expect(await screen.findByText('Источник исправлен')).toBeVisible()
+  await openRecords('Таблица конфликтов')
+  expect(
+    within(screen.getByRole('table', { name: 'Конфликты приёма' })).getByText(
+      'Источник исправлен',
+    ),
+  ).toBeVisible()
   expect(fetcher.mock.calls.map(([url]) => url)).toContain(
     apiPath + '?status=resolved&limit=25',
   )

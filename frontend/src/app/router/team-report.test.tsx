@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   act,
@@ -1709,7 +1710,7 @@ describe('Раскрытие точки отчёта', () => {
     expect(
       (await screen.findByText('Числитель')).nextElementSibling,
     ).toHaveTextContent(/^1$/u)
-    expect(screen.getByText('Объектов в выборке: 1')).toBeInTheDocument()
+    expect(screen.getByText(/^Объектов в выборке\s+1$/u)).toBeInTheDocument()
     expect(screen.getByText(/Рабочий календарь.*Версия 3/u)).toBeInTheDocument()
     expect(screen.getByText(/Целевой срок.*Версия 4/u)).toBeInTheDocument()
     expect(screen.getByText(/Структура.*Версия 5/u)).toBeInTheDocument()
@@ -1797,7 +1798,7 @@ describe('Раскрытие точки отчёта', () => {
         screen.getByText(/Ревизию нельзя воспроизвести.*Основание удалено/u),
       ).toBeInTheDocument()
       expect(await screen.findByText('Малая выборка')).toBeInTheDocument()
-      expect(screen.getByText('3 д 0 ч')).toBeInTheDocument()
+      expect(screen.getByText('3 д')).toBeInTheDocument()
       const latest = await screen.findByRole('link', {
         name: 'Открыть актуальную ревизию',
       })
@@ -2171,6 +2172,7 @@ describe('Раскрытие точки отчёта', () => {
     expect(
       screen.getByRole('heading', { name: 'События задачи' }),
     ).toBeInTheDocument()
+    await openRecords('Список событий')
     expect(await screen.findByText(/Новая → В работе/u)).toBeVisible()
     expect(screen.queryByText(/Поздний статус/u)).not.toBeInTheDocument()
   })
@@ -2268,7 +2270,7 @@ describe('UI-20 cross metrics and MR queue', () => {
       review.getByText('С неизвестным состоянием').nextElementSibling,
     ).toHaveTextContent(/^1$/u)
     expect(
-      review.getByText('Всего задач в работе (WIP): 5'),
+      review.getByText(/^Всего задач в работе \(WIP\)\s+5$/u),
     ).toBeInTheDocument()
     expect(
       await review.findByText('Без подтверждённого MR: 1'),

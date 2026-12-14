@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import {
   act,
   fireEvent,
@@ -2822,6 +2823,7 @@ describe('MR summary and technical comparison', () => {
     const load = await screen.findByRole('button', {
       name: 'Загрузить ещё попытки',
     })
+    await openRecords('Таблица попыток')
     expect(screen.queryByText('Сбой → успех после повтора')).toBeNull()
     fireEvent.click(load)
     expect(await screen.findByText('Сбой → успех после повтора')).toBeVisible()

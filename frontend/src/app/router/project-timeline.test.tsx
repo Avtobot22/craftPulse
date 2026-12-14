@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   act,
@@ -193,6 +194,7 @@ it('shows completed builds and a direct results link for the selected outcome', 
   expect(
     await screen.findByRole('heading', { name: 'Завершённые сборки' }),
   ).toBeVisible()
+  await openRecords('Список сборок')
   const list = within(
     screen.getByRole('list', { name: 'Сборки по времени завершения' }),
   )
@@ -258,6 +260,7 @@ it('оставляет исход сборки в основном ряду и �
 
 it('applies the People and object filters through the URL and HTTP query', async () => {
   const { router, requests } = mount()
+  await openRecords('Все события')
   expect(await screen.findByText('Бот ревью')).toBeVisible()
   expect(screen.getByText('Система')).toBeVisible()
   expect(screen.getByText('Вид участника неизвестен')).toBeVisible()
@@ -296,6 +299,7 @@ it('applies the People and object filters through the URL and HTTP query', async
   fireEvent.click(toggle)
   fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
 
+  fireEvent.click(await screen.findByText('Все события (1)'))
   await waitFor(() => {
     expect(requests.mock.lastCall?.[0].get('actor_kind')).toBe('human')
     const events = within(
@@ -324,7 +328,9 @@ it('applies the People and object filters through the URL and HTTP query', async
   expect(filters.getByText('Событий за запрос: 50')).toBeVisible()
   expect(filters.queryByText(/Задачи/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
-  expect(await screen.findByText('Бот ревью')).toBeVisible()
+  await screen.findByText('Бот ревью')
+  await openRecords('Все события')
+  expect(screen.getByText('Бот ревью')).toBeVisible()
   expect(new URLSearchParams(router.state.location.search).has('limit')).toBe(
     false,
   )
@@ -336,6 +342,7 @@ it('applies the People and object filters through the URL and HTTP query', async
 
 it('keeps late and backfilled events at event time and links each object to its source', async () => {
   mount()
+  await openRecords('Все события')
   const list = within(
     await screen.findByRole('list', { name: 'События по времени' }),
   )
@@ -400,6 +407,7 @@ it('names the source and its boundary for an older date, then shows a covered em
 
 it('discloses the field, before and after values, actor, clocks and observation method', async () => {
   mount()
+  await openRecords('Все события')
   const opener = await screen.findByRole('button', { name: 'Изменение поля' })
   expect(opener).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(opener)
@@ -547,6 +555,7 @@ it('keeps visible rows during a cursor retry and marks limited access without a 
       data: [taskEvent],
     } satisfies Schema['TimelinePage'])
   })
+  await openRecords('Все события')
   fireEvent.click(await screen.findByRole('button', { name: 'Ещё' }))
   expect(
     await screen.findByText('Не удалось загрузить следующие события'),

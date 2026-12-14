@@ -320,8 +320,8 @@ it('labels fallback age and exposes the contract GitLab link and author kind', a
   ).toHaveAttribute('href', withoutReviewer.source_url)
 })
 
-it('shows the report percentiles, sample size and ratio breakdown separately', async () => {
-  const { requests } = mount()
+it('shows separate periods and sample details when classic is requested', async () => {
+  const { requests } = mount({ path: queuePath + '#classic' })
   const result = within(
     await screen.findByRole('region', { name: 'Полученные ответы на ревью' }),
   )
@@ -722,7 +722,7 @@ it('в новом виде меняет период сразу для всех 
   expect(card.getByText(/^50\s*%$/)).toBeVisible()
 })
 
-it('связывает сравнение P50 и P85 с составом очереди и таблицей периодов', async () => {
+it('по умолчанию связывает сравнение P50 и P85 с составом очереди и таблицей периодов', async () => {
   const later = '2026-10-12T00:00:00Z'
   const metrics = [
     metric('A06', 3600, { unit: 'seconds' }, 'p50'),
@@ -737,12 +737,13 @@ it('связывает сравнение P50 и P85 с составом оче�
     ]),
   }))
   mount({
-    path: queuePath + '#visual',
+    path: queuePath,
     readReport: () => jsonResponse({ ...report, metrics }),
   })
   const plot = await screen.findByRole('slider', {
     name: 'Динамика ожидания ревью',
   })
+  expect(screen.queryByText('Полученные ответы на ревью')).toBeNull()
   expect(plot).toHaveAttribute('aria-valuenow', '1')
   const bars = screen.getAllByRole('button', {
     name: /С ревьюером 3, без ревьюера 1/,

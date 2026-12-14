@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import {
   fireEvent,
   render,
@@ -124,6 +125,7 @@ function activateFromKeyboard(control: HTMLElement) {
 }
 
 async function jobFor(config: string) {
+  await openRecords('Таблица заданий')
   const table = await screen.findByRole('table', { name: 'Задания CI' })
   const row = within(table).getByText(config).closest('tr')
   if (!row) throw new Error('Expected a matrix job row')
@@ -214,6 +216,7 @@ it('показывает измеренную очередь отдельно о
   expect(within(measured.row).getByText('0 с')).toBeVisible()
   expect(within(unavailable.row).getByText('Очередь неизвестна')).toBeVisible()
   fireEvent.click(measured.link)
+  await openRecords('Таблица попыток и интервалов')
   const table = await screen.findByRole('table', { name: 'Попытки задания' })
   expect(
     within(table).getByRole('columnheader', { name: 'Очередь' }),
@@ -299,6 +302,7 @@ it('разделяет одноимённые задания родительс�
     { origin: 'Основная сборка', outcome: 'Сбой', usage: '60 с' },
     { origin: 'Дочерняя сборка', outcome: 'Успешно', usage: '40 с' },
   ]) {
+    await openRecords('Таблица заданий')
     const jobs = await screen.findByRole('table', { name: 'Задания CI' })
     expect(within(jobs).getAllByRole('rowheader')).toHaveLength(2)
     expect(within(jobs).getByText(childPipelineId)).not.toBeVisible()
@@ -310,6 +314,7 @@ it('разделяет одноимённые задания родительс�
     ).not.toBeInTheDocument()
     activateFromKeyboard(within(row).getByRole('link', { name: jobKey }))
 
+    await openRecords('Таблица попыток и интервалов')
     const table = await screen.findByRole('table', { name: 'Попытки задания' })
     expect(within(table).getAllByRole('rowheader')).toHaveLength(1)
     expect(within(table).getByText(outcome)).toBeVisible()
@@ -360,6 +365,7 @@ it.each([
         'config_fingerprint',
       ),
     ).toBe(config)
+    await openRecords('Таблица попыток и интервалов')
     const table = await screen.findByRole('table', { name: 'Попытки задания' })
     showTechnicalValue(screen.getByText(config), 'Отпечаток конфигурации')
     expect(
@@ -432,8 +438,19 @@ it('показывает состояние I19 и измеряет строки
   expect(
     screen.getByText('Покрытие ветвей').nextElementSibling,
   ).toHaveTextContent(/25\s*%/u)
-  expect(screen.getByText('Охват: 2 из 4')).toBeVisible()
-  expect(screen.getByText('Охват: 1 из 4')).toBeVisible()
+  for (const [label, coverage] of [
+    ['Покрытие строк', '2 из 4'],
+    ['Покрытие ветвей', '1 из 4'],
+  ] as const) {
+    const value = screen.getByText(label).nextElementSibling
+    if (!value) throw new Error(label)
+    const details = within(value as HTMLElement)
+    fireEvent.click(details.getByText('Расчёт'))
+    expect(details.getByText('Охват').nextElementSibling).toHaveTextContent(
+      coverage,
+    )
+    expect(details.getByText(coverage)).toBeVisible()
+  }
   expect(
     screen.getByText('Длительность запуска').nextElementSibling,
   ).toHaveTextContent('660 с')
@@ -528,6 +545,7 @@ it('показывает нижнюю границу при усечённой �
 
 it('сохраняет два выполнения одного теста и применяет фильтр на API', async () => {
   const { fetcher } = mount()
+  await openRecords('Таблица выполнений')
   const table = await screen.findByRole('table', { name: 'Выполнения тестов' })
   expect(
     within(table).getAllByRole('rowheader', { name: 'billing.TestExport/csv' }),
@@ -546,6 +564,7 @@ it('сохраняет два выполнения одного теста и п
   expect(
     screen.getByRole('combobox', { name: 'Исход теста' }),
   ).toHaveTextContent('Упали')
+  await openRecords('Таблица выполнений')
   const filtered = await screen.findByRole('table', {
     name: 'Выполнения тестов',
   })
@@ -566,6 +585,7 @@ it('не открывает сведения MR без прав и оставл�
   expect(fetcher.mock.calls.map(([url]) => url)).not.toContain(
     `/api/v1/merge-requests/${mergeRequest.id}`,
   )
+  await openRecords('Таблица выполнений')
   const table = await screen.findByRole('table', { name: 'Выполнения тестов' })
   expect(
     within(table).getAllByText('Сведения о попытке недоступны'),
@@ -626,6 +646,7 @@ it('открывает только тесты отмеченного требо
       })
     },
   })
+  await openRecords('Таблица выполнений')
   expect(
     await screen.findByRole('button', {
       name: 'Выполнения для требования PAY-42',

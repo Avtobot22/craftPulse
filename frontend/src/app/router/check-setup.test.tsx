@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import {
   fireEvent,
   render,
@@ -958,8 +959,9 @@ it('runs cloud checks, acknowledges detected settings and switches to project CI
     },
   })
   expect(await screen.findByText('Документация · api/docs')).toBeVisible()
-  expect(screen.getByText('Частично')).toBeVisible()
-  expect(screen.getByText('aaaaaaaa')).toBeVisible()
+  const runs = await openRecords('Все запуски и профили')
+  expect(runs.getByText('Частично')).toBeVisible()
+  expect(runs.getByText('aaaaaaaa')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Настройки проверены' }))
   await waitFor(() => {
     expect(screen.queryByText('Документация · api/docs')).toBeNull()

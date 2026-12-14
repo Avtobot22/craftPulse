@@ -309,9 +309,6 @@ function WorkspaceContent({
   )
   const visual = useVisualChoice(
     'craftpulse.visual.' + current.organization.id + '.' + current.user.id,
-    (isHome && Boolean(scope.project)) ||
-      (location.pathname === routePaths.taskList &&
-        location.hash === '#kanban'),
   )
   const active = settingRoutes.find(
     ({ path }) =>
