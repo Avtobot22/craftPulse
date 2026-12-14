@@ -1,9 +1,11 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { EmptyState } from '@/shared/ui'
 import { Button, Card } from '@gravity-ui/uikit'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 import {
   MetricContext,
+  MetricPointCard,
   MetricValue,
   boundedFlowCount,
   formatValue,
@@ -16,6 +18,7 @@ import type { ReportSeries } from '@/shared/api'
 import {
   formatTime,
   latestPoint,
+  seriesHeading,
   seriesKey,
   seriesTitle,
 } from '../model/metrics'
@@ -150,17 +153,78 @@ export function MetricCard({
   point = latestPoint(series),
   children,
   periodControl,
+  highlightTitle,
 }: {
   block: ReportBlockProps
   series: ReportSeries
   point?: ReportSeries['points'][number]
   children?: ReactNode
   periodControl?: ReactNode
+  highlightTitle?: string
 }) {
+  const visual = useVisualMode()
   const titleId = useId()
-  const title = seriesTitle(series, block.groupBy)
-  const id = `metric-${encodeURIComponent(seriesKey(series))}-${point?.point_start ?? ''}`
-  const timeZone = block.metadata?.timeZone ?? 'UTC'
+  const id = highlightTitle
+    ? 'report-highlight-' + series.metric_id
+    : `metric-${encodeURIComponent(seriesKey(series))}-${point?.point_start ?? ''}`
+  const instant = point && (
+    <time dateTime={point.point_start}>
+      {formatTime(point.point_start, block.metadata?.timeZone ?? 'UTC')}
+    </time>
+  )
+  const select = () => {
+    if (point) block.selectPoint(series, point.point_start, id)
+  }
+
+  if (visual) {
+    return (
+      <MetricPointCard
+        {...(highlightTitle
+          ? { title: highlightTitle }
+          : seriesHeading(series, block.groupBy))}
+        metricId={series.metric_id}
+        value={point?.value}
+        action={{ id, onSelect: select }}
+        period={
+          periodControl ??
+          (highlightTitle ? instant : <span>Начало шага · {instant}</span>)
+        }
+      >
+        {children}
+      </MetricPointCard>
+    )
+  }
+
+  const title = highlightTitle ?? seriesTitle(series, block.groupBy)
+  const reading = point && (
+    <MetricValue
+      metricId={series.metric_id}
+      value={point.value}
+      sampleLabel={highlightTitle ? 'n' : 'Объектов в выборке'}
+      renderValue={(display) => (
+        <Button
+          view="flat"
+          size="xl"
+          type="button"
+          className="cp-team-report__point-link"
+          id={id}
+          aria-label={`${title}: ${display}`}
+          onClick={select}
+        >
+          {display}
+        </Button>
+      )}
+    />
+  )
+  if (highlightTitle) {
+    return (
+      <Card view="outlined" className="cp-surface cp-team-report__highlight">
+        <h3>{title}</h3>
+        {instant}
+        {reading}
+      </Card>
+    )
+  }
   return (
     <Card
       className="cp-surface cp-team-report__panel cp-team-report__metric"
@@ -173,36 +237,15 @@ export function MetricCard({
           {periodControl ?? (
             <div className="cp-team-report__instant">
               <span>Начало шага</span>
-              <time dateTime={point.point_start}>
-                {formatTime(point.point_start, timeZone)}
-              </time>
+              {instant}
             </div>
           )}
-          <MetricValue
-            metricId={series.metric_id}
-            value={point.value}
-            sampleLabel="Объектов в выборке"
-            renderValue={(display) => (
-              <Button
-                view="flat"
-                size="xl"
-                type="button"
-                className="cp-team-report__point-link"
-                id={id}
-                aria-label={`${title}: ${display}`}
-                onClick={() => {
-                  block.selectPoint(series, point.point_start, id)
-                }}
-              >
-                {display}
-              </Button>
-            )}
-          />
+          {reading}
+          <MetricContext metric={series.metric_id} value={point.value} />
         </>
       ) : (
         <EmptyState reason="filters" title="Нет точек за этот период." />
       )}
-      {point && <MetricContext metric={series.metric_id} value={point.value} />}
       {children}
     </Card>
   )

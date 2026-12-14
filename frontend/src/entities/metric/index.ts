@@ -1,5 +1,6 @@
 export { metricTitle } from './model/titles'
-export { MetricValue, formatValue, metricReason } from './ui/metric-value'
+export { MetricValue } from './ui/metric-value'
+export { formatValue, metricReason } from './model/reading'
 export type { MetricValueProps } from './ui/metric-value'
 export {
   isRevisionAccessDenied,
@@ -14,3 +15,4 @@ export { MetricTime } from './ui/metric-time'
 export { MetricContext } from './ui/metric-context'
 export { workDuration } from './model/work-duration'
 export { flowCount, boundedFlowCount } from './model/task-flow'
+export { MetricPointCard } from './ui/metric-point-card'

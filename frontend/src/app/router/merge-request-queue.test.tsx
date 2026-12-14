@@ -158,6 +158,7 @@ const report = {
 const cleanups: (() => void)[] = []
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
+  sessionStorage.clear()
 })
 
 function mount({
@@ -343,6 +344,20 @@ it('shows the report percentiles, sample size and ratio breakdown separately', a
   ).toEqual(
     new URLSearchParams({ ...period, step: 'week', project_id: projectId }),
   )
+})
+
+it('показывает карточки ревью с детализацией без перехода к несуществующей точке', async () => {
+  mount({ path: queuePath + '#visual' })
+  const card = within(
+    await screen.findByRole('article', { name: 'Доля MR без ревьюера' }),
+  )
+  expect(card.getByText(/25\s*%/)).toBeVisible()
+  expect(card.getByText('Малая выборка')).toBeVisible()
+  expect(card.getByText('Числитель').nextElementSibling).toHaveTextContent('1')
+  expect(card.getByText('Знаменатель').nextElementSibling).toHaveTextContent(
+    '4',
+  )
+  expect(card.queryByRole('button')).toBeNull()
 })
 
 it('announces restricted access without exposing a count for the group', async () => {

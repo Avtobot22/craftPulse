@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { VisualMode } from '@/shared/lib/visual-mode'
 import { MetricValue } from './metric-value'
 import type { MetricValueProps } from './metric-value'
 
@@ -292,4 +293,41 @@ describe('MetricValue', () => {
       expect(screen.getByText(label)).toBeInTheDocument()
     },
   )
+})
+
+it('сохраняет детализацию, подписи и ссылку в новом виде на других экранах', () => {
+  render(
+    <VisualMode value={true}>
+      <MetricValue
+        value={{
+          ...base,
+          unit: 'ratio',
+          value: 0.75,
+          numerator: 3,
+          denominator: 4,
+          missing_count: 2,
+        }}
+        showCompleteness
+        showBreakdown
+        sampleLabel="Задач"
+        missingLabel="Без истории"
+        excludedLabel="Вне периода"
+        renderValue={(text) => <a href="#details">{text}</a>}
+      />
+    </VisualMode>,
+  )
+  expect(screen.getByRole('link', { name: /75\s*%/ })).toHaveAttribute(
+    'href',
+    '#details',
+  )
+  for (const [label, value] of [
+    ['Задач', '25'],
+    ['Охват', '3 из 4'],
+    ['Числитель', '3'],
+    ['Знаменатель', '4'],
+    ['Без истории', '2'],
+    ['Вне периода', '0'],
+  ] as const) {
+    expect(screen.getByText(label).nextElementSibling).toHaveTextContent(value)
+  }
 })

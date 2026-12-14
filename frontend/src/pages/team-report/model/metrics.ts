@@ -48,7 +48,7 @@ const estimators: Readonly<Record<string, string>> = {
   'X02:missing_report': 'Отсутствует ожидаемый отчёт',
 }
 
-export function seriesTitle(series: ReportSeries, groupBy: string) {
+export function seriesHeading(series: ReportSeries, groupBy: string) {
   const { metric_id, estimator, group } = series
   const title = isOwnershipCoverage(series)
     ? 'Участие в ревью по зонам CODEOWNERS'
@@ -67,9 +67,15 @@ export function seriesTitle(series: ReportSeries, groupBy: string) {
       : zone === 'ownership_zone_unmatched'
         ? 'Без зоны'
         : zone
-  return [title, label, zoneLabel, seriesGroupLabel(group, groupBy)]
+  const detail = [label, zoneLabel, seriesGroupLabel(group, groupBy)]
     .filter(Boolean)
     .join(', ')
+  return detail ? { title, detail } : { title }
+}
+
+export function seriesTitle(series: ReportSeries, groupBy: string) {
+  const { title, detail } = seriesHeading(series, groupBy)
+  return detail ? `${title}, ${detail}` : title
 }
 
 export function isOwnershipCoverage({ metric_id, estimator }: ReportSeries) {

@@ -309,3 +309,15 @@
   color: var(--g-color-text-secondary);
   font-size: 13px;
 }
+
+.cp-team-report__cards:has(> .cp-metric-card) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--g-spacing-4);
+}
+
+@supports (grid-template-rows: subgrid) {
+  .cp-team-report__cards > .cp-metric-card {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
+}

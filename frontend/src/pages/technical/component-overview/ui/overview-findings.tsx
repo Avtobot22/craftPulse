@@ -1,6 +1,7 @@
 import { Card } from '@gravity-ui/uikit'
 import { FindingStatus } from '@/entities/finding'
-import { MetricValue } from '@/entities/metric'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { MetricPointCard, MetricValue } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import { InspectionLink, EmptyState } from '@/shared/ui'
@@ -29,6 +30,7 @@ export function OverviewFindings({
   rows: Count[]
   search: URLSearchParams
 }) {
+  const visual = useVisualMode()
   return (
     <section
       className="cp-surface cp-detail-panel cp-component-overview__section"
@@ -62,42 +64,53 @@ export function OverviewFindings({
                 (count.state === 'BOUNDED' &&
                   (count.bound?.kind === 'lower' ||
                     count.bound?.kind === 'upper')))
+            const link = canDrillDown
+              ? {
+                  renderValue: (display: string) => (
+                    <InspectionLink
+                      id={id}
+                      to={{
+                        pathname: routePaths.findings,
+                        search: filter.toString(),
+                      }}
+                    >
+                      {display}
+                      <span className="cp-component-overview__sr-only">
+                        {', '}
+                        {label}
+                      </span>
+                    </InspectionLink>
+                  ),
+                }
+              : {}
+            const badge = <FindingStatus state={state} />
+            const details = metric && (
+              <details>
+                <summary>Технические сведения</summary>
+                <code>{metric}</code>
+              </details>
+            )
             return (
               <li key={id}>
-                <Card className="cp-surface cp-component-overview__card">
-                  <div className="cp-component-overview__finding-title">
-                    <h3>{kindLabel}</h3>
-                    <FindingStatus state={state} />
-                  </div>
-                  <MetricValue
+                {visual ? (
+                  <MetricPointCard
+                    title={kindLabel}
+                    badge={badge}
                     value={count}
-                    {...(canDrillDown
-                      ? {
-                          renderValue: (display) => (
-                            <InspectionLink
-                              id={id}
-                              to={{
-                                pathname: routePaths.findings,
-                                search: filter.toString(),
-                              }}
-                            >
-                              {display}
-                              <span className="cp-component-overview__sr-only">
-                                {', '}
-                                {label}
-                              </span>
-                            </InspectionLink>
-                          ),
-                        }
-                      : {})}
-                  />
-                  {metric && (
-                    <details>
-                      <summary>Технические сведения</summary>
-                      <code>{metric}</code>
-                    </details>
-                  )}
-                </Card>
+                    {...link}
+                  >
+                    {details}
+                  </MetricPointCard>
+                ) : (
+                  <Card className="cp-surface cp-component-overview__card">
+                    <div className="cp-component-overview__finding-title">
+                      <h3>{kindLabel}</h3>
+                      {badge}
+                    </div>
+                    <MetricValue value={count} {...link} />
+                    {details}
+                  </Card>
+                )}
               </li>
             )
           })}

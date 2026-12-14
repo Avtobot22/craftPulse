@@ -112,3 +112,10 @@
 .cp-component-overview .cp-component-overview__child {
   padding-inline-start: var(--g-spacing-8);
 }
+
+.cp-component-overview__cards .cp-metric-card {
+  height: 100%;
+}
+.cp-component-overview__cards .cp-metric-card header {
+  flex-wrap: wrap;
+}

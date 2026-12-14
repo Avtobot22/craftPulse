@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ActivityTime } from '@/entities/activity'
-import { MetricValue } from '@/entities/metric'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { MetricPointCard, MetricValue } from '@/entities/metric'
 import { RestrictedResults } from '@/entities/result-access'
 import { ApiError, loadReport, RevisionNotPublished } from '@/shared/api'
 import type { ApiClient, ReportQuery, TeamReport } from '@/shared/api'
@@ -76,6 +77,7 @@ function measurements(values: Partial<Record<Metric, Value>>) {
 }
 
 function ReportValues({ report }: { report: TeamReport }) {
+  const visual = useVisualMode()
   const all = reviewPoints(report)
   const points = all.flatMap(([start, values]) => {
     const observed = measurements(values)
@@ -126,18 +128,25 @@ function ReportValues({ report }: { report: TeamReport }) {
             values.p85?.reason_code === 'first_external_response') && (
             <p>Первый внешний ответ</p>
           )}
-          <div className="cp-mr-queue__metrics">
-            {observed.map(({ id, label, value }) => (
-              <div key={id} className="cp-surface cp-mr-queue__metric">
-                <h4>{label}</h4>
-                <MetricValue
+          <div className={visual ? 'cp-metric-grid' : 'cp-mr-queue__metrics'}>
+            {observed.map(({ id, label, value }) => {
+              const showBreakdown =
+                id === 'A05' || id === 'A10' || id.startsWith('merge_')
+              return visual ? (
+                <MetricPointCard
+                  key={id}
+                  title={label}
+                  heading="h4"
                   value={value}
-                  showBreakdown={
-                    id === 'A05' || id === 'A10' || id.startsWith('merge_')
-                  }
+                  showBreakdown={showBreakdown}
                 />
-              </div>
-            ))}
+              ) : (
+                <div key={id} className="cp-surface cp-mr-queue__metric">
+                  <h4>{label}</h4>
+                  <MetricValue value={value} showBreakdown={showBreakdown} />
+                </div>
+              )
+            })}
           </div>
         </section>
       ))}

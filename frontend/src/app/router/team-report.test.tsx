@@ -280,6 +280,7 @@ function mount({
 afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose()
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 const reportReady = () =>
@@ -539,6 +540,86 @@ describe('UI-20', () => {
     expect(screen.getByText(/Загрузка истории не завершена/)).toBeVisible()
     expect(screen.getByText(/Ревизия невоспроизводима/)).toBeVisible()
     expect(screen.queryByText(project.id)).not.toBeInTheDocument()
+  })
+
+  it('переключает карточки всего отчёта, сохраняя границы, выборку и переход к точке', async () => {
+    const response = report()
+    const { router } = mount({
+      path: reportUrl + '#classic',
+      read: () =>
+        jsonResponse({
+          ...response,
+          metrics: [
+            ...response.metrics,
+            metric('T16', 0, {
+              estimator: 'active',
+              value: {
+                unit: 'seconds',
+                value: null,
+                n: 5,
+                state: 'BOUNDED',
+                bound: { kind: 'lower', value: 7200 },
+                missing_count: 1,
+                reason_code: 'history_incomplete',
+              },
+            }),
+            metric('T34', 0, {
+              estimator: 'p85',
+              value: {
+                unit: 'seconds',
+                value: null,
+                n: 0,
+                state: 'NOT_APPLICABLE',
+                low_sample: true,
+              },
+            }),
+          ],
+        }),
+    })
+    const name = 'Время по состояниям, В работе'
+    const action = { name: name + ': Не менее 2 ч' }
+    const original = await screen.findByRole('button', action)
+    expect(screen.getByText('Объектов в выборке: 5')).toBeVisible()
+    fireEvent.click(screen.getByText('Новый вид'))
+    const card = within(await screen.findByRole('article', { name }))
+    expect(card.getByRole('button', action)).toHaveAttribute('id', original.id)
+    expect(card.getByText('известна граница')).toBeVisible()
+    expect(card.getByText('Пропущено').nextElementSibling).toHaveTextContent(
+      '1',
+    )
+    expect(
+      card.getByText('Проверьте границу загрузки истории у источника.'),
+    ).toBeVisible()
+    const empty = within(
+      screen.getByRole('article', {
+        name: 'От передачи задачи до продвижения, 85-й процентиль',
+      }),
+    )
+    expect(empty.getByText('В выборке').nextElementSibling).toHaveTextContent(
+      '0',
+    )
+    expect(empty.getByText('Не рассчитано')).toBeVisible()
+    expect(empty.getByText('Малая выборка')).toBeVisible()
+    for (const title of [
+      'В работе',
+      'Начали работу',
+      'Впервые завершили',
+      'Отмены и дубликаты',
+      'Полнота полей, Размер',
+    ]) {
+      expect(screen.getByRole('article', { name: title })).toBeVisible()
+    }
+    fireEvent.click(screen.getByText('Старый вид'))
+    expect(await screen.findByText('Объектов в выборке: 5')).toBeVisible()
+    expect(screen.queryByRole('article', { name })).toBeNull()
+    fireEvent.click(screen.getByText('Новый вид'))
+    fireEvent.click(await screen.findByRole('button', action))
+    await waitFor(() => {
+      expect(router.state.location.pathname).toContain('/metrics/T16')
+    })
+    expect(
+      new URLSearchParams(router.state.location.search).get('estimator'),
+    ).toBe('active')
   })
 
   it('keeps cancellation reasons and blocked WIP separate from completion', async () => {
