@@ -13,6 +13,7 @@ import {
   ErrorState,
   LoadingState,
   PageHeading,
+  SectionNavigation,
   UnavailableRedirect,
   useCursorSearch,
   EmptyState,
@@ -27,9 +28,11 @@ import './team-report.css'
 const pagingKeys = { cursor: 'views_cursor', limit: 'views_limit' }
 
 export function SavedViewsPage({ api }: { api: ApiClient }) {
-  const { search, page } = useCursorSearch(pagingKeys)
+  const { page } = useCursorSearch(pagingKeys)
   const { cursor, limit, previous, goTo } = page
-  const { search: listSearch } = useLocation()
+  const location = useLocation()
+  const listSearch = location.search
+  const state: unknown = location.state
   const { areas } = useOutletContext<CurrentUser>()
   const [announcement, setAnnouncement] = useState('')
   const [selection, setSelection] = useState<SavedView>()
@@ -39,9 +42,13 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
     refetchOnMount: 'always',
   })
   const rows = list.isSuccess && list.isFetchedAfterMount ? list.data.data : []
-  const reportSearch = new URLSearchParams(search)
-  reportSearch.delete(pagingKeys.cursor)
-  reportSearch.delete(pagingKeys.limit)
+  const reportSearch =
+    state &&
+    typeof state === 'object' &&
+    'reportSearch' in state &&
+    typeof state.reportSearch === 'string'
+      ? state.reportSearch
+      : undefined
 
   if (isUnavailableError(list.error))
     return <UnavailableRedirect error={list.error} />
@@ -52,15 +59,18 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
         title="Сохранённые срезы"
         icon={Bookmark}
         description="Фильтры и периоды отчётов, которые можно открыть повторно."
+        footer={
+          <SectionNavigation
+            label="Возврат"
+            back={
+              reportSearch !== undefined && {
+                pathname: routePaths.teamReport,
+                search: reportSearch,
+              }
+            }
+          />
+        }
       />
-      <Link
-        to={{
-          pathname: routePaths.teamReport,
-          search: reportSearch.toString(),
-        }}
-      >
-        К отчёту команды
-      </Link>
       {announcement && <p role="status">{announcement}</p>}
       {list.isError ? (
         <ErrorState
@@ -98,6 +108,7 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
                     to={savedViewPath(view.id)}
                     state={{
                       savedViewsSearch: listSearch,
+                      reportSearch,
                       pageCursors: previous,
                     }}
                   >

@@ -115,7 +115,7 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
         icon={ChartLine}
         description="Определение показателя, параметры расчёта и источники данных."
         footer={
-          <SectionNavigation label="Навигация по показателю">
+          <SectionNavigation label="Навигация по показателю" back>
             <InspectionReturn selection={selection} outlined />
           </SectionNavigation>
         }
@@ -285,9 +285,10 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                 ) : (
                   <Link
                     to={metricDetailsLink(selection, 'metricCohort')}
-                    state={
-                      depth ? { reportHistoryDepth: depth + 1 } : undefined
-                    }
+                    state={{
+                      fromInspection: true,
+                      ...(depth ? { reportHistoryDepth: depth + 1 } : {}),
+                    }}
                   >
                     Открыть когорту точки
                   </Link>

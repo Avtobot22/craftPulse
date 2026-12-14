@@ -1,8 +1,8 @@
-import { PageHeading, EmptyState } from '@/shared/ui'
+import { PageHeading, EmptyState, SectionNavigation } from '@/shared/ui'
 import { Bookmark } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useOutletContext, useParams } from 'react-router'
+import { useLocation, useOutletContext, useParams } from 'react-router'
 import {
   allTeamProjects,
   isUnavailableError,
@@ -48,10 +48,21 @@ export function SavedViewPage({ api }: { api: ApiClient }) {
         title="Отчёт команды"
         icon={Bookmark}
         description="Показатели команды с фильтрами и периодом из сохранённого среза."
+        footer={
+          returnLink && (
+            <SectionNavigation
+              label="Возврат"
+              items={[
+                {
+                  id: 'back',
+                  label: 'Назад',
+                  ...returnLink,
+                },
+              ]}
+            />
+          )
+        }
       />
-      <Link {...(returnLink ?? { to: routePaths.savedViews })}>
-        Сохранённые срезы
-      </Link>
       {view.isError ? (
         <ErrorState
           reason="Не удалось открыть срез"

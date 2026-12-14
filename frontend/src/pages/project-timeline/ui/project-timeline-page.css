@@ -10,7 +10,6 @@
   margin: 0;
 }
 
-.cp-timeline__controls,
 .cp-timeline__coverage,
 .cp-timeline__details {
   min-width: 0;
@@ -19,25 +18,11 @@
   background: var(--cp-surface);
 }
 
-.cp-timeline__controls {
-  display: grid;
-  gap: var(--g-spacing-3);
-}
-
-.cp-timeline__fields,
-.cp-timeline__applied,
 .cp-timeline__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: var(--g-spacing-3);
-}
-
-.cp-timeline__fields label {
-  display: grid;
-  gap: var(--g-spacing-2);
-  min-width: 0;
-  font-weight: 600;
 }
 
 .cp-timeline :is(input, select, button, summary, a, [tabindex]):focus-visible {
@@ -131,63 +116,6 @@
   }
 }
 
-.cp-timeline__controls details {
-  padding-block: 3px;
-  border-block: 1px solid var(--cp-divider);
-}
-.cp-timeline__controls summary {
-  cursor: pointer;
-  padding: 9px 0;
-  font-weight: 650;
-}
-.cp-timeline__fields label {
-  min-width: 0;
-}
-.cp-timeline__revision {
-  display: grid;
-  justify-items: start;
-  gap: var(--g-spacing-2);
-  margin-block: var(--g-spacing-3);
-}
-
-.cp-timeline__revision label {
-  display: grid;
-  gap: var(--g-spacing-2);
-  font-weight: 600;
-}
-
-.cp-timeline__revision > div {
-  inline-size: min(100%, 24rem);
-}
-
-.cp-timeline__revision input {
-  inline-size: 100%;
-}
-@media (max-width: 600px) {
-  .cp-timeline__fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 9px;
-  }
-  .cp-timeline__fields label:has(input[type='date']),
-  .cp-timeline__fields label:has(input[type='datetime-local']) {
-    grid-column: 1/-1;
-  }
-  .cp-timeline__fields label {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cp-timeline__fields :is(input, select) {
-    min-width: 0;
-    max-width: 100%;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .cp-timeline__controls details[open] {
-    padding-block-end: 10px;
-  }
-}
-
 .cp-timeline__brief {
   display: grid;
   gap: var(--g-spacing-3);
@@ -202,4 +130,22 @@
 .cp-timeline__brief > button {
   justify-self: start;
   min-block-size: 44px;
+}
+
+.cp-timeline__period {
+  --cp-filter-basis: 8.25rem;
+  --cp-filter-max: 11rem;
+}
+
+.cp-timeline__object {
+  --cp-filter-basis: 10.5rem;
+}
+
+.cp-timeline__actor {
+  --cp-filter-basis: 10.75rem;
+}
+
+.cp-timeline__revision {
+  --cp-filter-basis: 16.75rem;
+  --cp-filter-max: 25rem;
 }

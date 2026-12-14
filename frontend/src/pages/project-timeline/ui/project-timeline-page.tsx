@@ -1,14 +1,16 @@
 import { Clock } from '@gravity-ui/icons'
-import { useState } from 'react'
-import {
-  Navigate,
-  useLocation,
-  useOutletContext,
-  useSearchParams,
-} from 'react-router'
+import { useContext, useState } from 'react'
+import { Navigate, useLocation, useOutletContext } from 'react-router'
 import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { EmptyState, PageHeading, SectionNavigation } from '@/shared/ui'
+import {
+  useInspectionSearchParams,
+  EmptyState,
+  PageHeading,
+  SectionNavigation,
+} from '@/shared/ui'
+import { DisplayTimeFormatter } from '@/shared/lib/display-time-zone'
+import { dayMs } from '../model/timeline-clock'
 import { readTimelineSearch } from '../model/timeline-search'
 import { TimelineForm } from './timeline-form'
 import { TimelineResults } from './timeline-results'
@@ -18,15 +20,19 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
   const location = useLocation()
   const { pathname, hash } = location
   const state: unknown = location.state
-  const [search, setSearch] = useSearchParams()
+  const [search, setSearch] = useInspectionSearchParams()
   const scope = useOutletContext<{
     project?: Team
     actions: CurrentUser['actions']
   }>()
-  const [today] = useState(() => new Date().toISOString().slice(0, 10))
-  const { params, draft, issue } = readTimelineSearch(search, today)
+  const clock = useContext(DisplayTimeFormatter)
+  const [now] = useState(() => new Date())
+  const { params, draft, issue, today } = readTimelineSearch(search, now, clock)
   const daily =
     search.get('daily') === 'true' && draft.mode === 'day' && !draft.outcome
+  // The daily endpoint accepts at most 24 hours, including on clock-change days.
+  const longDay =
+    daily && params && Date.parse(params.to) - Date.parse(params.from) > dayMs
   const toggle = new URLSearchParams(search)
   toggle.delete('cursor')
   if (daily) toggle.delete('daily')
@@ -78,9 +84,11 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
           project && (
             <SectionNavigation
               label="Режим таймлайна"
+              back
               items={[
                 {
                   id: 'timeline-mode',
+                  inspection: true,
                   label: daily
                     ? 'Все события периода'
                     : 'Что обсудить на дейли',
@@ -94,12 +102,21 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
       {project && (
         <div>
           <TimelineForm
-            key={search.toString()}
+            key={JSON.stringify([
+              search.toString(),
+              clock?.resolvedOptions().timeZone,
+            ])}
             draft={draft}
             issue={issue}
             apply={update}
           />
         </div>
+      )}
+      {project && longDay && (
+        <p role="status">
+          Из-за перевода часов этот день длиннее 24 часов. Вместо сводки
+          показаны все события за день.
+        </p>
       )}
       {project ? (
         params && (
@@ -107,7 +124,7 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
             key={JSON.stringify([project.id, params, daily])}
             api={api}
             projectId={project.id}
-            params={daily ? { ...params, daily: true } : params}
+            params={daily && !longDay ? { ...params, daily: true } : params}
             canReadRevision={scope.actions.includes('report.read')}
             canReadCI={scope.actions.includes('ci.read')}
           />

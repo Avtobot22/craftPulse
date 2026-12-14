@@ -28,13 +28,6 @@
   margin-block-start: var(--g-spacing-3);
 }
 
-.cp-team-report__steps {
-  padding: 0;
-  border: 0;
-  margin: 0 0 12px;
-}
-
-.cp-team-report__filters,
 .cp-team-report__revision,
 .cp-team-report__charts,
 .cp-team-report__cards {
@@ -43,43 +36,12 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
-.cp-team-report__filters {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-}
-
 .cp-team-report__charts {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
 }
 
-.cp-team-report__period {
-  grid-column: 1 / -1;
-  min-inline-size: 0;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-
-.cp-team-report__period legend {
-  margin-block-end: var(--g-spacing-2);
-  font-weight: 600;
-}
-
-.cp-team-report__dates {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--g-spacing-3);
-}
-
-.cp-team-report__period .cp-form-field__error {
-  margin: var(--g-spacing-1) 0 0;
-}
-
 .cp-team-report__saved-link {
   width: 100%;
-}
-
-.cp-team-report__filters .cp-team-report__actions {
-  grid-column: 1 / -1;
 }
 
 .cp-team-report__saved-form,
@@ -96,10 +58,6 @@
 
 .cp-team-report__saved-form input[type='radio'] {
   margin-inline-end: 8px;
-}
-
-.cp-team-report__filter-toggle {
-  display: none;
 }
 
 .cp-team-report__revision {
@@ -146,23 +104,6 @@
 
 .cp-team-report__loading {
   min-height: 280px;
-}
-
-@media (max-width: 375px) {
-  .cp-team-report__steps .g-segmented-radio-group__option-text {
-    margin-inline: var(--g-spacing-2);
-  }
-}
-
-@media (max-width: 480px) {
-  .cp-team-report__filter-toggle {
-    display: block;
-    margin-block-end: 12px;
-  }
-
-  .cp-team-report__filters[data-expanded='false'] {
-    display: none;
-  }
 }
 
 .cp-team-report__point-period {
@@ -349,23 +290,9 @@
 }
 
 .cp-team-report__controls {
-  --cp-page-stack-gap: var(--g-spacing-3);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cp-page-stack-gap);
-}
-
-.cp-team-report__local-controls {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--g-spacing-3);
-}
-
-.cp-team-report__local-controls .cp-team-report__steps,
-.cp-team-report__local-controls .cp-team-report__filter-toggle {
-  margin: 0;
 }
 
 .cp-team-report__charts {

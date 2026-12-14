@@ -242,7 +242,7 @@ it.each(['ссылка на странице', 'хлебные крошки'])(
       { name: 'Ревизия отчёта' },
       { timeout: 3_000 },
     )
-    fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Срезы' }))
     await screen.findByRole('heading', { name: 'Сохранённые срезы' })
     fireEvent.click(
       await screen.findByRole('button', { name: 'Следующая страница' }),
@@ -256,7 +256,9 @@ it.each(['ссылка на странице', 'хлебные крошки'])(
       returnLink === 'хлебные крошки' ? { name: 'Хлебные крошки' } : undefined,
     )
     fireEvent.click(
-      within(returnArea).getByRole('link', { name: 'Сохранённые срезы' }),
+      within(returnArea).getByRole('link', {
+        name: returnLink === 'хлебные крошки' ? 'Сохранённые срезы' : 'Назад',
+      }),
     )
     await screen.findByRole('heading', { name: 'Сохранённые срезы' })
     await screen.findByRole('link', { name: view.name })
@@ -267,7 +269,7 @@ it.each(['ссылка на странице', 'хлебные крошки'])(
     await screen.findByRole('link', { name: 'Другой срез' })
 
     fetcher.mockClear()
-    fireEvent.click(screen.getByRole('link', { name: 'К отчёту команды' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Назад' }))
     await screen.findByRole('region', { name: 'Ревизия отчёта' })
     expect(router.state.location.pathname).toBe(pathname)
     expect(new URLSearchParams(router.state.location.search)).toEqual(search)
@@ -295,7 +297,7 @@ it('возвращает в исходный отчёт после смены в
   )
 
   await screen.findByRole('region', { name: 'Ревизия отчёта' })
-  fireEvent.click(screen.getByRole('link', { name: 'Сохранённые срезы' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Срезы' }))
   fireEvent.click(await screen.findByRole('link', { name: view.name }))
   await screen.findByRole('heading', { name: 'Отчёт команды', level: 1 })
   await screen.findByRole('heading', { name: view.name })
@@ -310,11 +312,11 @@ it('возвращает в исходный отчёт после смены в
   expect(router.state.location.search).toBe('?view=overview')
   fireEvent.click(
     within(screen.getByRole('main')).getByRole('link', {
-      name: 'Сохранённые срезы',
+      name: 'Назад',
     }),
   )
   const backToReport = await screen.findByRole('link', {
-    name: 'К отчёту команды',
+    name: 'Назад',
   })
   expect(backToReport).toHaveAttribute('href', reportUrl)
   fireEvent.click(backToReport)
