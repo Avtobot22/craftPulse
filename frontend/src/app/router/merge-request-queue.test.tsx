@@ -1,3 +1,4 @@
+import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   fireEvent,
   render,
@@ -630,18 +631,16 @@ it('records a review experiment from a queue row and publishes its decision in t
   const followUpForm = within(
     screen.getByRole('group', { name: 'Период проверки' }),
   )
-  fireEvent.change(baselineForm.getByLabelText('Начало (UTC)'), {
-    target: { value: '2026-10-01T00:00' },
-  })
-  fireEvent.change(baselineForm.getByLabelText('Окончание (UTC)'), {
-    target: { value: '2026-10-10T00:00' },
-  })
-  fireEvent.change(followUpForm.getByLabelText('Начало (UTC)'), {
-    target: { value: '2026-10-20T00:00' },
-  })
-  fireEvent.change(followUpForm.getByLabelText('Окончание (UTC)'), {
-    target: { value: '2026-11-01T00:00' },
-  })
+  pasteCalendar(baselineForm.getByLabelText('Начало (UTC)'), '01.10.2026 00:00')
+  pasteCalendar(
+    baselineForm.getByLabelText('Окончание (UTC)'),
+    '10.10.2026 00:00',
+  )
+  pasteCalendar(followUpForm.getByLabelText('Начало (UTC)'), '20.10.2026 00:00')
+  pasteCalendar(
+    followUpForm.getByLabelText('Окончание (UTC)'),
+    '01.11.2026 00:00',
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Создать эксперимент' }))
 
   const card = within(

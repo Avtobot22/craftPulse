@@ -1,7 +1,7 @@
 import { FileText } from '@gravity-ui/icons'
-import { Button, Select, TextInput } from '@gravity-ui/uikit'
+import { Select, TextInput } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { RestrictedResults } from '@/entities/result-access'
 import { ApiError, filteredProjectDocuments } from '@/shared/api'
@@ -9,7 +9,12 @@ import type { ApiClient } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
 import { documentationCorpus, routePaths } from '@/shared/config'
 import {
+  FilterPanel,
+  FilterRow,
+  useFilterSearch,
   PageHeading,
+  SectionNavigation,
+  InspectionLink,
   FormField,
   LoadingState,
   ErrorState,
@@ -35,18 +40,9 @@ export function ProjectCatalog({
   services: CurrentUser['areas']['services']
 }) {
   const [params] = useSearchParams()
-  const [input, setInput] = useState('')
-  const [search, setSearch] = useState('')
+  const { value: input, onUpdate: setInput, search, reset } = useFilterSearch()
   const [format, setFormat] = useState('all')
   const [scope, setScope] = useState('all')
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setSearch(input.trim())
-    }, 300)
-    return () => {
-      window.clearTimeout(timer)
-    }
-  }, [input])
   const query = useInfiniteQuery({
     ...filteredProjectDocuments(api, project, {
       ...(search && { search }),
@@ -92,9 +88,13 @@ export function ProjectCatalog({
       ) : (
         <div className="cp-catalog__links">
           {linked.map(({ service_id, service_name }) => (
-            <Link key={service_id} to={documentationCorpus(params, service_id)}>
+            <InspectionLink
+              id={'document-' + document.id + '-' + service_id}
+              key={service_id}
+              to={documentationCorpus(params, service_id)}
+            >
               {service_name}
-            </Link>
+            </InspectionLink>
           ))}
         </div>
       ),
@@ -105,13 +105,29 @@ export function ProjectCatalog({
       <PageHeading
         icon={FileText}
         title="Документация проекта"
+        footer={<SectionNavigation label="Возврат" back />}
         description="Общие материалы, схемы и контракты сервисов из Git и Confluence."
       />
-      <section
-        className="cp-surface cp-detail-panel"
-        aria-label="Поиск и фильтры"
+      <FilterPanel
+        label="Поиск и фильтры"
+        resetDisabled={!filtered}
+        onReset={() => {
+          reset()
+          setFormat('all')
+          setScope('all')
+        }}
+        footer={
+          limited && (
+            <>
+              <RestrictedResults access_limited />
+              <Link to={routePaths.sourceLinks}>
+                Проверить доступ к источникам
+              </Link>
+            </>
+          )
+        }
       >
-        <div className="cp-catalog__filters">
+        <FilterRow>
           <FormField label="Поиск по названию или пути">
             {(id) => (
               <TextInput
@@ -156,36 +172,8 @@ export function ProjectCatalog({
               />
             )}
           </FormField>
-        </div>
-        <div className="cp-catalog__summary">
-          <span role="status">
-            {pages[0] && !limited && pages[0].matched_count !== undefined && (
-              <>Найдено документов · {pages[0].matched_count}</>
-            )}
-          </span>
-          {filtered && (
-            <Button
-              view="flat"
-              onClick={() => {
-                setInput('')
-                setSearch('')
-                setFormat('all')
-                setScope('all')
-              }}
-            >
-              Сбросить фильтры
-            </Button>
-          )}
-        </div>
-        {limited && (
-          <>
-            <RestrictedResults access_limited />
-            <Link to={routePaths.sourceLinks}>
-              Проверить доступ к источникам
-            </Link>
-          </>
-        )}
-      </section>
+        </FilterRow>
+      </FilterPanel>
       {!query.isFetchedAfterMount && !query.isError && (
         <LoadingState
           minHeight={240}

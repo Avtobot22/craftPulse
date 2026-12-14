@@ -1,9 +1,4 @@
-import {
-  PageHeading,
-  EmptyState,
-  SectionNavigation,
-  InspectionBack,
-} from '@/shared/ui'
+import { PageHeading, EmptyState, SectionNavigation } from '@/shared/ui'
 import type { ComponentProps, ReactNode } from 'react'
 import {
   generatePath,
@@ -44,6 +39,7 @@ export function CheckProjectRoute({
           projectId && (
             <SectionNavigation
               label="Проверки проекта"
+              back
               items={[
                 {
                   id: isProfile ? 'profile-ci' : 'ci-profile',
@@ -59,7 +55,7 @@ export function CheckProjectRoute({
                     ),
                     search: context,
                   },
-                  inspection: isProfile,
+                  inspection: true,
                 },
                 ...(actions.includes('ci.read')
                   ? [
@@ -72,14 +68,12 @@ export function CheckProjectRoute({
                           }),
                           search: context,
                         },
-                        inspection: isProfile,
+                        inspection: true,
                       },
                     ]
                   : []),
               ]}
-            >
-              {isProfile && <InspectionBack outlined />}
-            </SectionNavigation>
+            />
           )
         }
       />

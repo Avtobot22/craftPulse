@@ -9,7 +9,12 @@ import type {
   RetroPeriodInput,
   SprintRow,
 } from '@/shared/api'
-import { SingleSelect, LoadingState, EmptyState } from '@/shared/ui'
+import {
+  CalendarField,
+  SingleSelect,
+  LoadingState,
+  EmptyState,
+} from '@/shared/ui'
 
 export interface RetroEvidenceSelection {
   id: string
@@ -219,28 +224,24 @@ function PeriodFields({
         </label>
       ) : (
         <>
-          <label>
-            Начало (UTC)
-            <input
-              required
-              type="datetime-local"
-              value={value.from}
-              onChange={(event) => {
-                onChange({ ...value, from: event.target.value })
-              }}
-            />
-          </label>
-          <label>
-            Окончание (UTC)
-            <input
-              required
-              type="datetime-local"
-              value={value.to}
-              onChange={(event) => {
-                onChange({ ...value, to: event.target.value })
-              }}
-            />
-          </label>
+          <CalendarField
+            label="Начало (UTC)"
+            required
+            kind="datetime"
+            value={value.from}
+            onUpdate={(nextValue) => {
+              onChange({ ...value, from: nextValue })
+            }}
+          />
+          <CalendarField
+            label="Окончание (UTC)"
+            required
+            kind="datetime"
+            value={value.to}
+            onUpdate={(nextValue) => {
+              onChange({ ...value, to: nextValue })
+            }}
+          />
         </>
       )}
     </fieldset>

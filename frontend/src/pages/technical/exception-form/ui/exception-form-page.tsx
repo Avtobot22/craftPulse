@@ -1,4 +1,4 @@
-import { PageHeading } from '@/shared/ui'
+import { PageHeading, SectionNavigation } from '@/shared/ui'
 import { ShieldCheck } from '@gravity-ui/icons'
 import { Alert } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
@@ -69,6 +69,7 @@ export function ExceptionFormPage({ api }: { api: ApiClient }) {
   return (
     <article className="cp-exception-form">
       <PageHeading
+        footer={<SectionNavigation label="Возврат" back />}
         title={exceptionId ? 'Продлить исключение' : 'Оформить исключение'}
         icon={ShieldCheck}
         description={

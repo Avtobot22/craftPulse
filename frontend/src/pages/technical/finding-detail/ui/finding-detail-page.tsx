@@ -120,13 +120,7 @@ export function FindingDetailPage({ api }: { api: ApiClient }) {
                 : []
             }
           >
-            <InspectionBack
-              outlined
-              fallbackTo={{
-                pathname: routePaths.findings,
-                search: search.toString(),
-              }}
-            />
+            <InspectionBack outlined />
           </SectionNavigation>
         }
       />

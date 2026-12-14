@@ -219,8 +219,8 @@ function PresetControls({
             }}
           />
           <Button
-            size="m"
-            view="outlined"
+            size="xl"
+            view="normal"
             disabled={!selected || applying}
             loading={applying}
             onClick={() => void apply()}
@@ -228,8 +228,8 @@ function PresetControls({
             Применить набор
           </Button>
           <Button
-            size="m"
-            view="flat"
+            size="xl"
+            view="normal"
             disabled={!selected || applying}
             onClick={remove}
           >
@@ -238,8 +238,8 @@ function PresetControls({
         </>
       )}
       <Button
-        size="m"
-        view="outlined"
+        size="xl"
+        view="normal"
         disabled={applying}
         onClick={() => {
           setMessage(undefined)

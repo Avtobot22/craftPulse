@@ -12,8 +12,7 @@
   overflow-wrap: anywhere;
 }
 
-.cp-exceptions__actions,
-.cp-exceptions__filters {
+.cp-exceptions__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -100,16 +99,6 @@
 
 .cp-exceptions__version dd {
   margin-inline-start: 0;
-}
-
-@media (max-width: 600px) {
-  .cp-exceptions__filters {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cp-exceptions__filters :is(input, select) {
-    width: 100%;
-  }
 }
 
 .cp-exceptions__versions {

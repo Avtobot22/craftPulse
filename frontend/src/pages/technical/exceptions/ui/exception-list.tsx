@@ -1,7 +1,7 @@
-import { Button, Label } from '@gravity-ui/uikit'
+import { Label } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { generatePath, Link, useSearchParams } from 'react-router'
+import { generatePath, Link } from 'react-router'
 import { RestrictedResults } from '@/entities/result-access'
 import {
   describeExceptionScope,
@@ -18,6 +18,9 @@ import {
   technicalScope,
 } from '@/shared/config'
 import {
+  useInspectionSearchParams,
+  FilterPanel,
+  FilterRow,
   SingleSelect,
   DataTable,
   EmptyState,
@@ -37,7 +40,7 @@ import {
 } from '../model/exception-search'
 
 export function ExceptionList({ api }: { api: ApiClient }) {
-  const [search, setSearch] = useSearchParams()
+  const [search, setSearch] = useInspectionSearchParams()
   const [now] = useState(Date.now)
   const filters = readExceptionSearch(search)
   const filtered = Boolean(
@@ -218,11 +221,16 @@ function ExceptionFilters({
   const [sort, setSort] = useState<string>(filters.sort ?? 'expires_at')
 
   return (
-    <form
-      className="cp-filter-panel cp-exceptions__filters"
-      aria-label="Фильтры исключений"
-      onSubmit={(event) => {
-        event.preventDefault()
+    <FilterPanel
+      label="Фильтры исключений"
+      onReset={() => {
+        setState('')
+        setComponent('')
+        setFinding('')
+        setSort('expires_at')
+        onFilter({ state: '', component_id: '', finding_id: '', sort: '' })
+      }}
+      onApply={() => {
         onFilter({
           state,
           component_id: component.trim(),
@@ -231,58 +239,57 @@ function ExceptionFilters({
         })
       }}
     >
-      <label>
-        Состояние
-        <SingleSelect
-          value={state}
-          onValueChange={(value) => {
-            setState(value)
-          }}
-          options={[
-            { value: '', content: 'Все' },
-            ...states.map((value) => ({
+      <FilterRow>
+        <label>
+          Состояние
+          <SingleSelect
+            value={state}
+            onValueChange={(value) => {
+              setState(value)
+            }}
+            options={[
+              { value: '', content: 'Все' },
+              ...states.map((value) => ({
+                value: value,
+                content: exceptionStatus(value),
+              })),
+            ]}
+          />
+        </label>
+        <label>
+          ID компонента
+          <input
+            value={component}
+            pattern={uuid.source.replace('a-f', 'a-fA-F')}
+            onChange={(event) => {
+              setComponent(event.target.value)
+            }}
+          />
+        </label>
+        <label>
+          ID находки
+          <input
+            value={finding}
+            pattern={uuid.source.replace('a-f', 'a-fA-F')}
+            onChange={(event) => {
+              setFinding(event.target.value)
+            }}
+          />
+        </label>
+        <label>
+          Порядок
+          <SingleSelect
+            value={sort}
+            onValueChange={(value) => {
+              setSort(value)
+            }}
+            options={Object.entries(sorts).map(([value, label]) => ({
               value: value,
-              content: exceptionStatus(value),
-            })),
-          ]}
-        />
-      </label>
-      <label>
-        ID компонента
-        <input
-          value={component}
-          pattern={uuid.source.replace('a-f', 'a-fA-F')}
-          onChange={(event) => {
-            setComponent(event.target.value)
-          }}
-        />
-      </label>
-      <label>
-        ID находки
-        <input
-          value={finding}
-          pattern={uuid.source.replace('a-f', 'a-fA-F')}
-          onChange={(event) => {
-            setFinding(event.target.value)
-          }}
-        />
-      </label>
-      <label>
-        Порядок
-        <SingleSelect
-          value={sort}
-          onValueChange={(value) => {
-            setSort(value)
-          }}
-          options={Object.entries(sorts).map(([value, label]) => ({
-            value: value,
-            content: label,
-          }))}
-        />
-      </label>
-      <Button type="submit" view="normal" size="xl">
-        Применить фильтры
-      </Button>
-    </form>
+              content: label,
+            }))}
+          />
+        </label>
+      </FilterRow>
+    </FilterPanel>
   )
 }

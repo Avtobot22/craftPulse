@@ -19,6 +19,8 @@ import type { Cohort } from './sprint-evidence'
 import { EpicContributions } from './epic-contributions'
 import './sprints.css'
 import {
+  FilterPanel,
+  FilterRow,
   DataTable,
   EmptyState,
   PageHeading,
@@ -392,99 +394,116 @@ function Report({
   )?.[0]
   return (
     <>
-      <section
-        className="cp-filter-panel cp-sprints__filters"
-        aria-label="Период спринтов"
+      <FilterPanel
+        label="Период спринтов"
+        resetDisabled={
+          !team &&
+          !exact &&
+          !params.has('calendar') &&
+          !params.has('cohort') &&
+          (defaultPeriod
+            ? sameTime(defaultPeriod.from, from) &&
+              sameTime(defaultPeriod.to, to)
+            : !from && !to)
+        }
+        onReset={() => {
+          apply({
+            sprint_team: '',
+            calendar: '',
+            from: '',
+            to: '',
+            sprint_id: '',
+            cohort: '',
+          })
+        }}
       >
-        <label>
-          Команда спринта
-          <SingleSelect
-            value={team}
-            onValueChange={(value) => {
-              apply({ sprint_team: value, sprint_id: '', cohort: '' })
-            }}
-            options={[
-              { value: '', content: 'Весь проект' },
-              ...[...teams].map(([id, name]) => ({ value: id, content: name })),
-            ]}
-          />
-        </label>
-        {boards.length > 1 && (
+        <FilterRow>
           <label>
-            Календарь доски
+            Команда спринта
             <SingleSelect
-              value={calendar?.[0] ?? ''}
+              value={team}
               onValueChange={(value) => {
+                apply({ sprint_team: value, sprint_id: '', cohort: '' })
+              }}
+              options={[
+                { value: '', content: 'Весь проект' },
+                ...[...teams].map(([id, name]) => ({
+                  value: id,
+                  content: name,
+                })),
+              ]}
+            />
+          </label>
+          {boards.length > 1 && (
+            <label>
+              Календарь доски
+              <SingleSelect
+                value={calendar?.[0] ?? ''}
+                onValueChange={(value) => {
+                  apply({
+                    calendar: value,
+                    from: '',
+                    to: '',
+                    sprint_id: '',
+                    cohort: '',
+                  })
+                }}
+                options={boards.map(([id, [row]]) => ({
+                  value: id,
+                  content: row?.teamName
+                    ? `${row.teamName} (${row.board})`
+                    : (row?.board ?? ''),
+                }))}
+              />
+            </label>
+          )}
+          <label>
+            Интервал проекта (UTC)
+            <SingleSelect
+              value={selectedPeriod ?? ''}
+              onValueChange={(value) => {
+                const p = periods.get(value)
+                if (p) apply({ ...p, sprint_id: '', cohort: '' })
+              }}
+              options={[
+                {
+                  value: '',
+                  content: valid ? periodName(from, to) : 'Выберите интервал',
+                  disabled: true,
+                },
+                ...[...periods].map(([key, p]) => ({
+                  value: key,
+                  content:
+                    key === 'all'
+                      ? 'Весь период (' + periodName(p.from, p.to) + ')'
+                      : periodName(p.from, p.to),
+                })),
+              ]}
+            />
+          </label>
+          <label>
+            Спринт доски
+            <SingleSelect
+              value={exact}
+              onValueChange={(value) => {
+                const s = sprints.find((row) => row.id === value)
                 apply({
-                  calendar: value,
-                  from: '',
-                  to: '',
-                  sprint_id: '',
+                  ...(s && periodOf(s)),
+                  sprint_id: value,
                   cohort: '',
                 })
               }}
-              options={boards.map(([id, [row]]) => ({
-                value: id,
-                content: row?.teamName
-                  ? `${row.teamName} (${row.board})`
-                  : (row?.board ?? ''),
-              }))}
+              options={[
+                { value: '', content: 'Все спринты интервала' },
+                ...sprints.map((s) => ({
+                  value: s.id,
+                  content: `${s.name} (${s.teamName ?? s.board})`,
+                })),
+              ]}
             />
           </label>
-        )}
-        <label>
-          Интервал проекта (UTC)
-          <SingleSelect
-            value={selectedPeriod ?? ''}
-            onValueChange={(value) => {
-              const p = periods.get(value)
-              if (p) apply({ ...p, sprint_id: '', cohort: '' })
-            }}
-            options={[
-              {
-                value: '',
-                content: valid ? periodName(from, to) : 'Выберите интервал',
-                disabled: true,
-              },
-              ...[...periods].map(([key, p]) => ({
-                value: key,
-                content:
-                  key === 'all'
-                    ? 'Весь период (' + periodName(p.from, p.to) + ')'
-                    : periodName(p.from, p.to),
-              })),
-            ]}
-          />
-        </label>
-        <label>
-          Спринт доски
-          <SingleSelect
-            value={exact}
-            onValueChange={(value) => {
-              const s = sprints.find((row) => row.id === value)
-              apply({
-                ...(s && periodOf(s)),
-                sprint_id: value,
-                cohort: '',
-              })
-            }}
-            options={[
-              { value: '', content: 'Все спринты интервала' },
-              ...sprints.map((s) => ({
-                value: s.id,
-                content: `${s.name} (${s.teamName ?? s.board})`,
-              })),
-            ]}
-          />
-        </label>
-        {calendar && !exact && (
-          <p className="cp-sprints__calendar">
-            Интервалы по календарю доски {calendarRows[0]?.board}. Спринт
-            относится к интервалу по середине срока между стартом и плановым
-            концом.
-          </p>
-        )}
-      </section>
+        </FilterRow>
+      </FilterPanel>
       {index.isError && (
         <p role="alert">
           Не удалось загрузить доступные спринты.{' '}
@@ -617,6 +636,7 @@ export function ProjectSprintsPage({ api }: { api: ApiClient }) {
           project && (
             <SectionNavigation
               label="Работа со спринтом"
+              back
               items={[
                 {
                   id: 'report',
@@ -626,12 +646,14 @@ export function ProjectSprintsPage({ api }: { api: ApiClient }) {
                 },
                 {
                   id: 'plans',
+                  inspection: true,
                   label: 'Сравнить планы',
                   to: section('plans'),
                   current: mode === 'plans',
                 },
                 {
                   id: 'decisions',
+                  inspection: true,
                   label: 'Очередь решений',
                   to: section('decisions'),
                   current: mode === 'decisions',
@@ -640,6 +662,7 @@ export function ProjectSprintsPage({ api }: { api: ApiClient }) {
                   ? [
                       {
                         id: 'retro',
+                        inspection: true,
                         label: 'Эксперименты ретро',
                         to: {
                           pathname: routePaths.mergeRequestQueue,

@@ -1,9 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { generatePath, Link, useSearchParams } from 'react-router'
+import { generatePath, Link } from 'react-router'
 import { ApiError, getCiConfiguration } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { SingleSelect, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
+import {
+  useInspectionSearchParams,
+  SingleSelect,
+  ErrorState,
+  LoadingState,
+  EmptyState,
+} from '@/shared/ui'
 import { CopyButton } from './copy-button'
 import { UploadTokens } from './upload-tokens'
 import { Execution } from './execution'
@@ -51,7 +57,7 @@ export function CiConfigurationPage({
   canManageTokens: boolean
   canReadBaselines: boolean
 }) {
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useInspectionSearchParams()
   const system = params.get('ci_system') ?? 'gitlab_ci'
 
   return (

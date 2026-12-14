@@ -1,7 +1,7 @@
 import { Text, TextArea } from '@gravity-ui/uikit'
 import { describeExceptionScope } from '@/entities/exception'
 import { technicalLabels } from '@/shared/config'
-import { FormField, SingleSelect } from '@/shared/ui'
+import { CalendarField, FormField, SingleSelect } from '@/shared/ui'
 import {
   decisionTypes,
   fieldNames,
@@ -140,17 +140,16 @@ export function ExceptionFields({
             error={issues.effective_from}
           >
             {(id, error) => (
-              <input
-                className="cp-form-field__calendar"
+              <CalendarField
                 id={id}
-                type="datetime-local"
+                kind="datetime"
                 value={fields.start}
                 aria-invalid={Boolean(error)}
                 aria-describedby={
                   error ? 'exception-timezone ' + error : 'exception-timezone'
                 }
-                onChange={(event) => {
-                  edit({ start: event.currentTarget.value })
+                onUpdate={(nextValue) => {
+                  edit({ start: nextValue })
                 }}
               />
             )}
@@ -161,17 +160,16 @@ export function ExceptionFields({
             error={issues.expires_at}
           >
             {(id, error) => (
-              <input
-                className="cp-form-field__calendar"
+              <CalendarField
                 id={id}
-                type="datetime-local"
+                kind="datetime"
                 value={fields.end}
                 aria-invalid={Boolean(error)}
                 aria-describedby={
                   error ? 'exception-timezone ' + error : 'exception-timezone'
                 }
-                onChange={(event) => {
-                  edit({ end: event.currentTarget.value })
+                onUpdate={(nextValue) => {
+                  edit({ end: nextValue })
                 }}
               />
             )}

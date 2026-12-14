@@ -134,79 +134,83 @@ export function TaskListPage({ api }: { api: ApiClient }) {
   return (
     <section className="cp-task-list" aria-labelledby="task-list-heading">
       <PageHeading
+        actions={
+          <FilterPresets
+            current={current}
+            page="tasks"
+            teamId={team_id ?? ''}
+            projectId={project_id ?? ''}
+            search={search}
+            capture={
+              params.task_type || params.untyped || aging
+                ? 'Снимите отбор по типу и возрасту, чтобы сохранить набор.'
+                : taskPresetFilters(params)
+            }
+            validate={validateTaskPreset}
+            onApply={(values) => {
+              setPresetApplied((count) => count + 1)
+              update(
+                {
+                  status_meaning: values.get('status_meaning') ?? '',
+                  over_target: values.get('over_target') ?? '',
+                  sort: values.get('sort') ?? '',
+                  task_type: '',
+                  untyped: '',
+                  aging_stage: '',
+                  age_band: '',
+                  aging_snapshot: '',
+                  cursor: '',
+                },
+                [],
+                true,
+              )
+            }}
+          />
+        }
         title="Задачи"
         icon={ListCheck}
         description="Задачи команды, их статусы и целевые сроки."
         id="task-list-heading"
       />
-      {(params.task_type ?? params.untyped) && (
-        <div className="cp-filter-panel">
-          <strong>Тип задач: {params.task_type ?? 'Без типа'}</strong>
-          <Button
-            view="flat"
-            size="m"
-            type="button"
-            onClick={() => {
-              update({ task_type: '', untyped: '', cursor: '' })
-            }}
-          >
-            Показать все типы
-          </Button>
-        </div>
-      )}
-      {aging && (
-        <div className="cp-filter-panel">
-          <strong>Возраст работы: {aging}</strong>
-          <Button view="flat" size="m" type="button" onClick={clearAging}>
-            Снять фильтр возраста
-          </Button>
-        </div>
-      )}
-      <div className="cp-filter-panel cp-task-list__filter-panel">
-        <TaskFilters
-          key={JSON.stringify([
-            team_id,
-            project_id,
-            status,
-            deadline,
-            presetApplied,
-          ])}
-          status={status}
-          overTarget={deadline}
-          onApply={apply}
-        />
-        <FilterPresets
-          current={current}
-          page="tasks"
-          teamId={team_id ?? ''}
-          projectId={project_id ?? ''}
-          search={search}
-          capture={
-            params.task_type || params.untyped || aging
-              ? 'Снимите отбор по типу и возрасту, чтобы сохранить набор.'
-              : taskPresetFilters(params)
-          }
-          validate={validateTaskPreset}
-          onApply={(values) => {
-            setPresetApplied((count) => count + 1)
-            update(
-              {
-                status_meaning: values.get('status_meaning') ?? '',
-                over_target: values.get('over_target') ?? '',
-                sort: values.get('sort') ?? '',
-                task_type: '',
-                untyped: '',
-                aging_stage: '',
-                age_band: '',
-                aging_snapshot: '',
-                cursor: '',
-              },
-              [],
-              true,
-            )
-          }}
-        />
-      </div>
+      <TaskFilters
+        key={JSON.stringify([
+          team_id,
+          project_id,
+          status,
+          deadline,
+          presetApplied,
+        ])}
+        status={status}
+        overTarget={deadline}
+        onApply={apply}
+        context={
+          <>
+            {(params.task_type ?? params.untyped) && (
+              <div className="cp-filter-form__context">
+                <strong>Тип задач: {params.task_type ?? 'Без типа'}</strong>
+                <Button
+                  view="flat"
+                  size="m"
+                  type="button"
+                  onClick={() => {
+                    update({ task_type: '', untyped: '', cursor: '' })
+                  }}
+                >
+                  Показать все типы
+                </Button>
+              </div>
+            )}
+            {aging && (
+              <div className="cp-filter-form__context">
+                <strong>Возраст работы: {aging}</strong>
+                <Button view="flat" size="m" type="button" onClick={clearAging}>
+                  Снять фильтр возраста
+                </Button>
+              </div>
+            )}
+          </>
+        }
+      />
       {waiting ? (
         <LoadingState
           minHeight={360}
