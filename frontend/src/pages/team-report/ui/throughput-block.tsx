@@ -1,3 +1,4 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { ChevronDown, ChevronUp } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
@@ -130,6 +131,7 @@ function OutcomeCard({
       block={block}
       series={series}
       {...(point ? { point } : {})}
+      onSelect={setSelectedStart}
       periodControl={
         point && series.points.length > 1 ? (
           <label className="cp-team-report__point-period">
@@ -169,6 +171,7 @@ export function ThroughputBlock({
   block: ReportBlockProps
   api: ApiClient
 }) {
+  const visual = useVisualMode()
   const outcomes = block.report.metrics.filter(
     ({ metric_id }) => metric_id === 'T07',
   )
@@ -187,7 +190,13 @@ export function ThroughputBlock({
       />
       {outcomes.length > 0 && (
         <>
-          <div className="cp-team-report__cards">
+          <div
+            className={
+              visual && outcomes.length > 1
+                ? 'cp-metric-panel'
+                : 'cp-team-report__cards'
+            }
+          >
             {outcomes.map((series) => (
               <OutcomeCard
                 key={seriesKey(series)}

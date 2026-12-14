@@ -1,6 +1,6 @@
 import { Text } from '@gravity-ui/uikit'
 import { Link } from 'react-router'
-import { MetricValue } from '@/entities/metric'
+import { comparisonScale, MetricValue } from '@/entities/metric'
 import type { BaselineGroup, TargetGroup } from '../api/target-api'
 
 export function TargetBaselines({
@@ -12,6 +12,7 @@ export function TargetBaselines({
   selected: TargetGroup | null
   groupLink: (group: TargetGroup) => string
 }) {
+  const scale = comparisonScale(rows.map((row) => row.p85))
   const sized = rows.filter((row) => row.size_label)
   const unsized = rows.filter((row) => !row.size_label)
   return (
@@ -38,7 +39,11 @@ export function TargetBaselines({
                   <th scope="row">{row.task_type}</th>
                   <td>{row.size_label}</td>
                   <td>
-                    <MetricValue value={row.p85} showCompleteness />
+                    <MetricValue
+                      scale={scale}
+                      value={row.p85}
+                      showCompleteness
+                    />
                   </td>
                   <td>
                     {row.task_type === selected?.task_type &&
@@ -74,7 +79,7 @@ export function TargetBaselines({
             {unsized.map((row) => (
               <li key={row.task_type}>
                 <strong>{row.task_type}</strong>
-                <MetricValue value={row.p85} showCompleteness />
+                <MetricValue scale={scale} value={row.p85} showCompleteness />
               </li>
             ))}
           </ul>

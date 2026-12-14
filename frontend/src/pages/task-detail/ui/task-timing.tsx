@@ -9,10 +9,12 @@ import { blockStartEvent } from '../model/task-evidence'
 
 function Duration({
   seconds,
+  target,
   revision,
   metric,
   missing,
 }: {
+  target?: number | undefined
   seconds: number | null
   revision: string | null
   metric?: 'T11' | 'T14' | 'T15'
@@ -22,6 +24,11 @@ function Duration({
   return (
     <>
       <MetricValue
+        scale={
+          target
+            ? { maximum: target, unit: 'seconds', label: 'Целевой срок' }
+            : undefined
+        }
         value={{
           value: seconds,
           unit: 'seconds',
@@ -68,6 +75,7 @@ export function TaskTiming({
           <h3>Возраст текущего эпизода</h3>
           <Duration
             seconds={age}
+            target={target?.duration_seconds}
             revision={revision}
             metric="T14"
             missing="Начало эпизода неизвестно"

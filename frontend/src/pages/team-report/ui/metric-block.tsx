@@ -14,6 +14,7 @@ import {
 } from '@/entities/metric'
 import { SeriesChart } from '@/shared/ui/series-chart'
 import type { ChartPointSelection } from '@/shared/ui/series-chart'
+import type { MetricScale } from '@/entities/metric'
 import type { ReportSeries } from '@/shared/api'
 import {
   formatTime,
@@ -150,13 +151,25 @@ export function FlowChart({
 export function MetricCard({
   block,
   series,
-  point = latestPoint(series),
+  selected,
+  point = selected
+    ? series.points.find((p) => p.point_start === selected)
+    : latestPoint(series),
+  grouped,
+  scale,
+  domain,
+  onSelect,
   children,
   periodControl,
   highlightTitle,
 }: {
   block: ReportBlockProps
   series: ReportSeries
+  grouped?: boolean
+  selected?: string
+  domain?: string[]
+  scale?: MetricScale | undefined
+  onSelect?: (start: string) => void
   point?: ReportSeries['points'][number]
   children?: ReactNode
   periodControl?: ReactNode
@@ -184,10 +197,23 @@ export function MetricCard({
           : seriesHeading(series, block.groupBy))}
         metricId={series.metric_id}
         value={point?.value}
+        heading={grouped ? 'h4' : 'h3'}
+        grouped={!!grouped}
+        scale={scale}
+        history={{
+          points: series.points,
+          selected: selected ?? point?.point_start ?? '',
+          step: block.report.step,
+          timeZone: block.metadata?.timeZone ?? 'UTC',
+          ...(domain ? { domain } : {}),
+          ...(onSelect ? { onSelect } : {}),
+        }}
         action={{ id, onSelect: select }}
         period={
-          periodControl ??
-          (highlightTitle ? instant : <span>Начало шага · {instant}</span>)
+          selected
+            ? null
+            : (periodControl ??
+              (highlightTitle ? instant : <span>Начало шага · {instant}</span>))
         }
       >
         {children}

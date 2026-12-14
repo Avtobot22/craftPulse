@@ -205,6 +205,7 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
                     {point.data?.value ? (
                       <>
                         <MetricValue
+                          history={point.data.history}
                           value={point.data.value}
                           showBreakdown={
                             point.data.value.unit === 'ratio' ||

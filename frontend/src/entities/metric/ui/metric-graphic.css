@@ -1,0 +1,101 @@
+.cp-metric-bar {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  background: var(--cp-divider);
+  border-radius: 8px;
+  align-self: center;
+}
+.cp-metric-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--g-color-base-brand);
+}
+.cp-metric-bar i {
+  position: absolute;
+  top: -5px;
+  width: 2px;
+  height: 17px;
+  background: var(--g-color-text-primary);
+  box-shadow: 0 0 0 1px var(--cp-surface);
+}
+.cp-metric-trend {
+  align-self: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 42rem;
+  font-size: 0.75rem;
+}
+.cp-metric-trend__plot {
+  position: relative;
+  color: var(--g-color-text-brand);
+  height: 48px;
+  margin-inline: 5px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.cp-metric-trend__plot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.cp-metric-trend__axis {
+  stroke: var(--cp-divider);
+}
+.cp-metric-trend__dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: currentColor;
+}
+.cp-metric-trend__dot[data-selected='true'] {
+  width: 10px;
+  height: 10px;
+  border-width: 2px;
+  outline: 2px solid var(--cp-surface);
+  z-index: 1;
+}
+.cp-metric-trend__dot[data-kind='small'] {
+  background: var(--cp-surface);
+}
+.cp-metric-trend__dot[data-kind='missing'] {
+  background: none;
+  width: 0;
+  height: 28px;
+  border: none;
+  border-left: 1px dashed var(--g-color-text-secondary);
+  border-radius: 0;
+}
+.cp-metric-trend__dot[data-kind='missing'][data-selected='true'] {
+  border-left: 2px dashed currentColor;
+}
+.cp-metric-trend__hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  background: var(--cp-surface);
+  box-shadow:
+    0 3px 14px #0002,
+    inset 0 0 0 1px var(--cp-divider);
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--g-color-text-primary);
+  z-index: 3;
+  pointer-events: none;
+}
+.cp-metric-trend__caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.cp-metric-trend__caption strong {
+  color: var(--g-color-text-primary);
+}

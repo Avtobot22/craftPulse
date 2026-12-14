@@ -1,5 +1,6 @@
 import { MetricCard } from './metric-block'
-import { latestPoint } from '../model/metrics'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { latestPoint, formatTime } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
 
 const highlights = [
@@ -9,6 +10,7 @@ const highlights = [
 ] as const
 
 export function ReportHighlights({ block }: { block: ReportBlockProps }) {
+  const visual = useVisualMode()
   const values = highlights.flatMap(([metricId, title]) => {
     const series = block.report.metrics.find(
       ({ metric_id, group, estimator }) =>
@@ -18,19 +20,29 @@ export function ReportHighlights({ block }: { block: ReportBlockProps }) {
     return series && point ? [{ series, title, point }] : []
   })
   if (!values.length) return null
+  const common =
+    visual && new Set(values.map((v) => v.point.point_start)).size === 1
+      ? values[0]?.point.point_start
+      : undefined
   return (
     <section
-      className="cp-team-report__block"
+      className={visual ? 'cp-metric-dashboard' : 'cp-team-report__block'}
       aria-labelledby="team-report-highlights"
     >
       <h2 id="team-report-highlights">Последние точки периода</h2>
-      <div className="cp-team-report__cards">
+      {common && (
+        <time dateTime={common}>
+          {formatTime(common, block.metadata?.timeZone ?? 'UTC')}
+        </time>
+      )}
+      <div className={visual ? 'cp-metric-kpis' : 'cp-team-report__cards'}>
         {values.map(({ series, title, point }) => (
           <MetricCard
             key={series.metric_id}
             block={block}
             series={series}
             point={point}
+            {...(common ? { selected: common } : {})}
             highlightTitle={title}
           />
         ))}

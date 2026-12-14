@@ -1,5 +1,5 @@
 import { generatePath, useSearchParams } from 'react-router'
-import { MetricValue } from '@/entities/metric'
+import { MetricValue, percentileScale } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { routePaths, technicalLabels, technicalScope } from '@/shared/config'
 import { HistoryDisclosure, InspectionLink, EmptyState } from '@/shared/ui'
@@ -101,7 +101,11 @@ export function FindingLifecycle({
               >
                 <th scope="row">{measurementName(metric)}</th>
                 <td>
-                  <MetricValue value={metric.value} showBreakdown />
+                  <MetricValue
+                    scale={percentileScale(lifecycle.metrics, metric)}
+                    value={metric.value}
+                    showBreakdown
+                  />
                 </td>
                 <td>
                   {metric.evidence.length > 0 && (

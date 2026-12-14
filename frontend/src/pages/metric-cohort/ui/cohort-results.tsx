@@ -166,7 +166,7 @@ export function CohortResults({
             </p>
           )}
           {!limited && items.length === 0 && value && (
-            <MetricValue value={value} />
+            <MetricValue history={point.data?.history} value={value} />
           )}
           {limited && !items.length && value?.state === 'NOT_EVALUATED' && (
             <p>Не рассчитано. {metricReason(value.reason_code)}</p>

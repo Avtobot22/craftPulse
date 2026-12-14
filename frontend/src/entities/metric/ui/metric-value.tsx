@@ -3,12 +3,15 @@ import type { ReactNode } from 'react'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { DataStateBadge } from '@/shared/ui'
 import { metricNumber as number, metricReading } from '../model/reading'
+import type { MetricHistory, MetricScale } from '../model/visualization'
 import type { Value } from '../model/reading'
 import { MetricPointCard } from './metric-point-card'
 import './metric-value.css'
 
 export interface MetricValueProps {
   value: Value
+  history?: MetricHistory | undefined
+  scale?: MetricScale | undefined
   metricId?: string
   showCompleteness?: boolean
   showBreakdown?: boolean

@@ -1,5 +1,5 @@
 import { DataTable, HistoryDisclosure, EmptyState } from '@/shared/ui'
-import { MetricValue } from '@/entities/metric'
+import { MetricValue, percentileScale } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import './documentation-quality.css'
 
@@ -68,7 +68,11 @@ function QualityMetrics({
               {metric.group && `, ${metric.group}`}
             </th>
             <td>
-              <MetricValue value={metric.value} showBreakdown />
+              <MetricValue
+                scale={percentileScale(metrics, metric)}
+                value={metric.value}
+                showBreakdown
+              />
             </td>
             <td>
               {metric.evidence.length > 0 && (

@@ -584,6 +584,8 @@ describe('UI-20', () => {
     const card = within(await screen.findByRole('article', { name }))
     expect(card.getByRole('button', action)).toHaveAttribute('id', original.id)
     expect(card.getByText('известна граница')).toBeVisible()
+    expect(card.getByText('История получена не полностью')).toBeVisible()
+    fireEvent.click(card.getByText('Расчёт'))
     expect(card.getByText('Пропущено').nextElementSibling).toHaveTextContent(
       '1',
     )

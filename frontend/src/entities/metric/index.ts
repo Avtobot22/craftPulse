@@ -16,3 +16,11 @@ export { MetricContext } from './ui/metric-context'
 export { workDuration } from './model/work-duration'
 export { flowCount, boundedFlowCount } from './model/task-flow'
 export { MetricPointCard } from './ui/metric-point-card'
+export {
+  comparisonScale,
+  percentileScale,
+  visualReading,
+} from './model/visualization'
+export type { MetricHistory, MetricScale } from './model/visualization'
+export { MetricComparison, MetricPeriodTable } from './ui/metric-comparison'
+export type { ComparisonRow } from './ui/metric-comparison'

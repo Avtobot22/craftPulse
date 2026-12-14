@@ -683,3 +683,73 @@ it('records a review experiment from a queue row and publishes its decision in t
     card.getByText('Первый ответ вдвое быстрее', { selector: 'p' }),
   ).toBeVisible()
 })
+
+it('в новом виде меняет период сразу для всех рядов ревью без повторения карточек', async () => {
+  const later = '2026-10-12T00:00:00Z'
+  const metrics = report.metrics.map((series) => ({
+    ...series,
+    points: series.points.flatMap((point) => [
+      point,
+      {
+        ...point,
+        point_start: later,
+        value: {
+          ...point.value,
+          value: series.metric_id === 'A10' ? 0.5 : 5,
+          numerator: series.metric_id === 'A10' ? 2 : null,
+        },
+      },
+    ]),
+  }))
+  mount({
+    path: queuePath + '#visual',
+    readReport: () => jsonResponse({ ...report, metrics }),
+  })
+  const card = within(
+    await screen.findByRole('article', { name: 'Доля MR без ревьюера' }),
+  )
+  expect(card.getByText(/^50\s*%$/)).toBeVisible()
+  expect(card.getByText(/\+25 п. п./)).toBeVisible()
+  const slider = card.getByRole('slider')
+  fireEvent.keyDown(slider, { key: 'ArrowLeft' })
+  expect(card.getByText(/^25\s*%$/)).toBeVisible()
+  expect(
+    within(
+      screen.getByRole('article', { name: 'Запросы в очереди ревью' }),
+    ).getByText('3 шт.'),
+  ).toBeVisible()
+  fireEvent.keyDown(slider, { key: 'End' })
+  expect(card.getByText(/^50\s*%$/)).toBeVisible()
+})
+
+it('связывает сравнение P50 и P85 с составом очереди и таблицей периодов', async () => {
+  const later = '2026-10-12T00:00:00Z'
+  const metrics = [
+    metric('A06', 3600, { unit: 'seconds' }, 'p50'),
+    metric('A06', 7200, { unit: 'seconds' }, 'p85'),
+    metric('A05', 4, {}),
+    metric('A10', 0.25, { unit: 'ratio', numerator: 1, denominator: 4 }),
+  ].map((series) => ({
+    ...series,
+    points: series.points.flatMap((point) => [
+      point,
+      { ...point, point_start: later },
+    ]),
+  }))
+  mount({
+    path: queuePath + '#visual',
+    readReport: () => jsonResponse({ ...report, metrics }),
+  })
+  const plot = await screen.findByRole('slider', {
+    name: 'Динамика ожидания ревью',
+  })
+  expect(plot).toHaveAttribute('aria-valuenow', '1')
+  const bars = screen.getAllByRole('button', {
+    name: /С ревьюером 3, без ревьюера 1/,
+  })
+  fireEvent.keyDown(plot, { key: 'Home' })
+  expect(bars[0]).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByText('Детализация и сравнение периодов'))
+  const table = await screen.findByRole('table', { name: '' })
+  expect(within(table).getAllByRole('row')).toHaveLength(3)
+})

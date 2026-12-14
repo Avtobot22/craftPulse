@@ -1,7 +1,11 @@
 import { Card } from '@gravity-ui/uikit'
 import { FindingStatus } from '@/entities/finding'
 import { useVisualMode } from '@/shared/lib/visual-mode'
-import { MetricPointCard, MetricValue } from '@/entities/metric'
+import {
+  comparisonScale,
+  MetricPointCard,
+  MetricValue,
+} from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import { InspectionLink, EmptyState } from '@/shared/ui'
@@ -31,6 +35,7 @@ export function OverviewFindings({
   search: URLSearchParams
 }) {
   const visual = useVisualMode()
+  const scale = comparisonScale(rows.map((row) => row.count))
   return (
     <section
       className="cp-surface cp-detail-panel cp-component-overview__section"
@@ -40,7 +45,11 @@ export function OverviewFindings({
       {rows.length === 0 ? (
         <EmptyState title="У компонента нет доступных находок. Состав проведённых проверок можно посмотреть в базовых линиях." />
       ) : (
-        <ul className="cp-component-overview__cards">
+        <ul
+          className={
+            visual ? 'cp-metric-panel' : 'cp-component-overview__cards'
+          }
+        >
           {rows.map(({ finding_kind, state, count }) => {
             const id = `overview-count-${finding_kind}-${state}`
             const kindLabel = contractLabel(
@@ -93,6 +102,7 @@ export function OverviewFindings({
               <li key={id}>
                 {visual ? (
                   <MetricPointCard
+                    scale={scale}
                     title={kindLabel}
                     badge={stateLabel}
                     value={count}

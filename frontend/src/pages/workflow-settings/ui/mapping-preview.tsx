@@ -173,7 +173,7 @@ export function MappingPreview({
             <StatusTime value={result.period.to} />. Сверьте результаты с
             задачами в трекере.
           </p>
-          <Grid className={visual ? 'cp-metric-grid' : 'cp-workflow__metrics'}>
+          <Grid className={visual ? 'cp-metric-panel' : 'cp-workflow__metrics'}>
             {Object.entries(controls).map(([id, name]) => {
               const control = result.control_values.find(
                 (value) => value.metric_id === id,
