@@ -264,9 +264,6 @@
   color: var(--ws-accent);
   text-decoration: underline;
 }
-.cp-build-outcomes[data-visual='true'] [data-outcome='success'] {
-  --outcome-fill: #414754;
-}
 .cp-build-outcomes[data-visual='true'] [data-outcome='failed'] {
   --outcome-fill: #b52339;
 }
