@@ -65,8 +65,8 @@ export function TaskDelivery({ api, project, team }: Props) {
         <>
           <p>
             Задачи, созданные с {day.format(new Date(data.from))} по{' '}
-            {day.format(new Date(data.as_of))} (UTC). До {data.sample_limit}{' '}
-            задач, сначала подтверждённые цепочки. Проверка относится к текущему
+            {day.format(new Date(data.as_of))} · до {data.sample_limit} задач,
+            сначала подтверждённые цепочки. Проверка относится к текущему
             коммиту MR.
           </p>
           {data.access_limited && (

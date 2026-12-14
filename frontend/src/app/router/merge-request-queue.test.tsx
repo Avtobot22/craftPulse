@@ -646,16 +646,10 @@ it('records a review experiment from a queue row and publishes its decision in t
   const followUpForm = within(
     screen.getByRole('group', { name: 'Период проверки' }),
   )
-  pasteCalendar(baselineForm.getByLabelText('Начало (UTC)'), '01.10.2026 00:00')
-  pasteCalendar(
-    baselineForm.getByLabelText('Окончание (UTC)'),
-    '10.10.2026 00:00',
-  )
-  pasteCalendar(followUpForm.getByLabelText('Начало (UTC)'), '20.10.2026 00:00')
-  pasteCalendar(
-    followUpForm.getByLabelText('Окончание (UTC)'),
-    '01.11.2026 00:00',
-  )
+  pasteCalendar(baselineForm.getByLabelText('Начало'), '01.10.2026 00:00')
+  pasteCalendar(baselineForm.getByLabelText('Окончание'), '10.10.2026 00:00')
+  pasteCalendar(followUpForm.getByLabelText('Начало'), '20.10.2026 00:00')
+  pasteCalendar(followUpForm.getByLabelText('Окончание'), '01.11.2026 00:00')
   fireEvent.click(screen.getByRole('button', { name: 'Создать эксперимент' }))
 
   const card = within(

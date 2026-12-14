@@ -202,7 +202,7 @@ function Builds({ api, project, link, actions }: Panel) {
                 </span>
               </div>
               <div className="pv-between">
-                <small>Включая сегодня (UTC)</small>
+                <small>Включая сегодня</small>
                 {data.latest_failed_pipeline && (
                   <Link
                     to={link(

@@ -169,7 +169,8 @@ export function Execution({
             </p>
             {waits.map((run, i) => (
               <p key={i} role="status">
-                <strong>{run.repository}</strong> · {run.detail}
+                <strong>{run.repository}</strong> ·{' '}
+                {run.detail?.replace(/(\d{2}:\d{2}:\d{2}) UTC\./u, '$1.')}
               </p>
             ))}
             {data.pending && (

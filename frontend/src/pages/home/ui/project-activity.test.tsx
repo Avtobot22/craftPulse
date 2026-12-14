@@ -132,6 +132,7 @@ it('switches scale and keeps zero, full and partial weeks in the keyboard table'
   const chart = await screen.findByRole('figure', {
     name: 'Число завершённых сборок',
   })
+  expect(screen.queryByText(/UTC/u)).not.toBeInTheDocument()
   const weeks = within(chart).getByRole('list', { name: 'Исходы по неделям' })
   expect(within(weeks).getAllByRole('listitem')).toHaveLength(8)
   expect(
@@ -164,7 +165,7 @@ it('switches scale and keeps zero, full and partial weeks in the keyboard table'
 
   fireEvent.click(screen.getByText('Таблица по неделям'))
   const table = within(
-    screen.getByRole('table', { name: 'Доля сборок по неделям, UTC' }),
+    screen.getByRole('table', { name: 'Доля сборок по неделям' }),
   )
   expect(table.getAllByRole('row')).toHaveLength(9)
   expect(table.getAllByText('—')).toHaveLength(30)

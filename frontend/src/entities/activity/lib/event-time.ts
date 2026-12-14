@@ -32,5 +32,5 @@ export function eventTime(instant: string, offsetSeconds?: number) {
     return null
   }
   const localTime = clock.format(timestamp + offset * 1000)
-  return `${localTime} UTC${offsetSeconds === undefined ? '' : utcOffset(offset)}`
+  return offset === 0 ? localTime : localTime + ' ' + utcOffset(offset)
 }

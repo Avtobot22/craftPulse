@@ -22,9 +22,9 @@ it('shows the event and ingestion clocks with both provenance badges', () => {
   expect(screen.getByText('Изменение поля')).toBeVisible()
   expect(screen.getByText('status: Open → In Progress')).toBeVisible()
   expect(screen.getByText('Анна Смирнова')).toBeVisible()
-  expect(screen.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
-  expect(screen.getByText(/02\.10\.2026.*12:00:00 UTC\+03:00$/)).toBeVisible()
-  expect(screen.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
+  expect(screen.getByText(/02\.10\.2026.*09:00:00$/)).toBeVisible()
+  expect(screen.getByText(/02\.10\.2026.*12:00:00 \+03:00$/)).toBeVisible()
+  expect(screen.getByText(/06\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(screen.getByText('Загружено с историей')).toBeVisible()
   expect(screen.getByText('Получено с опозданием')).toBeVisible()
   expect(
@@ -64,7 +64,7 @@ it('applies a negative source offset across the date boundary', () => {
   render(
     <EventRow event={{ ...lateTimelineEvent, event_offset_seconds: -34200 }} />,
   )
-  expect(screen.getByText(/01\.10\.2026.*23:30:00 UTC-09:30$/)).toBeVisible()
+  expect(screen.getByText(/01\.10\.2026.*23:30:00 -09:30$/)).toBeVisible()
 })
 
 it('names the source whose history starts at a known date', () => {
@@ -72,7 +72,7 @@ it('names the source whose history starts at a known date', () => {
     <HistoryBoundary historyFrom="2026-01-01T00:00:00Z" sourceName="Jira DC" />,
   )
   expect(screen.getByText(/Jira DC: раньше этой даты данных нет/)).toBeVisible()
-  expect(screen.getByText(/01\.01\.2026.*UTC$/)).toBeVisible()
+  expect(screen.getByText(/01\.01\.2026.*00:00:00$/)).toBeVisible()
 })
 
 it.each([

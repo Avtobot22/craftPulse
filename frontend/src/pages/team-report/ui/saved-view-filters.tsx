@@ -29,7 +29,7 @@ export function SavedViewFilters({
   return (
     <dl className="cp-team-report__revision" aria-label="Параметры среза">
       <div>
-        <dt>Период (UTC)</dt>
+        <dt>Период</dt>
         <dd>
           <time dateTime={from}>{formatTime(from, 'UTC')}</time>
           {' - '}

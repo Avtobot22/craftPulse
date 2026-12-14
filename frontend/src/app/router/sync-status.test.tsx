@@ -635,7 +635,7 @@ it('shows which reports depend on the connection and updates the administrator s
   expect(section.getByText('Указанный срок ключа истёк')).toBeVisible()
   expect(section.getByText('Поток задач и динамика эпиков')).toBeVisible()
   pasteCalendar(
-    section.getByLabelText('Срок действия ключа (UTC)'),
+    section.getByLabelText('Срок действия ключа'),
     '04.05.2028 10:00',
   )
   fireEvent.click(section.getByRole('button', { name: 'Сохранить срок' }))

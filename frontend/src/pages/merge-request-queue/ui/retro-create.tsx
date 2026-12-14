@@ -225,7 +225,7 @@ function PeriodFields({
       ) : (
         <>
           <CalendarField
-            label="Начало (UTC)"
+            label="Начало"
             required
             kind="datetime"
             value={value.from}
@@ -234,7 +234,7 @@ function PeriodFields({
             }}
           />
           <CalendarField
-            label="Окончание (UTC)"
+            label="Окончание"
             required
             kind="datetime"
             value={value.to}

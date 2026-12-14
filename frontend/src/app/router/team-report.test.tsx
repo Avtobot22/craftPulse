@@ -947,7 +947,7 @@ describe('UI-20', () => {
     const { currentSearch, fetcher } = mount()
     await reportReady()
     pasteCalendar(
-      screen.getByLabelText('Период (UTC)'),
+      screen.getByLabelText('Период'),
       '01.10.2026 00:00 — 01.10.2026 00:00',
     )
     fireEvent.click(screen.getByRole('button', { name: 'Применить' }))

@@ -246,7 +246,7 @@ it('shows the original Jira status and names unknown values explicitly', async (
   expect(screen.getByText('Превышение неизвестно')).toBeVisible()
   const knownTask = within(screen.getByRole('row', { name: /CORE-15/ }))
   expect(knownTask.getByText('Срок превышен')).toBeVisible()
-  expect(knownTask.getByText(/14:00:00 UTC/)).toHaveAttribute(
+  expect(knownTask.getByText(/14:00:00$/)).toHaveAttribute(
     'datetime',
     taskDetail.updated_at,
   )

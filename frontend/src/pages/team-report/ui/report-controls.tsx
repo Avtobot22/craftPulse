@@ -164,7 +164,7 @@ export function ReportControls({
       >
         <FilterRow>
           <CalendarRangeField
-            label="Период (UTC)"
+            label="Период"
             from={localTime(draft.from)}
             to={localTime(draft.to)}
             errorId={error ? errorId : undefined}

@@ -75,8 +75,8 @@ export function ProjectCITime({
       )}
       <p>
         {shortDate(period.from)} –{' '}
-        {shortDate(new Date(Date.parse(period.to) - 1).toISOString())} UTC.
-        Сумма длительностей завершённых попыток, включая параллельные. Повтором
+        {shortDate(new Date(Date.parse(period.to) - 1).toISOString())} · сумма
+        длительностей завершённых попыток, включая параллельные. Повтором
         считается вторая и последующие попытки задания в одной сборке.
       </p>
       {query.isError ? (

@@ -56,7 +56,7 @@ describe('SeriesChart', () => {
         { name: '42' },
       ),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Часовой пояс: UTC/)).toBeInTheDocument()
+    expect(screen.queryByText(/UTC/)).not.toBeInTheDocument()
   })
 
   it('formats point details in the requested time zone', () => {
@@ -72,7 +72,7 @@ describe('SeriesChart', () => {
     )
     const timestamp = Date.parse(point.point_start)
     expect(chart.mock.lastCall?.[0].data.xAxis?.title?.text).toBe(
-      'Начало периода (UTC)',
+      'Начало периода',
     )
     expect(screen.getByText(/Часовой пояс: Europe\/Moscow/)).toBeVisible()
     const plottedPoint = plotted()?.[0]?.data[0]

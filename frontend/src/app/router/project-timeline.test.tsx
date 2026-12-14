@@ -361,8 +361,8 @@ it('keeps late and backfilled events at event time and links each object to its 
   const row = within(item)
   expect(row.getByText('Получено с опозданием')).toBeVisible()
   expect(row.getByText('Загружено с историей')).toBeVisible()
-  expect(row.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
-  expect(row.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
+  expect(row.getByText(/02\.10\.2026.*09:00:00$/)).toBeVisible()
+  expect(row.getByText(/06\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(
     row.getByRole('link', { name: 'Открыть в jira.example' }),
   ).toHaveAttribute('href', taskReference.source_url)
@@ -391,7 +391,7 @@ it('names the source and its boundary for an older date, then shows a covered em
     screen.getByRole('region', { name: 'История по источникам' }),
   )
   expect(coverage.getByText('GitLab')).toBeVisible()
-  expect(coverage.getByText(/01\.10\.2026.*UTC$/)).toBeVisible()
+  expect(coverage.getByText(/01\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(
     screen.queryByText('Нет событий за выбранный период'),
   ).not.toBeInTheDocument()
@@ -424,8 +424,8 @@ it('discloses the field, before and after values, actor, clocks and observation 
   ]) {
     expect(details.getByText(value)).toBeVisible()
   }
-  expect(details.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
-  expect(details.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
+  expect(details.getByText(/02\.10\.2026.*09:00:00$/)).toBeVisible()
+  expect(details.getByText(/06\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(
     details.getByRole('link', { name: 'Открыть в jira.example' }),
   ).toHaveAttribute('href', taskReference.source_url)
@@ -532,7 +532,7 @@ it('requests a historical revision and labels the knowledge cut with its date', 
     } satisfies Schema['TimelinePage']),
   )
   expect(await screen.findByText('Срез знания по ревизии')).toBeVisible()
-  expect(await screen.findByText(/03\.10\.2026.*UTC$/)).toBeVisible()
+  expect(await screen.findByText(/03\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(requests.mock.lastCall?.[0].get('revision_id')).toBe(revisionId)
 })
 

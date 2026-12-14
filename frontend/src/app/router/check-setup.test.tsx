@@ -1010,9 +1010,11 @@ it('keeps a single manual request while GitHub is rate limited', async () => {
   const button = await screen.findByRole('button', {
     name: 'Поставить в очередь',
   })
-  expect(screen.getAllByText(/GitHub ограничил частоту запросов/)).toHaveLength(
-    1,
-  )
+  expect(
+    screen.getAllByText(
+      /GitHub ограничил частоту запросов до 12\.12\.2026 12:19:39\. Повторим автоматически\./u,
+    ),
+  ).toHaveLength(1)
   fireEvent.click(button)
   const pending = await screen.findByRole('button', { name: 'Запуск запрошен' })
   expect(pending).toBeDisabled()

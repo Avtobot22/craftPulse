@@ -233,14 +233,14 @@ function ActivityChart({
               <>
                 {measure === 'distinct_tasks' &&
                   'Каждая задача учитывается один раз за неделю. '}
-                Недели с понедельника, UTC.{' '}
+                Недели с понедельника.{' '}
                 {partial && 'Последняя неделя неполная. '}Выберите неделю, чтобы
                 открыть события.
               </>
             ) : (
               <>
-                Число событий за неделю с понедельника, UTC. Выберите столбец,
-                чтобы открыть записи за эти даты.
+                Число событий за неделю с понедельника. Выберите столбец, чтобы
+                открыть записи за эти даты.
               </>
             )}
           </p>
@@ -506,9 +506,7 @@ function OutcomeTable({
   mode: BuildChartMode
 }) {
   const caption =
-    mode === 'count'
-      ? 'Число сборок по неделям, UTC'
-      : 'Доля сборок по неделям, UTC'
+    mode === 'count' ? 'Число сборок по неделям' : 'Доля сборок по неделям'
   const maximum = Math.max(
     1,
     ...weeks.flatMap((week) =>
@@ -631,7 +629,10 @@ function RunOutcomes({
       aria-labelledby="build-outcomes-heading"
     >
       <h2 id="build-outcomes-heading">Исходы сборок за период</h2>
-      <p>По времени завершения сборки, недели с понедельника, UTC.</p>
+      <p>
+        Сборки сгруппированы по дате завершения. Неделя начинается в
+        понедельник.
+      </p>
       {finished ? (
         <FactList layout="inline" classicClassName="cp-ops__facts">
           {buildOutcomes.map((outcome) => {

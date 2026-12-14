@@ -98,8 +98,8 @@ export function TaskEpicFlow({
       ) : (
         <>
           <p>
-            {epicPeriodLabel(flow.from, flow.to)} UTC. Динамика прямых задач.
-            Доля переоткрытий учитывает первое завершение и 30 дней наблюдения.
+            {epicPeriodLabel(flow.from, flow.to)} · динамика прямых задач. Доля
+            переоткрытий учитывает первое завершение и 30 дней наблюдения.
           </p>
           {flow.partial && (
             <p>

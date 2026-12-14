@@ -1,3 +1,4 @@
+import { isUtcTimeZone } from '@/shared/lib/date-time'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { Button } from '@gravity-ui/uikit'
 import { Link, useLocation } from 'react-router'
@@ -293,7 +294,8 @@ export function SprintEvidence({
         </div>
       </dl>
       <p>
-        {stateNames[s.state] ?? s.state}, {timezone}, доска {s.board}, спринт{' '}
+        {stateNames[s.state] ?? s.state}
+        {!isUtcTimeZone(timezone) && ', ' + timezone}, доска {s.board}, спринт{' '}
         {s.native},{' '}
         {s.source === 'import' ? 'Исторический импорт' : 'Коннектор'}
         {s.provider && ', ' + s.provider}

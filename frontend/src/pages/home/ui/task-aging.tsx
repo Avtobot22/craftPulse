@@ -77,7 +77,7 @@ export function TaskAging({ api, project, team }: Props) {
             Возраст считаем от начала текущего эпизода работы. День равен 24
             часам. Снимок{' '}
             <time dateTime={aging.as_of}>
-              {snapshotFormat.format(new Date(aging.as_of))} UTC
+              {snapshotFormat.format(new Date(aging.as_of))}
             </time>
             . Числа открывают список задач.
           </p>

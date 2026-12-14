@@ -103,7 +103,7 @@ export function TestHistoryPanel({
       <header className="cp-test-history__header">
         <h2 id="test-history-title">Тесты и покрытие за месяц</h2>
         <CalendarField
-          label="Месяц (UTC)"
+          label="Месяц"
           kind="month"
           required
           max={current}

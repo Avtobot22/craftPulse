@@ -96,7 +96,7 @@ export function CredentialValidity({
         }}
       >
         <CalendarField
-          label="Срок действия ключа (UTC)"
+          label="Срок действия ключа"
           kind="datetime"
           value={expires}
           onUpdate={(nextValue) => {

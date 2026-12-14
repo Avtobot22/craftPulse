@@ -69,7 +69,7 @@ function SprintChanges({ sprint, project }: Props) {
     <>
       {sprint.goal && <p>Цель спринта: {sprint.goal}</p>}
       <CalendarField
-        label="День обсуждения (UTC)"
+        label="День обсуждения"
         kind="date"
         value={day}
         onUpdate={(nextValue) => {

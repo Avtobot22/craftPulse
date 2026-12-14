@@ -297,7 +297,7 @@ test('administrator demo workflow', async ({
           .getByRole('checkbox', { name: 'Вся доступная история' })
           .uncheck()
         await scope
-          .getByLabel('Начало истории (UTC)')
+          .getByLabel('Начало истории')
           .fill(run.source.backfill.from.slice(0, 19))
       }
       await fillCredentials(page, run, run.token)

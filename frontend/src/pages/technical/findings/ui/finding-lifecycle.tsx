@@ -78,8 +78,7 @@ export function FindingLifecycle({
         {' — '}
         <time dateTime={lifecycle.period.to}>
           {date.format(new Date(lifecycle.period.to))}
-        </time>{' '}
-        (UTC)
+        </time>
       </p>
       {lifecycle.metrics.length === 0 ? (
         <EmptyState title="Нет доступных находок для расчёта." />

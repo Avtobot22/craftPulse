@@ -1,4 +1,4 @@
-import { isDateTime } from '@/shared/lib/date-time'
+import { isDateTime, isUtcTimeZone } from '@/shared/lib/date-time'
 
 export function MetricTime({
   value,
@@ -16,7 +16,8 @@ export function MetricTime({
   }).format(new Date(value))
   return (
     <time dateTime={value} title={value}>
-      {formatted} {timeZone}
+      {formatted}
+      {!isUtcTimeZone(timeZone) && ' ' + timeZone}
     </time>
   )
 }

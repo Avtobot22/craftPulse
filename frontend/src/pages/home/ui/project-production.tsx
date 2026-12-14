@@ -121,7 +121,7 @@ function ProductionResults({ report }: { report: Report }) {
                         </EvidenceLink>
                       </h4>
                       <p>
-                        {timestamp.format(Date.parse(observation.at))} UTC,{' '}
+                        {timestamp.format(Date.parse(observation.at))},{' '}
                         {observation.environment},{' '}
                         {services.map(({ name }) => name).join(', ')}
                       </p>
@@ -130,8 +130,8 @@ function ProductionResults({ report }: { report: Report }) {
                           Восстановление{' '}
                           {timestamp.format(
                             Date.parse(observation.incident.recoveredAt),
-                          )}{' '}
-                          UTC.
+                          )}
+                          .
                         </p>
                       )}
                       {observation.incident?.confirmed && (
@@ -253,7 +253,7 @@ function Release({ release }: { release: Observation }) {
         {release.source}/{release.externalId}
       </EvidenceLink>
       {', '}
-      {timestamp.format(Date.parse(release.at))} UTC,{' '}
+      {timestamp.format(Date.parse(release.at))},{' '}
       {deploymentStatus[d.status] ?? d.status}
       {d.sourceSHA && (
         <>

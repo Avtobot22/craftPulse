@@ -139,7 +139,7 @@ export function JournalPlot({
               >
                 {shown.map((e) => {
                   const hint = [
-                    e.at && stamp.format(Date.parse(e.at)) + ' UTC',
+                    e.at && stamp.format(Date.parse(e.at)),
                     e.state,
                     e.title,
                   ].join(' · ')
@@ -193,7 +193,6 @@ export function JournalPlot({
               </div>
               <div className="cp-journal__range">
                 <span>{stamp.format(Date.parse(first.at))}</span>
-                <span>UTC</span>
                 <span>{stamp.format(Date.parse(last.at))}</span>
               </div>
             </>

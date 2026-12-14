@@ -206,10 +206,10 @@ export function CIDiagnostics({
                   {', '}
                   <code title={row.sha}>{row.sha.slice(0, 12)}</code>
                   {', '}
-                  {timestamp.format(Date.parse(row.failed_at))} UTC, попытка{' '}
+                  {timestamp.format(Date.parse(row.failed_at))}, попытка{' '}
                   {row.before} упала
                   {' → '}
-                  {timestamp.format(Date.parse(row.passed_at))} UTC, попытка{' '}
+                  {timestamp.format(Date.parse(row.passed_at))}, попытка{' '}
                   {row.after} прошла
                   {row.failure_reason && (
                     <>

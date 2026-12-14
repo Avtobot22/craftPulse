@@ -40,7 +40,7 @@ it('distinguishes verified, partial and missing with visible text and different 
   if (!missing) throw new Error('Missing capability row')
   expect(within(missing).getByText('Неизвестная причина')).toBeVisible()
   expect(within(missing).getByText('constructor').tagName).toBe('CODE')
-  expect(within(missing).getByText(/UTC/u)).toHaveAttribute(
+  expect(within(missing).getByText(/10:01:05$/u)).toHaveAttribute(
     'datetime',
     checked_at,
   )

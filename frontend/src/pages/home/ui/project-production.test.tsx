@@ -85,7 +85,7 @@ it('opens an error spike and inspects a candidate deployment and its changes', a
   expect(
     await screen.findByRole('link', { name: 'Всплеск тайм-аутов' }),
   ).toHaveAttribute('href', 'https://observability.example/spike-17')
-  expect(screen.getByText(/UTC, primary, Refunds/u)).toBeVisible()
+  expect(screen.getByText(/03:00, primary, Refunds/u)).toBeVisible()
   expect(screen.queryByText(/Источник подтвердил связь/u)).toBeNull()
   fireEvent.click(screen.getByText('Деплои перед сигналом — 1'))
   expect(
