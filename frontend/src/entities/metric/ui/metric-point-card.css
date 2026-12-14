@@ -289,7 +289,7 @@ td .cp-metric-card .cp-metric-card__value {
     grid-column: 1/-1;
   }
   .cp-metric-panel
-    .cp-metric-card:not(:has(.cp-metric-trend, .cp-metric-bar))
+    .cp-metric-card:not(:has(.cp-metric-trend, .cp-fact-bar))
     .cp-metric-card__body {
     grid-column: 2/-1;
   }

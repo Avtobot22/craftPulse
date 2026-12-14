@@ -6,7 +6,7 @@ import { MetricValue } from '@/entities/metric'
 import { pipelineAttemptPages } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
-import { EventJournal, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
+import { JournalList, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 
 type Attempt = OpenCodes<components['schemas']['Attempt']>
 
@@ -113,18 +113,17 @@ export function TaskPipelineAttempts({
         </div>
       )}
       {jobs.length > 0 && (
-        <EventJournal
+        <JournalList
+          className="cp-task-detail__jobs"
           id={'task-attempts-' + pipelineId}
           label="Исходы попыток CI"
           disclosure="Задания и попытки"
           entries={jobs.flatMap((j) => j.attempts.map(attemptEntry))}
         >
-          <ul className="cp-task-detail__jobs">
-            {jobs.map(({ key, attempts }) => (
-              <JobAttempts key={key} attempts={attempts} />
-            ))}
-          </ul>
-        </EventJournal>
+          {jobs.map(({ key, attempts }) => (
+            <JobAttempts key={key} attempts={attempts} />
+          ))}
+        </JournalList>
       )}
       {attempts.isSuccess && jobs.length === 0 && !attempts.hasNextPage && (
         <EmptyState title="Нет данных о попытках." />

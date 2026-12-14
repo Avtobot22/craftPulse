@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router'
 import { ReceiptStatusBadge } from '@/entities/receipt'
 import type { components, OpenCodes } from '@/shared/api'
 import { adminLabels, adminLinks, contractLabel } from '@/shared/config'
-import { EventJournal, DataTable, StatusTime } from '@/shared/ui'
+import { JournalTable, StatusTime } from '@/shared/ui'
 
 type ReceiptSummary = OpenCodes<components['schemas']['ReceiptSummary']>
 
@@ -14,7 +14,8 @@ export function ReceiptJournalTable({
   const location = useLocation()
   const journalState: unknown = location.state
   return (
-    <EventJournal
+    <JournalTable
+      table={{ label: 'Пакеты в журнале приёма' }}
       id="receipts"
       label="Приём пакетов на странице"
       disclosure="Таблица пакетов"
@@ -50,72 +51,70 @@ export function ReceiptJournalTable({
         ),
       }))}
     >
-      <DataTable label="Пакеты в журнале приёма">
-        <thead>
-          <tr>
-            <th scope="col">Квитанция</th>
-            <th scope="col" aria-sort="descending">
-              Время приёма
+      <thead>
+        <tr>
+          <th scope="col">Квитанция</th>
+          <th scope="col" aria-sort="descending">
+            Время приёма
+          </th>
+          <th scope="col">Канал</th>
+          <th scope="col">Статус</th>
+          <th scope="col">Схема</th>
+          <th scope="col">Записей</th>
+          <th scope="col">Принято</th>
+          <th scope="col">Отклонено</th>
+        </tr>
+      </thead>
+      <tbody>
+        {receipts.map((receipt) => (
+          <tr key={receipt.id}>
+            <th scope="row">
+              <Link
+                to={adminLinks.receipt(receipt.id)}
+                state={{
+                  journalSearch: location.search,
+                  journalState,
+                }}
+              >
+                {receipt.id}
+              </Link>
             </th>
-            <th scope="col">Канал</th>
-            <th scope="col">Статус</th>
-            <th scope="col">Схема</th>
-            <th scope="col">Записей</th>
-            <th scope="col">Принято</th>
-            <th scope="col">Отклонено</th>
+            <td>
+              <StatusTime value={receipt.received_at} />
+            </td>
+            <td>
+              {contractLabel(adminLabels.receiptChannel, receipt.channel)}
+            </td>
+            <td>
+              <ReceiptStatusBadge status={receipt.status} />
+            </td>
+            <td>
+              {[receipt.schema_id, receipt.schema_version]
+                .filter(Boolean)
+                .join(' · ') || 'Не указана'}
+            </td>
+            <td>{receipt.record_count}</td>
+            <td>
+              {receipt.accepted_count}
+              {receipt.record_count > 0 && (
+                <meter
+                  className="cp-receipt-journal__coverage"
+                  aria-label={
+                    String(receipt.accepted_count) +
+                    ' из ' +
+                    String(receipt.record_count) +
+                    ' записей принято'
+                  }
+                  min={0}
+                  max={receipt.record_count}
+                  value={receipt.accepted_count}
+                />
+              )}
+            </td>
+            <td>{receipt.rejected_count}</td>
           </tr>
-        </thead>
-        <tbody>
-          {receipts.map((receipt) => (
-            <tr key={receipt.id}>
-              <th scope="row">
-                <Link
-                  to={adminLinks.receipt(receipt.id)}
-                  state={{
-                    journalSearch: location.search,
-                    journalState,
-                  }}
-                >
-                  {receipt.id}
-                </Link>
-              </th>
-              <td>
-                <StatusTime value={receipt.received_at} />
-              </td>
-              <td>
-                {contractLabel(adminLabels.receiptChannel, receipt.channel)}
-              </td>
-              <td>
-                <ReceiptStatusBadge status={receipt.status} />
-              </td>
-              <td>
-                {[receipt.schema_id, receipt.schema_version]
-                  .filter(Boolean)
-                  .join(' · ') || 'Не указана'}
-              </td>
-              <td>{receipt.record_count}</td>
-              <td>
-                {receipt.accepted_count}
-                {receipt.record_count > 0 && (
-                  <meter
-                    className="cp-receipt-journal__coverage"
-                    aria-label={
-                      String(receipt.accepted_count) +
-                      ' из ' +
-                      String(receipt.record_count) +
-                      ' записей принято'
-                    }
-                    min={0}
-                    max={receipt.record_count}
-                    value={receipt.accepted_count}
-                  />
-                )}
-              </td>
-              <td>{receipt.rejected_count}</td>
-            </tr>
-          ))}
-        </tbody>
-      </DataTable>
-    </EventJournal>
+        ))}
+      </tbody>
+    </JournalTable>
   )
 }

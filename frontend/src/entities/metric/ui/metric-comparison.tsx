@@ -7,6 +7,8 @@ import {
 } from '../model/visualization'
 import type { MetricHistory } from '../model/visualization'
 import { workDuration } from '../model/work-duration'
+import { DataTable } from '@/shared/ui'
+import { TrendLine, useTrendCursor } from './trend-line'
 import './metric-comparison.css'
 
 export interface ComparisonRow {
@@ -24,34 +26,37 @@ const patterns = ['', '7 4', '2 4', '10 4 2 4']
 const dateFormat = (timeZone: string) =>
   new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone })
 
-export function MetricComparison({ rows, timeline, title }: Props) {
-  const [cursor, setCursor] = useState<number>()
+function buildLines(rows: ComparisonRow[], timeline: Props['timeline']) {
   const unit = rows[0]?.points[0]?.value.unit
   if (
     !unit ||
     rows.length > patterns.length ||
     rows.some((row) => row.points.some((p) => p.value.unit !== unit))
   )
-    return null
+    return []
   const domain = Array.from(
     new Set([
       ...(timeline.domain ?? []),
       ...rows.flatMap((r) => r.points.map((p) => p.point_start)),
     ]),
   )
-  const lines = rows.flatMap((row) => {
+  return rows.flatMap((row) => {
     const trend = metricTrend({ ...timeline, domain, points: row.points }, unit)
     return trend ? [{ ...row, ...trend }] : []
   })
+}
+
+export function MetricComparison({ rows, timeline, title }: Props) {
+  const lines = buildLines(rows, timeline)
   const axis = lines[0]
+  const { index, slider } = useTrendCursor(axis, timeline.onSelect)
   if (!axis) return null
+  const unit = axis.points[0]?.value.unit
+  if (!unit) return null
+
   const min = lines.reduce((m, l) => Math.min(m, l.minimum), 0)
   const max = lines.reduce((m, l) => Math.max(m, l.maximum), 0)
   const y = (n: number) => (max === min ? 100 : (100 * (max - n)) / (max - min))
-  const index =
-    cursor !== undefined && axis.samples[cursor]
-      ? cursor
-      : Math.max(axis.current, 0)
   const focus = axis.samples[index]
   if (!focus) return null
   const date = dateFormat(timeline.timeZone)
@@ -63,24 +68,6 @@ export function MetricComparison({ rows, timeline, title }: Props) {
       : unit === 'count' && (max - min) % 2
         ? [max, min]
         : [max, (max + min) / 2, min]
-  function nearest(x: number, element: HTMLElement) {
-    const bounds = element.getBoundingClientRect()
-    const pos = (x - bounds.left) / bounds.width
-    let best = 0
-    let distance = Infinity
-    axis?.samples.forEach((s, i) => {
-      if (Math.abs(s.x - pos) < distance) {
-        best = i
-        distance = Math.abs(s.x - pos)
-      }
-    })
-    return best
-  }
-  function select(i: number) {
-    const start = axis?.samples[i]?.start
-    setCursor(i)
-    if (start) timeline.onSelect?.(start)
-  }
   const descriptions = lines.map((line) => {
     const point = line.samples[index]?.point
     if (!point) return 'Нет точки'
@@ -94,6 +81,10 @@ export function MetricComparison({ rows, timeline, title }: Props) {
       .filter(Boolean)
       .join(' · ')
   })
+  const gaps = lines.some((l) => l.hasGaps)
+  const small = lines.some((l) =>
+    l.samples.some((s) => s.point?.value.low_sample),
+  )
   return (
     <section className="cp-metric-comparison" aria-label={title}>
       <h3>{title}</h3>
@@ -108,48 +99,12 @@ export function MetricComparison({ rows, timeline, title }: Props) {
       </div>
       <div
         className="cp-metric-comparison__plot"
-        role="slider"
+        {...slider}
         aria-label={title}
-        tabIndex={0}
-        aria-valuenow={index}
-        aria-valuemin={0}
-        aria-valuemax={axis.samples.length - 1}
         aria-valuetext={[
           date.format(focus.time),
           ...lines.map((l, i) => l.name + ' ' + (descriptions[i] ?? '')),
         ].join(', ')}
-        onPointerMove={(e) => {
-          setCursor(nearest(e.clientX, e.currentTarget))
-        }}
-        onClick={(e) => {
-          select(nearest(e.clientX, e.currentTarget))
-        }}
-        onPointerLeave={() => {
-          setCursor(undefined)
-        }}
-        onBlur={() => {
-          setCursor(undefined)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            setCursor(undefined)
-            return
-          }
-          const last = axis.samples.length - 1
-          const destination = {
-            ArrowLeft: index - 1,
-            ArrowRight: index + 1,
-            ArrowDown: index - 1,
-            ArrowUp: index + 1,
-            Home: 0,
-            End: last,
-            Enter: index,
-          }[e.key]
-          if (destination !== undefined) {
-            e.preventDefault()
-            select(Math.max(0, Math.min(last, destination)))
-          }
-        }}
       >
         {ticks.map((n) => (
           <div
@@ -181,71 +136,19 @@ export function MetricComparison({ rows, timeline, title }: Props) {
         )}
         {lines.map(({ name, samples }, i) => (
           <div key={name} data-line={i}>
-            <svg
-              aria-hidden="true"
-              width="100%"
-              height="100%"
-              viewBox="0 0 1000 100"
-              preserveAspectRatio="none"
-            >
-              <path
-                fill="none"
-                stroke="currentColor"
-                strokeLinejoin="round"
-                strokeWidth="2.5"
-                strokeDasharray={patterns[i]}
-                vectorEffect="non-scaling-stroke"
-                d={samples
-                  .map(({ x, n, adjacent }, j) =>
-                    n === null
-                      ? ''
-                      : (adjacent && samples[j - 1]?.n != null ? 'L' : 'M') +
-                        String(x * 1000) +
-                        ' ' +
-                        String(y(n)),
-                  )
-                  .join(' ')}
-              />
-            </svg>
-            {samples.map(({ n, x, point, adjacent, time }, j) => {
-              if (
-                n === null ||
-                (samples.length > 32 &&
-                  j !== index &&
-                  adjacent &&
-                  samples[j - 1]?.n != null &&
-                  samples[j + 1]?.adjacent &&
-                  samples[j + 1]?.n != null &&
-                  !point?.value.low_sample)
-              )
-                return null
-              return (
-                <span
-                  key={time}
-                  className="cp-metric-comparison__point"
-                  data-active={j === index}
-                  data-small={point?.value.low_sample}
-                  style={{
-                    left: String(x * 100) + '%',
-                    top: String(y(n)) + '%',
-                  }}
-                />
-              )
-            })}
+            <TrendLine
+              samples={samples}
+              y={y}
+              index={index}
+              dash={patterns[i]}
+            />
           </div>
         ))}
       </div>
-      {(lines.some((l) => l.hasGaps) ||
-        lines.some((l) =>
-          l.samples.some((s) => s.point?.value.low_sample),
-        )) && (
+      {(gaps || small) && (
         <div className="cp-metric-comparison__foot">
-          {lines.some((l) => l.hasGaps) && (
-            <span>Разрыв линии — нет сопоставимой оценки.</span>
-          )}
-          {lines.some((l) =>
-            l.samples.some((s) => s.point?.value.low_sample),
-          ) && <span>Пустой круг — малая выборка.</span>}
+          {gaps && <span>Разрыв линии — нет сопоставимой оценки.</span>}
+          {small && <span>Пустой круг — малая выборка.</span>}
         </div>
       )}
     </section>
@@ -281,57 +184,55 @@ function PeriodValues({ rows, timeline, title }: Props) {
   )
   if (!starts.length) return null
   return (
-    <div tabIndex={0} role="region" aria-label={title}>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Начало шага</th>
-            {rows.map((row, i) => (
-              <th key={i} scope="col">
-                {row.name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {starts.map((start) => (
-            <tr key={start} data-current={start === timeline.selected}>
-              <th scope="row">
-                {timeline.onSelect ? (
-                  <button
-                    type="button"
-                    onClick={() => timeline.onSelect?.(start)}
-                  >
-                    {date.format(new Date(start))}
-                  </button>
-                ) : (
-                  date.format(new Date(start))
-                )}
-              </th>
-              {rows.map(({ metricId }, i) => {
-                const value = data[i]?.get(start)
-                if (!value) return <td key={i}>Нет точки</td>
-                const reading = visualReading(value, metricId)
-                return (
-                  <td key={i}>
-                    {preciseReading(value, metricId)}
-                    <small>
-                      {[
-                        value.n !== null && 'В выборке ' + String(value.n),
-                        value.low_sample && 'Малая выборка',
-                        reading.partial && 'Неполные данные',
-                        reading.reason ?? reading.warning,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </small>
-                  </td>
-                )
-              })}
-            </tr>
+    <DataTable label={title} bounded>
+      <thead>
+        <tr>
+          <th scope="col">Начало шага</th>
+          {rows.map((row, i) => (
+            <th key={i} scope="col">
+              {row.name}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody>
+        {starts.map((start) => (
+          <tr key={start} data-current={start === timeline.selected}>
+            <th scope="row">
+              {timeline.onSelect ? (
+                <button
+                  type="button"
+                  onClick={() => timeline.onSelect?.(start)}
+                >
+                  {date.format(new Date(start))}
+                </button>
+              ) : (
+                date.format(new Date(start))
+              )}
+            </th>
+            {rows.map(({ metricId }, i) => {
+              const value = data[i]?.get(start)
+              if (!value) return <td key={i}>Нет точки</td>
+              const reading = visualReading(value, metricId)
+              return (
+                <td key={i}>
+                  {preciseReading(value, metricId)}
+                  <small>
+                    {[
+                      value.n !== null && 'В выборке ' + String(value.n),
+                      value.low_sample && 'Малая выборка',
+                      reading.partial && 'Неполные данные',
+                      reading.reason ?? reading.warning,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
   )
 }

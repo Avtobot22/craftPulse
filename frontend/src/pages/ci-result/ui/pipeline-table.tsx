@@ -1,21 +1,26 @@
-import type { ReactNode } from 'react'
-import { DataTable } from '@/shared/ui'
+import type { ReactNode, ComponentProps } from 'react'
+import { DataTable, EventJournal } from '@/shared/ui'
 
 export function PipelineTable({
   label,
   columns,
+  journal,
+  caption,
   rows,
 }: {
   label: string
   columns: readonly string[]
+  journal?: Omit<ComponentProps<typeof EventJournal>, 'children'>
+  caption?: ReactNode
   rows: readonly {
     key: string
     cells: readonly ReactNode[]
     current?: boolean
   }[]
 }) {
-  return (
+  const table = (
     <DataTable label={label} className="cp-ci-table" bounded>
+      {caption && <caption>{caption}</caption>}
       <thead>
         <tr>
           {columns.map((column) => (
@@ -42,4 +47,5 @@ export function PipelineTable({
       </tbody>
     </DataTable>
   )
+  return journal ? <EventJournal {...journal}>{table}</EventJournal> : table
 }

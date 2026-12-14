@@ -750,6 +750,8 @@ it('связывает сравнение P50 и P85 с составом оче�
   fireEvent.keyDown(plot, { key: 'Home' })
   expect(bars[0]).toHaveAttribute('aria-pressed', 'true')
   fireEvent.click(screen.getByText('Детализация и сравнение периодов'))
-  const table = await screen.findByRole('table', { name: '' })
+  const table = await screen.findByRole('table', {
+    name: 'Детализация и сравнение периодов',
+  })
   expect(within(table).getAllByRole('row')).toHaveLength(3)
 })

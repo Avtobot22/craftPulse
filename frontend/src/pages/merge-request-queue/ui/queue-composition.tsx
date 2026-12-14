@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useResizeObserver } from '@gravity-ui/uikit'
+import { useCallback, useEffect, useRef } from 'react'
 import { queueComposition } from '../model/queue-composition'
 import type { MetricValueProps } from '@/entities/metric'
 
@@ -15,13 +16,16 @@ export function QueueComposition({
   onSelect: (step: string) => void
 }) {
   const active = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
+  const container = useRef<HTMLDivElement>(null)
+  const center = useCallback(() => {
     const button = active.current
-    const bars = button?.parentElement
-    if (!bars) return
+    const bars = container.current
+    if (!button || !bars) return
     bars.scrollLeft =
       button.offsetLeft - (bars.clientWidth - button.offsetWidth) / 2
-  }, [step])
+  }, [])
+  useEffect(center, [step, center])
+  useResizeObserver({ ref: container, onResize: center })
   const date = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'short',
@@ -49,7 +53,7 @@ export function QueueComposition({
         <span>Без ревьюера {current?.without}</span>
         {showUnknown && <span>Неизвестно {current?.unknown}</span>}
       </div>
-      <div className="cp-queue-composition__bars">
+      <div ref={container} className="cp-queue-composition__bars">
         {rows.map(({ start, parts, small }) => {
           const day = date.format(new Date(start))
           const explanation =

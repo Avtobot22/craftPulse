@@ -70,5 +70,12 @@ export { CalendarField, CalendarRangeField } from './calendar-field'
 export { CloudStatus, cloudStatuses, cloudReasons } from './cloud-status'
 export { FactBar, FactList, FactTable } from './snapshot-facts'
 export type { FactRow } from './snapshot-facts'
-export { EventJournal, JournalPlot, JournalRecords } from './event-journal'
+export {
+  EventJournal,
+  JournalList,
+  JournalTable,
+  JournalPlot,
+  JournalRecords,
+} from './event-journal'
 export type { JournalEntry } from './event-journal'
+export { Distribution } from './distribution'

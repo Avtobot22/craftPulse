@@ -22,32 +22,14 @@
     var(--g-color-text-primary) 5%,
     var(--cp-surface)
   );
-  --journal-mark: var(--g-color-text-secondary);
-  --journal-line: var(--cp-divider);
+  --cp-legend-background: var(--journal-gray);
+  --cp-mark: var(--g-color-text-secondary);
   --journal-red: var(--g-color-text-brand);
-}
-.cp-journal__plot [data-tone='partial'] {
-  --journal-mark: color-mix(
-    in srgb,
-    var(--g-color-base-brand) 50%,
-    var(--cp-surface)
-  );
-}
-.cp-journal__plot [data-tone='issue'] {
-  --journal-mark: var(--g-color-base-brand);
-}
-.cp-journal__plot [data-tone='muted'] {
-  --journal-mark: color-mix(
-    in srgb,
-    var(--g-color-text-secondary) 42%,
-    transparent
-  );
 }
 .cp-journal__heading,
 .cp-journal__selection,
 .cp-journal__range,
 .cp-journal__title,
-.cp-journal__legend,
 .cp-journal__controls {
   display: flex;
   align-items: center;
@@ -74,62 +56,6 @@
   min-width: 0;
   align-self: center;
 }
-.cp-journal__plot button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-}
-.cp-journal__plot button:disabled {
-  cursor: default;
-}
-.cp-journal__legend {
-  justify-content: flex-start;
-  gap: 6px;
-  font-size: 0.875rem;
-}
-.cp-journal__legend button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: var(--journal-gray);
-  text-align: left;
-}
-.cp-journal__legend button[aria-pressed='true'],
-.cp-journal__legend button:enabled:hover,
-.cp-journal__controls button:enabled:hover {
-  background: var(--cp-accent-wash);
-  color: var(--journal-red);
-}
-.cp-journal__legend i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--journal-mark);
-}
-.cp-journal__legend[data-bars='true'] button {
-  flex-wrap: wrap;
-  flex: 1 1 124px;
-}
-.cp-journal__legend[data-bars='true'] b {
-  margin-inline-start: auto;
-}
-.cp-journal__bar {
-  height: 5px;
-  background: var(--journal-line);
-  border-radius: 8px;
-  flex-basis: 100%;
-}
-.cp-journal__bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--journal-mark);
-}
 .cp-journal__strip {
   display: flex;
   align-items: stretch;
@@ -141,6 +67,9 @@
   height: 72px;
 }
 .cp-journal__strip button {
+  background: none;
+  border: 0;
+  cursor: pointer;
   flex: 1 1 0;
   min-width: 0;
   border-radius: 5px;
@@ -153,7 +82,7 @@
   width: 100%;
   border-radius: 3px;
   display: block;
-  background: var(--journal-mark);
+  background: var(--cp-mark);
   height: 100%;
 }
 .cp-journal__strip button:hover,
@@ -198,34 +127,22 @@
   gap: 8px;
   margin-inline-start: auto;
 }
-.cp-journal__controls button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  background: var(--cp-surface);
-  border-radius: 8px;
-  border: 1px solid var(--journal-line);
-}
-.cp-journal__controls button:disabled {
-  opacity: 0.45;
-}
 .cp-journal__records {
   min-width: 0;
   border-top: 1px solid var(--cp-divider);
 }
-.cp-journal .cp-journal__records > summary {
+.cp-journal__records > summary {
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.5;
-  padding-top: 12px;
+
   color: var(--g-color-text-primary);
 }
 .cp-journal__records[open] > summary {
   margin-bottom: 14px;
 }
-.cp-journal .cp-journal__records > summary:hover {
+.cp-journal__records > summary:hover {
   color: var(--g-color-text-brand);
 }
 @container journal (min-width:44rem) {
@@ -255,43 +172,11 @@
   border-radius: 12px;
   background: var(--cp-surface);
 }
-.cp-journal__standalone > summary {
-  cursor: pointer;
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.5;
+.cp-journal .cp-journal__records > summary {
+  padding-top: 12px;
 }
-.cp-journal__standalone > summary:hover {
-  color: var(--g-color-text-brand);
-}
-
 .cp-journal__caption {
   margin-top: 12px;
   font-size: 0.75rem;
   color: var(--g-color-text-secondary);
-}
-.cp-journal__plot [data-variant='1'] {
-  --journal-mark: color-mix(
-    in srgb,
-    var(--g-color-text-secondary) 56%,
-    var(--cp-surface)
-  );
-}
-.cp-journal__plot [data-variant='2'] {
-  --journal-mark: color-mix(
-    in srgb,
-    var(--g-color-text-primary) 76%,
-    var(--cp-surface)
-  );
-}
-.cp-journal__plot [data-variant='3'] {
-  --journal-mark: var(--g-color-text-primary);
-}
-.cp-journal__legend button {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.cp-journal__legend i {
-  flex-shrink: 0;
 }

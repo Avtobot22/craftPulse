@@ -11,8 +11,7 @@ import { ApiError, pipelineAttemptPages } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import {
-  EventJournal,
-  DataTable,
+  JournalTable,
   ErrorState,
   InspectionLink,
   LoadingState,
@@ -55,86 +54,88 @@ function LiveAttempts({
   return (
     <>
       {jobs.length > 0 && (
-        <EventJournal
+        <JournalTable
+          table={{
+            label: 'Попытки CI',
+            bounded: true,
+            className: 'cp-summary-attempts',
+          }}
           id={'mr-attempts-' + pipelineId}
           label="Исходы попыток CI"
           disclosure="Таблица попыток"
           entries={jobs.flatMap((j) => j.attempts.map(attemptEntry))}
         >
-          <DataTable label="Попытки CI" className="cp-summary-attempts" bounded>
-            <thead>
-              <tr>
-                <th scope="col">Задание</th>
-                <th scope="col">Попытка</th>
-                <th scope="col">Исход</th>
-                <th scope="col">Раннер</th>
-                <th scope="col">Время</th>
-              </tr>
-            </thead>
-            {jobs.map((job) => {
-              const firstFailure = job.attempts.find(
-                ({ outcome }) => outcome === 'failed',
+          <thead>
+            <tr>
+              <th scope="col">Задание</th>
+              <th scope="col">Попытка</th>
+              <th scope="col">Исход</th>
+              <th scope="col">Раннер</th>
+              <th scope="col">Время</th>
+            </tr>
+          </thead>
+          {jobs.map((job) => {
+            const firstFailure = job.attempts.find(
+              ({ outcome }) => outcome === 'failed',
+            )
+            const recovered =
+              firstFailure &&
+              job.attempts.some(
+                ({ outcome, attempt_no }) =>
+                  outcome === 'success' && attempt_no > firstFailure.attempt_no,
               )
-              const recovered =
-                firstFailure &&
-                job.attempts.some(
-                  ({ outcome, attempt_no }) =>
-                    outcome === 'success' &&
-                    attempt_no > firstFailure.attempt_no,
-                )
-              return (
-                <tbody key={job.key}>
-                  {job.attempts.map((attempt, index) => {
-                    const search = new URLSearchParams(scope)
-                    search.set('config_fingerprint', attempt.config_fingerprint)
-                    search.set('job_pipeline_id', job.pipelineId)
-                    search.set('attempt_id', attempt.id)
-                    const link = {
-                      pathname: generatePath(routePaths.pipelineJob, {
-                        pipelineId,
-                        jobKey: attempt.job_key,
-                      }),
-                      search: search.toString(),
-                    }
-                    return (
-                      <tr key={attempt.id}>
-                        {index === 0 && (
-                          <th rowSpan={job.attempts.length} scope="rowgroup">
-                            {attempt.job_key}
-                            {job.pipelineId !== pipelineId && (
-                              <small>Дочерняя сборка</small>
-                            )}
-                            {recovered && (
-                              <small>Сбой → успех после повтора</small>
-                            )}
-                          </th>
-                        )}
-                        <th scope="row">
-                          <InspectionLink
-                            id={`summary-attempt-${attempt.id}`}
-                            to={link}
-                          >
-                            Попытка № {attempt.attempt_no}
-                          </InspectionLink>
+            return (
+              <tbody key={job.key}>
+                {job.attempts.map((attempt, index) => {
+                  const search = new URLSearchParams(scope)
+                  search.set('config_fingerprint', attempt.config_fingerprint)
+                  search.set('job_pipeline_id', job.pipelineId)
+                  search.set('attempt_id', attempt.id)
+                  const link = {
+                    pathname: generatePath(routePaths.pipelineJob, {
+                      pipelineId,
+                      jobKey: attempt.job_key,
+                    }),
+                    search: search.toString(),
+                  }
+                  return (
+                    <tr key={attempt.id}>
+                      {index === 0 && (
+                        <th rowSpan={job.attempts.length} scope="rowgroup">
+                          {attempt.job_key}
+                          {job.pipelineId !== pipelineId && (
+                            <small>Дочерняя сборка</small>
+                          )}
+                          {recovered && (
+                            <small>Сбой → успех после повтора</small>
+                          )}
                         </th>
-                        <td>
-                          <CIOutcome outcome={attempt.outcome} />
-                        </td>
-                        <td>{attempt.runner_class ?? 'Неизвестен'}</td>
-                        <td>
-                          <AttemptWhen
-                            started={attempt.started_at}
-                            finished={attempt.finished_at}
-                          />
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              )
-            })}
-          </DataTable>
-        </EventJournal>
+                      )}
+                      <th scope="row">
+                        <InspectionLink
+                          id={`summary-attempt-${attempt.id}`}
+                          to={link}
+                        >
+                          Попытка № {attempt.attempt_no}
+                        </InspectionLink>
+                      </th>
+                      <td>
+                        <CIOutcome outcome={attempt.outcome} />
+                      </td>
+                      <td>{attempt.runner_class ?? 'Неизвестен'}</td>
+                      <td>
+                        <AttemptWhen
+                          started={attempt.started_at}
+                          finished={attempt.finished_at}
+                        />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            )
+          })}
+        </JournalTable>
       )}
       {query.isSuccess && jobs.length === 0 && (
         <EmptyState title="Нет доступных попыток." />

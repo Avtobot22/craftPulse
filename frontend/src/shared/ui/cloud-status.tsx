@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CheckExecution } from '@/shared/api'
+import { FactBar } from './snapshot-facts'
 import { EventJournal, JournalPlot } from './event-journal'
 import type { JournalEntry } from './event-journal'
 import './cloud-status.css'
@@ -135,11 +136,12 @@ export function CloudStatus({
           {triggers.map(([name, count]) => (
             <div key={name}>
               <span>{name}</span>
-              <span className="cp-journal__bar">
-                <span
-                  style={{ width: String((100 * count) / runs.length) + '%' }}
-                />
-              </span>
+              <FactBar
+                value={count}
+                maximum={runs.length}
+                kind="relative"
+                label={name}
+              />
               <b>{count}</b>
             </div>
           ))}

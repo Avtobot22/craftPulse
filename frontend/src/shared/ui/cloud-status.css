@@ -47,7 +47,8 @@
 .cp-cloud-triggers b {
   text-align: right;
 }
-.cp-cloud-triggers .cp-journal__bar {
+.cp-cloud-triggers .cp-fact-bar {
+  margin: 0;
   height: 7px;
 }
 .cp-journal .cp-cloud-runs [data-state] {

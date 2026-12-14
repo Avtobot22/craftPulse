@@ -7,7 +7,7 @@ import { ActivityTime, SourceLink } from '@/entities/activity'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
 import {
-  EventJournal,
+  JournalList,
   SingleSelect,
   InspectionLink,
   EmptyState,
@@ -114,37 +114,35 @@ export function TaskReleaseReadiness({
             <dt>Автотесты демо-версии</dt>
             <dd>
               {current.tests.length > 0 ? (
-                <EventJournal
+                <JournalList
                   id="release-tests"
                   label="Сборки демо-версии"
                   disclosure="Список результатов"
                   entries={current.tests.map((r) => requirementEntry(r, scope))}
                 >
-                  <ul>
-                    {current.tests.map((run) => (
-                      <li key={run.id}>
-                        <InspectionLink
-                          id={`readiness-run-${run.id}`}
-                          to={{
-                            pathname: generatePath(routePaths.pipeline, {
-                              pipelineId: run.id,
-                            }),
-                            search: scope.toString(),
-                            hash: '#test-executions',
-                          }}
-                        >
-                          Результаты тестов, {run.ref}
-                          {run.started_at && (
-                            <>
-                              {', '}
-                              <ActivityTime instant={run.started_at} />
-                            </>
-                          )}
-                        </InspectionLink>
-                      </li>
-                    ))}
-                  </ul>
-                </EventJournal>
+                  {current.tests.map((run) => (
+                    <li key={run.id}>
+                      <InspectionLink
+                        id={`readiness-run-${run.id}`}
+                        to={{
+                          pathname: generatePath(routePaths.pipeline, {
+                            pipelineId: run.id,
+                          }),
+                          search: scope.toString(),
+                          hash: '#test-executions',
+                        }}
+                      >
+                        Результаты тестов, {run.ref}
+                        {run.started_at && (
+                          <>
+                            {', '}
+                            <ActivityTime instant={run.started_at} />
+                          </>
+                        )}
+                      </InspectionLink>
+                    </li>
+                  ))}
+                </JournalList>
               ) : current.demo ? (
                 'По этому SHA нет доступных выполнений тестов с ключом задачи.'
               ) : (

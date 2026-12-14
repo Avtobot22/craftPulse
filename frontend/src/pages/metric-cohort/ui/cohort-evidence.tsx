@@ -5,7 +5,7 @@ import { isRevisionAccessDenied } from '@/entities/metric'
 import { RestrictedResults } from '@/entities/result-access'
 import { getTask, taskEventPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
-import { EventJournal, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
+import { JournalList, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 import type { CohortItem } from '@/shared/api'
 
 export function ContributionInterval({
@@ -147,20 +147,19 @@ export function CohortEvidence({
       ) : (
         <>
           {events.size ? (
-            <EventJournal
+            <JournalList
+              as="ol"
               id={'cohort-' + taskId}
               label="Изменения до даты среза"
               disclosure="Список событий"
               entries={[...events.values()].map(activityEntry)}
             >
-              <ol>
-                {[...events.values()].map((event) => (
-                  <li key={event.id}>
-                    <EventRow event={event} />
-                  </li>
-                ))}
-              </ol>
-            </EventJournal>
+              {[...events.values()].map((event) => (
+                <li key={event.id}>
+                  <EventRow event={event} />
+                </li>
+              ))}
+            </JournalList>
           ) : (
             <EmptyState title="На загруженных страницах событий до даты среза нет." />
           )}

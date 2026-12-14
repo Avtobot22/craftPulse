@@ -7,7 +7,6 @@ import { testExecutionPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
 import {
-  EventJournal,
   FactList,
   FactBar,
   SingleSelect,
@@ -376,24 +375,23 @@ export function PipelineTestExecutions({
             />
           )}
           {rows.length > 0 && (
-            <EventJournal
-              id={'tests-' + pipelineId}
-              label="Исходы загруженных выполнений"
-              disclosure="Таблица выполнений"
-              entries={rows.map((r) => r.entry)}
-            >
-              <PipelineTable
-                label="Выполнения тестов"
-                columns={[
-                  'Тест',
-                  'Конфигурация',
-                  'Попытка',
-                  'Исход',
-                  'Длительность',
-                ]}
-                rows={rows}
-              />
-            </EventJournal>
+            <PipelineTable
+              journal={{
+                id: 'tests-' + pipelineId,
+                label: 'Исходы загруженных выполнений',
+                disclosure: 'Таблица выполнений',
+                entries: rows.map((r) => r.entry),
+              }}
+              label="Выполнения тестов"
+              columns={[
+                'Тест',
+                'Конфигурация',
+                'Попытка',
+                'Исход',
+                'Длительность',
+              ]}
+              rows={rows}
+            />
           )}
           {query.isSuccess && rows.length === 0 && !query.hasNextPage && (
             <EmptyState

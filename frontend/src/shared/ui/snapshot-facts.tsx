@@ -2,25 +2,28 @@ import type { ReactNode } from 'react'
 import { useVisualMode } from '../lib/visual-mode'
 import './snapshot-facts.css'
 
-// A definition list for independent facts. Keep the existing markup and
-// actions available in both modes, even for values without a numeric scale.
+// Facts use dt/dd pairs. Linked actions use li elements in both modes.
 export function FactList({
   children,
   classicClassName,
+  layout = 'default',
   label,
 }: {
   children: ReactNode
   classicClassName: string
+  layout?: 'default' | 'inline' | 'actions'
   label?: string
 }) {
   const visual = useVisualMode()
+  const Tag = layout === 'actions' ? 'ul' : 'dl'
   return (
-    <dl
+    <Tag
       className={visual ? 'cp-fact-list' : classicClassName}
+      data-layout={visual ? layout : undefined}
       aria-label={label}
     >
       {children}
-    </dl>
+    </Tag>
   )
 }
 

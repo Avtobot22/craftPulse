@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from '@gravity-ui/icons'
-import { Icon } from '@gravity-ui/uikit'
+import { Button, Icon } from '@gravity-ui/uikit'
 import { useVisualMode } from '../lib/visual-mode'
+import { Distribution } from './distribution'
+import { DataTable } from './data-table'
 import { HistoryDisclosure } from './inspection-history'
 import { StatusTime } from './status-time'
 import './event-journal.css'
@@ -85,7 +87,23 @@ export function JournalPlot({
     <div className="cp-journal__plot" role="group" aria-label={label}>
       <div className="cp-journal__layout" data-aside={!!aside}>
         <div className="cp-journal__main">
-          <div className="cp-journal__legend" data-bars={!dated}>
+          <Distribution
+            label="Фильтр событий"
+            view={dated ? 'legend' : 'bars'}
+            selected={active}
+            disabled={groups.size === 1}
+            parts={groupButtons.map(([name, group]) => ({
+              key: name,
+              label: name,
+              ...group,
+              variant: variants.get(name),
+              accessibleName: name + ' ' + String(group.count),
+            }))}
+            onSelect={(name) => {
+              filterBy(active === name ? undefined : name)
+              pick(undefined)
+            }}
+          >
             {groups.size > 1 && (
               <button
                 type="button"
@@ -98,36 +116,7 @@ export function JournalPlot({
                 Все <b>{entries.length}</b>
               </button>
             )}
-            {groupButtons.map(([name, group]) => (
-              <button
-                type="button"
-                key={name}
-                aria-label={name + ' ' + String(group.count)}
-                data-tone={group.tone}
-                data-variant={variants.get(name)}
-                disabled={groups.size === 1}
-                aria-pressed={name === active}
-                onClick={() => {
-                  filterBy(active === name ? undefined : name)
-                  pick(undefined)
-                }}
-              >
-                <i />
-                {name}
-                <b>{group.count}</b>
-                {!dated && (
-                  <span className="cp-journal__bar">
-                    <span
-                      style={{
-                        width:
-                          String((100 * group.count) / entries.length) + '%',
-                      }}
-                    />
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+          </Distribution>
           {chart && first?.at && last?.at && (
             <>
               <div className="cp-journal__caption">
@@ -168,16 +157,12 @@ export function JournalPlot({
                         pick(e.id)
                       }}
                       onKeyDown={(event) => {
-                        const target =
-                          event.key === 'ArrowLeft'
-                            ? previous
-                            : event.key === 'ArrowRight'
-                              ? next
-                              : event.key === 'Home'
-                                ? rows[0]
-                                : event.key === 'End'
-                                  ? rows.at(-1)
-                                  : undefined
+                        const target = {
+                          ArrowLeft: previous,
+                          ArrowRight: next,
+                          Home: rows[0],
+                          End: rows.at(-1),
+                        }[event.key]
                         if (!target) return
                         event.preventDefault()
                         const strip = event.currentTarget.parentElement
@@ -229,7 +214,9 @@ export function JournalPlot({
         </div>
         {rows.length > 1 && (
           <div className="cp-journal__controls">
-            <button
+            <Button
+              view="outlined"
+              size="m"
               type="button"
               aria-label="Предыдущая запись"
               disabled={!previous}
@@ -238,11 +225,13 @@ export function JournalPlot({
               }}
             >
               <Icon data={ChevronLeft} />
-            </button>
+            </Button>
             <span>
               {index + 1} из {rows.length}
             </span>
-            <button
+            <Button
+              view="outlined"
+              size="m"
               type="button"
               aria-label="Следующая запись"
               disabled={!next}
@@ -251,7 +240,7 @@ export function JournalPlot({
               }}
             >
               <Icon data={ChevronRight} />
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -288,16 +277,14 @@ export function EventJournal({
       </div>
       {notice}
       <JournalPlot entries={entries} label={label} aside={aside} />
-      <HistoryDisclosure
-        disclosureId={'journal-' + id}
+      <JournalRecords
+        id={id}
         initiallyOpen={initiallyOpen}
-        className="cp-journal__records"
+        standalone={false}
+        label={disclosure + ' (' + String(entries.length) + ')'}
       >
-        <summary>
-          {disclosure} ({entries.length})
-        </summary>
         {children}
-      </HistoryDisclosure>
+      </JournalRecords>
     </div>
   )
 }
@@ -308,11 +295,13 @@ export function JournalRecords({
   id,
   label,
   children,
+  standalone = true,
   initiallyOpen = false,
 }: {
   id: string
   label: string
   children: ReactNode
+  standalone?: boolean
   initiallyOpen?: boolean
 }) {
   const visual = useVisualMode()
@@ -321,10 +310,48 @@ export function JournalRecords({
     <HistoryDisclosure
       disclosureId={'journal-' + id}
       initiallyOpen={initiallyOpen}
-      className="cp-journal__records cp-journal__standalone"
+      className={
+        standalone
+          ? 'cp-journal__records cp-journal__standalone'
+          : 'cp-journal__records'
+      }
     >
       <summary>{label}</summary>
       {children}
     </HistoryDisclosure>
+  )
+}
+
+export function JournalTable({
+  table,
+  children,
+  ...journal
+}: ComponentProps<typeof EventJournal> & {
+  table: Omit<ComponentProps<typeof DataTable>, 'children'>
+}) {
+  return (
+    <EventJournal {...journal}>
+      <DataTable {...table}>{children}</DataTable>
+    </EventJournal>
+  )
+}
+
+export function JournalList({
+  as: List = 'ul',
+  className,
+  listLabel,
+  children,
+  ...journal
+}: ComponentProps<typeof EventJournal> & {
+  as?: 'ol' | 'ul'
+  className?: string
+  listLabel?: string
+}) {
+  return (
+    <EventJournal {...journal}>
+      <List className={className} aria-label={listLabel}>
+        {children}
+      </List>
+    </EventJournal>
   )
 }

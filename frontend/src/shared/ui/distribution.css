@@ -1,0 +1,97 @@
+:is(.cp-journal__strip, .cp-distribution) [data-tone='partial'] {
+  --cp-mark: color-mix(
+    in srgb,
+    var(--g-color-base-brand) 50%,
+    var(--cp-surface)
+  );
+}
+:is(.cp-journal__strip, .cp-distribution) [data-tone='issue'] {
+  --cp-mark: var(--g-color-base-brand);
+}
+:is(.cp-journal__strip, .cp-distribution) [data-tone='muted'] {
+  --cp-mark: color-mix(in srgb, var(--g-color-text-secondary) 42%, transparent);
+}
+:is(.cp-journal__strip, .cp-distribution) [data-variant='1'] {
+  --cp-mark: color-mix(
+    in srgb,
+    var(--g-color-text-secondary) 56%,
+    var(--cp-surface)
+  );
+}
+:is(.cp-journal__strip, .cp-distribution) [data-variant='2'] {
+  --cp-mark: color-mix(
+    in srgb,
+    var(--g-color-text-primary) 76%,
+    var(--cp-surface)
+  );
+}
+:is(.cp-journal__strip, .cp-distribution) [data-variant='3'] {
+  --cp-mark: var(--g-color-text-primary);
+}
+
+.cp-distribution {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  --cp-mark: var(--g-color-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.cp-distribution [data-tone='unknown'] {
+  --cp-mark: var(--cp-divider);
+}
+.cp-distribution__stack {
+  flex-basis: 100%;
+  display: flex;
+  height: 12px;
+  border-radius: 5px;
+  overflow: hidden;
+  gap: 2px;
+}
+.cp-distribution i {
+  background: var(--cp-mark);
+}
+.cp-distribution > :is(button, span) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--cp-legend-background, transparent);
+  border: 1px solid var(--cp-divider);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.cp-distribution button:enabled {
+  cursor: pointer;
+}
+.cp-distribution button:is([aria-pressed='true'], :enabled:hover) {
+  background: var(--cp-accent-wash);
+  color: var(--g-color-text-brand);
+}
+.cp-distribution > :is(button, span) i {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+.cp-distribution[data-view='bars'] button {
+  flex-wrap: wrap;
+  flex: 1 1 124px;
+}
+.cp-distribution[data-view='bars'] b {
+  margin-inline-start: auto;
+}
+.cp-distribution .cp-fact-bar {
+  flex-basis: 100%;
+  height: 5px;
+  margin: 0;
+}
+.cp-distribution .cp-fact-bar > span {
+  background: var(--cp-mark);
+}
