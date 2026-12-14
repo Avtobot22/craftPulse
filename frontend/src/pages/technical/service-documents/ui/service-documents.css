@@ -27,24 +27,11 @@
   clip-path: inset(50%);
 }
 
-.cp-catalog__filters {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1rem;
-}
-
-.cp-catalog__summary,
 .cp-catalog__links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-}
-
-.cp-catalog__summary {
-  justify-content: space-between;
-  min-height: 2rem;
-  margin-top: 0.5rem;
 }
 
 .cp-catalog__links a {
@@ -55,10 +42,4 @@
 
 .cp-catalog__common {
   color: var(--g-color-text-secondary);
-}
-
-@media (max-width: 860px) {
-  .cp-catalog__filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

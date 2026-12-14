@@ -1,3 +1,4 @@
+import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   act,
   fireEvent,
@@ -294,7 +295,10 @@ describe('UI-20', () => {
       fireEvent.change(screen.getByLabelText('Тип задачи'), {
         target: { value: 'bug' },
       })
-      fireEvent.click(screen.getByRole('radio', { name: 'Месяц' }))
+      await chooseOption(
+        screen.getByRole('combobox', { name: 'Масштаб' }),
+        'Месяц',
+      )
       await reportReady()
       expect(currentSearch().get('step')).toBe('month')
       expect(currentSearch().has('task_type')).toBe(false)
@@ -311,7 +315,9 @@ describe('UI-20', () => {
       path: reportUrl.replace('step=week', 'step=day'),
     })
     await reportReady()
-    expect(screen.getByRole('radio', { name: 'День' })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Масштаб' })).toHaveTextContent(
+      'День',
+    )
     expect(fetcher).toHaveBeenCalledWith(
       expect.stringContaining('step=day'),
       expect.anything(),
@@ -329,6 +335,12 @@ describe('UI-20', () => {
     fireEvent.change(screen.getByLabelText('Тип задачи'), {
       target: { value: 'bug' },
     })
+    expect(
+      screen.getByRole('group', { name: 'Выбранные дополнительные фильтры' }),
+    ).toHaveTextContent('Без разбиения')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Показать дополнительные фильтры' }),
+    )
     fireEvent.change(screen.getByLabelText('Размер задачи'), {
       target: { value: 'unknown' },
     })
@@ -337,12 +349,21 @@ describe('UI-20', () => {
       await screen.findByRole('option', { name: 'По размеру задачи' }),
     )
     expect(currentSearch().has('task_type')).toBe(false)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Скрыть дополнительные фильтры' }),
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
     await reportReady()
-    const chips = screen.getByRole('list', { name: 'Применённые фильтры' })
+    const chips = screen.getByRole('group', {
+      name: 'Выбранные дополнительные фильтры',
+    })
     expect(chips).toHaveTextContent('Размер: Без размера')
-    expect(chips).toHaveTextContent('Проект: Core')
-    expect(chips).toHaveTextContent('Проект: Delivery')
+    expect(chips).toHaveTextContent('По размеру задачи')
+    const projectFilter = screen.getByRole('combobox', {
+      name: 'Проекты отчёта',
+    })
+    expect(projectFilter).toHaveTextContent('Core')
+    expect(projectFilter).toHaveTextContent('Delivery')
     expect(currentSearch().getAll('report_project_id')).toEqual([
       project.id,
       otherProject.id,
@@ -380,7 +401,9 @@ describe('UI-20', () => {
     })
     expect(await reportReady()).toHaveTextContent('Ревизия30')
     expect(screen.getByText('Закреплённая ревизия')).toBeVisible()
-    expect(screen.getByRole('radio', { name: 'Месяц' })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Масштаб' })).toHaveTextContent(
+      'Месяц',
+    )
     expect(screen.getByLabelText('Тип задачи')).toHaveValue('feature')
     expect(fetcher).toHaveBeenCalledWith(
       expect.stringContaining(`revision_id=${oldRevisionId}`),
@@ -452,6 +475,9 @@ describe('UI-20', () => {
           } satisfies Schemas['TeamReport']),
       })
       await screen.findByText(/NOT_EVALUATED.*Сопоставление статусов/)
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Показать дополнительные фильтры' }),
+      )
       fireEvent.click(screen.getByRole('combobox', { name: 'Разбиение' }))
       fireEvent.click(
         await screen.findByRole('option', {
@@ -836,11 +862,9 @@ describe('UI-20', () => {
   it('validates the half-open period before reading it', async () => {
     const { currentSearch, fetcher } = mount()
     await reportReady()
-    fireEvent.change(
-      screen.getByLabelText('Конец периода (UTC, исключительно)'),
-      {
-        target: { value: '2026-10-01T00:00' },
-      },
+    pasteCalendar(
+      screen.getByLabelText('Период (UTC)'),
+      '01.10.2026 00:00 — 01.10.2026 00:00',
     )
     fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
     expect(

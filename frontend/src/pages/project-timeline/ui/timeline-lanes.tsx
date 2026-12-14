@@ -1,8 +1,10 @@
 import { CodePullRequest, FileText, ListCheck, Play } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
+import { useContext } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { ProjectTimelineParams, TimelineEvent } from '@/shared/api'
+import { DisplayTimeFormatter } from '@/shared/lib/display-time-zone'
 import './timeline-lanes.css'
 
 const day = 86_400_000
@@ -12,22 +14,6 @@ const lanes = [
   { kind: 'pipeline', label: 'Сборки CI', icon: Play },
   { kind: 'document', label: 'Документы', icon: FileText },
 ] as const
-const stamp = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: 'UTC',
-  dateStyle: 'short',
-  timeStyle: 'short',
-})
-const dateTick = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: 'UTC',
-  day: '2-digit',
-  month: '2-digit',
-})
-const timeTick = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: 'UTC',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
 export function TimelineLanes({
   events,
   params,
@@ -39,6 +25,24 @@ export function TimelineLanes({
   partial: boolean
   hasMore: boolean
 }) {
+  const clock = useContext(DisplayTimeFormatter)
+  const timeZone = clock?.resolvedOptions().timeZone ?? 'UTC'
+  const stamp = new Intl.DateTimeFormat('ru-RU', {
+    timeZone,
+    dateStyle: 'short',
+    timeStyle: 'short',
+  })
+  const dateTick = new Intl.DateTimeFormat('ru-RU', {
+    timeZone,
+    day: '2-digit',
+    month: '2-digit',
+  })
+  const timeTick = new Intl.DateTimeFormat('ru-RU', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
   const [search] = useSearchParams()
   const start = Date.parse(params.from)
   const end = Date.parse(params.to)
@@ -94,7 +98,7 @@ export function TimelineLanes({
           <h2 id="timeline-plot-title">Активность по времени</h2>
           <p>
             <time dateTime={params.from}>{stamp.format(start)}</time> —{' '}
-            <time dateTime={params.to}>{stamp.format(end)}</time> UTC
+            <time dateTime={params.to}>{stamp.format(end)}</time>
           </p>
         </div>
         {duration <= day && (
@@ -134,8 +138,7 @@ export function TimelineLanes({
           >
             {buckets.map(({ from, to, counts }) => {
               const count = counts.get(kind) ?? 0
-              const range =
-                stamp.format(from) + ' — ' + stamp.format(to) + ' UTC'
+              const range = stamp.format(from) + ' — ' + stamp.format(to)
               return (
                 <li key={from}>
                   {count ? (

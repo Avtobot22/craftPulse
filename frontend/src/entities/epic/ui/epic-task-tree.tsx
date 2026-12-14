@@ -110,7 +110,7 @@ export function EpicTaskTree({
                 )}
               >
                 <summary>
-                  Подзадачи · {done} из {children.length} завершено
+                  Завершено подзадач {done} из {children.length}
                 </summary>
                 <ul className="cp-epic-members">
                   {children.map((child) => (

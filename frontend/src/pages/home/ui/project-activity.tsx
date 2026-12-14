@@ -118,7 +118,7 @@ function ActivityChart({
                     ', ' +
                     countLabel.toLowerCase()
                   }
-                  title={weekLabel + ' · ' + countLabel}
+                  title={weekLabel + ', ' + countLabel}
                   to={link(routePaths.projectTimeline, {
                     from: w.start,
                     to,
@@ -615,8 +615,7 @@ function PipelineCard({
             {pipeline.ref_name}
             {pipeline.finished_at && (
               <>
-                {' '}
-                ·{' '}
+                {', '}
                 <time dateTime={pipeline.finished_at}>
                   {shortDate(pipeline.finished_at)}
                 </time>

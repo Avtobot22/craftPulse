@@ -112,18 +112,22 @@ export function SummaryHeader({
         summary && (
           <>
             {canOpenCurrent && (
-              <Link
+              <Button
+                component={Link}
+                role="link"
+                view="normal"
+                size="xl"
                 to={{ search: currentParams.toString(), hash: '' }}
                 replace={replace}
                 state={origin}
               >
                 Открыть актуальную сводку
-              </Link>
+              </Button>
             )}
             <Button
               type="button"
-              size="m"
-              view="outlined"
+              size="xl"
+              view="normal"
               aria-disabled={refreshing}
               onClick={() => {
                 if (refreshing) return

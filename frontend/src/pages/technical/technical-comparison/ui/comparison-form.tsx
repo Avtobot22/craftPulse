@@ -1,8 +1,6 @@
-import { Button } from '@gravity-ui/uikit'
-import type { SubmitEvent } from 'react'
 import { generatePath, useLocation, useNavigate } from 'react-router'
 import { routePaths, technicalLabels } from '@/shared/config'
-import { SingleSelect } from '@/shared/ui'
+import { FilterPanel, FilterRow, SingleSelect } from '@/shared/ui'
 
 export function ComparisonForm({
   componentId,
@@ -14,9 +12,7 @@ export function ComparisonForm({
   const navigate = useNavigate()
   const state: unknown = useLocation().state
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
+  function submit(data: FormData) {
     const next = new URLSearchParams(params)
     next.delete('finding_id')
     const selectedComponent = data.get('component_id')
@@ -37,55 +33,55 @@ export function ComparisonForm({
   }
 
   return (
-    <form
-      className="cp-filter-panel cp-comparison-form"
-      aria-label="Параметры сравнения"
-      onSubmit={submit}
+    <FilterPanel
+      label="Параметры сравнения"
+      heading="Параметры сравнения"
+      onApply={submit}
+      applyLabel="Сравнить"
     >
-      <label>
-        ID компонента
-        <input
-          name="component_id"
-          required
-          pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
-          defaultValue={componentId}
-        />
-      </label>
-      <label>
-        SHA базы
-        <input
-          name="base_sha"
-          required
-          pattern="[0-9a-f]{40}|[0-9a-f]{64}"
-          defaultValue={params.get('base_sha') ?? ''}
-        />
-      </label>
-      <label>
-        SHA head
-        <input
-          name="head_sha"
-          required
-          pattern="[0-9a-f]{40}|[0-9a-f]{64}"
-          defaultValue={params.get('head_sha') ?? ''}
-        />
-      </label>
-      <label>
-        Вид анализа
-        <SingleSelect
-          name="analysis_kind"
-          required
-          defaultValue={params.get('analysis_kind') ?? ''}
-          options={[
-            { value: '', content: 'Выберите вид анализа' },
-            ...Object.entries(technicalLabels.analysisKind).map(
-              ([code, label]) => ({ value: code, content: label }),
-            ),
-          ]}
-        />
-      </label>
-      <Button type="submit" view="normal" size="xl">
-        Сравнить
-      </Button>
-    </form>
+      <FilterRow>
+        <label>
+          ID компонента
+          <input
+            name="component_id"
+            required
+            pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+            defaultValue={componentId}
+          />
+        </label>
+        <label>
+          SHA базы
+          <input
+            name="base_sha"
+            required
+            pattern="[0-9a-f]{40}|[0-9a-f]{64}"
+            defaultValue={params.get('base_sha') ?? ''}
+          />
+        </label>
+        <label>
+          SHA head
+          <input
+            name="head_sha"
+            required
+            pattern="[0-9a-f]{40}|[0-9a-f]{64}"
+            defaultValue={params.get('head_sha') ?? ''}
+          />
+        </label>
+        <label>
+          Вид анализа
+          <SingleSelect
+            name="analysis_kind"
+            required
+            defaultValue={params.get('analysis_kind') ?? ''}
+            options={[
+              { value: '', content: 'Выберите вид анализа' },
+              ...Object.entries(technicalLabels.analysisKind).map(
+                ([code, label]) => ({ value: code, content: label }),
+              ),
+            ]}
+          />
+        </label>
+      </FilterRow>
+    </FilterPanel>
   )
 }

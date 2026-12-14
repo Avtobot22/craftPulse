@@ -12,7 +12,6 @@ import {
   configParam,
   isAccessError,
   jobPipelineParam,
-  pipelinePath,
   secondsText,
 } from '../model/pipeline'
 import type { Pipeline } from '../model/pipeline'
@@ -29,26 +28,13 @@ export function PipelineJobPage({ api }: { api: ApiClient }) {
   const config = params.get(configParam)
   const jobPipelineId = params.get(jobPipelineParam)
   const attemptId = params.get('attempt_id')
-  const returnParams = new URLSearchParams(params)
-  returnParams.delete(configParam)
-  returnParams.delete(jobPipelineParam)
-  returnParams.delete('attempt_id')
 
   return (
     <PipelineResult
       api={api}
       pipelineId={pipelineId}
       title="Попытки задания CI"
-      navigation={
-        <InspectionBack
-          outlined
-          label="Назад к сборке"
-          fallbackTo={{
-            pathname: pipelinePath(pipelineId),
-            search: returnParams.toString(),
-          }}
-        />
-      }
+      navigation={<InspectionBack outlined label="Назад к сборке" />}
     >
       {(pipeline) => (
         <JobContent

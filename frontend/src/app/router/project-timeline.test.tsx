@@ -1,3 +1,4 @@
+import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   act,
   fireEvent,
@@ -204,7 +205,7 @@ it('shows completed builds and a direct results link for the selected outcome', 
   })
 
   await chooseOption(
-    screen.getByRole('combobox', { name: 'Исход завершённой сборки' }),
+    screen.getByRole('combobox', { name: 'Исход сборки' }),
     'Пропущено',
   )
   fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
@@ -214,6 +215,41 @@ it('shows completed builds and a direct results link for the selected outcome', 
   expect(
     new URLSearchParams(router.state.location.search).get('pipeline_outcome'),
   ).toBe('skipped')
+})
+
+it('оставляет исход сборки в основном ряду и отключает его для несовместимых объектов', async () => {
+  const { requests } = mount()
+  await screen.findByText('Бот ревью')
+  const outcome = { name: 'Исход сборки' }
+  const object = screen.getByRole('combobox', { name: 'Вид объекта' })
+  const field = screen.getByRole('combobox', outcome)
+  expect(field).toBeVisible()
+  expect(field).toBeEnabled()
+  expect(screen.queryByText('Исход сборки: Любой исход')).toBeNull()
+  expect(screen.getByText('Событий за запрос: 25')).toBeVisible()
+  await chooseOption(object, 'Запуски CI')
+  expect(screen.getByRole('combobox', outcome)).toBe(field)
+  expect(field).toBeEnabled()
+  expect(screen.getByText('Событий за запрос: 25')).toBeVisible()
+  await chooseOption(screen.getByRole('combobox', outcome), 'С ошибкой')
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Показать дополнительные фильтры' }),
+  )
+  expect(screen.getAllByRole('combobox', outcome)).toHaveLength(1)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Скрыть дополнительные фильтры' }),
+  )
+  for (const kind of ['MR', 'Документы', 'Задачи']) {
+    await chooseOption(object, kind)
+    expect(screen.getByRole('combobox', outcome)).toBe(field)
+    expect(field).toBeDisabled()
+    expect(field).toHaveTextContent('Любой исход')
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
+  await waitFor(() => {
+    expect(requests.mock.lastCall?.[0].get('object_kind')).toBe('task')
+  })
+  expect(requests.mock.lastCall?.[0].has('pipeline_outcome')).toBe(false)
 })
 
 it('applies the People and object filters through the URL and HTTP query', async () => {
@@ -230,7 +266,30 @@ it('applies the People and object filters through the URL and HTTP query', async
     screen.getByRole('combobox', { name: 'Вид объекта' }),
     'Задачи',
   )
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Показать дополнительные фильтры' }),
+  )
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Событий за запрос' }),
+    '50',
+  )
   expect(screen.getByText('Бот ревью')).toBeVisible()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Скрыть дополнительные фильтры' }),
+  )
+  expect(screen.getByRole('combobox', { name: 'Вид участника' })).toBeVisible()
+  const badgeGroup = { name: 'Выбранные дополнительные фильтры' }
+  const pending = within(screen.getByRole('group', badgeGroup))
+  expect(pending.queryByText(/Люди/u)).toBeNull()
+  expect(pending.getByText('Событий за запрос: 50')).toBeVisible()
+  expect(pending.queryByText(/Задачи/)).toBeNull()
+  const toggle = screen.getByRole('button', {
+    name: 'Показать дополнительные фильтры',
+  })
+  expect(toggle).toHaveTextContent(/^Дополнительные$/u)
+  fireEvent.click(toggle)
+  expect(screen.queryByRole('group', badgeGroup)).toBeNull()
+  fireEvent.click(toggle)
   fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
 
   await waitFor(() => {
@@ -254,13 +313,21 @@ it('applies the People and object filters through the URL and HTTP query', async
     from: '2026-10-02T00:00:00.000Z',
     to: '2026-10-03T00:00:00.000Z',
   })
-  const filters = within(
-    screen.getByRole('group', { name: 'Применённые фильтры' }),
-  )
-  expect(filters.getByText('Люди')).toBeVisible()
-  expect(filters.getByText('Задачи')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Сбросить фильтры' }))
+  const filters = within(screen.getByRole('group', badgeGroup))
+  expect(search.get('limit')).toBe('50')
+  expect(screen.queryByText('+2')).toBeNull()
+  expect(filters.queryByText(/Люди/u)).toBeNull()
+  expect(filters.getByText('Событий за запрос: 50')).toBeVisible()
+  expect(filters.queryByText(/Задачи/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
   expect(await screen.findByText('Бот ревью')).toBeVisible()
+  expect(new URLSearchParams(router.state.location.search).has('limit')).toBe(
+    false,
+  )
+  const defaults = within(screen.getByRole('group', badgeGroup))
+  expect(defaults.getByText('Событий за запрос: 25')).toBeVisible()
+  expect(defaults.queryByText(/Исход сборки/u)).toBeNull()
+  expect(defaults.queryByText('Событий за запрос: 50')).toBeNull()
 })
 
 it('keeps late and backfilled events at event time and links each object to its source', async () => {
@@ -318,9 +385,7 @@ it('names the source and its boundary for an older date, then shows a covered em
     screen.queryByText('Нет событий за выбранный период'),
   ).not.toBeInTheDocument()
 
-  fireEvent.change(screen.getByLabelText(/^Дата$/u), {
-    target: { value: date },
-  })
+  pasteCalendar(screen.getByLabelText(/^Дата$/u), '02.10.2026')
   fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
   expect(
     await screen.findByRole('status', {
@@ -498,12 +563,10 @@ it('validates the URL date and sends UTC instants for an explicitly chosen inter
     screen.getByRole('combobox', { name: 'Период' }),
     'Интервал',
   )
-  fireEvent.change(screen.getByLabelText('С (включительно)'), {
-    target: { value: '2026-10-02T09:00' },
-  })
-  fireEvent.change(screen.getByLabelText('До (исключительно)'), {
-    target: { value: '2026-10-02T10:00' },
-  })
+  pasteCalendar(
+    screen.getByLabelText('Дата и время'),
+    '02.10.2026 09:00 — 02.10.2026 10:00',
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
   await waitFor(() => {
     expect(requests).toHaveBeenCalledTimes(1)
@@ -536,6 +599,59 @@ it('hides the already loaded events when the project access is revoked', async (
   ).not.toBeInTheDocument()
 })
 
+it('returns from daily to the original timeline after changing filters', async () => {
+  const path = origin + '&actor_kind=human&object_kind=task'
+  const { router } = mount(path)
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Что обсудить на дейли' }),
+  )
+  const nav = within(
+    await screen.findByRole('navigation', { name: 'Режим таймлайна' }),
+  )
+  await nav.findByRole('button', { name: 'Назад' })
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Вид объекта' }),
+    'MR',
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
+  await waitFor(() => {
+    expect(router.state.location.search).toContain('object_kind=merge_request')
+  })
+  fireEvent.click(nav.getByRole('button', { name: 'Назад' }))
+  await waitFor(() => {
+    const { pathname, search } = router.state.location
+    expect(pathname + search).toBe(path)
+  })
+})
+
+it('clears the daily return when the timeline is reopened from the sidebar', async () => {
+  const { router } = mount()
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Что обсудить на дейли' }),
+  )
+  expect(await screen.findByRole('button', { name: 'Назад' })).toBeVisible()
+  const key = router.state.location.key
+  const sidebar = within(
+    screen.getByRole('navigation', { name: 'Основная навигация' }),
+  )
+  fireEvent.click(sidebar.getByRole('link', { name: 'Таймлайн проекта' }))
+  await waitFor(() => {
+    expect(router.state.location.key).not.toBe(key)
+    expect(screen.queryByText('Назад')).not.toBeInTheDocument()
+  })
+})
+
+it('keeps the mode switch without a Back action on a direct daily URL', async () => {
+  mount(origin + '&daily=true')
+  const nav = within(
+    await screen.findByRole('navigation', { name: 'Режим таймлайна' }),
+  )
+  expect(nav.queryByText('Назад')).not.toBeInTheDocument()
+  expect(
+    nav.getByRole('link', { name: 'Все события периода' }),
+  ).toHaveAttribute('href', origin)
+})
+
 it('opens the selected daily change and preserves the day when returning to the full timeline', async () => {
   const { router } = mount(origin, (query) =>
     jsonResponse({
@@ -559,4 +675,65 @@ it('opens the selected daily change and preserves the day when returning to the 
     expect(router.state.location.search).not.toContain('daily=')
   })
   expect(router.state.location.search).toContain('date=' + date)
+})
+
+it('reopens additional filters for an invalid revision without requesting results', async () => {
+  const { requests } = mount()
+  await screen.findByText('Бот ревью')
+  const count = requests.mock.calls.length
+  const toggle = screen.getByRole('button', {
+    name: 'Показать дополнительные фильтры',
+  })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(toggle)
+  const input = screen.getByLabelText('Ревизия (UUID)')
+  fireEvent.change(input, { target: { value: 'oops' } })
+  fireEvent.click(toggle)
+  expect(input).not.toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
+  expect(input).toBeVisible()
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText('Укажите UUID ревизии.')).toBeVisible()
+  expect(requests).toHaveBeenCalledTimes(count)
+})
+
+it('uses the account time zone for the visible chart and the requested interval', async () => {
+  localStorage.setItem(
+    'craftpulse.workspace-preferences.' +
+      JSON.stringify([currentUser.user.id, currentUser.organization.id]),
+    JSON.stringify({
+      version: 1,
+      onboardingDone: true,
+      timeZone: 'Europe/Moscow',
+      hiddenSections: [],
+      preset: 'original',
+      menuPreset: 'original',
+    }),
+  )
+  const { requests } = mount()
+  const plot = await screen.findByRole('figure', {
+    name: 'Активность по времени',
+  })
+  expect(plot.querySelector('time')).toHaveTextContent(/02\.10\.2026.*00:00/)
+  expect(requests.mock.lastCall?.[0].get('from')).toBe(
+    '2026-10-01T21:00:00.000Z',
+  )
+  await chooseOption(
+    screen.getByRole('combobox', { name: 'Период' }),
+    'Интервал',
+  )
+  pasteCalendar(
+    screen.getByLabelText('Дата и время'),
+    '02.10.2026 09:00 — 02.10.2026 10:00',
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
+  await waitFor(() => {
+    expect(requests.mock.lastCall?.[0].get('from')).toBe(
+      '2026-10-02T06:00:00.000Z',
+    )
+  })
+  const range = screen.getByLabelText<HTMLInputElement>('Дата и время')
+  expect(range.value.replace(/[\u2066-\u2069]/gu, '')).toBe(
+    '02.10.2026 09:00 — 02.10.2026 10:00',
+  )
 })

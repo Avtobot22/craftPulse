@@ -23,7 +23,15 @@ export default defineConfig({
     },
   },
   test: {
-    server: { deps: { inline: ['@gravity-ui/uikit', '@gravity-ui/charts'] } },
+    server: {
+      deps: {
+        inline: [
+          '@gravity-ui/uikit',
+          '@gravity-ui/charts',
+          '@gravity-ui/date-components',
+        ],
+      },
+    },
     environment: 'jsdom',
     setupFiles: ['./src/app/test/setup-tests.ts'],
     clearMocks: true,

@@ -46,9 +46,42 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
         title="Когорта точки"
         icon={ListCheck}
         description="Задачи и события, которые вошли в выбранную точку отчёта."
+        actions={
+          selection.validPoint && data?.published_at ? (
+            <SingleSelect
+              className="cp-page-filter"
+              aria-label="Роль в формуле"
+              value={parseRole(selection.search.get('role')) ?? ''}
+              onValueChange={(value) => {
+                const search = new URLSearchParams(selection.search)
+                const role = parseRole(value)
+                if (role) search.set('role', role)
+                else search.delete('role')
+                setSearch(search, {
+                  replace: true,
+                  state: {
+                    ...(navigationState && typeof navigationState === 'object'
+                      ? navigationState
+                      : {}),
+                    taskReturnFocus: undefined,
+                    cohortPagination: undefined,
+                  },
+                })
+              }}
+              options={[
+                { value: '', content: 'Все роли' },
+                ...Object.entries(roleLabels).map(([role, label]) => ({
+                  value: role,
+                  content: label,
+                })),
+              ]}
+            />
+          ) : null
+        }
         footer={
           <SectionNavigation
             label="Навигация по показателю"
+            back
             items={[
               {
                 id: 'passport',
@@ -57,12 +90,11 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
                   ? { onSelect: () => void navigate(-1) }
                   : {
                       to: metricDetailsLink(selection, 'metricPassport'),
-                      state: depth
-                        ? {
-                            reportHistoryDepth: depth + 1,
-                            cohortRevision: selection.revisionId,
-                          }
-                        : undefined,
+                      state: {
+                        fromInspection: true,
+                        ...(depth ? { reportHistoryDepth: depth + 1 } : {}),
+                        cohortRevision: selection.revisionId,
+                      },
                     }),
               },
             ]}
@@ -117,40 +149,6 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
                   api={api}
                   selection={selection}
                   revision={data}
-                  filters={
-                    <label className="cp-cohort__filter">
-                      Роль в формуле
-                      <SingleSelect
-                        value={parseRole(selection.search.get('role')) ?? ''}
-                        onValueChange={(value) => {
-                          const search = new URLSearchParams(selection.search)
-                          const role = parseRole(value)
-                          if (role) search.set('role', role)
-                          else search.delete('role')
-                          setSearch(search, {
-                            replace: true,
-                            state: {
-                              ...(navigationState &&
-                              typeof navigationState === 'object'
-                                ? navigationState
-                                : {}),
-                              taskReturnFocus: undefined,
-                              cohortPagination: undefined,
-                            },
-                          })
-                        }}
-                        options={[
-                          { value: '', content: 'Все роли' },
-                          ...Object.entries(roleLabels).map(
-                            ([role, label]) => ({
-                              value: role,
-                              content: label,
-                            }),
-                          ),
-                        ]}
-                      />
-                    </label>
-                  }
                 />
               </>
             ) : (

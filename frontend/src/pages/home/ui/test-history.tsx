@@ -5,7 +5,12 @@ import { generatePath, useSearchParams } from 'react-router'
 import { testHistory } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
+import {
+  CalendarField,
+  DataTable,
+  EmptyState,
+  InspectionLink,
+} from '@/shared/ui'
 import { MonthlyCaseResults } from './monthly-case-results'
 import { TestAttention } from './test-attention'
 import './test-history.css'
@@ -48,7 +53,7 @@ function Measurement({
     >
       <meter aria-label="Доля покрытых строк" value={value} min={0} max={1} />
       <span>
-        {percent.format(value)} · {sample.covered}/{sample.total} строк ·{' '}
+        {percent.format(value)} ({sample.covered}/{sample.total} строк),{' '}
         {date.format(new Date(sample.at))}
       </span>
     </InspectionLink>
@@ -95,18 +100,16 @@ export function TestHistoryPanel({
     >
       <header className="cp-test-history__header">
         <h2 id="test-history-title">Тесты и покрытие за месяц</h2>
-        <label>
-          Месяц (UTC){' '}
-          <input
-            type="month"
-            max={current}
-            value={month}
-            onChange={(event) => {
-              if (event.target.value && event.target.value <= current)
-                setMonth(event.target.value)
-            }}
-          />
-        </label>
+        <CalendarField
+          label="Месяц (UTC)"
+          kind="month"
+          required
+          max={current}
+          value={month}
+          onUpdate={(nextValue) => {
+            if (nextValue && nextValue <= current) setMonth(nextValue)
+          }}
+        />
       </header>
       {query.isError ? (
         <p role="status">
@@ -186,7 +189,7 @@ export function TestHistoryPanel({
                           )}
                           value={m.added}
                         />{' '}
-                        {m.added} новых · {m.seen} уникальных
+                        {m.added} новых из {m.seen} уникальных
                       </>
                     ) : (
                       'Нет отчёта JUnit'
@@ -218,9 +221,9 @@ export function TestHistoryPanel({
                   {result.coverage.slice(0, limit).map((row, index) => (
                     <tr key={row.current.run + '-' + String(index)}>
                       <th scope="row">
-                        {row.repository} · {row.ref}
-                        {row.path && ' · ' + row.path}
-                        {row.producer && ' · ' + row.producer}
+                        {row.repository}, {row.ref}
+                        {row.path && ', ' + row.path}
+                        {row.producer && ', ' + row.producer}
                       </th>
                       <td>
                         {row.previous ? (

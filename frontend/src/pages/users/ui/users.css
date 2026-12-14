@@ -1,4 +1,5 @@
 .cp-users,
+.cp-users__column,
 .cp-users__panel {
   display: grid;
   gap: 16px;
@@ -14,19 +15,6 @@
 .cp-users h3,
 .cp-users p {
   margin-block: 0;
-}
-
-.cp-users__controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: end;
-}
-
-.cp-users__controls label {
-  display: grid;
-  gap: 4px;
-  max-width: 100%;
 }
 
 .cp-users__table table {

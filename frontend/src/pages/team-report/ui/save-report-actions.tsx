@@ -47,13 +47,22 @@ export function SaveReportActions({
           Сохранить срез
         </Button>
       )}
-      <Link to={savedViews}>Сохранённые срезы</Link>
+      <Button
+        component={Link}
+        to={savedViews}
+        state={{ reportSearch: savedViews.search }}
+        role="link"
+        size="xl"
+        view="normal"
+      >
+        Срезы
+      </Button>
       {saved && (
         <span role="status">
           Срез сохранён.{' '}
           <Link
             to={savedViewPath(saved.id)}
-            state={{ savedViewsSearch: search }}
+            state={{ savedViewsSearch: search, reportSearch: search }}
           >
             Открыть «{saved.name}»
           </Link>
@@ -220,7 +229,12 @@ function SaveViewDialog({
               <>
                 Не удалось подтвердить сохранение. Проверьте список перед
                 повторной попыткой.{' '}
-                <Link to={savedViews}>Проверить список</Link>
+                <Link
+                  to={savedViews}
+                  state={{ reportSearch: savedViews.search }}
+                >
+                  Проверить список
+                </Link>
               </>
             ) : (
               'Не удалось сохранить срез. Проверьте параметры и повторите попытку.'

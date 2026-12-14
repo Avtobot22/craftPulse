@@ -116,3 +116,32 @@
     height: 21px;
   }
 }
+
+.cp-page-heading__actions > .cp-page-filter {
+  inline-size: min(100%, 15rem);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.cp-page-heading__actions > .cp-page-filter:has(+ .g-button) {
+  flex: 1 1 8rem;
+  inline-size: 15rem;
+  max-inline-size: min(100%, 15rem);
+}
+
+.cp-page-heading__actions > .cp-page-filter_search {
+  inline-size: 15rem;
+}
+
+.cp-page-filter_search .g-text-input__control {
+  min-inline-size: 0;
+}
+
+.cp-page-filter_search .g-text-input__content:focus-within {
+  outline-offset: -2px;
+}
+
+/* The embedded clear button uses UIKit's own size inside the XL field. */
+.cp-page-filter_search .g-text-input__clear.g-button {
+  --g-button-height: initial;
+}

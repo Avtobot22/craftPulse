@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -135,6 +141,15 @@ it('opens an unplanned task from the sprint and restores the team, period and co
     expect(
       screen.getByText('Показаны данные доступных источников.'),
     ).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
+    await waitFor(() => {
+      const search = new URLSearchParams(router.state.location.search)
+      expect(search.get('project_id')).toBe(project.id)
+      expect(search.has('sprint_team')).toBe(false)
+      expect(search.has('cohort')).toBe(false)
+      expect(search.has('from')).toBe(true)
+      expect(search.has('to')).toBe(true)
+    })
   } finally {
     view.unmount()
     router.dispose()

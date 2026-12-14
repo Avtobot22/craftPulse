@@ -184,7 +184,7 @@ function CITimeResults({ result, link }: { result: CITime; link: ScopeLink }) {
                       >
                         Задание
                       </Link>
-                      {' · '}
+                      и
                       <Link
                         to={link(
                           generatePath(routePaths.pipeline, {

@@ -1,6 +1,9 @@
 import type { ProjectTimelineParams, TimelineEvent } from '@/shared/api'
 import { contractLabel, pipelineCompletionLabels } from '@/shared/config'
 
+import { dayMs, localInput, localInstant } from './timeline-clock'
+import type { TimelineClock } from './timeline-clock'
+
 type Filters = Pick<
   ProjectTimelineParams,
   'actor_kind' | 'object_kind' | 'pipeline_outcome' | 'revision_id' | 'limit'
@@ -55,11 +58,19 @@ function instant(value: string) {
     : undefined
 }
 
-export function dayWindow(date: string) {
+export function nextDate(date: string) {
   const start = dayStart(date)
-  if (!start) return undefined
-  const end = new Date(+start + 86_400_000)
-  if (end.getUTCFullYear() > 9999) return undefined
+  if (!start) return ''
+  const end = new Date(+start + dayMs)
+  return end.getUTCFullYear() > 9999 ? '' : end.toISOString().slice(0, 10)
+}
+
+export function dayWindow(date: string, clock: TimelineClock) {
+  const next = nextDate(date)
+  if (!next) return undefined
+  const start = localInstant(date + 'T00:00', clock)
+  const end = localInstant(next + 'T00:00', clock)
+  if (!start || !end || start >= end) return undefined
   return { from: start.toISOString(), to: end.toISOString() }
 }
 
@@ -70,21 +81,19 @@ export function intervalWindow(from: string, to: string) {
   return { from: start.toISOString(), to: end.toISOString() }
 }
 
-function inputInstant(value: string) {
-  return instant(value)?.toISOString().slice(0, -1) ?? ''
-}
-
-export function readTimelineSearch(search: URLSearchParams, today: string) {
+export function readTimelineSearch(
+  search: URLSearchParams,
+  now: Date,
+  clock: TimelineClock,
+) {
   const interval = search.has('from') || search.has('to')
+  const today = localInput(now, clock).slice(0, 10)
   const date =
     search.get('date') ??
-    instant(search.get('as_of') ?? '')
-      ?.toISOString()
-      .slice(0, 10) ??
-    today
+    localInput(instant(search.get('as_of') ?? '') ?? now, clock).slice(0, 10)
   const from = search.get('from') ?? ''
   const to = search.get('to') ?? ''
-  const period = interval ? intervalWindow(from, to) : dayWindow(date)
+  const period = interval ? intervalWindow(from, to) : dayWindow(date, clock)
   const actor = (Object.keys(actors) as (keyof typeof actors)[]).find(
     (kind) => kind === search.get('actor_kind'),
   )
@@ -120,11 +129,14 @@ export function readTimelineSearch(search: URLSearchParams, today: string) {
       : undefined
   return {
     params,
+    today,
     draft: {
       mode: interval ? 'interval' : 'day',
       date: dayStart(date) ? date : '',
-      from: inputInstant(from),
-      to: inputInstant(to),
+      from: instant(from) ? localInput(new Date(from), clock) : '',
+      to: instant(to) ? localInput(new Date(to), clock) : '',
+      originalFrom: from,
+      originalTo: to,
       actor: actor ?? '',
       object: selectedObject ?? '',
       outcome: outcome ?? '',

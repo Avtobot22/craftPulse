@@ -1,3 +1,4 @@
+import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   act,
   fireEvent,
@@ -435,9 +436,7 @@ describe('Целевые сроки команды', () => {
     )
     mount({ readBaseline: load })
     await selectGroup()
-    fireEvent.change(screen.getByLabelText('Начало периода'), {
-      target: { value: '2026-08-10' },
-    })
+    pasteCalendar(screen.getByLabelText('Начало периода'), '10.08.2026')
     fireEvent.click(screen.getByRole('button', { name: 'Показать ориентир' }))
     expect(
       await screen.findByText(
@@ -753,9 +752,7 @@ describe('Целевые сроки команды', () => {
     const days = screen.getByLabelText('Сутки')
     days.focus()
     fireEvent.change(days, { target: { value: '2' } })
-    fireEvent.change(screen.getByLabelText('Начало периода'), {
-      target: { value: '2026-08-10' },
-    })
+    pasteCalendar(screen.getByLabelText('Начало периода'), '10.08.2026')
     fireEvent.click(screen.getByRole('button', { name: 'Показать ориентир' }))
     const dialog = await screen.findByRole('dialog', {
       name: 'Изменения не сохранены',

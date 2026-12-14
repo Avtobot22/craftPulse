@@ -1,3 +1,5 @@
+import { Provider } from '@gravity-ui/uikit'
+import { pasteCalendar } from '../../../../test/paste-calendar'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -26,11 +28,13 @@ function mount(data: components['schemas']['ProjectDocumentCatalog']) {
     defaultOptions: { queries: { retry: false } },
   })
   render(
-    <MemoryRouter initialEntries={[`/?project_id=${project}&mr_id=ignored`]}>
-      <QueryClientProvider client={client}>
-        <ProjectDocuments api={new ApiClient(fetcher)} project={project} />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <Provider lang="ru">
+      <MemoryRouter initialEntries={[`/?project_id=${project}&mr_id=ignored`]}>
+        <QueryClientProvider client={client}>
+          <ProjectDocuments api={new ApiClient(fetcher)} project={project} />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </Provider>,
   )
   return fetcher
 }
@@ -72,9 +76,9 @@ it('показывает документы проекта с исходника
     'Billing',
   )
   expect(
-    screen.getByRole('region', { name: 'Git · Markdown' }),
+    screen.getByRole('region', { name: 'Markdown в Git' }),
   ).toHaveTextContent('Billing')
-  expect(screen.getByText(/Замечания: 1/u)).toBeVisible()
+  expect(screen.getByText(/замечаний 1/u)).toBeVisible()
   expect(screen.getByText('Нет результата проверки')).toBeVisible()
   const catalog = screen.getByRole('link', {
     name: 'Каталог сервиса «Billing»',
@@ -131,7 +135,7 @@ it('открывает список документов из выбранной
   })
   fireEvent.click(
     await screen.findByRole('button', {
-      name: 'Git · Markdown · С замечаниями · 1',
+      name: 'Markdown в Git, С замечаниями, 1',
     }),
   )
   const detail = await screen.findByRole('region', {
@@ -196,16 +200,17 @@ it('отбирает страницы по дате версии Confluence и �
   const review = await screen.findByRole('region', {
     name: 'Ревью страниц Confluence',
   })
-  fireEvent.change(within(review).getByLabelText('Последнее изменение до'), {
-    target: { value: '2026-03-01' },
-  })
+  pasteCalendar(
+    within(review).getByLabelText('Последнее изменение до'),
+    '01.03.2026',
+  )
   fireEvent.click(
     within(review).getByRole('button', { name: 'Показать страницы' }),
   )
   expect(
     await within(review).findByRole('link', { name: 'Договор API' }),
   ).toHaveAttribute('href', wikiURL)
-  expect(within(review).getByText(/Версия 7 от/)).toBeVisible()
+  expect(within(review).getByText(/версия 7 от/u)).toBeVisible()
   expect(within(review).getByText('Подходящих документов: 1')).toBeVisible()
   expect(
     fetcher.mock.calls.some(([input]) => {

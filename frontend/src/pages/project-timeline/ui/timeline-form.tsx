@@ -1,16 +1,36 @@
-import { Button, Label, Text } from '@gravity-ui/uikit'
-import { useState } from 'react'
+import { Text } from '@gravity-ui/uikit'
+import { useContext, useState } from 'react'
+import { DisplayTimeFormatter } from '@/shared/lib/display-time-zone'
+import { localInstant } from '../model/timeline-clock'
 import { pipelineCompletionLabels } from '@/shared/config'
 import {
   actors,
   dayWindow,
-  intervalWindow,
+  nextDate,
   objects,
   pageSizes,
   uuid,
 } from '../model/timeline-search'
 import type { TimelineSearch } from '../model/timeline-search'
-import { SingleSelect } from '@/shared/ui'
+import {
+  CalendarField,
+  CalendarRangeField,
+  FilterPanel,
+  FilterRow,
+  SingleSelect,
+} from '@/shared/ui'
+
+const actorOptions = Object.entries(actors).map(([value, content]) => ({
+  value,
+  content,
+}))
+const outcomeOptions = [
+  { value: '', content: 'Любой исход' },
+  ...Object.entries(pipelineCompletionLabels).map(([value, content]) => ({
+    value,
+    content,
+  })),
+]
 
 export function TimelineForm({
   draft,
@@ -19,80 +39,120 @@ export function TimelineForm({
 }: Pick<TimelineSearch, 'draft' | 'issue'> & {
   apply: (values: Record<string, string>) => void
 }) {
+  const clock = useContext(DisplayTimeFormatter)
   const [mode, setMode] = useState<'day' | 'interval'>(draft.mode)
   const [error, setError] = useState(issue)
-  const [revisionOpen, setRevisionOpen] = useState(Boolean(draft.revision))
+  const [expanded, setExpanded] = useState(Boolean(issue && draft.revision))
+  const [revisionInput, setRevisionInput] = useState(draft.revision)
+  const [limit, setLimit] = useState(draft.limit)
   const [pickedActor, setPickedActor] = useState<string>(draft.actor)
   const [pickedObject, setPickedObject] = useState<string>(draft.object)
   const [pickedOutcome, setPickedOutcome] = useState<string>(draft.outcome)
-  const actor = draft.actor && actors[draft.actor]
-  const object = draft.object && objects[draft.object]
-  const outcome = draft.outcome && pipelineCompletionLabels[draft.outcome]
-  const appliedRevision = uuid.test(draft.revision) ? draft.revision : ''
-  const filterCount = [actor, object, outcome, appliedRevision].filter(
-    Boolean,
-  ).length
+  const badges = [
+    `Событий за запрос: ${limit}`,
+    uuid.test(revisionInput.trim()) && `Ревизия: ${revisionInput.trim()}`,
+  ].filter((badge): badge is string => Boolean(badge))
+
+  function submit(form: FormData, reset = false) {
+    const get = (name: string) => {
+      const value = form.get(name)
+      return typeof value === 'string' ? value.trim() : ''
+    }
+    const date = get('date')
+    const from = localInstant(get('from'), clock, draft.originalFrom)
+    const to = localInstant(get('to'), clock, draft.originalTo)
+    const period =
+      mode === 'day'
+        ? dayWindow(date, clock)
+        : from && to && from < to
+          ? { from: from.toISOString(), to: to.toISOString() }
+          : undefined
+    if (!period) {
+      setError(
+        mode === 'day'
+          ? 'Укажите существующую дату.'
+          : 'Укажите начало и конец интервала. Конец должен быть позже начала.',
+      )
+      return
+    }
+    const revision = reset ? '' : get('revision_id').toLowerCase()
+    if (revision && !uuid.test(revision)) {
+      setExpanded(true)
+      setError('Укажите UUID ревизии.')
+      return
+    }
+    setError('')
+    apply({
+      date: mode === 'day' ? date : '',
+      from: mode === 'interval' ? period.from : '',
+      to: mode === 'interval' ? period.to : '',
+      actor_kind: reset ? '' : get('actor_kind'),
+      object_kind: reset ? '' : get('object_kind'),
+      pipeline_outcome: reset ? '' : get('pipeline_outcome'),
+      revision_id: revision,
+      limit: reset || limit === '25' ? '' : limit,
+    })
+    if (reset) {
+      setLimit('25')
+      setPickedObject('')
+      setPickedOutcome('')
+      setPickedActor('')
+      setRevisionInput('')
+    }
+  }
 
   return (
-    <form
-      className="cp-timeline__controls"
-      aria-label="Период и фильтры"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault()
-        const form = new FormData(event.currentTarget)
-        const get = (name: string) => {
-          const value = form.get(name)
-          return typeof value === 'string' ? value.trim() : ''
-        }
-        const date = get('date')
-        const period =
-          mode === 'day'
-            ? dayWindow(date)
-            : intervalWindow(get('from') + 'Z', get('to') + 'Z')
-        if (!period) {
-          setError(
-            mode === 'day'
-              ? 'Укажите существующую дату.'
-              : 'Укажите начало и конец интервала. Конец должен быть позже начала.',
-          )
-          return
-        }
-        const reset =
-          event.nativeEvent instanceof SubmitEvent &&
-          event.nativeEvent.submitter?.getAttribute('value') === 'reset'
-        const revision = reset ? '' : get('revision_id').toLowerCase()
-        if (revision && !uuid.test(revision)) {
-          setError('Укажите UUID ревизии.')
-          return
-        }
-        setError('')
-        apply({
-          date: mode === 'day' ? date : '',
-          from: mode === 'interval' ? period.from : '',
-          to: mode === 'interval' ? period.to : '',
-          actor_kind: reset ? '' : get('actor_kind'),
-          object_kind: reset ? '' : get('object_kind'),
-          pipeline_outcome: reset ? '' : get('pipeline_outcome'),
-          revision_id: revision,
-          limit: get('limit') === '25' ? '' : get('limit'),
-        })
-        if (reset) {
-          setPickedObject('')
-          setPickedOutcome('')
-          setPickedActor('')
-          const revisionField =
-            event.currentTarget.elements.namedItem('revision_id')
-          if (revisionField instanceof HTMLInputElement)
-            revisionField.value = ''
-        }
+    <FilterPanel
+      label="Фильтры"
+      additional={{
+        expanded,
+        onToggle: () => {
+          setExpanded(!expanded)
+        },
+        badges,
+        fields: (
+          <FilterRow>
+            <label>
+              Событий за запрос
+              <SingleSelect
+                name="limit"
+                value={limit}
+                onValueChange={setLimit}
+                options={pageSizes.map((size) => ({
+                  value: size,
+                  content: size,
+                }))}
+              />
+            </label>
+            <label className="cp-timeline__revision">
+              Ревизия (UUID)
+              <input
+                type="text"
+                name="revision_id"
+                value={revisionInput}
+                onChange={(event) => {
+                  setRevisionInput(event.target.value)
+                }}
+              />
+            </label>
+          </FilterRow>
+        ),
       }}
+      noValidate
+      onApply={submit}
+      onReset={(form) => {
+        submit(form, true)
+      }}
+      footer={
+        error && (
+          <Text as="p" role="alert" color="danger">
+            {error}
+          </Text>
+        )
+      }
     >
-      <Text as="p" color="secondary">
-        Часовой пояс таймлайна: UTC
-      </Text>
-      <div className="cp-timeline__fields">
-        <label>
+      <FilterRow>
+        <label className="cp-timeline__period">
           Период
           <SingleSelect
             value={mode}
@@ -106,164 +166,64 @@ export function TimelineForm({
           />
         </label>
         {mode === 'day' ? (
-          <label>
-            Дата
-            <input type="date" name="date" defaultValue={draft.date} required />
-          </label>
+          <CalendarField
+            label="Дата"
+            kind="date"
+            name="date"
+            defaultValue={draft.date}
+            required
+          />
         ) : (
-          <>
-            <label>
-              С (включительно)
-              <input
-                type="datetime-local"
-                name="from"
-                step="any"
-                defaultValue={
-                  draft.from || (draft.date && draft.date + 'T00:00')
-                }
-                required
-              />
-            </label>
-            <label>
-              До (исключительно)
-              <input
-                type="datetime-local"
-                name="to"
-                step="any"
-                defaultValue={
-                  draft.to || dayWindow(draft.date)?.to.slice(0, -1)
-                }
-                required
-              />
-            </label>
-          </>
+          <CalendarRangeField
+            label="Дата и время"
+            from={draft.from || (draft.date && draft.date + 'T00:00')}
+            to={
+              draft.to ||
+              (nextDate(draft.date) && nextDate(draft.date) + 'T00:00')
+            }
+          />
         )}
-      </div>
-      <details open>
-        <summary>
-          Фильтры{filterCount > 0 && ` (${String(filterCount)})`}
-        </summary>
-        <div className="cp-timeline__fields">
-          <label>
-            Вид участника
-            <SingleSelect
-              name="actor_kind"
-              value={pickedActor}
-              onValueChange={setPickedActor}
-              options={[
-                { value: '', content: 'Все участники' },
-                ...Object.entries(actors).map(([value, name]) => ({
-                  value: value,
-                  content: name,
-                })),
-              ]}
-            />
-          </label>
-          <label>
-            Вид объекта
-            <SingleSelect
-              name="object_kind"
-              value={pickedObject}
-              onValueChange={(value) => {
-                const next = value
-                setPickedObject(next)
-                if (next !== 'pipeline') setPickedOutcome('')
-              }}
-              options={[
-                { value: '', content: 'Все объекты' },
-                ...Object.entries(objects).map(([value, name]) => ({
-                  value: value,
-                  content: name,
-                })),
-              ]}
-            />
-          </label>
-          <label>
-            Исход завершённой сборки
-            <SingleSelect
-              name="pipeline_outcome"
-              value={pickedOutcome}
-              onValueChange={(value) => {
-                const next = value
-                setPickedOutcome(next)
-                if (next) setPickedObject('pipeline')
-              }}
-              options={[
-                { value: '', content: 'Любой исход' },
-                ...Object.entries(pipelineCompletionLabels).map(
-                  ([value, name]) => ({ value: value, content: name }),
-                ),
-              ]}
-            />
-          </label>
-          <label>
-            Событий за запрос
-            <SingleSelect
-              name="limit"
-              defaultValue={draft.limit}
-              options={pageSizes.map((size) => ({
-                value: size,
-                content: size,
-              }))}
-            />
-          </label>
-        </div>
-        <div className="cp-timeline__revision">
-          <Button
-            size="xl"
-            view="outlined"
-            type="button"
-            aria-expanded={revisionOpen}
-            aria-controls="timeline-revision-field"
-            onClick={() => {
-              setRevisionOpen(!revisionOpen)
+        <label className="cp-timeline__object">
+          Вид объекта
+          <SingleSelect
+            name="object_kind"
+            value={pickedObject}
+            onValueChange={(value) => {
+              setPickedObject(value)
+              if (value !== 'pipeline') setPickedOutcome('')
             }}
-          >
-            Зафиксировать срез отчёта
-          </Button>
-          <div id="timeline-revision-field" hidden={!revisionOpen}>
-            <label>
-              Ревизия (UUID)
-              <input
-                type="text"
-                name="revision_id"
-                defaultValue={draft.revision}
-              />
-            </label>
-          </div>
-        </div>
-      </details>
-      <div className="cp-timeline__actions">
-        <Button size="xl" view="normal" type="submit">
-          Применить
-        </Button>
-        <Button size="xl" type="submit" value="reset">
-          Сбросить фильтры
-        </Button>
-      </div>
-      {error && (
-        <Text as="p" role="alert" color="danger">
-          {error}
-        </Text>
-      )}
-      <div
-        className="cp-timeline__applied"
-        role="group"
-        aria-label="Применённые фильтры"
-      >
-        {filterCount > 0 ? (
-          <>
-            {actor && <Label size="m">{actor}</Label>}
-            {object && <Label size="m">{object}</Label>}
-            {outcome && <Label size="m">{outcome}</Label>}
-            {appliedRevision && (
-              <Label size="m">Ревизия: {appliedRevision}</Label>
-            )}
-          </>
-        ) : (
-          <Text color="secondary">Фильтры не применены</Text>
-        )}
-      </div>
-    </form>
+            options={[
+              { value: '', content: 'Все объекты' },
+              ...Object.entries(objects).map(([value, name]) => ({
+                value: value,
+                content: name,
+              })),
+            ]}
+          />
+        </label>
+        <label className="cp-timeline__actor">
+          Вид участника
+          <SingleSelect
+            name="actor_kind"
+            value={pickedActor}
+            onValueChange={setPickedActor}
+            options={[{ value: '', content: 'Все участники' }, ...actorOptions]}
+          />
+        </label>
+        <label>
+          Исход сборки
+          <SingleSelect
+            name="pipeline_outcome"
+            disabled={pickedObject !== '' && pickedObject !== 'pipeline'}
+            value={pickedOutcome}
+            onValueChange={(value) => {
+              setPickedOutcome(value)
+              if (value) setPickedObject('pipeline')
+            }}
+            options={outcomeOptions}
+          />
+        </label>
+      </FilterRow>
+    </FilterPanel>
   )
 }

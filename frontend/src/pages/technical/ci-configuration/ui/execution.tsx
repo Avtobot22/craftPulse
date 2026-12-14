@@ -1,3 +1,5 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { CloudStatus } from '@/shared/ui'
 import { BranchesDown, CircleCheckFill, Cloud, Play } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -52,6 +54,7 @@ export function Execution({
   projectId: string
   children: ReactNode
 }) {
+  const visual = useVisualMode()
   const client = useQueryClient()
   const options = checkExecution(api, projectId)
   const query = useQuery(options)
@@ -135,6 +138,12 @@ export function Execution({
         children
       ) : (
         <>
+          {visual && !query.isError && (
+            <section className="pv-card">
+              <h2>Облачные запуски</h2>
+              <CloudStatus data={data} />
+            </section>
+          )}
           <section className="cp-cloud-panel">
             <div className="cp-cloud-panel__header">
               <div>

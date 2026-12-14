@@ -1,7 +1,6 @@
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import {
   isRevisionAccessDenied,
@@ -35,12 +34,10 @@ export function CohortResults({
   api,
   selection,
   revision,
-  filters,
 }: {
   api: ApiClient
   selection: MetricInspection
   revision: MetricRevision
-  filters: ReactNode
 }) {
   const returnState: unknown = useLocation().state
   const [pagination, setPagination] = useState(() =>
@@ -123,7 +120,6 @@ export function CohortResults({
         <h2 id="cohort-results" tabIndex={-1}>
           Объекты точки
         </h2>
-        {filters}
       </header>
       {result.isPending ? (
         <LoadingState />

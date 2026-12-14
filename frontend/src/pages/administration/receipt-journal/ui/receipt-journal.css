@@ -8,18 +8,6 @@
   margin: 0;
 }
 
-.cp-receipt-journal__filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: var(--g-spacing-3);
-  align-items: start;
-}
-
-.cp-receipt-journal__filters label {
-  display: grid;
-  gap: var(--g-spacing-2);
-}
-
 .cp-receipt-journal thead th {
   white-space: nowrap;
 }

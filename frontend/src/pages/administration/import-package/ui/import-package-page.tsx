@@ -52,18 +52,22 @@ export function ImportPackagePage({ api }: { api: ApiClient }) {
         description="Загрузите файл по выбранной схеме. Итог обработки будет в квитанции."
         id="import-heading"
         footer={
-          current.actions.includes('sync.read') && (
-            <SectionNavigation
-              label="Приём импортов"
-              items={[
-                {
-                  id: 'import-journal',
-                  label: 'Журнал импорта',
-                  to: adminLinks.receiptJournal({ channel: 'import' }),
-                },
-              ]}
-            />
-          )
+          <SectionNavigation
+            label="Приём импортов"
+            back={receiptId ? cancelTo : true}
+            items={
+              current.actions.includes('sync.read')
+                ? [
+                    {
+                      id: 'import-journal',
+                      inspection: true,
+                      label: 'Журнал импорта',
+                      to: adminLinks.receiptJournal({ channel: 'import' }),
+                    },
+                  ]
+                : []
+            }
+          />
         }
       />
       {loading ? (

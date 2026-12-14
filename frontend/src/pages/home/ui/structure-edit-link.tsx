@@ -20,19 +20,19 @@ export function StructureEditLink(props: Props) {
         record: props.id,
       }).toString()
     : ''
-  const label = props.section ? 'Изменить ' + props.name : 'Настроить структуру'
+  const label = props.section ? 'Изменить ' + props.name : 'Настроить'
   return (
     <Button
       component={Link}
       role="link"
       to={{ pathname: routePaths.organization, search: record }}
       state={{ structureSearch: search }}
+      size="m"
       view={props.section ? 'flat-secondary' : 'outlined'}
       aria-label={label}
       title={props.section ? label : undefined}
     >
-      <Icon data={Pencil} size={16} />
-      {!props.section && label}
+      {props.section ? <Icon data={Pencil} size={16} /> : label}
     </Button>
   )
 }

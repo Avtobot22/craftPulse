@@ -1,7 +1,7 @@
 import { ChevronRight, Layers } from '@gravity-ui/icons'
 import { Button, Icon, Select } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { createPath, Link, useLocation } from 'react-router'
 import type { To } from 'react-router'
 import type { CurrentUser } from '@/shared/auth'
 import { FormField } from '@/shared/ui'
@@ -170,6 +170,7 @@ export function WorkspaceScope({
   structure: To | undefined
   onOpenChange: (open: boolean) => void
 }) {
+  const location = useLocation()
   const names = [
     props.scope.team?.name,
     props.scope.project?.name,
@@ -213,6 +214,10 @@ export function WorkspaceScope({
               component={Link}
               role="link"
               to={structure}
+              state={{
+                fromInspection: true,
+                inspectionFrom: createPath(location),
+              }}
               onClick={() => {
                 onOpenChange(false)
               }}

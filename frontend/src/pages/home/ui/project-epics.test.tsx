@@ -64,7 +64,7 @@ it('открывает эпик в выбранном проекте и догр
     </MemoryRouter>,
   )
   expect(
-    await screen.findByRole('link', { name: 'CORE-15 · Перенести отчёт' }),
+    await screen.findByRole('link', { name: 'CORE-15 Перенести отчёт' }),
   ).toHaveAttribute(
     'href',
     '/tasks/' + taskDetail.id + '?project_id=' + project,
@@ -75,7 +75,7 @@ it('открывает эпик в выбранном проекте и догр
     scrolledToEnd?.()
   })
   expect(
-    await screen.findByRole('link', { name: 'CORE-18 · Выплаты' }),
+    await screen.findByRole('link', { name: 'CORE-18 Выплаты' }),
   ).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Ещё эпики' })).toBeNull()
   const urls = fetcher.mock.calls.map(
@@ -124,7 +124,7 @@ it('запрашивает состав только при раскрытии �
   ).toBeVisible()
   expect(screen.getByRole('link', { name: /PAY-75 /u })).toBeVisible()
   expect(screen.getByText(/PAY-76 /u)).not.toBeVisible()
-  fireEvent.click(screen.getByText(/Подзадачи · 0 из 1 завершено/u))
+  fireEvent.click(screen.getByText(/Завершено подзадач 0 из 1/u))
   expect(screen.getByRole('link', { name: /PAY-76 /u })).toHaveAttribute(
     'href',
     '/tasks/' + epicSubtaskId + '?project_id=' + project,

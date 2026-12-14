@@ -55,7 +55,7 @@ function RelatedWork({
                 <Link
                   to={generatePath(routePaths.taskDetail, { taskId: to.id })}
                 >
-                  {[to.display_key, to.title].filter(Boolean).join(' · ') ||
+                  {[to.display_key, to.title].filter(Boolean).join(' ') ||
                     'Открыть задачу'}
                 </Link>
               </li>
@@ -92,21 +92,21 @@ export function TestAttention({
       <ul>
         {items.map((row) => (
           <li key={row.case_id}>
-            <strong>{row.name}</strong> · {row.repository} · сборок с падением:{' '}
+            <strong>{row.name}</strong>, {row.repository}, сборок с падением:{' '}
             {row.failed_runs}{' '}
             <Link to={testLink(row.last_failure, row.case_id)}>
-              Последнее падение ·{' '}
+              Последнее падение{' '}
               {new Date(row.failed_at).toLocaleDateString('ru-RU', {
                 timeZone: 'UTC',
               })}
             </Link>
             {row.mixed_failure && row.mixed_pass && (
               <p>
-                Смешанный результат ·{' '}
+                Смешанный результат —{' '}
                 <Link to={testLink(row.mixed_failure, row.case_id)}>
                   Сборка с падением
                 </Link>{' '}
-                ·{' '}
+                и{' '}
                 <Link to={testLink(row.mixed_pass, row.case_id)}>
                   Сборка с успехом
                 </Link>

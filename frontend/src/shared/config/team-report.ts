@@ -36,6 +36,9 @@ export function savedViewsReturnLink(state: unknown) {
     to: { pathname: routePaths.savedViews, search: state.savedViewsSearch },
     state: {
       pageCursors: 'pageCursors' in state ? state.pageCursors : undefined,
+      ...('reportSearch' in state && typeof state.reportSearch === 'string'
+        ? { reportSearch: state.reportSearch }
+        : {}),
     },
   }
 }

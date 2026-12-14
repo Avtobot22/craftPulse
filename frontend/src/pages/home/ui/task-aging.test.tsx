@@ -81,8 +81,8 @@ it('links the visible age cells and columns to the same scoped snapshot', async 
         }),
       ),
     ).toEqual({ ...scoped, aging_stage: 'wait', age_band: 'unknown' })
-    fireEvent.click(screen.getByText('Статус не сопоставлен · 3'))
-    expect(screen.getByText('Pending confirmation · 3')).toBeVisible()
+    fireEvent.click(screen.getByText('Задач без сопоставленного статуса 3'))
+    expect(screen.getByText('Pending confirmation (3)')).toBeVisible()
     expect(
       linkQuery(
         screen.getByRole('link', {

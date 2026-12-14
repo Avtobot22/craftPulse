@@ -12,7 +12,7 @@ import type {
   PlanningOwner,
 } from '../api/planning'
 import { Comparison, optionNames } from './plan-comparison'
-import { SingleSelect } from '@/shared/ui'
+import { CalendarField, SingleSelect } from '@/shared/ui'
 
 const formatDate = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'medium',
@@ -154,18 +154,16 @@ export function PlanningItem({
                 ]}
               />
             </label>
-            <label className="project-planning__field">
-              Срок решения · местное время
-              <input
-                className="project-planning__control"
-                type="datetime-local"
-                value={deadline}
-                onChange={(event) => {
-                  setDeadline(event.currentTarget.value)
-                }}
-                required
-              />
-            </label>
+            <CalendarField
+              className="project-planning__field"
+              label="Срок решения · местное время"
+              kind="datetime"
+              value={deadline}
+              onUpdate={(nextValue) => {
+                setDeadline(nextValue)
+              }}
+              required
+            />
             <div className="project-planning__item-heading">
               <Button
                 type="submit"

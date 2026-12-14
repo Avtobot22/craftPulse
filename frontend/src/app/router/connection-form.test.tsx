@@ -1,3 +1,4 @@
+import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   fireEvent,
   render,
@@ -312,7 +313,10 @@ it('создаёт черновик Jira Cloud с началом истории 
   fireEvent.click(
     screen.getByRole('checkbox', { name: 'Вся доступная история' }),
   )
-  fill('Начало истории (UTC)', '2026-01-01T00:00')
+  pasteCalendar(
+    screen.getByLabelText('Начало истории (UTC)'),
+    '01.01.2026 00:00:00.000',
+  )
   save()
 
   expect(

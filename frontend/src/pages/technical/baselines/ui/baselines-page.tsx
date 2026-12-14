@@ -43,9 +43,6 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
   const { actions, areas } = useOutletContext<CurrentUser>()
   const projectId = readTechnicalId(route.projectId ?? search.get('project_id'))
   const context = baselineContext(search)
-  const matrixPath = generatePath(routePaths.baselines, {
-    projectId: projectId ?? null,
-  })
   const reportId = readTechnicalId(route.reportId)
   const invalidReport = route.reportId !== undefined && !reportId
   if (projectId) context.set('project_id', projectId)
@@ -66,17 +63,7 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
       actions={actions}
       footer={
         <SectionNavigation label="Проверки и сводка MR" items={items ?? []}>
-          <InspectionBack
-            outlined
-            {...(route.reportId !== undefined
-              ? {
-                  fallbackTo: {
-                    pathname: matrixPath,
-                    search: context.toString(),
-                  },
-                }
-              : {})}
-          />
+          <InspectionBack outlined />
         </SectionNavigation>
       }
     />

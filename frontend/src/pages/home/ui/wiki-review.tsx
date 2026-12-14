@@ -1,3 +1,4 @@
+import { CalendarField } from '@/shared/ui'
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { ApiClient } from '@/shared/api'
@@ -28,18 +29,16 @@ export function WikiReview({
           if (date) setCutoff(date)
         }}
       >
-        <label>
-          Последнее изменение до{' '}
-          <input
-            required
-            type="date"
-            max="9999-12-31"
-            value={date}
-            onChange={(event) => {
-              setDate(event.currentTarget.value)
-            }}
-          />
-        </label>
+        <CalendarField
+          label="Последнее изменение до"
+          required
+          kind="date"
+          max="9999-12-31"
+          value={date}
+          onUpdate={(nextValue) => {
+            setDate(nextValue)
+          }}
+        />
         <Button view="normal" size="m" type="submit">
           Показать страницы
         </Button>

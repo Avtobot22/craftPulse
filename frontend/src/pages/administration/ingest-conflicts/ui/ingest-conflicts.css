@@ -8,7 +8,6 @@
   margin: 0;
 }
 
-.cp-ingest-conflicts__filter,
 .cp-ingest-conflicts__editor {
   display: grid;
   justify-items: start;

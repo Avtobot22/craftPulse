@@ -1,7 +1,7 @@
 import { ShieldCheck } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
-import { useOutletContext, useSearchParams } from 'react-router'
+import { useOutletContext } from 'react-router'
 import { FilterPresets } from '@/features/filter-presets'
 import { findingProducerTitle, findingRuleTitle } from '@/entities/finding'
 import type { ApiClient } from '@/shared/api'
@@ -12,6 +12,7 @@ import {
   validateFindingPreset,
 } from '../model/finding-presets'
 import {
+  useInspectionSearchParams,
   SingleSelect,
   PageHeading,
   InspectionBack,
@@ -24,7 +25,7 @@ import './findings-page.css'
 
 export function FindingsPage({ api }: { api: ApiClient }) {
   const current = useOutletContext<CurrentUser & TeamReportScope>()
-  const [search, setSearch] = useSearchParams()
+  const [search, setSearch] = useInspectionSearchParams()
   const [presetApplied, setPresetApplied] = useState(0)
   const params = readFindingSearch(search)
   const hasRuleScope =
@@ -78,6 +79,27 @@ export function FindingsPage({ api }: { api: ApiClient }) {
   return (
     <section className="cp-findings">
       <PageHeading
+        actions={
+          <FilterPresets
+            current={current}
+            page="findings"
+            teamId={search.get('team_id') ?? ''}
+            search={search}
+            capture={findingPresetFilters(params)}
+            validate={(filters, signal) =>
+              validateFindingPreset(api, current, filters, signal)
+            }
+            onApply={(filters) => {
+              setPresetApplied((count) => count + 1)
+              const result = new URLSearchParams(filters)
+              for (const name of ['org_slug', 'team_id', 'limit', 'view']) {
+                const value = search.get(name)
+                if (value) result.set(name, value)
+              }
+              setSearch(result, { preventScrollReset: true })
+            }}
+          />
+        }
         title="Находки кода и безопасности"
         icon={ShieldCheck}
         id="findings-heading"
@@ -88,78 +110,84 @@ export function FindingsPage({ api }: { api: ApiClient }) {
           </SectionNavigation>
         }
       />
-      {hasRuleScope && (
-        <div className="cp-findings__rule-scope">
-          <p>
-            {[
-              params.rule_id &&
-                findingRuleTitle(params.finding_kind ?? '', params.rule_id),
-              params.producer && findingProducerTitle(params.producer),
-              params.open_only && 'Открытые и впервые замеченные',
-            ]
-              .filter(Boolean)
-              .join(', ')}
-          </p>
-          <Button size="m" onClick={clearRule}>
-            Снять отбор по правилу
-          </Button>
-        </div>
-      )}
-      <div className="cp-filter-panel cp-findings__filter-panel">
-        <FindingFilters api={api} key={formKey} params={params} apply={apply} />
-        {scopeFilterKeys.some((key) => params[key] !== undefined) && (
-          <div className="cp-findings__history-select">
-            <label htmlFor="findings-history-days">Период истории</label>
-            <SingleSelect
-              id="findings-history-days"
-              value={params.history_days ?? ''}
-              onValueChange={(value) => {
-                const next = new URLSearchParams(search)
-                const days = value
-                next.delete('cursor')
-                if (days) next.set('history_days', days)
-                else next.delete('history_days')
-                setSearch(next)
-              }}
-              options={[
-                { value: '', content: 'Выберите период' },
-                ...[30, 90, 365].map((days) => ({
-                  value: days,
-                  content: `${String(days)} дней`,
-                })),
-                ...(params.history_days &&
-                ![30, 90, 365].includes(params.history_days)
-                  ? [
-                      {
-                        value: params.history_days,
-                        content: `${String(params.history_days)} дн.`,
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-          </div>
-        )}
-        <FilterPresets
-          current={current}
-          page="findings"
-          teamId={search.get('team_id') ?? ''}
-          search={search}
-          capture={findingPresetFilters(params)}
-          validate={(filters, signal) =>
-            validateFindingPreset(api, current, filters, signal)
-          }
-          onApply={(filters) => {
-            setPresetApplied((count) => count + 1)
-            const result = new URLSearchParams(filters)
-            for (const name of ['org_slug', 'team_id', 'limit', 'view']) {
-              const value = search.get(name)
-              if (value) result.set(name, value)
-            }
-            setSearch(result, { preventScrollReset: true })
-          }}
-        />
-      </div>
+      <FindingFilters
+        api={api}
+        key={formKey}
+        params={params}
+        apply={apply}
+        reset={() => {
+          const next = new URLSearchParams(search)
+          for (const key of [
+            'finding_kind',
+            'state',
+            'severity',
+            'component_id',
+            'sort',
+            'history_days',
+            'cursor',
+            'producer',
+            'rule_id',
+            'open_only',
+          ])
+            next.delete(key)
+          setPresetApplied((count) => count + 1)
+          setSearch(next, { preventScrollReset: true })
+        }}
+        context={
+          hasRuleScope && (
+            <div className="cp-findings__rule-scope">
+              <p>
+                {[
+                  params.rule_id &&
+                    findingRuleTitle(params.finding_kind ?? '', params.rule_id),
+                  params.producer && findingProducerTitle(params.producer),
+                  params.open_only && 'Открытые и впервые замеченные',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+              </p>
+              <Button size="m" onClick={clearRule}>
+                Снять отбор по правилу
+              </Button>
+            </div>
+          )
+        }
+        history={
+          scopeFilterKeys.some((key) => params[key] !== undefined) ? (
+            <div className="cp-form-field cp-findings__history">
+              <label htmlFor="findings-history-days">Период истории</label>
+              <SingleSelect
+                id="findings-history-days"
+                value={params.history_days ?? ''}
+                onValueChange={(value) => {
+                  const next = new URLSearchParams(search)
+                  const days = value
+                  next.delete('cursor')
+                  if (days) next.set('history_days', days)
+                  else next.delete('history_days')
+                  setSearch(next)
+                }}
+                options={[
+                  { value: '', content: 'Выберите период' },
+                  ...[30, 90, 365].map((days) => ({
+                    value: days,
+                    content: `${String(days)} дней`,
+                  })),
+                  ...(params.history_days &&
+                  ![30, 90, 365].includes(params.history_days)
+                    ? [
+                        {
+                          value: params.history_days,
+                          content: `${String(params.history_days)} дн.`,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            </div>
+          ) : null
+        }
+      />
       <FindingResults api={api} params={params} />
     </section>
   )

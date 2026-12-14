@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { generatePath, Link } from 'react-router'
+import { generatePath } from 'react-router'
 import { expiryWarning } from '@/entities/connection'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import { contractLabel, providerLabel, routePaths } from '@/shared/config'
-import { StatusTime } from '@/shared/ui'
+import { StatusTime, InspectionLink } from '@/shared/ui'
 import { connectionStatusLabels } from '../model/connection-list'
 import { ConnectionSyncSummary } from './connection-sync-summary'
 
@@ -58,13 +58,14 @@ export function ConnectionsTable({
             return (
               <tr key={id}>
                 <th scope="row">
-                  <Link
+                  <InspectionLink
+                    id={'connection-' + id}
                     to={generatePath(path, {
                       connectionId: encodeURIComponent(id),
                     })}
                   >
                     {name}
-                  </Link>
+                  </InspectionLink>
                   <div className="cp-connections__provider">
                     {providerLabel(provider)}
                   </div>

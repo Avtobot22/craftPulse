@@ -2,7 +2,7 @@ import { Button } from '@gravity-ui/uikit'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { To } from 'react-router'
-import { InspectionLink } from './inspection-link'
+import { InspectionBack, InspectionLink } from './inspection-link'
 import './section-navigation.css'
 
 type SectionNavigationItem = {
@@ -15,15 +15,23 @@ type SectionNavigationItem = {
 
 export function SectionNavigation({
   label,
+  back,
   items,
   children,
 }: {
   label: string
+  back?: boolean | To
   items?: readonly SectionNavigationItem[]
   children?: ReactNode
 }) {
   return (
     <nav className="cp-section-navigation" aria-label={label}>
+      {back && (
+        <InspectionBack
+          outlined
+          {...(back === true ? {} : { fallbackTo: back })}
+        />
+      )}
       {children}
       {items?.map((item) => {
         const props = {

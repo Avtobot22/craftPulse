@@ -1,7 +1,5 @@
-import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Link,
   useLocation,
   useOutletContext,
   useParams,
@@ -11,7 +9,7 @@ import { RestrictedResults } from '@/entities/result-access'
 import { ApiError, getTask, isUnavailableError } from '@/shared/api'
 import type { ApiClient, Team } from '@/shared/api'
 import type { CurrentUser } from '@/shared/auth'
-import { readTaskOrigin, taskAnalysisLinks } from '@/shared/config'
+import { readTaskOrigin } from '@/shared/config'
 import {
   ErrorState,
   LoadingState,
@@ -97,20 +95,7 @@ function TaskDetailContent({
     ...(teamId ? { team_id: teamId } : {}),
     ...(projectId ? { project_id: projectId } : {}),
   }
-  const back = origin ? (
-    <TaskReturnLink origin={origin} />
-  ) : (
-    <Button
-      component={Link}
-      to={taskAnalysisLinks.taskList(taskScope)}
-      replace
-      role="link"
-      size="m"
-      view="outlined"
-    >
-      Назад
-    </Button>
-  )
+  const back = origin ? <TaskReturnLink origin={origin} /> : null
   const correlationId =
     task.error instanceof ApiError
       ? task.error.problem?.correlation_id

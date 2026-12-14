@@ -1,18 +1,25 @@
 .cp-connections {
+  container: connections / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--g-spacing-4);
 }
 
-.cp-connections h1 {
-  margin: 0;
+@container connections (max-width: 51rem) {
+  .cp-page-heading__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
 }
 
-.cp-connections__filter {
-  display: grid;
-  justify-self: start;
-  gap: var(--g-spacing-1);
-  font-size: 14px;
+@container connections (max-width: 22rem) {
+  .cp-connections__add-detail {
+    display: none;
+  }
+}
+
+.cp-connections h1 {
+  margin: 0;
 }
 
 .cp-connections :is(a, select, [tabindex]):focus-visible {

@@ -392,6 +392,11 @@ it('применяет фильтры и сортировку через URL, с
   )
   fireEvent.click(scope.getByRole('button', { name: 'Закрыть' }))
   const form = screen.getByRole('form', { name: 'Фильтры находок' })
+  fireEvent.click(
+    within(form).getByRole('button', {
+      name: 'Показать дополнительные фильтры',
+    }),
+  )
   for (const [name, option] of [
     ['Вид', 'Безопасность'],
     ['Состояние', 'Принята (принят риск)'],
@@ -662,6 +667,11 @@ it('показывает историю в выбранном периоде и 
       },
     } satisfies Schema['FindingPage'])
   })
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Показать дополнительные фильтры',
+    }),
+  )
   await chooseOption(
     await screen.findByRole('combobox', { name: 'Период истории' }),
     '30 дней',

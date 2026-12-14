@@ -1,3 +1,4 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { generatePath, useSearchParams } from 'react-router'
 import { CommitSha } from '@/entities/check-report'
 import { RestrictedResults } from '@/entities/result-access'
@@ -13,6 +14,7 @@ import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
 type Comparison = OpenCodes<components['schemas']['TechnicalComparison']>
 
 export function ComparisonResult({ comparison }: { comparison: Comparison }) {
+  const visual = useVisualMode()
   const [search] = useSearchParams()
   const context = technicalScope(search)
   context.set('base_sha', comparison.base.sha)
@@ -62,6 +64,51 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
       ) : (
         <section>
           <h2>Факторы изменения</h2>
+          {visual && factors.length > 0 && (
+            <div className="pv-card">
+              <h3>Что изменилось относительно базы</h3>
+              {factors.map((f) => {
+                const max = Math.max(
+                  1,
+                  ...factors.flatMap((x) => [
+                    x.new_count ?? 0,
+                    x.resolved_count ?? 0,
+                  ]),
+                )
+                return (
+                  <div key={f.factor}>
+                    <b>
+                      {contractLabel(
+                        technicalLabels.comparisonFactor,
+                        f.factor,
+                      )}
+                    </b>
+                    {(
+                      [
+                        ['Новые', f.new_count, 'pv-bad'],
+                        ['Устранены', f.resolved_count, 'pv-ok'],
+                      ] as const
+                    ).map(([label, count, color]) => (
+                      <div className="pv-line" key={label}>
+                        <span>{label}</span>
+                        <span className="pv-track">
+                          {count != null && (
+                            <i
+                              className={color}
+                              style={{
+                                width: String((100 * count) / max) + '%',
+                              }}
+                            />
+                          )}
+                        </span>
+                        <b>{count ?? '—'}</b>
+                      </div>
+                    ))}
+                  </div>
+                )
+              })}
+            </div>
+          )}
           {factors.length === 0 ? (
             <EmptyState
               reason="filters"

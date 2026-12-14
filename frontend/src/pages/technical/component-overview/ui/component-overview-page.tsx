@@ -93,12 +93,15 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
     const id =
       typeof input === 'string' ? readTechnicalId(input.trim()) : undefined
     if (id)
-      void navigate({
-        pathname: generatePath(routePaths.componentOverview, {
-          componentId: id,
-        }),
-        search: baselineContext(search).toString(),
-      })
+      void navigate(
+        {
+          pathname: generatePath(routePaths.componentOverview, {
+            componentId: id,
+          }),
+          search: baselineContext(search).toString(),
+        },
+        { state: { fromInspection: true } },
+      )
   }
 
   if (!componentId && isUnavailableError(catalog.error))
@@ -184,17 +187,7 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
                 : []
             }
           >
-            <InspectionBack
-              outlined
-              {...(componentId
-                ? {
-                    fallbackTo: {
-                      pathname: generatePath(routePaths.componentOverview),
-                      search: baselineContext(search).toString(),
-                    },
-                  }
-                : {})}
-            />
+            <InspectionBack outlined />
           </SectionNavigation>
         }
       />

@@ -6,7 +6,13 @@ import { Link, useSearchParams } from 'react-router'
 import { isUnavailableError, listProjectTimeline } from '@/shared/api'
 import type { ApiClient, ProjectTimelinePageData } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ErrorState, FormField, SingleSelect, EmptyState } from '@/shared/ui'
+import {
+  CalendarField,
+  ErrorState,
+  FormField,
+  SingleSelect,
+  EmptyState,
+} from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 import { HistoryReview } from './history-review'
 import { ProjectCITime } from './project-ci-time'
@@ -229,11 +235,10 @@ export function ProjectHistory({
             </FormField>
             <FormField label="По месяц включительно">
               {(id) => (
-                <input
-                  className="cp-form-field__calendar"
+                <CalendarField
                   id={id}
                   name="month"
-                  type="month"
+                  kind="month"
                   required
                   min="1000-01"
                   max={latest}
@@ -273,7 +278,7 @@ export function ProjectHistory({
                   }}
                 >
                   {label}
-                  {!allowed && ' · нет доступа'}
+                  {!allowed && ' (нет доступа)'}
                 </Button>
               )
             })}
@@ -308,12 +313,12 @@ export function ProjectHistory({
                 const showDataWarning = partial === true || restricted === true
                 const description =
                   picked.label +
-                  ' · ' +
+                  ', ' +
                   label +
-                  ' · ' +
+                  ', ' +
                   display +
-                  (partial ? ' · частичные данные' : '') +
-                  (restricted ? ' · доступ ограничен' : '')
+                  (partial ? ', частичные данные' : '') +
+                  (restricted ? ', доступ ограничен' : '')
                 return (
                   <div className="cp-history__month" key={from}>
                     {value === undefined ? (

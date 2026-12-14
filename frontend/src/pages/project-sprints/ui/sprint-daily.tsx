@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import type { SprintRow } from '@/shared/api'
 import { readTaskReturnFocus, routePaths } from '@/shared/config'
 
-import { TaskDetailLink, EmptyState } from '@/shared/ui'
+import { CalendarField, TaskDetailLink, EmptyState } from '@/shared/ui'
 
 const changeNames: Record<string, string> = {
   added: 'Добавлена в спринт',
@@ -68,19 +68,17 @@ function SprintChanges({ sprint, project }: Props) {
   return (
     <>
       {sprint.goal && <p>Цель спринта: {sprint.goal}</p>}
-      <label>
-        День обсуждения (UTC){' '}
-        <input
-          type="date"
-          value={day}
-          onChange={(e) => {
-            const next = new URLSearchParams(search)
-            if (e.target.value) next.set('daily_date', e.target.value)
-            else next.delete('daily_date')
-            setSearch(next, { replace: true, preventScrollReset: true })
-          }}
-        />
-      </label>
+      <CalendarField
+        label="День обсуждения (UTC)"
+        kind="date"
+        value={day}
+        onUpdate={(nextValue) => {
+          const next = new URLSearchParams(search)
+          if (nextValue) next.set('daily_date', nextValue)
+          else next.delete('daily_date')
+          setSearch(next, { replace: true, preventScrollReset: true })
+        }}
+      />
       {changes.length ? (
         <>
           <p>

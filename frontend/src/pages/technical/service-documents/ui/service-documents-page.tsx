@@ -1,4 +1,4 @@
-import { PageHeading, EmptyState } from '@/shared/ui'
+import { PageHeading, EmptyState, SectionNavigation } from '@/shared/ui'
 import { FileText } from '@gravity-ui/icons'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import {
@@ -69,11 +69,7 @@ export function ServiceDocumentsPage({ api }: { api: ApiClient }) {
     <article className="cp-service-docs">
       <PageHeading
         title="Документация сервиса"
-        actions={
-          project && (
-            <Link to={documentationCorpus(search)}>Все документы проекта</Link>
-          )
-        }
+        footer={<SectionNavigation label="Документация" back />}
         icon={FileText}
         description="Документы выбранного сервиса и результаты их проверки."
       />

@@ -8,6 +8,7 @@ import {
   ErrorState,
   LoadingState,
   PageHeading,
+  SectionNavigation,
   UnavailableRedirect,
 } from '@/shared/ui'
 import { isBuiltinAdapter } from '../model/connection-draft'
@@ -52,6 +53,7 @@ function ConnectionForm({
   return (
     <section>
       <PageHeading
+        footer={<SectionNavigation label="Возврат" back />}
         title={id ? 'Настройки подключения' : 'Новое подключение'}
         icon={PlugConnection}
         description={

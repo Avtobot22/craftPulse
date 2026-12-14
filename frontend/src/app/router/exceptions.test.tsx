@@ -1,3 +1,4 @@
+import { pasteCalendar } from '../../../test/paste-calendar'
 import { focusManager } from '@tanstack/react-query'
 import {
   act,
@@ -157,12 +158,8 @@ async function fillCreate() {
   fireEvent.change(screen.getByLabelText(/^Причина/u), {
     target: { value: draft.reason },
   })
-  fireEvent.change(screen.getByLabelText('Начало действия'), {
-    target: { value: '2026-01-01T10:00' },
-  })
-  fireEvent.change(screen.getByLabelText('Срок пересмотра'), {
-    target: { value: '2099-12-08T12:00' },
-  })
+  pasteCalendar(screen.getByLabelText('Начало действия'), '01.01.2026 10:00')
+  pasteCalendar(screen.getByLabelText('Срок пересмотра'), '08.12.2099 12:00')
 }
 
 function refocusWindow() {
@@ -375,9 +372,7 @@ it('проверяет пустую причину и срок до отправ
   fireEvent.change(screen.getByLabelText(/^Причина/u), {
     target: { value: '  ' },
   })
-  fireEvent.change(screen.getByLabelText('Срок пересмотра'), {
-    target: { value: '2026-01-01T10:00' },
-  })
+  pasteCalendar(screen.getByLabelText('Срок пересмотра'), '01.01.2026 10:00')
   fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
   const error = screen.getByRole('alert')
   expect(error).toHaveTextContent('Укажите причину.')
@@ -431,9 +426,10 @@ it('при 412 перечитывает версию и требует явно�
       return undefined
     },
   })
-  fireEvent.change(await screen.findByLabelText('Срок пересмотра'), {
-    target: { value: '2099-12-09T12:00' },
-  })
+  pasteCalendar(
+    await screen.findByLabelText('Срок пересмотра'),
+    '09.12.2099 12:00',
+  )
   const dialog = await confirmForm()
   expect(
     await within(dialog).findByText(
@@ -620,7 +616,7 @@ it('отправляет фильтры состояния, компонента
     target: { value: finding.id },
   })
   await chooseOption('Порядок', 'Сначала дальний срок')
-  fireEvent.click(screen.getByRole('button', { name: 'Применить фильтры' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
   await waitFor(() => {
     const query = new URLSearchParams({
       state: 'expired',

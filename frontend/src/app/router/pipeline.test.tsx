@@ -608,10 +608,7 @@ it('догружает попытки по курсору после сбоя и
   expect(
     screen.getByText('Расход задания').nextElementSibling,
   ).toHaveTextContent(/^90 с$/u)
-  expect(screen.getByRole('link', { name: 'Назад к сборке' })).toHaveAttribute(
-    'href',
-    path + '?test_outcome=failed',
-  )
+  expect(screen.queryByText('Назад к сборке')).not.toBeInTheDocument()
 })
 
 it('открывает только тесты отмеченного требования и снимает фильтр', async () => {

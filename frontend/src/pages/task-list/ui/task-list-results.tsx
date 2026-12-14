@@ -1,3 +1,6 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { useState } from 'react'
+import { TaskBoard } from './task-board'
 import { EmptyState } from '@/shared/ui'
 import { RestrictedResults } from '@/entities/result-access'
 import type { components, OpenCodes } from '@/shared/api'
@@ -20,6 +23,8 @@ export function TaskListResults({
   resetFilters?: () => void
   canOpenOrganization: boolean
 }) {
+  const visual = useVisualMode()
+  const [table, setTable] = useState(false)
   const limited = page.access_limited || page.access_notes.length > 0
   const sourceLost = page.access_notes.some(
     ({ code }) => code === 'source_access_lost',
@@ -48,12 +53,33 @@ export function TaskListResults({
         <p>На этой странице {workSignals.join(', ')}.</p>
       )}
       {page.data.length ? (
-        <TaskTable
-          tasks={page.data}
-          scope={scope}
-          sort={sort}
-          onSort={onSort}
-        />
+        <>
+          {visual && (
+            <div className="pv-between">
+              <strong>
+                {table ? 'Список' : 'Канбан'} · на странице {page.data.length}
+              </strong>
+              <button
+                className="pv-text"
+                onClick={() => {
+                  setTable(!table)
+                }}
+              >
+                {table ? 'Показать канбан' : 'Показать таблицу'}
+              </button>
+            </div>
+          )}
+          {visual && !table ? (
+            <TaskBoard tasks={page.data} scope={scope} />
+          ) : (
+            <TaskTable
+              tasks={page.data}
+              scope={scope}
+              sort={sort}
+              onSort={onSort}
+            />
+          )}
+        </>
       ) : limited ? (
         <EmptyState title="На странице нет доступных задач." />
       ) : page.empty_reason === 'source_not_configured' ? (

@@ -1,11 +1,10 @@
 import { ClockArrowRotateLeft } from '@gravity-ui/icons'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { generatePath, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { exceptionOrigin } from '@/entities/exception'
 import { getException, isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
-import { routePaths } from '@/shared/config'
 import {
   ErrorState,
   InspectionBack,
@@ -81,17 +80,18 @@ function ExceptionCard({ api, id }: { api: ApiClient; id: string }) {
             label="Возврат"
             items={
               origin
-                ? [{ id: 'finding', label: 'К исходной находке', to: origin }]
+                ? [
+                    {
+                      id: 'finding',
+                      label: 'К исходной находке',
+                      to: origin,
+                      inspection: true,
+                    },
+                  ]
                 : []
             }
           >
-            <InspectionBack
-              outlined
-              fallbackTo={{
-                pathname: generatePath(routePaths.exceptions),
-                search: search.toString(),
-              }}
-            />
+            <InspectionBack outlined />
           </SectionNavigation>
         }
       />

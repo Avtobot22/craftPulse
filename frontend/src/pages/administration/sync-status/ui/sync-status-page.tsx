@@ -151,6 +151,7 @@ function SyncStatusContent({
       ? [
           {
             id: 'configure',
+            inspection: true,
             label: 'Настроить подключение и области',
             to: generatePath(routePaths.connectionDetail, {
               connectionId: encodeURIComponent(source.id),
@@ -164,6 +165,7 @@ function SyncStatusContent({
       ? [
           {
             id: 'assign',
+            inspection: true,
             label: 'Назначить области проектам',
             to: routePaths.organization,
           },
@@ -173,6 +175,7 @@ function SyncStatusContent({
       ? [
           {
             id: 'receipts',
+            inspection: true,
             label: 'Журнал приёма сбора',
             to: adminLinks.receiptJournal({
               connection_id: connectionId,
@@ -181,6 +184,7 @@ function SyncStatusContent({
           },
           {
             id: 'conflicts',
+            inspection: true,
             label: 'Конфликты приёма организации',
             to: adminLinks.ingestConflicts(),
           },
@@ -195,14 +199,13 @@ function SyncStatusContent({
         icon={Pulse}
         description="Синхронизация, полнота истории и состояние подключения к источнику."
         footer={
-          navigation.length > 0 && (
-            <SectionNavigation
-              label={
-                canReadSync ? 'Диагностика приёма' : 'Действия с подключением'
-              }
-              items={navigation}
-            />
-          )
+          <SectionNavigation
+            back
+            label={
+              canReadSync ? 'Диагностика приёма' : 'Действия с подключением'
+            }
+            items={navigation}
+          />
         }
       />
       {resource && effectiveStatus && (

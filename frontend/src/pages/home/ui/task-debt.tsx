@@ -35,7 +35,7 @@ export function TaskDebt({
     return missing > 0 ? (
       <p>
         Для истории технического долга пока нет сопоставимых проверок кода.
-        Слияний без сравнения · {missing}
+        Слияний без сравнения {missing}
       </p>
     ) : null
   const scale = Math.max(1, ...points.map((p) => Math.abs(p.balance)))
@@ -59,9 +59,9 @@ export function TaskDebt({
         накопленное изменение от нуля по порядку слияний.
       </p>
       <div className="cp-task-debt__stats">
-        <span>Слияний · {points.length}</span>
-        <span data-change="worse">Новых · {sum('introduced')}</span>
-        <span data-change="better">Устранено · {sum('resolved')}</span>
+        <span>Слияний {points.length}</span>
+        <span data-change="worse">Новых {sum('introduced')}</span>
+        <span data-change="better">Устранено {sum('resolved')}</span>
       </div>
       <div className="cp-task-debt__plot">
         <svg
@@ -114,11 +114,11 @@ export function TaskDebt({
             }}
             aria-label={
               shortDate(p.merged_at) +
-              ' · ' +
+              ', ' +
               p.tasks
                 .map((t) => t.display_key ?? t.title ?? 'Задача')
                 .join(', ') +
-              ' · ' +
+              ', ' +
               signed(p.delta)
             }
             onClick={() => {
@@ -139,7 +139,7 @@ export function TaskDebt({
           ←
         </button>
         <span>
-          {shortDate(current.merged_at)} · {index + 1} из {points.length}
+          {shortDate(current.merged_at)}, {index + 1} из {points.length}
         </span>
         <button
           type="button"
@@ -161,7 +161,7 @@ export function TaskDebt({
                 generatePath(routePaths.taskDetail, { taskId: task.id }),
               )}
             >
-              {[task.display_key, task.title].filter(Boolean).join(' · ') ||
+              {[task.display_key, task.title].filter(Boolean).join(' ') ||
                 'Задача'}
             </Link>
           ))}
@@ -170,7 +170,7 @@ export function TaskDebt({
           Изменение {signed(current.delta)}
         </span>
         <span>
-          Новых {current.introduced} · устранено {current.resolved}
+          Новых {current.introduced}, устранено {current.resolved}
         </span>
         <Link
           to={link(
@@ -186,7 +186,7 @@ export function TaskDebt({
       <small>
         Один MR учитывается один раз, даже если связан с несколькими задачами.
         Учитываются только полностью сопоставимые проверки кода в доступной
-        выборке.{missing > 0 && ' Слияний без сравнения · ' + String(missing)}
+        выборке.{missing > 0 && ' Слияний без сравнения ' + String(missing)}
       </small>
     </section>
   )

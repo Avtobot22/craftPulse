@@ -1,0 +1,183 @@
+.cp-filter-form,
+.cp-filter-form__body,
+.cp-filter-form__layout,
+.cp-filter-form__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  gap: var(--g-spacing-3);
+}
+
+.cp-filter-form {
+  container-type: inline-size;
+}
+
+.cp-filter-form__heading,
+.cp-filter-form__actions,
+.cp-filter-form__summary,
+.cp-filter-form__badges,
+.cp-filter-form__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-3);
+}
+
+.cp-filter-form__heading {
+  gap: var(--g-spacing-2);
+}
+
+.cp-filter-form__heading h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cp-filter-form__layout[data-layout='stacked'] .cp-filter-form__fields,
+.cp-filter-form__main[data-divider='true'] {
+  border-block-end: 1px solid var(--cp-divider);
+  padding-block-end: var(--g-spacing-3);
+}
+
+.cp-filter-form__layout:not([data-layout='overflow']) .cp-filter-form__fields {
+  display: flex;
+  align-items: end;
+}
+
+.cp-filter-form__layout:not([data-layout='overflow'])
+  :is(
+    .cp-filter-form__main,
+    .cp-filter-form__additional,
+    .cp-filter-form__row
+  ) {
+  display: contents;
+}
+
+.cp-filter-form__layout[data-layout='inline'] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.cp-filter-form__layout[data-layout='inline'] .cp-filter-form__actions {
+  display: contents;
+}
+
+.cp-filter-form__layout[data-layout='inline'] .cp-filter-form__buttons {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.cp-filter-form__summary {
+  grid-column: 1 / -1;
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.cp-filter-form__summary:empty {
+  display: none;
+}
+
+.cp-filter-form__buttons {
+  inline-size: max-content;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+
+/* UIKit removes the outline when reset is disabled. */
+.cp-filter-form__buttons button[type='reset']:disabled {
+  --g-button-background-color: transparent;
+  --g-button-border-width: 1px;
+}
+
+.cp-filter-form__badges {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+  gap: var(--g-spacing-2);
+}
+
+.cp-filter-form__badges .g-label {
+  max-inline-size: 100%;
+}
+
+.cp-filter-form__main,
+.cp-filter-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--g-spacing-3);
+}
+
+.cp-filter-form__main {
+  flex-wrap: nowrap;
+}
+
+.cp-filter-form__main > .cp-filter-form__row {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.cp-filter-form__toggle.g-button {
+  flex-shrink: 0;
+  block-size: 44px;
+}
+
+.cp-filter-form__row > * {
+  flex: 1 1 var(--cp-filter-basis, 10rem);
+  min-inline-size: 0;
+  max-inline-size: min(100%, var(--cp-filter-max, 16rem));
+}
+
+.cp-filter-form__row > .cp-calendar-field_range {
+  --cp-filter-basis: 22.5rem;
+  --cp-filter-max: 25rem;
+}
+
+.cp-filter-form__row > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--g-spacing-2);
+  font-weight: 600;
+}
+
+.cp-filter-form__row :is(input, select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
+@container (max-width: 520px) {
+  .cp-filter-form__main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cp-filter-form__main > .cp-filter-form__row {
+    flex: auto;
+  }
+
+  .cp-filter-form__row > * {
+    flex-basis: 100%;
+    max-inline-size: 100%;
+  }
+}
+
+.cp-filter-form .cp-form-field {
+  gap: var(--g-spacing-2);
+}
+
+.cp-filter-form .cp-form-field > label {
+  font: inherit;
+  font-weight: 600;
+}
+
+.cp-filter-form__context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

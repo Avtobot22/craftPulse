@@ -9,7 +9,7 @@ import {
   type ApiClient,
   type readConnectionById,
 } from '@/shared/api'
-import { StatusTime } from '@/shared/ui'
+import { CalendarField, StatusTime } from '@/shared/ui'
 
 type Resource = Awaited<ReturnType<typeof readConnectionById>>
 
@@ -95,17 +95,15 @@ export function CredentialValidity({
           save.mutate()
         }}
       >
-        <label>
-          Срок действия ключа (UTC)
-          <input
-            type="datetime-local"
-            value={expires}
-            onChange={(e) => {
-              setExpires(e.target.value)
-              save.reset()
-            }}
-          />
-        </label>
+        <CalendarField
+          label="Срок действия ключа (UTC)"
+          kind="datetime"
+          value={expires}
+          onUpdate={(nextValue) => {
+            setExpires(nextValue)
+            save.reset()
+          }}
+        />
         <Button
           view="normal"
           size="m"

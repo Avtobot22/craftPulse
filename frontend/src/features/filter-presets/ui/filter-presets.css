@@ -1,11 +1,19 @@
 .cp-filter-presets {
   display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--g-spacing-2);
 }
 
+.cp-filter-presets > .g-select {
+  min-inline-size: 0;
+  max-inline-size: min(100%, 16rem);
+}
+
 .cp-filter-presets__message {
+  overflow-wrap: anywhere;
   flex-basis: 100%;
   margin: 0;
   color: var(--g-color-text-secondary);

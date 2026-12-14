@@ -333,7 +333,7 @@ function MeasuredGroup({
                     {formatNumber.format(above)} из{' '}
                     {formatNumber.format(measured)}
                   </strong>{' '}
-                  выше порога · {formatFraction.format(above / measured)}
+                  выше порога ({formatFraction.format(above / measured)})
                 </p>
                 <RunLink row={row} context={context} />
               </div>
@@ -364,7 +364,7 @@ function ComponentLink({
     row.language && contractLabel(languageNames, row.language),
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(', ')
   return (
     <div className="cp-complexity-chart__component">
       <InspectionLink

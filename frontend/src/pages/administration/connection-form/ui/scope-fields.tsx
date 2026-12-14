@@ -1,3 +1,4 @@
+import { CalendarField } from '@/shared/ui'
 import { Button, Checkbox, Select } from '@gravity-ui/uikit'
 import { calendarValue, newScope, scopeLabels } from '../model/connection-draft'
 import type { ScopeRow } from '../model/connection-draft'
@@ -85,18 +86,16 @@ function ScopeFields({
       >
         {(id, error) => (
           <>
-            <input
-              className="cp-form-field__calendar"
+            <CalendarField
               id={id}
-              type="datetime-local"
-              step="0.001"
+              kind="datetime"
+              precision="millisecond"
               required={row.history_from !== null}
               disabled={disabled || row.history_from === null}
               value={calendarValue(row.history_from)}
               aria-invalid={Boolean(error)}
               aria-describedby={error}
-              onChange={(event) => {
-                const value = event.currentTarget.value
+              onUpdate={(value) => {
                 const timestamp = Date.parse(value + 'Z')
                 edit({
                   ...row,

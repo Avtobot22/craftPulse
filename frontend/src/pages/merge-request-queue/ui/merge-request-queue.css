@@ -15,13 +15,6 @@
   min-height: 44px;
 }
 
-.cp-mr-queue__controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, auto);
-  align-items: end;
-  gap: var(--g-spacing-3);
-}
-
 .cp-mr-queue__table table {
   min-width: 760px;
 }
@@ -74,14 +67,6 @@
 }
 
 @media (max-width: 660px) {
-  .cp-mr-queue__controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .cp-mr-queue__controls .cp-form-field {
-    grid-column: 1 / -1;
-  }
-
   .cp-mr-queue__table {
     max-block-size: none;
   }

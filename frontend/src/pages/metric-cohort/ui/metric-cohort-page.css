@@ -4,13 +4,6 @@
   gap: 16px;
 }
 
-.cp-cohort__filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 .cp-cohort__results > .cp-pagination-bar {
   margin-block-start: var(--g-spacing-3);
 }

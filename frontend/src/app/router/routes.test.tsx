@@ -2887,3 +2887,88 @@ describe('MR summary and technical comparison', () => {
     expect(screen.queryByText('Устранённые')).toBeNull()
   })
 })
+
+it('opens the visual trial only for this account, honours permissions and restores the original view', async () => {
+  const api = mockApi()
+  const path = '/?team_id=' + team.id + '&project_id=' + project.id
+  const { router } = mount(path + '#visual', api)
+  const key =
+    'craftpulse.visual.' +
+    currentUser.organization.id +
+    '.' +
+    currentUser.user.id
+  try {
+    expect(
+      await screen.findByText('Канбан', {}, { timeout: 5000 }),
+    ).toBeVisible()
+    expect(sessionStorage.getItem(key)).toBe('visual')
+    const details = screen.getByRole('heading', { name: 'Подробный обзор' })
+    expect(
+      screen.getByRole('heading', { name: 'Активность проекта' }),
+    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Состав работ' })).toBeVisible()
+    expect(
+      screen.queryByText('Тесты и покрытие за месяц'),
+    ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('К подробному обзору'))
+    expect(details).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Дашборд' }))
+    expect(
+      screen.getByRole('heading', { name: 'Обзор', level: 1 }),
+    ).toHaveFocus()
+    expect(router.state.location.hash).toBe('#visual')
+    expect(screen.queryByText('Сборки по неделям')).not.toBeInTheDocument()
+    expect(screen.queryByText('Облачные проверки')).not.toBeInTheDocument()
+    expect(
+      api.mock.calls
+        .map(([url]) => (typeof url === 'string' ? url : ''))
+        .join(' '),
+    ).not.toMatch(/baselines|check-execution|merge-requests|findings/u)
+    fireEvent.click(screen.getByText('Канбан'))
+    expect(await screen.findByText('Показать таблицу')).toBeVisible()
+    fireEvent.click(screen.getByText('Старый вид'))
+    expect(await screen.findByText('Новый вид')).toBeVisible()
+    expect(sessionStorage.getItem(key)).toBe('classic')
+    expect(router.state.location.search).toContain(project.id)
+    expect(screen.queryByText('Показать таблицу')).not.toBeInTheDocument()
+  } finally {
+    sessionStorage.removeItem(key)
+  }
+})
+
+it('opens the project dashboard by default and remembers an explicit classic view', async () => {
+  const path = '/?team_id=' + team.id + '&project_id=' + project.id
+  const key =
+    'craftpulse.visual.' +
+    currentUser.organization.id +
+    '.' +
+    currentUser.user.id
+  const { dispose } = mount(path, mockApi())
+  try {
+    const title = await screen.findByRole('heading', {
+      name: 'Обзор',
+      level: 1,
+    })
+    const heading = title.closest('header')
+    if (!heading) throw new Error('Missing page header')
+    expect(
+      heading.querySelector('.cp-page-heading__icon svg'),
+    ).toBeInTheDocument()
+    expect(heading).toHaveTextContent(project.name)
+    expect(
+      within(heading).getByRole('link', { name: 'Открыть сводку' }),
+    ).toHaveAttribute('href', path + '#project-brief')
+    expect(
+      await screen.findByRole('heading', { name: 'Подробный обзор' }),
+    ).toBeVisible()
+    expect(sessionStorage.getItem(key)).toBeNull()
+    fireEvent.click(screen.getByText('Старый вид'))
+    expect(screen.queryByText('Подробный обзор')).toBeNull()
+    dispose()
+    mount(path, mockApi())
+    expect(await screen.findByText('Новый вид')).toBeVisible()
+    expect(screen.queryByText('Подробный обзор')).toBeNull()
+  } finally {
+    sessionStorage.removeItem(key)
+  }
+})

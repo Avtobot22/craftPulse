@@ -202,12 +202,12 @@ function UnmappedStatuses({
   if (!total) return null
   return (
     <details className="cp-task-aging__unmapped">
-      <summary>Статус не сопоставлен · {total}</summary>
+      <summary>Задач без сопоставленного статуса {total}</summary>
       <p>Для этих задач стадия работы неизвестна.</p>
       <ul>
         {aging.unmapped_statuses.map(({ name, count }) => (
           <li key={name}>
-            {name || 'Без названия'} · {count}
+            {name || 'Без названия'} ({count})
           </li>
         ))}
       </ul>

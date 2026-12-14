@@ -25,26 +25,6 @@
   gap: var(--g-spacing-3);
 }
 
-.cp-sprints__filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: var(--g-spacing-3);
-  align-items: end;
-}
-
-.cp-sprints__calendar {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--g-color-text-secondary);
-}
-
-.cp-sprints__filters label {
-  display: grid;
-  gap: var(--g-spacing-2);
-  min-inline-size: 0;
-  text-align: start;
-}
-
 .cp-sprints__metrics .g-button {
   flex: 1 1 8rem;
   height: auto;
