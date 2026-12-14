@@ -162,3 +162,18 @@
 .cp-cloud-runs [data-state='partial'] {
   background: var(--g-color-base-warning-light);
 }
+
+.cp-check-modes[data-visual='true'] .cp-check-mode {
+  background: var(--cp-surface);
+  border-color: var(--cp-divider);
+  border-radius: var(--cp-panel-radius);
+}
+.cp-check-modes[data-visual='true'] .cp-check-mode[aria-pressed='true'] {
+  border-color: var(--g-color-base-brand);
+}
+.cp-check-modes[data-visual='true']
+  .cp-check-mode[aria-pressed='true']
+  .cp-check-mode__icon {
+  background: var(--cp-accent-wash);
+  color: var(--g-color-text-brand);
+}

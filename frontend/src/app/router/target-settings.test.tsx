@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   act,
@@ -364,8 +365,15 @@ describe('Целевые сроки команды', () => {
     const row = link.closest('tr')
     if (!row) throw new Error('Expected a baseline row')
     expect(within(row).getByText('Малая выборка')).toBeVisible()
-    expect(within(row).getByText('n = 9')).toBeVisible()
-    expect(within(row).getByText('Пропущено: 1. Исключено: 2.')).toBeVisible()
+    const sample = within(row).getByText(/^В выборке\s+9$/u)
+    expect(sample).toBeVisible()
+    fireEvent.click(sample)
+    expect(
+      within(row).getByText('Пропущено').nextElementSibling,
+    ).toHaveTextContent(/^1$/u)
+    expect(
+      within(row).getByText('Исключено').nextElementSibling,
+    ).toHaveTextContent(/^2$/u)
   })
 
   it('показывает задачи без размера отдельно и не предлагает задать для них срок', async () => {
@@ -552,6 +560,7 @@ describe('Целевые сроки команды', () => {
     expect(screen.getByRole('button', { name: /3 из 4/u })).toBeVisible()
 
     await act(() => router.navigate(-1))
+    await openRecords('Таблица версий')
     expect(
       await screen.findByRole('rowheader', { name: 'v2 (действует)' }),
     ).toBeVisible()
@@ -612,6 +621,7 @@ describe('Целевые сроки команды', () => {
     expect(queryClient.getQueryData(otherTeamTargets)).toEqual([v1])
     expect(posts).toHaveBeenCalledTimes(1)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }))
+    await openRecords('Таблица версий')
     expect(
       await screen.findByRole('rowheader', { name: 'v3 (действует)' }),
     ).toBeVisible()

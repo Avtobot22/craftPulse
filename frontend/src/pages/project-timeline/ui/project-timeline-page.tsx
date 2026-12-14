@@ -1,3 +1,4 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { Clock } from '@gravity-ui/icons'
 import { useContext, useState } from 'react'
 import { Navigate, useLocation, useOutletContext } from 'react-router'
@@ -11,7 +12,7 @@ import {
 } from '@/shared/ui'
 import { DisplayTimeFormatter } from '@/shared/lib/display-time-zone'
 import { dayMs } from '../model/timeline-clock'
-import { readTimelineSearch } from '../model/timeline-search'
+import { actors, objects, readTimelineSearch } from '../model/timeline-search'
 import { TimelineForm } from './timeline-form'
 import { TimelineResults } from './timeline-results'
 import './project-timeline-page.css'
@@ -33,6 +34,7 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
   // The daily endpoint accepts at most 24 hours, including on clock-change days.
   const longDay =
     daily && params && Date.parse(params.to) - Date.parse(params.from) > dayMs
+  const agenda = useVisualMode() && daily
   const toggle = new URLSearchParams(search)
   toggle.delete('cursor')
   if (daily) toggle.delete('daily')
@@ -69,6 +71,17 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
     setSearch(next)
   }
 
+  const form = (
+    <TimelineForm
+      key={JSON.stringify([
+        search.toString(),
+        clock?.resolvedOptions().timeZone,
+      ])}
+      draft={draft}
+      issue={issue}
+      apply={update}
+    />
+  )
   return (
     <section className="cp-timeline" aria-labelledby="project-timeline-heading">
       <PageHeading
@@ -77,7 +90,9 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
         id="project-timeline-heading"
         description={
           daily
-            ? 'События, которые требуют внимания команды.'
+            ? agenda
+              ? 'До трёх важных изменений за день. Сначала сбои сборок и изменения плана.'
+              : 'События, которые требуют внимания команды.'
             : 'История задач, ревью, сборок и документов проекта.'
         }
         footer={
@@ -101,15 +116,31 @@ export function ProjectTimelinePage({ api }: { api: ApiClient }) {
       />
       {project && (
         <div>
-          <TimelineForm
-            key={JSON.stringify([
-              search.toString(),
-              clock?.resolvedOptions().timeZone,
-            ])}
-            draft={draft}
-            issue={issue}
-            apply={update}
-          />
+          {agenda && params && !issue ? (
+            <details className="cp-surface cp-agenda-filter">
+              <summary>
+                <strong>
+                  {new Intl.DateTimeFormat('ru-RU', {
+                    dateStyle: 'full',
+                    timeZone: 'UTC',
+                  }).format(new Date(draft.date + 'T00:00:00Z'))}
+                </strong>
+                <span>
+                  {[
+                    draft.object && objects[draft.object],
+                    draft.actor && actors[draft.actor],
+                    draft.revision && 'По ревизии',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <b>Дата и фильтры</b>
+              </summary>
+              {form}
+            </details>
+          ) : (
+            form
+          )}
         </div>
       )}
       {project && longDay && (

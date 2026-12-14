@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
 import type { Job } from '@/entities/check-report'
-import { InspectionLink, EmptyState } from '@/shared/ui'
+import { JournalRecords, InspectionLink, EmptyState } from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
@@ -65,11 +65,24 @@ export function PipelineJobs({
       <PipelineAttemptList query={query}>
         {({ hasNextPage }) =>
           jobs.length > 0 ? (
-            <PipelineJobTable
-              pipelineId={pipeline.id}
-              jobs={jobs}
-              partial={partial}
-            />
+            <JournalRecords
+              id={'pipeline-jobs-' + pipeline.id}
+              label={'Таблица заданий (' + String(jobs.length) + ')'}
+              initiallyOpen={
+                !attempts.some(
+                  (a) =>
+                    a.started_at &&
+                    a.finished_at &&
+                    Date.parse(a.finished_at) >= Date.parse(a.started_at),
+                )
+              }
+            >
+              <PipelineJobTable
+                pipelineId={pipeline.id}
+                jobs={jobs}
+                partial={partial}
+              />
+            </JournalRecords>
           ) : (
             <EmptyState
               title={

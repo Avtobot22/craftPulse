@@ -6,6 +6,8 @@ import { testHistory } from '@/shared/api'
 import type { ApiClient, components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
 import {
+  FactList,
+  FactBar,
   CalendarField,
   DataTable,
   EmptyState,
@@ -101,7 +103,7 @@ export function TestHistoryPanel({
       <header className="cp-test-history__header">
         <h2 id="test-history-title">Тесты и покрытие за месяц</h2>
         <CalendarField
-          label="Месяц (UTC)"
+          label="Месяц"
           kind="month"
           required
           max={current}
@@ -127,7 +129,7 @@ export function TestHistoryPanel({
           )}
           {result.junit_runs > 0 ? (
             <>
-              <dl className="cp-test-history__stats">
+              <FactList classicClassName="cp-test-history__stats">
                 <div>
                   <dt>Сборки с JUnit</dt>
                   <dd>{result.junit_runs}</dd>
@@ -138,13 +140,27 @@ export function TestHistoryPanel({
                 </div>
                 <div>
                   <dt>Впервые видны в CI</dt>
-                  <dd>{result.new_cases}</dd>
+                  <dd>
+                    {result.new_cases}
+                    <FactBar
+                      label="Впервые видны среди уникальных тестов"
+                      value={result.new_cases}
+                      maximum={result.cases_seen}
+                    />
+                  </dd>
                 </div>
                 <div data-failures={result.failing_cases > 0 || undefined}>
                   <dt>Хотя бы раз упали</dt>
-                  <dd>{result.failing_cases}</dd>
+                  <dd>
+                    {result.failing_cases}
+                    <FactBar
+                      label="Упали среди уникальных тестов"
+                      value={result.failing_cases}
+                      maximum={result.cases_seen}
+                    />
+                  </dd>
                 </div>
-              </dl>
+              </FactList>
               <p>
                 Первое появление считается по доступной истории. Повторные
                 попытки одного кейса учитываются один раз.

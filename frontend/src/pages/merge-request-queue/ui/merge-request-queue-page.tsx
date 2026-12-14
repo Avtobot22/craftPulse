@@ -1,3 +1,4 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { CodePullRequest } from '@gravity-ui/icons'
 import { useState } from 'react'
 import { useLocation, useOutletContext, useSearchParams } from 'react-router'
@@ -42,6 +43,7 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
   const [retro, setRetro] = useState<
     RetroEvidenceSelection & { project: string }
   >()
+  const visual = useVisualMode()
   const canManageRetro = actions.includes('retro.manage')
   const state: unknown = useLocation().state
   const group = readGroup(search.get('review_wait'))
@@ -157,10 +159,12 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
             }}
           />
           <section
-            className="cp-mr-queue__group"
+            className={visual ? 'cp-metric-dashboard' : 'cp-mr-queue__group'}
             aria-labelledby="mr-review-report"
           >
-            <h2 id="mr-review-report">Полученные ответы на ревью</h2>
+            <h2 id="mr-review-report">
+              {visual ? 'Аналитика код-ревью' : 'Полученные ответы на ревью'}
+            </h2>
             {!actions.includes('report.read') ? (
               <EmptyState
                 reason="inapplicable"

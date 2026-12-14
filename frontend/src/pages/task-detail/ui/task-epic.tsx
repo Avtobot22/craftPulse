@@ -95,7 +95,7 @@ export function TaskEpic({
               <>
                 {' '}
                 Снимок{' '}
-                <time dateTime={epic.as_of}>{snapshot.format(stamp)} UTC</time>.
+                <time dateTime={epic.as_of}>{snapshot.format(stamp)}</time>.
               </>
             )}
           </p>

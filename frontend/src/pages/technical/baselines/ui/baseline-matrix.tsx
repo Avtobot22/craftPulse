@@ -127,7 +127,7 @@ export function BaselineMatrix({
               </button>
             )}
           </div>
-          <span className="pv-track pv-hatch">
+          <span className="pv-track pv-wait">
             <i
               className="pv-ok"
               style={{

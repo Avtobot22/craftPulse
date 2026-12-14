@@ -1,0 +1,303 @@
+.cp-metric-card {
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: var(--cp-panel-padding);
+  border-radius: var(--cp-panel-radius);
+  background: var(--cp-surface);
+  box-shadow: inset 0 0 0 1px var(--cp-divider);
+  color: var(--g-color-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.cp-metric-card__summary {
+  position: relative;
+  align-content: end;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--g-color-text-primary);
+  container-type: inline-size;
+}
+.cp-metric-card__summary:has(> button) {
+  padding-inline-end: 36px;
+}
+.cp-metric-card__summary :is(h3, h4) {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.cp-metric-card__summary small {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--g-color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.cp-metric-card__value {
+  padding: 0;
+  background: none;
+  color: inherit;
+  border: none;
+  font: inherit;
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.cp-metric-card__summary:has(> :is(h3, h4)) .cp-metric-card__value {
+  line-height: 2.25rem;
+}
+.cp-metric-card[data-state='BOUNDED'] .cp-metric-card__value {
+  font-size: clamp(1.25rem, 10cqi, 1.875rem);
+}
+.cp-metric-card__value[data-measured='false'] {
+  color: var(--g-color-text-secondary);
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+button.cp-metric-card__value {
+  cursor: pointer;
+}
+button.cp-metric-card__value::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cp-metric-card__arrow {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--g-border-radius-m);
+  color: var(--g-color-text-brand);
+  background: var(--g-color-private-brand-50);
+}
+button.cp-metric-card__value:is(:hover, :focus-visible) .cp-metric-card__arrow {
+  color: var(--g-color-text-brand-contrast);
+  background: var(--g-color-base-brand);
+}
+.cp-metric-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+.cp-metric-card__status,
+.cp-metric-card__counts,
+.cp-metric-card__low,
+.cp-metric-card footer {
+  display: flex;
+  align-items: center;
+}
+.cp-metric-card__status,
+.cp-metric-card__counts {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.cp-metric-card__low {
+  gap: 4px;
+  color: var(--g-color-text-brand);
+}
+.cp-metric-card__counts {
+  margin: 0;
+}
+.cp-metric-card__counts div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+}
+.cp-metric-card__counts dd {
+  margin: 0;
+  color: var(--g-color-text-primary);
+  font-weight: 600;
+}
+.cp-metric-card__note {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  background: var(--cp-canvas);
+  border-radius: 10px;
+}
+.cp-metric-card__note:empty {
+  display: none;
+}
+.cp-metric-card__note strong {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--g-color-text-primary);
+  font-weight: 600;
+}
+.cp-metric-card__note strong svg {
+  color: var(--g-color-text-brand);
+}
+.cp-metric-card__note p,
+.cp-metric-card__body > p {
+  margin: 0;
+}
+.cp-metric-card svg {
+  flex: none;
+}
+.cp-metric-card footer {
+  gap: 7px;
+  border-top: 1px solid var(--cp-divider);
+  padding-top: 10px;
+}
+.cp-metric-card footer label {
+  flex: 1;
+}
+.cp-metric-card--compact {
+  padding: 12px;
+  border-radius: 12px;
+}
+
+.cp-metric-card__value > .g-button {
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  white-space: normal;
+}
+.cp-metric-card__value > .g-button .g-button__text {
+  white-space: normal;
+  padding-inline: 0;
+}
+td .cp-metric-card--compact {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+td .cp-metric-card__summary {
+  container-type: normal;
+}
+td .cp-metric-card .cp-metric-card__value {
+  font-size: 1.125rem;
+}
+.cp-metric-card__details summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.cp-metric-card__details summary:hover {
+  color: var(--g-color-text-brand);
+}
+.cp-metric-card__details[open] .cp-metric-card__counts {
+  margin-top: 8px;
+}
+.cp-metric-card__details p {
+  margin: 6px 0 0;
+}
+.cp-metric-panel {
+  container: metric-panel / inline-size;
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-divider);
+  border-radius: var(--cp-panel-radius);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.cp-metric-group > h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 14px 20px;
+  margin: 0;
+  background: color-mix(in srgb, var(--g-color-text-primary) 4%, transparent);
+}
+.cp-metric-group:first-child > h3 {
+  border-radius: var(--cp-panel-radius) var(--cp-panel-radius) 0 0;
+}
+.cp-metric-panel > * + *,
+.cp-metric-group > .cp-metric-card + .cp-metric-card {
+  border-top: 1px solid var(--cp-divider);
+}
+.cp-metric-panel .cp-metric-card {
+  box-shadow: none;
+  background: none;
+  border-radius: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+}
+.cp-metric-panel .cp-metric-card:hover {
+  background: color-mix(in srgb, var(--g-color-text-primary) 2%, transparent);
+}
+.cp-metric-panel .cp-metric-card__summary {
+  align-content: center;
+}
+.cp-metric-panel .cp-metric-card__summary :is(h3, h4) {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.cp-metric-panel .cp-metric-card .cp-metric-card__value {
+  line-height: 1.2;
+  font-size: 1.375rem;
+}
+.cp-metric-panel .cp-metric-card .cp-metric-card__value[data-measured='false'] {
+  font-size: 1rem;
+}
+.cp-metric-panel .cp-metric-card__body {
+  gap: 4px;
+}
+.cp-metric-panel .cp-metric-card__note {
+  background: none;
+  padding: 0;
+}
+.cp-metric-panel .cp-metric-card__note strong {
+  font-weight: 500;
+}
+.cp-metric-panel .cp-metric-card__arrow {
+  position: static;
+  display: inline-grid;
+  vertical-align: middle;
+  margin-left: 6px;
+  width: 20px;
+  height: 20px;
+  background: none;
+}
+.cp-metric-panel .cp-metric-card__summary:has(> button) {
+  padding: 0;
+}
+@container metric-panel (min-width: 40rem) {
+  .cp-metric-panel .cp-metric-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 10px 4%;
+  }
+  .cp-metric-panel .cp-metric-card__body {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .cp-metric-panel .cp-metric-card footer {
+    grid-column: 1/-1;
+  }
+  .cp-metric-panel
+    .cp-metric-card:not(:has(.cp-metric-trend, .cp-fact-bar))
+    .cp-metric-card__body {
+    grid-column: 2/-1;
+  }
+}
+.cp-metric-card__status:empty {
+  display: none;
+}
+.cp-metric-kpis:empty,
+.cp-metric-duo:empty {
+  display: none;
+}

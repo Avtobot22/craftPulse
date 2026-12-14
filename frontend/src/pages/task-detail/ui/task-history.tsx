@@ -1,9 +1,15 @@
 import { Button } from '@gravity-ui/uikit'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityTime, activitySourceName, EventRow } from '@/entities/activity'
+import {
+  activityEntry,
+  ActivityTime,
+  activitySourceName,
+  EventRow,
+} from '@/entities/activity'
 import { RestrictedResults } from '@/entities/result-access'
 import type { TimelineEvent, components, OpenCodes } from '@/shared/api'
 import {
+  JournalList,
   SingleSelect,
   EmptyState,
   ErrorState,
@@ -143,7 +149,16 @@ export function TaskHistory({
         </Button>
       )}
       {visible.length > 0 ? (
-        <ol className="cp-task-detail__cards">
+        <JournalList
+          as="ol"
+          className="cp-task-detail__cards"
+          key={focusEvent?.id ?? 'task-log'}
+          id={'task-log-' + (focusEvent?.id ?? 'all')}
+          label="Изменения задачи"
+          disclosure="Список событий"
+          initiallyOpen={!!focusEvent}
+          entries={visible.map(activityEntry)}
+        >
           {visible.map((event) => {
             const sourceName = activitySourceName(event.object.source_url)
             return (
@@ -160,7 +175,7 @@ export function TaskHistory({
               </li>
             )
           })}
-        </ol>
+        </JournalList>
       ) : (
         <EmptyState
           reason={actor === '' ? 'history' : 'filters'}

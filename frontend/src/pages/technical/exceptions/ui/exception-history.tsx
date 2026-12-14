@@ -17,7 +17,7 @@ import type {
 import type { CurrentUser } from '@/shared/auth'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import {
-  DataTable,
+  JournalTable,
   HistoryDisclosure,
   InspectionLink,
   EmptyState,
@@ -184,7 +184,22 @@ export function ExceptionHistory({
           Переходы
         </Text>
         {data.transitions.length ? (
-          <DataTable label="Переходы между состояниями">
+          <JournalTable
+            table={{ label: 'Переходы между состояниями' }}
+            id={'transitions-' + data.id}
+            label="Изменения решения"
+            disclosure="Таблица переходов"
+            entries={data.transitions.map((e, i) => ({
+              id: String(i),
+              at: e.occurred_at,
+              state: contractLabel(
+                technicalLabels.exceptionVersionStatus,
+                e.status,
+              ),
+              title: 'Версия ' + String(e.version_no),
+              note: 'Автор · ' + e.actor_user_id,
+            }))}
+          >
             <thead>
               <tr>
                 <th scope="col">Версия</th>
@@ -219,7 +234,7 @@ export function ExceptionHistory({
                   </tr>
                 ))}
             </tbody>
-          </DataTable>
+          </JournalTable>
         ) : (
           <EmptyState title="Переходов пока нет." />
         )}

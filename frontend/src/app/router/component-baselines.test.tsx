@@ -307,7 +307,7 @@ it('показывает два исходника одного дубликат
     await screen.findByRole('region', { name: 'Дублирование кода (jscpd)' }),
   )
   const pair = within(
-    section.getByRole('list', { name: 'Фрагменты на одном коммите' }),
+    section.getByRole('table', { name: 'Дублирование кода (jscpd)' }),
   )
   expect(
     pair.getByRole('link', { name: 'payment/refunds.go:4-9' }),
@@ -386,6 +386,7 @@ function mount(
       {
         pathname: entry.pathname,
         search: entry.search,
+        hash: entry.hash,
         key: `technical-test-${String(++nextHistoryKey)}`,
       },
     ],
@@ -405,6 +406,7 @@ function mount(
 }
 
 afterEach(() => {
+  sessionStorage.clear()
   for (const cleanup of cleanups.splice(0)) cleanup()
   localStorage.clear()
 })
@@ -483,7 +485,7 @@ it('сравнивает измеренные функции в пределах
 })
 
 it('показывает факты каждого источника со своим окном и состоянием доступа', async () => {
-  mount(componentPath)
+  mount(componentPath + '#classic')
   const facts = await screen.findByRole('region', { name: 'Структура кода' })
   const complexity = within(facts)
     .getByRole('heading', { name: 'Доля функций выше порога сложности' })
@@ -716,4 +718,96 @@ it('для компонента без профиля предлагает пр�
   expect(screen.getByText(/анализ кода не настроен/)).toBeVisible()
   expect(screen.queryByText('История изменений Git')).toBeNull()
   expect(screen.queryByText('Дублирование кода (jscpd)')).toBeNull()
+})
+
+it('в новом виде сравнивает языки в одном срезе и сохраняет измерения при возврате в старый вид', async () => {
+  const facts = (['python', 'go', 'javascript'] as const).flatMap(
+    (language, i) => {
+      const lines = [751, 110618, 683][i] ?? 0
+      const tests = [12, 55436, 16][i] ?? 0
+      const base = {
+        language,
+        producer: 'lizard',
+        source: 'builtin',
+        window: establishedContext,
+      } as const
+      return [
+        {
+          ...base,
+          metric_id: 'C01',
+          estimator: 'production',
+          value: { ...metric, value: lines },
+        },
+        {
+          ...base,
+          metric_id: 'C01',
+          estimator: 'test',
+          value: { ...metric, value: tests },
+        },
+        {
+          ...base,
+          metric_id: 'C07',
+          estimator: 'over_five',
+          value: { ...metric, value: i === 2 ? 0 : 2, n: 77 },
+        },
+        {
+          ...base,
+          metric_id: 'C08',
+          producer: 'jscpd',
+          value: {
+            ...metric,
+            value: 50 / 665,
+            numerator: 50,
+            denominator: 665,
+            unit: 'ratio',
+          },
+        },
+        {
+          ...base,
+          metric_id: 'C09',
+          producer: 'jscpd',
+          value: { ...metric, value: i + 1 },
+        },
+      ]
+    },
+  )
+  mount(componentPath, { componentOverview: { ...empty, facts } })
+  const section = within(
+    await screen.findByRole('region', { name: 'Структура кода' }),
+  )
+  const volume = within(
+    section.getByRole('table', { name: 'Объём проанализированного кода' }),
+  )
+  expect(volume.getAllByRole('row')).toHaveLength(4)
+  expect(volume.getByText(/^166\s054$/u)).toBeVisible()
+  expect(volume.getByText(/^33,38\s*%$/u)).toBeVisible()
+  expect(section.getByText('0 из 77 функций')).toBeVisible()
+  const duplicates = within(
+    section.getByRole('table', { name: 'Дублирование' }),
+  )
+  expect(duplicates.getAllByText('50 из 665 строк')).toHaveLength(3)
+  expect(section.getAllByRole('img').length).toBeGreaterThan(0)
+  fireEvent.click(section.getByRole('button', { name: 'Только числа' }))
+  expect(section.queryByRole('img')).toBeNull()
+  fireEvent.click(section.getByRole('button', { name: 'Go' }))
+  expect(volume.getAllByRole('row')).toHaveLength(2)
+  expect(duplicates.queryByText('Python')).toBeNull()
+  fireEvent.click(
+    within(
+      section.getByRole('region', { name: 'Объём проанализированного кода' }),
+    ).getByText('Источник и период'),
+  )
+  expect(
+    section
+      .getAllByText(/Штатная проверка · lizard/)
+      .some((el) => el.closest('details')?.open),
+  ).toBe(true)
+  fireEvent.click(screen.getByText('Старый вид'))
+  expect(
+    (
+      await section.findAllByText(/Штатная проверка, lizard, python/u, {
+        selector: 'dd',
+      })
+    )[0],
+  ).toBeVisible()
 })

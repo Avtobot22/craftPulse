@@ -1,6 +1,11 @@
 import { Card } from '@gravity-ui/uikit'
 import { FindingStatus } from '@/entities/finding'
-import { MetricValue } from '@/entities/metric'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import {
+  comparisonScale,
+  MetricPointCard,
+  MetricValue,
+} from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
 import { InspectionLink, EmptyState } from '@/shared/ui'
@@ -29,6 +34,8 @@ export function OverviewFindings({
   rows: Count[]
   search: URLSearchParams
 }) {
+  const visual = useVisualMode()
+  const scale = comparisonScale(rows.map((row) => row.count))
   return (
     <section
       className="cp-surface cp-detail-panel cp-component-overview__section"
@@ -38,7 +45,11 @@ export function OverviewFindings({
       {rows.length === 0 ? (
         <EmptyState title="У компонента нет доступных находок. Состав проведённых проверок можно посмотреть в базовых линиях." />
       ) : (
-        <ul className="cp-component-overview__cards">
+        <ul
+          className={
+            visual ? 'cp-metric-panel' : 'cp-component-overview__cards'
+          }
+        >
           {rows.map(({ finding_kind, state, count }) => {
             const id = `overview-count-${finding_kind}-${state}`
             const kindLabel = contractLabel(
@@ -62,42 +73,53 @@ export function OverviewFindings({
                 (count.state === 'BOUNDED' &&
                   (count.bound?.kind === 'lower' ||
                     count.bound?.kind === 'upper')))
+            const link = canDrillDown
+              ? {
+                  renderValue: (display: string) => (
+                    <InspectionLink
+                      id={id}
+                      to={{
+                        pathname: routePaths.findings,
+                        search: filter.toString(),
+                      }}
+                    >
+                      {display}
+                      <span className="cp-component-overview__sr-only">
+                        {', '}
+                        {label}
+                      </span>
+                    </InspectionLink>
+                  ),
+                }
+              : {}
+            const details = metric && (
+              <details>
+                <summary>Технические сведения</summary>
+                <code>{metric}</code>
+              </details>
+            )
             return (
               <li key={id}>
-                <Card className="cp-surface cp-component-overview__card">
-                  <div className="cp-component-overview__finding-title">
-                    <h3>{kindLabel}</h3>
-                    <FindingStatus state={state} />
-                  </div>
-                  <MetricValue
+                {visual ? (
+                  <MetricPointCard
+                    scale={scale}
+                    title={kindLabel}
+                    badge={stateLabel}
                     value={count}
-                    {...(canDrillDown
-                      ? {
-                          renderValue: (display) => (
-                            <InspectionLink
-                              id={id}
-                              to={{
-                                pathname: routePaths.findings,
-                                search: filter.toString(),
-                              }}
-                            >
-                              {display}
-                              <span className="cp-component-overview__sr-only">
-                                {', '}
-                                {label}
-                              </span>
-                            </InspectionLink>
-                          ),
-                        }
-                      : {})}
-                  />
-                  {metric && (
-                    <details>
-                      <summary>Технические сведения</summary>
-                      <code>{metric}</code>
-                    </details>
-                  )}
-                </Card>
+                    {...link}
+                  >
+                    {details}
+                  </MetricPointCard>
+                ) : (
+                  <Card className="cp-surface cp-component-overview__card">
+                    <div className="cp-component-overview__finding-title">
+                      <h3>{kindLabel}</h3>
+                      <FindingStatus state={state} />
+                    </div>
+                    <MetricValue value={count} {...link} />
+                    {details}
+                  </Card>
+                )}
               </li>
             )
           })}

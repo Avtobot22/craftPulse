@@ -19,7 +19,12 @@ import {
   technicalLabels,
   mergeRequestScope,
 } from '@/shared/config'
-import { DataStateBadge, InspectionLink, EmptyState } from '@/shared/ui'
+import {
+  FactList,
+  DataStateBadge,
+  InspectionLink,
+  EmptyState,
+} from '@/shared/ui'
 import type { Pipeline, Usage } from '../model/pipeline'
 import { isAccessError, pipelineDuration, secondsText } from '../model/pipeline'
 import { PipelineTechnicalValue } from './pipeline-technical-value'
@@ -253,7 +258,7 @@ export function AttemptTotals({
           )
         : 'Неизвестно'
   return (
-    <dl className="cp-ci-facts">
+    <FactList classicClassName="cp-ci-facts">
       <div>
         <dt>Известные попытки</dt>
         <dd>{attempts_total}</dd>
@@ -280,7 +285,7 @@ export function AttemptTotals({
         <dt>Время повторов</dt>
         <dd>{retryUsage ?? 'Неизвестно'}</dd>
       </div>
-    </dl>
+    </FactList>
   )
 }
 
@@ -293,7 +298,7 @@ export function PipelineReports({ pipeline }: { pipeline: Pipeline }) {
       {pipeline.reports.length === 0 ? (
         <EmptyState title="Нет сведений об отчётах." />
       ) : (
-        <dl className="cp-ci-facts">
+        <FactList classicClassName="cp-ci-facts">
           {pipeline.reports.map(({ analysis_kind, state }) => (
             <div key={analysis_kind}>
               <dt>
@@ -305,7 +310,7 @@ export function PipelineReports({ pipeline }: { pipeline: Pipeline }) {
               </dd>
             </div>
           ))}
-        </dl>
+        </FactList>
       )}
     </Card>
   )

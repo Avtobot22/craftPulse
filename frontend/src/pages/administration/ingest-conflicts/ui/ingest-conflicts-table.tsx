@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import type { ApiClient } from '@/shared/api'
 import { adminLinks } from '@/shared/config'
-import { StatusTime } from '@/shared/ui'
+import { EventJournal, StatusTime } from '@/shared/ui'
+import { isResolution, resolutions } from '../model/conflict-resolution'
 import type { IngestConflict } from '../model/conflict-resolution'
 import { ConflictResolution } from './conflict-resolution'
 
@@ -23,7 +24,7 @@ export function IngestConflictsTable({
   conflicts: readonly IngestConflict[]
   canResolve: boolean
 }) {
-  return (
+  const table = (
     <div
       className="cp-surface cp-ingest-conflicts__scroll"
       role="region"
@@ -53,6 +54,31 @@ export function IngestConflictsTable({
         </tbody>
       </table>
     </div>
+  )
+  // The open queue has inline resolution forms. Keep those directly available.
+  if (!conflicts.every((c) => c.status === 'resolved')) return table
+  return (
+    <EventJournal
+      id="resolved-conflicts"
+      label="Решённые конфликты по времени обнаружения"
+      disclosure="Таблица конфликтов"
+      entries={conflicts.map((c) => ({
+        id: c.id,
+        at: c.detected_at,
+        state:
+          c.resolution && isResolution(c.resolution)
+            ? resolutions[c.resolution].label
+            : 'Решение неизвестно',
+        title: c.native_key,
+        note: (
+          <Link to={adminLinks.receipt(c.receipt_id)}>
+            Квитанция новой записи № {c.record_no}
+          </Link>
+        ),
+      }))}
+    >
+      {table}
+    </EventJournal>
   )
 }
 

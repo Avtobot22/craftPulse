@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import {
   act,
   fireEvent,
@@ -176,6 +177,7 @@ it('waits for the server delay before showing the partial receipt and the reason
   expect(calls).toBe(1)
   await advance(120)
   expect(screen.getByText('Принят частично')).toBeVisible()
+  fireEvent.click(screen.getByText(/^Таблица записей \(/u))
   const table = within(screen.getByRole('table', { name: 'Исходы записей' }))
   expect(table.getByText('Принята')).toBeVisible()
   expect(table.getByText('J1/10200/10345')).toBeVisible()
@@ -305,6 +307,7 @@ it('uses the outcome and cursor on the server, clearing the old cursor when the 
   const next = await screen.findByRole('button', { name: 'Следующая страница' })
   expect(screen.getByText(/Получено 1/u)).toBeVisible()
   fireEvent.click(next)
+  await openRecords('Таблица записей')
   expect(await screen.findByText('missing_source_id')).toBeVisible()
   expect(screen.getByText(/Страница 2/u)).toBeVisible()
   expect(
@@ -316,6 +319,7 @@ it('uses the outcome and cursor on the server, clearing the old cursor when the 
   const filter = screen.getByRole('combobox', { name: 'Исход записи' })
   filter.focus()
   await chooseOption(filter, 'Отклонена')
+  await openRecords('Таблица записей')
   expect(await screen.findByText('missing_source_id')).toBeVisible()
   expect(filter).toHaveFocus()
   expect(router.state.location.search).toBe('?outcome=rejected')
@@ -375,6 +379,7 @@ it('opens the journal from UI-11 with a connection filter and combines all four 
     (await screen.findByRole('link', { name: id })).getAttribute('href'),
   ).toBe(receiptPath)
   fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }))
+  await openRecords('Таблица пакетов')
   expect(await screen.findByRole('link', { name: older.id })).toBeVisible()
   await chooseOption(connection, other.name)
   await chooseOption(screen.getByRole('combobox', { name: 'Канал' }), 'Импорт')
@@ -478,3 +483,26 @@ it.each([receiptApi, recordsApi])(
     expect(screen.queryByText('Принят частично')).not.toBeInTheDocument()
   },
 )
+
+it('переводит из визуального журнала к квитанции и раскрывает исходные записи пакета', async () => {
+  mount({
+    path: adminLinks.receiptJournal() + '#visual',
+    respond: ({ pathname }) =>
+      pathname === journalApi
+        ? jsonResponse({
+            data: [receiptExample],
+            next_cursor: null,
+          } satisfies Schema['ReceiptPage'])
+        : undefined,
+  })
+  const link = await screen.findByRole('link', { name: 'Открыть квитанцию' })
+  expect(
+    screen.getByText('Таблица пакетов (1)').closest('details'),
+  ).not.toHaveAttribute('open')
+  fireEvent.click(link)
+  const summary = await screen.findByText('Таблица записей (2)')
+  expect(summary.closest('details')).not.toHaveAttribute('open')
+  fireEvent.click(summary)
+  expect(screen.getByRole('table', { name: 'Исходы записей' })).toBeVisible()
+  expect(screen.getByText('missing_source_id')).toBeVisible()
+})

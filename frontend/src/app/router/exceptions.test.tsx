@@ -479,7 +479,7 @@ it('ревьюер подтверждает версию через UI-17', asyn
   expect(
     await screen.findByRole('heading', { name: 'Действует' }),
   ).toBeVisible()
-  expect(screen.getByText(reviewerId, { exact: false })).toBeVisible()
+  expect(screen.getByText('Автор · ' + reviewerId)).toBeVisible()
   expect(requestBody(writes[0])).toEqual({ decision: 'approve' })
   expect(new Headers(writes[0]?.headers).get('If-Match')).toBe('"1"')
 })

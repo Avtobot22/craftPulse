@@ -1,7 +1,7 @@
 import { generatePath, Link } from 'react-router'
 import type { ProjectCITime } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable } from '@/shared/ui'
+import { JournalList, FactList, FactBar, DataTable } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 
 type Diagnostics = NonNullable<ProjectCITime['diagnostics']>
@@ -54,6 +54,7 @@ export function CIDiagnostics({
     diagnostics.timings.find(
       ({ metric_id, estimator }) => metric_id === id && estimator === est,
     )
+  const usageTotal = find('I13', 'total')?.measure
   const display = (row: Timing | undefined) => {
     if (!row) return 'Нет данных'
     const { measure } = row
@@ -127,20 +128,34 @@ export function CIDiagnostics({
             подтверждённого прохождения обязательных заданий за период:{' '}
             {display(find('I16', 'censored'))}.
           </p>
-          <dl className="cp-ops__facts">
+          <FactList classicClassName="cp-ops__facts">
             {(
               [
                 ['first_attempts', 'Выполнение первых попыток'],
                 ['retries', 'Выполнение повторов'],
                 ['total', 'Общее время выполнения'],
               ] as const
-            ).map(([est, label]) => (
-              <div key={est}>
-                <dt>{label}</dt>
-                <dd>{display(find('I13', est))}</dd>
-              </div>
-            ))}
-          </dl>
+            ).map(([est, label]) => {
+              const duration = find('I13', est)
+              return (
+                <div key={est}>
+                  <dt>{label}</dt>
+                  <dd>
+                    {display(duration)}
+                    {est !== 'total' &&
+                      duration?.measure.state === 'ASSESSED' &&
+                      usageTotal?.state === 'ASSESSED' && (
+                        <FactBar
+                          label={label + ' от общего времени'}
+                          value={duration.measure.value}
+                          maximum={usageTotal.value}
+                        />
+                      )}
+                  </dd>
+                </div>
+              )
+            })}
+          </FactList>
         </>
       )}
       {comparable_jobs > 0 && (
@@ -154,7 +169,25 @@ export function CIDiagnostics({
             можно проверить отдельно в JUnit.
           </p>
           {retry_flips.length > 0 && (
-            <ul>
+            <JournalList
+              id="ci-recoveries"
+              label="Успешные повторы по источникам"
+              disclosure="Список повторных попыток"
+              entries={retry_flips.map((r) => ({
+                id: r.passed_id,
+                at: r.passed_at,
+                state: r.source_name,
+                title: r.job_key + ' · ' + r.sha.slice(0, 12),
+                note:
+                  'Сбой № ' +
+                  String(r.before) +
+                  ' → успех № ' +
+                  String(r.after) +
+                  (r.retry_seconds !== null
+                    ? ' · ' + formatSeconds(r.retry_seconds)
+                    : ''),
+              }))}
+            >
               {retry_flips.map((row) => (
                 <li key={row.passed_id}>
                   <Link
@@ -173,10 +206,10 @@ export function CIDiagnostics({
                   {', '}
                   <code title={row.sha}>{row.sha.slice(0, 12)}</code>
                   {', '}
-                  {timestamp.format(Date.parse(row.failed_at))} UTC, попытка{' '}
+                  {timestamp.format(Date.parse(row.failed_at))}, попытка{' '}
                   {row.before} упала
                   {' → '}
-                  {timestamp.format(Date.parse(row.passed_at))} UTC, попытка{' '}
+                  {timestamp.format(Date.parse(row.passed_at))}, попытка{' '}
                   {row.after} прошла
                   {row.failure_reason && (
                     <>
@@ -201,7 +234,7 @@ export function CIDiagnostics({
                   </Link>
                 </li>
               ))}
-            </ul>
+            </JournalList>
           )}
         </details>
       )}

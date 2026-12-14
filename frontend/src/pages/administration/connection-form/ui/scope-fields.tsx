@@ -81,7 +81,7 @@ function ScopeFields({
       )}
       <Field
         path={path + '/history_from'}
-        label="Начало истории (UTC)"
+        label="Начало истории"
         issues={issues}
       >
         {(id, error) => (

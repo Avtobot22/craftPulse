@@ -309,9 +309,6 @@ function WorkspaceContent({
   )
   const visual = useVisualChoice(
     'craftpulse.visual.' + current.organization.id + '.' + current.user.id,
-    (isHome && Boolean(scope.project)) ||
-      (location.pathname === routePaths.taskList &&
-        location.hash === '#kanban'),
   )
   const active = settingRoutes.find(
     ({ path }) =>
@@ -984,6 +981,7 @@ function WorkspaceContent({
     <VisualMode value={visual.active}>
       <div
         className={sidebarCompact ? 'cp-shell cp-shell--compact' : 'cp-shell'}
+        data-view={visual.active ? 'visual' : 'classic'}
       >
         <a className="cp-shell__skip" href={'#' + workspaceScrollId}>
           К содержимому

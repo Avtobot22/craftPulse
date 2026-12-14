@@ -355,6 +355,9 @@
   font-size: 13px;
 }
 
+.cp-quality-checks .cp-fact-list + ul > li:first-child {
+  border-top: 0;
+}
 .cp-quality-checks .cp-quality-checks__counts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));

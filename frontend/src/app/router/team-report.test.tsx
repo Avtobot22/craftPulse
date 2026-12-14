@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   act,
@@ -280,6 +281,7 @@ function mount({
 afterEach(() => {
   for (const dispose of disposers.splice(0)) dispose()
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 const reportReady = () =>
@@ -539,6 +541,88 @@ describe('UI-20', () => {
     expect(screen.getByText(/Загрузка истории не завершена/)).toBeVisible()
     expect(screen.getByText(/Ревизия невоспроизводима/)).toBeVisible()
     expect(screen.queryByText(project.id)).not.toBeInTheDocument()
+  })
+
+  it('переключает карточки всего отчёта, сохраняя границы, выборку и переход к точке', async () => {
+    const response = report()
+    const { router } = mount({
+      path: reportUrl + '#classic',
+      read: () =>
+        jsonResponse({
+          ...response,
+          metrics: [
+            ...response.metrics,
+            metric('T16', 0, {
+              estimator: 'active',
+              value: {
+                unit: 'seconds',
+                value: null,
+                n: 5,
+                state: 'BOUNDED',
+                bound: { kind: 'lower', value: 7200 },
+                missing_count: 1,
+                reason_code: 'history_incomplete',
+              },
+            }),
+            metric('T34', 0, {
+              estimator: 'p85',
+              value: {
+                unit: 'seconds',
+                value: null,
+                n: 0,
+                state: 'NOT_APPLICABLE',
+                low_sample: true,
+              },
+            }),
+          ],
+        }),
+    })
+    const name = 'Время по состояниям, В работе'
+    const action = { name: name + ': Не менее 2 ч' }
+    const original = await screen.findByRole('button', action)
+    expect(screen.getByText('Объектов в выборке: 5')).toBeVisible()
+    fireEvent.click(screen.getByText('Новый вид'))
+    const card = within(await screen.findByRole('article', { name }))
+    expect(card.getByRole('button', action)).toHaveAttribute('id', original.id)
+    expect(card.getByText('известна граница')).toBeVisible()
+    expect(card.getByText('История получена не полностью')).toBeVisible()
+    fireEvent.click(card.getByText('Расчёт'))
+    expect(card.getByText('Пропущено').nextElementSibling).toHaveTextContent(
+      '1',
+    )
+    expect(
+      card.getByText('Проверьте границу загрузки истории у источника.'),
+    ).toBeVisible()
+    const empty = within(
+      screen.getByRole('article', {
+        name: 'От передачи задачи до продвижения, 85-й процентиль',
+      }),
+    )
+    expect(empty.getByText('В выборке').nextElementSibling).toHaveTextContent(
+      '0',
+    )
+    expect(empty.getByText('Не рассчитано')).toBeVisible()
+    expect(empty.getByText('Малая выборка')).toBeVisible()
+    for (const title of [
+      'В работе',
+      'Начали работу',
+      'Впервые завершили',
+      'Отмены и дубликаты',
+      'Полнота полей, Размер',
+    ]) {
+      expect(screen.getByRole('article', { name: title })).toBeVisible()
+    }
+    fireEvent.click(screen.getByText('Старый вид'))
+    expect(await screen.findByText('Объектов в выборке: 5')).toBeVisible()
+    expect(screen.queryByRole('article', { name })).toBeNull()
+    fireEvent.click(screen.getByText('Новый вид'))
+    fireEvent.click(await screen.findByRole('button', action))
+    await waitFor(() => {
+      expect(router.state.location.pathname).toContain('/metrics/T16')
+    })
+    expect(
+      new URLSearchParams(router.state.location.search).get('estimator'),
+    ).toBe('active')
   })
 
   it('keeps cancellation reasons and blocked WIP separate from completion', async () => {
@@ -863,7 +947,7 @@ describe('UI-20', () => {
     const { currentSearch, fetcher } = mount()
     await reportReady()
     pasteCalendar(
-      screen.getByLabelText('Период (UTC)'),
+      screen.getByLabelText('Период'),
       '01.10.2026 00:00 — 01.10.2026 00:00',
     )
     fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
@@ -1626,7 +1710,7 @@ describe('Раскрытие точки отчёта', () => {
     expect(
       (await screen.findByText('Числитель')).nextElementSibling,
     ).toHaveTextContent(/^1$/u)
-    expect(screen.getByText('Объектов в выборке: 1')).toBeInTheDocument()
+    expect(screen.getByText(/^Объектов в выборке\s+1$/u)).toBeInTheDocument()
     expect(screen.getByText(/Рабочий календарь.*Версия 3/u)).toBeInTheDocument()
     expect(screen.getByText(/Целевой срок.*Версия 4/u)).toBeInTheDocument()
     expect(screen.getByText(/Структура.*Версия 5/u)).toBeInTheDocument()
@@ -1714,7 +1798,7 @@ describe('Раскрытие точки отчёта', () => {
         screen.getByText(/Ревизию нельзя воспроизвести.*Основание удалено/u),
       ).toBeInTheDocument()
       expect(await screen.findByText('Малая выборка')).toBeInTheDocument()
-      expect(screen.getByText('3 д 0 ч')).toBeInTheDocument()
+      expect(screen.getByText('3 д')).toBeInTheDocument()
       const latest = await screen.findByRole('link', {
         name: 'Открыть актуальную ревизию',
       })
@@ -2088,6 +2172,7 @@ describe('Раскрытие точки отчёта', () => {
     expect(
       screen.getByRole('heading', { name: 'События задачи' }),
     ).toBeInTheDocument()
+    await openRecords('Список событий')
     expect(await screen.findByText(/Новая → В работе/u)).toBeVisible()
     expect(screen.queryByText(/Поздний статус/u)).not.toBeInTheDocument()
   })
@@ -2185,7 +2270,7 @@ describe('UI-20 cross metrics and MR queue', () => {
       review.getByText('С неизвестным состоянием').nextElementSibling,
     ).toHaveTextContent(/^1$/u)
     expect(
-      review.getByText('Всего задач в работе (WIP): 5'),
+      review.getByText(/^Всего задач в работе \(WIP\)\s+5$/u),
     ).toBeInTheDocument()
     expect(
       await review.findByText('Без подтверждённого MR: 1'),

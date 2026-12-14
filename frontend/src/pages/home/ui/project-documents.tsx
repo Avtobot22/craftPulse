@@ -1,3 +1,5 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { DocumentOverview } from './document-overview'
 import { EmptyState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
@@ -28,7 +30,20 @@ function DocumentCheck({ document }: { document: ServiceDocument }) {
   )
 }
 
-export function ProjectDocuments({
+export function ProjectDocuments(props: {
+  api: ApiClient
+  project: string
+  canReadTimeline?: boolean
+}) {
+  const visual = useVisualMode()
+  return visual ? (
+    <DocumentOverview key={props.project} {...props} />
+  ) : (
+    <DocumentPreview {...props} />
+  )
+}
+
+function DocumentPreview({
   api,
   project,
 }: {

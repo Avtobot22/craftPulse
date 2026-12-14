@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { FactList, EmptyState } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ActivityTime } from '@/entities/activity'
 import { formatValue, MetricValue, metricReason } from '@/entities/metric'
@@ -87,7 +87,7 @@ function MetricGroup<K extends string>({
     <section>
       <h3>{title}</h3>
       {values && measured.length > 0 ? (
-        <dl className="cp-summary-facts">
+        <FactList classicClassName="cp-summary-facts">
           {measured.map((key) => (
             <div key={key}>
               <dt>{labels[key]}</dt>
@@ -102,7 +102,7 @@ function MetricGroup<K extends string>({
               </dd>
             </div>
           ))}
-        </dl>
+        </FactList>
       ) : (
         <EmptyState title={empty} />
       )}
@@ -191,7 +191,7 @@ export function SummaryMetrics({
         <section>
           <h3>Тесты связанного CI</h3>
           <p>Результаты из отчёта JUnit точного запуска для этого коммита.</p>
-          <dl className="cp-summary-facts">
+          <FactList classicClassName="cp-summary-facts">
             {(Object.keys(testLabels) as (keyof typeof testLabels)[]).map(
               (key) => {
                 const count = counts[key]
@@ -203,7 +203,7 @@ export function SummaryMetrics({
                 )
               },
             )}
-          </dl>
+          </FactList>
         </section>
       )}
       <section>

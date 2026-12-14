@@ -314,7 +314,7 @@ it('создаёт черновик Jira Cloud с началом истории 
     screen.getByRole('checkbox', { name: 'Вся доступная история' }),
   )
   pasteCalendar(
-    screen.getByLabelText('Начало истории (UTC)'),
+    screen.getByLabelText('Начало истории'),
     '01.01.2026 00:00:00.000',
   )
   save()

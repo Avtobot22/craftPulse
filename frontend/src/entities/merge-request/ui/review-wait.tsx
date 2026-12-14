@@ -5,7 +5,7 @@ import './review-wait.css'
 
 const week = 7 * 86400
 
-function preciseDuration(seconds: number) {
+export function reviewDuration(seconds: number, precision = 4) {
   const values = [
     [Math.floor(seconds / 86400), 'д'],
     [Math.floor((seconds % 86400) / 3600), 'ч'],
@@ -16,6 +16,7 @@ function preciseDuration(seconds: number) {
     values
       .filter(([value]) => value > 0)
       .map(([value, unit]) => String(value) + ' ' + unit)
+      .slice(0, precision)
       .join(' ') || '0 с'
   )
 }
@@ -49,7 +50,7 @@ export function ReviewWaitDetails({
       )}
       {wait.wait_seconds >= 0
         ? showBar
-          ? preciseDuration(wait.wait_seconds)
+          ? reviewDuration(wait.wait_seconds)
           : duration(wait.wait_seconds)
         : 'Длительность неизвестна'}
       {wait.fallback_open && ' (от открытия)'}

@@ -222,6 +222,10 @@ button.cp-sprints__matrix-cell:hover {
 
 .cp-sprints__matrix-cell[data-empty='true'] {
   color: var(--g-color-text-secondary);
+  background: var(--g-color-base-generic);
+}
+
+.cp-shell[data-view='classic'] .cp-sprints__matrix-cell[data-empty='true'] {
   background: repeating-linear-gradient(
     135deg,
     transparent 0 5px,

@@ -1,11 +1,14 @@
 import { EmptyState } from '@/shared/ui'
 import { formatTime, latestPoint, seriesKey } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { MetricRows } from './metric-rows'
 import { MetricCard } from './metric-block'
 
 const completenessMetrics = new Set(['T38', 'T39', 'T41', 'T42'])
 
 export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
+  const visual = useVisualMode()
   const { report, metadata } = block
   const series = report.metrics.filter(({ metric_id }) =>
     completenessMetrics.has(metric_id),
@@ -26,11 +29,7 @@ export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
       >
         <h2 id="team-report-completeness">Полнота данных</h2>
         {series.length ? (
-          <div className="cp-team-report__cards">
-            {series.map((item) => (
-              <MetricCard key={seriesKey(item)} block={block} series={item} />
-            ))}
-          </div>
+          <MetricRows block={block} series={series} />
         ) : (
           <EmptyState title="Нет данных о полноте за этот период." />
         )}
@@ -57,7 +56,7 @@ export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
           </ul>
         )}
         {freshness.length ? (
-          <div className="cp-team-report__cards">
+          <div className={visual ? 'cp-metric-panel' : 'cp-team-report__cards'}>
             {freshness.map((item) => {
               const value = latestPoint(item)?.value
               const isSuccessAge = item.estimator === 'last_success_age'

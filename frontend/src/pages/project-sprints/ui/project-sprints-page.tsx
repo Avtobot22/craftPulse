@@ -458,7 +458,7 @@ function Report({
             </label>
           )}
           <label>
-            Интервал проекта (UTC)
+            Интервал проекта
             <SingleSelect
               value={selectedPeriod ?? ''}
               onValueChange={(value) => {

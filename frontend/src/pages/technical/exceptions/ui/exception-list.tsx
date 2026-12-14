@@ -18,11 +18,11 @@ import {
   technicalScope,
 } from '@/shared/config'
 import {
+  JournalTable,
   useInspectionSearchParams,
   FilterPanel,
   FilterRow,
   SingleSelect,
-  DataTable,
   EmptyState,
   UnavailableRedirect,
   useCursorSearch,
@@ -62,6 +62,12 @@ export function ExceptionList({ api }: { api: ApiClient }) {
   if (isUnavailableError(page.error))
     return <UnavailableRedirect error={page.error} />
 
+  const due = page.data?.data.filter(
+    ({ state, current_version: v }) =>
+      state === 'active' &&
+      Date.parse(v.expires_at) > now &&
+      Date.parse(v.expires_at) - now <= 7 * 86400000,
+  ).length
   return (
     <>
       <ExceptionFilters
@@ -117,7 +123,54 @@ export function ExceptionList({ api }: { api: ApiClient }) {
               />
             )
           ) : (
-            <DataTable label="Исключения">
+            <JournalTable
+              table={{ label: 'Исключения' }}
+              id="exception-log"
+              label="Сроки пересмотра на странице"
+              disclosure="Таблица исключений"
+              notice={
+                due ? (
+                  <span className="cp-fact-note" data-alert>
+                    Пересмотр в ближайшие 7 дней · {due}
+                  </span>
+                ) : undefined
+              }
+              entries={page.data.data.map(
+                ({ id, state, current_version: v }) => ({
+                  id,
+                  at: v.expires_at,
+                  state: exceptionStatus(state),
+                  ...(state === 'expired'
+                    ? { tone: 'issue' }
+                    : state === 'pending'
+                      ? { tone: 'partial' }
+                      : {}),
+                  title:
+                    contractLabel(
+                      technicalLabels.exceptionDecisionType,
+                      v.decision_type,
+                    ) +
+                    ' · ' +
+                    v.reason,
+                  note: (
+                    <>
+                      {describeExceptionScope(v.scope)} ·{' '}
+                      <InspectionLink
+                        id={'exception-preview-' + id}
+                        to={{
+                          pathname: generatePath(routePaths.exceptions, {
+                            exceptionId: id,
+                          }),
+                          search: search.toString(),
+                        }}
+                      >
+                        Открыть решение
+                      </InspectionLink>
+                    </>
+                  ),
+                }),
+              )}
+            >
               <thead>
                 <tr>
                   <th scope="col">Решение</th>
@@ -183,7 +236,7 @@ export function ExceptionList({ api }: { api: ApiClient }) {
                   ),
                 )}
               </tbody>
-            </DataTable>
+            </JournalTable>
           )}
           {(page.data.data.length > 0 ||
             Boolean(filters.cursor ?? page.data.next_cursor)) && (

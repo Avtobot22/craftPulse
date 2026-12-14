@@ -3,7 +3,7 @@ import { generatePath, Link } from 'react-router'
 import { listProjectTimeline } from '@/shared/api'
 import type { ApiClient, TimelineEvent } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable } from '@/shared/ui'
+import { JournalTable } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 import { reviewHistory } from '../model/history-review'
 
@@ -58,7 +58,7 @@ export function HistoryReview({
       <p>
         В выборку входят MR с отметкой готовности в этом месяце. Ожидание
         заканчивается при ревью, одобрении, возврате в черновик, закрытии или
-        слиянии. Время указано в UTC.
+        слиянии.
       </p>
       {query.isPending ? (
         <p role="status">Загружаем события ревью…</p>
@@ -86,7 +86,32 @@ export function HistoryReview({
             {stats.peak > 0 ? ' MR на ' + formatter.format(stats.peakAt) : ''}.
           </p>
           {stats.peak > 0 && (
-            <DataTable label="MR в максимальной очереди" bounded>
+            <JournalTable
+              table={{ label: 'MR в максимальной очереди', bounded: true }}
+              id={'peak-' + from}
+              label="Когда MR в пиковой очереди стали готовы к ревью"
+              disclosure="Таблица MR в максимальной очереди"
+              entries={stats.atPeak.map((w) => ({
+                id: w.id,
+                at: new Date(w.since).toISOString(),
+                title: w.name,
+                state: w.review
+                  ? 'Получили ревью в месяце'
+                  : 'Нет события ревью в месяце',
+                ...(w.review ? {} : { tone: 'muted' }),
+                note: (
+                  <Link
+                    to={link(
+                      generatePath(routePaths.mergeRequestSummary, {
+                        mr: w.id,
+                      }),
+                    )}
+                  >
+                    Открыть MR
+                  </Link>
+                ),
+              }))}
+            >
               <thead>
                 <tr>
                   <th>Изменение</th>
@@ -123,7 +148,7 @@ export function HistoryReview({
                   </tr>
                 ))}
               </tbody>
-            </DataTable>
+            </JournalTable>
           )}
         </>
       )}

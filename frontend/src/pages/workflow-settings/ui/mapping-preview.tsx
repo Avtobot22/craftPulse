@@ -1,7 +1,8 @@
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { SourceLink } from '@/entities/activity'
-import { formatValue, MetricValue } from '@/entities/metric'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { formatValue, MetricPointCard, MetricValue } from '@/entities/metric'
 import { EmptyState, StaleState, StatusTime, TaskDetailLink } from '@/shared/ui'
 import type {
   Catalog,
@@ -34,6 +35,8 @@ export function MappingPreview({
   catalog: Catalog
   teamId: string
 }) {
+  const visual = useVisualMode()
+  const Grid = visual ? 'div' : 'dl'
   const [all, setAll] = useState(false)
   const canExpand = result.tasks.length > 10
   const sample = all ? result.tasks : result.tasks.slice(0, 10)
@@ -170,11 +173,20 @@ export function MappingPreview({
             <StatusTime value={result.period.to} />. Сверьте результаты с
             задачами в трекере.
           </p>
-          <dl className="cp-workflow__metrics">
+          <Grid className={visual ? 'cp-metric-panel' : 'cp-workflow__metrics'}>
             {Object.entries(controls).map(([id, name]) => {
               const control = result.control_values.find(
                 (value) => value.metric_id === id,
               )
+              if (visual)
+                return (
+                  <MetricPointCard
+                    key={id}
+                    title={name}
+                    heading="h4"
+                    value={control?.value}
+                  />
+                )
               return (
                 <div key={id}>
                   <dt>{name}</dt>
@@ -188,7 +200,7 @@ export function MappingPreview({
                 </div>
               )
             })}
-          </dl>
+          </Grid>
         </>
       )}
     </section>

@@ -283,7 +283,7 @@ export function ProjectHistory({
               )
             })}
           </div>
-          <p>События по времени источника, UTC</p>
+          <p>События по времени источника</p>
           <div
             className="cp-history__plot"
             role="group"

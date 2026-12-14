@@ -5,7 +5,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import type { TaskEpic } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
-import { DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
+import { JournalList, DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import {
   epicEventKinds,
@@ -98,8 +98,8 @@ export function TaskEpicFlow({
       ) : (
         <>
           <p>
-            {epicPeriodLabel(flow.from, flow.to)} UTC. Динамика прямых задач.
-            Доля переоткрытий учитывает первое завершение и 30 дней наблюдения.
+            {epicPeriodLabel(flow.from, flow.to)} · динамика прямых задач. Доля
+            переоткрытий учитывает первое завершение и 30 дней наблюдения.
           </p>
           {flow.partial && (
             <p>
@@ -446,9 +446,19 @@ function EpicPeriodEvidence({
           {kind && events.length < period[kind] && (
             <p>Подробности доступны для части событий.</p>
           )}
-          <ul
+          <JournalList
             className="cp-epic-members"
-            aria-label="События выбранного периода"
+            listLabel="События выбранного периода"
+
+            id="epic-events"
+            label="Изменения за выбранный период"
+            disclosure="Список событий и задач"
+            entries={events.map((e, i) => ({
+              id: String(i),
+              at: e.at,
+              state: epicEventName(e.kind),
+              title: basisLabel(e.task) || 'Задача',
+            }))}
           >
             {events.map((event, index) => {
               const id = `epic-event-${event.task.id}-${String(index)}`
@@ -464,7 +474,7 @@ function EpicPeriodEvidence({
                 />
               )
             })}
-          </ul>
+          </JournalList>
         </>
       ) : (
         <EmptyState title="Подробности событий недоступны." />

@@ -1,3 +1,4 @@
+import { isUtcTimeZone } from '@/shared/lib/date-time'
 import { EmptyState } from '../empty-state'
 import { Button } from '@gravity-ui/uikit'
 import { useId, useState } from 'react'
@@ -159,7 +160,7 @@ export function SeriesChart({
     },
     xAxis: {
       type: 'datetime',
-      title: { text: 'Начало периода (UTC)' },
+      title: { text: 'Начало периода' },
       labels: { style: { fontSize: '14px' } },
     },
     yAxis: [
@@ -189,7 +190,8 @@ export function SeriesChart({
       <p>{summary}</p>
       <p>
         Единица измерения: {unit}
-        {unit.endsWith('.') ? '' : '.'} Часовой пояс: {timeZone}.
+        {unit.endsWith('.') ? '' : '.'}
+        {!isUtcTimeZone(timeZone) && ' Часовой пояс: ' + timeZone + '.'}
       </p>
       {series.length > 1 && (
         <fieldset>

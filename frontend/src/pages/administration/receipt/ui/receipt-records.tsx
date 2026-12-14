@@ -4,9 +4,9 @@ import { isUnavailableError, listReceiptRecords } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { adminLabels, contractLabel } from '@/shared/config'
 import {
+  JournalTable,
   SingleSelect,
   CursorPagination,
-  DataTable,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -83,7 +83,29 @@ export function ReceiptRecords({
       {data && (
         <>
           {data.data.length ? (
-            <DataTable label="Исходы записей">
+            <JournalTable
+              table={{ label: 'Исходы записей' }}
+              id={'package-' + receiptId}
+              label="Исходы на странице"
+              disclosure="Таблица записей"
+              entries={data.data.map((r) => ({
+                id: String(r.record_no),
+                state: contractLabel(adminLabels.recordOutcome, r.outcome),
+                ...(r.outcome === 'conflict' || r.outcome === 'rejected'
+                  ? { tone: 'issue' }
+                  : {}),
+                title: '№ ' + String(r.record_no) + ' · ' + r.record_kind,
+                note: [
+                  r.native_key,
+                  r.reason_code &&
+                    (Object.hasOwn(adminLabels.recordReason, r.reason_code)
+                      ? contractLabel(adminLabels.recordReason, r.reason_code)
+                      : r.reason_code),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }))}
+            >
               <thead>
                 <tr>
                   <th scope="col">Номер</th>
@@ -125,7 +147,7 @@ export function ReceiptRecords({
                   </tr>
                 ))}
               </tbody>
-            </DataTable>
+            </JournalTable>
           ) : (
             <EmptyState
               reason={outcome || page.cursor ? 'filters' : 'source'}

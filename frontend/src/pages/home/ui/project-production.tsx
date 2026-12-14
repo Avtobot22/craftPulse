@@ -1,10 +1,11 @@
+import { useVisualMode } from '@/shared/lib/visual-mode'
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { projectProduction } from '@/shared/api'
 import type { ApiClient, ProjectProductionReport } from '@/shared/api'
-import { DataTable, EmptyState } from '@/shared/ui'
+import { JournalPlot, EventJournal, DataTable, EmptyState } from '@/shared/ui'
 
 type Report = ProjectProductionReport
 type Observation = Report['cohorts'][number]['releases'][number]
@@ -81,6 +82,7 @@ export function ProjectProduction({
 }
 
 function ProductionResults({ report }: { report: Report }) {
+  const visual = useVisualMode()
   return (
     <>
       {report.limited && <p>Показаны данные из источников, доступных вам.</p>}
@@ -95,65 +97,81 @@ function ProductionResults({ report }: { report: Report }) {
                 Кандидаты отобраны за 48 часов до сигнала по окружению и
                 затронутым сервисам.
               </p>
-              {report.incidents.map(
-                ({ observation, services, candidates, candidateCount }) => (
-                  <article key={observationKey(observation)}>
-                    <h4>
-                      <EvidenceLink url={observation.sourceURL}>
-                        {observation.incident?.title ?? observation.externalId}
-                      </EvidenceLink>
-                    </h4>
-                    <p>
-                      {timestamp.format(Date.parse(observation.at))} UTC,{' '}
-                      {observation.environment},{' '}
-                      {services.map(({ name }) => name).join(', ')}
-                    </p>
-                    {observation.incident?.recoveredAt && (
+              <EventJournal
+                id="production-incidents"
+                label="Сигналы по окружениям"
+                disclosure="Инциденты и связанные деплои"
+                entries={report.incidents.map(
+                  ({ observation: o, services }) => ({
+                    id: observationKey(o),
+                    at: o.at,
+                    state: o.environment,
+                    title: o.incident?.title ?? o.externalId,
+                    note: services.map((s) => s.name).join(', '),
+                  }),
+                )}
+              >
+                {report.incidents.map(
+                  ({ observation, services, candidates, candidateCount }) => (
+                    <article key={observationKey(observation)}>
+                      <h4>
+                        <EvidenceLink url={observation.sourceURL}>
+                          {observation.incident?.title ??
+                            observation.externalId}
+                        </EvidenceLink>
+                      </h4>
                       <p>
-                        Восстановление{' '}
-                        {timestamp.format(
-                          Date.parse(observation.incident.recoveredAt),
-                        )}{' '}
-                        UTC.
+                        {timestamp.format(Date.parse(observation.at))},{' '}
+                        {observation.environment},{' '}
+                        {services.map(({ name }) => name).join(', ')}
                       </p>
-                    )}
-                    {observation.incident?.confirmed && (
-                      <p>
-                        Источник подтвердил связь с деплоем{' '}
-                        <code>
-                          {observation.incident.confirmed.source}/
-                          {observation.incident.confirmed.id}
-                        </code>
-                        .
-                      </p>
-                    )}
-                    {candidates.length === 0 ? (
-                      <EmptyState title="Доступных предыдущих деплоев в этом окне нет." />
-                    ) : (
-                      <details>
-                        <summary>
-                          Деплои перед сигналом —{' '}
-                          {decimal.format(candidateCount)}
-                        </summary>
-                        {candidateCount > candidates.length && (
-                          <p>Показаны {candidates.length} последних.</p>
-                        )}
-                        <ul>
-                          {candidates.map(
-                            ({ observation: release, service }) => (
-                              <li key={observationKey(release)}>
-                                <b>{service.name}</b>
-                                {', '}
-                                <Release release={release} />
-                              </li>
-                            ),
+                      {observation.incident?.recoveredAt && (
+                        <p>
+                          Восстановление{' '}
+                          {timestamp.format(
+                            Date.parse(observation.incident.recoveredAt),
                           )}
-                        </ul>
-                      </details>
-                    )}
-                  </article>
-                ),
-              )}
+                          .
+                        </p>
+                      )}
+                      {observation.incident?.confirmed && (
+                        <p>
+                          Источник подтвердил связь с деплоем{' '}
+                          <code>
+                            {observation.incident.confirmed.source}/
+                            {observation.incident.confirmed.id}
+                          </code>
+                          .
+                        </p>
+                      )}
+                      {candidates.length === 0 ? (
+                        <EmptyState title="Доступных предыдущих деплоев в этом окне нет." />
+                      ) : (
+                        <details>
+                          <summary>
+                            Деплои перед сигналом —{' '}
+                            {decimal.format(candidateCount)}
+                          </summary>
+                          {candidateCount > candidates.length && (
+                            <p>Показаны {candidates.length} последних.</p>
+                          )}
+                          <ul>
+                            {candidates.map(
+                              ({ observation: release, service }) => (
+                                <li key={observationKey(release)}>
+                                  <b>{service.name}</b>
+                                  {', '}
+                                  <Release release={release} />
+                                </li>
+                              ),
+                            )}
+                          </ul>
+                        </details>
+                      )}
+                    </article>
+                  ),
+                )}
+              </EventJournal>
             </section>
           )}
           {report.cohorts.map((cohort) => (
@@ -184,16 +202,35 @@ function ProductionResults({ report }: { report: Report }) {
                 </tbody>
               </DataTable>
               {cohort.releases.length > 0 && (
-                <details>
-                  <summary>Последние наблюдения деплоев</summary>
-                  <ul>
-                    {cohort.releases.map((release) => (
-                      <li key={observationKey(release)}>
-                        <Release release={release} />
-                      </li>
-                    ))}
-                  </ul>
-                </details>
+                <>
+                  {visual && (
+                    <JournalPlot
+                      label="Исходы деплоев"
+                      entries={cohort.releases.map((r) => ({
+                        id: observationKey(r),
+                        at: r.at,
+                        title: r.source + '/' + r.externalId,
+                        state:
+                          deploymentStatus[r.deployment?.status ?? 'unknown'] ??
+                          'Исход неизвестен',
+                        ...(r.deployment?.status === 'failed'
+                          ? { tone: 'issue' }
+                          : {}),
+                        note: r.deployment?.sourceSHA?.slice(0, 12),
+                      }))}
+                    />
+                  )}
+                  <details>
+                    <summary>Последние наблюдения деплоев</summary>
+                    <ul>
+                      {cohort.releases.map((release) => (
+                        <li key={observationKey(release)}>
+                          <Release release={release} />
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </>
               )}
             </section>
           ))}
@@ -216,7 +253,7 @@ function Release({ release }: { release: Observation }) {
         {release.source}/{release.externalId}
       </EvidenceLink>
       {', '}
-      {timestamp.format(Date.parse(release.at))} UTC,{' '}
+      {timestamp.format(Date.parse(release.at))},{' '}
       {deploymentStatus[d.status] ?? d.status}
       {d.sourceSHA && (
         <>

@@ -1,3 +1,4 @@
+import { attemptEntry } from '@/entities/check-report'
 import { Button } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { SourceLink } from '@/entities/activity'
@@ -5,7 +6,7 @@ import { MetricValue } from '@/entities/metric'
 import { pipelineAttemptPages } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import { contractLabel, contractLabels } from '@/shared/config'
-import { ErrorState, LoadingState, EmptyState } from '@/shared/ui'
+import { JournalList, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
 
 type Attempt = OpenCodes<components['schemas']['Attempt']>
 
@@ -112,11 +113,17 @@ export function TaskPipelineAttempts({
         </div>
       )}
       {jobs.length > 0 && (
-        <ul className="cp-task-detail__jobs">
+        <JournalList
+          className="cp-task-detail__jobs"
+          id={'task-attempts-' + pipelineId}
+          label="Исходы попыток CI"
+          disclosure="Задания и попытки"
+          entries={jobs.flatMap((j) => j.attempts.map(attemptEntry))}
+        >
           {jobs.map(({ key, attempts }) => (
             <JobAttempts key={key} attempts={attempts} />
           ))}
-        </ul>
+        </JournalList>
       )}
       {attempts.isSuccess && jobs.length === 0 && !attempts.hasNextPage && (
         <EmptyState title="Нет данных о попытках." />

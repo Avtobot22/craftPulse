@@ -5,7 +5,7 @@ export const VisualMode = createContext(false)
 export const useVisualMode = () => useContext(VisualMode)
 
 // The trial is per tab, organization and account. Never change server preferences.
-export function useVisualChoice(key: string, defaultActive: boolean) {
+export function useVisualChoice(key: string) {
   const location = useLocation()
   const navigate = useNavigate()
   const [choice, choose] = useState(() => {
@@ -22,7 +22,7 @@ export function useVisualChoice(key: string, defaultActive: boolean) {
       : location.hash === '#classic'
         ? false
         : null
-  const active = override ?? choice ?? defaultActive
+  const active = override ?? choice ?? true
   if (override !== null && override !== choice) choose(override)
   useEffect(() => {
     try {

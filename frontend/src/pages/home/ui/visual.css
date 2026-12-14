@@ -25,7 +25,6 @@
   order: 2;
 }
 .pv-card,
-.pv-cloud,
 .pv-list {
   display: flex;
   flex-direction: column;
@@ -57,7 +56,6 @@
   font-size: 14px;
 }
 .pv-card small,
-.pv-cloud small,
 .pv-between small {
   color: var(--ws-muted);
   font-size: 13px;
@@ -78,8 +76,7 @@
 .pv-between,
 .pv-key,
 .pv-stat,
-.pv-list > div,
-.pv-group > div {
+.pv-list > div {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -89,8 +86,7 @@
 .pv-list > div {
   justify-content: space-between;
 }
-.pv-card > .pv-between:last-child:not(:only-child),
-.pv-group + small:last-child {
+.pv-card > .pv-between:last-child:not(:only-child) {
   margin-top: auto;
 }
 .pv-stat b,
@@ -129,8 +125,7 @@
   background: var(--g-color-base-simple-hover);
 }
 .pv-flow button,
-.pv-heat a,
-.pv-group a {
+.pv-heat a {
   display: grid;
   gap: 8px;
   align-content: center;
@@ -149,7 +144,6 @@
 }
 .pv-flow button:is(:hover, :focus-visible, [aria-pressed='true']),
 .pv-heat a:is(:hover, :focus-visible, :active),
-.pv-group a:is(:hover, :focus-visible),
 .pv-text[aria-pressed='true'],
 .pv-line[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--ws-accent);
@@ -157,8 +151,7 @@
 .pv-heat a:focus-visible,
 .pv-flow button:focus-visible,
 .pv-line:focus-visible,
-.pv-text:focus-visible,
-.pv-group a:focus-visible {
+.pv-text:focus-visible {
   outline: 2px solid var(--ws-accent);
   outline-offset: 2px;
 }
@@ -179,20 +172,6 @@ a.pv-line > span:first-child {
 }
 .pv-heat b {
   font-size: 22px;
-}
-.pv-group {
-  display: grid;
-  grid-template-columns: minmax(88px, 25%) 1fr;
-  gap: var(--g-spacing-2);
-  align-items: center;
-}
-.pv-group a {
-  padding: 5px 10px;
-  border-radius: 7px;
-  font-size: 13px;
-}
-.pv-group a.pv-old {
-  background: color-mix(in srgb, var(--pv-warn) 17%, var(--ws-surface));
 }
 .pv-bars {
   display: flex;
@@ -250,11 +229,7 @@ a.pv-line > span:first-child {
   background: var(--pv-green);
 }
 .pv-dim {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--cp-divider) 0 3px,
-    var(--ws-muted) 3px 5px
-  );
+  background: color-mix(in srgb, var(--ws-muted) 64%, var(--cp-surface));
 }
 .pv-ink {
   background: var(--ws-muted);
@@ -283,8 +258,8 @@ a.pv-line > span:first-child {
   height: 100%;
   display: block;
 }
-.pv-hatch {
-  background: repeating-linear-gradient(-45deg, #c37616 0 2px, #fae1ae 2px 5px);
+.pv-wait {
+  background: var(--pv-warn);
 }
 .pv-list {
   gap: 4px;
@@ -345,17 +320,10 @@ a.pv-line > span:first-child {
     font-size: 11px;
     word-spacing: 3em;
   }
-  .pv-group {
-    grid-template-columns: 76px 1fr;
-  }
-  .pv-group > div {
-    gap: 4px;
-  }
 }
 @media (pointer: coarse) {
   .pv-line,
-  .pv-text,
-  .pv-group a {
+  .pv-text {
     min-height: 40px;
     box-sizing: border-box;
   }

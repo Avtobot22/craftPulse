@@ -1,3 +1,4 @@
+import { isUtcTimeZone } from '@/shared/lib/date-time'
 import { EmptyState } from '@/shared/ui'
 import { MetricTime } from '@/entities/metric'
 import type { MetricRevision } from '@/shared/api'
@@ -92,8 +93,12 @@ export function RevisionInputs({
           <dd>
             <MetricTime timeZone={revision.timezone} value={revision.as_of} />
           </dd>
-          <dt>Часовой пояс</dt>
-          <dd>{revision.timezone}</dd>
+          {!isUtcTimeZone(revision.timezone) && (
+            <>
+              <dt>Часовой пояс</dt>
+              <dd>{revision.timezone}</dd>
+            </>
+          )}
           <dt>Срез знания</dt>
           <dd>{revision.knowledge_seq}</dd>
           <dt>Опубликована</dt>

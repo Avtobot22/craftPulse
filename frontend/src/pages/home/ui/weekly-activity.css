@@ -1,0 +1,177 @@
+.cp-ops__activity:has(.cp-weekly__controls) {
+  container: weekly / inline-size;
+}
+.cp-weekly__controls {
+  margin-top: 8px;
+  --g-color-line-brand: var(--ws-muted);
+  --g-color-text-brand-heavy: var(--ws-ink);
+  --g-color-base-selection: var(--g-color-base-generic);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cp-weekly__controls .cp-ops__series .g-button__text {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.84rem;
+  white-space: normal;
+}
+.cp-weekly__controls .cp-ops__series b {
+  white-space: nowrap;
+}
+.cp-weekly__controls .g-button[aria-pressed='true'] {
+  --g-button-background-color: var(--ws-accent);
+  --g-button-text-color: var(--cp-surface);
+}
+.cp-weekly__plot {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 16px 0 12px;
+  position: relative;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.cp-weekly__plot:before {
+  content: '';
+  position: absolute;
+  inset: 24px 0 auto;
+  height: 136px;
+  border-block: 1px solid var(--cp-divider);
+  pointer-events: none;
+}
+.cp-weekly__plot:after {
+  content: '';
+  position: absolute;
+  inset: 92px 0 auto;
+  border-top: 1px solid var(--cp-divider);
+  pointer-events: none;
+}
+.cp-overview .cp-weekly__plot a:any-link:not(.g-button) {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--ws-ink);
+  padding-top: 24px;
+  border-radius: 8px;
+}
+.cp-weekly__date {
+  font-size: 0.81rem;
+  color: var(--ws-muted);
+  white-space: nowrap;
+}
+.cp-weekly__track {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 136px;
+  width: 100%;
+  gap: 4px;
+}
+.cp-weekly__track b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cp-weekly__track > span {
+  display: block;
+  flex-shrink: 0;
+  width: min(50%, 52px);
+  height: var(--cp-week-size);
+  border-radius: 5px 5px 0 0;
+  background: var(--ws-accent);
+}
+.cp-weekly__plot a:is(:hover, :focus-visible) .cp-weekly__track > span {
+  background: color-mix(in srgb, var(--ws-accent) 78%, var(--ws-ink));
+}
+.cp-weekly__plot a:is(:hover, :focus-visible) .cp-weekly__date {
+  text-decoration: underline;
+  color: var(--ws-ink);
+}
+@container weekly (max-width:38rem) {
+  .cp-weekly__controls {
+    --g-text-body-1-font-size: 0.8125rem;
+  }
+  .cp-weekly__controls .cp-ops__series {
+    display: grid;
+    width: 100%;
+    align-items: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cp-weekly__controls .cp-ops__series button {
+    height: auto;
+    padding: 7px 10px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .cp-weekly__controls .cp-ops__series .g-button__text {
+    flex: 1;
+    align-self: stretch;
+    font-size: inherit;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.4;
+    gap: 3px;
+  }
+  .cp-weekly__controls .cp-ops__series b {
+    margin: auto 0 0;
+    font-size: 1rem;
+  }
+  .cp-ops__activity header p {
+    margin-bottom: 0;
+  }
+}
+@container weekly (max-width:56rem) {
+  .cp-weekly__plot[data-dense='true'] {
+    container: compact-weeks / inline-size;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+  .cp-weekly__plot[data-dense='true']:before,
+  .cp-weekly__plot[data-dense='true']:after {
+    display: none;
+  }
+}
+@container weekly (max-width:38rem) {
+  .cp-weekly__plot {
+    container: compact-weeks / inline-size;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+  .cp-weekly__plot:before,
+  .cp-weekly__plot:after {
+    display: none;
+  }
+}
+@container compact-weeks (min-width:0px) {
+  .cp-overview .cp-weekly__plot a:any-link:not(.g-button) {
+    display: grid;
+    grid-template-columns: 4.4rem minmax(0, 1fr);
+    gap: 6px;
+    padding: 10px 0;
+  }
+  .cp-weekly__track {
+    grid-area: 1/2;
+    height: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4rem;
+    gap: 6px;
+  }
+  .cp-weekly__track b {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+  .cp-weekly__track > span {
+    width: var(--cp-week-size);
+    height: 11px;
+    border-radius: 0 4px 4px 0;
+  }
+}

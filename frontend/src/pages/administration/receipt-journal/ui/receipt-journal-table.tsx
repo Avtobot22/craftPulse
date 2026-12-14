@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router'
 import { ReceiptStatusBadge } from '@/entities/receipt'
 import type { components, OpenCodes } from '@/shared/api'
 import { adminLabels, adminLinks, contractLabel } from '@/shared/config'
-import { DataTable, StatusTime } from '@/shared/ui'
+import { JournalTable, StatusTime } from '@/shared/ui'
 
 type ReceiptSummary = OpenCodes<components['schemas']['ReceiptSummary']>
 
@@ -14,7 +14,43 @@ export function ReceiptJournalTable({
   const location = useLocation()
   const journalState: unknown = location.state
   return (
-    <DataTable label="Пакеты в журнале приёма">
+    <JournalTable
+      table={{ label: 'Пакеты в журнале приёма' }}
+      id="receipts"
+      label="Приём пакетов на странице"
+      disclosure="Таблица пакетов"
+      entries={receipts.map((r) => ({
+        id: r.id,
+        at: r.received_at,
+        state: contractLabel(adminLabels.receiptStatus, r.status),
+        ...(r.status === 'rejected'
+          ? { tone: 'issue' }
+          : r.status === 'partial'
+            ? { tone: 'partial' }
+            : r.status === 'duplicate'
+              ? { tone: 'muted' }
+              : {}),
+        title: [
+          contractLabel(adminLabels.receiptChannel, r.channel),
+          r.schema_id,
+          r.schema_version,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        note: (
+          <>
+            Принято {r.accepted_count} из {r.record_count} · Отклонено{' '}
+            {r.rejected_count} ·{' '}
+            <Link
+              to={adminLinks.receipt(r.id)}
+              state={{ journalSearch: location.search, journalState }}
+            >
+              Открыть квитанцию
+            </Link>
+          </>
+        ),
+      }))}
+    >
       <thead>
         <tr>
           <th scope="col">Квитанция</th>
@@ -79,6 +115,6 @@ export function ReceiptJournalTable({
           </tr>
         ))}
       </tbody>
-    </DataTable>
+    </JournalTable>
   )
 }

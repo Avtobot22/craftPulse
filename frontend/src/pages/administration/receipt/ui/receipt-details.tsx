@@ -4,7 +4,7 @@ import { ReceiptStatusBadge } from '@/entities/receipt'
 import type { components, OpenCodes } from '@/shared/api'
 import { safeReturnTo } from '@/shared/auth'
 import { adminLabels, adminLinks, contractLabel } from '@/shared/config'
-import { StatusTime } from '@/shared/ui'
+import { FactList, FactBar, StatusTime } from '@/shared/ui'
 
 type Receipt = OpenCodes<components['schemas']['Receipt']>
 
@@ -82,16 +82,23 @@ export function ReceiptDetails({
           <dd>{receipt.schema_version ?? 'Не указана'}</dd>
         </div>
       </dl>
-      <dl className="cp-surface cp-detail-panel cp-receipt__fields cp-receipt__counts">
-        {counts.map(([label, value]) => (
+      <FactList classicClassName="cp-surface cp-detail-panel cp-receipt__fields cp-receipt__counts">
+        {counts.map(([label, value], i) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>
               <Text variant="header-2">{value}</Text>
+              {i > 0 && (
+                <FactBar
+                  value={value}
+                  maximum={receipt.record_count}
+                  label={label + ' от числа записей'}
+                />
+              )}
             </dd>
           </div>
         ))}
-      </dl>
+      </FactList>
       <p>
         <strong>Затронутые показатели</strong>{' '}
         {receipt.affected_metrics.length

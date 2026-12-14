@@ -114,6 +114,12 @@ export function useMetricPoint(
       )?.value
       return {
         step,
+        history: selected && {
+          points: selected.points,
+          selected: point,
+          step,
+          timeZone: revision.timezone,
+        },
         accessLimited,
         // An assessed T05 is the exact count of numerator tasks. The API
         // stores the count in value rather than repeating it in numerator.

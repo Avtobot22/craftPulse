@@ -5,6 +5,10 @@ export function isDateTime(value: string) {
   return dateTime.test(value) && Number.isFinite(Date.parse(value))
 }
 
+export function isUtcTimeZone(zone: string) {
+  return zone === 'UTC' || zone === 'Etc/UTC'
+}
+
 export function isDisplayTimeZone(value: unknown): value is string {
   if (typeof value !== 'string' || !value) return false
   try {

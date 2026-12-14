@@ -1,0 +1,161 @@
+.cp-agenda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  container: agenda/inline-size;
+}
+.cp-timeline .cp-agenda-filter > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  list-style: none;
+  min-height: 30px;
+}
+.cp-agenda-filter > summary strong::first-letter {
+  text-transform: uppercase;
+}
+.cp-agenda-filter > summary span,
+.cp-agenda-sources summary,
+.cp-agenda__topic small,
+.cp-agenda__time,
+.cp-agenda__body > div {
+  color: var(--g-color-text-secondary);
+  font-size: 0.875rem;
+}
+.cp-agenda-filter > summary b {
+  margin-inline-start: auto;
+  color: var(--g-color-text-brand);
+  font-weight: 500;
+  font-size: 0.875rem;
+}
+.cp-agenda-filter > summary b:after {
+  content: ' ＋';
+}
+.cp-agenda-filter[open] > summary b:after {
+  content: ' −';
+}
+.cp-agenda-filter[open] > summary {
+  margin-bottom: 12px;
+}
+.cp-agenda__topic {
+  --agenda-mark: var(--g-color-text-secondary);
+  line-height: 1.45;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cp-agenda__topic[data-issue='true'] {
+  --agenda-mark: var(--g-color-text-brand);
+}
+.cp-agenda__topic > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cp-agenda__topic > header > span {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  height: 48px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--agenda-mark) 9%, transparent);
+  color: var(--agenda-mark);
+  border-radius: 12px;
+}
+.cp-agenda__topic h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.cp-agenda__question {
+  background: var(--cp-canvas);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-block: 16px 4px;
+  font-weight: 500;
+}
+.cp-agenda__question > div {
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--g-color-text-secondary);
+}
+.cp-agenda__body small {
+  display: block;
+}
+.cp-agenda__topic {
+  overflow-wrap: anywhere;
+}
+.cp-agenda__row {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr) max-content;
+  gap: 10px 24px;
+  padding: 16px 4px 16px 20px;
+  align-items: baseline;
+  position: relative;
+}
+.cp-agenda__row:last-child {
+  padding-bottom: 4px;
+}
+.cp-agenda__row:before {
+  position: absolute;
+  content: '';
+  top: 23px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--agenda-mark);
+}
+.cp-agenda__row:not(:last-child):after {
+  content: '';
+  position: absolute;
+  width: 1px;
+  left: 5px;
+  top: 34px;
+  bottom: -19px;
+  background: var(--cp-divider);
+}
+.cp-agenda__links {
+  display: grid;
+  gap: 5px;
+  font-size: 0.875rem;
+  text-align: right;
+}
+.cp-agenda__links a {
+  color: var(--g-color-text-brand);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+.cp-agenda__links button {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: var(--g-color-text-secondary);
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+.cp-agenda__links button:hover {
+  text-decoration: underline;
+}
+.cp-agenda__row .cp-timeline__details {
+  grid-column: 1/-1;
+  background: var(--cp-canvas);
+}
+.cp-agenda__topic[data-issue='true'] .cp-agenda__body > div {
+  color: var(--agenda-mark);
+}
+@container agenda (max-width:45rem) {
+  .cp-agenda__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .cp-agenda__links {
+    display: flex;
+    gap: 8px 18px;
+    flex-wrap: wrap;
+    text-align: left;
+    padding-block: 5px;
+  }
+}

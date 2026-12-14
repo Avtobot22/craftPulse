@@ -1,8 +1,9 @@
+import { requirementEntry } from './requirement-entry'
 import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import type { components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { EmptyState, InspectionLink } from '@/shared/ui'
+import { JournalList, EmptyState, InspectionLink } from '@/shared/ui'
 
 export function RequirementTests({
   taskKey,
@@ -23,7 +24,12 @@ export function RequirementTests({
             Выберите сборку, чтобы увидеть исходы тестов с отметкой {taskKey},
             конфигурации и попытки. Показаны последние доступные сборки, до 20.
           </p>
-          <ul>
+          <JournalList
+            id="requirement-tests"
+            label="Сборки с тестами требования"
+            disclosure="Список сборок"
+            entries={runs.map((r) => requirementEntry(r, scope))}
+          >
             {runs.map((run) => (
               <li key={run.id}>
                 <InspectionLink
@@ -46,7 +52,7 @@ export function RequirementTests({
                 </InspectionLink>
               </li>
             ))}
-          </ul>
+          </JournalList>
         </>
       ) : (
         <EmptyState

@@ -1,133 +1,20 @@
 import { Card } from '@gravity-ui/uikit'
 import { formatValue, metricReason } from '@/entities/metric'
-import type { components, OpenCodes } from '@/shared/api'
-import { contractLabel } from '@/shared/config'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { CodeSnapshot } from './code-snapshot'
+import type { Fact, MetricId } from '../model/code-facts'
+import {
+  metricLabels,
+  statisticOrder,
+  emptyReasons,
+  measuredValue,
+  statistic,
+  sourceName,
+  volumeShare,
+  sameSnapshot,
+} from '../model/code-facts'
 import { EmptyState, HistoryDisclosure, StatusTime } from '@/shared/ui'
 import './overview-code-facts.css'
-
-type Fact = OpenCodes<
-  components['schemas']['ComponentOverview']['facts'][number]
->
-
-const metricLabels = {
-  C01: 'Объём проанализированного кода',
-  C04: 'Цикломатическая сложность функций',
-  C05: 'Доля функций выше порога сложности',
-  C06: 'Длина функций',
-  C07: 'Число параметров функции',
-  C08: 'Доля дублированных строк',
-  C09: 'Группы дубликатов',
-}
-
-type MetricId = keyof typeof metricLabels
-
-const statisticOrder = new Map([
-  ['production', 0],
-  ['test', 1],
-  ['p50', 0],
-  ['p90', 1],
-  ['max', 2],
-  ['above_threshold', 3],
-  ['over_five', 3],
-])
-
-const estimators = {
-  production: 'Основной код',
-  test: 'Тестовый код',
-  p50: 'Медиана',
-  p90: '90-й процентиль',
-  over_five: 'Функций с более чем пятью параметрами',
-  max: 'Максимум',
-  above_threshold: 'Длиннее порога',
-}
-
-const sources = { builtin: 'Штатная проверка', import: 'Импортированный отчёт' }
-
-const emptyReasons: Record<string, string> = {
-  code_profile_missing:
-    'Для этого компонента анализ кода не настроен. Чтобы увидеть структуру кода, дубликаты и историю Git, выберите компонент с профилем анализа кода.',
-  code_report_missing:
-    'Профиль подтверждён. Чтобы увидеть структуру кода, нужен полный отчёт анализа этого компонента.',
-}
-
-function measuredValue({ value, metric_id, estimator }: Fact) {
-  if (
-    (value.unit === 'ratio' || value.unit === 'percent') &&
-    (value.denominator === null || value.denominator <= 0)
-  )
-    return undefined
-
-  const isLineCount =
-    metric_id === 'C01' ||
-    (metric_id === 'C06' && estimator !== 'above_threshold')
-  const unit = value.unit === 'count' ? (isLineCount ? 'стр.' : '') : value.unit
-  if (
-    (value.state === 'ASSESSED' || value.state === 'PROVISIONAL') &&
-    value.value !== null
-  )
-    return formatValue(value.value, unit)
-  if (
-    value.state === 'BOUNDED' &&
-    (value.bound?.kind === 'lower' || value.bound?.kind === 'upper')
-  ) {
-    const { kind, value: bound } = value.bound
-    return (
-      (kind === 'lower' ? 'Не менее ' : 'Не более ') +
-      formatValue(bound, unit, kind)
-    )
-  }
-  return undefined
-}
-
-function statistic(fact: Fact, variants: number) {
-  if (fact.estimator) return contractLabel(estimators, fact.estimator)
-  return variants > 1 ? 'Вариант измерения не указан' : 'Значение'
-}
-
-function sourceName(fact: Fact) {
-  return [contractLabel(sources, fact.source), fact.producer, fact.language]
-    .filter(Boolean)
-    .join(', ')
-}
-
-function sameSnapshot(first: Fact, second: Fact) {
-  return (
-    first.source === second.source &&
-    first.producer === second.producer &&
-    first.language === second.language &&
-    first.window.from === second.window.from &&
-    first.window.to === second.window.to
-  )
-}
-
-function volumeShare(facts: Fact[]) {
-  const [production, test] = facts
-  if (
-    facts.length !== 2 ||
-    !production ||
-    !test ||
-    production.estimator !== 'production' ||
-    test.estimator !== 'test' ||
-    !sameSnapshot(production, test)
-  )
-    return undefined
-
-  const [mainLines, testLines] = [production.value, test.value]
-  if (
-    mainLines.state !== 'ASSESSED' ||
-    testLines.state !== 'ASSESSED' ||
-    mainLines.unit !== 'count' ||
-    testLines.unit !== 'count' ||
-    mainLines.value === null ||
-    testLines.value === null ||
-    mainLines.value < 0 ||
-    testLines.value < 0 ||
-    mainLines.value + testLines.value === 0
-  )
-    return undefined
-
-  return mainLines.value / (mainLines.value + testLines.value)
-}
 
 function CodeFact({
   facts,
@@ -250,6 +137,7 @@ export function OverviewCodeFacts({
   facts: Fact[]
   reason: string | undefined
 }) {
+  const visual = useVisualMode()
   const ids = new Set(facts.map((fact) => fact.metric_id))
   const hasVolume = ids.has('C01')
   const hasFunctions = functionMetrics.some((id) => ids.has(id))
@@ -269,6 +157,8 @@ export function OverviewCodeFacts({
             'Пока нет доступных измерений. Проверьте матрицу и отчёт анализа компонента.'
           }
         />
+      ) : visual ? (
+        <CodeSnapshot facts={facts} />
       ) : (
         <div className="cp-code-facts__layout">
           {(hasVolume || hasDuplicates) && (

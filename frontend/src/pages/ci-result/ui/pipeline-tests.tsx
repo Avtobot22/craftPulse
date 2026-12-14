@@ -7,6 +7,8 @@ import { testExecutionPages } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
 import {
+  FactList,
+  FactBar,
   SingleSelect,
   DataStateBadge,
   ErrorState,
@@ -86,7 +88,7 @@ export function PipelineTests({
       <DataStateBadge state={testState(state)} />
       {junitMessage && <p>{junitMessage}</p>}
       {(counts.length > 0 || distinct_cases != null || executions != null) && (
-        <dl className="cp-ci-facts cp-ci-test-counts">
+        <FactList classicClassName="cp-ci-facts cp-ci-test-counts">
           {counts.map(([outcome, count]) => (
             <div key={outcome}>
               <dt>{contractLabel(testOutcomeLabels, outcome)}</dt>
@@ -108,10 +110,17 @@ export function PipelineTests({
           {passRate && (
             <div>
               <dt>Доля успешных без пропущенных</dt>
-              <dd>{passRate}</dd>
+              <dd>
+                {passRate}
+                <FactBar
+                  value={passed}
+                  maximum={denominator}
+                  label="Доля успешных без пропущенных"
+                />
+              </dd>
             </div>
           )}
-        </dl>
+        </FactList>
       )}
       {(junit === 'received' || junit === 'partial') && (
         <div className="cp-ci-actions">
@@ -219,6 +228,22 @@ export function PipelineTestExecutions({
             // The API does not return an execution ID. Even identical rows can
             // represent separate report executions.
             key: `${String(page)}:${String(index)}`,
+            entry: {
+              id: `${String(page)}:${String(index)}`,
+              state: contractLabel(testOutcomeLabels, execution.outcome),
+              title: execution.test_case.key,
+              note: [
+                attemptLabel,
+                execution.duration_ms !== null &&
+                  String(execution.duration_ms) + ' мс',
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              ...(execution.outcome === 'failed' ||
+              execution.outcome === 'error'
+                ? { tone: 'issue' as const }
+                : {}),
+            },
             cells: [
               <div key="case">
                 <code>{execution.test_case.key}</code>
@@ -351,6 +376,12 @@ export function PipelineTestExecutions({
           )}
           {rows.length > 0 && (
             <PipelineTable
+              journal={{
+                id: 'tests-' + pipelineId,
+                label: 'Исходы загруженных выполнений',
+                disclosure: 'Таблица выполнений',
+                entries: rows.map((r) => r.entry),
+              }}
               label="Выполнения тестов"
               columns={[
                 'Тест',

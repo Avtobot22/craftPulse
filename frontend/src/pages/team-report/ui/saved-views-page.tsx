@@ -96,7 +96,7 @@ export function SavedViewsPage({ api }: { api: ApiClient }) {
             <tr>
               <th scope="col">Название</th>
               <th scope="col">Область</th>
-              <th scope="col">Период (UTC)</th>
+              <th scope="col">Период</th>
               <th scope="col">Действия</th>
             </tr>
           </thead>

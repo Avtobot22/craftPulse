@@ -1,3 +1,4 @@
+import { openRecords } from '../../../test/open-records'
 import { pasteCalendar } from '../../../test/paste-calendar'
 import {
   act,
@@ -19,6 +20,7 @@ import {
   projects,
   teams,
 } from '../../../test/fixtures'
+import { v28Attempts, jobKey } from '../../../test/pipeline-fixtures'
 import { chooseOption } from '../../../test/choose-option'
 import {
   mrReference,
@@ -121,11 +123,14 @@ function mount(
       ),
     } satisfies Schema['TimelinePage']),
   ciRead = false,
+  attempts?: () => Response,
 ) {
   const requests = vi.fn(respond)
   const runtime = createAppRuntime((input) => {
     if (typeof input !== 'string') throw new Error('Expected a request URL')
     const url = new URL(input, 'https://craftpulse.test')
+    if (attempts && url.pathname.endsWith('/attempts'))
+      return Promise.resolve(attempts())
     switch (url.pathname) {
       case '/api/v1/me':
         return Promise.resolve(
@@ -189,6 +194,7 @@ it('shows completed builds and a direct results link for the selected outcome', 
   expect(
     await screen.findByRole('heading', { name: 'Завершённые сборки' }),
   ).toBeVisible()
+  await openRecords('Список сборок')
   const list = within(
     screen.getByRole('list', { name: 'Сборки по времени завершения' }),
   )
@@ -254,6 +260,7 @@ it('оставляет исход сборки в основном ряду и �
 
 it('applies the People and object filters through the URL and HTTP query', async () => {
   const { router, requests } = mount()
+  await openRecords('Все события')
   expect(await screen.findByText('Бот ревью')).toBeVisible()
   expect(screen.getByText('Система')).toBeVisible()
   expect(screen.getByText('Вид участника неизвестен')).toBeVisible()
@@ -292,6 +299,7 @@ it('applies the People and object filters through the URL and HTTP query', async
   fireEvent.click(toggle)
   fireEvent.click(screen.getByRole('button', { name: 'Применить' }))
 
+  fireEvent.click(await screen.findByText('Все события (1)'))
   await waitFor(() => {
     expect(requests.mock.lastCall?.[0].get('actor_kind')).toBe('human')
     const events = within(
@@ -320,7 +328,9 @@ it('applies the People and object filters through the URL and HTTP query', async
   expect(filters.getByText('Событий за запрос: 50')).toBeVisible()
   expect(filters.queryByText(/Задачи/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
-  expect(await screen.findByText('Бот ревью')).toBeVisible()
+  await screen.findByText('Бот ревью')
+  await openRecords('Все события')
+  expect(screen.getByText('Бот ревью')).toBeVisible()
   expect(new URLSearchParams(router.state.location.search).has('limit')).toBe(
     false,
   )
@@ -332,6 +342,7 @@ it('applies the People and object filters through the URL and HTTP query', async
 
 it('keeps late and backfilled events at event time and links each object to its source', async () => {
   mount()
+  await openRecords('Все события')
   const list = within(
     await screen.findByRole('list', { name: 'События по времени' }),
   )
@@ -350,8 +361,8 @@ it('keeps late and backfilled events at event time and links each object to its 
   const row = within(item)
   expect(row.getByText('Получено с опозданием')).toBeVisible()
   expect(row.getByText('Загружено с историей')).toBeVisible()
-  expect(row.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
-  expect(row.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
+  expect(row.getByText(/02\.10\.2026.*09:00:00$/)).toBeVisible()
+  expect(row.getByText(/06\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(
     row.getByRole('link', { name: 'Открыть в jira.example' }),
   ).toHaveAttribute('href', taskReference.source_url)
@@ -380,7 +391,7 @@ it('names the source and its boundary for an older date, then shows a covered em
     screen.getByRole('region', { name: 'История по источникам' }),
   )
   expect(coverage.getByText('GitLab')).toBeVisible()
-  expect(coverage.getByText(/01\.10\.2026.*UTC$/)).toBeVisible()
+  expect(coverage.getByText(/01\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(
     screen.queryByText('Нет событий за выбранный период'),
   ).not.toBeInTheDocument()
@@ -396,6 +407,7 @@ it('names the source and its boundary for an older date, then shows a covered em
 
 it('discloses the field, before and after values, actor, clocks and observation method', async () => {
   mount()
+  await openRecords('Все события')
   const opener = await screen.findByRole('button', { name: 'Изменение поля' })
   expect(opener).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(opener)
@@ -412,8 +424,8 @@ it('discloses the field, before and after values, actor, clocks and observation 
   ]) {
     expect(details.getByText(value)).toBeVisible()
   }
-  expect(details.getByText(/02\.10\.2026.*09:00:00 UTC$/)).toBeVisible()
-  expect(details.getByText(/06\.10\.2026.*00:00:00 UTC$/)).toBeVisible()
+  expect(details.getByText(/02\.10\.2026.*09:00:00$/)).toBeVisible()
+  expect(details.getByText(/06\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(
     details.getByRole('link', { name: 'Открыть в jira.example' }),
   ).toHaveAttribute('href', taskReference.source_url)
@@ -520,7 +532,7 @@ it('requests a historical revision and labels the knowledge cut with its date', 
     } satisfies Schema['TimelinePage']),
   )
   expect(await screen.findByText('Срез знания по ревизии')).toBeVisible()
-  expect(await screen.findByText(/03\.10\.2026.*UTC$/)).toBeVisible()
+  expect(await screen.findByText(/03\.10\.2026.*00:00:00$/)).toBeVisible()
   expect(requests.mock.lastCall?.[0].get('revision_id')).toBe(revisionId)
 })
 
@@ -543,6 +555,7 @@ it('keeps visible rows during a cursor retry and marks limited access without a 
       data: [taskEvent],
     } satisfies Schema['TimelinePage'])
   })
+  await openRecords('Все события')
   fireEvent.click(await screen.findByRole('button', { name: 'Ещё' }))
   expect(
     await screen.findByText('Не удалось загрузить следующие события'),
@@ -736,4 +749,70 @@ it('uses the account time zone for the visible chart and the requested interval'
   expect(range.value.replace(/[\u2066-\u2069]/gu, '')).toBe(
     '02.10.2026 09:00 — 02.10.2026 10:00',
   )
+})
+
+const dailyFailures = ['07:58:31', '07:57:12', '07:56:07'].map(
+  (time, index) => ({
+    ...systemEvent,
+    id: systemEvent.id.slice(0, -1) + String(index),
+    object: {
+      ...pipelineReference,
+      id: pipelineReference.id.slice(0, -1) + String(index),
+      display_key: '#' + String(index + 1),
+    },
+    event_kind: 'pipeline_finished' as const,
+    event_time: date + 'T' + time + 'Z',
+    field: null,
+    before_value: null,
+    after_value: 'failed',
+  }),
+)
+
+it('собирает три сбоя в одну тему дейли, сохраняет фильтры и подробности без доступа к CI', async () => {
+  const data = dailyFailures
+  mount(origin + '&daily=true#visual', () =>
+    jsonResponse({ ...emptyPage, data } satisfies Schema['TimelinePage']),
+  )
+  expect(
+    await screen.findByRole('heading', { name: 'Сборки с ошибкой' }),
+  ).toBeVisible()
+  expect(screen.getByText(/2 мин 24 с/u)).toBeVisible()
+  expect(screen.getByText(/Кто разберёт сбой/u)).toBeVisible()
+  expect(screen.queryByText(/Открыть сборку/u)).toBeNull()
+  expect(screen.queryByText(/failed/u)).toBeNull()
+  const rows = screen.getAllByRole('button', { name: 'Открыть событие' })
+  expect(rows).toHaveLength(3)
+  const [first] = rows
+  if (!first) throw new Error('Missing event')
+  fireEvent.click(first)
+  expect(first).toHaveAttribute('aria-expanded', 'true')
+  const filters = screen.getByText('Дата и фильтры')
+  expect(filters.closest('details')).not.toHaveAttribute('open')
+  fireEvent.click(filters)
+  expect(filters.closest('details')).toHaveAttribute('open')
+})
+
+it('выносит общие задания в тему и не запрашивает текущие попытки для прошлой ревизии', async () => {
+  const attempts = vi.fn(() => jsonResponse(v28Attempts))
+  const { router } = mount(
+    origin + '&daily=true#visual',
+    () => jsonResponse({ ...emptyPage, data: dailyFailures }),
+    true,
+    attempts,
+  )
+  expect(
+    await screen.findByText(/Задания с неудачными попытками/u),
+  ).toHaveTextContent(jobKey)
+  expect(screen.getAllByText(jobKey)).toHaveLength(1)
+  expect(attempts).toHaveBeenCalledTimes(3)
+  await act(async () => {
+    await router.navigate(
+      origin + '&daily=true&revision_id=' + revisionId + '#visual',
+    )
+  })
+  expect(
+    await screen.findByRole('heading', { name: 'Сборки с ошибкой' }),
+  ).toBeVisible()
+  expect(screen.queryByText(jobKey)).toBeNull()
+  expect(attempts).toHaveBeenCalledTimes(3)
 })

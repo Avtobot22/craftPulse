@@ -1,9 +1,16 @@
+import { isUtcTimeZone } from '@/shared/lib/date-time'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { Button } from '@gravity-ui/uikit'
 import { Link, useLocation } from 'react-router'
 import type { SprintMetrics, SprintRow } from '@/shared/api'
 import { adminLinks, readTaskReturnFocus } from '@/shared/config'
-import { DataTable, TaskDetailLink, EmptyState } from '@/shared/ui'
+import {
+  JournalPlot,
+  FactBar,
+  DataTable,
+  TaskDetailLink,
+  EmptyState,
+} from '@/shared/ui'
 import { SprintDaily } from './sprint-daily'
 
 const outcomes: Record<string, string> = {
@@ -98,6 +105,7 @@ export function Scorecard({
   select: (cohort: Cohort) => void
   selected: Cohort
 }) {
+  const visual = useVisualMode()
   const count = (n: number | null) => (n === null ? '—' : int.format(n))
   const fraction = (n: number | null, ratio: number | null) =>
     count(n) + ' / ' + count(summary.planned) + ' (' + percent(ratio) + ')'
@@ -111,7 +119,7 @@ export function Scorecard({
     extra: count(summary.extra),
   }
   return (
-    <div className="cp-sprints__metrics">
+    <div className={visual ? 'cp-fact-actions' : 'cp-sprints__metrics'}>
       {(Object.keys(values) as (keyof typeof values)[]).map((key) => (
         <Button
           view="outlined"
@@ -125,6 +133,14 @@ export function Scorecard({
         >
           {cohorts[key]}
           <strong>{values[key]}</strong>
+          {(key === 'completed' || key === 'remaining') && (
+            <FactBar
+              label={cohorts[key] + ' от исходного плана'}
+              value={
+                key === 'completed' ? summary.ratio : summary.remainingRatio
+              }
+            />
+          )}
           {key === 'added' && (
             <small>Операций добавления: {count(summary.adds)}</small>
           )}
@@ -278,7 +294,8 @@ export function SprintEvidence({
         </div>
       </dl>
       <p>
-        {stateNames[s.state] ?? s.state}, {timezone}, доска {s.board}, спринт{' '}
+        {stateNames[s.state] ?? s.state}
+        {!isUtcTimeZone(timezone) && ', ' + timezone}, доска {s.board}, спринт{' '}
         {s.native},{' '}
         {s.source === 'import' ? 'Исторический импорт' : 'Коннектор'}
         {s.provider && ', ' + s.provider}
@@ -384,6 +401,24 @@ export function SprintEvidence({
         <EmptyState title="В этой группе нет доступных задач спринта." />
       )}
       <SprintDaily sprint={s} project={project} />
+      {visual && s.events.length > 0 && (
+        <JournalPlot
+          label="Изменения спринта"
+          entries={s.events.map((e) => {
+            const task = visible.get(e.task)
+            return {
+              id: e.id,
+              at: e.at,
+              state: kinds[e.kind] ?? e.kind,
+              title: task
+                ? [task.key, task.title].join(' ')
+                : 'Событие спринта',
+              note: [e.status, e.estimate].filter((n) => n != null).join(' · '),
+              ...(e.kind === 'removed' ? { tone: 'partial' } : {}),
+            }
+          })}
+        />
+      )}
       <details
         open={returnId?.startsWith('event-' + s.id + '-') ? true : undefined}
       >

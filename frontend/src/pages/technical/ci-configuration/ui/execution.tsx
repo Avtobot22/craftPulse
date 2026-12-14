@@ -1,5 +1,4 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
-import { CloudStatus } from '@/shared/ui'
 import { BranchesDown, CircleCheckFill, Cloud, Play } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,7 +7,14 @@ import { generatePath, Link } from 'react-router'
 import { checkExecution, updateCheckExecution } from '@/shared/api'
 import type { ApiClient, CheckExecution, CheckAction } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ErrorState, LoadingState, StatusTime } from '@/shared/ui'
+import {
+  CloudStatus,
+  cloudStatuses,
+  cloudReasons,
+  ErrorState,
+  LoadingState,
+  StatusTime,
+} from '@/shared/ui'
 
 const modes = [
   {
@@ -27,24 +33,6 @@ const modes = [
   },
 ] as const
 
-const statuses = new Map([
-  ['queued', 'В очереди'],
-  ['running', 'Проверяем'],
-  ['submitted', 'Обрабатываем отчёты'],
-  ['completed', 'Завершено'],
-  ['partial', 'Частично'],
-  ['failed', 'Ошибка'],
-  ['cancelled', 'Отменено'],
-])
-const reasons = new Map([
-  ['manual', 'Вручную'],
-  ['default', 'Основная ветка'],
-  ['push', 'Коммит'],
-  ['request', 'PR / MR'],
-  ['base', 'База сравнения PR / MR'],
-  ['poll', 'Синхронизация'],
-])
-
 export function Execution({
   api,
   projectId,
@@ -55,6 +43,7 @@ export function Execution({
   children: ReactNode
 }) {
   const visual = useVisualMode()
+  const panel = visual ? 'cp-cloud-panel cp-surface' : 'cp-cloud-panel'
   const client = useQueryClient()
   const options = checkExecution(api, projectId)
   const query = useQuery(options)
@@ -93,6 +82,7 @@ export function Execution({
     <>
       <div
         className="cp-check-modes"
+        data-visual={visual}
         role="group"
         aria-label="Где запускать проверки"
       >
@@ -138,13 +128,12 @@ export function Execution({
         children
       ) : (
         <>
-          {visual && !query.isError && (
-            <section className="pv-card">
-              <h2>Облачные запуски</h2>
-              <CloudStatus data={data} />
-            </section>
+          {visual && query.isError && (
+            <p role="alert">
+              Не удалось обновить запуски. Показаны ранее полученные данные.
+            </p>
           )}
-          <section className="cp-cloud-panel">
+          <section className={panel}>
             <div className="cp-cloud-panel__header">
               <div>
                 <h2>Автоматические проверки</h2>
@@ -180,7 +169,8 @@ export function Execution({
             </p>
             {waits.map((run, i) => (
               <p key={i} role="status">
-                <strong>{run.repository}</strong> · {run.detail}
+                <strong>{run.repository}</strong> ·{' '}
+                {run.detail.replace(/(\d{2}:\d{2}:\d{2}) UTC\./u, '$1.')}
               </p>
             ))}
             {data.pending && (
@@ -192,7 +182,7 @@ export function Execution({
             )}
           </section>
           {data.discovered.length > 0 && (
-            <section className="cp-cloud-panel cp-cloud-review">
+            <section className={panel + ' cp-cloud-review'}>
               <h2>Проверьте автоматические настройки</h2>
               <p>
                 Эти настройки уже применены. При необходимости измените их в
@@ -223,7 +213,16 @@ export function Execution({
               </div>
             </section>
           )}
-          <RunList runs={runs} />
+          {visual ? (
+            <CloudStatus data={data}>
+              <RunList runs={runs} />
+            </CloudStatus>
+          ) : (
+            <section className="cp-cloud-panel">
+              <h2>Последние запуски</h2>
+              <RunList runs={runs} />
+            </section>
+          )}
         </>
       )}
     </>
@@ -231,39 +230,44 @@ export function Execution({
 }
 
 function RunList({ runs }: { runs: CheckExecution['runs'] }) {
-  return (
-    <section className="cp-cloud-panel">
-      <h2>Последние запуски</h2>
-      {runs.length === 0 ? (
-        <p>Здесь появятся результаты первой проверки.</p>
-      ) : (
-        <ul className="cp-cloud-runs">
-          {runs.map((run, i) => (
-            <li key={run.repository + run.created_at + String(i)}>
-              <div>
-                <strong>{run.repository}</strong>{' '}
-                {run.sha && <code title={run.sha}>{run.sha.slice(0, 8)}</code>}
-                <p>
-                  {reasons.get(run.reason) ?? run.reason} ·{' '}
-                  <StatusTime value={run.created_at} />
-                </p>
-                {(run.scanned_services ?? 0) + (run.reused_services ?? 0) >
+  const visual = useVisualMode()
+  return runs.length === 0 ? (
+    <p>Здесь появятся результаты первой проверки.</p>
+  ) : (
+    <ul className="cp-cloud-runs">
+      {runs.map((run, i) => (
+        <li key={run.repository + run.created_at + String(i)}>
+          <div>
+            <strong>{run.repository}</strong>{' '}
+            {run.sha && <code title={run.sha}>{run.sha.slice(0, 8)}</code>}
+            <p>
+              {cloudReasons.get(run.reason) ?? run.reason} ·{' '}
+              <StatusTime value={run.created_at} />
+            </p>
+            {visual
+              ? (run.scanned_services !== undefined ||
+                  run.reused_services !== undefined) && (
+                  <p>
+                    Проверено сервисов · {run.scanned_services ?? 'Нет данных'}{' '}
+                    · Использованы готовые отчёты ·{' '}
+                    {run.reused_services ?? 'Нет данных'}
+                  </p>
+                )
+              : (run.scanned_services ?? 0) + (run.reused_services ?? 0) >
                   0 && (
                   <p>
                     Проверено сервисов · {run.scanned_services ?? 0} ·
                     Использованы готовые отчёты · {run.reused_services ?? 0}
                   </p>
                 )}
-                {run.profiles.length > 0 && <p>{run.profiles.join(' · ')}</p>}
-                {run.detail && <p>{run.detail}</p>}
-              </div>
-              <span data-state={run.status}>
-                {statuses.get(run.status) ?? run.status}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+            {run.profiles.length > 0 && <p>{run.profiles.join(' · ')}</p>}
+            {run.detail && <p>{run.detail}</p>}
+          </div>
+          <span data-state={run.status}>
+            {cloudStatuses.get(run.status) ?? run.status}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }

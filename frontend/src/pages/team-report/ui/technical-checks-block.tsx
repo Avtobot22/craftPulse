@@ -31,6 +31,11 @@ export function TechnicalChecksBlock(props: Props) {
     : search.get('technical_point')
   const step = steps.find((start) => start === selected) ?? steps[0]
   if (!step) return null
+  function selectStep(point: string) {
+    const next = new URLSearchParams(search)
+    next.set('technical_point', point)
+    setSearch(next, { replace: true, preventScrollReset: true })
+  }
 
   return (
     <section
@@ -43,11 +48,7 @@ export function TechnicalChecksBlock(props: Props) {
         step={step}
         label="Начало интервала технических показателей"
         timeZone={block.metadata?.timeZone ?? 'UTC'}
-        onChange={(point) => {
-          const next = new URLSearchParams(search)
-          next.set('technical_point', point)
-          setSearch(next, { replace: true, preventScrollReset: true })
-        }}
+        onChange={selectStep}
       />
       <div className="cp-team-report__charts">
         {Object.entries(technicalMetrics).map(([id, metric]) => {
@@ -62,6 +63,7 @@ export function TechnicalChecksBlock(props: Props) {
                 key={id}
                 {...props}
                 step={step}
+                onSelect={selectStep}
                 rows={rows}
                 metric={metric}
                 metricId={id}
@@ -80,11 +82,13 @@ function TechnicalMetric({
   canReadTasks,
   canReadMRs,
   step,
+  onSelect,
   rows,
   metric,
   metricId,
 }: Props & {
   step: string
+  onSelect: (step: string) => void
   rows: ReportSeries[]
   metric: { title: string; first: string }
   metricId: string
@@ -214,6 +218,13 @@ function TechnicalMetric({
           <p>{technicalSeriesLabel(series, block.groupBy)}</p>
         )}
         <MetricValue
+          history={{
+            points: series.points,
+            onSelect,
+            selected: step,
+            step: block.report.step,
+            timeZone: block.metadata?.timeZone ?? 'UTC',
+          }}
           value={point.value}
           showBreakdown
           missingLabel="С неизвестным состоянием"

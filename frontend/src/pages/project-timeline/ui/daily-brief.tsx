@@ -65,9 +65,9 @@ export function DailyBrief({
                 </>
               )}
             </p>
-            <p>
+            <div>
               <ActorKindBadge kind={e.actor.kind} /> {e.actor.display_name}
-            </p>
+            </div>
             <p>{discussion(e)}</p>
             {related.length > 0 && (
               <p>

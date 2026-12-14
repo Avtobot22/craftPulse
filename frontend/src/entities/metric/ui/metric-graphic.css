@@ -1,0 +1,50 @@
+.cp-metric-card .cp-fact-bar {
+  margin: 0;
+  align-self: center;
+  height: 7px;
+}
+.cp-metric-trend {
+  align-self: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 42rem;
+  font-size: 0.75rem;
+}
+.cp-metric-trend__plot {
+  position: relative;
+  color: var(--g-color-text-brand);
+  height: 48px;
+  margin-inline: 5px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.cp-metric-trend__plot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.cp-metric-trend__hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  background: var(--cp-surface);
+  box-shadow:
+    0 3px 14px #0002,
+    inset 0 0 0 1px var(--cp-divider);
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--g-color-text-primary);
+  z-index: 3;
+  pointer-events: none;
+}
+.cp-metric-trend__caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.cp-metric-trend__caption strong {
+  color: var(--g-color-text-primary);
+}

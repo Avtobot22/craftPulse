@@ -1,12 +1,17 @@
 import { Button } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { generatePath } from 'react-router'
-import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
+import {
+  attemptEntry,
+  AttemptWhen,
+  CIOutcome,
+  groupJobs,
+} from '@/entities/check-report'
 import { ApiError, pipelineAttemptPages } from '@/shared/api'
 import type { ApiClient, components, OpenCodes } from '@/shared/api'
 import { routePaths } from '@/shared/config'
 import {
-  DataTable,
+  JournalTable,
   ErrorState,
   InspectionLink,
   LoadingState,
@@ -49,7 +54,17 @@ function LiveAttempts({
   return (
     <>
       {jobs.length > 0 && (
-        <DataTable label="Попытки CI" className="cp-summary-attempts" bounded>
+        <JournalTable
+          table={{
+            label: 'Попытки CI',
+            bounded: true,
+            className: 'cp-summary-attempts',
+          }}
+          id={'mr-attempts-' + pipelineId}
+          label="Исходы попыток CI"
+          disclosure="Таблица попыток"
+          entries={jobs.flatMap((j) => j.attempts.map(attemptEntry))}
+        >
           <thead>
             <tr>
               <th scope="col">Задание</th>
@@ -120,7 +135,7 @@ function LiveAttempts({
               </tbody>
             )
           })}
-        </DataTable>
+        </JournalTable>
       )}
       {query.isSuccess && jobs.length === 0 && (
         <EmptyState title="Нет доступных попыток." />

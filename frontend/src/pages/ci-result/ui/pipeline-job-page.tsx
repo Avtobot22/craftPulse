@@ -2,10 +2,15 @@ import { Card, Text } from '@gravity-ui/uikit'
 import { useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
-import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
+import {
+  attemptEntry,
+  AttemptWhen,
+  CIOutcome,
+  groupJobs,
+} from '@/entities/check-report'
 import type { Attempt, Job } from '@/entities/check-report'
 import type { ApiClient } from '@/shared/api'
-import { InspectionBack, EmptyState } from '@/shared/ui'
+import { FactList, InspectionBack, EmptyState } from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
@@ -188,7 +193,7 @@ function JobAttempts({
           value={job.pipelineId}
         />
       )}
-      <dl className="cp-ci-facts">
+      <FactList classicClassName="cp-ci-facts">
         <div>
           <dt>Расход задания</dt>
           <dd>{attemptUsage(attempts, incomplete)}</dd>
@@ -201,15 +206,26 @@ function JobAttempts({
           <dt>Время повторов</dt>
           <dd>{attemptUsage(retries, incomplete)}</dd>
         </div>
-      </dl>
-      {spans.size > 0 && end > start && (
-        <p>
-          Дорожки от {<ActivityTime instant={new Date(start).toISOString()} />}{' '}
-          до {<ActivityTime instant={new Date(end).toISOString()} />}. Для
-          попыток без обеих меток показана только длительность.
-        </p>
-      )}
+      </FactList>
       <PipelineTable
+        journal={{
+          id: 'job-' + job.key,
+          label: 'Исходы попыток',
+          disclosure: 'Таблица попыток и интервалов',
+          initiallyOpen: attempts.some((a) => a.id === attemptId),
+          entries: attempts.map(attemptEntry),
+        }}
+        caption={
+          spans.size > 0 &&
+          end > start && (
+            <>
+              Дорожки от{' '}
+              <ActivityTime instant={new Date(start).toISOString()} /> до{' '}
+              <ActivityTime instant={new Date(end).toISOString()} />. Для
+              попыток без обеих меток показана только длительность.
+            </>
+          )
+        }
         label="Попытки задания"
         columns={[
           'Попытка',

@@ -158,6 +158,7 @@ const report = {
 const cleanups: (() => void)[] = []
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
+  sessionStorage.clear()
 })
 
 function mount({
@@ -319,8 +320,8 @@ it('labels fallback age and exposes the contract GitLab link and author kind', a
   ).toHaveAttribute('href', withoutReviewer.source_url)
 })
 
-it('shows the report percentiles, sample size and ratio breakdown separately', async () => {
-  const { requests } = mount()
+it('shows separate periods and sample details when classic is requested', async () => {
+  const { requests } = mount({ path: queuePath + '#classic' })
   const result = within(
     await screen.findByRole('region', { name: 'Полученные ответы на ревью' }),
   )
@@ -343,6 +344,20 @@ it('shows the report percentiles, sample size and ratio breakdown separately', a
   ).toEqual(
     new URLSearchParams({ ...period, step: 'week', project_id: projectId }),
   )
+})
+
+it('показывает карточки ревью с детализацией без перехода к несуществующей точке', async () => {
+  mount({ path: queuePath + '#visual' })
+  const card = within(
+    await screen.findByRole('article', { name: 'Доля MR без ревьюера' }),
+  )
+  expect(card.getByText(/25\s*%/)).toBeVisible()
+  expect(card.getByText('Малая выборка')).toBeVisible()
+  expect(card.getByText('Числитель').nextElementSibling).toHaveTextContent('1')
+  expect(card.getByText('Знаменатель').nextElementSibling).toHaveTextContent(
+    '4',
+  )
+  expect(card.queryByRole('button')).toBeNull()
 })
 
 it('announces restricted access without exposing a count for the group', async () => {
@@ -631,16 +646,10 @@ it('records a review experiment from a queue row and publishes its decision in t
   const followUpForm = within(
     screen.getByRole('group', { name: 'Период проверки' }),
   )
-  pasteCalendar(baselineForm.getByLabelText('Начало (UTC)'), '01.10.2026 00:00')
-  pasteCalendar(
-    baselineForm.getByLabelText('Окончание (UTC)'),
-    '10.10.2026 00:00',
-  )
-  pasteCalendar(followUpForm.getByLabelText('Начало (UTC)'), '20.10.2026 00:00')
-  pasteCalendar(
-    followUpForm.getByLabelText('Окончание (UTC)'),
-    '01.11.2026 00:00',
-  )
+  pasteCalendar(baselineForm.getByLabelText('Начало'), '01.10.2026 00:00')
+  pasteCalendar(baselineForm.getByLabelText('Окончание'), '10.10.2026 00:00')
+  pasteCalendar(followUpForm.getByLabelText('Начало'), '20.10.2026 00:00')
+  pasteCalendar(followUpForm.getByLabelText('Окончание'), '01.11.2026 00:00')
   fireEvent.click(screen.getByRole('button', { name: 'Создать эксперимент' }))
 
   const card = within(
@@ -667,4 +676,77 @@ it('records a review experiment from a queue row and publishes its decision in t
   expect(
     card.getByText('Первый ответ вдвое быстрее', { selector: 'p' }),
   ).toBeVisible()
+})
+
+it('в новом виде меняет период сразу для всех рядов ревью без повторения карточек', async () => {
+  const later = '2026-10-12T00:00:00Z'
+  const metrics = report.metrics.map((series) => ({
+    ...series,
+    points: series.points.flatMap((point) => [
+      point,
+      {
+        ...point,
+        point_start: later,
+        value: {
+          ...point.value,
+          value: series.metric_id === 'A10' ? 0.5 : 5,
+          numerator: series.metric_id === 'A10' ? 2 : null,
+        },
+      },
+    ]),
+  }))
+  mount({
+    path: queuePath + '#visual',
+    readReport: () => jsonResponse({ ...report, metrics }),
+  })
+  const card = within(
+    await screen.findByRole('article', { name: 'Доля MR без ревьюера' }),
+  )
+  expect(card.getByText(/^50\s*%$/)).toBeVisible()
+  expect(card.getByText(/\+25 п. п./)).toBeVisible()
+  const slider = card.getByRole('slider')
+  fireEvent.keyDown(slider, { key: 'ArrowLeft' })
+  expect(card.getByText(/^25\s*%$/)).toBeVisible()
+  expect(
+    within(
+      screen.getByRole('article', { name: 'Запросы в очереди ревью' }),
+    ).getByText('3 шт.'),
+  ).toBeVisible()
+  fireEvent.keyDown(slider, { key: 'End' })
+  expect(card.getByText(/^50\s*%$/)).toBeVisible()
+})
+
+it('по умолчанию связывает сравнение P50 и P85 с составом очереди и таблицей периодов', async () => {
+  const later = '2026-10-12T00:00:00Z'
+  const metrics = [
+    metric('A06', 3600, { unit: 'seconds' }, 'p50'),
+    metric('A06', 7200, { unit: 'seconds' }, 'p85'),
+    metric('A05', 4, {}),
+    metric('A10', 0.25, { unit: 'ratio', numerator: 1, denominator: 4 }),
+  ].map((series) => ({
+    ...series,
+    points: series.points.flatMap((point) => [
+      point,
+      { ...point, point_start: later },
+    ]),
+  }))
+  mount({
+    path: queuePath,
+    readReport: () => jsonResponse({ ...report, metrics }),
+  })
+  const plot = await screen.findByRole('slider', {
+    name: 'Динамика ожидания ревью',
+  })
+  expect(screen.queryByText('Полученные ответы на ревью')).toBeNull()
+  expect(plot).toHaveAttribute('aria-valuenow', '1')
+  const bars = screen.getAllByRole('button', {
+    name: /С ревьюером 3, без ревьюера 1/,
+  })
+  fireEvent.keyDown(plot, { key: 'Home' })
+  expect(bars[0]).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByText('Детализация и сравнение периодов'))
+  const table = await screen.findByRole('table', {
+    name: 'Детализация и сравнение периодов',
+  })
+  expect(within(table).getAllByRole('row')).toHaveLength(3)
 })

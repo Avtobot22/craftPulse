@@ -59,6 +59,7 @@ export function CrossMetricsBlock({
                   block={block}
                   series={series}
                   point={point}
+                  onSelect={setSelected}
                   canReadTasks={canReadTasks}
                 />
               )
@@ -73,12 +74,14 @@ function CrossMetricPoint({
   api,
   block,
   series,
+  onSelect,
   point,
   canReadTasks,
 }: {
   api: ApiClient
   block: ReportBlockProps
   series: ReportSeries
+  onSelect: (step: string) => void
   point: ReportSeries['points'][number]
   canReadTasks: boolean
 }) {
@@ -101,6 +104,13 @@ function CrossMetricPoint({
       <div className="cp-surface cp-team-report__panel cp-team-report__detail">
         <h3 id={captionId}>{seriesTitle(series, block.groupBy)}</h3>
         <MetricValue
+          history={{
+            points: series.points,
+            onSelect,
+            selected: step,
+            step: block.report.step,
+            timeZone: block.metadata?.timeZone ?? 'UTC',
+          }}
           value={value}
           showBreakdown
           missingLabel="С неизвестным состоянием"

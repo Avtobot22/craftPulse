@@ -1,6 +1,6 @@
-import { Button, Card } from '@gravity-ui/uikit'
-import { MetricValue } from '@/entities/metric'
-import { formatTime, latestPoint } from '../model/metrics'
+import { MetricCard } from './metric-block'
+import { useVisualMode } from '@/shared/lib/visual-mode'
+import { latestPoint, formatTime } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
 
 const highlights = [
@@ -10,6 +10,7 @@ const highlights = [
 ] as const
 
 export function ReportHighlights({ block }: { block: ReportBlockProps }) {
+  const visual = useVisualMode()
   const values = highlights.flatMap(([metricId, title]) => {
     const series = block.report.metrics.find(
       ({ metric_id, group, estimator }) =>
@@ -19,50 +20,32 @@ export function ReportHighlights({ block }: { block: ReportBlockProps }) {
     return series && point ? [{ series, title, point }] : []
   })
   if (!values.length) return null
+  const common =
+    visual && new Set(values.map((v) => v.point.point_start)).size === 1
+      ? values[0]?.point.point_start
+      : undefined
   return (
     <section
-      className="cp-team-report__block"
+      className={visual ? 'cp-metric-dashboard' : 'cp-team-report__block'}
       aria-labelledby="team-report-highlights"
     >
       <h2 id="team-report-highlights">Последние точки периода</h2>
-      <div className="cp-team-report__cards">
-        {values.map(({ series, title, point }) => {
-          const id = 'report-highlight-' + series.metric_id
-          return (
-            <Card
-              key={id}
-              view="outlined"
-              className="cp-surface cp-team-report__highlight"
-            >
-              <h3>{title}</h3>
-              <time dateTime={point.point_start}>
-                {formatTime(
-                  point.point_start,
-                  block.metadata?.timeZone ?? 'UTC',
-                )}
-              </time>
-              <MetricValue
-                metricId={series.metric_id}
-                value={point.value}
-                renderValue={(display) => (
-                  <Button
-                    view="flat"
-                    size="xl"
-                    type="button"
-                    className="cp-team-report__point-link"
-                    id={id}
-                    aria-label={title + ': ' + display}
-                    onClick={() => {
-                      block.selectPoint(series, point.point_start, id)
-                    }}
-                  >
-                    {display}
-                  </Button>
-                )}
-              />
-            </Card>
-          )
-        })}
+      {common && (
+        <time dateTime={common}>
+          {formatTime(common, block.metadata?.timeZone ?? 'UTC')}
+        </time>
+      )}
+      <div className={visual ? 'cp-metric-kpis' : 'cp-team-report__cards'}>
+        {values.map(({ series, title, point }) => (
+          <MetricCard
+            key={series.metric_id}
+            block={block}
+            series={series}
+            point={point}
+            {...(common ? { selected: common } : {})}
+            highlightTitle={title}
+          />
+        ))}
       </div>
     </section>
   )

@@ -1,3 +1,4 @@
+import { isUtcTimeZone } from '@/shared/lib/date-time'
 import { Button, Label } from '@gravity-ui/uikit'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -86,14 +87,12 @@ export function ReportRevision({
             )}
           </dd>
         </div>
-        <div>
-          <dt>Часовой пояс</dt>
-          <dd>
-            {metadata
-              ? timeZone
-              : 'Часовой пояс ревизии недоступен, даты в UTC'}
-          </dd>
-        </div>
+        {(!metadata || !isUtcTimeZone(timeZone)) && (
+          <div>
+            <dt>Часовой пояс</dt>
+            <dd>{metadata ? timeZone : 'Часовой пояс ревизии недоступен'}</dd>
+          </div>
+        )}
       </dl>
       <ul className="cp-team-report__chips" aria-label="Состояние ревизии">
         {isHistorical && (

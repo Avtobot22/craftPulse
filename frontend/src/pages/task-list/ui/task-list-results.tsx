@@ -1,5 +1,6 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { TaskBoard } from './task-board'
 import { EmptyState } from '@/shared/ui'
 import { RestrictedResults } from '@/entities/result-access'
@@ -24,7 +25,8 @@ export function TaskListResults({
   canOpenOrganization: boolean
 }) {
   const visual = useVisualMode()
-  const [table, setTable] = useState(false)
+  const { hash } = useLocation()
+  const [table, setTable] = useState(hash !== '#kanban')
   const limited = page.access_limited || page.access_notes.length > 0
   const sourceLost = page.access_notes.some(
     ({ code }) => code === 'source_access_lost',

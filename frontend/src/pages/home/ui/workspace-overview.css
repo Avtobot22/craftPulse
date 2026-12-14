@@ -62,6 +62,11 @@
 }
 
 .cp-task-flow [data-metric='T05'] {
+  --flow-fill: var(--g-color-base-positive-light);
+  --flow-border: var(--g-color-base-positive-medium);
+}
+
+.cp-shell[data-view='classic'] .cp-task-flow [data-metric='T05'] {
   --flow-fill: repeating-linear-gradient(
     135deg,
     var(--g-color-base-positive-light) 0 5px,
@@ -72,7 +77,6 @@
       )
       5px 8px
   );
-  --flow-border: var(--g-color-base-positive-medium);
 }
 
 .cp-task-flow [data-metric='T12'] {
