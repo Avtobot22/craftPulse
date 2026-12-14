@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -20,11 +21,12 @@ import (
 )
 
 type session struct {
-	logins     usecase.Logins
-	access     usecase.Access
-	operations usecase.Operations
-	failures   *prometheus.CounterVec
-	outcomes   *prometheus.CounterVec
+	SessionLifetime time.Duration
+	logins          usecase.Logins
+	access          usecase.Access
+	operations      usecase.Operations
+	failures        *prometheus.CounterVec
+	outcomes        *prometheus.CounterVec
 }
 
 const (
@@ -32,7 +34,7 @@ const (
 	_loginFailed    = "failed"
 )
 
-func newSession(logins usecase.Logins, access usecase.Access, operations usecase.Operations, reg prometheus.Registerer) session {
+func newSession(lifetime time.Duration, logins usecase.Logins, access usecase.Access, operations usecase.Operations, reg prometheus.Registerer) session {
 	failures := prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "craftpulse_auth_login_failures_total",
 		Help: "Failed logins by provider issuer and failure class.",
@@ -42,7 +44,7 @@ func newSession(logins usecase.Logins, access usecase.Access, operations usecase
 		Help: "Terminal login outcomes by configured provider issuer and result.",
 	}, []string{"provider", "result"})
 	reg.MustRegister(failures, outcomes)
-	return session{logins: logins, access: access, operations: operations, failures: failures, outcomes: outcomes}
+	return session{SessionLifetime: lifetime, logins: logins, access: access, operations: operations, failures: failures, outcomes: outcomes}
 }
 
 func (h *session) StartLogin(ctx context.Context, req openapi.StartLoginRequestObject) (openapi.StartLoginResponseObject, error) {
@@ -73,7 +75,7 @@ func (h *session) CompleteLogin(ctx context.Context, req openapi.CompleteLoginRe
 	h.outcomes.WithLabelValues(res.Issuer, _loginSucceeded).Inc()
 	return redirect{location: res.ReturnPath, cookies: func(w http.ResponseWriter) {
 		cookie.Clear(w, cookie.Login)
-		cookie.Set(w, cookie.Session, res.SessionToken, entity.SessionLifetime)
+		cookie.Set(w, cookie.Session, res.SessionToken, h.SessionLifetime)
 	}}, nil
 }
 

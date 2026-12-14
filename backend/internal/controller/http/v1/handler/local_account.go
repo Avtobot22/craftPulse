@@ -20,6 +20,7 @@ type localAccountService interface {
 	Invite(context.Context, entity.Subject, string, entity.Role) (string, time.Time, error)
 }
 type localAccounts struct {
+	lifetime     time.Duration
 	uc           localAccountService
 	registration bool
 }
@@ -33,15 +34,16 @@ func (h localAccounts) GetLoginMethods(ctx context.Context, req openapi.GetLogin
 }
 
 type accountResponse struct {
-	status  int
-	session string
-	body    any
+	lifetime time.Duration
+	status   int
+	session  string
+	body     any
 }
 
 func (r accountResponse) write(w http.ResponseWriter) error {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.session != "" {
-		cookie.Set(w, cookie.Session, r.session, entity.SessionLifetime)
+		cookie.Set(w, cookie.Session, r.session, r.lifetime)
 	}
 	if r.body != nil {
 		w.Header().Set("Content-Type", "application/json")
@@ -98,7 +100,7 @@ func (h localAccounts) AcceptMemberInvitation(ctx context.Context, req openapi.A
 
 func (h localAccounts) enroll(ctx context.Context, form entity.LocalAccountForm, create bool) (accountResponse, error) {
 	result, err := h.uc.Enroll(ctx, form, create, requestCookie(ctx, cookie.Session))
-	return accountResponse{status: http.StatusCreated, session: result.SessionToken, body: openapi.EnrollmentResult{RecoveryCode: result.RecoveryCode}}, err
+	return accountResponse{status: http.StatusCreated, lifetime: h.lifetime, session: result.SessionToken, body: openapi.EnrollmentResult{RecoveryCode: result.RecoveryCode}}, err
 }
 
 func (h localAccounts) CreateLocalSession(ctx context.Context, req openapi.CreateLocalSessionRequestObject) (openapi.CreateLocalSessionResponseObject, error) {
@@ -107,7 +109,7 @@ func (h localAccounts) CreateLocalSession(ctx context.Context, req openapi.Creat
 		return nil, errMalformedForm
 	}
 	token, err := h.uc.LoginLocal(ctx, entity.LocalAccountForm{Slug: b.Slug, Username: b.Username, Password: entity.Secret(value(b.Password))}, requestCookie(ctx, cookie.Session))
-	return accountResponse{status: http.StatusNoContent, session: token}, err
+	return accountResponse{status: http.StatusNoContent, lifetime: h.lifetime, session: token}, err
 }
 
 func (h localAccounts) RecoverLocalAccount(ctx context.Context, req openapi.RecoverLocalAccountRequestObject) (openapi.RecoverLocalAccountResponseObject, error) {

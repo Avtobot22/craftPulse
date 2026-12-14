@@ -31,15 +31,16 @@ type Authorizer interface {
 }
 
 type Deps struct {
-	Tokens   repo.UploadTokenRepo
-	Access   Authorizer
-	Repo     repo.AuthRepo
-	Tx       repo.Transactor
-	Provider repo.IdentityProvider
-	Keyring  Keyring
-	Users    Users
-	Auditor  Auditor
-	Clock    clock.Clock
+	SessionIdle, SessionLifetime time.Duration
+	Tokens                       repo.UploadTokenRepo
+	Access                       Authorizer
+	Repo                         repo.AuthRepo
+	Tx                           repo.Transactor
+	Provider                     repo.IdentityProvider
+	Keyring                      Keyring
+	Users                        Users
+	Auditor                      Auditor
+	Clock                        clock.Clock
 	// SiteURL is the origin of the installation; the provider returns the browser to SiteURL/o/<slug>/callback.
 	SiteURL string
 }
@@ -49,6 +50,12 @@ type UseCase struct {
 }
 
 func New(d Deps) *UseCase {
+	if d.SessionIdle == 0 {
+		d.SessionIdle = entity.SessionIdleTimeout
+	}
+	if d.SessionLifetime == 0 {
+		d.SessionLifetime = entity.SessionLifetime
+	}
 	return &UseCase{d: d}
 }
 

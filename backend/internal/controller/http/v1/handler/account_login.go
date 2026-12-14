@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/cookie"
 	"github.com/Avtobot22/craftPulse/backend/internal/controller/http/v1/openapi"
@@ -11,6 +12,7 @@ import (
 )
 
 type globalAccounts struct {
+	lifetime          time.Duration
 	localRegistration bool
 	service           *auth.Accounts
 }
@@ -83,6 +85,7 @@ func (h globalAccounts) LoginWithEmail(ctx context.Context, r openapi.LoginWithE
 	token, err := h.service.EmailLogin(ctx, r.Body.Email, r.Body.Password, r.Body.Slug, requestCookie(ctx, cookie.Session))
 	response := globalResponse{accountResponse: accountResponse{status: http.StatusNoContent}}
 	if r.Body.Slug != nil {
+		response.lifetime = h.lifetime
 		response.session = token
 	} else {
 		response.grant = token
@@ -105,7 +108,7 @@ func (h globalAccounts) enter(ctx context.Context, action auth.EnrollmentAction,
 	if action == auth.SelectMembership {
 		status = http.StatusNoContent
 	}
-	return globalResponse{accountResponse: accountResponse{status: status, session: session}}, err
+	return globalResponse{accountResponse: accountResponse{status: status, lifetime: h.lifetime, session: session}}, err
 }
 
 func (h globalAccounts) SelectAccountOrganization(ctx context.Context, r openapi.SelectAccountOrganizationRequestObject) (openapi.SelectAccountOrganizationResponseObject, error) {

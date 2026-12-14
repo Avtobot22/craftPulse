@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -218,5 +219,25 @@ func TestLoad_CalcRetention(t *testing.T) {
 		env["CALC_SUPERSEDED_RETENTION_DAYS"] = invalid
 		_, err = config.Load(env)
 		require.Error(t, err, invalid)
+	}
+}
+
+func TestSessionLimits(t *testing.T) {
+	t.Parallel()
+	env := validEnv(t)
+	cfg, err := config.Load(env)
+	require.NoError(t, err)
+	assert.Equal(t, 7*24*time.Hour, cfg.SessionIdle)
+	assert.Equal(t, 30*24*time.Hour, cfg.SessionLifetime)
+	env["SESSION_IDLE_TIMEOUT"] = "2h"
+	env["SESSION_LIFETIME"] = "48h"
+	cfg, err = config.Load(env)
+	require.NoError(t, err)
+	assert.Equal(t, 2*time.Hour, cfg.SessionIdle)
+	assert.Equal(t, 48*time.Hour, cfg.SessionLifetime)
+	for _, v := range []string{"0s", "1h", "48h0.5s", "oops"} {
+		env["SESSION_LIFETIME"] = v
+		_, err = config.Load(env)
+		require.Error(t, err, v)
 	}
 }
