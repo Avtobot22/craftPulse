@@ -1,0 +1,58 @@
+.cp-calendar-field {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--g-spacing-2);
+}
+
+.cp-calendar-field > label {
+  font-weight: 600;
+}
+
+.cp-calendar-field :is(.g-date-date-picker, .g-date-range-date-picker) {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.g-root .cp-calendar-field .g-text-input__control:focus-visible,
+.g-root
+  .cp-calendar-field
+  :is(.g-date-date-picker, .g-date-range-date-picker):focus-visible {
+  outline: none;
+}
+
+.g-root .cp-calendar-field__validity {
+  position: absolute;
+  inline-size: 1px;
+  min-block-size: 0;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 340px) {
+  .cp-calendar-popup .g-date-calendar {
+    --g-date-calendar-day-size: 36px;
+  }
+}
+
+.cp-calendar-field_range {
+  container-type: inline-size;
+}
+
+@container (max-width: 360px) {
+  .cp-calendar-field_range .g-text-input__control {
+    padding-inline: var(--g-spacing-2) 0;
+    font-size: clamp(12px, 4.35cqi, 16px);
+    letter-spacing: -0.02em;
+  }
+}
+
+@container (max-width: 280px) {
+  .cp-calendar-field_range .g-text-input__control {
+    letter-spacing: -0.04em;
+  }
+}

@@ -6,6 +6,7 @@ import {
   NavigationType,
   useLocation,
   useNavigate,
+  useSearchParams,
   useNavigationType,
 } from 'react-router'
 import type { LinkProps } from 'react-router'
@@ -15,6 +16,44 @@ import {
 } from '../lib/workspace-scroll'
 
 import { useInspectionEntry } from './inspection-history'
+
+function isInspection(
+  state: unknown,
+): state is { fromInspection: true; inspectionFrom?: string } {
+  return (
+    !!state &&
+    typeof state === 'object' &&
+    'fromInspection' in state &&
+    state.fromInspection === true
+  )
+}
+
+// Keep one history entry per opened page, even when its filters change.
+export function useInspectionSearchParams(): ReturnType<
+  typeof useSearchParams
+> {
+  const [params, setParams] = useSearchParams()
+  const state: unknown = useLocation().state
+  if (!isInspection(state)) return [params, setParams]
+
+  return [
+    params,
+    (next, options) => {
+      const changes: unknown = options?.state
+      setParams(next, {
+        ...options,
+        replace: true,
+        state: {
+          ...(changes && typeof changes === 'object' ? changes : {}),
+          fromInspection: true,
+          ...(typeof state.inspectionFrom === 'string'
+            ? { inspectionFrom: state.inspectionFrom }
+            : {}),
+        },
+      })
+    },
+  ]
+}
 
 const scrollableTable = '.cp-data-table, .cp-findings__scroll'
 
@@ -122,12 +161,7 @@ export function InspectionBack({
 }: { label?: string; fallbackTo?: LinkProps['to']; outlined?: boolean } = {}) {
   const state: unknown = useLocation().state
   const navigate = useNavigate()
-  if (
-    !state ||
-    typeof state !== 'object' ||
-    !('fromInspection' in state) ||
-    state.fromInspection !== true
-  ) {
+  if (!isInspection(state)) {
     if (!fallbackTo) return null
     return outlined ? (
       <Button

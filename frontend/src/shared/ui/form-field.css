@@ -19,7 +19,3 @@
   font-size: var(--g-text-caption-1-font-size);
   line-height: 1.25rem;
 }
-
-.cp-form-field__calendar {
-  width: 100%;
-}
