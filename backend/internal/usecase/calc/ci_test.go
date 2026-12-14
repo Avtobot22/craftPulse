@@ -383,3 +383,32 @@ func TestGitHubExecutionCountsPreserveWorkflowNumbers(t *testing.T) {
 	f.Runs[0].AttemptHistory = entity.AttemptHistoryTruncated
 	assert.False(t, sourceOf(f).runs[0].complete)
 }
+
+func TestIncompleteGitHubExecutionEvidence(t *testing.T) {
+	t.Parallel()
+	f, p := ciFixture()
+	f.Provider = entity.ProviderGitHub
+	f.Runs[0].AttemptHistory = entity.AttemptHistoryTruncated
+	f.Attempts = f.Attempts[2:]
+	f.Attempts[0].AttemptNo = 3
+	check := func(total, retries float64) {
+		t.Helper()
+		s := sourceOf(f)
+		for _, tc := range []struct {
+			metric, est string
+			want        float64
+		}{
+			{"I13", "total", total}, {"I13", "first_attempts", 0}, {"I13", "retries", retries}, {"I04", "seconds", retries},
+		} {
+			pt := s.point(tc.metric, tc.est, p)
+			require.Equal(t, entity.StateBounded, pt.State)
+			require.NotNil(t, pt.Bound)
+			assert.Equal(t, tc.want, pt.Bound.Value, tc.est)
+		}
+	}
+	check(40, 0)
+	later := f.Attempts[0]
+	later.AttemptID, later.AttemptNo, later.DurationS = newID(), 4, new(int64(10))
+	f.Attempts = append(f.Attempts, later)
+	check(50, 10)
+}

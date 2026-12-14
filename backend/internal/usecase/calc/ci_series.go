@@ -132,10 +132,10 @@ func skippedExecution(a *entity.CIAttemptVersion) bool {
 	return a.Outcome == entity.CISkipped || strings.EqualFold(a.NativeStatus, "skipped")
 }
 
-// Keep the source attempt number for evidence and pipeline outcomes. Count
-// executions only when all workflow attempts were visible to the collector.
+// Zero means the first visible execution could itself be a retry. Later
+// executions are proven retries even if earlier workflow history is missing.
 func (j ciJob) executionNo(r *ciRun, index int) int {
-	if r.provider != entity.ProviderGitHub || !j.complete {
+	if r.provider != entity.ProviderGitHub {
 		return j.attempts[index].AttemptNo
 	}
 	n := 0
@@ -143,6 +143,9 @@ func (j ciJob) executionNo(r *ciRun, index int) int {
 		if !skippedExecution(&j.attempts[i]) {
 			n++
 		}
+	}
+	if n == 1 && !j.complete && j.attempts[index].AttemptNo > 1 {
+		return 0
 	}
 	return n
 }

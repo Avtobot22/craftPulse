@@ -16,7 +16,7 @@ var ciTimingDefinitions = []Definition{
 	{
 		ID: "I13", Version: 2, Name: "CI execution consumption", Unit: UnitSeconds, CatalogRef: _ciCatalog + "i13",
 		Estimators: []string{"first_attempts", "retries", "total"},
-		Formula:    "sum of supplied execution seconds of completed non-skipped attempts, including concurrent jobs; GitHub retries count prior executions of the same job in complete histories and incomplete observations produce a lower bound" + _ciCohort,
+		Formula:    "sum of supplied execution seconds of completed non-skipped attempts, including concurrent jobs; GitHub retries count prior observed executions of the same job and incomplete observations produce a lower bound" + _ciCohort,
 		Roles:      _ciRoles, Inputs: _ciInputs,
 	},
 	{

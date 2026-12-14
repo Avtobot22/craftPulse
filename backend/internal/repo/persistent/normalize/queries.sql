@@ -1068,8 +1068,8 @@ ORDER BY p.current_area_id, j.id;
 -- name: ProjectCIJobTimes :many
 WITH visible AS (
     SELECT p.current_area_id AS area_id, a.run_id, a.job_key, a.config_fingerprint,
-        CASE WHEN src.provider = 'github' AND v.attempt_history = 'complete' THEN
-            row_number() OVER (PARTITION BY a.run_id, a.job_key, a.config_fingerprint ORDER BY a.attempt_no, a.attempt_id)
+        CASE WHEN src.provider = 'github' THEN
+            dense_rank() OVER (PARTITION BY a.run_id, a.job_key, a.config_fingerprint ORDER BY a.attempt_no)
         ELSE a.attempt_no END AS attempt_no, a.duration_s, a.started_at, a.finished_at, a.attempt_id, v.attempt_history
     FROM normalize.ci_run_version v
     JOIN normalize.source_object p ON p.organization_id = v.organization_id AND p.id = v.run_id
