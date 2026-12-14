@@ -32,6 +32,7 @@ var githubActionsResponses []byte
 type githubCIFixture struct {
 	listing     http.HandlerFunc
 	commitPulls http.HandlerFunc
+	branchPulls http.HandlerFunc
 	responses   map[string]json.RawMessage
 	zip         []byte
 	rerun       atomic.Bool
@@ -41,6 +42,14 @@ type githubCIFixture struct {
 func (f *githubCIFixture) serve(w http.ResponseWriter, r *http.Request) bool {
 	const runs = "/repos/demo/project-7/actions/runs"
 	path := r.URL.Path
+	if path == "/repos/demo/project-7/pulls" && r.URL.Query().Has("head") {
+		if f.branchPulls == nil {
+			_, _ = io.WriteString(w, "[]")
+		} else {
+			f.branchPulls(w, r)
+		}
+		return true
+	}
 	if strings.HasPrefix(path, "/repos/demo/project-7/commits/") && f.commitPulls != nil {
 		f.commitPulls(w, r)
 		return true
@@ -446,13 +455,18 @@ func TestGitHubAdapterCICommitPull(t *testing.T) {
 	const runPath = "/repos/demo/project-7/actions/runs/500"
 	const endpoint = "/repos/demo/project-7/commits/" + sha + "/pulls"
 	const match = `{"id":5018,"number":18,"base":{"repo":{"id":7}},"head":{"repo":{"id":7},"ref":"topic","sha":"` + sha + `"}}`
+	historical := strings.Replace(strings.Replace(match, sha, strings.Repeat("a", 40), 1), `"number":18`, `"created_at":"2026-10-01T00:00:00Z"`, 1)
 	const another = `{"id":5020,"base":{"repo":{"id":7}},"head":{"repo":{"id":7},"ref":"topic"}}`
 	for _, tc := range []struct {
-		name, event, first, second string
-		direct                     bool
-		calls                      int32
-		want                       string
+		name, event, first, second, branch string
+		direct                             bool
+		calls                              int32
+		want                               string
 	}{
+		{name: "branch history", event: "pull_request", calls: 1, branch: historical, want: "5018"},
+		{name: "ambiguous branch", event: "pull_request", calls: 1, branch: historical + "," + strings.Replace(historical, "5018", "5019", 1)},
+		{name: "branch reused", event: "pull_request", calls: 1, branch: strings.Replace(historical, "2026-10-01", "2026-10-09", 1)},
+		{name: "branch without date", event: "pull_request", calls: 1, branch: match},
 		{name: "empty array", event: "pull_request", first: match, calls: 1, want: "5018"},
 		{name: "moved head", event: "pull_request", first: strings.Replace(match, sha, strings.Repeat("a", 40), 1), calls: 1, want: "5018"},
 		{name: "opened later", event: "pull_request", first: strings.Replace(match, `"number":18`, `"created_at":"2026-10-06T00:00:00Z"`, 1), calls: 1},
@@ -479,6 +493,11 @@ func TestGitHubAdapterCICommitPull(t *testing.T) {
 			require.NoError(t, err)
 			f.responses[runPath] = raw
 			var calls atomic.Int32
+			f.branchPulls = func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, "demo:topic", r.URL.Query().Get("head"))
+				assert.Equal(t, "all", r.URL.Query().Get("state"))
+				_, _ = io.WriteString(w, "["+tc.branch+"]")
+			}
 			f.commitPulls = func(w http.ResponseWriter, r *http.Request) {
 				calls.Add(1)
 				assert.Equal(t, endpoint, r.URL.Path)

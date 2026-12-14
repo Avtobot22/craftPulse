@@ -236,7 +236,7 @@ func (c *ciSource) overheadOf(est string, p period, all bool) entity.Point {
 		for _, j := range r.jobs {
 			for k := range j.attempts {
 				a := &j.attempts[k]
-				if est != "total_seconds" && a.AttemptNo <= 1 {
+				if skippedExecution(a) || est != "total_seconds" && j.executionNo(r, k) <= 1 {
 					continue
 				}
 				v := 1.0

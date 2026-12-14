@@ -61,10 +61,45 @@ func (a *Adapter) publicationBot(ctx context.Context, call adaptersdk.Call) (wri
 	return a.writeBot(ctx, call, reader.token)
 }
 
-func (b writeBot) publicationPull(ctx context.Context, pullID int64) (publicationPull, error) {
-	// The contract stores a global ID, while GitHub's comment API uses a repository and PR number.
+type pullLocationKey struct {
+	org, connection [16]byte
+	pullID          int64
+}
+
+type pullLocation struct {
+	repoID int64
+	number int
+}
+
+// Only remember coordinates. Never cache tokens, access decisions, comments or head SHAs.
+// A hit still requires the current installation to list the repository and a live
+// lookup to verify the global PR ID. Renames use the freshly listed path.
+func (a *Adapter) publicationPull(ctx context.Context, call adaptersdk.Call, b writeBot, pullID int64) (publicationPull, error) {
+	const maxLocations = 512
+	key := pullLocationKey{call.Organization, call.Connection, pullID}
+	a.publicationMu.Lock()
+	hint, known := a.pullLocations[key]
+	a.publicationMu.Unlock()
 	var target publicationPull
 	err := b.walkRepositories(ctx, func(repo repository) error {
+		if known {
+			if repo.ID != hint.repoID {
+				return nil
+			}
+			var current pull
+			err := b.get(ctx, "publication_pull", repo.path()+"/pulls/"+strconv.Itoa(hint.number), &current)
+			if err == nil {
+				if current.ID != pullID || current.Number != hint.number || current.Base.Repo.ID != repo.ID {
+					return adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidResponse, "GitHub pull request identity changed")
+				}
+				target = publicationPull{repo: repo, pull: current}
+				return errPublicationFound
+			}
+			if !hasCode(err, adaptersdk.AdapterErrorCodeNotFound) && !hasCode(err, adaptersdk.AdapterErrorCodeUnavailable) {
+				return err
+			}
+			// The detail endpoint can be unavailable while listing still works.
+		}
 		query := url.Values{"state": {"all"}, "per_page": {"100"}}
 		err := walk(ctx, b.source, "publication_pulls", repo.path()+"/pulls", query, false, func(p pull) error {
 			if p.ID != pullID {
@@ -84,6 +119,12 @@ func (b writeBot) publicationPull(ctx context.Context, pullID int64) (publicatio
 		return err
 	})
 	if errors.Is(err, errPublicationFound) {
+		a.publicationMu.Lock()
+		if _, exists := a.pullLocations[key]; a.pullLocations == nil || len(a.pullLocations) >= maxLocations && !exists {
+			a.pullLocations = make(map[pullLocationKey]pullLocation)
+		}
+		a.pullLocations[key] = pullLocation{target.repo.ID, target.pull.Number}
+		a.publicationMu.Unlock()
 		return target, nil
 	}
 	if err != nil {
@@ -132,7 +173,7 @@ func (a *Adapter) FindPublished(ctx context.Context, call adaptersdk.Call, in ad
 	if err != nil {
 		return adaptersdk.FindPublishedResult{}, err
 	}
-	p, err := bot.publicationPull(ctx, pullID)
+	p, err := a.publicationPull(ctx, call, bot, pullID)
 	if err != nil {
 		return adaptersdk.FindPublishedResult{}, publicationFindError(err)
 	}
@@ -162,7 +203,7 @@ func (a *Adapter) Publish(ctx context.Context, call adaptersdk.Call, in adapters
 	if err != nil {
 		return publicationError(err)
 	}
-	p, err := bot.publicationPull(ctx, pullID)
+	p, err := a.publicationPull(ctx, call, bot, pullID)
 	if err != nil {
 		return publicationError(err)
 	}

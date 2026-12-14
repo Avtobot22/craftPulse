@@ -166,10 +166,8 @@ func (u *UseCase) finishSummary(ctx context.Context, job entity.ChangeSummaryJob
 		if err := d.Queue.Enqueue(ctx, entity.CalcRecountJob{OrganizationID: org, AreaID: current.AreaID}, entity.QueueBulk); err != nil {
 			return err
 		}
-		if v.PipelineState != "running" && v.CISourceAreaID == nil && v.Publication.Status != entity.PublicationNotRequested {
-			if err := d.Queue.Enqueue(ctx, entity.OutboundPublishJob{OrganizationID: org, MRID: mr, SummaryRevisionID: v.ID}, entity.QueueInteractive); err != nil {
-				return err
-			}
+		if err := u.enqueuePublication(ctx, org, current, v); err != nil {
+			return err
 		}
 		observe = v.PipelineState == "complete" && !last.IsZero()
 		return nil

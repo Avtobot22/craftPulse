@@ -61,8 +61,8 @@ func (c *ciSource) timingPoint(metric, estimator string, p period) entity.Point 
 			for _, j := range r.jobs {
 				for k := range j.attempts {
 					a := &j.attempts[k]
-					if a.StartedAt == nil && (c.attemptClass(a) == "manual" || c.attemptClass(a) == "skipped") ||
-						metric == "I13" && (estimator == "first_attempts" && a.AttemptNo > 1 || estimator == "retries" && a.AttemptNo == 1) {
+					if skippedExecution(a) || a.StartedAt == nil && c.attemptClass(a) == "manual" ||
+						metric == "I13" && (estimator == "first_attempts" && j.executionNo(r, k) != 1 || estimator == "retries" && j.executionNo(r, k) <= 1) {
 						continue
 					}
 					if metric == "I12" {

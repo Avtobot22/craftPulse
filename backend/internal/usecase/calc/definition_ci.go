@@ -37,9 +37,9 @@ var _ciDefinitions = []Definition{
 		Roles:   _ciRoles, Inputs: _ciInputs,
 	},
 	{
-		ID: "I04", Version: 1, Name: "CI retry overhead", Unit: UnitSeconds, CatalogRef: _ciCatalog + "i04",
+		ID: "I04", Version: 2, Name: "CI retry overhead", Unit: UnitSeconds, CatalogRef: _ciCatalog + "i04",
 		Estimators: []string{"attempts", "seconds", "total_seconds"},
-		Formula:    "observed attempts numbered above 1 and their job execution seconds; total_seconds includes all attempts; incomplete history or duration yields a lower bound" + _ciCohort,
+		Formula:    "repeated job executions and their seconds; total_seconds includes first executions and excludes skipped jobs; incomplete history or duration yields a lower bound" + _ciCohort,
 		Roles:      _ciRoles, Inputs: _ciInputs,
 	},
 	{

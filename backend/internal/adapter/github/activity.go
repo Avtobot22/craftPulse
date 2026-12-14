@@ -54,7 +54,7 @@ func (s source) readActivityPage(ctx context.Context, repo repository, h *histor
 		if item.Timestamp.Before(h.pull.OpenedAt) && !item.Timestamp.IsZero() {
 			h.activityCovered = true
 			if head := h.openingHead(item); head != "" {
-				h.truncated = true // No historical base at opening.
+				// Keep an unknown base on the revision without marking events lost.
 				if err := h.revision("activity/opening", head, nil, h.pull.OpenedAt); err != nil {
 					return err
 				}
@@ -136,14 +136,15 @@ func (s source) loadTimelinePushes(ctx context.Context, basePath string, h *hist
 
 func (h *history) addPush(key string, item repositoryActivity) error {
 	// Repository activity proves the head change but does not carry the PR's historical base SHA.
-	h.truncated = true
 	if !validSHA(item.Before) || !validSHA(item.After) || item.Before == item.After {
+		h.truncated = true
 		return nil
 	}
 	h.remember(item.Actor)
 	at := &item.Timestamp
 	unknown, system := at.IsZero(), true
 	if unknown {
+		h.truncated = true
 		at = nil
 	} else if err := h.revision(key, item.After, nil, *at); err != nil {
 		return err

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 
@@ -38,7 +40,8 @@ import (
 
 // apiModules are the modules the api process builds before its handlers.
 type apiModules struct {
-	localRegistration bool
+	sessionIdle, sessionLifetime time.Duration
+	localRegistration            bool
 
 	accountSender  auth.CodeSender
 	githubProvider auth.GitHubProvider
@@ -79,6 +82,7 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 	auditor := audit.New(auditrepo.NewRepo(pool), tx, c)
 	orgs, decisions := m.orgs, m.access
 	logins := auth.New(auth.Deps{
+		SessionIdle: m.sessionIdle, SessionLifetime: m.sessionLifetime,
 		Tokens: sessions, Access: decisions,
 		Repo:     sessions,
 		Tx:       tx,
@@ -119,7 +123,8 @@ func newAPI(pool *pgxpool.Pool, keyring *crypto.Keyring, idp repo.IdentityProvid
 	return v1.Deps{
 		GitHub: auth.NewGitHub(sessions, accounts, logins, m.githubProvider, c),
 		Handler: handler.New(handler.Deps{
-			LocalAccounts: local, GlobalAccounts: accounts, LocalRegistration: m.localRegistration, Retro: retroFlow,
+			SessionLifetime: m.sessionLifetime,
+			LocalAccounts:   local, GlobalAccounts: accounts, LocalRegistration: m.localRegistration, Retro: retroFlow,
 			SourceLinks: decisions, SiteURL: siteURL, Webhooks: m.webhooks, Documentation: documentation, Documents: operations, Checks: checks,
 			Links: m.links, Exceptions: m.decisions, ExceptionDrafts: checks, Comparisons: checks, Findings: findingViews,
 			UploadTokens: logins, Logins: logins, Access: decisions, Structure: orgs, Users: orgs, Audit: auditor,

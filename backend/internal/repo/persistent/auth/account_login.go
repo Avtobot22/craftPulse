@@ -100,9 +100,9 @@ func (r *Repo) BindMember(ctx context.Context, id, org, user entity.ID) error {
 	return mapDuplicate(err)
 }
 
-func (r *Repo) ActiveMemberSession(ctx context.Context, s entity.Subject, now time.Time) error {
+func (r *Repo) ActiveMemberSession(ctx context.Context, s entity.Subject, now time.Time, idle time.Duration) error {
 	var ok bool
-	err := postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT true FROM auth.session s JOIN org.app_user u ON (u.organization_id,u.id)=(s.organization_id,s.user_id) JOIN org.organization o ON o.organization_id=u.organization_id WHERE s.organization_id=$1 AND s.user_id=$2 AND s.id=$3 AND s.ended_at IS NULL AND s.expires_at>$4 AND s.last_activity_at>$5 AND u.status='active' AND o.status='active' FOR UPDATE OF s,u,o`, uuid.UUID(s.OrganizationID), uuid.UUID(s.UserID), uuid.UUID(s.SessionID), now, now.Add(-entity.SessionIdleTimeout)).Scan(&ok)
+	err := postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT true FROM auth.session s JOIN org.app_user u ON (u.organization_id,u.id)=(s.organization_id,s.user_id) JOIN org.organization o ON o.organization_id=u.organization_id WHERE s.organization_id=$1 AND s.user_id=$2 AND s.id=$3 AND s.ended_at IS NULL AND s.expires_at>$4 AND s.last_activity_at>$5 AND u.status='active' AND o.status='active' FOR UPDATE OF s,u,o`, uuid.UUID(s.OrganizationID), uuid.UUID(s.UserID), uuid.UUID(s.SessionID), now, now.Add(-idle)).Scan(&ok)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return entity.ErrAuthRequired
 	}

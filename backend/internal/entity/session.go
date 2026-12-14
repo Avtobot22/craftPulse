@@ -8,8 +8,8 @@ import (
 // Limits of the login and the session (TZ 7.2, 13.1, 13.2).
 const (
 	LoginAttemptLifetime = 10 * time.Minute
-	SessionIdleTimeout   = time.Hour
-	SessionLifetime      = 12 * time.Hour
+	SessionIdleTimeout   = 7 * 24 * time.Hour
+	SessionLifetime      = 30 * 24 * time.Hour
 	SessionTouchInterval = time.Minute
 	SessionsPerUser      = 10
 )

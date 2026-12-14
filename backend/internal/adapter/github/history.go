@@ -295,9 +295,7 @@ func (h *history) add(collection, native string, item historyItem) error {
 			var base *string
 			if validSHA(item.BaseSHA) && strings.Trim(item.BaseSHA, "0") != "" {
 				base = &item.BaseSHA
-			} else {
-				h.truncated = true // The timeline did not supply the historical base.
-			}
+			} // Missing base is recorded by a nil BaseSha, independently of event coverage.
 			if err := h.revision(key, sha, base, *at); err != nil {
 				return err
 			}

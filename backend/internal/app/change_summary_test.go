@@ -213,6 +213,11 @@ func TestChangeSummary_ShowsExactPipelineBeforeFirstProfile(t *testing.T) {
 	assert.Nil(t, historical.Ci)
 	assert.Equal(t, openapi.MergeRequestSummaryPipelineStateRunning, historical.PipelineState)
 	assert.Zero(t, e.normalized.n(t, `SELECT count(*) FROM river_job WHERE kind = 'outbound.publish'`))
+	// An old job completing after a new, CI-only summary must not enqueue it.
+	require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(t.Context(), e.orgID, func(ctx context.Context) error {
+		return u.FinishPublication(ctx, e.orgID, mr, entity.ID(historical.Id), entity.Publication{}, func(context.Context) error { return nil })
+	}))
+	assert.Zero(t, e.normalized.n(t, `SELECT count(*) FROM river_job WHERE kind='outbound.publish'`))
 }
 
 func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
@@ -405,8 +410,12 @@ func TestChangeSummary_ExactHeadAndReportLifecycle(t *testing.T) {
 		RunNativeId: "58101", JobKey: "craftpulse-go-default", JobName: "craftpulse-go-default",
 		ConfigFingerprint: strings.Repeat("a", 64), AttemptNo: 1, NativeStatus: "failed", Outcome: "failed",
 	})))
+	source.source.CommentWriteBlocked = true
 	run()
 	ready = checkReady(h2, "reports_missing")
+	assert.Zero(t, count(t, "SELECT count(*) FROM river_job WHERE kind='outbound.publish'"))
+	assert.Equal(t, 1, count(t, "SELECT count(*) FROM change.summary_revision WHERE id=$1 AND publication_status='failed' AND publication_error_code='write_permission_missing'", ready))
+	source.source.CommentWriteBlocked = false
 	assert.Equal(t, &link, e.readCI(t, receipt, e.token.Value).ResultURL)
 	assertItem(ready, "not_evaluated", "scan_missing", 2)
 	assertItem(ready, "resolved", "", 0)

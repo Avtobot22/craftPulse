@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus"
@@ -51,6 +52,7 @@ type fallback struct {
 }
 
 type Deps struct {
+	SessionLifetime   time.Duration
 	LocalRegistration bool
 
 	Retro           *retrouc.UseCase
@@ -90,9 +92,12 @@ type Deps struct {
 }
 
 func New(d Deps) *Handler {
+	if d.SessionLifetime == 0 {
+		d.SessionLifetime = entity.SessionLifetime
+	}
 	return &Handler{
-		globalAccounts:  globalAccounts{service: d.GlobalAccounts, localRegistration: d.LocalRegistration},
-		localAccounts:   localAccounts{uc: d.LocalAccounts, registration: d.LocalRegistration},
+		globalAccounts:  globalAccounts{lifetime: d.SessionLifetime, service: d.GlobalAccounts, localRegistration: d.LocalRegistration},
+		localAccounts:   localAccounts{lifetime: d.SessionLifetime, uc: d.LocalAccounts, registration: d.LocalRegistration},
 		webhooks:        d.Webhooks,
 		retros:          retros{uc: d.Retro},
 		sourceLinks:     sourceLinks{uc: d.SourceLinks, callbackURL: d.SiteURL + "/source-links/callback"},
@@ -111,7 +116,7 @@ func New(d Deps) *Handler {
 		tasks:           tasks{uc: d.Tasks},
 		projectPlanning: projectPlanning{uc: d.Planning},
 		reports:         reports{operations: d.Operations, views: d.Reports},
-		session:         newSession(d.Logins, d.Access, d.Operations, d.Registerer),
+		session:         newSession(d.SessionLifetime, d.Logins, d.Access, d.Operations, d.Registerer),
 		organization:    organization{structure: d.Structure, access: d.Access, connections: d.Connections},
 		administration:  administration{users: d.Users, audit: d.Audit, protocols: d.Protocols},
 	}

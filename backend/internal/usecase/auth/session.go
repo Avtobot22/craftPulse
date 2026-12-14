@@ -21,7 +21,12 @@ func (u *UseCase) Authenticate(ctx context.Context, token string) (entity.Subjec
 		return entity.Subject{}, err
 	}
 	now := u.d.Clock.Now()
-	if !found || s.Ended || !now.Before(s.ExpiresAt) || !now.Before(s.LastActivityAt.Add(entity.SessionIdleTimeout)) {
+	// Do not reactivate idle sessions issued with the previous twelve-hour lifetime.
+	idleLimit := u.d.SessionIdle
+	if lifetime := s.ExpiresAt.Sub(s.CreatedAt); lifetime <= 12*time.Hour && u.d.SessionLifetime > 12*time.Hour {
+		idleLimit = min(idleLimit, time.Hour)
+	}
+	if !found || s.Ended || !now.Before(s.ExpiresAt) || !now.Before(s.LastActivityAt.Add(idleLimit)) {
 		return entity.Subject{}, entity.ErrAuthRequired
 	}
 	if now.Sub(s.LastActivityAt) >= entity.SessionTouchInterval {
@@ -30,7 +35,7 @@ func (u *UseCase) Authenticate(ctx context.Context, token string) (entity.Subjec
 		}
 		s.LastActivityAt = now
 	}
-	idle := s.LastActivityAt.Add(entity.SessionIdleTimeout)
+	idle := s.LastActivityAt.Add(idleLimit)
 	if idle.After(s.ExpiresAt) {
 		idle = s.ExpiresAt
 	}

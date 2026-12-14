@@ -33,7 +33,7 @@ type AccountStore interface {
 	LockIdentity(context.Context, string, string, entity.Subject) (entity.AccountIdentity, error)
 	SaveIdentity(context.Context, *entity.AccountIdentity) error
 	BindMember(context.Context, entity.ID, entity.ID, entity.ID) error
-	ActiveMemberSession(context.Context, entity.Subject, time.Time) error
+	ActiveMemberSession(context.Context, entity.Subject, time.Time, time.Duration) error
 	SaveGrant(context.Context, entity.ID, []byte, time.Time) error
 	ReadGrant(context.Context, []byte, time.Time) (entity.AccountIdentity, error)
 	ConsumeGrant(context.Context, []byte) error
@@ -150,7 +150,7 @@ func (u *Accounts) VerifyCode(ctx context.Context, challenge, code, password, se
 			return err
 		}
 		if entry.Purpose == "link" {
-			if err := u.accounts.ActiveMemberSession(ctx, member, u.d.Clock.Now()); err != nil {
+			if err := u.accounts.ActiveMemberSession(ctx, member, u.d.Clock.Now(), u.d.SessionIdle); err != nil {
 				return err
 			}
 		}
@@ -277,7 +277,7 @@ func (u *Accounts) openMemberSession(ctx context.Context, org, accountID entity.
 		return "", err
 	}
 	token := newToken()
-	if err := u.openSession(ctx, org, user, current, hashToken(token), u.d.Clock.Now().Add(entity.SessionLifetime)); err != nil {
+	if err := u.openSession(ctx, org, user, current, hashToken(token), u.d.Clock.Now().Add(u.d.SessionLifetime)); err != nil {
 		return "", err
 	}
 	return token, u.recordLocal(ctx, org, user, _operationLogin)
@@ -313,7 +313,7 @@ func (u *Accounts) GitHubSession(ctx context.Context, org entity.ID, native, cur
 		if err != nil {
 			return err
 		}
-		if err := u.openSession(ctx, org, user, current, hashToken(token), u.d.Clock.Now().Add(entity.SessionLifetime)); err != nil {
+		if err := u.openSession(ctx, org, user, current, hashToken(token), u.d.Clock.Now().Add(u.d.SessionLifetime)); err != nil {
 			return err
 		}
 		return u.recordLocal(ctx, org, user, _operationLogin)
@@ -326,7 +326,7 @@ func (u *Accounts) GitHubSession(ctx context.Context, org entity.ID, native, cur
 
 func (u *Accounts) GitHubLink(ctx context.Context, member entity.Subject, native string) error {
 	return u.d.Tx.InOrgTx(ctx, member.OrganizationID, func(ctx context.Context) error {
-		if err := u.accounts.ActiveMemberSession(ctx, member, u.d.Clock.Now()); err != nil {
+		if err := u.accounts.ActiveMemberSession(ctx, member, u.d.Clock.Now(), u.d.SessionIdle); err != nil {
 			return err
 		}
 		if err := u.sources.LockGitHubLoginProvider(ctx, member.OrganizationID); err != nil {
@@ -493,7 +493,7 @@ func (u *Accounts) EnterOrganization(ctx context.Context, action EnrollmentActio
 				}
 			}
 		}
-		if err := u.openSession(ctx, org, user, current, hashToken(token), now.Add(entity.SessionLifetime)); err != nil {
+		if err := u.openSession(ctx, org, user, current, hashToken(token), now.Add(u.d.SessionLifetime)); err != nil {
 			return err
 		}
 		if err := u.accounts.ConsumeGrant(ctx, hashToken(grant)); err != nil {

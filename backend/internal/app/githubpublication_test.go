@@ -44,6 +44,7 @@ type githubPublicationFixture struct {
 	denyGrant        bool
 	broadGrant       bool
 	headUnavailable  bool
+	pullLists        int
 	archived         bool
 }
 
@@ -85,6 +86,8 @@ func (f *githubPublicationFixture) serve(w http.ResponseWriter, r *http.Request)
 		if page == "2" && f.archived {
 			path += "&archived=true"
 		}
+	case "/repos/demo/project-7/pulls":
+		f.pullLists++
 	case "/repos/demo/project-7/pulls/1":
 		if f.headUnavailable {
 			w.WriteHeader(http.StatusServiceUnavailable)
@@ -258,6 +261,7 @@ func TestGitHubPublicationContract(t *testing.T) {
 
 	f.mu.Lock()
 	f.dropReply, f.headUnavailable = false, false
+	listsBefore := f.pullLists
 	f.mu.Unlock()
 	out = callGitHubPublish(t, e, in)
 	require.Equal(t, adaptersdk.PublishResultOutcomeSucceeded, out.Outcome)
@@ -269,6 +273,7 @@ func TestGitHubPublicationContract(t *testing.T) {
 	assert.Equal(t, out, callGitHubPublish(t, e, in))
 	f.mu.Lock()
 	assert.Equal(t, []string{http.MethodPost, http.MethodPatch}, f.writes)
+	assert.Equal(t, listsBefore, f.pullLists, "known PR coordinates avoid listing every pull again")
 	assert.Contains(t, f.body, "craftpulse:mr-summary:"+e.target.Organization+":500 ")
 	assert.True(t, strings.HasSuffix(f.body, "\n\nupdated"))
 	f.cutReply = true
@@ -359,6 +364,13 @@ func TestGitHubPublicationContract(t *testing.T) {
 	f.mu.Lock()
 	assert.Equal(t, []string{http.MethodPost, http.MethodPatch, http.MethodPatch, http.MethodPatch, http.MethodPatch}, f.writes)
 	f.mu.Unlock()
+	// The cached number alone cannot authorize a different PR.
+	f.mu.Lock()
+	f.archived = false
+	f.responses["/repos/demo/project-7/pulls/1"] = json.RawMessage(`{"id":999,"number":1,"base":{"repo":{"id":7}}}`)
+	f.mu.Unlock()
+	status, _ = e.call(t, http.MethodPost, "find-published", find)
+	assert.GreaterOrEqual(t, status, 400)
 	assert.NotContains(t, e.logs.String(), _githubToken)
 	assert.NotContains(t, e.logs.String(), _githubWriteToken)
 	assert.NotContains(t, e.logs.String(), "RSA PRIVATE KEY")

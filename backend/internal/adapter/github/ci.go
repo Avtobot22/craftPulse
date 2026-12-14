@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -69,21 +70,40 @@ func (s source) commitPull(ctx context.Context, repo repository, run *workflowRu
 	var found int64
 	var ambiguous bool
 	path := repo.path() + "/commits/" + run.HeadSHA + "/pulls"
-	err := walk(ctx, s, "workflow_commit_pulls", path, url.Values{"per_page": {"100"}}, false, func(p pull) error {
+	visit := func(p pull) {
 		if p.Base.Repo.ID != repo.ID || p.Head.Repo.ID != run.HeadRepository.ID || p.Head.Ref != run.HeadBranch {
-			return nil
+			return
 		}
 		// Branches can be reused after a PR closes. Reject a known time mismatch.
 		if run.CreatedAt != nil && (p.OpenedAt.After(*run.CreatedAt) ||
 			(p.ClosedAt != nil && p.ClosedAt.Before(*run.CreatedAt))) {
-			return nil
+			return
 		}
 		if p.ID <= 0 || (found != 0 && found != p.ID) {
 			ambiguous = true
 		}
 		found = p.ID
-		return nil
-	})
+	}
+	err := walk(ctx, s, "workflow_commit_pulls", path, url.Values{"per_page": {"100"}}, false, func(p pull) error { visit(p); return nil })
+	// GitHub may no longer list a PR for a previous head. Only search the
+	// same repository. MatchRunMRs still requires this exact SHA in local history.
+	if err == nil && found == 0 && !ambiguous && run.HeadRepository.ID == repo.ID && run.CreatedAt != nil && !run.CreatedAt.IsZero() {
+		owner, _, _ := strings.Cut(repo.FullName, "/")
+		query := url.Values{"head": {owner + ":" + run.HeadBranch}, "state": {"all"}, "per_page": {"100"}}
+		// Bound the extra lookup to one request. A partial list cannot prove uniqueness.
+		links, lookupErr := arrayPage(ctx, s, "workflow_branch_pulls", repo.path()+"/pulls", query, false, func(p pull) error {
+			if p.OpenedAt.IsZero() || (p.State == "closed" && p.ClosedAt == nil) || (p.MergedAt != nil && p.MergedAt.Before(*run.CreatedAt)) {
+				return nil
+			}
+			visit(p)
+			return nil
+		})
+		err = lookupErr
+		if err == nil {
+			next, pageErr := nextQuery(links)
+			ambiguous = ambiguous || pageErr != nil || next != nil
+		}
+	}
 	if err != nil {
 		// Actions access does not imply access to pull requests. Do not lose
 		// jobs or use a partial list when the association cannot be read.

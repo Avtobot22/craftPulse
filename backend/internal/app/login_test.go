@@ -312,6 +312,7 @@ func TestLogin_FirstAdministrator(t *testing.T) {
 
 	require.Equal(t, http.StatusFound, rec.Code)
 	assert.Equal(t, "/teams?tab=1", rec.Header().Get("Location"))
+	assert.Contains(t, strings.Join(rec.Header().Values("Set-Cookie"), " "), "Max-Age=2592000")
 	assert.NotContains(t, b.cookies, "__Host-cp_login")
 	token := b.cookies["__Host-cp_session"]
 	require.NotEmpty(t, token)
@@ -325,8 +326,8 @@ func TestLogin_FirstAdministrator(t *testing.T) {
 	require.Len(t, cu.Roles, 1)
 	assert.Equal(t, "administrator", cu.Roles[0].Role)
 	assert.Equal(t, []string{"accounts.manage", "audit.read", "ci.read", "connections.manage", "docs.read", "findings.read", "installation.read", "mr.read", "org.manage", "org.read", "planning.manage", "profile.manage", "receipts.read", "report.read", "session.manage", "session.read", "sync.read", "tasks.read", "users.manage"}, cu.Actions)
-	assert.Equal(t, _now.Add(12*time.Hour), cu.Session.ExpiresAt)
-	assert.Equal(t, _now.Add(time.Hour), cu.Session.IdleExpiresAt)
+	assert.Equal(t, _now.Add(30*24*time.Hour), cu.Session.ExpiresAt)
+	assert.Equal(t, _now.Add(7*24*time.Hour), cu.Session.IdleExpiresAt)
 
 	sessions := e.sessions(t)
 	require.Len(t, sessions, 1)
@@ -506,16 +507,16 @@ func TestLogin_ReturnPathStaysOnSite(t *testing.T) {
 
 func TestSession_Expires(t *testing.T) {
 	t.Parallel()
-	t.Run("one hour without activity", func(t *testing.T) {
+	t.Run("seven days without activity", func(t *testing.T) {
 		e := newLoginEnv(t)
 		b := newBrowser()
 		require.Equal(t, http.StatusFound, e.login(t, b, _adminSub).Code)
 
-		e.clock.Advance(59 * time.Minute)
+		e.clock.Advance(6 * 24 * time.Hour)
 		active, cu := e.me(t, b)
 		require.Equal(t, http.StatusOK, active.Code)
-		assert.Equal(t, _now.Add(119*time.Minute), cu.Session.IdleExpiresAt, "a request extends the idle limit")
-		e.clock.Advance(time.Hour)
+		assert.Equal(t, _now.Add(13*24*time.Hour), cu.Session.IdleExpiresAt, "a request extends the idle limit")
+		e.clock.Advance(7 * 24 * time.Hour)
 		rec, _ := e.me(t, b)
 		e.evidence(t, rec)
 
@@ -523,18 +524,18 @@ func TestSession_Expires(t *testing.T) {
 		assert.Equal(t, "auth_required", problemCode(t, rec))
 		assert.Contains(t, rec.Header().Get("Set-Cookie"), "__Host-cp_session=; Path=/; Max-Age=0")
 	})
-	t.Run("twelve hours after login", func(t *testing.T) {
+	t.Run("thirty days after login", func(t *testing.T) {
 		e := newLoginEnv(t)
 		b := newBrowser()
 		require.Equal(t, http.StatusFound, e.login(t, b, _adminSub).Code)
 		token := b.cookies["__Host-cp_session"]
 
-		for range 14 {
-			e.clock.Advance(50 * time.Minute)
+		for range 5 {
+			e.clock.Advance(5 * 24 * time.Hour)
 			rec, _ := e.me(t, b)
 			require.Equal(t, http.StatusOK, rec.Code, "active after %s", e.clock.Now().Sub(_now))
 		}
-		e.clock.Advance(20 * time.Minute)
+		e.clock.Advance(5 * 24 * time.Hour)
 		rec, _ := e.me(t, &browser{cookies: map[string]string{"__Host-cp_session": token}})
 		e.evidence(t, rec)
 
@@ -695,4 +696,17 @@ func problemCode(t *testing.T, rec *httptest.ResponseRecorder) string {
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &p))
 	return p.Code
+}
+
+func TestSession_PreviousIdleLimit(t *testing.T) {
+	t.Parallel()
+	e := newLoginEnv(t)
+	b := newBrowser()
+	require.Equal(t, http.StatusFound, e.login(t, b, _adminSub).Code)
+	// Simulate a token issued before the rollout. This session already expired by inactivity.
+	_, err := e.owner.Exec(t.Context(), "UPDATE auth.session SET expires_at=created_at+interval '12 hours' WHERE organization_id=$1", uuid.UUID(e.orgID))
+	require.NoError(t, err)
+	e.clock.Advance(2 * time.Hour)
+	rec, _ := e.me(t, b)
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 }
