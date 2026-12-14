@@ -75,13 +75,21 @@ func (u *UseCase) RunPublish(ctx context.Context, job entity.OutboundPublishJob,
 	if err != nil && !errors.Is(err, entity.ErrNotFound) {
 		return err
 	}
-	if errors.Is(err, entity.ErrNotFound) || s.Revision.PipelineState == "running" ||
-		s.Revision.Publication.Status == entity.PublicationSucceeded || s.Revision.Publication.Status == entity.PublicationStale {
+	if errors.Is(err, entity.ErrNotFound) || !s.Revision.CanPublishComment() {
 		return u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
 			return u.d.Changes.FinishPublication(ctx, org, mr, s.Revision.ID, entity.Publication{}, complete)
 		})
 	}
 
+	if s.CommentWriteBlocked {
+		outcome := entity.Publication{Status: entity.PublicationFailed, ErrorCode: entity.WritePermissionMissing}
+		if s.Revision.Publication.Status == entity.PublicationUnknown {
+			outcome = entity.Publication{}
+		}
+		return u.d.Tx.InOrgTx(ctx, org, func(ctx context.Context) error {
+			return u.d.Changes.FinishPublication(ctx, org, mr, s.Revision.ID, outcome, complete)
+		})
+	}
 	target := entity.PublicationTarget{Kind: entity.MRComment, Marker: mr.String(), Object: s.MR.Source}
 	var action entity.ID
 	if !s.ConnectionID.IsZero() {

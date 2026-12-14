@@ -452,3 +452,29 @@ func TestPublicationDiffOnlyComparablePublicStreams(t *testing.T) {
 		t.Fatal(text)
 	}
 }
+
+func TestPublicationRechecksLatestRequestAndCapability(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, status string
+		blocked      bool
+		want         string
+	}{
+		{"not requested", entity.PublicationNotRequested, false, entity.PublicationNotRequested},
+		{"missing bot", "pending", true, entity.PublicationFailed},
+		{"previous write uncertain", entity.PublicationUnknown, true, entity.PublicationUnknown},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newPublicationFixture()
+			f.summary.Revision.ID = entity.ID{9}
+			f.summary.Revision.Publication.Status = tc.status
+			f.summary.CommentWriteBlocked = tc.blocked
+			if err := f.run(t, false); err != nil {
+				t.Fatal(err)
+			}
+			if len(f.calls) != 0 || len(f.actions) != 0 || f.creates != 0 || f.completed != 1 || f.summary.Revision.Publication.Status != tc.want {
+				t.Fatalf("unexpected publication: calls=%v actions=%v creates=%d completed=%d outcome=%v", f.calls, f.actions, f.creates, f.completed, f.summary.Revision.Publication)
+			}
+		})
+	}
+}
