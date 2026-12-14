@@ -268,18 +268,18 @@ it('distinguishes a GitHub-only month from a linked task zero', async () => {
   const history = within(
     screen.getByRole('region', { name: 'История по месяцам' }),
   )
-  await history.findByRole('link', { name: /События задач · дек.* · 4$/u })
-  await history.findByRole('link', { name: /События задач · февр.* · 0$/u })
+  await history.findByRole('link', { name: /События задач, дек.*, 4$/u })
+  await history.findByRole('link', { name: /События задач, февр.*, 0$/u })
   expect(await history.findByText('Нет измерения')).toBeInTheDocument()
   expect(
-    history.queryByRole('link', { name: /События задач · янв/u }),
+    history.queryByRole('link', { name: /События задач, янв/u }),
   ).toBeNull()
   fireEvent.click(history.getByRole('button', { name: 'Документы' }))
   const documents = within(
     history.getByRole('group', { name: 'Документы по месяцам' }),
   )
   const doc = await documents.findByRole('link', {
-    name: /Документы · янв.* · 2$/u,
+    name: /Документы, янв.*, 2$/u,
   })
   expect(documents.getAllByText('Нет измерения')).toHaveLength(2)
   expect(documents.getAllByRole('link')).toEqual([doc])
@@ -294,13 +294,13 @@ it('distinguishes a GitHub-only month from a linked task zero', async () => {
   )
   expect(ci.getByText('Нет измерения')).toBeVisible()
   expect(
-    ci.queryByRole('link', { name: /Сборки и задания CI · дек/u }),
+    ci.queryByRole('link', { name: /Сборки и задания CI, дек/u }),
   ).toBeNull()
   expect(
-    ci.getByRole('link', { name: /Сборки и задания CI · янв.* · 2$/u }),
+    ci.getByRole('link', { name: /Сборки и задания CI, янв.*, 2$/u }),
   ).toBeVisible()
   expect(
-    ci.getByRole('link', { name: /Сборки и задания CI · февр.* · 0$/u }),
+    ci.getByRole('link', { name: /Сборки и задания CI, февр.*, 0$/u }),
   ).toBeVisible()
   rerender(historyView([...actions, 'mr.read']))
   fireEvent.click(history.getByRole('button', { name: 'Ревью' }))
@@ -308,11 +308,9 @@ it('distinguishes a GitHub-only month from a linked task zero', async () => {
     history.getByRole('group', { name: 'Ревью по месяцам' }),
   )
   expect(review.getByText('Нет измерения')).toBeVisible()
-  expect(review.queryByRole('link', { name: /Ревью · дек/u })).toBeNull()
-  expect(
-    review.getByRole('link', { name: /Ревью · янв.* · 3$/u }),
-  ).toBeVisible()
-  const reviewZero = review.getByRole('link', { name: /Ревью · февр.* · 0$/u })
+  expect(review.queryByRole('link', { name: /Ревью, дек/u })).toBeNull()
+  expect(review.getByRole('link', { name: /Ревью, янв.*, 3$/u })).toBeVisible()
+  const reviewZero = review.getByRole('link', { name: /Ревью, февр.*, 0$/u })
   const reviewUrl = new URL(
     reviewZero.getAttribute('href') ?? '',
     'https://craftpulse.test',
@@ -409,17 +407,17 @@ it.each([
     )
     for (const month of ['янв', 'февр']) {
       const point = await chart.findByTitle(
-        new RegExp(label + ' · ' + month + '.* · Нет измерения', 'u'),
+        new RegExp(label + ', ' + month + '.*, Нет измерения', 'u'),
       )
       expect(point).toHaveTextContent('Нет измерения')
       expect(
         chart.queryByRole('link', {
-          name: new RegExp(label + ' · ' + month, 'u'),
+          name: new RegExp(label + ', ' + month, 'u'),
         }),
       ).toBeNull()
     }
     await chart.findByRole('link', {
-      name: new RegExp(label + ' · март.* · 0$', 'u'),
+      name: new RegExp(label + ', март.*, 0$', 'u'),
     })
   },
 )

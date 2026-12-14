@@ -1,7 +1,7 @@
 .cp-ops {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--cp-page-heading-gap);
   align-items: stretch;
 }
 .cp-ops__panel {
@@ -71,7 +71,6 @@
   display: grid;
   gap: 6px;
   text-align: center;
-  text-decoration: none;
 }
 .cp-ops__plot a:hover,
 .cp-ops__plot a:focus-visible {
@@ -153,7 +152,7 @@
 .cp-ops__latest-ci summary {
   cursor: pointer;
   font-size: 0.875rem;
-  color: var(--ws-accent);
+  color: var(--ws-ink);
 }
 
 .cp-ops__latest-ci li {
@@ -210,7 +209,6 @@
   display: grid;
   gap: 2px;
   padding: 9px 0;
-  text-decoration: none;
 }
 .cp-ops__panel li a:hover strong {
   text-decoration: underline;
@@ -291,7 +289,7 @@
 .cp-project-brief {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--cp-page-heading-gap);
 }
 .cp-project-brief > h2 {
   margin: 0;
@@ -377,7 +375,7 @@
 }
 
 .cp-quality-checks__counts > li[data-state='newly_observed'] {
-  --state-fill: var(--g-color-base-info-light);
+  --state-fill: var(--cp-divider);
 }
 
 .cp-quality-checks .cp-quality-checks__counts > li {

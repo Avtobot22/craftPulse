@@ -1,6 +1,6 @@
 .cp-overview {
   display: grid;
-  gap: 16px;
+  gap: var(--cp-page-heading-gap);
   min-width: 0;
 }
 
@@ -57,8 +57,8 @@
 }
 
 .cp-task-flow [data-metric='T04'] {
-  --flow-fill: var(--g-color-base-info-light);
-  --flow-border: var(--g-color-base-info-medium);
+  --flow-fill: var(--cp-divider);
+  --flow-border: var(--ws-muted);
 }
 
 .cp-task-flow [data-metric='T05'] {
@@ -149,4 +149,12 @@
 
 .cp-coverage-measurement meter {
   width: min(100%, 12rem);
+}
+
+.cp-overview .cp-complexity-chart {
+  --chart-in-threshold: var(--ws-muted);
+}
+.cp-overview .cp-complexity-chart__tile:is(:hover, :focus-within) {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: -2px;
 }

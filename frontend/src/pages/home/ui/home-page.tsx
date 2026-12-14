@@ -202,9 +202,6 @@ function WorkspaceContent({
   personal: ReturnType<typeof useWorkspacePreferences>
 }) {
   const current = useOutletContext<CurrentUser>()
-  const visual = useVisualChoice(
-    'craftpulse.visual.' + current.organization.id + '.' + current.user.id,
-  )
   const location = useLocation()
   const navigate = useNavigate()
   const [personalDialog, setPersonalDialog] = useState<
@@ -309,6 +306,12 @@ function WorkspaceContent({
       Boolean(analysisSection ?? technicalAction),
     areaDenied || isUnavailable,
     isStructure,
+  )
+  const visual = useVisualChoice(
+    'craftpulse.visual.' + current.organization.id + '.' + current.user.id,
+    (isHome && Boolean(scope.project)) ||
+      (location.pathname === routePaths.taskList &&
+        location.hash === '#kanban'),
   )
   const active = settingRoutes.find(
     ({ path }) =>

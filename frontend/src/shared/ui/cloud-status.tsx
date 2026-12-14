@@ -27,7 +27,7 @@ export function CloudStatus({ data }: { data: CheckExecution }) {
           : data.pending
             ? 'Ожидается запуск'
             : 'Последние запуски'}{' '}
-        · {runs.length}
+        ({runs.length})
       </small>
       {groups
         .filter(

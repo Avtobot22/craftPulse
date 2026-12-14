@@ -54,11 +54,11 @@ export function WorkDistribution({
                   >
                     <strong>{title}</strong>
                     <span>
-                      {t.count} ·{' '}
+                      {t.count} (
                       {pct.toLocaleString('ru-RU', {
                         maximumFractionDigits: 1,
                       })}
-                      %
+                      %)
                     </span>
                     <i
                       aria-hidden="true"

@@ -62,7 +62,7 @@ function WaitingGroup({
                 const title =
                   [mr.iid == null ? null : prefix + String(mr.iid), mr.title]
                     .filter(Boolean)
-                    .join(' · ') || 'Сводка изменения'
+                    .join(' ') || 'Сводка изменения'
                 return (
                   <li key={mr.id}>
                     <div>
@@ -79,7 +79,7 @@ function WaitingGroup({
                       <small>
                         {[mr.area.display_name, mr.author.display_name]
                           .filter(Boolean)
-                          .join(' · ')}
+                          .join(', ')}
                       </small>
                     </div>
                     <div>

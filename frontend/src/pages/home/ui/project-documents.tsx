@@ -12,8 +12,8 @@ import './project-documents.css'
 
 const origins: Readonly<Record<string, string>> = {
   confluence: 'Confluence',
-  markdown: 'Git · Markdown',
-  openapi: 'Git · OpenAPI',
+  markdown: 'Markdown в Git',
+  openapi: 'OpenAPI в Git',
 }
 
 function DocumentCheck({ document }: { document: ServiceDocument }) {
@@ -22,7 +22,7 @@ function DocumentCheck({ document }: { document: ServiceDocument }) {
     <>
       Проверено <ActivityTime instant={document.last_checked_at} />
       {document.open_violations !== null && (
-        <> · Замечания: {document.open_violations.toLocaleString('ru-RU')}</>
+        <>, замечаний {document.open_violations.toLocaleString('ru-RU')}</>
       )}
     </>
   )
@@ -100,7 +100,7 @@ export function ProjectDocuments({
                     <small className="cp-project-documents__details">
                       {linked
                         .map(({ service_name }) => service_name)
-                        .join(' · ') || 'Общий документ'}
+                        .join(', ') || 'Общий документ'}
                     </small>
                     {document.doc_format === 'confluence' &&
                       document.source_updated_at && (

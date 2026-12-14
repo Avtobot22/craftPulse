@@ -72,9 +72,9 @@ it('показывает документы проекта с исходника
     'Billing',
   )
   expect(
-    screen.getByRole('region', { name: 'Git · Markdown' }),
+    screen.getByRole('region', { name: 'Markdown в Git' }),
   ).toHaveTextContent('Billing')
-  expect(screen.getByText(/Замечания: 1/u)).toBeVisible()
+  expect(screen.getByText(/замечаний 1/u)).toBeVisible()
   expect(screen.getByText('Нет результата проверки')).toBeVisible()
   const catalog = screen.getByRole('link', {
     name: 'Каталог сервиса «Billing»',
@@ -131,7 +131,7 @@ it('открывает список документов из выбранной
   })
   fireEvent.click(
     await screen.findByRole('button', {
-      name: 'Git · Markdown · С замечаниями · 1',
+      name: 'Markdown в Git, С замечаниями, 1',
     }),
   )
   const detail = await screen.findByRole('region', {
@@ -205,7 +205,7 @@ it('отбирает страницы по дате версии Confluence и �
   expect(
     await within(review).findByRole('link', { name: 'Договор API' }),
   ).toHaveAttribute('href', wikiURL)
-  expect(within(review).getByText(/Версия 7 от/)).toBeVisible()
+  expect(within(review).getByText(/версия 7 от/u)).toBeVisible()
   expect(within(review).getByText('Подходящих документов: 1')).toBeVisible()
   expect(
     fetcher.mock.calls.some(([input]) => {

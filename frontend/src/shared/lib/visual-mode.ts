@@ -5,14 +5,15 @@ export const VisualMode = createContext(false)
 export const useVisualMode = () => useContext(VisualMode)
 
 // The trial is per tab, organization and account. Never change server preferences.
-export function useVisualChoice(key: string) {
+export function useVisualChoice(key: string, defaultActive: boolean) {
   const location = useLocation()
   const navigate = useNavigate()
   const [choice, choose] = useState(() => {
     try {
-      return sessionStorage.getItem(key) === 'visual'
+      const saved = sessionStorage.getItem(key)
+      return saved === 'visual' ? true : saved === 'classic' ? false : null
     } catch {
-      return false
+      return null
     }
   })
   const override =
@@ -21,16 +22,16 @@ export function useVisualChoice(key: string) {
       : location.hash === '#classic'
         ? false
         : null
-  const active = override ?? choice
+  const active = override ?? choice ?? defaultActive
   if (override !== null && override !== choice) choose(override)
   useEffect(() => {
     try {
-      if (active) sessionStorage.setItem(key, 'visual')
-      else sessionStorage.removeItem(key)
+      if (choice !== null)
+        sessionStorage.setItem(key, choice ? 'visual' : 'classic')
     } catch {
       /* State still works until the next reload. */
     }
-  }, [active, key])
+  }, [choice, key])
   function toggle() {
     const state: unknown = location.state
     if (

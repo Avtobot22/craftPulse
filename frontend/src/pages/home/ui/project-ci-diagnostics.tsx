@@ -146,7 +146,7 @@ export function CIDiagnostics({
       {comparable_jobs > 0 && (
         <details open={retry_flips.length > 0}>
           <summary>
-            Задания, прошедшие после падения · {integer.format(flipped_jobs)} из{' '}
+            Задания, прошедшие после падения — {integer.format(flipped_jobs)} из{' '}
             {integer.format(comparable_jobs)}
           </summary>
           <p>
@@ -168,11 +168,11 @@ export function CIDiagnostics({
                   >
                     {row.job_key}
                   </Link>
-                  {' · '}
+                  {', '}
                   {row.source_name}
-                  {' · '}
+                  {', '}
                   <code title={row.sha}>{row.sha.slice(0, 12)}</code>
-                  {' · '}
+                  {', '}
                   {timestamp.format(Date.parse(row.failed_at))} UTC, попытка{' '}
                   {row.before} упала
                   {' → '}
@@ -180,18 +180,17 @@ export function CIDiagnostics({
                   {row.after} прошла
                   {row.failure_reason && (
                     <>
-                      {' · '}
+                      {', '}
                       <code>{row.failure_reason}</code>
                     </>
                   )}
                   {row.retry_seconds !== null && (
                     <>
-                      {' '}
-                      · Выполнение успешного повтора{' '}
+                      . Выполнение успешного повтора{' '}
                       {formatSeconds(row.retry_seconds)}
                     </>
                   )}
-                  {' · '}
+                  {', '}
                   <Link
                     to={{
                       ...link(pipeline(row.pipeline_id)),
@@ -233,7 +232,7 @@ export function CIDiagnostics({
                         {row.workflow || row.source_name}
                       </Link>
                       <small>
-                        {row.source_name} · {row.ref} · {row.config}
+                        {row.source_name}, {row.ref}, {row.config}
                       </small>
                     </th>
                     <td>

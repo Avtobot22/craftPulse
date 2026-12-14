@@ -66,7 +66,7 @@ export function QualityChecks({
                   data-empty={count === 0 || undefined}
                 >
                   <Link
-                    aria-label={label + ' · ' + String(count)}
+                    aria-label={label + ', ' + String(count)}
                     to={link(routePaths.findings, {
                       finding_kind: kind,
                       state,
@@ -197,8 +197,8 @@ export function TaskFlow({
       ) : hasValue && data ? (
         <>
           <p>
-            Задач за неделю · Расчёт на {shortDate(data.revision.as_of)}
-            {data.access_limited && ' · Только доступные источники'}
+            Число задач за неделю по данным на {shortDate(data.revision.as_of)}
+            {data.access_limited && '. Только доступные источники'}
           </p>
           {bounded && (
             <p>
@@ -252,8 +252,8 @@ export function TaskFlow({
                         return (
                           <span
                             key={id}
-                            title={label + ' · Нет расчёта'}
-                            aria-label={label + ' · Нет расчёта'}
+                            title={label + ', нет расчёта'}
+                            aria-label={label + ', нет расчёта'}
                           >
                             —
                           </span>
@@ -266,9 +266,9 @@ export function TaskFlow({
                           data-metric={id}
                           aria-label={
                             label +
-                            ' · ' +
+                            ', ' +
                             shortDate(start) +
-                            ' · ' +
+                            ', ' +
                             value.label +
                             ' задач'
                           }

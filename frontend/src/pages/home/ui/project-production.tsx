@@ -104,8 +104,8 @@ function ProductionResults({ report }: { report: Report }) {
                       </EvidenceLink>
                     </h4>
                     <p>
-                      {timestamp.format(Date.parse(observation.at))} UTC ·{' '}
-                      {observation.environment} ·{' '}
+                      {timestamp.format(Date.parse(observation.at))} UTC,{' '}
+                      {observation.environment},{' '}
                       {services.map(({ name }) => name).join(', ')}
                     </p>
                     {observation.incident?.recoveredAt && (
@@ -132,7 +132,7 @@ function ProductionResults({ report }: { report: Report }) {
                     ) : (
                       <details>
                         <summary>
-                          Деплои перед сигналом ·{' '}
+                          Деплои перед сигналом —{' '}
                           {decimal.format(candidateCount)}
                         </summary>
                         {candidateCount > candidates.length && (
@@ -143,7 +143,7 @@ function ProductionResults({ report }: { report: Report }) {
                             ({ observation: release, service }) => (
                               <li key={observationKey(release)}>
                                 <b>{service.name}</b>
-                                {' · '}
+                                {', '}
                                 <Release release={release} />
                               </li>
                             ),
@@ -161,7 +161,7 @@ function ProductionResults({ report }: { report: Report }) {
               key={JSON.stringify([cohort.service.id, cohort.environment])}
             >
               <h3>
-                {cohort.service.name} · {cohort.environment}
+                {cohort.service.name}, {cohort.environment}
               </h3>
               <DataTable
                 label={`Показатели production для ${cohort.service.name}`}
@@ -215,32 +215,32 @@ function Release({ release }: { release: Observation }) {
       <EvidenceLink url={release.sourceURL}>
         {release.source}/{release.externalId}
       </EvidenceLink>
-      {' · '}
-      {timestamp.format(Date.parse(release.at))} UTC ·{' '}
+      {', '}
+      {timestamp.format(Date.parse(release.at))} UTC,{' '}
       {deploymentStatus[d.status] ?? d.status}
       {d.sourceSHA && (
         <>
-          {' · '}
+          {', '}
           <code title={d.sourceSHA}>{d.sourceSHA.slice(0, 12)}</code>
         </>
       )}
       {d.digest && (
         <>
-          {' · '}
+          {', '}
           <code title={d.digest}>{d.digest.slice(0, 19)}</code>
         </>
       )}
       {d.checksURL && (
         <>
-          {' · '}
+          {', '}
           <EvidenceLink url={d.checksURL}>Проверки</EvidenceLink>
         </>
       )}
       {d.changes.length > 0 ? (
         <details>
           <summary>
-            Изменения · {d.changes.length}
-            {d.changesComplete ? '' : ' · часть состава'}
+            Изменения — {d.changes.length}
+            {d.changesComplete ? '' : ', часть состава'}
           </summary>
           <ul>
             {d.changes.map((change) => (
@@ -289,12 +289,12 @@ function measureDetail(measure: Measure) {
     )
   } else if (measure.n) {
     details.push(
-      `${decimal.format(measure.n)} ${measure.low_sample ? '· малая выборка' : ''}`.trim(),
+      `${decimal.format(measure.n)} ${measure.low_sample ? '(малая выборка)' : ''}`.trim(),
     )
   }
   if (measure.missing_count > 0)
     details.push(`без данных ${decimal.format(measure.missing_count)}`)
   if (measure.excluded_count > 0)
     details.push(`без восстановления ${decimal.format(measure.excluded_count)}`)
-  return details.join(' · ') || '—'
+  return details.join(', ') || '—'
 }

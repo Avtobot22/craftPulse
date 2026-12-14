@@ -2914,7 +2914,7 @@ it('opens the visual trial only for this account, honours permissions and restor
     expect(details).toHaveFocus()
     fireEvent.click(screen.getByRole('button', { name: 'Дашборд' }))
     expect(
-      screen.getByRole('heading', { name: project.name, level: 1 }),
+      screen.getByRole('heading', { name: 'Обзор', level: 1 }),
     ).toHaveFocus()
     expect(router.state.location.hash).toBe('#visual')
     expect(screen.queryByText('Сборки по неделям')).not.toBeInTheDocument()
@@ -2928,9 +2928,46 @@ it('opens the visual trial only for this account, honours permissions and restor
     expect(await screen.findByText('Показать таблицу')).toBeVisible()
     fireEvent.click(screen.getByText('Старый вид'))
     expect(await screen.findByText('Новый вид')).toBeVisible()
-    expect(sessionStorage.getItem(key)).toBeNull()
+    expect(sessionStorage.getItem(key)).toBe('classic')
     expect(router.state.location.search).toContain(project.id)
     expect(screen.queryByText('Показать таблицу')).not.toBeInTheDocument()
+  } finally {
+    sessionStorage.removeItem(key)
+  }
+})
+
+it('opens the project dashboard by default and remembers an explicit classic view', async () => {
+  const path = '/?team_id=' + team.id + '&project_id=' + project.id
+  const key =
+    'craftpulse.visual.' +
+    currentUser.organization.id +
+    '.' +
+    currentUser.user.id
+  const { dispose } = mount(path, mockApi())
+  try {
+    const title = await screen.findByRole('heading', {
+      name: 'Обзор',
+      level: 1,
+    })
+    const heading = title.closest('header')
+    if (!heading) throw new Error('Missing page header')
+    expect(
+      heading.querySelector('.cp-page-heading__icon svg'),
+    ).toBeInTheDocument()
+    expect(heading).toHaveTextContent(project.name)
+    expect(
+      within(heading).getByRole('link', { name: 'Открыть сводку' }),
+    ).toHaveAttribute('href', path + '#project-brief')
+    expect(
+      await screen.findByRole('heading', { name: 'Подробный обзор' }),
+    ).toBeVisible()
+    expect(sessionStorage.getItem(key)).toBeNull()
+    fireEvent.click(screen.getByText('Старый вид'))
+    expect(screen.queryByText('Подробный обзор')).toBeNull()
+    dispose()
+    mount(path, mockApi())
+    expect(await screen.findByText('Новый вид')).toBeVisible()
+    expect(screen.queryByText('Подробный обзор')).toBeNull()
   } finally {
     sessionStorage.removeItem(key)
   }

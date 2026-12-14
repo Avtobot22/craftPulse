@@ -4,8 +4,8 @@ import { FilteredDocuments } from './filtered-documents'
 import type { ApiClient, components, DocumentCheckFilter } from '@/shared/api'
 
 const formats = {
-  markdown: 'Git · Markdown',
-  openapi: 'Git · OpenAPI',
+  markdown: 'Markdown в Git',
+  openapi: 'OpenAPI в Git',
   confluence: 'Confluence',
 }
 const states = {
@@ -48,7 +48,7 @@ export function DocumentCheckChart({
         return (
           <div key={format} className="cp-doc-checks__row">
             <h4>
-              {title} <span>· {total}</span>
+              {title} <span>({total})</span>
             </h4>
             <div className="cp-doc-checks__bar" aria-hidden="true">
               {stateKeys
@@ -69,7 +69,7 @@ export function DocumentCheckChart({
                       key={k}
                       data-state={k}
                       aria-label={
-                        title + ' · ' + states[k] + ' · ' + String(row[k])
+                        title + ', ' + states[k] + ', ' + String(row[k])
                       }
                       selected={
                         picked?.doc_format === format &&
@@ -87,7 +87,7 @@ export function DocumentCheckChart({
                     </Button>
                   ) : (
                     <span key={k}>
-                      {states[k]} · {row[k]}
+                      {states[k]}, {row[k]}
                     </span>
                   ),
                 )}
@@ -97,9 +97,7 @@ export function DocumentCheckChart({
       })}
       {picked && (
         <FilteredDocuments
-          title={
-            formats[picked.doc_format] + ' · ' + states[picked.check_state]
-          }
+          title={formats[picked.doc_format] + ', ' + states[picked.check_state]}
           api={api}
           project={project}
           filter={picked}
