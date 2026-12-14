@@ -97,6 +97,9 @@
   color: var(--ws-ink);
 }
 @container weekly (max-width:38rem) {
+  .cp-weekly__controls {
+    --g-text-body-1-font-size: 0.8125rem;
+  }
   .cp-weekly__controls .cp-ops__series {
     display: grid;
     width: 100%;
@@ -105,19 +108,21 @@
   }
   .cp-weekly__controls .cp-ops__series button {
     height: auto;
-    padding: 7px 0;
+    padding: 7px 10px;
     justify-content: flex-start;
     text-align: left;
   }
   .cp-weekly__controls .cp-ops__series .g-button__text {
     flex: 1;
+    align-self: stretch;
+    font-size: inherit;
     flex-direction: column;
     align-items: flex-start;
     line-height: 1.4;
     gap: 3px;
   }
   .cp-weekly__controls .cp-ops__series b {
-    margin: 0;
+    margin: auto 0 0;
     font-size: 1rem;
   }
   .cp-ops__activity header p {
