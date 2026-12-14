@@ -1089,3 +1089,20 @@ func TestGitHubAdapterReadsOwnershipAtBase(t *testing.T) {
 		})
 	}
 }
+
+func TestGitHubAdapterMissingHistoricalBaseKeepsEventCoverage(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubFixture(t)
+	// The standard fixture also has a review with an unknown team, a real gap.
+	f.responses["/repos/demo/project-8/issues/1/timeline?page=1"] = json.RawMessage("[]")
+	e.probe(t)
+	in := e.target.Fetch
+	in.Scope.NativeScopeId = "8"
+	p, records := githubRecords(t, e, in)
+	require.Empty(t, p.Manifest.Selection.Truncated)
+	assert.Equal(t, envelope.ManifestCompletenessComplete, p.Manifest.Completeness)
+	var revision envelope.MrRevisionV1
+	require.NoError(t, json.Unmarshal(records["mr_revision/activity/opening"].Payload, &revision))
+	assert.Nil(t, revision.BaseSha)
+	assert.NotEmpty(t, revision.HeadSha)
+}
