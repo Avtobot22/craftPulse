@@ -116,6 +116,3 @@
 .cp-component-overview__cards .cp-metric-card {
   height: 100%;
 }
-.cp-component-overview__cards .cp-metric-card header {
-  flex-wrap: wrap;
-}

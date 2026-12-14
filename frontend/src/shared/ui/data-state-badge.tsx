@@ -5,7 +5,7 @@ import {
   TriangleExclamation,
   CircleXmark,
 } from '@gravity-ui/icons'
-import { Flex, Text } from '@gravity-ui/uikit'
+import { Flex, Icon, Text } from '@gravity-ui/uikit'
 import { StatusLabel } from './status-label'
 
 const states = {
@@ -24,10 +24,18 @@ export type DataState = keyof typeof states
 export interface DataStateBadgeProps {
   state: DataState
   reason?: string
+  inline?: boolean
 }
-export function DataStateBadge({ state, reason }: DataStateBadgeProps) {
+export function DataStateBadge({ state, reason, inline }: DataStateBadgeProps) {
   const { text, icon, theme } = states[state]
-  const badge = <StatusLabel text={text} icon={icon} theme={theme} />
+  const badge = inline ? (
+    <Flex inline alignItems="center" gap="spacing-1">
+      <Icon aria-hidden data={icon} size={15} />
+      <span>{text}</span>
+    </Flex>
+  ) : (
+    <StatusLabel text={text} icon={icon} theme={theme} />
+  )
   if (!reason) return badge
   return (
     <Flex inline alignItems="center" wrap gap="spacing-2">

@@ -4,8 +4,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 }
 .cp-metric-card {
-  --card-tone: var(--g-color-text-secondary);
-  --card-wash: var(--cp-table-head);
   display: grid;
   box-sizing: border-box;
   grid-template-columns: minmax(0, 1fr);
@@ -14,55 +12,35 @@
   min-width: 0;
   padding: var(--cp-panel-padding);
   border-radius: var(--cp-panel-radius);
-  background: linear-gradient(145deg, var(--card-wash), var(--cp-surface) 85%);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--card-tone) 15%, transparent);
-  color: var(--g-color-text-primary);
+  background: var(--cp-surface);
+  box-shadow: inset 0 0 0 1px var(--cp-divider);
+  color: var(--g-color-text-secondary);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-.cp-metric-card[data-state='ASSESSED'] {
-  --card-tone: var(--g-color-text-positive);
-  --card-wash: var(--g-color-base-positive-light);
-}
-.cp-metric-card[data-state='BOUNDED'] {
-  --card-tone: var(--g-color-text-info);
-  --card-wash: var(--g-color-base-info-light);
-}
-.cp-metric-card[data-state='PROVISIONAL'] {
-  --card-tone: var(--g-color-text-warning);
-  --card-wash: var(--g-color-base-warning-light);
-}
-.cp-metric-card header,
-.cp-metric-card__value,
-.cp-metric-card__status,
-.cp-metric-card__low,
-.cp-metric-card footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.cp-metric-card__icon,
-button.cp-metric-card__value > span {
-  flex: none;
+.cp-metric-card__summary {
+  position: relative;
+  align-content: end;
   display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--card-tone) 10%, transparent);
-  color: var(--card-tone);
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--g-color-text-primary);
+  container-type: inline-size;
 }
-.cp-metric-card :is(h3, h4) {
+.cp-metric-card__summary:has(> button) {
+  padding-inline-end: 36px;
+}
+.cp-metric-card__summary :is(h3, h4) {
   margin: 0;
   font-size: 1rem;
   line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.02em;
+  text-wrap: pretty;
 }
-.cp-metric-card :is(h3, h4) small {
+.cp-metric-card__summary small {
   display: block;
   margin-bottom: 3px;
   color: var(--g-color-text-secondary);
@@ -70,47 +48,66 @@ button.cp-metric-card__value > span {
   font-weight: 400;
   letter-spacing: normal;
 }
-.cp-metric-card__body {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 10px;
-}
 .cp-metric-card__value {
-  justify-content: space-between;
   padding: 0;
-  min-height: 44px;
   background: none;
   color: inherit;
   border: none;
-  border-radius: 6px;
   font: inherit;
-  font-size: clamp(1.375rem, 9.5cqi, 1.875rem);
-  text-wrap: balance;
+  font-size: 2rem;
   letter-spacing: -0.04em;
   font-weight: 600;
   line-height: 1.15;
   text-align: start;
   overflow-wrap: anywhere;
 }
+.cp-metric-card__summary:has(> :is(h3, h4)) .cp-metric-card__value {
+  line-height: 2.25rem;
+}
+.cp-metric-card[data-state='BOUNDED'] .cp-metric-card__value {
+  font-size: clamp(1.25rem, 10cqi, 1.875rem);
+}
 .cp-metric-card__value[data-measured='false'] {
   color: var(--g-color-text-secondary);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   letter-spacing: -0.02em;
 }
-button.cp-metric-card__value > span {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  color: var(--g-color-text-primary);
-  background: var(--cp-surface);
-  border: 1px solid var(--cp-divider);
+button.cp-metric-card__value {
+  cursor: pointer;
 }
-button.cp-metric-card__value:is(:hover, :focus-visible) > span {
+button.cp-metric-card__value::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cp-metric-card__arrow {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--g-border-radius-m);
+  color: var(--g-color-text-brand);
+  background: var(--g-color-private-brand-50);
+}
+button.cp-metric-card__value:is(:hover, :focus-visible) .cp-metric-card__arrow {
   color: var(--g-color-text-brand-contrast);
   background: var(--g-color-base-brand);
-  border-color: transparent;
+}
+.cp-metric-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+.cp-metric-card__status,
+.cp-metric-card__counts,
+.cp-metric-card__low,
+.cp-metric-card footer {
+  display: flex;
+  align-items: center;
 }
 .cp-metric-card__status,
 .cp-metric-card__counts {
@@ -119,12 +116,10 @@ button.cp-metric-card__value:is(:hover, :focus-visible) > span {
 }
 .cp-metric-card__low {
   gap: 4px;
-  color: var(--g-color-text-warning);
+  color: var(--g-color-text-brand);
 }
 .cp-metric-card__counts {
-  display: flex;
   margin: 0;
-  color: var(--g-color-text-secondary);
 }
 .cp-metric-card__counts div {
   display: flex;
@@ -141,8 +136,7 @@ button.cp-metric-card__value:is(:hover, :focus-visible) > span {
   display: grid;
   gap: 4px;
   padding: 10px;
-  background: color-mix(in srgb, var(--card-tone) 6%, transparent);
-  color: var(--g-color-text-secondary);
+  background: var(--cp-canvas);
   border-radius: 10px;
 }
 .cp-metric-card__note:empty {
@@ -152,8 +146,11 @@ button.cp-metric-card__value:is(:hover, :focus-visible) > span {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  color: var(--card-tone);
+  color: var(--g-color-text-primary);
   font-weight: 600;
+}
+.cp-metric-card__note strong svg {
+  color: var(--g-color-text-brand);
 }
 .cp-metric-card__note p,
 .cp-metric-card__body > p {
@@ -166,23 +163,15 @@ button.cp-metric-card__value:is(:hover, :focus-visible) > span {
   gap: 7px;
   border-top: 1px solid var(--cp-divider);
   padding-top: 10px;
-  color: var(--g-color-text-secondary);
 }
 .cp-metric-card footer label {
   flex: 1;
 }
-
-button.cp-metric-card__value {
-  cursor: pointer;
-}
 .cp-metric-card--compact {
-  grid-template-rows: auto;
   padding: 12px;
   border-radius: 12px;
 }
-.cp-metric-card--compact .cp-metric-card__value {
-  min-height: 0;
-}
+
 .cp-metric-card__value > .g-button {
   max-width: 100%;
   height: auto;
@@ -195,18 +184,14 @@ button.cp-metric-card__value {
   white-space: normal;
   padding-inline: 0;
 }
-.cp-metric-card__value > a {
-  min-width: 0;
-}
-
 td .cp-metric-card--compact {
   padding: 0;
   background: none;
   box-shadow: none;
 }
-td .cp-metric-card__body {
+td .cp-metric-card__summary {
   container-type: normal;
 }
-td .cp-metric-card__value {
+td .cp-metric-card .cp-metric-card__value {
   font-size: 1.125rem;
 }

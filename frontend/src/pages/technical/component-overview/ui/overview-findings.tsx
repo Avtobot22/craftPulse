@@ -83,7 +83,6 @@ export function OverviewFindings({
                   ),
                 }
               : {}
-            const badge = <FindingStatus state={state} />
             const details = metric && (
               <details>
                 <summary>Технические сведения</summary>
@@ -95,7 +94,7 @@ export function OverviewFindings({
                 {visual ? (
                   <MetricPointCard
                     title={kindLabel}
-                    badge={badge}
+                    badge={stateLabel}
                     value={count}
                     {...link}
                   >
@@ -105,7 +104,7 @@ export function OverviewFindings({
                   <Card className="cp-surface cp-component-overview__card">
                     <div className="cp-component-overview__finding-title">
                       <h3>{kindLabel}</h3>
-                      {badge}
+                      <FindingStatus state={state} />
                     </div>
                     <MetricValue value={count} {...link} />
                     {details}
