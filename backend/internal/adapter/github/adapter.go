@@ -19,6 +19,7 @@ type Adapter struct {
 	client        *adaptersdk.SourceClient
 	publicationMu sync.Mutex
 	publications  map[publicationKey]chan struct{}
+	pullLocations map[pullLocationKey]pullLocation
 	runs          runListings
 }
 
