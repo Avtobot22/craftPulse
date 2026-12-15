@@ -16,7 +16,9 @@ import (
 
 const (
 	// SourceTimeout is how long an adapter waits for the source; the core waits 40 s for the adapter.
-	SourceTimeout       = 30 * time.Second
+	SourceTimeout = 30 * time.Second
+	// AccessTimeout leaves the core 500 ms to receive the check result.
+	AccessTimeout       = 3 * time.Second
 	DefaultMaxBodyBytes = 25 << 20
 	_maxSourceRedirects = 3
 	_drainBytes         = 64 << 10

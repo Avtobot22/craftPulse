@@ -374,7 +374,8 @@ func TestJiraCloudCheckAccessBudgetAndConnectionLimit(t *testing.T) {
 	slow.Store(true)
 	start := time.Now()
 	result := e.checkAccess(t, in)
-	assert.Less(t, time.Since(start), 3*time.Second)
+	assert.GreaterOrEqual(t, time.Since(start), adaptersdk.AccessTimeout)
+	assert.Less(t, time.Since(start), adaptersdk.AccessTimeout+time.Second)
 	assert.Equal(t, new(0), result.MaxAgeSeconds)
 	for _, decision := range result.Decisions {
 		assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, decision.Decision)

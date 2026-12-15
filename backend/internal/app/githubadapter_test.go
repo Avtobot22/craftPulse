@@ -1010,7 +1010,6 @@ func TestGitHubCollaboratorAccess(t *testing.T) {
 	e.probe(t)
 	in := *e.target.CheckAccess
 	mr := adaptersdk.AccessItemObjectKindMergeRequest
-	in.Items = append(in.Items, adaptersdk.AccessItem{ItemKind: adaptersdk.AccessItemItemKindObject, ObjectKind: &mr, NativeId: "500"})
 	for _, tc := range []struct {
 		name     string
 		status   int
@@ -1028,6 +1027,19 @@ func TestGitHubCollaboratorAccess(t *testing.T) {
 			status, body := e.call(t, http.MethodPost, "check-access", in)
 			require.Equal(t, 200, status)
 			var result adaptersdk.CheckAccessResult
+			require.NoError(t, json.Unmarshal(body, &result))
+			require.Len(t, result.Decisions, 1)
+			assert.Equal(t, tc.want, result.Decisions[0].Decision)
+			age := 60
+			if tc.want == adaptersdk.AccessDecisionDecisionUnknown {
+				age = 0
+			}
+			assert.Equal(t, ptr(age), result.MaxAgeSeconds)
+
+			mixed := in
+			mixed.Items = append(mixed.Items, adaptersdk.AccessItem{ItemKind: adaptersdk.AccessItemItemKindObject, ObjectKind: &mr, NativeId: "500"})
+			status, body = e.call(t, http.MethodPost, "check-access", mixed)
+			require.Equal(t, 200, status)
 			require.NoError(t, json.Unmarshal(body, &result))
 			require.Len(t, result.Decisions, 2)
 			assert.Equal(t, tc.want, result.Decisions[0].Decision)

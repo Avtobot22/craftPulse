@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	_accessTimeout       = 2 * time.Second
+	_accessTimeout       = adaptersdk.AccessTimeout
 	_accessWorkers       = 8
 	_accessTimeoutReason = "confluence_access_deadline"
 	_tokenExpired        = "token_expired"

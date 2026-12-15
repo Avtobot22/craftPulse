@@ -216,8 +216,8 @@ func TestAccess_AreaThatCannotBeCheckedIsClosed(t *testing.T) {
 		{name: "unknown", wantFailures: 1, want: unavailable, setup: func(t *testing.T) {
 			e.rights(t, testadapter.Access{Rules: []testadapter.AccessRule{{UserID: e.memberID.String(), Decision: "unknown"}}})
 		}},
-		{name: "answer longer than 2 s", wantFailures: 2, want: unavailable, setup: func(t *testing.T) {
-			e.rights(t, testadapter.Access{Default: "allowed", DelayMS: 2300})
+		{name: "answer beyond adapter deadline", wantFailures: 2, want: unavailable, setup: func(t *testing.T) {
+			e.rights(t, testadapter.Access{Default: "allowed", DelayMS: 4000})
 		}},
 		{name: "rate limit pause", wantFailures: 3, want: unavailable, setup: func(t *testing.T) {
 			e.rights(t, testadapter.Access{Default: "allowed"})

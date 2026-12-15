@@ -11,8 +11,8 @@ import (
 )
 
 func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adaptersdk.CheckAccessInput) (adaptersdk.CheckAccessResult, error) {
-	out := adaptersdk.CheckAccessResult{Mode: adaptersdk.CheckAccessResultModeServiceAccount, Decisions: make([]adaptersdk.AccessDecision, len(in.Items)), MaxAgeSeconds: new(0)}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	out := adaptersdk.CheckAccessResult{Mode: adaptersdk.CheckAccessResultModeServiceAccount, Decisions: make([]adaptersdk.AccessDecision, len(in.Items)), MaxAgeSeconds: new(60)}
+	ctx, cancel := context.WithTimeout(ctx, adaptersdk.AccessTimeout)
 	defer cancel()
 	s, err := a.bound(ctx, call)
 	if err != nil {
@@ -27,6 +27,9 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 		decision, reason := adaptersdk.AccessDecisionDecisionUnknown, "github_account_unverified"
 		if ok && err == nil && actor.ID == accountID && actor.Type == "User" && validAccountLogin(actor.Login) {
 			decision, reason = s.repositoryAccess(ctx, actor, item)
+		}
+		if decision == adaptersdk.AccessDecisionDecisionUnknown {
+			out.MaxAgeSeconds = new(0)
 		}
 		out.Decisions[i] = adaptersdk.AccessDecision{Decision: decision, ReasonCode: optional(reason), CheckedAt: time.Now().UTC()}
 	}
