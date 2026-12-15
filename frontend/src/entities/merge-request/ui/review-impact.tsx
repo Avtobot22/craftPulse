@@ -31,7 +31,8 @@ function Comparison({ row, max }: { row: Row; max: number }) {
           {contractLabel(technicalLabels.analysisKind, row.analysis_kind)}
         </strong>
         <small>
-          Сопоставлено {row.comparable} из {row.expected}
+          Полных отчётов · {row.complete} из {row.expected} · Сопоставлено{' '}
+          {row.comparable} из {row.expected}
           {row.reused
             ? ' · повторно использовано отчётов ' + String(row.reused)
             : ''}

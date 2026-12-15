@@ -209,6 +209,13 @@ func TestChangeSummary_ShowsExactPipelineBeforeFirstProfile(t *testing.T) {
 	require.NotNil(t, summary.Expected)
 	assert.Nil(t, summary.Expected.MissingChecks.Denominator)
 	assert.Nil(t, summary.Expected.MissingReports.Denominator)
+	// A terminal CI run before the first matrix has no complete report set.
+	assert.Nil(t, summary.LastGood)
+	require.NoError(t, persistent.NewTransactor(e.app).InOrgTx(t.Context(), e.orgID, func(ctx context.Context) error {
+		_, err := deps.Store.LastGoodSummary(ctx, e.orgID, mr)
+		assert.ErrorIs(t, err, entity.ErrNotFound)
+		return nil
+	}))
 	historical := decode[openapi.MergeRequestSummary](t, codeRead(t, e.loginEnv, member, path+"?revision_no=1", "MergeRequestSummary"))
 	assert.Nil(t, historical.Ci)
 	assert.Equal(t, openapi.MergeRequestSummaryPipelineStateRunning, historical.PipelineState)

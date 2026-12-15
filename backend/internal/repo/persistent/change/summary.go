@@ -88,14 +88,15 @@ func (r *Repo) SaveSummary(ctx context.Context, org entity.ID, v *entity.Summary
 	return true, conn.SendBatch(ctx, batch).Close()
 }
 
-// LastGoodSummary identifies the last complete revision and its build time, including history.
+// LastGoodSummary requires a completed report set. A terminal CI run before
+// the first matrix also has pipeline_state=complete, but no reports_ready_at.
 func (r *Repo) LastGoodSummary(ctx context.Context, org, mr entity.ID) (entity.SummaryRevision, error) {
 	var v entity.SummaryRevision
 	var id, mrID, profileID uuid.UUID
 	err := postgres.Conn(ctx, r.pool).QueryRow(ctx, `SELECT id, mr_id, revision_no, head_sha, COALESCE(base_sha,''),
 		profile_version_id, status, pipeline_state, input_hash, knowledge_seq, built_at, COALESCE(stale_reason,'')
 		FROM change.summary_revision WHERE organization_id = $1 AND mr_id = $2
-		AND pipeline_state = 'complete' AND built_at IS NOT NULL ORDER BY revision_no DESC LIMIT 1`, uuid.UUID(org), uuid.UUID(mr)).
+		AND pipeline_state = 'complete' AND built_at IS NOT NULL AND reports_ready_at IS NOT NULL ORDER BY revision_no DESC LIMIT 1`, uuid.UUID(org), uuid.UUID(mr)).
 		Scan(&id, &mrID, &v.No, &v.HeadSHA, &v.BaseSHA, &profileID, &v.Status, &v.PipelineState,
 			&v.InputHash, &v.KnowledgeSeq, &v.BuiltAt, &v.StaleReason)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -149,7 +150,7 @@ func (r *Repo) ReadSummary(ctx context.Context, org, mr entity.ID, no *int, head
 		LEFT JOIN LATERAL (
 			SELECT revision_no, head_sha, built_at FROM change.summary_revision
 			WHERE organization_id = s.organization_id AND mr_id = s.mr_id AND revision_no <= s.revision_no
-			  AND pipeline_state = 'complete' AND built_at IS NOT NULL
+			  AND pipeline_state = 'complete' AND built_at IS NOT NULL AND reports_ready_at IS NOT NULL
 			  AND (ci_source_area_id IS NULL OR ci_source_area_id = s.ci_source_area_id)
 			ORDER BY revision_no DESC LIMIT 1
 		) g ON true

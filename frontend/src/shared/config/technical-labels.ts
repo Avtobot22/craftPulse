@@ -24,7 +24,7 @@ export const technicalLabels = {
   } satisfies Record<Summary['status'], string>,
   pipelineState: {
     running: 'Pipeline идёт',
-    complete: 'Получены все отчёты',
+    complete: 'Нет данных о полноте отчётов',
     reports_missing: 'Отчёты не получены',
   } satisfies Record<Summary['pipeline_state'], string>,
   publicationStatus: {

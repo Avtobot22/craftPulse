@@ -414,6 +414,39 @@ func TestSync_RateLimitHoldsEveryRequest(t *testing.T) {
 	assert.Equal(t, e.manifest(t, conn), e.currentTaskIDs(t))
 }
 
+func TestSync_RecountOnlyWhenActivityStateChanges(t *testing.T) {
+	t.Parallel()
+	e := newSyncEnv(t, testadapter.Config{Faults: []testadapter.Fault{
+		{Operation: testadapter.OpFetch, SchemaID: "tasks", Page: 2, Attempts: []int{1, 2}, Kind: testadapter.FaultUnavailable},
+		{Operation: testadapter.OpFetch, SchemaID: "tasks", Page: 2, Attempts: []int{3}, Kind: testadapter.FaultHang, DelayMS: 10},
+	}})
+	conn := e.connection(t, "10000")
+	// Drain each recount so queue deduplication cannot hide a new one.
+	for _, step := range []struct {
+		reason   string
+		recounts int64
+	}{
+		{"", 1}, // first page
+		{"unavailable", 1},
+		{"unavailable", 0}, // unchanged retry
+		{"timeout", 1},     // new failure reason
+		{"", 1},            // recovery before the last page
+	} {
+		q := e.next(t, conn)
+		require.NotNil(t, q)
+		if wait := q.scheduledAt.Sub(e.clock.Now()); wait > 0 {
+			e.clock.Advance(wait)
+		}
+		require.NoError(t, e.run(t, q, false))
+		st := e.state(t, conn)
+		require.Equal(t, step.reason, st.LastErrorCode)
+		updated, err := e.owner.Exec(t.Context(), `UPDATE river_job SET state='completed', finalized_at=now()
+			WHERE kind='calc.recount' AND state='available' AND args->>'connection_id'=$1`, conn.String())
+		require.NoError(t, err)
+		assert.Equal(t, step.recounts, updated.RowsAffected(), "after %q", step.reason)
+	}
+}
+
 func TestSync_NextPageFailureKeepsTheCursorAndJournal(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

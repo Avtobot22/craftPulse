@@ -45,8 +45,6 @@ type ReportAreas interface {
 type Complete = func(ctx context.Context) error
 
 type Deps struct {
-	// TEMP github-repair: remove after synchronization.
-	AckRepair       func(context.Context, entity.ID, entity.ID) error
 	SonarRepository interface {
 		SonarRepository(ctx context.Context, org, scope entity.ID) (*entity.ID, error)
 	}
@@ -191,12 +189,6 @@ func (u *UseCase) RunBatch(ctx context.Context, job entity.NormalizeBatchJob, co
 		if reports {
 			identify := entity.ChangeIdentifyJob{OrganizationID: org, ReceiptID: job.ReceiptID, CorrelationID: job.CorrelationID}
 			if err := u.d.Queue.Enqueue(ctx, identify, queueOf(rc)); err != nil {
-				return err
-			}
-		}
-		// TEMP github-repair: remove after synchronization. Only acknowledge the last committed part.
-		if u.d.AckRepair != nil && job.ObservedVia == entity.ViaBackfill {
-			if err := u.d.AckRepair(ctx, org, job.ReceiptID); err != nil {
 				return err
 			}
 		}

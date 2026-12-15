@@ -36,6 +36,7 @@ const reasonLabels: Record<string, string> = {
   coverage_line_map_missing: 'В отчёте нет привязки покрытия к строкам.',
   mr_diff_missing: 'Нет доступного построчного сравнения с базой.',
   incomparable_base: 'Нет сопоставимого результата на базовом коммите.',
+  expected_reports_missing: 'Список ожидаемых отчётов не задан.',
   expected_report_profile_unavailable:
     'На момент запуска не было подтверждённой матрицы.',
 }

@@ -10,7 +10,6 @@ import (
 	linkrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/link"
 	normalizerepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/normalize"
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/platform"
-	syncrepo "github.com/Avtobot22/craftPulse/backend/internal/repo/persistent/sync" // TEMP github-repair: remove after synchronization.
 	"github.com/Avtobot22/craftPulse/backend/internal/repo/queue"
 	"github.com/Avtobot22/craftPulse/backend/internal/usecase/audit"
 	linkuc "github.com/Avtobot22/craftPulse/backend/internal/usecase/link"
@@ -34,9 +33,7 @@ func newNormalize(pool *pgxpool.Pool, store repo.ObjectStore, intake normalize.I
 	})
 	facts := normalizerepo.NewRepo(pool)
 	return normalize.New(normalize.Deps{
-		// TEMP github-repair: remove this registration after synchronization.
-		AckRepair: syncrepo.NewRepo(pool).AckRepair,
-		Repo:      facts, SummaryTargets: facts, SonarRepository: connectrepo.NewRepo(pool), Tenants: platform.NewRepo(pool), Ingest: intake, Accounts: projects, ReportAreas: projects, Links: links, Rights: rights,
+		Repo: facts, SummaryTargets: facts, SonarRepository: connectrepo.NewRepo(pool), Tenants: platform.NewRepo(pool), Ingest: intake, Accounts: projects, ReportAreas: projects, Links: links, Rights: rights,
 		Objects: store, Queue: queue.New(jobs), Tx: tx, Clock: c,
 	}), nil
 }
