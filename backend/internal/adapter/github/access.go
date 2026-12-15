@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
@@ -21,7 +22,10 @@ func (a *Adapter) CheckAccess(ctx context.Context, call adaptersdk.Call, in adap
 	var actor account
 	accountID, ok := numeric(in.AccountNativeId)
 	if ok {
-		err = s.get(ctx, "access_account", "/user/"+id(accountID), &actor)
+		err = accessRead(ctx, func(ctx context.Context) error {
+			actor = account{}
+			return s.get(ctx, "access_account", "/user/"+id(accountID), &actor)
+		})
 	}
 	for i, item := range in.Items {
 		decision, reason := adaptersdk.AccessDecisionDecisionUnknown, "github_account_unverified"
@@ -48,20 +52,36 @@ func (s source) repositoryAccess(ctx context.Context, actor account, item adapte
 	}
 	// The numeric repository route remains bound to the collected repository after renames or transfers.
 	path := "/repositories/" + id(repoID) + "/collaborators/" + url.PathEscape(actor.Login)
-	// Public repositories can report permission=read even for a removed collaborator.
-	resp, err := s.request(ctx, "access_collaborator", path)
+	// Public repositories may report read permission for a former collaborator.
+	// Require both responses for the same login, even when one finishes early.
+	var reply collaboratorPermission
+	var permissionErr error
+	var checks sync.WaitGroup
+	checks.Go(func() {
+		permissionErr = accessRead(ctx, func(ctx context.Context) error {
+			reply = collaboratorPermission{}
+			return s.get(ctx, "access_permission", path+"/permission", &reply)
+		})
+	})
+	err := accessRead(ctx, func(ctx context.Context) error {
+		resp, err := s.request(ctx, "access_collaborator", path)
+		if err != nil {
+			return err
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusNoContent {
+			return adaptersdk.NewError(adaptersdk.AdapterErrorCodeInvalidResponse, "unexpected membership status")
+		}
+		return nil
+	})
+	checks.Wait()
 	if err != nil {
 		if hasCode(err, adaptersdk.AdapterErrorCodeNotFound) {
 			return adaptersdk.AccessDecisionDecisionDenied, "github_collaborator_missing"
 		}
 		return adaptersdk.AccessDecisionDecisionUnknown, "github_membership_unverified"
 	}
-	_ = resp.Body.Close()
-	if resp.StatusCode != http.StatusNoContent {
-		return adaptersdk.AccessDecisionDecisionUnknown, "github_membership_unverified"
-	}
-	var reply collaboratorPermission
-	if err := s.get(ctx, "access_permission", path+"/permission", &reply); err != nil || reply.User.ID != actor.ID || !strings.EqualFold(reply.User.Login, actor.Login) {
+	if permissionErr != nil || ctx.Err() != nil || reply.User.ID != actor.ID || !strings.EqualFold(reply.User.Login, actor.Login) {
 		return adaptersdk.AccessDecisionDecisionUnknown, "github_permission_unverified"
 	}
 	switch reply.Permission {
@@ -72,4 +92,16 @@ func (s source) repositoryAccess(ctx context.Context, actor account, item adapte
 	default:
 		return adaptersdk.AccessDecisionDecisionUnknown, "github_permission_unverified"
 	}
+}
+
+// A stalled GET must not consume the whole shared check. Retry only a timeout
+// inside the original deadline, never a provider response such as 403 or 429.
+func accessRead(ctx context.Context, get func(context.Context) error) error {
+	first, cancel := context.WithTimeout(ctx, adaptersdk.AccessTimeout/2)
+	defer cancel()
+	err := get(first)
+	if hasCode(err, adaptersdk.AdapterErrorCodeTimeout) && ctx.Err() == nil {
+		return get(ctx)
+	}
+	return err
 }
