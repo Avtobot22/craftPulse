@@ -686,3 +686,23 @@ func TestFindingVisibilityPreservesUnavailableSource(t *testing.T) {
 	assert.False(t, allowed[finding])
 	assert.Equal(t, []entity.AccessNote{{Code: entity.NoteCheckUnavailable, ConnectionID: _conn}}, notes)
 }
+
+func TestProjectListReturnsOnFirstConfirmedAreaWithoutGrantingPendingAreas(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	project := entity.ID{1}
+	slow := e.area(project, "slow")
+	fast := e.area(project, "fast")
+	e.sources.set("slow", entity.SourceDenied)
+	e.sources.set("fast", entity.SourceAllowed)
+	require.True(t, e.decide(t, roleScope(project), entity.SourceQuery{Areas: []entity.ID{fast}}).Area(fast))
+	e.sources.block = make(chan struct{})
+	defer close(e.sources.block)
+	start := time.Now()
+	got := e.decide(t, roleScope(project), entity.SourceQuery{Projects: true})
+	assert.Less(t, time.Since(start), time.Second)
+	assert.Equal(t, []entity.ID{project}, got.Projects())
+	assert.True(t, got.Area(fast))
+	assert.False(t, got.Area(slow))
+	assert.Empty(t, got.Notes())
+}

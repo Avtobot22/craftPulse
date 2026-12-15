@@ -8,10 +8,10 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/internal/entity"
 )
 
-// Jira reconciles up to 50 issues per search. A batch needs three of the
-// adapter's eight upstream slots, shared by all readers of the connection.
+// Each batch uses one identity check, one bulk fetch and up to two searches.
+// Two concurrent batches fit the adapter's eight slots per connection.
 const (
-	_taskBatchSize = 50
+	_taskBatchSize = 100
 	_taskParallel  = 2
 )
 

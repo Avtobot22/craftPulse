@@ -33,9 +33,9 @@ import { ProjectCodeComplexity } from './project-code-complexity'
 import { ProjectEpics } from './project-epics'
 import { ProjectFindingRules } from './project-finding-rules'
 import { ReviewAttention } from './review-attention'
+import VisualOverview from './visual-overview'
 import './operations.css'
 
-const VisualOverview = lazy(() => import('./visual-overview'))
 const ProjectPlanning = lazy(async () => ({
   default: (await import('@/features/project-planning')).ProjectPlanning,
 }))

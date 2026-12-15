@@ -127,6 +127,7 @@ function Builds({ api, project, link, actions }: Panel) {
   const query = useQuery({
     ...listProjectTimeline(api, project, {
       ...period,
+      object_kind: 'pipeline',
       activity: true,
       limit: 1,
     }),

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -426,5 +427,80 @@ func TestJiraCloudTaskBatchChecksIssueVisibility(t *testing.T) {
 	malformed.Store(true)
 	for _, decision := range e.checkAccess(t, in).Decisions {
 		assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, decision.Decision)
+	}
+}
+
+func TestJiraCloudBatchReconcilesEachHalfIndependently(t *testing.T) {
+	t.Parallel()
+	fixtures := jiraAccessFixtures(t)
+	var searches, reads, identities atomic.Int32
+	var malformed atomic.Bool
+	upstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var ids []string
+		switch r.URL.Path {
+		case _jiraAccessRoute + "myself":
+			identities.Add(1)
+			fixtures["account"].write(w)
+			return
+		case _jiraAccessRoute + "issue/bulkfetch":
+			reads.Add(1)
+			var body struct {
+				Items []string `json:"issueIdsOrKeys"` //nolint:tagliatelle // Atlassian API field.
+			}
+			assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			assert.Len(t, body.Items, 100)
+			ids = body.Items
+		case _jiraAccessRoute + "search/jql":
+			searches.Add(1)
+			var body struct {
+				IDs []int64 `json:"reconcileIssues"` //nolint:tagliatelle // Atlassian API field.
+			}
+			assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			assert.Len(t, body.IDs, 50)
+			for _, id := range body.IDs {
+				if id != 10050 {
+					ids = append(ids, strconv.FormatInt(id, 10))
+				}
+				if id == 10099 && malformed.Load() {
+					ids = append(ids, "10000")
+				}
+			}
+		default:
+			http.NotFound(w, r)
+			return
+		}
+		issues := make([]map[string]string, 0, len(ids))
+		for _, id := range ids {
+			issues = append(issues, map[string]string{"id": id})
+		}
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"issues": issues, "isLast": true}))
+	})
+	e := newJiraTestEnvWithAccess(t, upstream, adaptersdk.SourceTimeout)
+	in := e.accessInput(t)
+	in.Items = make([]adaptersdk.AccessItem, 100)
+	for i := range in.Items {
+		in.Items[i] = jiraTaskAccess(strconv.Itoa(10099 - i))
+	}
+	got := e.checkAccess(t, in)
+	require.Len(t, got.Decisions, 100)
+	assert.EqualValues(t, 1, identities.Load())
+	assert.EqualValues(t, 1, reads.Load())
+	assert.EqualValues(t, 2, searches.Load())
+	for i, d := range got.Decisions {
+		if i == 49 {
+			assert.Equal(t, adaptersdk.AccessDecisionDecisionDenied, d.Decision)
+		} else {
+			assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, d.Decision)
+		}
+	}
+	malformed.Store(true)
+	got = e.checkAccess(t, in)
+	require.Equal(t, new(0), got.MaxAgeSeconds)
+	for i, d := range got.Decisions {
+		if i < 50 {
+			assert.Equal(t, adaptersdk.AccessDecisionDecisionUnknown, d.Decision)
+		} else {
+			assert.Equal(t, adaptersdk.AccessDecisionDecisionAllowed, d.Decision)
+		}
 	}
 }

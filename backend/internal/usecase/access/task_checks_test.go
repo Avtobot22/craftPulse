@@ -21,7 +21,7 @@ func taskTargets(e *decideEnv, n int) []target {
 	for i := range items {
 		id := strconv.Itoa(i + 1)
 		e.sources.set(id, entity.SourceAllowed)
-		items[i] = target{id: entity.ID{byte(i + 1)}, source: source, object: &entity.RestrictedObject{Kind: entity.ObjectTask, NativeID: id}}
+		items[i] = target{id: entity.ID{byte((i + 1) >> 8), byte(i + 1)}, source: source, object: &entity.RestrictedObject{Kind: entity.ObjectTask, NativeID: id}}
 	}
 	return items
 }
@@ -29,8 +29,8 @@ func taskTargets(e *decideEnv, n int) []target {
 func TestTaskChecksShareReorderedPagesAndSurviveFirstReaderLeaving(t *testing.T) {
 	t.Parallel()
 	e := newDecideEnv()
-	items := taskTargets(e, 151)
-	e.sources.set("151", entity.SourceDenied)
+	items := taskTargets(e, 337)
+	e.sources.set("337", entity.SourceDenied)
 	e.sources.block = make(chan struct{})
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -75,7 +75,7 @@ func TestTaskChecksShareReorderedPagesAndSurviveFirstReaderLeaving(t *testing.T)
 func TestTaskConnectionLimitAndIsolation(t *testing.T) {
 	t.Parallel()
 	e := newDecideEnv()
-	items := taskTargets(e, 51)
+	items := taskTargets(e, 101)
 	e.sources.block = make(chan struct{})
 	var wg sync.WaitGroup
 	for i := range 3 {

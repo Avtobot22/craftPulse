@@ -33,8 +33,13 @@ export function useScope(
       ? teamChoices?.find(({ id }) => id === requestedTeam)
       : undefined
   const projects = useQuery({
-    ...allTeamProjects(api, storageKey, team?.id ?? ''),
-    enabled: Boolean(team),
+    // The session already bounds the team IDs. Fetch both directories together,
+    // but do not select a project until its team has also been confirmed.
+    ...allTeamProjects(api, storageKey, requestedTeam),
+    enabled:
+      hasAreas &&
+      !blocked &&
+      areas.teams.some(({ id }) => id === requestedTeam),
   })
   const directoryProjects = useQuery({
     ...allProjects(api, storageKey),
@@ -47,7 +52,7 @@ export function useScope(
     : []
   const useTeamProjects = requestedTeam && (!directory || team)
   const projectChoices = useTeamProjects
-    ? projects.isSuccess
+    ? team && projects.isSuccess
       ? projects.data.filter(({ id }) =>
           areas.projects.some((area) => area.id === id),
         )

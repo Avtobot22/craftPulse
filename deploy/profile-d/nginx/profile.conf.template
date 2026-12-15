@@ -65,6 +65,11 @@ server {
     }
 
     location ^~ /assets/ {
+        gzip on;
+        gzip_types application/javascript text/javascript text/css image/svg+xml;
+        gzip_min_length 1024;
+        gzip_proxied any;
+        gzip_vary on;
         try_files $uri =404;
         add_header Cache-Control "public, max-age=31536000, immutable";
     }

@@ -12,9 +12,15 @@ import (
 	"github.com/Avtobot22/craftPulse/backend/pkg/adaptersdk"
 )
 
-// Jira accepts up to 50 issues to reconcile in one enhanced search.
+// Jira bulk fetch accepts 100 IDs. Read-after-write reconciliation is
+// limited to 50 IDs per JQL search, including when only IDs are returned.
+const (
+	_bulkIssues      = 100
+	_reconcileIssues = 50
+)
+
 func taskBatchIDs(items []adaptersdk.AccessItem) ([]string, bool) {
-	if len(items) < 2 || len(items) > 50 {
+	if len(items) < 2 || len(items) > _bulkIssues {
 		return nil, false
 	}
 	ids := make([]string, len(items))
@@ -53,31 +59,59 @@ func (u accessUser) checkTaskBatch(ctx context.Context, ids []string, out []adap
 	unique := slices.Clone(ids)
 	slices.Sort(unique)
 	unique = slices.Compact(unique)
-	numbers := make([]int64, len(unique))
-	for i, id := range unique {
-		numbers[i], _ = numericID(id)
-	}
 	read, _ := json.Marshal(map[string]any{"issueIdsOrKeys": unique, "fields": []string{"id"}})
-	search, _ := json.Marshal(map[string]any{"jql": "id in (" + strings.Join(unique, ",") + ")", "reconcileIssues": numbers, "fields": []string{"id"}, "maxResults": len(unique)})
-	var objects, visible accessIssues
-	var readErr, searchErr error
+	var objects accessIssues
+	var readErr error
 	var checks sync.WaitGroup
 	checks.Go(func() {
 		readErr = u.request(ctx, http.MethodPost, "access_issues", _api+"issue/bulkfetch", read, &objects)
 	})
-	checks.Go(func() {
-		searchErr = u.request(ctx, http.MethodPost, "access_issue_visibility", _api+"search/jql", search, &visible)
-	})
+
+	// Keep each search bound to its own subset. A partial response must
+	// neither grant access nor turn a failed check into a confirmed denial.
+	searches := make([]visibilitySearch, 0, 2)
+	for chunk := range slices.Chunk(unique, _reconcileIssues) {
+		searches = append(searches, visibilitySearch{ids: chunk})
+	}
+	for i := range searches {
+		checks.Go(func() { searches[i].run(ctx, u) })
+	}
 	checks.Wait()
-	err := errors.Join(readErr, searchErr)
+
 	readIDs, readOK := objects.ids(unique)
-	visibleIDs, visibleOK := visible.ids(unique)
-	complete := ctx.Err() == nil && err == nil && readOK && visibleOK && visible.IsLast != nil && *visible.IsLast && visible.NextPage == ""
+	byID := make(map[string]adaptersdk.AccessDecision, len(unique))
+	for _, search := range searches {
+		err := errors.Join(readErr, search.err)
+		for _, id := range search.ids {
+			if ctx.Err() == nil && err == nil && readOK && search.visible != nil {
+				byID[id] = visibilityDecision(readIDs[id] && search.visible[id])
+			} else {
+				byID[id] = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, accessFailure(ctx, err, _revocationUnverified))
+			}
+		}
+	}
 	for i, id := range ids {
-		if complete {
-			out[i] = visibilityDecision(readIDs[id] && visibleIDs[id])
-		} else {
-			out[i] = accessDecision(adaptersdk.AccessDecisionDecisionUnknown, accessFailure(ctx, err, _revocationUnverified))
+		out[i] = byID[id]
+	}
+}
+
+type visibilitySearch struct {
+	ids     []string
+	visible map[string]bool
+	err     error
+}
+
+func (s *visibilitySearch) run(ctx context.Context, u accessUser) {
+	numbers := make([]int64, len(s.ids))
+	for i, id := range s.ids {
+		numbers[i], _ = numericID(id)
+	}
+	body, _ := json.Marshal(map[string]any{"jql": "id in (" + strings.Join(s.ids, ",") + ")", "reconcileIssues": numbers, "fields": []string{"id"}, "maxResults": len(s.ids)})
+	var reply accessIssues
+	s.err = u.request(ctx, http.MethodPost, "access_issue_visibility", _api+"search/jql", body, &reply)
+	if s.err == nil && reply.IsLast != nil && *reply.IsLast && reply.NextPage == "" {
+		if found, ok := reply.ids(s.ids); ok {
+			s.visible = found
 		}
 	}
 }
