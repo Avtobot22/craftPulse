@@ -85,7 +85,33 @@ function SectionLink({ id, children }: { id: string; children: ReactNode }) {
   return <Link to={{ pathname, search, hash: '#' + id }}>{children}</Link>
 }
 
-function Limited({ actions }: { actions: readonly string[] }) {
+function Limited({
+  actions,
+  query,
+}: {
+  actions: readonly string[]
+  query: UseQueryResult<{
+    access_notes?: readonly { code: string }[] | undefined
+  }>
+}) {
+  if (
+    query.data?.access_notes?.some(
+      (note) => note.code === 'access_check_unavailable',
+    )
+  )
+    return (
+      <small role="status">
+        Не удалось проверить доступ к части данных.{' '}
+        <button
+          type="button"
+          className="pv-text"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          {query.isFetching ? 'Проверяем…' : 'Повторить'}
+        </button>
+      </small>
+    )
   return (
     <small>
       Доступ ограничен.{' '}
@@ -101,6 +127,7 @@ function Builds({ api, project, link, actions }: Panel) {
   const query = useQuery({
     ...listProjectTimeline(api, project, {
       ...period,
+      object_kind: 'pipeline',
       activity: true,
       limit: 1,
     }),
@@ -114,7 +141,7 @@ function Builds({ api, project, link, actions }: Panel) {
       <Result query={query}>
         {(data) => {
           if (activityCheckUnavailable(data, 'ci'))
-            return <Limited actions={actions} />
+            return <Limited actions={actions} query={query} />
           const weeks = data.activity
           if (!weeks?.length || weeks.some((w) => !w.finished_runs))
             return <small>Нет разбивки завершённых сборок.</small>
@@ -215,7 +242,9 @@ function Builds({ api, project, link, actions }: Panel) {
                   </Link>
                 )}
               </div>
-              {data.access_limited && <Limited actions={actions} />}
+              {data.access_limited && (
+                <Limited actions={actions} query={query} />
+              )}
             </>
           )
         }}
@@ -243,7 +272,7 @@ function Reviews({ api, project, link, actions }: Panel) {
         {(page) => (
           <>
             <ReviewAge page={page} updated={query.dataUpdatedAt} link={link} />
-            {page.access_limited && <Limited actions={actions} />}
+            {page.access_limited && <Limited actions={actions} query={query} />}
           </>
         )}
       </Result>
@@ -377,11 +406,11 @@ function Delivery({ api, project, team, link, actions }: Panel) {
             <>
               {page.delivery_paths?.rows.length ? (
                 <DeliveryRows data={page.delivery_paths} link={link} />
-              ) : (
+              ) : page.access_limited ? null : (
                 <small>Нет доступных цепочек задач.</small>
               )}
               {(page.access_limited || page.delivery_paths?.access_limited) && (
-                <Limited actions={actions} />
+                <Limited actions={actions} query={query} />
               )}
               <div className="pv-between">
                 <Link to={link(routePaths.projectSprints)}>Спринты</Link>
@@ -690,7 +719,7 @@ function Findings({
               ) : (
                 <small>Нет доступной статистики находок</small>
               )}
-              {page.access_limited && <Limited actions={actions} />}
+              {page.access_limited && <Limited actions={actions} query={q} />}
               {kind === 'docs' && actions.includes('docs.read') && (
                 <SectionLink id="project-documents-title">
                   Документы проекта

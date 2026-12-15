@@ -38,6 +38,8 @@ type githubFixture struct {
 	publication           *githubPublicationFixture
 	ci                    *githubCIFixture
 	githubMembership      atomic.Int32
+	membershipCalls       atomic.Int32
+	stallMembership       atomic.Int32
 	githubAccountMismatch atomic.Bool
 	failure               atomic.Int32
 	moved                 atomic.Bool
@@ -83,6 +85,10 @@ func (f *githubFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	switch path {
 	case "/repositories/7/collaborators/reporter":
+		if f.membershipCalls.Add(1) <= f.stallMembership.Load() {
+			<-r.Context().Done()
+			return
+		}
 		code := int(f.githubMembership.Load())
 		if code == 0 {
 			code = http.StatusNoContent
@@ -1004,13 +1010,42 @@ func githubRecords(t *testing.T, e gitLabTestEnv, in adaptersdk.FetchInput) (pkg
 	return p, records
 }
 
+func TestGitHubAccessRetriesOnlyStalledReads(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubFixture(t)
+	e.probe(t)
+	for _, tc := range []struct {
+		stalls, status, calls int32
+		want                  adaptersdk.AccessDecisionDecision
+	}{
+		{1, 204, 2, adaptersdk.AccessDecisionDecisionAllowed},
+		{2, 204, 2, adaptersdk.AccessDecisionDecisionUnknown},
+		{1, 404, 2, adaptersdk.AccessDecisionDecisionDenied},
+		{0, 404, 1, adaptersdk.AccessDecisionDecisionDenied},
+		{0, 429, 1, adaptersdk.AccessDecisionDecisionUnknown},
+	} {
+		f.membershipCalls.Store(0)
+		f.stallMembership.Store(tc.stalls)
+		f.githubMembership.Store(tc.status)
+		status, body := e.call(t, http.MethodPost, "check-access", *e.target.CheckAccess)
+		require.Equal(t, http.StatusOK, status)
+		var result adaptersdk.CheckAccessResult
+		require.NoError(t, json.Unmarshal(body, &result))
+		require.Len(t, result.Decisions, 1)
+		assert.Equal(t, tc.want, result.Decisions[0].Decision)
+		assert.Equal(t, tc.calls, f.membershipCalls.Load())
+		if tc.want == adaptersdk.AccessDecisionDecisionUnknown {
+			assert.Equal(t, ptr(0), result.MaxAgeSeconds)
+		}
+	}
+}
+
 func TestGitHubCollaboratorAccess(t *testing.T) {
 	t.Parallel()
 	e, f := newGitHubFixture(t)
 	e.probe(t)
 	in := *e.target.CheckAccess
 	mr := adaptersdk.AccessItemObjectKindMergeRequest
-	in.Items = append(in.Items, adaptersdk.AccessItem{ItemKind: adaptersdk.AccessItemItemKindObject, ObjectKind: &mr, NativeId: "500"})
 	for _, tc := range []struct {
 		name     string
 		status   int
@@ -1028,6 +1063,19 @@ func TestGitHubCollaboratorAccess(t *testing.T) {
 			status, body := e.call(t, http.MethodPost, "check-access", in)
 			require.Equal(t, 200, status)
 			var result adaptersdk.CheckAccessResult
+			require.NoError(t, json.Unmarshal(body, &result))
+			require.Len(t, result.Decisions, 1)
+			assert.Equal(t, tc.want, result.Decisions[0].Decision)
+			age := 60
+			if tc.want == adaptersdk.AccessDecisionDecisionUnknown {
+				age = 0
+			}
+			assert.Equal(t, ptr(age), result.MaxAgeSeconds)
+
+			mixed := in
+			mixed.Items = append(mixed.Items, adaptersdk.AccessItem{ItemKind: adaptersdk.AccessItemItemKindObject, ObjectKind: &mr, NativeId: "500"})
+			status, body = e.call(t, http.MethodPost, "check-access", mixed)
+			require.Equal(t, 200, status)
 			require.NoError(t, json.Unmarshal(body, &result))
 			require.Len(t, result.Decisions, 2)
 			assert.Equal(t, tc.want, result.Decisions[0].Decision)

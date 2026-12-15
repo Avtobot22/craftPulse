@@ -16,8 +16,8 @@ import (
 const (
 	// _cacheSize bounds the decisions of one process: about 100 bytes each, a few megabytes in all.
 	_cacheSize = 50_000
-	// _checkTimeout keeps a read within the 5 s of NFR-001 (TZ 10.3).
-	_checkTimeout = 2 * time.Second
+	// Leave time for the adapter response after its 3 s source deadline.
+	_checkTimeout = 3500 * time.Millisecond
 	// _maxAge is the oldest decision of a source a read may rely on (NFR-011).
 	_maxAge = 60 * time.Second
 	// _parallelChecks bounds the checks one read runs at once.
@@ -69,10 +69,15 @@ type checks struct {
 	timeout    time.Duration
 	cache      *expirable.LRU[checkKey, verdict]
 	flight     singleflight.Group
+	tasks      map[checkKey]*taskResult
+	queues     map[taskConnection]*taskQueue
 }
 
 func newChecks(s Sources, m Metrics, c clock.Clock, size int, timeout time.Duration) *checks {
-	return &checks{sources: s, metrics: m, clock: c, timeout: timeout, cache: expirable.NewLRU[checkKey, verdict](size, nil, _maxAge)}
+	return &checks{
+		sources: s, metrics: m, clock: c, timeout: timeout, cache: expirable.NewLRU[checkKey, verdict](size, nil, _maxAge),
+		tasks: make(map[checkKey]*taskResult), queues: make(map[taskConnection]*taskQueue),
+	}
 }
 
 // decide returns allowed, denied or unknown; a failed or late check is unknown and is not kept, so the next
@@ -161,45 +166,6 @@ func (c *checks) record(ctx context.Context, key checkKey, t target, res entity.
 	return decision
 }
 
-// taskBatch reuses individual cached decisions and sends only the misses.
-func (c *checks) taskBatch(ctx context.Context, org, user entity.ID, targets []target, indices []int, out []string) {
-	c.mu.Lock()
-	generation := c.generation
-	c.mu.Unlock()
-	var missing []int
-	var items []entity.SourceAccessItem
-	for _, i := range indices {
-		t := targets[i]
-		if decision, ok := c.cached(t.cacheKey(org, user)); ok {
-			out[i] = decision
-			continue
-		}
-		out[i] = entity.SourceUnknown
-		missing = append(missing, i)
-		items = append(items, t.item())
-	}
-	if len(missing) == 0 {
-		return
-	}
-	first := targets[missing[0]]
-	start := c.clock.Now()
-	ctx, cancel := context.WithTimeout(ctx, c.timeout)
-	defer cancel()
-	res, err := c.sources.CheckAccess(ctx, org, first.source.ConnectionID, entity.SourceAccessInput{
-		UserID: user, AccountNativeID: first.account.NativeID, Items: items,
-	})
-	if err != nil || ctx.Err() != nil || len(res.Decisions) != len(items) {
-		c.metrics.CheckFailed(first.source.ConnectionID)
-		return
-	}
-	for offset, i := range missing {
-		t := targets[i]
-		item := res
-		item.Decisions = res.Decisions[offset : offset+1]
-		out[i] = c.record(ctx, t.cacheKey(org, user), t, item, start, generation)
-	}
-}
-
 // sourceExpiry bounds reuse by the age of the item's evidence. A timestamp
 // ahead of the core clock cannot extend the lifetime past the start of the check.
 func sourceExpiry(res entity.SourceAccessResult, start, now time.Time) (time.Time, bool) {
@@ -242,6 +208,11 @@ func (c *checks) invalidate(org, user, conn entity.ID) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.generation++
+	for key := range c.tasks {
+		if key.org == org && key.user == user && key.connection == conn {
+			delete(c.tasks, key)
+		}
+	}
 	for _, key := range c.cache.Keys() {
 		if key.org == org && key.user == user && key.connection == conn {
 			c.cache.Remove(key)

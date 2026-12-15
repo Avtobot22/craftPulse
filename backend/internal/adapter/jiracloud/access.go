@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	_accessTimeout = 2 * time.Second
+	_accessTimeout = adaptersdk.AccessTimeout
 	_accessWorkers = 8
 	_accessMaxAge  = 60
 

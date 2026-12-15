@@ -673,3 +673,36 @@ func TestTaskBatchCachesEachIssueForItsUser(t *testing.T) {
 	assert.Equal(t, []string{entity.SourceDenied, entity.SourceDenied}, e.uc.run(t.Context(), _org, _user, targets))
 	assert.EqualValues(t, 3, e.sources.calls.Load())
 }
+
+func TestFindingVisibilityPreservesUnavailableSource(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	project := entity.ID{1}
+	area := e.area(project, "A-1")
+	finding := entity.FindingAccess{AreaID: area, Kind: entity.FindingCode}
+	s := entity.Subject{OrganizationID: _org, UserID: _user}
+	allowed, notes, err := e.uc.FindingVisibility(t.Context(), s, roleScope(project), "listFindings", []entity.FindingAccess{finding})
+	require.NoError(t, err)
+	assert.False(t, allowed[finding])
+	assert.Equal(t, []entity.AccessNote{{Code: entity.NoteCheckUnavailable, ConnectionID: _conn}}, notes)
+}
+
+func TestProjectListReturnsOnFirstConfirmedAreaWithoutGrantingPendingAreas(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	project := entity.ID{1}
+	slow := e.area(project, "slow")
+	fast := e.area(project, "fast")
+	e.sources.set("slow", entity.SourceDenied)
+	e.sources.set("fast", entity.SourceAllowed)
+	require.True(t, e.decide(t, roleScope(project), entity.SourceQuery{Areas: []entity.ID{fast}}).Area(fast))
+	e.sources.block = make(chan struct{})
+	defer close(e.sources.block)
+	start := time.Now()
+	got := e.decide(t, roleScope(project), entity.SourceQuery{Projects: true})
+	assert.Less(t, time.Since(start), time.Second)
+	assert.Equal(t, []entity.ID{project}, got.Projects())
+	assert.True(t, got.Area(fast))
+	assert.False(t, got.Area(slow))
+	assert.Empty(t, got.Notes())
+}

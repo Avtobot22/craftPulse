@@ -17,7 +17,7 @@ func (u *UseCase) ComponentOverview(ctx context.Context, s entity.Subject, scope
 	if err != nil {
 		return entity.ComponentOverview{}, err
 	}
-	sel, notes, err := u.findingSelection(ctx, s, scope, "getComponentOverview", []entity.ID{component.RepositoryAreaID}, entity.ID{})
+	sel, notes, err := u.findingSelection(ctx, s, scope, "getComponentOverview", []entity.ID{component.RepositoryAreaID}, entity.ID{}, "")
 	if err != nil {
 		return entity.ComponentOverview{}, err
 	}

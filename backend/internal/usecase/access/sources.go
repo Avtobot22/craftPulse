@@ -83,17 +83,21 @@ func (u *UseCase) Decide(ctx context.Context, s entity.Subject, scope entity.Sco
 	for _, o := range q.Objects {
 		want(o.AreaID)
 	}
-	targets, err := u.areaGates(ctx, s, check, gates)
+	pending, err := u.pendingAreas(ctx, s, check, gates)
 	if err != nil {
 		return entity.Scope{}, err
 	}
+	if q.Projects && len(q.Areas) == 0 && len(q.Objects) == 0 {
+		u.projectGates(ctx, s, pending, gates, owners)
+		return u.grant(ctx, s, scope, q, areasOf, gates, nil)
+	}
+	targets := u.areaGates(ctx, s, pending, gates)
 	objects := u.objectGates(ctx, s, q.Objects, gates, targets)
 	return u.grant(ctx, s, scope, q, areasOf, gates, objects)
 }
 
-// areaGates decides every area to check and returns the targets of the open ones, which their objects are
-// checked with.
-func (u *UseCase) areaGates(ctx context.Context, s entity.Subject, areas []entity.ID, gates map[entity.ID]gate) (map[entity.ID]target, error) {
+// pendingAreas resolves local restrictions and collects targets that need a source check.
+func (u *UseCase) pendingAreas(ctx context.Context, s entity.Subject, areas []entity.ID, gates map[entity.ID]gate) ([]target, error) {
 	if len(areas) == 0 {
 		return nil, nil
 	}
@@ -143,15 +147,73 @@ func (u *UseCase) areaGates(ctx context.Context, s entity.Subject, areas []entit
 		}
 		pending = append(pending, target{id: a, source: src, account: *acc})
 	}
+	return pending, nil
+}
+
+// A project listing needs one confirmed area per project. Other reads still
+// check each requested area and object. In-flight checks stay shareable with
+// those reads, but no unfinished area can be granted by this listing.
+func (u *UseCase) projectGates(ctx context.Context, s entity.Subject, pending []target, gates map[entity.ID]gate, owners map[entity.ID][]entity.ID) {
+	remaining := make(map[entity.ID]int)
+	for i := range pending {
+		t := &pending[i]
+		gates[t.id] = gate{closure: unavailable, connection: t.source.ConnectionID}
+		for _, p := range owners[t.id] {
+			remaining[p]++
+		}
+	}
+	for id, g := range gates {
+		if g.closure == open {
+			for _, p := range owners[id] {
+				delete(remaining, p)
+			}
+		}
+	}
+	type answer struct {
+		id   entity.ID
+		gate gate
+	}
+	results := make(chan answer, _parallelChecks)
+	active := 0
+	for len(remaining) > 0 {
+		for active < _parallelChecks && len(pending) > 0 {
+			t := pending[0]
+			pending = pending[1:]
+			if !slices.ContainsFunc(owners[t.id], func(p entity.ID) bool { return remaining[p] > 0 }) {
+				continue
+			}
+			active++
+			go func() {
+				d := u.checks.decide(ctx, s.OrganizationID, s.UserID, t)
+				results <- answer{t.id, verdictGate(d, t.source.ConnectionID)}
+			}()
+		}
+		if active == 0 {
+			break
+		}
+		result := <-results
+		active--
+		gates[result.id] = result.gate
+		for _, p := range owners[result.id] {
+			if result.gate.closure == open || remaining[p] <= 1 {
+				delete(remaining, p)
+			} else {
+				remaining[p]--
+			}
+		}
+	}
+}
+
+func (u *UseCase) areaGates(ctx context.Context, s entity.Subject, pending []target, gates map[entity.ID]gate) map[entity.ID]target {
 	opened := map[entity.ID]target{}
-	for i, d := range u.run(ctx, org, s.UserID, pending) {
+	for i, d := range u.run(ctx, s.OrganizationID, s.UserID, pending) {
 		t := pending[i]
 		gates[t.id] = verdictGate(d, t.source.ConnectionID)
 		if gates[t.id].closure == open {
 			opened[t.id] = t
 		}
 	}
-	return opened, nil
+	return opened
 }
 
 // pick finds the scope that collects the area now; false with the gate when the area is decided without a
@@ -230,19 +292,12 @@ func (u *UseCase) run(ctx context.Context, org, user entity.ID, targets []target
 			return nil
 		})
 	}
-	// Each Jira batch uses three concurrent requests (identity, read and visibility).
-	// Two batches fit the adapter's eight upstream slots within the check deadline.
-	var taskChecks errgroup.Group
-	taskChecks.SetLimit(2)
 	for _, indices := range batches {
-		for batch := range slices.Chunk(indices, 50) {
-			taskChecks.Go(func() error {
-				u.checks.taskBatch(ctx, org, user, targets, batch, out)
-				return nil
-			})
-		}
+		g.Go(func() error {
+			u.checks.taskGroup(ctx, org, user, targets, indices, out)
+			return nil
+		})
 	}
-	_ = taskChecks.Wait()
 	_ = g.Wait() // explicitly ignored: a check reports unknown instead of an error
 	return out
 }

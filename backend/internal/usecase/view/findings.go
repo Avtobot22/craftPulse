@@ -29,7 +29,7 @@ type FindingReader interface {
 }
 
 type FindingRights interface {
-	VisibleFindings(context.Context, entity.Subject, entity.Scope, string, []entity.FindingAccess) (map[entity.FindingAccess]bool, error)
+	FindingVisibility(context.Context, entity.Subject, entity.Scope, string, []entity.FindingAccess) (map[entity.FindingAccess]bool, []entity.AccessNote, error)
 }
 
 type FindingStructure interface {
@@ -115,7 +115,7 @@ func (u *UseCase) ListFindings(ctx context.Context, s entity.Subject, scope enti
 	if err != nil {
 		return entity.FindingPage{}, err
 	}
-	sel, notes, err := u.findingSelection(ctx, s, scope, "listFindings", areas, q.ProjectID)
+	sel, notes, err := u.findingSelection(ctx, s, scope, "listFindings", areas, q.ProjectID, q.Kind)
 	if err != nil {
 		return entity.FindingPage{}, err
 	}
@@ -238,31 +238,36 @@ func (u *UseCase) findingCandidates(ctx context.Context, s entity.Subject, scope
 }
 
 func (u *UseCase) findingSelection(ctx context.Context, s entity.Subject, scope entity.Scope, op string, areas []entity.ID,
-	project entity.ID,
+	project entity.ID, kind string,
 ) (entity.FindingSelection, []entity.AccessNote, error) {
 	targets := make([]entity.FindingAccess, 0, 2*len(areas))
 	for _, area := range areas {
 		targets = append(targets, entity.FindingAccess{AreaID: area, Kind: entity.FindingCode}, entity.FindingAccess{AreaID: area, Kind: entity.FindingSecurity})
 	}
-	allowed, err := u.d.Findings.Rights.VisibleFindings(ctx, s, scope, op, targets)
+	allowed, notes, err := u.d.Findings.Rights.FindingVisibility(ctx, s, scope, op, targets)
 	if err != nil {
 		return entity.FindingSelection{}, nil, err
 	}
 	security := project.IsZero() || slices.Contains(scope.SecurityProjects(), project)
 	var sel entity.FindingSelection
-	var notes []entity.AccessNote
+	// A code-only or docs-only list cannot lose rows to a missing security role.
+	includeSecurity := kind == "" || entity.SensitiveFinding(kind)
+	limited := false
 	for i := 0; i < len(targets); i += 2 {
 		area := targets[i].AreaID
 		if !allowed[targets[i]] {
-			notes = []entity.AccessNote{{Code: entity.NoteRestricted}}
+			limited = true
 			continue
 		}
 		sel.Areas = append(sel.Areas, area)
 		if security && allowed[targets[i+1]] {
 			sel.SecurityAreas = append(sel.SecurityAreas, area)
-		} else {
-			notes = []entity.AccessNote{{Code: entity.NoteRestricted}}
+		} else if includeSecurity {
+			limited = true
 		}
+	}
+	if limited && len(notes) == 0 {
+		notes = []entity.AccessNote{{Code: entity.NoteRestricted}}
 	}
 	return sel, notes, nil
 }

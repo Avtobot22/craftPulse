@@ -11,9 +11,17 @@ import (
 func (u *UseCase) VisibleFindings(ctx context.Context, s entity.Subject, scope entity.Scope, operation string,
 	targets []entity.FindingAccess,
 ) (map[entity.FindingAccess]bool, error) {
+	allowed, _, err := u.FindingVisibility(ctx, s, scope, operation, targets)
+	return allowed, err
+}
+
+// FindingVisibility also preserves source failures for pages that can be retried.
+func (u *UseCase) FindingVisibility(ctx context.Context, s entity.Subject, scope entity.Scope, operation string,
+	targets []entity.FindingAccess,
+) (map[entity.FindingAccess]bool, []entity.AccessNote, error) {
 	out := make(map[entity.FindingAccess]bool, len(targets))
 	if len(targets) == 0 {
-		return out, nil
+		return out, nil, nil
 	}
 	owners := map[entity.ID][]entity.ID{}
 	if err := u.tx.InOrgTx(ctx, s.OrganizationID, func(ctx context.Context) error {
@@ -26,7 +34,7 @@ func (u *UseCase) VisibleFindings(ctx context.Context, s entity.Subject, scope e
 		}
 		return nil
 	}); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	projects, security := scope.Projects(), scope.SecurityProjects()
 	areas := []entity.ID{}
@@ -51,14 +59,14 @@ func (u *UseCase) VisibleFindings(ctx context.Context, s entity.Subject, scope e
 		}
 	}
 	if len(areas) == 0 {
-		return out, nil
+		return out, nil, nil
 	}
 	visible, err := u.Decide(ctx, s, scope, entity.SourceQuery{Operation: operation, Areas: areas})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for target := range out {
 		out[target] = visible.Area(target.AreaID)
 	}
-	return out, nil
+	return out, visible.Notes(), nil
 }
