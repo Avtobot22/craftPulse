@@ -828,6 +828,7 @@ it('uses the generic template for a new observation code', async () => {
 })
 
 it('shows an open blocking interval with its start event and metric passport', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-04T12:00:00Z'))
   const blockEvent: Schema['TimelineEvent'] = {
     ...lateTimelineEvent,
     field: 'customfield_10020',
@@ -855,7 +856,7 @@ it('shows an open blocking interval with its start event and metric passport', a
     await screen.findByRole('region', { name: 'Блокировки' }),
   )
   expect(blocks.getByText('Открыта')).toBeVisible()
-  expect(blocks.getByText(/\d+ д \d+ ч/)).toBeVisible()
+  expect(blocks.getByText('2 д 3 ч')).toBeVisible()
   expect(
     await blocks.findByRole('link', {
       name: 'Событие начала блокировки',
