@@ -31,6 +31,7 @@ func TestArchiveRetry(t *testing.T) {
 	}
 	for _, err := range []error{
 		nil, context.Canceled,
+		&entity.AdapterError{Class: entity.CallSource, Code: "invalid_response"},
 		&entity.AdapterError{Class: entity.CallSource, Code: entity.SourceAuth},
 		&entity.AdapterError{Class: entity.CallSource, Code: entity.SourceRateLimited},
 		&entity.AdapterError{Class: entity.CallAdapterUnavailable, Code: entity.AdapterKeyRejected},
