@@ -305,3 +305,39 @@ func TestLanguageScope_JavaScript(t *testing.T) {
 	_, err = LanguageScope(root, "web", "rust")
 	require.ErrorContains(t, err, `language "rust" has no code profile`)
 }
+
+func TestSyntaxFixturesAreDataUntilFixtureRun(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ profile, lang, broken, valid string }{
+		{"js-default", LanguageJavaScript, "broken.ts", "valid.ts"},
+		{"python-default", LanguagePython, "broken.py", "modern.py"},
+	} {
+		t.Run(tc.profile, func(t *testing.T) {
+			src := filepath.Join("profiles", tc.profile, "fixtures", "syntax", "src")
+			scope, err := LanguageScope(src, "", tc.lang)
+			require.NoError(t, err)
+			require.Contains(t, scope.Files, tc.valid)
+			require.NotContains(t, scope.Files, tc.broken)
+			original, err := os.ReadFile(filepath.Join(src, tc.broken+".fixture"))
+			require.NoError(t, err)
+			dir, err := fixtureSources(src, t.TempDir())
+			require.NoError(t, err)
+			restored, err := os.ReadFile(filepath.Join(dir, tc.broken))
+			require.NoError(t, err)
+			assert.Equal(t, original, restored)
+			assert.NoFileExists(t, filepath.Join(src, tc.broken))
+			scope, err = LanguageScope(dir, "", tc.lang)
+			require.NoError(t, err)
+			assert.Contains(t, scope.Files, tc.broken)
+			assert.Contains(t, scope.Files, tc.valid)
+		})
+	}
+}
+
+func TestFixtureSourcesNeverReplaceRealSource(t *testing.T) {
+	t.Parallel()
+	src := t.TempDir()
+	writeFiles(t, src, map[string]string{"app.py": "real", "app.py.fixture": "test"})
+	_, err := fixtureSources(src, t.TempDir())
+	require.Error(t, err)
+}

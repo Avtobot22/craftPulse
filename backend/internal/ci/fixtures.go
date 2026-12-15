@@ -134,6 +134,40 @@ func (fx *Fixtures) Run(ctx context.Context) ([]FixtureResult, error) {
 	return results, nil
 }
 
+// Negative syntax examples are stored as data so scanning this repository
+// still checks every real source file. Restore their names only in the
+// fixture's private copy, including for a read-only profile image.
+func fixtureSources(src, out string) (string, error) {
+	entries, err := os.ReadDir(src)
+	if err != nil {
+		return "", err
+	}
+	const suffix = ".fixture"
+	var work string
+	for _, entry := range entries {
+		name, found := strings.CutSuffix(entry.Name(), suffix)
+		if !found || !entry.Type().IsRegular() {
+			continue
+		}
+		if !filepath.IsLocal(name) || name == "." {
+			return "", fmt.Errorf("invalid fixture name %q", entry.Name())
+		}
+		if work == "" {
+			work = filepath.Join(out, FixtureSourceDir)
+			if err := os.CopyFS(work, os.DirFS(src)); err != nil {
+				return "", err
+			}
+		}
+		if _, err := os.Lstat(filepath.Join(work, name)); !errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("fixture target %q is not available", name)
+		}
+		if err := os.Rename(filepath.Join(work, entry.Name()), filepath.Join(work, name)); err != nil {
+			return "", err
+		}
+	}
+	return cmp.Or(work, src), nil
+}
+
 func (fx *Fixtures) runCase(ctx context.Context, name string) (FixtureResult, error) {
 	dir := filepath.Join(fx.Dir, name)
 	expected, facts, err := readExpected(filepath.Join(dir, FixtureExpected))
@@ -148,6 +182,10 @@ func (fx *Fixtures) runCase(ctx context.Context, name string) (FixtureResult, er
 	src, err := filepath.Abs(filepath.Join(dir, FixtureSourceDir))
 	if err != nil {
 		return FixtureResult{}, fmt.Errorf("resolve source directory: %w", err)
+	}
+	src, err = fixtureSources(src, out)
+	if err != nil {
+		return FixtureResult{}, fmt.Errorf("prepare fixture sources: %w", err)
 	}
 	report := filepath.Join(out, "report.sarif")
 	runCtx, cancel := context.WithTimeout(ctx, fx.Timeout)
