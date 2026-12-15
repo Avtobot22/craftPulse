@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/stretchr/testify/require"
@@ -50,6 +52,29 @@ func TestListRevisions(t *testing.T) {
 					require.Equal(t, midSHA, got.Revisions[2].Sha)
 				}
 			}
+		})
+	}
+}
+
+func TestReadSnapshotClassifiesDownloadFailures(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name   string
+		reader io.Reader
+		code   AdapterErrorCode
+	}{
+		{"timeout", iotest.ErrReader(context.DeadlineExceeded), AdapterErrorCodeTimeout},
+		{"interrupted", io.MultiReader(strings.NewReader("partial"), iotest.ErrReader(io.ErrUnexpectedEOF)), AdapterErrorCodeUnavailable},
+		{"empty", strings.NewReader(""), AdapterErrorCodeInvalidResponse},
+		{"transport limit", iotest.ErrReader(errResponseTooLarge), AdapterErrorCodeInvalidResponse},
+		{"archive limit", strings.NewReader(strings.Repeat("x", SnapshotLimit+1)), AdapterErrorCodeInvalidResponse},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := ReadSnapshot(tc.reader)
+			require.Nil(t, got.Archive)
+			var failure *Error
+			require.ErrorAs(t, err, &failure)
+			require.Equal(t, tc.code, failure.Code)
 		})
 	}
 }

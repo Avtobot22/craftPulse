@@ -128,6 +128,12 @@ func sourceFailure(err error, fallback string) string {
 		return "Адаптер репозитория недоступен. Проверьте состояние подключения."
 	case ae.Class == entity.CallSource && ae.Code == entity.SourceTimeout:
 		return "Источник не ответил вовремя. Повторите запуск позже."
+	case ae.Class == entity.CallSource && ae.Code == "unavailable":
+		return "Не удалось получить ответ от источника. Проверьте подключение и повторите запуск."
+	case ae.Class == entity.CallSource && ae.Detail == "source response exceeds the size limit":
+		return "Размер ответа источника превышает допустимый предел."
+	case ae.Class == entity.CallSource && ae.Detail == "empty repository archive":
+		return "Источник вернул пустой архив репозитория."
 	default:
 		return fallback
 	}

@@ -38,8 +38,16 @@ const SnapshotLimit = 23 << 20 // encoded in a JSON reply bounded at 32 MiB
 
 func ReadSnapshot(body io.Reader) (RepositorySnapshot, error) {
 	data, err := io.ReadAll(io.LimitReader(body, SnapshotLimit+1))
-	if err != nil || len(data) == 0 || len(data) > SnapshotLimit {
-		return RepositorySnapshot{}, NewError(AdapterErrorCodeInvalidResponse, "invalid archive or snapshot size exceeded")
+	// Do not turn a timeout or interrupted download into a permanent
+	// format error. The cloud queue can retry transient source failures.
+	if err != nil {
+		return RepositorySnapshot{}, classifyError(err)
+	}
+	if len(data) == 0 {
+		return RepositorySnapshot{}, InvalidResponseError("empty repository archive")
+	}
+	if len(data) > SnapshotLimit {
+		return RepositorySnapshot{}, classifyError(errResponseTooLarge)
 	}
 	return RepositorySnapshot{Archive: &data}, nil
 }

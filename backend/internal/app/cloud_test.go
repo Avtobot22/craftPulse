@@ -410,5 +410,8 @@ func TestSourceRetryAt(t *testing.T) {
 	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Code: entity.SourceAuth}, ""), "права")
 	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Code: entity.SourceTimeout}, ""), "вовремя")
 	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Detail: "source address refused: host_not_allowed"}, ""), "адрес")
+	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Code: "unavailable"}, ""), "подключение")
+	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Detail: "source response exceeds the size limit"}, ""), "Размер")
+	require.Contains(t, sourceFailure(&entity.AdapterError{Class: entity.CallSource, Detail: "empty repository archive"}, ""), "пустой архив")
 	require.Equal(t, "fallback", sourceFailure(errors.New("internal details"), "fallback"))
 }
