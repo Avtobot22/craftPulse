@@ -221,7 +221,8 @@ func (u *UseCase) RunPage(ctx context.Context, job entity.SyncPageJob, holder st
 		}
 		snapshotOnly = accountsWithoutManifest(cs.Connection)
 	}
-	firstPage := st.CheckpointAt == nil
+	// Recovery clears the recorded error even if more pages are still pending.
+	firstPageOrRecovery := st.CheckpointAt == nil || st.LastOutcome == "failed"
 	historyIncomplete := p.HistoryIncomplete
 	if isHistory {
 		historyIncomplete = historyIncomplete || !completeHistoryPage(page)
@@ -276,7 +277,7 @@ func (u *UseCase) RunPage(ctx context.Context, job entity.SyncPageJob, holder st
 		if err := u.d.Repo.SaveState(ctx, org, st); err != nil {
 			return err
 		}
-		if firstPage {
+		if firstPageOrRecovery {
 			if err := u.recountActivity(ctx, org, conn, job.CorrelationID); err != nil {
 				return err
 			}
@@ -430,6 +431,7 @@ func Pause(retry int, jitter float64) time.Duration {
 func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.SyncState, page *entity.PreparedPackage, f *failure, holder string, complete Complete) error {
 	org, conn := job.OrganizationID, job.ConnectionID
 	previousCompleteness, previousPhase := st.Completeness, st.Phase
+	failureChanged := st.LastOutcome != "failed" || st.LastErrorCode != f.code
 	st.FailedCursor, st.LastOutcome, st.LastErrorCode, st.Completeness = st.Cursor, "failed", f.code, completePartial
 	if st.FailedCursor == "" {
 		st.FailedCursor = "{}" // The first page has no saved checkpoint yet.
@@ -443,7 +445,8 @@ func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.Sy
 		f.at = u.d.Clock.Now().Add(Pause(job.Retry, u.d.Rand()))
 	}
 	var areas []entity.ID
-	if st.Completeness != previousCompleteness || st.Phase != previousPhase {
+	coverageChanged := st.Completeness != previousCompleteness || st.Phase != previousPhase
+	if coverageChanged {
 		var err error
 		areas, err = u.reconciledAreas(ctx, org, conn, job.DataKind)
 		if err != nil {
@@ -466,8 +469,12 @@ func (u *UseCase) fail(ctx context.Context, job entity.SyncPageJob, st entity.Sy
 		if err := u.recountAreas(ctx, org, areas, job.CorrelationID); err != nil {
 			return err
 		}
-		if err := u.recountActivity(ctx, org, conn, job.CorrelationID); err != nil {
-			return err
+		// ActivityCollection uses the error code, phase and completeness, but
+		// not the attempt timestamp. Keep retrying without rebuilding unchanged series.
+		if failureChanged || coverageChanged {
+			if err := u.recountActivity(ctx, org, conn, job.CorrelationID); err != nil {
+				return err
+			}
 		}
 		if err := u.end(ctx, org, conn, holder, complete); err != nil {
 			return err
