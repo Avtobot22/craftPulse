@@ -72,6 +72,16 @@ func TestFindingsAPI_VisibilityEvidenceAndOverview(t *testing.T) {
 	hiddenCounts := decode[openapi.FindingPage](t, get(pm, _findingsPath+"?finding_kind=security", http.StatusOK))
 	require.NotNil(t, hiddenCounts.StateCounts)
 	require.Empty(t, *hiddenCounts.StateCounts)
+	assert.True(t, hiddenCounts.AccessLimited)
+	for _, kind := range []string{"code", "docs"} {
+		filtered := decode[openapi.FindingPage](t, get(pm, _findingsPath+"?project_id="+project.String()+"&finding_kind="+kind, http.StatusOK))
+		assert.False(t, filtered.AccessLimited)
+		assert.Empty(t, filtered.AccessNotes)
+		require.NotEmpty(t, filtered.Data)
+		for _, finding := range filtered.Data {
+			assert.Equal(t, kind, string(finding.FindingKind))
+		}
+	}
 	sastPath := _findingsPath + "/" + security.Data[0].Id.String()
 	imported := decode[openapi.FindingDetail](t, get(dev, sastPath, http.StatusOK))
 	assert.Equal(t, new(_gitlabInstance+"/"+repositoryPath+"/-/blob/"+_reportSHA+"/services/billing/app.go#L3"), imported.SourceUrl)

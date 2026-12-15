@@ -673,3 +673,16 @@ func TestTaskBatchCachesEachIssueForItsUser(t *testing.T) {
 	assert.Equal(t, []string{entity.SourceDenied, entity.SourceDenied}, e.uc.run(t.Context(), _org, _user, targets))
 	assert.EqualValues(t, 3, e.sources.calls.Load())
 }
+
+func TestFindingVisibilityPreservesUnavailableSource(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	project := entity.ID{1}
+	area := e.area(project, "A-1")
+	finding := entity.FindingAccess{AreaID: area, Kind: entity.FindingCode}
+	s := entity.Subject{OrganizationID: _org, UserID: _user}
+	allowed, notes, err := e.uc.FindingVisibility(t.Context(), s, roleScope(project), "listFindings", []entity.FindingAccess{finding})
+	require.NoError(t, err)
+	assert.False(t, allowed[finding])
+	assert.Equal(t, []entity.AccessNote{{Code: entity.NoteCheckUnavailable, ConnectionID: _conn}}, notes)
+}
