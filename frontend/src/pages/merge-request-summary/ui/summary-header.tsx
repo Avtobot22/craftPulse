@@ -26,6 +26,51 @@ import { SummaryReviewEvidence } from './summary-review-evidence'
 
 type Summary = OpenCodes<components['schemas']['MergeRequestSummary']>
 
+// A terminal CI run also has pipeline_state=complete when there was no
+// matrix at the time. I09 counts missing reports in this visible revision.
+function reportStatus(summary: Summary) {
+  if (summary.pipeline_state === 'running' && !summary.ci)
+    return 'Ожидаем данные CI'
+  if (
+    summary.pipeline_state === 'complete' ||
+    summary.pipeline_state === 'reports_missing'
+  ) {
+    const reports = summary.expected?.missing_reports
+    if (reports?.state === 'ASSESSED' && reports.unit === 'ratio') {
+      const { numerator: missing, denominator: total } = reports
+      if (
+        total !== null &&
+        missing !== null &&
+        Number.isSafeInteger(total) &&
+        Number.isSafeInteger(missing) &&
+        total > 0 &&
+        missing >= 0 &&
+        missing <= total
+      ) {
+        const scope = summary.access_limited ? ' по доступным проверкам' : ''
+        return (
+          'Полных отчётов' +
+          scope +
+          ' · ' +
+          String(total - missing) +
+          ' из ' +
+          String(total)
+        )
+      }
+    }
+    if (summary.access_limited) return 'Доступ к части данных ограничен'
+    if (
+      reports?.state === 'NOT_APPLICABLE' &&
+      reports.reason_code === 'expected_reports_missing'
+    ) {
+      return summary.ci
+        ? 'Есть данные CI. Список ожидаемых отчётов не задан.'
+        : 'Список ожидаемых отчётов не задан.'
+    }
+  }
+  return contractLabel(technicalLabels.pipelineState, summary.pipeline_state)
+}
+
 export function SummaryHeader({
   api,
   summary,
@@ -218,15 +263,7 @@ export function SummaryHeader({
         )}
         <div className="cp-summary-line">
           <div>
-            Отчёты по матрице ·{' '}
-            <span>
-              {summary.pipeline_state === 'running' && !summary.ci
-                ? 'Ожидаем данные CI'
-                : contractLabel(
-                    technicalLabels.pipelineState,
-                    summary.pipeline_state,
-                  )}
-            </span>
+            Отчёты по матрице · <span>{reportStatus(summary)}</span>
           </div>
           {!summary.base_sha && <span>Сопоставимой базы нет</span>}
         </div>

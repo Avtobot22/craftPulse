@@ -2398,6 +2398,69 @@ describe('MR summary and technical comparison', () => {
     expect(screen.getAllByTitle(base)).toHaveLength(2)
   })
 
+  it('не выдаёт завершённый CI без матрицы за полный набор отчётов', async () => {
+    const absent = {
+      ...summaryFixture.coverage_changed_lines,
+      state: 'NOT_APPLICABLE' as const,
+      reason_code: 'expected_reports_missing',
+    }
+    mount(
+      summaryPath,
+      technicalApi({
+        ...readySummary,
+        ci: {
+          pipeline_id: project.id,
+          attempts: 1,
+          retried_jobs: 0,
+          outcome: 'success',
+        },
+        expected: { missing_checks: absent, missing_reports: absent },
+      }),
+    )
+    expect(
+      await screen.findByText(
+        'Есть данные CI. Список ожидаемых отчётов не задан.',
+      ),
+    ).toBeVisible()
+    expect(screen.queryByText('Получены все отчёты')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [0, false, 'Полных отчётов · 4 из 4'],
+    [1, false, 'Полных отчётов · 3 из 4'],
+    [2, true, 'Полных отчётов по доступным проверкам · 2 из 4'],
+  ] as const)(
+    'показывает полноту матрицы для %i пропусков',
+    async (missing, limited, text) => {
+      const metric = {
+        ...summaryFixture.coverage_changed_lines,
+        state: 'ASSESSED' as const,
+        reason_code: null,
+        unit: 'ratio',
+        numerator: missing,
+        denominator: 4,
+        value: missing / 4,
+      }
+      mount(
+        summaryPath,
+        technicalApi({
+          ...readySummary,
+          pipeline_state: missing ? 'reports_missing' : 'complete',
+          access_limited: limited,
+          expected: { missing_checks: metric, missing_reports: metric },
+        }),
+      )
+      expect(await screen.findByText(text)).toBeVisible()
+    },
+  )
+
+  it('не подтверждает полноту старой сводки без метрики отчётов', async () => {
+    mount(summaryPath, technicalApi())
+    expect(
+      await screen.findByText('Нет данных о полноте отчётов'),
+    ).toBeVisible()
+  })
+
   it('различает недостающие отчёты, причину непроверенной области и отказ в публикации', async () => {
     mount(
       summaryPath,
