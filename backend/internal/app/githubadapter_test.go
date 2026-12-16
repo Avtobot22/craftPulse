@@ -1154,3 +1154,35 @@ func TestGitHubAdapterMissingHistoricalBaseKeepsEventCoverage(t *testing.T) {
 	assert.Nil(t, revision.BaseSha)
 	assert.NotEmpty(t, revision.HeadSha)
 }
+
+func TestGitHubAdapterTargetedReadReusesOnlyPullNumber(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubFixture(t)
+	e.probe(t)
+	in := e.target.Fetch
+	e.fetch(t, in)
+	// Listing cannot be fetched again. The original scan has already seen 502.
+	f.failure.Store(http.StatusInternalServerError)
+	in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindMergeRequest, NativeId: "502"}}
+	p, result := e.fetch(t, in)
+	require.True(t, p.Manifest.Selection.End)
+	var found bool
+	for _, rec := range result.Records {
+		if rec.Kind == "merge_request" {
+			require.Equal(t, "502", rec.NativeID)
+			found = true
+		}
+	}
+	require.True(t, found)
+	// Repository isolation and live history authorization still apply.
+	in.Scope.NativeScopeId = "8"
+	status, _ := e.call(t, http.MethodPost, "fetch", in)
+	require.GreaterOrEqual(t, status, 400)
+	in.Scope.NativeScopeId = "7"
+	f.historyFailure.Store(&githubHistoryFailure{path: "/repos/demo/project-7/issues/2/timeline", status: http.StatusForbidden})
+	status, body := e.call(t, http.MethodPost, "fetch", in)
+	require.GreaterOrEqual(t, status, 400)
+	var failure adaptersdk.AdapterError
+	require.NoError(t, json.Unmarshal(body, &failure))
+	require.Equal(t, adaptersdk.AdapterErrorCodeAuth, failure.Code)
+}

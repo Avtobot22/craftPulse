@@ -90,3 +90,22 @@ func TestPullBatchPropagatesFailure(t *testing.T) {
 		t.Fatalf("incomplete page must fail without advancing: %v, %v", m.Selection.NextCursor, err)
 	}
 }
+
+func TestPullNumbersIsolation(t *testing.T) {
+	t.Parallel()
+	var numbers pullNumbers
+	s := source{token: "first"}
+	numbers.remember(s.pullKey(7, 502), 2)
+	otherOrg, otherConn, otherToken := s, s, s
+	otherOrg.org[0] = 1
+	otherConn.conn[0] = 1
+	otherToken.token = "second"
+	for _, k := range []pullNumberKey{otherOrg.pullKey(7, 502), otherConn.pullKey(7, 502), otherToken.pullKey(7, 502), s.pullKey(8, 502), s.pullKey(7, 501)} {
+		if numbers.lookup(k) != 0 {
+			t.Fatal("pull number leaked across scopes")
+		}
+	}
+	if numbers.lookup(s.pullKey(7, 502)) != 2 {
+		t.Fatal("missing pull number in original scope")
+	}
+}

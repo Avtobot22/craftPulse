@@ -102,6 +102,11 @@ func (s source) selectPulls(ctx context.Context, repo repository, period adapter
 		}
 		slices.Sort(pending)
 		pending = slices.Compact(pending)
+		if len(pending) == 1 && fingerprint == nil {
+			if number := s.pulls.lookup(s.pullKey(repo.ID, pending[0])); number > 0 {
+				return []coordinate{{ID: pending[0], Number: number}}, nil
+			}
+		}
 		for _, n := range pending[:min(len(pending), limit)] {
 			wanted[n] = true
 		}
@@ -124,6 +129,7 @@ func (s source) selectPulls(ctx context.Context, repo repository, period adapter
 		if err := p.validate(repo.ID); err != nil {
 			return err
 		}
+		s.pulls.remember(s.pullKey(repo.ID, p.ID), p.Number)
 		if fingerprint != nil {
 			line := id(p.ID) + "/" + id(int64(p.Number)) + "/" + p.UpdatedAt.UTC().Format(time.RFC3339Nano) + "\n"
 			_, _ = fingerprint.Write([]byte(line))
@@ -340,6 +346,10 @@ func (s source) fetchPull(ctx context.Context, repo repository, item coordinate,
 		h.truncated = true
 	}
 	if pending {
+		if item.UpdatedAt.IsZero() {
+			// A cached number has no timestamp. Resume against the live detail.
+			item = p.coordinate
+		}
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return adaptersdk.NewError(adaptersdk.AdapterErrorCodeTimeout, "GitHub Fetch deadline exceeded")
 		}

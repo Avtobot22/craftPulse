@@ -27,6 +27,7 @@ type source struct {
 	client    *adaptersdk.SourceClient
 	token     string
 	runs      *runListings
+	pulls     *pullNumbers
 	org, conn [16]byte
 }
 
