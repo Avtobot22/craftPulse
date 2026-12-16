@@ -34,12 +34,13 @@ func (fakeTx) InOrgTx(ctx context.Context, _ entity.ID, fn func(context.Context)
 }
 
 type fakeOrg struct {
+	profile  entity.Profile
 	links    []entity.Link
 	accounts map[entity.ID]entity.UserAccount
 }
 
-func (*fakeOrg) Profile(context.Context, entity.ID, entity.ID, time.Time) (entity.Profile, error) {
-	return entity.Profile{}, nil
+func (f *fakeOrg) Profile(context.Context, entity.ID, entity.ID, time.Time) (entity.Profile, error) {
+	return f.profile, nil
 }
 
 func (f *fakeOrg) ProjectAreas(context.Context, entity.ID, time.Time) ([]entity.Link, error) {
@@ -740,4 +741,32 @@ func TestDecide_PublicGitHubWithoutSourceAccount(t *testing.T) {
 			assert.Equal(t, tc.calls, e.sources.calls.Load())
 		})
 	}
+}
+
+func TestManagerReadsPublicGitHubWithoutAccount(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	delete(e.org.accounts, _instance)
+	project, other := entity.ID{1}, entity.ID{2}
+	e.org.profile = entity.Profile{Roles: []entity.RoleAssignment{{Role: entity.RoleProjectManager, ProjectID: project}}, Areas: entity.Areas{Projects: []entity.Area{{ID: project}}}}
+	github := func(s *entity.AreaSource) { s.Kind = entity.ScopeRepository; s.CanCheckPublicGitHub = true }
+	public := e.area(project, "7", github)
+	private := e.area(project, "8", github)
+	outside := e.area(other, "9", github)
+	e.sources.mode = entity.AccessServiceAccount
+	e.sources.reason = "github_public_repository"
+	e.sources.set("7", entity.SourceAllowed)
+	e.sources.set("8", entity.SourceDenied)
+	e.sources.set("9", entity.SourceAllowed)
+	viewer := entity.Subject{OrganizationID: _org, UserID: _user}
+	for _, action := range []string{"mr.read", "report.read", "ci.read"} {
+		granted, err := e.uc.Authorize(t.Context(), viewer, entity.AccessRequest{Action: action, Area: entity.AreaRef{Kind: entity.AreaProject, ID: project}})
+		require.NoError(t, err)
+		got := e.decide(t, granted, entity.SourceQuery{Areas: []entity.ID{public, private, outside}})
+		assert.Equal(t, []entity.ID{public}, got.Areas())
+	}
+	e.clock.Advance(61 * time.Second)
+	e.sources.set("7", entity.SourceDenied)
+	got := e.decide(t, roleScope(project), entity.SourceQuery{Areas: []entity.ID{public}})
+	assert.False(t, got.Area(public), "repo became private after the cached decision expired")
 }
