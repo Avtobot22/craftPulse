@@ -61,6 +61,7 @@
 }
 
 .cp-task-list__scroll .g-label__text {
+  margin-inline: 4px;
   white-space: normal;
 }
 
