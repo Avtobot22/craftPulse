@@ -1,4 +1,3 @@
-import { Text } from '@gravity-ui/uikit'
 import type { components, OpenCodes } from '@/shared/api'
 import { adminLabels, contractLabel } from '@/shared/config'
 import {
@@ -6,6 +5,7 @@ import {
   DataStateBadge,
   StatusTime,
   TechnicalValue,
+  SectionTitle,
 } from '@/shared/ui'
 import './sync-data-kind.css'
 
@@ -32,9 +32,9 @@ export function SyncDataKind({
 }) {
   return (
     <section>
-      <Text as="h2" variant={summary ? 'subheader-1' : 'subheader-2'}>
+      <SectionTitle>
         {contractLabel(adminLabels.dataKind, data.data_kind)}
-      </Text>
+      </SectionTitle>
       <dl className="cp-sync-data-kind">
         <dt>Фаза</dt>
         <dd>{contractLabel(adminLabels.syncPhase, data.phase)}</dd>

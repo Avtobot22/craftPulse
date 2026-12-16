@@ -1,3 +1,4 @@
+import { SectionCard } from '@/shared/ui'
 import { Button } from '@gravity-ui/uikit'
 import type { useConnectionProbe } from '../api/use-connection-probe'
 import { ProbeProgress, ProbeResult } from './probe-result'
@@ -20,12 +21,12 @@ export function ConnectionProbePanel({
   open: () => void
 }) {
   return (
-    <section
-      className="cp-surface cp-connection__section cp-connection__probe"
+    <SectionCard
       role="group"
-      aria-labelledby="connection-probe-heading"
+      className="cp-connection__section cp-connection__probe"
+      titleId="connection-probe-heading"
+      title="Проверка подключения"
     >
-      <h2 id="connection-probe-heading">Проверка подключения</h2>
       {restoring && (
         <p>
           Доступ к источнику потерян. Замените и сохраните учётные данные, затем
@@ -82,6 +83,6 @@ export function ConnectionProbePanel({
           </Button>
         )}
       </div>
-    </section>
+    </SectionCard>
   )
 }

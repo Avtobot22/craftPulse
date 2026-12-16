@@ -24,6 +24,7 @@ import {
   UnavailableRedirect,
   pageSizes,
   EmptyState,
+  SectionTitle,
 } from '@/shared/ui'
 import { loadCohort, parseRole } from '@/shared/api'
 import { readCohortPagination } from '../model/pagination'
@@ -117,9 +118,9 @@ export function CohortResults({
   return (
     <section className="cp-cohort__results" aria-labelledby="cohort-results">
       <header className="cp-cohort__heading">
-        <h2 id="cohort-results" tabIndex={-1}>
+        <SectionTitle id="cohort-results" tabIndex={-1}>
           Объекты точки
-        </h2>
+        </SectionTitle>
       </header>
       {result.isPending ? (
         <LoadingState />

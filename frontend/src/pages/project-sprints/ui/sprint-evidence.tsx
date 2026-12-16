@@ -10,6 +10,7 @@ import {
   DataTable,
   TaskDetailLink,
   EmptyState,
+  SectionTitle,
 } from '@/shared/ui'
 import { SprintDaily } from './sprint-daily'
 
@@ -275,9 +276,9 @@ export function SprintEvidence({
   const visible = new Map(s.tasks.map((t) => [t.id, t]))
   return (
     <article className="cp-sprints__board">
-      <h3>
+      <SectionTitle as="h3">
         {s.name} ({s.teamName ?? 'Без команды'})
-      </h3>
+      </SectionTitle>
       {s.goal && <p>{s.goal}</p>}
       <dl className="cp-sprints__dates">
         <div>
@@ -313,7 +314,7 @@ export function SprintEvidence({
         s.metrics.completed !== null && (
           <div className="pv-card">
             <div className="pv-between">
-              <h3>Выполнение плана</h3>
+              <SectionTitle as="h3">Выполнение плана</SectionTitle>
               <b>
                 {s.metrics.completed} из {s.metrics.planned}
               </b>

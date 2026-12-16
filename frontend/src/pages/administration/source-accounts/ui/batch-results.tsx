@@ -1,6 +1,5 @@
-import { Text } from '@gravity-ui/uikit'
 import type { components } from '@/shared/api'
-import { ErrorState } from '@/shared/ui'
+import { ErrorState, SectionTitle } from '@/shared/ui'
 import type { RowResult } from '../model/assignments'
 import { accountLabel, outcomeLabel } from '../model/assignments'
 import { accountRowId } from './accounts-table'
@@ -22,14 +21,9 @@ export function BatchResults({
 
   return (
     <section aria-labelledby="account-results-heading">
-      <Text
-        as="h2"
-        variant="subheader-2"
-        id="account-results-heading"
-        tabIndex={-1}
-      >
+      <SectionTitle id="account-results-heading" tabIndex={-1}>
         Результат подтверждения
-      </Text>
+      </SectionTitle>
       <ul className="cp-accounts__outcomes">
         {receipt.items.map(({ source_account_id }) => {
           const result = results.get(source_account_id)

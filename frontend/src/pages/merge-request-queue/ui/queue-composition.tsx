@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { useResizeObserver } from '@gravity-ui/uikit'
 import { useCallback, useEffect, useRef } from 'react'
 import { queueComposition } from '../model/queue-composition'
@@ -47,7 +48,7 @@ export function QueueComposition({
   const current = rows.find((row) => row.start === step)?.parts
   return (
     <section className="cp-metric-section cp-queue-composition">
-      <h3>Состав очереди</h3>
+      <SectionTitle as="h3">Состав очереди</SectionTitle>
       <div className="cp-queue-composition__legend">
         <span>С ревьюером {current?.assigned}</span>
         <span>Без ревьюера {current?.without}</span>

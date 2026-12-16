@@ -12,6 +12,7 @@ import {
   FormField,
   SingleSelect,
   EmptyState,
+  SectionTitle,
 } from '@/shared/ui'
 import type { ScopeLink } from '../model/operations'
 import { HistoryReview } from './history-review'
@@ -195,7 +196,7 @@ export function ProjectHistory({
       aria-label="История по месяцам"
     >
       <header>
-        <h2>История по месяцам</h2>
+        <SectionTitle>История по месяцам</SectionTitle>
         {!open ? (
           <Button
             view="outlined"

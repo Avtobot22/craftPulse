@@ -1,3 +1,4 @@
+import { SectionCard } from '@/shared/ui'
 import { Text } from '@gravity-ui/uikit'
 import { ActivityTime, HistoryBoundary } from '@/entities/activity'
 import type { ProjectTimelinePageData } from '@/shared/api'
@@ -32,13 +33,11 @@ export function TimelineCoverage({
   const sources = page.sources ?? []
   if (!sources.length && page.history_from === null) return null
   return (
-    <section
-      className="cp-surface cp-timeline__coverage"
-      aria-labelledby="timeline-coverage"
+    <SectionCard
+      className="cp-timeline__coverage"
+      titleId="timeline-coverage"
+      title="История по источникам"
     >
-      <Text as="h2" variant="subheader-2" id="timeline-coverage">
-        История по источникам
-      </Text>
       {sources.length ? (
         <ul>
           {sources.map(
@@ -91,6 +90,6 @@ export function TimelineCoverage({
           historyFrom={page.history_from}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

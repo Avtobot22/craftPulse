@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
-import { DataTable, EmptyState } from '@/shared/ui'
+import { DataTable, EmptyState, SectionTitle } from '@/shared/ui'
 import type { TaskContribution } from '../api/metric-details'
 import {
   reportSteps,
@@ -287,7 +287,9 @@ export function WorkAgeBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-work-age"
     >
-      <h2 id="team-report-work-age">Возраст текущей работы и блокировки</h2>
+      <SectionTitle id="team-report-work-age">
+        Возраст текущей работы и блокировки
+      </SectionTitle>
       <Card
         className="cp-surface cp-team-report__panel cp-team-report__detail"
         view="outlined"

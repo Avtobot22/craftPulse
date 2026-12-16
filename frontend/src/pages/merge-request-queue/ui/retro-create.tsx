@@ -14,6 +14,7 @@ import {
   SingleSelect,
   LoadingState,
   EmptyState,
+  SectionTitle,
 } from '@/shared/ui'
 
 export interface RetroEvidenceSelection {
@@ -95,7 +96,7 @@ export function RetroCreate({
 
   return (
     <form className="cp-retro__form cp-surface" onSubmit={submit}>
-      <h3>Новый эксперимент</h3>
+      <SectionTitle as="h3">Новый эксперимент</SectionTitle>
       <p>Основание — {evidence.title}</p>
       <label>
         Что меняем в процессе ревью

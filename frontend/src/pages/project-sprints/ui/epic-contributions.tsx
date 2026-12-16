@@ -2,7 +2,12 @@ import { useLocation } from 'react-router'
 import { readTaskReturnFocus } from '@/shared/config'
 import type { SprintRow } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
-import { DataTable, HistoryDisclosure, TaskDetailLink } from '@/shared/ui'
+import {
+  DataTable,
+  HistoryDisclosure,
+  TaskDetailLink,
+  SectionCard,
+} from '@/shared/ui'
 
 type SprintTask = SprintRow['tasks'][number]
 type Epic = NonNullable<SprintTask['epic']>
@@ -45,8 +50,7 @@ export function EpicContributions({
   }
   if (!epics.size) return null
   return (
-    <section className="cp-surface cp-sprints__panel">
-      <h2>Работа команд по эпикам</h2>
+    <SectionCard className="cp-sprints__panel" title="Работа команд по эпикам">
       <DataTable
         label="Задачи спринтов по эпикам"
         bounded
@@ -110,6 +114,6 @@ export function EpicContributions({
           ))}
         </tbody>
       </DataTable>
-    </section>
+    </SectionCard>
   )
 }

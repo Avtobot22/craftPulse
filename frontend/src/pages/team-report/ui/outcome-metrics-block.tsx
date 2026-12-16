@@ -4,7 +4,7 @@ import { teamTargetVersionsKey } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { loadTargetVersions } from '../api/metric-details'
 import type { ReportSeries } from '@/shared/api'
-import { DataTable } from '@/shared/ui'
+import { DataTable, SectionTitle } from '@/shared/ui'
 import { groupLabel } from '../model/metric-details'
 import { formatTime, seriesKey } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
@@ -239,7 +239,9 @@ export function TargetComplianceBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-targets"
     >
-      <h2 id="team-report-targets">Соблюдение целевых сроков</h2>
+      <SectionTitle id="team-report-targets">
+        Соблюдение целевых сроков
+      </SectionTitle>
       <p>Задачи без размера или целевого срока учитываются как неизвестные.</p>
       <OutcomePoints block={block} metricId="T10" />
       <CurrentTargetVersions
@@ -263,7 +265,9 @@ export function ReopeningsBlock({ block }: { block: ReportBlockProps }) {
       className="cp-team-report__block"
       aria-labelledby="team-report-reopenings"
     >
-      <h2 id="team-report-reopenings">Переоткрытия workflow</h2>
+      <SectionTitle id="team-report-reopenings">
+        Переоткрытия workflow
+      </SectionTitle>
       <p>
         Доля переоткрытий workflow среди задач с завершённым окном наблюдения.
         Незрелые задачи показаны отдельно и исключены из знаменателя.

@@ -16,11 +16,6 @@
   max-inline-size: 720px;
 }
 
-.cp-connection__probe h2 {
-  margin: 0;
-  font-size: var(--g-text-subheader-3-font-size);
-}
-
 .cp-connection__probe-feedback {
   display: grid;
   gap: 8px;

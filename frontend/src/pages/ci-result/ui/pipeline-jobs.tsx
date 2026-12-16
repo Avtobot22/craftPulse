@@ -1,11 +1,15 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { AttemptChart } from './attempt-chart'
-import { Card, Text } from '@gravity-ui/uikit'
 import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { AttemptWhen, CIOutcome, groupJobs } from '@/entities/check-report'
 import type { Job } from '@/entities/check-report'
-import { JournalRecords, InspectionLink, EmptyState } from '@/shared/ui'
+import {
+  JournalRecords,
+  InspectionLink,
+  EmptyState,
+  SectionCard,
+} from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
@@ -40,10 +44,7 @@ export function PipelineJobs({
     attempts.length < pipeline.attempts_total
 
   return (
-    <Card className="cp-surface cp-ci-panel">
-      <Text as="h2" variant="subheader-2">
-        Этапы сборки и попытки
-      </Text>
+    <SectionCard className="cp-ci-panel" title="Этапы сборки и попытки">
       {visual &&
         attempts.length > 0 &&
         !query.isError &&
@@ -94,7 +95,7 @@ export function PipelineJobs({
           )
         }
       </PipelineAttemptList>
-    </Card>
+    </SectionCard>
   )
 }
 

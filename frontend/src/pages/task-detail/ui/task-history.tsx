@@ -15,6 +15,7 @@ import {
   ErrorState,
   LoadingState,
   StaleState,
+  SectionCard,
 } from '@/shared/ui'
 import { ApiError } from '@/shared/api'
 import { taskHistoryFragment } from '../model/task-history-link'
@@ -209,10 +210,11 @@ export function TaskHistory({
     </>
   )
   return (
-    <section aria-labelledby="task-history">
-      <h2 id="task-history" ref={heading} tabIndex={-1}>
-        История задачи
-      </h2>
+    <SectionCard
+      titleId="task-history"
+      titleProps={{ ref: heading, tabIndex: -1 }}
+      title="История задачи"
+    >
       {pending ? (
         <LoadingState />
       ) : failure && !snapshotAt ? (
@@ -227,6 +229,6 @@ export function TaskHistory({
       ) : (
         history
       )}
-    </section>
+    </SectionCard>
   )
 }

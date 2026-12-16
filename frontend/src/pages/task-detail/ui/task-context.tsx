@@ -1,5 +1,5 @@
 import type { TaskDetailSearch } from '@/shared/config'
-import { TaskDetailLink, EmptyState } from '@/shared/ui'
+import { TaskDetailLink, EmptyState, SectionCard } from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import type { TaskDetail } from '../model/task-evidence'
 
@@ -15,8 +15,7 @@ export function TaskContext({
   const related = task.related_tasks ?? []
   return (
     <>
-      <section aria-labelledby="task-description">
-        <h2 id="task-description">Описание задачи</h2>
+      <SectionCard titleId="task-description" title="Описание задачи">
         {task.description_document?.length ? (
           <TaskDescription nodes={task.description_document} />
         ) : task.description ? (
@@ -24,9 +23,8 @@ export function TaskContext({
         ) : (
           <EmptyState title="Описание недоступно в полученных данных." />
         )}
-      </section>
-      <section aria-labelledby="task-related">
-        <h2 id="task-related">Связанные задачи</h2>
+      </SectionCard>
+      <SectionCard titleId="task-related" title="Связанные задачи">
         {related.length > 0 ? (
           <ul className="cp-task-detail__related">
             {related.map(({ to, kind, label }) => (
@@ -47,7 +45,7 @@ export function TaskContext({
         ) : (
           <EmptyState title="Нет доступных связанных задач." />
         )}
-      </section>
+      </SectionCard>
     </>
   )
 }

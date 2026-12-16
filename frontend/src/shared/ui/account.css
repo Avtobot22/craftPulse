@@ -59,7 +59,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.cp-account__stack h2,
+.cp-account__stack h2:not(.cp-section-title),
 .cp-account__subheading {
   margin: 0;
   font-size: var(--g-text-subheader-3-font-size);

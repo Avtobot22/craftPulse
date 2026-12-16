@@ -1,6 +1,10 @@
-import { PageHeading, EmptyState, SectionNavigation } from '@/shared/ui'
+import {
+  PageHeading,
+  EmptyState,
+  SectionNavigation,
+  SectionCard,
+} from '@/shared/ui'
 import { Bookmark } from '@gravity-ui/icons'
-import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useOutletContext, useParams } from 'react-router'
 import {
@@ -146,10 +150,7 @@ function SavedViewReport({
 
   return (
     <>
-      <div className="cp-surface cp-team-report__panel">
-        <Text as="h2" variant="subheader-2">
-          {view.name}
-        </Text>
+      <SectionCard className="cp-team-report__panel" title={view.name}>
         <SavedViewFilters
           {...params}
           groupBy={filters.group_by}
@@ -160,7 +161,7 @@ function SavedViewReport({
           )}
         />
         <CopySavedView id={view.id} name={view.name} />
-      </div>
+      </SectionCard>
       <ReportRevision
         api={api}
         report={report}

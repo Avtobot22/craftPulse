@@ -1,5 +1,4 @@
 import { Target } from '@gravity-ui/icons'
-import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
 import { ApiError } from '@/shared/api'
@@ -11,6 +10,7 @@ import {
   LoadingState,
   PageHeading,
   UnavailableRedirect,
+  SectionCard,
 } from '@/shared/ui'
 import { baselineQuery, mappingQuery } from '../api/target-api'
 import type { TargetGroup } from '../api/target-api'
@@ -165,13 +165,11 @@ function TargetSettings({
       )}
       {mapping.data === true && (
         <div className="cp-targets__columns">
-          <section
-            className="cp-surface cp-targets__panel"
-            aria-labelledby="target-baselines-heading"
+          <SectionCard
+            className="cp-targets__panel"
+            titleId="target-baselines-heading"
+            title="Исторический ориентир"
           >
-            <Text as="h2" variant="subheader-3" id="target-baselines-heading">
-              Исторический ориентир
-            </Text>
             <TargetPeriodForm
               key={dates.from + '/' + dates.to}
               {...dates}
@@ -225,7 +223,7 @@ function TargetSettings({
                 />
               ))
             )}
-          </section>
+          </SectionCard>
           <div className="cp-targets__group">
             <TargetGroupForm
               key={'form:' + groupKey}

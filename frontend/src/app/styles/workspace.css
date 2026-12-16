@@ -30,7 +30,7 @@
   letter-spacing: -0.045em;
   font-weight: 600;
 }
-.cp-shell__main h2 {
+:where(.cp-shell__main h2) {
   letter-spacing: -0.026em;
   line-height: 1.25;
 }

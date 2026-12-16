@@ -9,7 +9,7 @@ import type {
   OpenCodes,
 } from '@/shared/api'
 import { mergeRequestScope, routePaths } from '@/shared/config'
-import { DataTable, InspectionLink } from '@/shared/ui'
+import { DataTable, InspectionLink, SectionTitle } from '@/shared/ui'
 import type { RetroEvidenceSelection } from './retro-create'
 
 type MergeRequest = OpenCodes<components['schemas']['MergeRequest']>
@@ -40,7 +40,7 @@ export function QueueRows({
     <>
       {visual && waits.length > 0 && (
         <div className="pv-card pv-compact">
-          <h3>Дольше всего ждут на странице</h3>
+          <SectionTitle as="h3">Дольше всего ждут на странице</SectionTitle>
           {waits.slice(0, 5).map((m) => {
             const seconds = m.review_wait.wait_seconds
             const search = new URLSearchParams(scope)

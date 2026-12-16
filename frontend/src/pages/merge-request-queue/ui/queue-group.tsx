@@ -11,6 +11,7 @@ import {
   StaleState,
   UnavailableRedirect,
   useInspectionReturn,
+  SectionTitle,
 } from '@/shared/ui'
 import { waitGroups } from '../model/queue-search'
 import type { WaitGroup } from '../model/queue-search'
@@ -91,9 +92,9 @@ export function QueueGroup({
 
   return (
     <section aria-labelledby={id} className="cp-mr-queue__group">
-      <h2 id={id} tabIndex={-1}>
+      <SectionTitle id={id} tabIndex={-1}>
         {title}
-      </h2>
+      </SectionTitle>
       <p>
         {kind === 'no_reviewer'
           ? 'До назначения ревьюера.'

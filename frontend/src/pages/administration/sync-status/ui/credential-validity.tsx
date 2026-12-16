@@ -9,7 +9,7 @@ import {
   type ApiClient,
   type readConnectionById,
 } from '@/shared/api'
-import { CalendarField, StatusTime } from '@/shared/ui'
+import { CalendarField, StatusTime, SectionTitle } from '@/shared/ui'
 
 type Resource = Awaited<ReturnType<typeof readConnectionById>>
 
@@ -62,7 +62,7 @@ export function CredentialValidity({
   const inactive = status === 'access_lost' || data.sync_paused
   return (
     <section aria-label="Свежесть отчётов">
-      <h2>Какие отчёты зависят от подключения</h2>
+      <SectionTitle>Какие отчёты зависят от подключения</SectionTitle>
       {warning && <p role="status">{warning}</p>}
       {data.credential_expires_at && (
         <p>

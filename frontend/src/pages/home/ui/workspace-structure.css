@@ -41,7 +41,6 @@
 .cp-structure__group h2 {
   margin: 0;
   padding: var(--cp-panel-padding);
-  font-size: 1.125rem;
 }
 
 .cp-structure__choices {

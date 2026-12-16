@@ -1,4 +1,4 @@
-import { Card, Text } from '@gravity-ui/uikit'
+import { Card } from '@gravity-ui/uikit'
 import { useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
@@ -10,7 +10,7 @@ import {
 } from '@/entities/check-report'
 import type { Attempt, Job } from '@/entities/check-report'
 import type { ApiClient } from '@/shared/api'
-import { FactList, InspectionBack, EmptyState } from '@/shared/ui'
+import { FactList, InspectionBack, EmptyState, SectionTitle } from '@/shared/ui'
 import {
   attemptFailure,
   attemptUsage,
@@ -92,9 +92,7 @@ function JobContent({
   return (
     <>
       <header className="cp-surface cp-ci-job-heading">
-        <Text as="h2" variant="subheader-2">
-          {jobKey}
-        </Text>
+        <SectionTitle>{jobKey}</SectionTitle>
         <p>
           <PipelineRepository api={api} pipeline={pipeline} />
           {pipeline.ref_name && ` · ${pipeline.ref_name}`}
@@ -180,9 +178,7 @@ function JobAttempts({
   )
   return (
     <Card className="cp-surface cp-ci-panel">
-      <Text as="h3" variant="subheader-2">
-        Конфигурация
-      </Text>
+      <SectionTitle as="h3">Конфигурация</SectionTitle>
       <PipelineTechnicalValue
         label="Отпечаток конфигурации"
         value={attempts[0].config_fingerprint}

@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { useId, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { MetricValue } from '@/entities/metric'
@@ -36,7 +37,9 @@ export function CrossMetricsBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-cross"
     >
-      <h2 id="team-report-cross">Задачи, которым нужно внимание</h2>
+      <SectionTitle id="team-report-cross">
+        Задачи, которым нужно внимание
+      </SectionTitle>
       <StepSelect
         steps={steps}
         step={step}
@@ -102,7 +105,9 @@ function CrossMetricPoint({
   return (
     <section className="cp-team-report__block" aria-labelledby={captionId}>
       <div className="cp-surface cp-team-report__panel cp-team-report__detail">
-        <h3 id={captionId}>{seriesTitle(series, block.groupBy)}</h3>
+        <SectionTitle as="h3" id={captionId}>
+          {seriesTitle(series, block.groupBy)}
+        </SectionTitle>
         <MetricValue
           history={{
             points: series.points,

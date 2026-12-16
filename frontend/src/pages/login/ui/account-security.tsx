@@ -4,7 +4,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router'
 import type { CurrentUser } from '@/shared/auth'
 import { useAccountOptions, useOrganizationMethods } from '../api/account'
 import { githubError } from '../model/account-errors'
-import { AccountShell, EmptyState } from '@/shared/ui'
+import { AccountShell, EmptyState, SectionTitle } from '@/shared/ui'
 import { EmailFlow } from './email-flow'
 import { GitHubButton } from './github-button'
 
@@ -49,7 +49,7 @@ export function AccountSecurity() {
       )}
       {options.data?.email && (
         <section className="cp-account__stack">
-          <h2>Почта и пароль</h2>
+          <SectionTitle>Почта и пароль</SectionTitle>
           {linked ? (
             <p role="status">
               Почта подтверждена. Теперь вы можете войти по email и паролю.
@@ -66,7 +66,7 @@ export function AccountSecurity() {
       )}
       {methods.data?.github && (
         <section className="cp-account__stack">
-          <h2>GitHub</h2>
+          <SectionTitle>GitHub</SectionTitle>
           <p>
             Подтвердите свой профиль на GitHub, чтобы входить с ним в эту
             организацию.

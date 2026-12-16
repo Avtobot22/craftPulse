@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { MetricComparison, MetricPeriodTable } from '@/entities/metric'
 import { MetricCard } from './metric-block'
@@ -72,7 +73,7 @@ export function WorkflowEvidenceBlock({
       onChange={setSelected}
     />
   )
-  const heading = <h2>{title}</h2>
+  const heading = <SectionTitle>{title}</SectionTitle>
   return (
     <section
       className={visual ? 'cp-metric-dashboard' : 'cp-team-report__block'}

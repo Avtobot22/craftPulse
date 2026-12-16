@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionCard } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import type { ApiClient } from '@/shared/api'
@@ -30,8 +30,7 @@ export function WorkDistribution({
   const query = useQuery(projectWork(api, project, team))
   const mix = query.isError ? undefined : query.data?.work_mix
   return (
-    <section className="cp-ops__panel">
-      <h2>Состав работ</h2>
+    <SectionCard className="cp-ops__panel" title="Состав работ">
       {mix && mix.total > 0 ? (
         <>
           <p>
@@ -87,6 +86,6 @@ export function WorkDistribution({
           }
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

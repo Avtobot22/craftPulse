@@ -12,7 +12,7 @@ import type {
   PlanningOwner,
 } from '../api/planning'
 import { Comparison, optionNames } from './plan-comparison'
-import { CalendarField, SingleSelect } from '@/shared/ui'
+import { CalendarField, SingleSelect, SectionTitle } from '@/shared/ui'
 
 const formatDate = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'medium',
@@ -87,9 +87,7 @@ export function PlanningItem({
   return (
     <article className="project-planning__item project-planning__body">
       <div className="project-planning__item-heading">
-        <Text as="h3" variant="subheader-3">
-          {current.title}
-        </Text>
+        <SectionTitle as="h3">{current.title}</SectionTitle>
         <Label
           theme={
             overdue

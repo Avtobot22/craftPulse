@@ -1,3 +1,4 @@
+import { SectionTitle } from '../section-card'
 import { isUtcTimeZone } from '@/shared/lib/date-time'
 import { EmptyState } from '../empty-state'
 import { Button } from '@gravity-ui/uikit'
@@ -186,7 +187,7 @@ export function SeriesChart({
 
   return (
     <section className="cp-series-chart" aria-labelledby={titleId}>
-      <h2 id={titleId}>{title}</h2>
+      <SectionTitle id={titleId}>{title}</SectionTitle>
       <p>{summary}</p>
       <p>
         Единица измерения: {unit}

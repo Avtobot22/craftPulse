@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionCard } from '@/shared/ui'
 import {
   ActivityTime,
   activitySourceName,
@@ -64,8 +64,7 @@ export function TaskObservations({
   events: readonly TimelineEvent[]
 }) {
   return (
-    <section aria-labelledby="task-observations">
-      <h2 id="task-observations">Наблюдения</h2>
+    <SectionCard titleId="task-observations" title="Наблюдения">
       {task.observations.length === 0 ? (
         <EmptyState
           reason="history"
@@ -129,6 +128,6 @@ export function TaskObservations({
           })}
         </ul>
       )}
-    </section>
+    </SectionCard>
   )
 }

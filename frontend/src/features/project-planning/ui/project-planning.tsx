@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionTitle } from '@/shared/ui'
 import { Alert, Button, Spin, Text } from '@gravity-ui/uikit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
@@ -48,9 +48,9 @@ export function ProjectPlanning({ api, projectId, sprintId, mode }: Props) {
       className="project-planning project-planning__body"
       aria-labelledby={headingId}
     >
-      <Text id={headingId} as="h2" variant="header-1">
+      <SectionTitle id={headingId}>
         {plans ? 'Варианты плана' : 'Очередь решений'}
-      </Text>
+      </SectionTitle>
       {result.isError && (
         <>
           <Alert theme="danger" message={planningFailure(result.error)} />

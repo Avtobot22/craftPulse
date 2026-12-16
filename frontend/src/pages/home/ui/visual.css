@@ -42,17 +42,11 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.pv-card h2,
 .pv-card h3,
 .pv-card p {
   margin: 0;
 }
-.pv-card h2 {
-  font-size: 1.15rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.pv-card h3 {
+.pv-card h3:not(.cp-section-title) {
   font-size: 14px;
 }
 .pv-card small,

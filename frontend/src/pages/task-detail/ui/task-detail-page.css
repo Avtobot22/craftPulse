@@ -10,7 +10,7 @@
   margin: 0;
 }
 
-.cp-task-detail :is(section, header, li) > * + * {
+.cp-task-detail :is(section:not(.cp-section-card), header, li) > * + * {
   margin-block-start: var(--g-spacing-2);
 }
 
@@ -62,9 +62,6 @@
   padding: var(--cp-panel-padding);
   background: var(--cp-surface);
   border-radius: var(--cp-panel-radius);
-}
-.cp-task-detail > section > h2:first-child {
-  margin: 0 0 10px;
 }
 .cp-task-detail__meta dd {
   margin: 3px 0 0;

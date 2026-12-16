@@ -10,6 +10,7 @@ import {
   ChangeConfirmationDialog,
   InspectionLink,
   EmptyState,
+  SectionCard,
 } from '@/shared/ui'
 import type { FindingDetail } from '../model/finding-links'
 
@@ -38,8 +39,7 @@ export function FindingDecisions({
   historySearch.set('origin_finding', finding.id)
   return (
     <>
-      <section>
-        <h2>Решения craftPulse</h2>
+      <SectionCard title="Решения craftPulse">
         {confirmation && (
           <p>
             Находка подтверждена:{' '}
@@ -74,9 +74,8 @@ export function FindingDecisions({
         ) : !confirmation ? (
           <EmptyState title="Решений пока нет." />
         ) : null}
-      </section>
-      <section>
-        <h2>Внешний триаж</h2>
+      </SectionCard>
+      <SectionCard title="Внешний триаж">
         {external_triage.length ? (
           <ul>
             {external_triage.map(({ authority, state, source_url }, index) => (
@@ -90,7 +89,7 @@ export function FindingDecisions({
         ) : (
           <EmptyState title="Данные внешнего триажа отсутствуют." />
         )}
-      </section>
+      </SectionCard>
     </>
   )
 }

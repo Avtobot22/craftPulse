@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { Compass } from '@gravity-ui/icons'
 import { Button, Dialog, Icon, RadioGroup, Text } from '@gravity-ui/uikit'
 import { useId, useState } from 'react'
@@ -43,9 +44,7 @@ export function WorkspaceOnboardingOffer({
         <Icon data={Compass} size={22} />
       </span>
       <div>
-        <Text as="h2" variant="subheader-2">
-          Настройте рабочее пространство
-        </Text>
+        <SectionTitle>Настройте рабочее пространство</SectionTitle>
         <Text as="p" color="secondary">
           Выберите роль и разделы, которыми пользуетесь.
         </Text>

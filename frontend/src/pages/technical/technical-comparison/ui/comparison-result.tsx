@@ -9,7 +9,13 @@ import {
   technicalLabels,
   technicalScope,
 } from '@/shared/config'
-import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
+import {
+  DataTable,
+  EmptyState,
+  InspectionLink,
+  SectionCard,
+  SectionTitle,
+} from '@/shared/ui'
 
 type Comparison = OpenCodes<components['schemas']['TechnicalComparison']>
 
@@ -30,8 +36,7 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
           { label: 'База', report: base },
           { label: 'Текущая версия', report: head },
         ].map(({ label, report }) => (
-          <section key={label} className="cp-surface cp-detail-panel">
-            <h2>{label}</h2>
+          <SectionCard key={label} className="cp-detail-panel" title={label}>
             <CommitSha sha={report.sha} />
             <p>
               {report.report_id ? (
@@ -42,7 +47,7 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
                 'Отчёт отсутствует'
               )}
             </p>
-          </section>
+          </SectionCard>
         ))}
       </div>
       <RestrictedResults
@@ -50,8 +55,10 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
         access_notes={comparison.access_notes}
       />
       {!comparable ? (
-        <section className="cp-surface cp-detail-panel">
-          <h2>Результаты несопоставимы</h2>
+        <SectionCard
+          className="cp-detail-panel"
+          title="Результаты несопоставимы"
+        >
           {incomparable_reasons.length === 0 && <p>Причина не указана.</p>}
           <ul>
             {incomparable_reasons.map((reason) => (
@@ -60,13 +67,15 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
               </li>
             ))}
           </ul>
-        </section>
+        </SectionCard>
       ) : (
         <section>
-          <h2>Факторы изменения</h2>
+          <SectionTitle>Факторы изменения</SectionTitle>
           {visual && factors.length > 0 && (
             <div className="pv-card">
-              <h3>Что изменилось относительно базы</h3>
+              <SectionTitle as="h3">
+                Что изменилось относительно базы
+              </SectionTitle>
               {factors.map((f) => {
                 const max = Math.max(
                   1,

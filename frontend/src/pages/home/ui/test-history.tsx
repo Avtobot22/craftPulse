@@ -12,6 +12,7 @@ import {
   DataTable,
   EmptyState,
   InspectionLink,
+  SectionTitle,
 } from '@/shared/ui'
 import { MonthlyCaseResults } from './monthly-case-results'
 import { TestAttention } from './test-attention'
@@ -101,7 +102,9 @@ export function TestHistoryPanel({
       aria-labelledby="test-history-title"
     >
       <header className="cp-test-history__header">
-        <h2 id="test-history-title">Тесты и покрытие за месяц</h2>
+        <SectionTitle id="test-history-title">
+          Тесты и покрытие за месяц
+        </SectionTitle>
         <CalendarField
           label="Месяц"
           kind="month"

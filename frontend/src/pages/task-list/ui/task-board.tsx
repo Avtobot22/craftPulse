@@ -1,6 +1,6 @@
 import type { components, OpenCodes } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
-import { TaskDetailLink } from '@/shared/ui'
+import { TaskDetailLink, SectionTitle } from '@/shared/ui'
 import { taskStatusLabel } from '../model/task-list-search'
 
 type Task = OpenCodes<components['schemas']['TaskSummary']>
@@ -34,7 +34,7 @@ export function TaskBoard({
       {columns.map(({ title, items }) => (
         <section className="pv-card" key={title}>
           <div className="pv-between">
-            <h3>{title}</h3>
+            <SectionTitle as="h3">{title}</SectionTitle>
             <b>{items.length}</b>
           </div>
           <span className="pv-track">

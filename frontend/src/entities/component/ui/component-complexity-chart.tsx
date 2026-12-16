@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import { generatePath } from 'react-router'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths } from '@/shared/config'
-import { InspectionLink, EmptyState } from '@/shared/ui'
+import { InspectionLink, EmptyState, SectionTitle } from '@/shared/ui'
 import './component-complexity-chart.css'
 
 export type ComponentComplexityRow = OpenCodes<
@@ -88,7 +88,9 @@ export function ComponentComplexityChart({
   return (
     <figure className="cp-complexity-chart" aria-labelledby={heading}>
       <figcaption className="cp-complexity-chart__caption">
-        <h2 id={heading}>Сложность функций по компонентам</h2>
+        <SectionTitle id={heading}>
+          Сложность функций по компонентам
+        </SectionTitle>
         <p>
           Последний полный отчёт Lizard с основной ветки для компонента и языка.
         </p>

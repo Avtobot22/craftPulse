@@ -12,11 +12,6 @@
   gap: 10px;
 }
 
-.cp-org__bar h2 {
-  margin-block: 0;
-  margin-inline-end: auto;
-}
-
 .cp-org__workspace,
 .cp-org__lists,
 .cp-org__editor,
@@ -42,10 +37,6 @@
 .cp-org__list,
 .cp-org__editor {
   min-inline-size: 0;
-}
-
-.cp-org__editor > h2 {
-  margin: 0;
 }
 
 .cp-org__table {

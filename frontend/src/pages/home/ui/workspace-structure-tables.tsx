@@ -4,7 +4,12 @@ import type { ComponentProps, ReactNode } from 'react'
 import { generatePath } from 'react-router'
 import type { Team } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable, EmptyState, InspectionLink } from '@/shared/ui'
+import {
+  DataTable,
+  EmptyState,
+  InspectionLink,
+  SectionTitle,
+} from '@/shared/ui'
 import { StructureEditLink } from './structure-edit-link'
 import { projectParam } from '../model/scope'
 import type {
@@ -53,7 +58,7 @@ function SectionTable({
 }) {
   return (
     <section className="cp-structure__group">
-      <h2>{title}</h2>
+      <SectionTitle>{title}</SectionTitle>
       <DataTable label={title}>
         <thead>
           <tr>

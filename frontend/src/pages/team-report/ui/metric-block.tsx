@@ -1,5 +1,5 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionTitle } from '@/shared/ui'
 import { Button, Card } from '@gravity-ui/uikit'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
@@ -245,7 +245,7 @@ export function MetricCard({
   if (highlightTitle) {
     return (
       <Card view="outlined" className="cp-surface cp-team-report__highlight">
-        <h3>{title}</h3>
+        <SectionTitle as="h3">{title}</SectionTitle>
         {instant}
         {reading}
       </Card>
@@ -257,7 +257,9 @@ export function MetricCard({
       view="outlined"
       aria-labelledby={titleId}
     >
-      <h3 id={titleId}>{title}</h3>
+      <SectionTitle as="h3" id={titleId}>
+        {title}
+      </SectionTitle>
       {point ? (
         <>
           {periodControl ?? (

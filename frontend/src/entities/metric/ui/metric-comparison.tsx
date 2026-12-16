@@ -7,7 +7,7 @@ import {
 } from '../model/visualization'
 import type { MetricHistory } from '../model/visualization'
 import { workDuration } from '../model/work-duration'
-import { DataTable } from '@/shared/ui'
+import { DataTable, SectionTitle } from '@/shared/ui'
 import { TrendLine, useTrendCursor } from './trend-line'
 import './metric-comparison.css'
 
@@ -87,7 +87,7 @@ export function MetricComparison({ rows, timeline, title }: Props) {
   )
   return (
     <section className="cp-metric-comparison" aria-label={title}>
-      <h3>{title}</h3>
+      <SectionTitle as="h3">{title}</SectionTitle>
       <div className="cp-metric-comparison__legend">
         <strong>{date.format(focus.time)}</strong>
         {lines.map(({ name }, i) => (

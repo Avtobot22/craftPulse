@@ -11,6 +11,7 @@ import {
   SingleSelect,
   InspectionLink,
   EmptyState,
+  SectionCard,
 } from '@/shared/ui'
 import {
   readDemoFeedback,
@@ -48,11 +49,11 @@ export function TaskReleaseReadiness({
   const scope = technicalScope(params)
   if (taskKey) scope.set('requirement', taskKey)
   return (
-    <section
-      aria-labelledby="task-release-readiness"
+    <SectionCard
       className="task-release-readiness"
+      titleId="task-release-readiness"
+      title="Готовность к выпуску"
     >
-      <h2 id="task-release-readiness">Готовность к выпуску</h2>
       {(query.isPending ||
         (query.isFetching && !query.isFetchedAfterMount)) && (
         <p role="status">Загружаем данные о версиях…</p>
@@ -177,7 +178,7 @@ export function TaskReleaseReadiness({
           )}
         </>
       )}
-    </section>
+    </SectionCard>
   )
 }
 

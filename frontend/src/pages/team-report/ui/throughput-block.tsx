@@ -4,7 +4,13 @@ import { Button, Icon } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import type { ApiClient } from '@/shared/api'
-import { SingleSelect, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
+import {
+  SingleSelect,
+  ErrorState,
+  LoadingState,
+  EmptyState,
+  SectionTitle,
+} from '@/shared/ui'
 import { loadOutcomeReasons } from '../api/report-api'
 import type { ReportSeries } from '@/shared/api'
 import type { OutcomeFilters } from '../api/report-api'
@@ -180,7 +186,9 @@ export function ThroughputBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-throughput"
     >
-      <h2 id="team-report-throughput">Вход и выход задач</h2>
+      <SectionTitle id="team-report-throughput">
+        Вход и выход задач
+      </SectionTitle>
       <FlowChart
         block={block}
         chartId="throughput"

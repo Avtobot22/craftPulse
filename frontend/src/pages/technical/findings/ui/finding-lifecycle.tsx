@@ -2,7 +2,12 @@ import { generatePath, useSearchParams } from 'react-router'
 import { MetricValue, percentileScale } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { routePaths, technicalLabels, technicalScope } from '@/shared/config'
-import { HistoryDisclosure, InspectionLink, EmptyState } from '@/shared/ui'
+import {
+  HistoryDisclosure,
+  InspectionLink,
+  EmptyState,
+  SectionTitle,
+} from '@/shared/ui'
 
 type Lifecycle = OpenCodes<components['schemas']['FindingLifecycle']>
 const labels: Readonly<Record<string, string>> = {
@@ -70,7 +75,9 @@ export function FindingLifecycle({
       className="cp-findings__lifecycle"
       aria-labelledby="findings-lifecycle-heading"
     >
-      <h2 id="findings-lifecycle-heading">Возраст и история находок</h2>
+      <SectionTitle id="findings-lifecycle-heading">
+        Возраст и история находок
+      </SectionTitle>
       <p>
         <time dateTime={lifecycle.period.from}>
           {date.format(new Date(lifecycle.period.from))}

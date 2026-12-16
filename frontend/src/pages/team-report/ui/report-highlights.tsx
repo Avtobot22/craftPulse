@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { MetricCard } from './metric-block'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { latestPoint, formatTime } from '../model/metrics'
@@ -29,7 +30,9 @@ export function ReportHighlights({ block }: { block: ReportBlockProps }) {
       className={visual ? 'cp-metric-dashboard' : 'cp-team-report__block'}
       aria-labelledby="team-report-highlights"
     >
-      <h2 id="team-report-highlights">Последние точки периода</h2>
+      <SectionTitle id="team-report-highlights">
+        Последние точки периода
+      </SectionTitle>
       {common && (
         <time dateTime={common}>
           {formatTime(common, block.metadata?.timeZone ?? 'UTC')}

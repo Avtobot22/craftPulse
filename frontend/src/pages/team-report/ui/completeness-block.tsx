@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionTitle } from '@/shared/ui'
 import { formatTime, latestPoint, seriesKey } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
 import { useVisualMode } from '@/shared/lib/visual-mode'
@@ -27,7 +27,9 @@ export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
         className="cp-team-report__block"
         aria-labelledby="team-report-completeness"
       >
-        <h2 id="team-report-completeness">Полнота данных</h2>
+        <SectionTitle id="team-report-completeness">
+          Полнота данных
+        </SectionTitle>
         {series.length ? (
           <MetricRows block={block} series={series} />
         ) : (
@@ -38,7 +40,7 @@ export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
         className="cp-team-report__block"
         aria-labelledby="team-report-freshness"
       >
-        <h2 id="team-report-freshness">Свежесть данных</h2>
+        <SectionTitle id="team-report-freshness">Свежесть данных</SectionTitle>
         {watermarks.length > 0 && (
           <ul aria-label="Отметки загрузки источников">
             {watermarks.map((watermark, index) => (

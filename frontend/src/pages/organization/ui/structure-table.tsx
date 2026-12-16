@@ -1,7 +1,12 @@
 import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { DataTable, PaginatedContent, EmptyState } from '@/shared/ui'
+import {
+  DataTable,
+  PaginatedContent,
+  EmptyState,
+  SectionCard,
+} from '@/shared/ui'
 
 export interface TableRow {
   index: number
@@ -36,15 +41,18 @@ export function StructureTable({
   const last = Math.max(1, Math.ceil(rows.length / pageSize))
   const current = Math.min(page, last)
   return (
-    <section className="cp-surface cp-org__list">
-      <header className="cp-org__bar">
-        <h2 tabIndex={-1}>{title}</h2>
-        {onAdd && (
+    <SectionCard
+      className="cp-org__list"
+      title={title}
+      titleProps={{ tabIndex: -1 }}
+      actions={
+        onAdd && (
           <Button disabled={Boolean(unavailable)} onClick={onAdd}>
             {addLabel ?? 'Добавить'}
           </Button>
-        )}
-      </header>
+        )
+      }
+    >
       {unavailable && <p>{unavailable}</p>}
       {rows.length ? (
         <PaginatedContent
@@ -103,6 +111,6 @@ export function StructureTable({
       ) : (
         <EmptyState title={empty} />
       )}
-    </section>
+    </SectionCard>
   )
 }

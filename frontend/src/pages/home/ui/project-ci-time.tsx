@@ -5,7 +5,7 @@ import { generatePath, Link } from 'react-router'
 import { projectCITime } from '@/shared/api'
 import type { ApiClient, ProjectCITime as CITime } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { DataTable, SingleSelect, EmptyState } from '@/shared/ui'
+import { DataTable, SingleSelect, EmptyState, SectionCard } from '@/shared/ui'
 import { activityPeriod, shortDate } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import { CIDiagnostics } from './project-ci-diagnostics'
@@ -49,12 +49,12 @@ export function ProjectCITime({
   const waiting =
     query.isPending || (query.isFetching && !query.isFetchedAfterMount)
   return (
-    <section
-      className="cp-ops__panel cp-project-ci-time"
+    <SectionCard
       id={sectionId}
-      aria-labelledby={sectionId + '-title'}
+      className="cp-ops__panel cp-project-ci-time"
+      titleId={sectionId + '-title'}
+      title="На что уходит время CI"
     >
-      <h2 id={sectionId + '-title'}>На что уходит время CI</h2>
       {!selectedPeriod && (
         <label>
           Период{' '}
@@ -97,7 +97,7 @@ export function ProjectCITime({
         <CITimeResults result={query.data} link={link} />
       )}
       <ProjectProduction api={api} project={project} period={period} />
-    </section>
+    </SectionCard>
   )
 }
 

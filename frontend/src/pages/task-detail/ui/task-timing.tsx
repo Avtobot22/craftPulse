@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionCard } from '@/shared/ui'
 import { generatePath, Link } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { MetricValue } from '@/entities/metric'
@@ -66,10 +66,11 @@ export function TaskTiming({
 }) {
   const { target, over_target: overTarget, age_seconds: age } = task
   return (
-    <section aria-labelledby="task-timing">
-      <h2 id="task-timing" tabIndex={-1}>
-        Возраст и срок
-      </h2>
+    <SectionCard
+      titleId="task-timing"
+      titleProps={{ tabIndex: -1 }}
+      title="Возраст и срок"
+    >
       <div className="cp-task-detail__timing">
         <div>
           <h3>Возраст текущего эпизода</h3>
@@ -113,7 +114,7 @@ export function TaskTiming({
           </div>
         )}
       </div>
-    </section>
+    </SectionCard>
   )
 }
 
@@ -130,8 +131,7 @@ export function TaskBlocks({
 }) {
   const { blocked_intervals: intervals } = task
   return (
-    <section aria-labelledby="task-blocks">
-      <h2 id="task-blocks">Блокировки</h2>
+    <SectionCard titleId="task-blocks" title="Блокировки">
       {intervals.length === 0 ? (
         <EmptyState title="Зафиксированных блокировок нет" />
       ) : (
@@ -181,6 +181,6 @@ export function TaskBlocks({
           })}
         </ul>
       )}
-    </section>
+    </SectionCard>
   )
 }

@@ -1,4 +1,3 @@
-import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import { isUnavailableError, listReceiptRecords } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
@@ -12,6 +11,7 @@ import {
   LoadingState,
   UnavailableRedirect,
   useCursorSearch,
+  SectionTitle,
 } from '@/shared/ui'
 
 const outcomes = [
@@ -48,14 +48,9 @@ export function ReceiptRecords({
       className="cp-receipt__records"
       aria-labelledby="receipt-records-heading"
     >
-      <Text
-        as="h2"
-        variant="header-2"
-        id="receipt-records-heading"
-        tabIndex={-1}
-      >
+      <SectionTitle id="receipt-records-heading" tabIndex={-1}>
         Записи пакета
-      </Text>
+      </SectionTitle>
       <label className="cp-receipt__filter">
         Исход записи
         <SingleSelect

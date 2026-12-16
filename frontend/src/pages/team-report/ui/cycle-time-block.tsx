@@ -4,7 +4,12 @@ import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
-import { DataTable, HistoryDisclosure, PaginatedContent } from '@/shared/ui'
+import {
+  DataTable,
+  HistoryDisclosure,
+  PaginatedContent,
+  SectionTitle,
+} from '@/shared/ui'
 import type { TaskContribution } from '../api/metric-details'
 import {
   groupLabel,
@@ -352,7 +357,7 @@ export function CycleTimeBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-cycle"
     >
-      <h2 id="team-report-cycle">Длительность цикла</h2>
+      <SectionTitle id="team-report-cycle">Длительность цикла</SectionTitle>
       <Card
         className="cp-surface cp-team-report__panel cp-team-report__detail"
         view="outlined"

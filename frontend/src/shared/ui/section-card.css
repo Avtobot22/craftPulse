@@ -1,0 +1,59 @@
+.cp-section-title:is(h2, h3) {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  color: var(--g-color-text-primary);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+:where(.cp-section-card) {
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--g-spacing-3);
+  align-content: start;
+}
+
+.cp-section-card__header,
+.cp-section-card__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--g-spacing-2);
+  min-inline-size: 0;
+}
+
+.cp-section-card__icon {
+  display: inline-flex;
+  color: var(--g-color-text-secondary);
+}
+
+.cp-section-card__copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.cp-section-card__description {
+  margin-block-start: var(--g-spacing-1);
+  color: var(--g-color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.cp-section-card__actions {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+  max-inline-size: 100%;
+}
+
+.cp-section-card > :is(p, dl, ul, ol, figure) {
+  margin-block: 0;
+}
+
+:where(.cp-section-card) > :where(button, a, .g-button) {
+  justify-self: start;
+}

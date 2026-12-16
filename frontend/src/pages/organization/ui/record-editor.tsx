@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionCard } from '@/shared/ui'
 import { Button } from '@gravity-ui/uikit'
 import type { Choice } from '../api/structure'
 import { editRow, sections } from '../model/structure-draft'
@@ -57,28 +57,28 @@ export function RecordEditor({
     (!catalog.people.length ? 'В организации пока нет участников' : undefined)
   if (!row)
     return (
-      <section
-        className="cp-surface cp-org__editor"
+      <SectionCard
         id={fieldId(section)}
         tabIndex={-1}
+        className="cp-org__editor"
+        title="Редактирование"
       >
-        <h2>Редактирование</h2>
         <EmptyState
           reason="selection"
           title="Выберите запись в списке или добавьте новую."
         />
         <RowErrors issues={errors} />
-      </section>
+      </SectionCard>
     )
 
   return (
-    <section
-      className="cp-surface cp-org__editor"
+    <SectionCard
       id={fieldId(section)}
       tabIndex={-1}
       aria-label={sections[section] + ' · редактирование'}
+      className="cp-org__editor"
+      title={<>{sections[section]} · редактирование</>}
     >
-      <h2>{sections[section]} · редактирование</h2>
       <RowErrors issues={errors} />
       {'name' in row &&
         (section === 'teams' ||
@@ -203,6 +203,6 @@ export function RecordEditor({
           {'id' in row ? 'Убрать из черновика' : 'Снять связь'}
         </Button>
       )}
-    </section>
+    </SectionCard>
   )
 }

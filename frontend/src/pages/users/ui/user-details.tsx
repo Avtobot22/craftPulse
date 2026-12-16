@@ -4,7 +4,12 @@ import { isUnavailableError } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { SessionController } from '@/shared/auth'
 import { routePaths } from '@/shared/config'
-import { ErrorState, LoadingState, UnavailableRedirect } from '@/shared/ui'
+import {
+  ErrorState,
+  LoadingState,
+  UnavailableRedirect,
+  SectionTitle,
+} from '@/shared/ui'
 import { userDetails, userRoles } from '../api/users-api'
 import { RoleEditor } from './role-editor'
 import { UserAccess } from './user-access'
@@ -34,9 +39,9 @@ export function UserDetails({
       className="cp-surface cp-users__panel"
     >
       <Link to={routePaths.users}>Закрыть карточку</Link>
-      <h2 id="user-details-title" tabIndex={-1}>
+      <SectionTitle id="user-details-title" tabIndex={-1}>
         {user ? userName(user) : 'Доступ пользователя'}
-      </h2>
+      </SectionTitle>
       {profile.isPending && <LoadingState />}
       {profile.isError && (
         <ErrorState

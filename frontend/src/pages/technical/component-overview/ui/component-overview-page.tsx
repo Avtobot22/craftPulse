@@ -1,4 +1,4 @@
-import { PageHeading } from '@/shared/ui'
+import { PageHeading, SectionCard } from '@/shared/ui'
 import { Layers } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
@@ -193,8 +193,10 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
       />
       {!componentId && (
         <>
-          <section className="cp-surface cp-detail-panel cp-component-overview__section">
-            <h2>Компоненты проекта</h2>
+          <SectionCard
+            className="cp-detail-panel cp-component-overview__section"
+            title="Компоненты проекта"
+          >
             {!projectId ? (
               <EmptyState
                 reason="selection"
@@ -224,7 +226,7 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
                 title="В проекте нет доступных компонентов."
               />
             )}
-          </section>
+          </SectionCard>
           <details className="cp-surface cp-detail-panel">
             <summary>Открыть по техническому ID</summary>
             <form
@@ -265,14 +267,16 @@ export function ComponentOverviewPage({ api }: { api: ApiClient }) {
         />
       )}
       {codeComponents && codeComponents.length > 0 && (
-        <section className="cp-surface cp-detail-panel cp-component-overview__section">
-          <h2>Компоненты с готовым анализом кода</h2>
+        <SectionCard
+          className="cp-detail-panel cp-component-overview__section"
+          title="Компоненты с готовым анализом кода"
+        >
           <ComponentCatalog
             components={codeComponents}
             services={current.areas.services}
             context={baselineContext(search)}
           />
-        </section>
+        </SectionCard>
       )}
     </article>
   )

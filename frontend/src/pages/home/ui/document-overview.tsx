@@ -11,7 +11,7 @@ import {
   documentationCorpus,
   routePaths,
 } from '@/shared/config'
-import { EmptyState, ErrorState, LoadingState } from '@/shared/ui'
+import { EmptyState, ErrorState, LoadingState, SectionTitle } from '@/shared/ui'
 import {
   formats,
   DocumentCheckChart,
@@ -114,7 +114,7 @@ function RecentVersions({
       className="cp-doc-map__recent"
       aria-label="Последние события документации"
     >
-      <h3>Что нового</h3>
+      <SectionTitle as="h3">Что нового</SectionTitle>
       <div className="cp-doc-map__switch">
         {[false, true].map((value) => (
           <Button
@@ -238,7 +238,7 @@ function DocumentTree({
   }
   return (
     <section className="cp-doc-map__tree">
-      <h3>Документы по сервисам</h3>
+      <SectionTitle as="h3">Документы по сервисам</SectionTitle>
       {rows.some((r) => r.services.length > 1) && (
         <small>Один документ может относиться к нескольким сервисам.</small>
       )}
@@ -343,7 +343,9 @@ export function DocumentOverview({
       aria-labelledby="project-documents-title"
     >
       <header>
-        <h2 id="project-documents-title">Документы проекта</h2>
+        <SectionTitle id="project-documents-title">
+          Документы проекта
+        </SectionTitle>
         <Link to={documentationCorpus(context)}>Все документы проекта →</Link>
       </header>
       {query.isError && !first ? (

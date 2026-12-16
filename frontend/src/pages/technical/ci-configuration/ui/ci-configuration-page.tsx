@@ -9,6 +9,7 @@ import {
   ErrorState,
   LoadingState,
   EmptyState,
+  SectionTitle,
 } from '@/shared/ui'
 import { CopyButton } from './copy-button'
 import { UploadTokens } from './upload-tokens'
@@ -109,7 +110,7 @@ export function CiConfigurationPage({
           <UploadTokens api={api} projectId={projectId} />
         ) : (
           <section aria-label="Токены загрузки">
-            <h2>Токены загрузки</h2>
+            <SectionTitle>Токены загрузки</SectionTitle>
             <p>
               Для выпуска и отзыва токенов обратитесь к администратору проекта.
             </p>
@@ -177,7 +178,7 @@ function Configuration({
   }
   return (
     <section aria-label={`Инструкция ${platform.name}`}>
-      <h2>Фрагмент {platform.file}</h2>
+      <SectionTitle>Фрагмент {platform.file}</SectionTitle>
       <p>
         Версия матрицы {configuration.profile_version_no} · Режим предупреждений
       </p>

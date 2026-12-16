@@ -11,7 +11,13 @@ import {
   serviceDocumentPages,
 } from '@/shared/api'
 import type { ApiClient, DocumentationRoot, FindingDetail } from '@/shared/api'
-import { SingleSelect, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
+import {
+  SingleSelect,
+  ErrorState,
+  LoadingState,
+  EmptyState,
+  SectionTitle,
+} from '@/shared/ui'
 
 function containsFinding(root: DocumentationRoot, finding: FindingDetail) {
   const path = finding.location?.path
@@ -103,7 +109,9 @@ export function DocumentationRecheck({
 
   return (
     <section aria-labelledby="documentation-check-heading">
-      <h2 id="documentation-check-heading">Повторная проверка</h2>
+      <SectionTitle id="documentation-check-heading">
+        Повторная проверка
+      </SectionTitle>
       {loading && <LoadingState />}
       {roots.isError && (
         <ErrorState

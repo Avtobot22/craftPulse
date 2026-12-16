@@ -11,7 +11,12 @@ import {
   taskAnalysisLinks,
   technicalScope,
 } from '@/shared/config'
-import { ErrorState, InspectionLink, LoadingState } from '@/shared/ui'
+import {
+  ErrorState,
+  InspectionLink,
+  LoadingState,
+  SectionCard,
+} from '@/shared/ui'
 import { basisLabel } from '../model/task-evidence'
 import type { TaskDetail } from '../model/task-evidence'
 import { taskLinks } from '../model/task-links'
@@ -195,8 +200,7 @@ export function TaskChangeDetails({
         refreshTask={refreshTask}
       />
       {confirmed.length > 0 && (
-        <section aria-labelledby="task-merge-requests">
-          <h2 id="task-merge-requests">Подтверждённые MR</h2>
+        <SectionCard titleId="task-merge-requests" title="Подтверждённые MR">
           {task.status.meaning === 'done' && hasConfirmedOpen && (
             <p role="status">
               Задача завершена по процессу, связанный MR ещё открыт. Проверьте
@@ -236,7 +240,7 @@ export function TaskChangeDetails({
               )
             })}
           </ul>
-        </section>
+        </SectionCard>
       )}
       <TaskPipelines
         api={api}

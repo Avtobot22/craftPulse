@@ -106,10 +106,6 @@
 .cp-cloud-panel {
   overflow-wrap: anywhere;
 }
-.cp-cloud-panel h2 {
-  margin: 0;
-  font-size: 1.125rem;
-}
 .cp-cloud-panel__header,
 .cp-cloud-panel__actions,
 .cp-cloud-runs li {

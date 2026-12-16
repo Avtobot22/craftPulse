@@ -14,6 +14,7 @@ import {
   LoadingState,
   useInspectionReturn,
   useInspectionPageCount,
+  SectionTitle,
 } from '@/shared/ui'
 
 interface ViolationsScope {
@@ -25,7 +26,9 @@ interface ViolationsScope {
 export function DocumentationViolations(props: ViolationsScope) {
   return (
     <section aria-labelledby="documentation-violations">
-      <h2 id="documentation-violations">Нарушения документации</h2>
+      <SectionTitle id="documentation-violations">
+        Нарушения документации
+      </SectionTitle>
       <ViolationList {...props} kind="docs" title="Документация" />
       <ViolationList {...props} kind="openapi" title="OpenAPI" />
     </section>

@@ -1,6 +1,5 @@
-import { PageHeading } from '@/shared/ui'
+import { PageHeading, SectionCard } from '@/shared/ui'
 import { Folder } from '@gravity-ui/icons'
-import { Text } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
   Link,
@@ -133,12 +132,9 @@ function ServiceRoots({
         icon={Folder}
         description="Расположение документов, которые CraftPulse проверяет для сервиса."
       />
-      <div className="cp-surface cp-detail-panel">
-        <Text as="h2" variant="subheader-2">
-          {serviceName}
-        </Text>
+      <SectionCard className="cp-detail-panel" title={serviceName}>
         <Link to={corpus}>К документам сервиса</Link>
-      </div>
+      </SectionCard>
       {loading && <LoadingState />}
       {query.isError && (
         <ErrorState

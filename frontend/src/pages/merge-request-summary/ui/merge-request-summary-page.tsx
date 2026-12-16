@@ -35,6 +35,8 @@ import {
   useInspectionReturn,
   UnavailableRedirect,
   EmptyState,
+  SectionCard,
+  SectionTitle,
 } from '@/shared/ui'
 import { getSummaryQuery } from '../model/summary'
 import { summaryComparisonLink } from '../model/comparison-link'
@@ -200,11 +202,11 @@ function SummaryContent({
         </div>
       )}
       <ReviewImpact summary={s} />
-      <section
-        className="cp-summary-card cp-surface"
-        aria-labelledby="summary-ci"
+      <SectionCard
+        className="cp-summary-card"
+        titleId="summary-ci"
+        title="Проверки и структура изменения"
       >
-        <h2 id="summary-ci">Проверки и структура изменения</h2>
         {canReadCI && s.access_limited && !s.ci && (
           <Link
             to={routePaths.sourceLinks}
@@ -221,13 +223,15 @@ function SummaryContent({
           scope={scope}
         />
         <SummaryMetrics api={api} summary={s} canReadCI={canReadCI} />
-      </section>
-      <section className="cp-summary-card cp-surface cp-summary-findings">
-        <h2>
-          {s.base_sha
+      </SectionCard>
+      <SectionCard
+        className="cp-summary-card cp-summary-findings"
+        title={
+          s.base_sha
             ? 'Находки относительно базового коммита'
-            : 'Наблюдения без сопоставимой базы'}
-        </h2>
+            : 'Наблюдения без сопоставимой базы'
+        }
+      >
         <RestrictedResults
           access_limited={s.access_limited}
           access_notes={s.access_notes}
@@ -251,7 +255,7 @@ function SummaryContent({
         {(s.not_evaluated.length > 0 ||
           s.redactions.includes('not_evaluated')) && (
           <section>
-            <h2>Непроверенные области</h2>
+            <SectionTitle>Непроверенные области</SectionTitle>
             {s.redactions.includes('not_evaluated') && (
               <p>Часть непроверенных областей скрыта.</p>
             )}
@@ -268,7 +272,7 @@ function SummaryContent({
             </ul>
           </section>
         )}
-      </section>
+      </SectionCard>
     </SummaryState>
   )
 }

@@ -21,6 +21,7 @@ import {
   ErrorState,
   LoadingState,
   StaleState,
+  SectionTitle,
 } from '@/shared/ui'
 
 const metrics = [
@@ -312,7 +313,7 @@ function ReviewTrends({
         )}
         {result && (
           <section className="cp-metric-section cp-review-result">
-            <h3>Первый ответ и слияние</h3>
+            <SectionTitle as="h3">Первый ответ и слияние</SectionTitle>
             {results.length > 1 && (
               <SingleSelect
                 aria-label="Время ответа или слияния"

@@ -3,7 +3,13 @@ import { CircleCheck, CircleMinus, Clock } from '@gravity-ui/icons'
 import { Text } from '@gravity-ui/uikit'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import type { ServiceDocument } from '@/shared/api'
-import { DataTable, EmptyState, LoadMoreRows, StatusLabel } from '@/shared/ui'
+import {
+  DataTable,
+  EmptyState,
+  LoadMoreRows,
+  StatusLabel,
+  SectionTitle,
+} from '@/shared/ui'
 
 const formatNames: Readonly<Record<string, string>> = {
   markdown: 'Markdown',
@@ -51,9 +57,9 @@ export function DocumentList({
 }) {
   return (
     <section aria-labelledby="service-document-list">
-      <Text as="h2" variant="subheader-2" id="service-document-list">
+      <SectionTitle id="service-document-list">
         Документы текущей версии
-      </Text>
+      </SectionTitle>
       {documents.length > 0 ? (
         <DataTable label="Документы текущей версии">
           <thead>

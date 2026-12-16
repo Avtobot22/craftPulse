@@ -1,3 +1,4 @@
+import { SectionCard } from '@/shared/ui'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { SourceLink } from '@/entities/activity'
@@ -70,8 +71,7 @@ export function TaskLinks({
   if (hasMerged) coverage = 'Есть подтверждённый слитый MR'
 
   return (
-    <section aria-labelledby="task-links">
-      <h2 id="task-links">Связи с MR</h2>
+    <SectionCard titleId="task-links" title="Связи с MR">
       <p>{coverage}</p>
       {confirmed.length > 0 && (
         <>
@@ -140,6 +140,6 @@ export function TaskLinks({
           }}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

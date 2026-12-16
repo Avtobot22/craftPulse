@@ -6,7 +6,13 @@ import { generatePath } from 'react-router'
 import { CommitSha } from '@/entities/check-report'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { DataTable, EmptyState, InspectionLink, StatusTime } from '@/shared/ui'
+import {
+  DataTable,
+  EmptyState,
+  InspectionLink,
+  StatusTime,
+  SectionCard,
+} from '@/shared/ui'
 
 type Baseline = OpenCodes<components['schemas']['BaselineList']['data'][number]>
 
@@ -108,12 +114,15 @@ export function BaselineMatrix({
   return (
     <>
       {visual && (
-        <div className="pv-card">
-          <div className="pv-between">
-            <h2>
+        <SectionCard
+          className="pv-card"
+          title={
+            <>
               Готовы к сравнению · {all.length - missing.length} из {all.length}
-            </h2>
-            {missing.length > 0 && (
+            </>
+          }
+          actions={
+            missing.length > 0 && (
               <button
                 className="pv-text"
                 aria-pressed={filtered}
@@ -125,8 +134,9 @@ export function BaselineMatrix({
                   ? 'Все проверки'
                   : 'Без базы · ' + String(missing.length)}
               </button>
-            )}
-          </div>
+            )
+          }
+        >
           <span className="pv-track pv-wait">
             <i
               className="pv-ok"
@@ -137,7 +147,7 @@ export function BaselineMatrix({
               }}
             />
           </span>
-        </div>
+        </SectionCard>
       )}
       {(checks.length > 1 || view === 'matrix') && (
         <div

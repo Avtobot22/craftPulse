@@ -1,6 +1,6 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { languageName } from '../model/code-facts'
-import { FactTable, EmptyState } from '@/shared/ui'
+import { FactTable, EmptyState, SectionCard } from '@/shared/ui'
 import { SourceLink } from '@/entities/activity'
 import { formatFindingLocation } from '@/entities/finding'
 import type { components, OpenCodes } from '@/shared/api'
@@ -34,11 +34,11 @@ const languages = {
 export function OverviewClones({ reports }: { reports: readonly Report[] }) {
   const visual = useVisualMode()
   return (
-    <section
-      className="cp-surface cp-detail-panel cp-component-overview__section"
-      aria-labelledby="overview-clones-heading"
+    <SectionCard
+      className="cp-detail-panel cp-component-overview__section"
+      titleId="overview-clones-heading"
+      title="Дублирование кода (jscpd)"
     >
-      <h2 id="overview-clones-heading">Дублирование кода (jscpd)</h2>
       {reports.length === 0 ? (
         <EmptyState title="Нет доступного отчёта штатной проверки jscpd." />
       ) : visual ? (
@@ -109,6 +109,6 @@ export function OverviewClones({ reports }: { reports: readonly Report[] }) {
           ))}
         </ul>
       )}
-    </section>
+    </SectionCard>
   )
 }

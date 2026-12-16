@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import type { TaskEpic as Epic } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
 import { EpicTaskTree } from '@/entities/epic'
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionCard } from '@/shared/ui'
 import {
   epicStatus,
   epicStatusLabels,
@@ -64,10 +64,11 @@ export function TaskEpic({
   }
 
   return (
-    <section className="cp-task-epic" aria-labelledby="task-epic">
-      <h2 id="task-epic">
-        {epic.kind === 'epic' ? 'Эпик' : 'Декомпозиция задачи'}
-      </h2>
+    <SectionCard
+      className="cp-task-epic"
+      titleId="task-epic"
+      title={epic.kind === 'epic' ? 'Эпик' : 'Декомпозиция задачи'}
+    >
       {epic.access_limited && (
         <p>Права в источниках ограничивают охват. Показаны доступные задачи.</p>
       )}
@@ -183,6 +184,6 @@ export function TaskEpic({
         />
       )}
       <TaskEpicFlow epic={epic} scope={scope} canReadMR={canReadMR} />
-    </section>
+    </SectionCard>
   )
 }

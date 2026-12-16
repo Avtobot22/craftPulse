@@ -1,4 +1,4 @@
-import { Button, Card, Text } from '@gravity-ui/uikit'
+import { Button } from '@gravity-ui/uikit'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
@@ -14,6 +14,7 @@ import {
   ErrorState,
   LoadingState,
   EmptyState,
+  SectionCard,
 } from '@/shared/ui'
 import type { DataState } from '@/shared/ui'
 import {
@@ -81,10 +82,7 @@ export function PipelineTests({
               ? 'В отчёте JUnit нет доступных итогов.'
               : undefined
   return (
-    <Card className="cp-surface cp-ci-panel">
-      <Text as="h2" variant="subheader-2">
-        Тесты
-      </Text>
+    <SectionCard className="cp-ci-panel" title="Тесты">
       <DataStateBadge state={testState(state)} />
       {junitMessage && <p>{junitMessage}</p>}
       {(counts.length > 0 || distinct_cases != null || executions != null) && (
@@ -137,7 +135,7 @@ export function PipelineTests({
           )}
         </div>
       )}
-    </Card>
+    </SectionCard>
   )
 }
 
@@ -309,10 +307,12 @@ export function PipelineTestExecutions({
       ) ?? [])
 
   return (
-    <Card className="cp-surface cp-ci-panel">
-      <h2 id="test-executions" tabIndex={-1}>
-        Выполнения тестов
-      </h2>
+    <SectionCard
+      className="cp-ci-panel"
+      titleId="test-executions"
+      titleProps={{ tabIndex: -1 }}
+      title="Выполнения тестов"
+    >
       {caseId && (
         <Button
           view="flat"
@@ -417,6 +417,6 @@ export function PipelineTestExecutions({
           )}
         </>
       )}
-    </Card>
+    </SectionCard>
   )
 }

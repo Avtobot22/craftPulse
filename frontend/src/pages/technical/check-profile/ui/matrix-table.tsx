@@ -5,6 +5,7 @@ import {
   ContractReason,
   DataTable,
   EmptyState,
+  SectionTitle,
 } from '@/shared/ui'
 import { modeLabels, profileOptions, rowKey, rowLabel } from '../model/matrix'
 import type { ProfileDraft, ProfileMode, ProfileRow } from '../model/matrix'
@@ -173,7 +174,7 @@ export function MatrixTable({
       )}
       {version && (
         <section aria-label="Непокрытые области">
-          <h2>Непокрытые области</h2>
+          <SectionTitle>Непокрытые области</SectionTitle>
           {version.uncovered.length ? (
             <ul>
               {version.uncovered.map(

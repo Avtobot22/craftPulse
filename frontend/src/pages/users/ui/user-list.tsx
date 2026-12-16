@@ -14,6 +14,7 @@ import {
   ErrorState,
   LoadingState,
   UnavailableRedirect,
+  SectionCard,
 } from '@/shared/ui'
 import { usersPage } from '../api/users-api'
 import type { User, UserParams } from '../api/users-api'
@@ -125,14 +126,12 @@ export function UserList({
           </label>
         </FilterRow>
       </FilterPanel>
-      <section
-        aria-labelledby="users-list-title"
-        className="cp-surface cp-users__panel"
+      <SectionCard
+        className="cp-users__panel"
+        titleId="users-list-title"
+        titleProps={{ tabIndex: -1 }}
+        title="Список пользователей"
       >
-        <h2 id="users-list-title" tabIndex={-1}>
-          Список пользователей
-        </h2>
-
         {query.isPending && <LoadingState />}
         {query.isError && (
           <ErrorState
@@ -188,7 +187,7 @@ export function UserList({
           limit={limit}
           goTo={goTo}
         />
-      </section>
+      </SectionCard>
     </div>
   )
 }

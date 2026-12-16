@@ -1,9 +1,8 @@
 import { Fragment } from 'react'
-import { Text } from '@gravity-ui/uikit'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel } from '@/shared/config'
 import { useVisualMode } from '@/shared/lib/visual-mode'
-import { FactList, StatusTime } from '@/shared/ui'
+import { FactList, StatusTime, SectionTitle } from '@/shared/ui'
 
 type Reconcile = NonNullable<
   components['schemas']['SyncStatus']['last_reconcile']
@@ -32,9 +31,7 @@ export function ReconcileSummary({
     ] as const)
   return (
     <section>
-      <Text as="h2" variant="subheader-2">
-        Последняя сверка
-      </Text>
+      <SectionTitle>Последняя сверка</SectionTitle>
       {reconcile === null ? (
         <p>Сверка ещё не проводилась</p>
       ) : (
