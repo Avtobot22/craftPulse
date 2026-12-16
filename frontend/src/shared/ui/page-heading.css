@@ -1,11 +1,10 @@
 :where(:has(> .cp-page-heading)) {
-  --cp-page-stack-gap: var(--cp-page-heading-gap, 16px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
 
 .g-root :has(> .cp-page-heading) {
-  row-gap: var(--cp-page-stack-gap);
+  row-gap: var(--cp-section-gap, 16px);
 }
 
 .g-root .cp-page-heading + * {
@@ -19,9 +18,6 @@
   align-items: flex-start;
   gap: var(--g-spacing-4);
   min-width: 0;
-  margin-block-end: calc(
-    var(--cp-page-heading-gap, 16px) - var(--cp-page-stack-gap)
-  );
   padding: var(--cp-panel-padding, 16px);
   border-radius: var(--cp-panel-radius, 16px);
   color: var(--g-color-text-primary);

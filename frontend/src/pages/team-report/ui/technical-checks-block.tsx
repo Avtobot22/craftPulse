@@ -13,7 +13,7 @@ import {
 } from '../model/technical-checks'
 import { DetailPoint, StepSelect } from './detail-point'
 import { TechnicalCohort } from './technical-cohort'
-import { SingleSelect, SectionTitle } from '@/shared/ui'
+import { SingleSelect, SectionTitle, SectionHeader } from '@/shared/ui'
 
 interface Props {
   block: ReportBlockProps
@@ -42,15 +42,18 @@ export function TechnicalChecksBlock(props: Props) {
       className="cp-team-report__block"
       aria-labelledby="team-report-technical"
     >
-      <SectionTitle id="team-report-technical">
-        Проблемы текущих проверок
-      </SectionTitle>
-      <StepSelect
-        steps={steps}
-        step={step}
-        label="Начало интервала технических показателей"
-        timeZone={block.metadata?.timeZone ?? 'UTC'}
-        onChange={selectStep}
+      <SectionHeader
+        titleId="team-report-technical"
+        title="Проблемы текущих проверок"
+        actions={
+          <StepSelect
+            steps={steps}
+            step={step}
+            label="Начало интервала технических показателей"
+            timeZone={block.metadata?.timeZone ?? 'UTC'}
+            onChange={selectStep}
+          />
+        }
       />
       <div className="cp-team-report__charts">
         {Object.entries(technicalMetrics).map(([id, metric]) => {

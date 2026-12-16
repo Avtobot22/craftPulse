@@ -1,6 +1,6 @@
 .cp-overview {
   display: grid;
-  gap: var(--cp-page-heading-gap);
+  gap: var(--cp-section-gap);
   min-width: 0;
 }
 

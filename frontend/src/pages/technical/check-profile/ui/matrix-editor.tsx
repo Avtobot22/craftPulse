@@ -14,7 +14,11 @@ import type {
   CheckProfileOptions,
   CheckProfileVersion,
 } from '@/shared/api'
-import { ChangeConfirmationDialog, UnsavedChangesDialog } from '@/shared/ui'
+import {
+  ChangeConfirmationDialog,
+  UnsavedChangesDialog,
+  SectionToolbar,
+} from '@/shared/ui'
 import type { ChangeAttempt, ChangeProposal, ChangeRecheck } from '@/shared/ui'
 import {
   addInitialRow,
@@ -204,16 +208,22 @@ export function MatrixEditor({
             })
           }}
         />
-        {!isStrongETag(etag) && (
-          <p>Версия для сохранения недоступна. Обновите страницу.</p>
-        )}
-        <Button
-          type="submit"
-          disabled={!dirty || !isStrongETag(etag)}
-          view="normal"
-        >
-          Подтвердить профиль
-        </Button>
+        <SectionToolbar>
+          <p>
+            Импорт одного вида анализа не отключает проверки секретов (secrets)
+            и зависимостей (sca).
+          </p>
+          {!isStrongETag(etag) && (
+            <p>Версия для сохранения недоступна. Обновите страницу.</p>
+          )}
+          <Button
+            type="submit"
+            disabled={!dirty || !isStrongETag(etag)}
+            view="normal"
+          >
+            Подтвердить профиль
+          </Button>
+        </SectionToolbar>
       </form>
       <UnsavedChangesDialog
         formName="Матрица проверок"

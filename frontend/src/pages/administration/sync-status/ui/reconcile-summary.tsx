@@ -30,7 +30,7 @@ export function ReconcileSummary({
       ['Изменённые объекты', reconcile.changed_count],
     ] as const)
   return (
-    <section>
+    <section className="cp-surface cp-section-stack">
       <SectionTitle>Последняя сверка</SectionTitle>
       {reconcile === null ? (
         <p>Сверка ещё не проводилась</p>

@@ -9,7 +9,7 @@ import {
   LoadingState,
   StatusTime,
   EmptyState,
-  SectionTitle,
+  SectionCard,
 } from '@/shared/ui'
 import { UploadTokenAction } from './upload-token-action'
 import type { TokenAction } from './upload-token-action'
@@ -43,8 +43,7 @@ export function UploadTokens({
   }
 
   return (
-    <section aria-label="Токены загрузки">
-      <SectionTitle>Токены загрузки</SectionTitle>
+    <SectionCard aria-label="Токены загрузки" title="Токены загрузки">
       {query.isPending && <LoadingState />}
       {query.isError && (
         <ErrorState
@@ -108,7 +107,7 @@ export function UploadTokens({
           onNotice={setNotice}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }
 

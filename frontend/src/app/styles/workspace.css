@@ -19,7 +19,7 @@
   --cp-accent-wash: color-mix(in srgb, #f33d4b 10%, var(--cp-surface));
   --cp-panel-padding: clamp(12px, 1.4vw, 16px);
   --cp-panel-radius: 16px;
-  --cp-page-heading-gap: var(--g-spacing-4);
+  --cp-section-gap: var(--g-spacing-4, 16px);
 }
 .cp-shell__main {
   background: var(--cp-canvas);

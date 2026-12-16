@@ -1,4 +1,4 @@
-import { EmptyState, SectionTitle } from '@/shared/ui'
+import { EmptyState, SectionDivider } from '@/shared/ui'
 import { formatTime, latestPoint, seriesKey } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
 import { useVisualMode } from '@/shared/lib/visual-mode'
@@ -27,9 +27,9 @@ export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
         className="cp-team-report__block"
         aria-labelledby="team-report-completeness"
       >
-        <SectionTitle id="team-report-completeness">
+        <SectionDivider id="team-report-completeness">
           Полнота данных
-        </SectionTitle>
+        </SectionDivider>
         {series.length ? (
           <MetricRows block={block} series={series} />
         ) : (
@@ -40,9 +40,14 @@ export function CompletenessBlock({ block }: { block: ReportBlockProps }) {
         className="cp-team-report__block"
         aria-labelledby="team-report-freshness"
       >
-        <SectionTitle id="team-report-freshness">Свежесть данных</SectionTitle>
+        <SectionDivider id="team-report-freshness">
+          Свежесть данных
+        </SectionDivider>
         {watermarks.length > 0 && (
-          <ul aria-label="Отметки загрузки источников">
+          <ul
+            className="cp-surface cp-team-report__watermarks"
+            aria-label="Отметки загрузки источников"
+          >
             {watermarks.map((watermark, index) => (
               <li key={index}>
                 Отметка загрузки (watermark):{' '}

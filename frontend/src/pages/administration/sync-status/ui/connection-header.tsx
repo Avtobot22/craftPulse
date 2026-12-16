@@ -18,7 +18,7 @@ export function ConnectionHeader({
 }) {
   const { instance, scopes, capabilities } = connection
   return (
-    <header className="cp-sync-status__header">
+    <header className="cp-surface cp-sync-status__header">
       <SectionTitle>{connection.name}</SectionTitle>
       <p>
         Статус подключения:{' '}

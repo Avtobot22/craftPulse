@@ -57,7 +57,7 @@ export function BaselinesPage({ api }: { api: ApiClient }) {
       description={
         route.reportId
           ? 'Результаты проверки, закреплённые как точка сравнения.'
-          : 'Результаты проверок, с которыми сравниваются изменения проекта.'
+          : 'Базовая линия — последний полный отчёт основной ветки для каждой проверки. С ним сравниваются результаты изменений.'
       }
       id="baselines-heading"
       actions={actions}
@@ -246,10 +246,6 @@ function BaselineContent({
         ),
         items: navigation,
       })}
-      <p>
-        Базовая линия — последний полный отчёт основной ветки для каждой
-        проверки. С ним сравниваются результаты изменений.
-      </p>
       <div className="cp-baselines__sr-only" role="status">
         {query.isFetching
           ? 'Обновляются базовые линии'

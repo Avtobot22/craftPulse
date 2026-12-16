@@ -2,7 +2,7 @@
   --pv-green: #148970;
   --pv-red: #cf4452;
   --pv-warn: #d68a27;
-  --pv-gap: var(--cp-page-heading-gap);
+  --pv-gap: var(--cp-section-gap);
 }
 .pv-grid,
 .pv-board,

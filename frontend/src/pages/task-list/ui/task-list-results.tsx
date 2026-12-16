@@ -1,8 +1,9 @@
+import { Button } from '@gravity-ui/uikit'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { TaskBoard } from './task-board'
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionHeader } from '@/shared/ui'
 import { RestrictedResults } from '@/entities/result-access'
 import type { components, OpenCodes } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
@@ -51,25 +52,40 @@ export function TaskListResults({
       {sourceLost && (
         <p role="status">Подключение к источнику потеряло доступ.</p>
       )}
-      {!limited && workSignals.length > 0 && (
-        <p>На этой странице {workSignals.join(', ')}.</p>
-      )}
       {page.data.length ? (
         <>
-          {visual && (
-            <div className="pv-between">
-              <strong>
-                {table ? 'Список' : 'Канбан'} · на странице {page.data.length}
-              </strong>
-              <button
-                className="pv-text"
-                onClick={() => {
-                  setTable(!table)
-                }}
-              >
-                {table ? 'Показать канбан' : 'Показать таблицу'}
-              </button>
-            </div>
+          {visual ? (
+            <SectionHeader
+              title={
+                <>
+                  {table ? 'Список' : 'Канбан'} · на странице {page.data.length}
+                </>
+              }
+              description={
+                !limited && workSignals.length > 0
+                  ? 'На этой странице ' + workSignals.join(', ') + '.'
+                  : undefined
+              }
+              actions={
+                <Button
+                  type="button"
+                  view="outlined"
+                  size="m"
+                  onClick={() => {
+                    setTable(!table)
+                  }}
+                >
+                  {table ? 'Показать канбан' : 'Показать таблицу'}
+                </Button>
+              }
+            />
+          ) : (
+            !limited &&
+            workSignals.length > 0 && (
+              <p className="cp-surface">
+                На этой странице {workSignals.join(', ')}.
+              </p>
+            )
           )}
           {visual && !table ? (
             <TaskBoard tasks={page.data} scope={scope} />

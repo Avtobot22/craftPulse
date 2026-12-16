@@ -51,7 +51,7 @@ export function InitialRowPicker({
     available.find(({ analysis_kind }) => analysis_kind === selectedKind) ??
     available[0]
   return (
-    <fieldset className="cp-check-matrix__row-picker">
+    <fieldset className="cp-surface cp-check-matrix__row-picker">
       <legend>Новая строка матрицы</legend>
       <label>
         Компонент

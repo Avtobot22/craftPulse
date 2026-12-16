@@ -1,7 +1,6 @@
 .cp-task-detail {
-  --cp-page-stack-gap: var(--g-spacing-5);
   display: grid;
-  gap: var(--cp-page-stack-gap);
+  gap: var(--cp-section-gap);
   min-width: 0;
   overflow-wrap: anywhere;
 }

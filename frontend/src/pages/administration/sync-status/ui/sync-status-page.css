@@ -1,8 +1,7 @@
 .cp-sync-status {
-  --cp-page-stack-gap: var(--g-spacing-5);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--cp-page-stack-gap);
+  gap: var(--cp-section-gap);
 }
 
 .cp-sync-status__header {

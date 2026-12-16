@@ -3,7 +3,7 @@
 .cp-mr-queue__report-point {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--cp-section-gap);
 }
 
 .cp-mr-queue :is(h1, h2, h3, h4, p) {
@@ -130,7 +130,12 @@
   margin-block-end: 0.3rem;
 }
 
-.cp-retro__content,
+.cp-retro__content {
+  display: grid;
+  min-width: 0;
+  gap: var(--cp-section-gap);
+}
+
 .cp-retro__card,
 .cp-retro__form,
 .cp-retro__comparison,

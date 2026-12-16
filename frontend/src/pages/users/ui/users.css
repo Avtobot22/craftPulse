@@ -2,13 +2,21 @@
 .cp-users__column,
 .cp-users__panel {
   display: grid;
-  gap: 16px;
   align-content: start;
   min-width: 0;
 }
 
+.cp-users,
+.cp-users__column {
+  gap: var(--cp-section-gap);
+}
+
+.cp-users__panel {
+  gap: var(--g-spacing-4);
+}
+
 .cp-users {
-  margin-block-start: 16px;
+  margin-block-start: var(--cp-section-gap);
 }
 
 .cp-users h2,
@@ -42,7 +50,6 @@
 @media (min-width: 1100px) {
   .cp-users_split {
     grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
-    gap: 24px;
   }
 }
 .cp-invitation__actions {

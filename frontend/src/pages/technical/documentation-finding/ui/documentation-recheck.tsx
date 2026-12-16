@@ -16,7 +16,7 @@ import {
   ErrorState,
   LoadingState,
   EmptyState,
-  SectionTitle,
+  SectionCard,
 } from '@/shared/ui'
 
 function containsFinding(root: DocumentationRoot, finding: FindingDetail) {
@@ -108,10 +108,10 @@ export function DocumentationRecheck({
   }, [accessLost, api, cache, findingId, operationId, serviceId, status])
 
   return (
-    <section aria-labelledby="documentation-check-heading">
-      <SectionTitle id="documentation-check-heading">
-        Повторная проверка
-      </SectionTitle>
+    <SectionCard
+      titleId="documentation-check-heading"
+      title="Повторная проверка"
+    >
       {loading && <LoadingState />}
       {roots.isError && (
         <ErrorState
@@ -196,6 +196,6 @@ export function DocumentationRecheck({
           retrying={operation.isFetching}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

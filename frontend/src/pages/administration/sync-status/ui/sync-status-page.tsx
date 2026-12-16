@@ -212,7 +212,7 @@ function SyncStatusContent({
         <ConnectionHeader connection={resource.data} status={effectiveStatus} />
       )}
       {!resource && effectiveStatus === 'access_lost' && (
-        <p role="status">
+        <p className="cp-surface" role="status">
           Доступ к источнику потерян. Текущие результаты этого источника
           неизвестны. Для возобновления сбора нужно заменить учётные данные.
         </p>
@@ -229,13 +229,13 @@ function SyncStatusContent({
         />
       )}
       {rateLimited && effectiveStatus !== 'access_lost' && (
-        <p role="status">
+        <p className="cp-surface" role="status">
           Лимит источника, следующий запрос не раньше{' '}
           <StatusTime value={pausedUntil} />
         </p>
       )}
       {resource?.data.sync_paused && effectiveStatus === 'active' && (
-        <p role="status">
+        <p className="cp-surface" role="status">
           Сбор приостановлен. Уже загруженные данные сохранены.
         </p>
       )}
@@ -288,7 +288,9 @@ function SyncStatusContent({
       )}
       {!canManage &&
         data?.data_kinds.map((kind) => (
-          <SyncDataKind key={kind.data_kind} data={kind} />
+          <div key={kind.data_kind} className="cp-surface">
+            <SyncDataKind data={kind} />
+          </div>
         ))}
       {data?.data_kinds.length === 0 && (
         <EmptyState title="Состояние по видам данных ещё не получено" />

@@ -1,4 +1,4 @@
-import { SectionTitle } from '@/shared/ui'
+import { SectionTitle, SectionHeader } from '@/shared/ui'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { MetricComparison, MetricPeriodTable } from '@/entities/metric'
 import { MetricCard } from './metric-block'
@@ -85,10 +85,7 @@ export function WorkflowEvidenceBlock({
           {selector}
         </div>
       ) : (
-        <>
-          {heading}
-          {selector}
-        </>
+        <SectionHeader title={title} actions={selector} />
       )}
       {step && primary.length > 0 && (
         <div className="cp-metric-kpis">
@@ -144,11 +141,11 @@ export function WorkflowEvidenceBlock({
       )}
       {series.some(isOwnershipCoverage) && (
         <section>
-          <h3>Покрытие ревью по зонам за период</h3>
-          <p>
-            Учитываются открытые и закрытые MR. Сравнение с формальными
-            владельцами доступно при подтверждённых аккаунтах.
-          </p>
+          <SectionHeader
+            titleProps={{ as: 'h3' }}
+            title="Покрытие ревью по зонам за период"
+            description="Учитываются открытые и закрытые MR. Сравнение с формальными владельцами доступно при подтверждённых аккаунтах."
+          />
           <MetricRows
             block={block}
             series={series.filter(isOwnershipCoverage)}

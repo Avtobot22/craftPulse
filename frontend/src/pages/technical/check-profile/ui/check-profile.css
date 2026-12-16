@@ -1,14 +1,18 @@
 .cp-check-matrix {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--g-spacing-4);
+  gap: var(--cp-section-gap);
 }
 
 .cp-check-matrix form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  gap: 0.75rem;
+  gap: var(--cp-section-gap);
+}
+
+.cp-check-matrix > .cp-detail-panel {
+  margin-block: 0;
 }
 
 .cp-check-matrix__row-picker {
@@ -45,4 +49,7 @@
 
 .cp-check-matrix__table td:nth-child(5) .cp-single-select {
   min-inline-size: 12rem;
+}
+.cp-check-matrix form > .cp-surface {
+  justify-self: stretch;
 }

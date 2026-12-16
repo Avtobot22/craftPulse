@@ -75,6 +75,17 @@ function FindingView({
         title="Нарушение документации"
         icon={FileText}
         description="Документ, место нарушения и правило, которое его обнаружило."
+        actions={
+          finding && (
+            <Button
+              size="xl"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              Обновить нарушение
+            </Button>
+          )
+        }
         footer={
           <SectionNavigation label="Возврат">
             <InspectionBack
@@ -104,15 +115,6 @@ function FindingView({
               finding={finding}
             />
           )}
-          <div>
-            <Button
-              size="xl"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              Обновить нарушение
-            </Button>
-          </div>
         </>
       )}
     </article>

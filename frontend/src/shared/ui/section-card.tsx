@@ -14,14 +14,72 @@ export function SectionTitle({
   )
 }
 
-type SectionCardProps = Omit<ComponentProps<'section'>, 'title'> & {
+export function SectionDivider({
+  children,
+  ...props
+}: Omit<ComponentProps<'h2'>, 'className'>) {
+  return (
+    <h2 className="cp-section-divider" {...props}>
+      <span>{children}</span>
+    </h2>
+  )
+}
+
+export function SectionToolbar({ children }: { children: ReactNode }) {
+  return <div className="cp-surface cp-section-toolbar">{children}</div>
+}
+
+interface HeaderProps {
   title: ReactNode
-  titleId?: string
-  titleProps?: Omit<ComponentProps<'h2'>, 'id' | 'children'>
+  titleId?: string | undefined
+  titleProps?:
+    Omit<ComponentProps<typeof SectionTitle>, 'id' | 'children'> | undefined
   icon?: ReactNode
   description?: ReactNode
   actions?: ReactNode
 }
+
+export function SectionHeader({
+  title,
+  titleId,
+  titleProps,
+  icon,
+  description,
+  actions,
+  standalone = true,
+}: HeaderProps & { standalone?: boolean }) {
+  const heading = (
+    <SectionTitle id={titleId} {...titleProps}>
+      {title}
+    </SectionTitle>
+  )
+
+  if (!standalone && !icon && !description && !actions) return heading
+  return (
+    <div
+      className={
+        standalone
+          ? 'cp-surface cp-section-card__header'
+          : 'cp-section-card__header'
+      }
+    >
+      {icon && (
+        <span aria-hidden="true" className="cp-section-card__icon">
+          {icon}
+        </span>
+      )}
+      <div className="cp-section-card__copy">
+        {heading}
+        {description && (
+          <div className="cp-section-card__description">{description}</div>
+        )}
+      </div>
+      {actions && <div className="cp-section-card__actions">{actions}</div>}
+    </div>
+  )
+}
+
+type SectionCardProps = Omit<ComponentProps<'section'>, 'title'> & HeaderProps
 
 export function SectionCard({
   className,
@@ -34,12 +92,6 @@ export function SectionCard({
   children,
   ...props
 }: SectionCardProps) {
-  const heading = (
-    <SectionTitle id={titleId} {...titleProps}>
-      {title}
-    </SectionTitle>
-  )
-
   return (
     <section
       aria-label={!titleId && typeof title === 'string' ? title : undefined}
@@ -49,24 +101,15 @@ export function SectionCard({
         .filter(Boolean)
         .join(' ')}
     >
-      {icon || description || actions ? (
-        <div className="cp-section-card__header">
-          {icon && (
-            <span aria-hidden="true" className="cp-section-card__icon">
-              {icon}
-            </span>
-          )}
-          <div className="cp-section-card__copy">
-            {heading}
-            {description && (
-              <div className="cp-section-card__description">{description}</div>
-            )}
-          </div>
-          {actions && <div className="cp-section-card__actions">{actions}</div>}
-        </div>
-      ) : (
-        heading
-      )}
+      <SectionHeader
+        standalone={false}
+        title={title}
+        titleId={titleId}
+        titleProps={titleProps}
+        icon={icon}
+        description={description}
+        actions={actions}
+      />
       {children}
     </section>
   )

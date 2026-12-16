@@ -410,7 +410,7 @@ export function ConnectionEditor({
               edit({ ...draft, scopes })
             }}
           />
-          <footer className="cp-connection__actions">
+          <footer className="cp-surface cp-connection__actions">
             <Button
               type={createUncertain ? 'button' : 'submit'}
               onClick={createUncertain ? saveDraft : undefined}

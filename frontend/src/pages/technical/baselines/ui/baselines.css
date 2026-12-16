@@ -1,7 +1,7 @@
 .cp-baselines {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--cp-section-gap);
   overflow-wrap: anywhere;
 }
 
@@ -42,6 +42,7 @@
 }
 
 .cp-baselines__report {
+  margin: 0;
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   gap: 8px 16px;
@@ -67,7 +68,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--g-spacing-2);
-  margin-block: var(--g-spacing-2);
 }
 
 .cp-baselines__cell {

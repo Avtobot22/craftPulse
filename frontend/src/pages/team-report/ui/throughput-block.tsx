@@ -9,7 +9,7 @@ import {
   ErrorState,
   LoadingState,
   EmptyState,
-  SectionTitle,
+  SectionDivider,
 } from '@/shared/ui'
 import { loadOutcomeReasons } from '../api/report-api'
 import type { ReportSeries } from '@/shared/api'
@@ -186,9 +186,9 @@ export function ThroughputBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-throughput"
     >
-      <SectionTitle id="team-report-throughput">
+      <SectionDivider id="team-report-throughput">
         Вход и выход задач
-      </SectionTitle>
+      </SectionDivider>
       <FlowChart
         block={block}
         chartId="throughput"

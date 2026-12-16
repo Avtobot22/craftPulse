@@ -153,7 +153,7 @@ export function BaselineMatrix({
         <div
           role="group"
           aria-label="Вид базовых линий"
-          className="cp-baselines__view"
+          className="cp-surface cp-baselines__view"
         >
           <Button
             size="m"
@@ -376,7 +376,7 @@ export function BaselineReport({
   rows: Baseline[]
 }) {
   return (
-    <section aria-label="Сведения об отчёте">
+    <section className="cp-section-stack" aria-label="Сведения об отчёте">
       {rows.map((row) => (
         <dl
           className="cp-surface cp-detail-panel cp-baselines__report"
@@ -406,7 +406,7 @@ export function BaselineReport({
           </dd>
         </dl>
       ))}
-      <details>
+      <details className="cp-surface">
         <summary>Технические сведения</summary>
         <p>
           ID отчёта <code>{reportId}</code>

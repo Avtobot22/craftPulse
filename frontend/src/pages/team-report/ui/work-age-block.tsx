@@ -4,7 +4,12 @@ import { useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
-import { DataTable, EmptyState, SectionTitle } from '@/shared/ui'
+import {
+  DataTable,
+  EmptyState,
+  SectionHeader,
+  SectionDivider,
+} from '@/shared/ui'
 import type { TaskContribution } from '../api/metric-details'
 import {
   reportSteps,
@@ -287,9 +292,9 @@ export function WorkAgeBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-work-age"
     >
-      <SectionTitle id="team-report-work-age">
+      <SectionDivider id="team-report-work-age">
         Возраст текущей работы и блокировки
-      </SectionTitle>
+      </SectionDivider>
       <Card
         className="cp-surface cp-team-report__panel cp-team-report__detail"
         view="outlined"
@@ -390,8 +395,12 @@ export function WorkAgeBlock({
           className="cp-team-report__block"
           aria-labelledby="team-report-age-target"
         >
-          <h3 id="team-report-age-target">Превышения целевых сроков</h3>
-          <p>Для задач без целевого срока превышение не рассчитывается.</p>
+          <SectionHeader
+            titleProps={{ as: 'h3' }}
+            titleId="team-report-age-target"
+            title="Превышения целевых сроков"
+            description="Для задач без целевого срока превышение не рассчитывается."
+          />
           <OutcomePoints block={block} metricId="T11" step={step} />
         </section>
       )}

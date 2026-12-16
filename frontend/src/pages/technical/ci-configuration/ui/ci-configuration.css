@@ -1,7 +1,7 @@
 .cp-ci-setup {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--cp-section-gap);
 }
 
 .cp-ci-setup select {
@@ -172,4 +172,11 @@
   .cp-check-mode__icon {
   background: var(--cp-accent-wash);
   color: var(--g-color-text-brand);
+}
+.cp-ci-setup__system {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-spacing-3);
+  font-weight: 600;
 }

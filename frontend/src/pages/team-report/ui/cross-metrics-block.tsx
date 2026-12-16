@@ -1,4 +1,4 @@
-import { SectionTitle } from '@/shared/ui'
+import { SectionTitle, SectionHeader } from '@/shared/ui'
 import { useId, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { MetricValue } from '@/entities/metric'
@@ -37,15 +37,18 @@ export function CrossMetricsBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-cross"
     >
-      <SectionTitle id="team-report-cross">
-        Задачи, которым нужно внимание
-      </SectionTitle>
-      <StepSelect
-        steps={steps}
-        step={step}
-        label="Дата кросс-показателей"
-        timeZone={block.metadata?.timeZone ?? 'UTC'}
-        onChange={setSelected}
+      <SectionHeader
+        titleId="team-report-cross"
+        title="Задачи, которым нужно внимание"
+        actions={
+          <StepSelect
+            steps={steps}
+            step={step}
+            label="Дата кросс-показателей"
+            timeZone={block.metadata?.timeZone ?? 'UTC'}
+            onChange={setSelected}
+          />
+        }
       />
       {metricIds.flatMap((metric) =>
         block.report.metrics

@@ -1,6 +1,6 @@
 .cp-org {
   display: grid;
-  gap: 16px;
+  gap: var(--cp-section-gap);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -20,6 +20,11 @@
   gap: 12px;
   align-content: start;
   min-inline-size: 0;
+}
+
+.cp-org__workspace,
+.cp-org__lists {
+  gap: var(--cp-section-gap);
 }
 
 .cp-org__workspace {
@@ -80,4 +85,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+.cp-org__version {
+  flex: 1 1 18rem;
+}
+.cp-org__version p {
+  margin: 0;
+}
+@media (max-width: 767px) {
+  .cp-org__version {
+    flex-basis: auto;
+  }
 }

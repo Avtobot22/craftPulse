@@ -6,7 +6,7 @@ import {
   HistoryDisclosure,
   InspectionLink,
   EmptyState,
-  SectionTitle,
+  SectionCard,
 } from '@/shared/ui'
 
 type Lifecycle = OpenCodes<components['schemas']['FindingLifecycle']>
@@ -71,13 +71,12 @@ export function FindingLifecycle({
   const service = search.get('service_id')
   if (service) scope.set('service_id', service)
   return (
-    <section
+    <SectionCard
       className="cp-findings__lifecycle"
-      aria-labelledby="findings-lifecycle-heading"
+
+      titleId="findings-lifecycle-heading"
+      title="Возраст и история находок"
     >
-      <SectionTitle id="findings-lifecycle-heading">
-        Возраст и история находок
-      </SectionTitle>
       <p>
         <time dateTime={lifecycle.period.from}>
           {date.format(new Date(lifecycle.period.from))}
@@ -150,6 +149,6 @@ export function FindingLifecycle({
           </tbody>
         </table>
       )}
-    </section>
+    </SectionCard>
   )
 }

@@ -74,7 +74,12 @@ export function ProtocolDetails({
           </dd>
         </div>
       </dl>
-      <Flex as="section" direction="column" gap="spacing-2">
+      <Flex
+        as="section"
+        className="cp-surface"
+        direction="column"
+        gap="spacing-2"
+      >
         <SectionTitle id="installation-checks">Проверки</SectionTitle>
         {protocol.checks.length === 0 ? (
           <EmptyState title="Результатов проверок пока нет." />

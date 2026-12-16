@@ -1,7 +1,7 @@
 .cp-task-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--cp-section-gap);
 }
 
 .cp-task-list h1 {

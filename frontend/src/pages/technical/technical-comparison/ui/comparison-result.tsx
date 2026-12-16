@@ -15,6 +15,7 @@ import {
   InspectionLink,
   SectionCard,
   SectionTitle,
+  SectionDivider,
 } from '@/shared/ui'
 
 type Comparison = OpenCodes<components['schemas']['TechnicalComparison']>
@@ -69,8 +70,8 @@ export function ComparisonResult({ comparison }: { comparison: Comparison }) {
           </ul>
         </SectionCard>
       ) : (
-        <section>
-          <SectionTitle>Факторы изменения</SectionTitle>
+        <section className="cp-section-stack">
+          <SectionDivider>Факторы изменения</SectionDivider>
           {visual && factors.length > 0 && (
             <div className="pv-card">
               <SectionTitle as="h3">

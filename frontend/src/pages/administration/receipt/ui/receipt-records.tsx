@@ -11,7 +11,7 @@ import {
   LoadingState,
   UnavailableRedirect,
   useCursorSearch,
-  SectionTitle,
+  SectionHeader,
 } from '@/shared/ui'
 
 const outcomes = [
@@ -48,25 +48,29 @@ export function ReceiptRecords({
       className="cp-receipt__records"
       aria-labelledby="receipt-records-heading"
     >
-      <SectionTitle id="receipt-records-heading" tabIndex={-1}>
-        Записи пакета
-      </SectionTitle>
-      <label className="cp-receipt__filter">
-        Исход записи
-        <SingleSelect
-          value={outcome ?? ''}
-          onValueChange={(value) => {
-            filter('outcome', value)
-          }}
-          options={[
-            { value: '', content: 'Все исходы' },
-            ...outcomes.map((code) => ({
-              value: code,
-              content: adminLabels.recordOutcome[code],
-            })),
-          ]}
-        />
-      </label>
+      <SectionHeader
+        titleId="receipt-records-heading"
+        titleProps={{ tabIndex: -1 }}
+        title="Записи пакета"
+        actions={
+          <label className="cp-receipt__filter">
+            Исход записи
+            <SingleSelect
+              value={outcome ?? ''}
+              onValueChange={(value) => {
+                filter('outcome', value)
+              }}
+              options={[
+                { value: '', content: 'Все исходы' },
+                ...outcomes.map((code) => ({
+                  value: code,
+                  content: adminLabels.recordOutcome[code],
+                })),
+              ]}
+            />
+          </label>
+        }
+      />
       {records.isPending && <LoadingState />}
       {records.isError && (
         <ErrorState

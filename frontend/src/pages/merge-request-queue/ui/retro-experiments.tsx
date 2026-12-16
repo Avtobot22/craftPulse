@@ -20,6 +20,7 @@ import {
   LoadingState,
   EmptyState,
   SectionTitle,
+  SectionHeader,
 } from '@/shared/ui'
 import { waitGroups } from '../model/queue-search'
 import { RetroCreate } from './retro-create'
@@ -91,20 +92,26 @@ export function RetroExperiments({
       ref={section}
       aria-labelledby="retro-heading"
     >
-      <SectionTitle id="retro-heading">Эксперименты ретроспективы</SectionTitle>
-      {!anchored && !evidence && (
-        <div>
-          <Button
-            aria-expanded={open}
-            aria-controls="retro-content"
-            onClick={() => {
-              setExpanded(!expanded)
-            }}
-          >
-            {open ? 'Свернуть эксперименты' : 'Показать эксперименты'}
-          </Button>
-        </div>
-      )}
+      <SectionHeader
+        titleId="retro-heading"
+        title="Эксперименты ретроспективы"
+        actions={
+          !anchored &&
+          !evidence && (
+            <div>
+              <Button
+                aria-expanded={open}
+                aria-controls="retro-content"
+                onClick={() => {
+                  setExpanded(!expanded)
+                }}
+              >
+                {open ? 'Свернуть эксперименты' : 'Показать эксперименты'}
+              </Button>
+            </div>
+          )
+        }
+      />
       {open && (
         <div id="retro-content" className="cp-retro__content">
           {saved && <p role="status">{saved}</p>}
@@ -143,7 +150,7 @@ export function RetroExperiments({
                   </div>
                 ) : (
                   first.canManage && (
-                    <p>
+                    <p className="cp-surface">
                       Чтобы запланировать изменение, выберите «Создать
                       эксперимент» у MR в очереди.
                     </p>

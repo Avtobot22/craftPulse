@@ -4,6 +4,7 @@ import {
   PageHeading,
   SectionNavigation,
   SectionTitle,
+  SectionDivider,
 } from '@/shared/ui'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { ArrowUp, ChartLine } from '@gravity-ui/icons'
@@ -336,7 +337,7 @@ export function WorkspaceOverview({
                   className="cp-ops__wide cp-project-brief"
                   id="project-brief"
                 >
-                  <SectionTitle>Рабочая сводка проекта</SectionTitle>
+                  <SectionDivider>Рабочая сводка проекта</SectionDivider>
                   {canTasks && (
                     <div id="project-task-delivery">
                       <TaskDelivery
@@ -409,14 +410,6 @@ export function WorkspaceOverview({
                       project={project?.id}
                       team={team?.id}
                     />
-                    <Link
-                      to={link(routePaths.taskList, {
-                        over_target: 'true',
-                        sort: '-age',
-                      })}
-                    >
-                      Задачи за целевым сроком
-                    </Link>
                   </div>
                 )}
               {!selectedSection && allows('flow') && canTasks && (

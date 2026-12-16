@@ -1,7 +1,7 @@
 .cp-connection__form,
 .cp-connection__settings {
   display: grid;
-  gap: 16px;
+  gap: var(--cp-section-gap);
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
 }

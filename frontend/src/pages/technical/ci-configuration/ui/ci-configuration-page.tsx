@@ -64,7 +64,7 @@ export function CiConfigurationPage({
   return (
     <div className="cp-ci-setup">
       <Execution api={api} projectId={projectId}>
-        <label>
+        <label className="cp-surface cp-ci-setup__system">
           Система CI
           <SingleSelect
             value={knownSystem(system) ? system : ''}
@@ -109,7 +109,10 @@ export function CiConfigurationPage({
         {canManageTokens ? (
           <UploadTokens api={api} projectId={projectId} />
         ) : (
-          <section aria-label="Токены загрузки">
+          <section
+            className="cp-surface cp-section-stack"
+            aria-label="Токены загрузки"
+          >
             <SectionTitle>Токены загрузки</SectionTitle>
             <p>
               Для выпуска и отзыва токенов обратитесь к администратору проекта.
@@ -164,7 +167,10 @@ function Configuration({
 
   if (!configuration.snippet.trim()) {
     return (
-      <section aria-label={`Инструкция ${platform.name}`}>
+      <section
+        className="cp-surface cp-section-stack"
+        aria-label={`Инструкция ${platform.name}`}
+      >
         <EmptyState
           titleAs="h2"
           title="Пока нет заданий для CI"
@@ -177,7 +183,10 @@ function Configuration({
     )
   }
   return (
-    <section aria-label={`Инструкция ${platform.name}`}>
+    <section
+      className="cp-surface cp-section-stack"
+      aria-label={`Инструкция ${platform.name}`}
+    >
       <SectionTitle>Фрагмент {platform.file}</SectionTitle>
       <p>
         Версия матрицы {configuration.profile_version_no} · Режим предупреждений

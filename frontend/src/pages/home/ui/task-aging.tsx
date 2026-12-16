@@ -45,6 +45,13 @@ export function TaskAging({ api, project, team }: Props) {
       className="cp-ops__panel cp-task-aging"
       titleId={heading}
       title="Какие задачи застряли и где?"
+      actions={
+        <Link
+          to={link(routePaths.taskList, { over_target: 'true', sort: '-age' })}
+        >
+          Задачи за целевым сроком
+        </Link>
+      }
     >
       {!aging ? (
         query.isError ? (

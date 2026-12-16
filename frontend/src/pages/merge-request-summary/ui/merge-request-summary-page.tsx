@@ -186,25 +186,25 @@ function SummaryContent({
       refresh={() => void query.refetch({ cancelRefetch: false })}
       refreshing={query.isFetching}
     >
-      {canReadCI && (
-        <div className="cp-summary-line">
-          <InspectionLink
-            id="summary-baselines"
-            to={{
-              pathname: generatePath(routePaths.baselines, {
-                projectId: readTechnicalId(params.get('project_id')) ?? null,
-              }),
-              search: baselineContext(findingSearch).toString(),
-            }}
-          >
-            Базовые линии
-          </InspectionLink>
-        </div>
-      )}
       <ReviewImpact summary={s} />
       <SectionCard
         className="cp-summary-card"
         titleId="summary-ci"
+        actions={
+          canReadCI && (
+            <InspectionLink
+              id="summary-baselines"
+              to={{
+                pathname: generatePath(routePaths.baselines, {
+                  projectId: readTechnicalId(params.get('project_id')) ?? null,
+                }),
+                search: baselineContext(findingSearch).toString(),
+              }}
+            >
+              Базовые линии
+            </InspectionLink>
+          )
+        }
         title="Проверки и структура изменения"
       >
         {canReadCI && s.access_limited && !s.ci && (

@@ -1,4 +1,4 @@
-import { SectionTitle } from '@/shared/ui'
+import { SectionDivider } from '@/shared/ui'
 import type { ReportBlockProps } from '../model/metrics'
 import { FlowChart } from './metric-block'
 
@@ -8,9 +8,9 @@ export function FlowBalanceBlock({ block }: { block: ReportBlockProps }) {
       className="cp-team-report__block"
       aria-labelledby="team-report-balance"
     >
-      <SectionTitle id="team-report-balance">
+      <SectionDivider id="team-report-balance">
         Баланс потока и незавершённая работа
-      </SectionTitle>
+      </SectionDivider>
       <div className="cp-team-report__charts">
         <FlowChart
           block={block}

@@ -8,7 +8,7 @@ import {
   EmptyState,
   LoadMoreRows,
   StatusLabel,
-  SectionTitle,
+  SectionCard,
 } from '@/shared/ui'
 
 const formatNames: Readonly<Record<string, string>> = {
@@ -56,10 +56,10 @@ export function DocumentList({
   loadMore: () => void
 }) {
   return (
-    <section aria-labelledby="service-document-list">
-      <SectionTitle id="service-document-list">
-        Документы текущей версии
-      </SectionTitle>
+    <SectionCard
+      titleId="service-document-list"
+      title="Документы текущей версии"
+    >
       {documents.length > 0 ? (
         <DataTable label="Документы текущей версии">
           <thead>
@@ -156,6 +156,6 @@ export function DocumentList({
           onLoad={loadMore}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

@@ -1,7 +1,7 @@
 .cp-metric-passport {
   display: grid;
-  gap: 16px;
-  justify-items: start;
+  gap: var(--cp-section-gap);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .cp-metric-passport__value {

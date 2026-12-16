@@ -1,11 +1,11 @@
-.project-planning {
-  min-width: 0;
-  margin-block: var(--g-spacing-5);
-}
-
 .project-planning__body {
   display: grid;
   gap: var(--g-spacing-3);
+}
+
+.project-planning {
+  min-width: 0;
+  gap: var(--cp-section-gap);
 }
 
 .project-planning__body p {
