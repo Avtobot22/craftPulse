@@ -1,4 +1,9 @@
-import { PageHeading, EmptyState, SectionNavigation } from '@/shared/ui'
+import {
+  PageHeading,
+  EmptyState,
+  SectionNavigation,
+  SectionTitle,
+} from '@/shared/ui'
 import { ChartLine } from '@gravity-ui/icons'
 import { Button, Card } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
@@ -174,7 +179,7 @@ export function MetricPassportPage({ api }: { api: ApiClient }) {
               className="cp-surface cp-metric-passport__value"
               view="outlined"
             >
-              <h2>{title}</h2>
+              <SectionTitle>{title}</SectionTitle>
               {definition && (
                 <p>
                   Единица измерения:{' '}

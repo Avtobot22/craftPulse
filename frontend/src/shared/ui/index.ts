@@ -1,4 +1,11 @@
 export { PageHeading } from './page-heading'
+export {
+  SectionCard,
+  SectionTitle,
+  SectionDivider,
+  SectionToolbar,
+  SectionHeader,
+} from './section-card'
 export { SectionNavigation } from './section-navigation'
 export { AccountShell } from './account-shell'
 export { Brand } from '@/shared/brand'

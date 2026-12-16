@@ -14,6 +14,8 @@ import {
   LoadingState,
   useInspectionReturn,
   useInspectionPageCount,
+  SectionCard,
+  SectionDivider,
 } from '@/shared/ui'
 
 interface ViolationsScope {
@@ -24,8 +26,13 @@ interface ViolationsScope {
 
 export function DocumentationViolations(props: ViolationsScope) {
   return (
-    <section aria-labelledby="documentation-violations">
-      <h2 id="documentation-violations">Нарушения документации</h2>
+    <section
+      className="cp-section-stack"
+      aria-labelledby="documentation-violations"
+    >
+      <SectionDivider id="documentation-violations">
+        Нарушения документации
+      </SectionDivider>
       <ViolationList {...props} kind="docs" title="Документация" />
       <ViolationList {...props} kind="openapi" title="OpenAPI" />
     </section>
@@ -87,8 +94,11 @@ function ViolationList({
   const loadMore = () => void query.fetchNextPage({ cancelRefetch: false })
 
   return (
-    <section aria-labelledby={`documentation-findings-${kind}`}>
-      <h3 id={`documentation-findings-${kind}`}>{title}</h3>
+    <SectionCard
+      title={title}
+      titleId={`documentation-findings-${kind}`}
+      titleProps={{ as: 'h3' }}
+    >
       {waiting && <LoadingState />}
       {unavailable && (
         <EmptyState reason="inapplicable" title="Нарушения недоступны." />
@@ -164,6 +174,6 @@ function ViolationList({
           onLoad={loadMore}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

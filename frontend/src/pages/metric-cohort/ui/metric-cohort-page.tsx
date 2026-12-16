@@ -1,4 +1,4 @@
-import { PageHeading } from '@/shared/ui'
+import { PageHeading, SectionCard } from '@/shared/ui'
 import { ListCheck } from '@gravity-ui/icons'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
@@ -116,8 +116,10 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
       ) : (
         data && (
           <>
-            <div className="cp-surface cp-cohort__context">
-              <h2>{metricTitle(selection.metricId, definition?.name)}</h2>
+            <SectionCard
+              className="cp-cohort__context"
+              title={metricTitle(selection.metricId, definition?.name)}
+            >
               <dl>
                 <div>
                   <dt>Начало точки</dt>
@@ -133,7 +135,7 @@ export function MetricCohortPage({ api }: { api: ApiClient }) {
                   <dd>{data.revision_no}</dd>
                 </div>
               </dl>
-            </div>
+            </SectionCard>
             {data.loading && (
               <p role="status">Данные ревизии ещё загружаются.</p>
             )}

@@ -198,7 +198,7 @@ export function RootEditor({
             }}
           />
         ))}
-        <div className="cp-doc-roots__actions">
+        <div className="cp-surface cp-doc-roots__actions">
           <Button
             type="button"
             size="xl"

@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { Attempt } from '@/entities/check-report'
@@ -34,7 +35,7 @@ export function AttemptChart({
   return (
     <div className="pv-card pv-compact pv-waterfall">
       <div className="pv-between">
-        <h3>Параллельные задания</h3>
+        <SectionTitle as="h3">Параллельные задания</SectionTitle>
         <button
           className="pv-text"
           onClick={() => {

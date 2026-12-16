@@ -1,4 +1,9 @@
-import { DataTable, HistoryDisclosure, EmptyState } from '@/shared/ui'
+import {
+  DataTable,
+  HistoryDisclosure,
+  EmptyState,
+  SectionTitle,
+} from '@/shared/ui'
 import { MetricValue, percentileScale } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import './documentation-quality.css'
@@ -226,7 +231,9 @@ export function DocumentationQuality({ roots }: { roots: Quality[] }) {
       className="cp-documentation-quality"
       aria-labelledby="documentation-quality-heading"
     >
-      <h2 id="documentation-quality-heading">Качество документации Git</h2>
+      <SectionTitle id="documentation-quality-heading">
+        Качество документации Git
+      </SectionTitle>
       {roots.map((root) => (
         <section
           key={root.root_id}

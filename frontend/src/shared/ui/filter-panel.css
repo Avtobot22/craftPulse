@@ -27,13 +27,6 @@
   gap: var(--g-spacing-2);
 }
 
-.cp-filter-form__heading h2 {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
 .cp-filter-form__layout[data-layout='stacked'] .cp-filter-form__fields,
 .cp-filter-form__main[data-divider='true'] {
   border-block-end: 1px solid var(--cp-divider);

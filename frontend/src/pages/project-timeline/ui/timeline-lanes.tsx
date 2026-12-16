@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { CodePullRequest, FileText, ListCheck, Play } from '@gravity-ui/icons'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { useContext } from 'react'
@@ -95,7 +96,9 @@ export function TimelineLanes({
     >
       <figcaption className="cp-timeplot__heading">
         <div>
-          <h2 id="timeline-plot-title">Активность по времени</h2>
+          <SectionTitle id="timeline-plot-title">
+            Активность по времени
+          </SectionTitle>
           <p>
             <time dateTime={params.from}>{stamp.format(start)}</time> —{' '}
             <time dateTime={params.to}>{stamp.format(end)}</time>

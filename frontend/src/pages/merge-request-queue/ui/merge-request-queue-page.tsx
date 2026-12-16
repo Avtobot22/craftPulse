@@ -16,6 +16,7 @@ import {
   InspectionBack,
   EmptyState,
   SectionNavigation,
+  SectionTitle,
 } from '@/shared/ui'
 import {
   queueSearchForUpdate,
@@ -162,9 +163,9 @@ export function MergeRequestQueuePage({ api }: { api: ApiClient }) {
             className={visual ? 'cp-metric-dashboard' : 'cp-mr-queue__group'}
             aria-labelledby="mr-review-report"
           >
-            <h2 id="mr-review-report">
+            <SectionTitle id="mr-review-report">
               {visual ? 'Аналитика код-ревью' : 'Полученные ответы на ревью'}
-            </h2>
+            </SectionTitle>
             {!actions.includes('report.read') ? (
               <EmptyState
                 reason="inapplicable"

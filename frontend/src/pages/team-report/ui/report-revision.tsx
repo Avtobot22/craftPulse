@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import type { To } from 'react-router'
 import type { ApiClient } from '@/shared/api'
-import { ErrorState } from '@/shared/ui'
+import { ErrorState, SectionCard } from '@/shared/ui'
 import { refreshReport } from '../api/report-api'
 import type { RevisionMetadata, TeamReport } from '@/shared/api'
 import { formatTime } from '../model/metrics'
@@ -44,11 +44,11 @@ export function ReportRevision({
   }
   const failed = refresh.isError || refresh.data?.data === 'failed'
   return (
-    <section
+    <SectionCard
       aria-label="Ревизия отчёта"
-      className="cp-surface cp-team-report__panel"
+      className="cp-team-report__panel"
+      title="Период и ревизия"
     >
-      <h2 className="cp-team-report__panel-title">Период и ревизия</h2>
       <dl className="cp-team-report__revision">
         <div>
           <dt>Период</dt>
@@ -179,6 +179,6 @@ export function ReportRevision({
           onRetry={requestRefresh}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

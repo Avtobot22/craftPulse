@@ -1,3 +1,4 @@
+import { SectionTitle, SectionHeader } from '@/shared/ui'
 import { MetricCard } from './metric-block'
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { latestPoint, formatTime } from '../model/metrics'
@@ -24,16 +25,29 @@ export function ReportHighlights({ block }: { block: ReportBlockProps }) {
     visual && new Set(values.map((v) => v.point.point_start)).size === 1
       ? values[0]?.point.point_start
       : undefined
+  const date = common && (
+    <time dateTime={common}>
+      {formatTime(common, block.metadata?.timeZone ?? 'UTC')}
+    </time>
+  )
   return (
     <section
       className={visual ? 'cp-metric-dashboard' : 'cp-team-report__block'}
       aria-labelledby="team-report-highlights"
     >
-      <h2 id="team-report-highlights">Последние точки периода</h2>
-      {common && (
-        <time dateTime={common}>
-          {formatTime(common, block.metadata?.timeZone ?? 'UTC')}
-        </time>
+      {visual ? (
+        <>
+          <SectionTitle id="team-report-highlights">
+            Последние точки периода
+          </SectionTitle>
+          {date}
+        </>
+      ) : (
+        <SectionHeader
+          titleId="team-report-highlights"
+          title="Последние точки периода"
+          actions={date}
+        />
       )}
       <div className={visual ? 'cp-metric-kpis' : 'cp-team-report__cards'}>
         {values.map(({ series, title, point }) => (

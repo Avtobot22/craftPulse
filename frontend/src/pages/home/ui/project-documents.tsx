@@ -1,6 +1,6 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
 import { DocumentOverview } from './document-overview'
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionCard } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { ActivityTime, SourceLink } from '@/entities/activity'
@@ -75,11 +75,11 @@ function DocumentPreview({
   )
 
   return (
-    <section
+    <SectionCard
       className="cp-ops__panel cp-ops__wide cp-project-documents"
-      aria-labelledby="project-documents-title"
+      titleId="project-documents-title"
+      title="Документы проекта"
     >
-      <h2 id="project-documents-title">Документы проекта</h2>
       <Link className="cp-ops__more" to={documentationCorpus(context)}>
         Все документы проекта →
       </Link>
@@ -163,6 +163,6 @@ function DocumentPreview({
           access_notes={data.access_notes}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

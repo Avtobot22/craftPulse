@@ -5,6 +5,7 @@ import {
   ContractReason,
   DataTable,
   EmptyState,
+  SectionCard,
 } from '@/shared/ui'
 import { modeLabels, profileOptions, rowKey, rowLabel } from '../model/matrix'
 import type { ProfileDraft, ProfileMode, ProfileRow } from '../model/matrix'
@@ -37,10 +38,6 @@ export function MatrixTable({
   const hasNewRows = rows.some((row) => !confirmed.has(rowKey(row)))
   return (
     <>
-      <p>
-        Импорт одного вида анализа не отключает проверки секретов (secrets) и
-        зависимостей (sca).
-      </p>
       {rows.length ? (
         <DataTable className="cp-check-matrix__table" label="Матрица проверок">
           <thead>
@@ -172,8 +169,7 @@ export function MatrixTable({
         <EmptyState title="В матрице пока нет строк." />
       )}
       {version && (
-        <section aria-label="Непокрытые области">
-          <h2>Непокрытые области</h2>
+        <SectionCard title="Непокрытые области">
           {version.uncovered.length ? (
             <ul>
               {version.uncovered.map(
@@ -192,7 +188,7 @@ export function MatrixTable({
           ) : (
             <p>Непокрытых областей нет.</p>
           )}
-        </section>
+        </SectionCard>
       )}
     </>
   )

@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { Display, Moon, Sun } from '@gravity-ui/icons'
 import {
   Button,
@@ -58,9 +59,7 @@ function WorkspaceTheme({
 
   return (
     <section className="cp-appearance__section">
-      <Text as="h2" variant="subheader-2">
-        Оформление
-      </Text>
+      <SectionTitle>Оформление</SectionTitle>
       <div className="cp-appearance__theme-controls">
         <div className="cp-appearance__desktop">
           <SegmentedRadioGroup
@@ -169,9 +168,7 @@ export function WorkspaceAppearance({
           />
           <div className="cp-appearance__fields">
             <section className="cp-appearance__section">
-              <Text as="h2" variant="subheader-2" id={timeId}>
-                Часовой пояс
-              </Text>
+              <SectionTitle id={timeId}>Часовой пояс</SectionTitle>
               <Select
                 aria-labelledby={timeId}
                 size="xl"
@@ -193,9 +190,7 @@ export function WorkspaceAppearance({
             </section>
             {available.length > 0 && (
               <section className="cp-appearance__section">
-                <Text as="h2" variant="subheader-2">
-                  Разделы меню
-                </Text>
+                <SectionTitle>Разделы меню</SectionTitle>
                 <WorkspacePresetPicker
                   kind="menu"
                   descriptionId={menuDescriptionId}

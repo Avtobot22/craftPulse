@@ -158,7 +158,7 @@ export function SourceAccountsPage({ api }: { api: ApiClient }) {
             onRetry={() => void peopleQuery.refetch()}
           />
         )}
-        <div className="cp-accounts__bar">
+        <div className="cp-surface cp-accounts__bar">
           <Button
             view="normal"
             size="xl"

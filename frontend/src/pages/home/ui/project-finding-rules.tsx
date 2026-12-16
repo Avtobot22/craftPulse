@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionTitle } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { FindingRuleBreakdown } from '@/entities/finding'
 import { listFindings } from '@/shared/api'
@@ -35,7 +35,7 @@ export function ProjectFindingRules({ api, project, team }: Props) {
         />
       ) : (
         <>
-          <h2>Правила с открытыми замечаниями</h2>
+          <SectionTitle>Правила с открытыми замечаниями</SectionTitle>
           {pending ? (
             <p role="status">Загружаем замечания…</p>
           ) : (

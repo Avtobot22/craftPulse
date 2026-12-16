@@ -3,7 +3,12 @@ import { generatePath, useSearchParams } from 'react-router'
 import { ActivityTime } from '@/entities/activity'
 import type { components } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { JournalList, EmptyState, InspectionLink } from '@/shared/ui'
+import {
+  JournalList,
+  EmptyState,
+  InspectionLink,
+  SectionCard,
+} from '@/shared/ui'
 
 export function RequirementTests({
   taskKey,
@@ -16,8 +21,10 @@ export function RequirementTests({
   const scope = technicalScope(params)
   scope.set('requirement', taskKey)
   return (
-    <section aria-labelledby="task-requirement-tests">
-      <h2 id="task-requirement-tests">Какие тесты проверяют требование?</h2>
+    <SectionCard
+      titleId="task-requirement-tests"
+      title="Какие тесты проверяют требование?"
+    >
       {runs.length ? (
         <>
           <p>
@@ -74,6 +81,6 @@ export function RequirementTests({
           </code>
         </pre>
       </details>
-    </section>
+    </SectionCard>
   )
 }

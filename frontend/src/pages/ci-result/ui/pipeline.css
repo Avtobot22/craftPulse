@@ -1,7 +1,7 @@
 .cp-ci-result {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--g-spacing-4);
+  gap: var(--cp-section-gap);
   overflow-wrap: anywhere;
 }
 
@@ -19,11 +19,14 @@
   gap: var(--g-spacing-4);
 }
 
+.cp-ci-summary {
+  gap: var(--cp-section-gap);
+}
+
 .cp-ci-panel {
   min-width: 0;
 }
 
-.cp-ci-panel h2,
 .cp-ci-panel h3 {
   margin-block: 0 var(--g-spacing-3);
 }

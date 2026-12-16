@@ -1,4 +1,4 @@
-import { FactList, EmptyState, ErrorState } from '@/shared/ui'
+import { FactList, EmptyState, ErrorState, SectionCard } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { generatePath, Link } from 'react-router'
 import { findingRuleTitle, formatFindingLocation } from '@/entities/finding'
@@ -34,8 +34,10 @@ export function QualityChecks({
   const counts = query.isError ? undefined : query.data?.state_counts
   const isDoc = kind === 'docs'
   return (
-    <section className="cp-ops__panel cp-quality-checks">
-      <h2>{isDoc ? 'Качество документации' : 'Качество кода'}</h2>
+    <SectionCard
+      className="cp-ops__panel cp-quality-checks"
+      title={isDoc ? 'Качество документации' : 'Качество кода'}
+    >
       <p>
         {isDoc
           ? 'Открытые замечания к материалам проекта.'
@@ -121,7 +123,7 @@ export function QualityChecks({
           Открыть каталог проекта →
         </Link>
       )}
-    </section>
+    </SectionCard>
   )
 }
 
@@ -187,8 +189,7 @@ export function TaskFlow({
   const wipMax = maximum(2, 3)
 
   return (
-    <section className="cp-ops__panel cp-ops__wide">
-      <h2>Поток задач</h2>
+    <SectionCard className="cp-ops__panel cp-ops__wide" title="Поток задач">
       {data?.accessCheckUnavailable ? (
         <ErrorState
           reason="Не удалось проверить доступ ко всем источникам. Итоги по неделям могут быть занижены."
@@ -318,6 +319,6 @@ export function TaskFlow({
       >
         Динамика и методика отчёта →
       </Link>
-    </section>
+    </SectionCard>
   )
 }

@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/shared/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { ComponentComplexityChart } from '@/entities/component'
@@ -26,7 +27,7 @@ export function ProjectCodeComplexity({
   ) {
     return (
       <>
-        <h2>Сложность кода по компонентам</h2>
+        <SectionTitle>Сложность кода по компонентам</SectionTitle>
         <p role="status">
           {query.isError
             ? 'Не удалось загрузить измерения функций.'

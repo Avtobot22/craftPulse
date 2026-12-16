@@ -5,13 +5,14 @@ import {
   CircleXmark,
   Clock,
 } from '@gravity-ui/icons'
-import { Flex, Text } from '@gravity-ui/uikit'
+import { Flex } from '@gravity-ui/uikit'
 import type { ComponentProps } from 'react'
 import {
   StatusLabel,
   StatusTime,
   TechnicalValue,
   EmptyState,
+  SectionTitle,
 } from '@/shared/ui'
 import type { InstallationProtocol } from '../api/installation-protocol'
 import './installation-page.css'
@@ -73,10 +74,13 @@ export function ProtocolDetails({
           </dd>
         </div>
       </dl>
-      <Flex as="section" direction="column" gap="spacing-2">
-        <Text id="installation-checks" as="h2" variant="subheader-2">
-          Проверки
-        </Text>
+      <Flex
+        as="section"
+        className="cp-surface"
+        direction="column"
+        gap="spacing-2"
+      >
+        <SectionTitle id="installation-checks">Проверки</SectionTitle>
         {protocol.checks.length === 0 ? (
           <EmptyState title="Результатов проверок пока нет." />
         ) : (

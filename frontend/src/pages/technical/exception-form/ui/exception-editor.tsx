@@ -1,4 +1,4 @@
-import { Alert, Button, Text } from '@gravity-ui/uikit'
+import { Alert, Button } from '@gravity-ui/uikit'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { generatePath, Link, useSearchParams } from 'react-router'
@@ -20,7 +20,11 @@ import type {
   ExceptionDraft,
 } from '@/shared/api'
 import { routePaths } from '@/shared/config'
-import { ChangeConfirmationDialog, UnsavedChangesDialog } from '@/shared/ui'
+import {
+  ChangeConfirmationDialog,
+  UnsavedChangesDialog,
+  SectionCard,
+} from '@/shared/ui'
 import type { ChangeProposal } from '@/shared/ui'
 import {
   fieldNames,
@@ -103,10 +107,10 @@ export function ExceptionEditor({
     const pending =
       result.current_version.status === 'pending' && result.state !== 'expired'
     return (
-      <section className="cp-exception-form__card cp-surface cp-detail-panel">
-        <Text as="h2" variant="subheader-2">
-          {exceptionStatus(pending ? 'pending' : result.state)}
-        </Text>
+      <SectionCard
+        className="cp-exception-form__card cp-detail-panel"
+        title={exceptionStatus(pending ? 'pending' : result.state)}
+      >
         {pending && (
           <p>
             Эта версия начнёт действовать после подтверждения и наступления
@@ -117,7 +121,7 @@ export function ExceptionEditor({
           <Link to={history(result.id)}>Открыть историю решения</Link>
           {origin && <Link to={origin}>К исходной находке</Link>}
         </div>
-      </section>
+      </SectionCard>
     )
   }
 

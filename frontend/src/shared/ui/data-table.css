@@ -1,4 +1,5 @@
 .cp-data-table {
+  position: relative;
   min-width: 0;
   overflow-x: auto;
   border-radius: 8px;

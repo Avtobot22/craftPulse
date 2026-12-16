@@ -7,6 +7,7 @@ import {
   HistoryDisclosure,
   SingleSelect,
   EmptyState,
+  SectionCard,
 } from '@/shared/ui'
 
 type History = components['schemas']['ComponentGitHistory']
@@ -133,18 +134,22 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
   const [days, setDays] = useState(90)
   if (!reports.length)
     return (
-      <section className="cp-surface cp-detail-panel cp-component-overview__section">
-        <h2>История изменений Git</h2>
+      <SectionCard
+        className="cp-detail-panel cp-component-overview__section"
+        title="История изменений Git"
+      >
         <p>
           В отчёте нет истории Git. Для её сбора запустите штатный анализ кода в
           CI на полной копии репозитория с историей коммитов. Облачная проверка
           получает только архив файлов.
         </p>
-      </section>
+      </SectionCard>
     )
   return (
-    <section className="cp-surface cp-detail-panel cp-component-overview__section">
-      <h2>История изменений Git</h2>
+    <SectionCard
+      className="cp-detail-panel cp-component-overview__section"
+      title="История изменений Git"
+    >
       <label>
         Период до проверенной ревизии{' '}
         <SingleSelect
@@ -259,6 +264,6 @@ export function OverviewHistory({ reports }: { reports: readonly History[] }) {
           )}
         </article>
       ))}
-    </section>
+    </SectionCard>
   )
 }

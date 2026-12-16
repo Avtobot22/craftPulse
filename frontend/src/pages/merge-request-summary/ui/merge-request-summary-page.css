@@ -40,10 +40,6 @@
   background: var(--cp-surface);
   border-radius: var(--cp-panel-radius);
 }
-.cp-summary-title {
-  margin: 0;
-  font-size: clamp(1.45rem, 3vw, 2rem);
-}
 
 .cp-summary-task-list {
   margin: 0;
@@ -138,7 +134,7 @@
 
 .cp-mr-summary {
   display: grid;
-  gap: var(--g-spacing-4);
+  gap: var(--cp-section-gap);
   min-width: 0;
 }
 
@@ -148,10 +144,6 @@
 
 .cp-summary-card {
   min-width: 0;
-}
-
-.cp-summary-card > h2 {
-  margin-block-start: 0;
 }
 
 .cp-summary-ci {

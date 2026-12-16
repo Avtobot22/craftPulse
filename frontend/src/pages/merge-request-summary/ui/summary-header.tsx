@@ -1,4 +1,9 @@
-import { InspectionBack, PageHeading, SectionNavigation } from '@/shared/ui'
+import {
+  InspectionBack,
+  PageHeading,
+  SectionNavigation,
+  SectionTitle,
+} from '@/shared/ui'
 import { CodePullRequest } from '@gravity-ui/icons'
 import { Button } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
@@ -198,7 +203,7 @@ export function SummaryHeader({
     <>
       {heading}
       <div className="cp-summary-header">
-        {mr?.title && <h2 className="cp-summary-title">{mr.title}</h2>}
+        {mr?.title && <SectionTitle>{mr.title}</SectionTitle>}
         {mr && (
           <div className="cp-summary-line">
             <strong>

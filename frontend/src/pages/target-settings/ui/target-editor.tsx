@@ -1,4 +1,3 @@
-import { Text } from '@gravity-ui/uikit'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
@@ -11,6 +10,7 @@ import {
   SuccessState,
   UnsavedChangesDialog,
   UnavailableRedirect,
+  SectionCard,
 } from '@/shared/ui'
 import type {
   ChangeAttempt,
@@ -182,15 +182,16 @@ export function TargetEditor({
     return <UnavailableRedirect error={history.error} />
 
   return (
-    <section
-      className="cp-surface cp-targets__panel"
-      aria-labelledby="target-group-heading"
-    >
-      <h2 tabIndex={-1} id="target-group-heading">
-        <Text variant="subheader-3">
+    <SectionCard
+      className="cp-targets__panel"
+      titleId="target-group-heading"
+      titleProps={{ tabIndex: -1 }}
+      title={
+        <>
           Срок группы {group.task_type}, {group.size_label}
-        </Text>
-      </h2>
+        </>
+      }
+    >
       {history.isPending && <LoadingState />}
       {history.isError && (
         <TargetReadError
@@ -276,6 +277,6 @@ export function TargetEditor({
           }}
         />
       )}
-    </section>
+    </SectionCard>
   )
 }

@@ -13,7 +13,7 @@ import {
 } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import type { TaskDetailSearch } from '@/shared/config'
-import { DataTable, EmptyState, TaskDetailLink } from '@/shared/ui'
+import { DataTable, EmptyState, TaskDetailLink, SectionCard } from '@/shared/ui'
 import './project-epics.css'
 
 function EpicComposition({
@@ -146,12 +146,12 @@ export function ProjectEpics({
   }
 
   return (
-    <section
-      className="cp-ops__panel cp-ops__wide cp-project-epics"
+    <SectionCard
       id="project-epics"
-      aria-labelledby="project-epics-heading"
+      className="cp-ops__panel cp-ops__wide cp-project-epics"
+      titleId="project-epics-heading"
+      title="Эпики проекта"
     >
-      <h2 id="project-epics-heading">Эпики проекта</h2>
       {showTable ? (
         <DataTable
           label="Эпики проекта"
@@ -266,6 +266,6 @@ export function ProjectEpics({
       {pages.some((page) => page.access_limited) && (
         <RestrictedResults access_limited />
       )}
-    </section>
+    </SectionCard>
   )
 }

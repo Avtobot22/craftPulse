@@ -14,6 +14,7 @@ import {
   ErrorState,
   LoadingState,
   StatusTime,
+  SectionTitle,
 } from '@/shared/ui'
 
 const modes = [
@@ -136,7 +137,7 @@ export function Execution({
           <section className={panel}>
             <div className="cp-cloud-panel__header">
               <div>
-                <h2>Автоматические проверки</h2>
+                <SectionTitle>Автоматические проверки</SectionTitle>
                 <p>Репозиториев в проекте · {data.repositories}</p>
               </div>
               <Button
@@ -183,7 +184,7 @@ export function Execution({
           </section>
           {data.discovered.length > 0 && (
             <section className={panel + ' cp-cloud-review'}>
-              <h2>Проверьте автоматические настройки</h2>
+              <SectionTitle>Проверьте автоматические настройки</SectionTitle>
               <p>
                 Эти настройки уже применены. При необходимости измените их в
                 структуре, документации или матрице проверок.
@@ -219,7 +220,7 @@ export function Execution({
             </CloudStatus>
           ) : (
             <section className="cp-cloud-panel">
-              <h2>Последние запуски</h2>
+              <SectionTitle>Последние запуски</SectionTitle>
               <RunList runs={runs} />
             </section>
           )}

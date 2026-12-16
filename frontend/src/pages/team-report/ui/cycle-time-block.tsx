@@ -4,7 +4,12 @@ import { useSearchParams } from 'react-router'
 import { SourceLink } from '@/entities/activity'
 import { formatValue, metricReason } from '@/entities/metric'
 import type { ApiClient } from '@/shared/api'
-import { DataTable, HistoryDisclosure, PaginatedContent } from '@/shared/ui'
+import {
+  DataTable,
+  HistoryDisclosure,
+  PaginatedContent,
+  SectionDivider,
+} from '@/shared/ui'
 import type { TaskContribution } from '../api/metric-details'
 import {
   groupLabel,
@@ -163,13 +168,16 @@ function Distribution({
   const max = tasks.reduce((top, row) => Math.max(top, row.value), 0)
   return (
     <>
-      {(incomplete || missingPoints) && (
-        <p>
-          Частичные данные. Распределение построено по доступным длительностям.
-        </p>
-      )}
       <DataTable label="Длительность по типу и размеру" bounded>
-        <caption>Длительность по типу и размеру</caption>
+        <caption>
+          Длительность по типу и размеру
+          {(incomplete || missingPoints) && (
+            <span className="cp-team-report__caption-note">
+              Частичные данные. Распределение построено по доступным
+              длительностям.
+            </span>
+          )}
+        </caption>
         <thead>
           <tr>
             <th scope="col">Тип и размер</th>
@@ -267,7 +275,7 @@ function Distribution({
         disclosureId="cycle-time-points"
         className="cp-team-report__disclosure"
       >
-        <summary>Таблица точек диаграммы</summary>
+        <summary className="cp-surface">Таблица точек диаграммы</summary>
         <ChartPointTable key={step} tasks={tasks} />
       </HistoryDisclosure>
     </>
@@ -352,7 +360,7 @@ export function CycleTimeBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-cycle"
     >
-      <h2 id="team-report-cycle">Длительность цикла</h2>
+      <SectionDivider id="team-report-cycle">Длительность цикла</SectionDivider>
       <Card
         className="cp-surface cp-team-report__panel cp-team-report__detail"
         view="outlined"

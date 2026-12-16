@@ -1,4 +1,3 @@
-import { Text } from '@gravity-ui/uikit'
 import { Link, generatePath } from 'react-router'
 import { CapabilityList } from '@/entities/connection'
 import type { components, OpenCodes } from '@/shared/api'
@@ -8,7 +7,7 @@ import {
   providerLabel,
   routePaths,
 } from '@/shared/config'
-import { StatusTime, EmptyState } from '@/shared/ui'
+import { StatusTime, EmptyState, SectionTitle } from '@/shared/ui'
 
 export function ConnectionHeader({
   connection,
@@ -19,10 +18,8 @@ export function ConnectionHeader({
 }) {
   const { instance, scopes, capabilities } = connection
   return (
-    <header className="cp-sync-status__header">
-      <Text as="h2" variant="header-2">
-        {connection.name}
-      </Text>
+    <header className="cp-surface cp-sync-status__header">
+      <SectionTitle>{connection.name}</SectionTitle>
       <p>
         Статус подключения:{' '}
         {contractLabel(adminLabels.connectionStatus, status)}

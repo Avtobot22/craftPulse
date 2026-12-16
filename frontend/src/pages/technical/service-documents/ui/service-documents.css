@@ -1,7 +1,7 @@
 .cp-service-docs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--cp-section-gap);
   overflow-wrap: anywhere;
 }
 
@@ -42,4 +42,12 @@
 
 .cp-catalog__common {
   color: var(--g-color-text-secondary);
+}
+
+.cp-service-docs .cp-section-card > .cp-data-table thead th {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.cp-service-docs .cp-section-card > .cp-data-table th:first-child {
+  min-inline-size: 10rem;
 }

@@ -7,7 +7,13 @@ import { listMergeRequests } from '@/shared/api'
 import type { ApiClient, TeamReport } from '@/shared/api'
 import { taskAnalysisLinks } from '@/shared/config'
 import type { TeamReportScope } from '@/shared/config'
-import { DataTable, ErrorState, LoadingState, EmptyState } from '@/shared/ui'
+import {
+  DataTable,
+  ErrorState,
+  LoadingState,
+  EmptyState,
+  SectionHeader,
+} from '@/shared/ui'
 
 const groups = [
   { kind: 'no_reviewer', label: 'Нет ревьюера' },
@@ -31,8 +37,11 @@ export function TeamMRQueue({
       className="cp-team-report__block"
       aria-labelledby="team-report-queue"
     >
-      <h2 id="team-report-queue">Очередь MR команды</h2>
-      <p>Текущее ожидание. Первая страница по каждому проекту.</p>
+      <SectionHeader
+        titleId="team-report-queue"
+        title="Очередь MR команды"
+        description="Текущее ожидание. Первая страница по каждому проекту."
+      />
       {groups.map((group) => (
         <QueueGroup
           key={group.kind}
@@ -101,7 +110,11 @@ function QueueGroup({
 
   return (
     <section className="cp-team-report__block" aria-labelledby={heading}>
-      <h3 id={heading}>{group.label}</h3>
+      <SectionHeader
+        titleProps={{ as: 'h3' }}
+        titleId={heading}
+        title={group.label}
+      />
       <RestrictedResults access_limited={limited} />
       {failed.length > 0 && (
         <ErrorState

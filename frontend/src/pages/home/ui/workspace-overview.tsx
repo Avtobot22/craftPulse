@@ -1,5 +1,11 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
-import { EmptyState, PageHeading, SectionNavigation } from '@/shared/ui'
+import {
+  EmptyState,
+  PageHeading,
+  SectionNavigation,
+  SectionTitle,
+  SectionDivider,
+} from '@/shared/ui'
 import { Button, Icon } from '@gravity-ui/uikit'
 import { ArrowUp, ChartLine } from '@gravity-ui/icons'
 import { lazy, Suspense, useEffect, useRef } from 'react'
@@ -293,9 +299,9 @@ export function WorkspaceOverview({
             />
             <header className="pv-card pv-overview-details">
               <div className="pv-between">
-                <h2 tabIndex={-1} ref={details}>
+                <SectionTitle tabIndex={-1} ref={details}>
                   Подробный обзор
-                </h2>
+                </SectionTitle>
                 <Button
                   view="outlined"
                   size="m"
@@ -331,7 +337,7 @@ export function WorkspaceOverview({
                   className="cp-ops__wide cp-project-brief"
                   id="project-brief"
                 >
-                  <h2>Рабочая сводка проекта</h2>
+                  <SectionDivider>Рабочая сводка проекта</SectionDivider>
                   {canTasks && (
                     <div id="project-task-delivery">
                       <TaskDelivery
@@ -404,14 +410,6 @@ export function WorkspaceOverview({
                       project={project?.id}
                       team={team?.id}
                     />
-                    <Link
-                      to={link(routePaths.taskList, {
-                        over_target: 'true',
-                        sort: '-age',
-                      })}
-                    >
-                      Задачи за целевым сроком
-                    </Link>
                   </div>
                 )}
               {!selectedSection && allows('flow') && canTasks && (

@@ -27,6 +27,8 @@ import {
   SingleSelect,
   EmptyState,
   HistoryDisclosure,
+  SectionCard,
+  SectionTitle,
 } from '@/shared/ui'
 import { PipelineMeasures } from './pipeline-measures'
 import { activityPeriod, shortDate, weekMs } from '../model/operations'
@@ -611,24 +613,24 @@ function RunOutcomes({
   const bins = data.activity
   if (!bins?.every((w) => w.finished_runs !== undefined)) {
     return (
-      <section
+      <SectionCard
         className="cp-ops__panel"
-        aria-labelledby="build-outcomes-heading"
+        titleId="build-outcomes-heading"
+        title="Исходы сборок за период"
       >
-        <h2 id="build-outcomes-heading">Исходы сборок за период</h2>
         <EmptyState title="Источник пока не передал недельную разбивку завершённых сборок." />
-      </section>
+      </SectionCard>
     )
   }
   const weeks = outcomeWeeks(bins, period)
   const finished = weeks.some((week) => week.total > 0)
   return (
-    <section
-      className="cp-ops__panel cp-build-outcomes"
+    <SectionCard
       data-visual={visual}
-      aria-labelledby="build-outcomes-heading"
+      className="cp-ops__panel cp-build-outcomes"
+      titleId="build-outcomes-heading"
+      title="Исходы сборок за период"
     >
-      <h2 id="build-outcomes-heading">Исходы сборок за период</h2>
       <p>
         Сборки сгруппированы по дате завершения. Неделя начинается в
         понедельник.
@@ -733,7 +735,7 @@ function RunOutcomes({
           {data.latest_failed_pipeline.display_key} →
         </Link>
       )}
-    </section>
+    </SectionCard>
   )
 }
 
@@ -773,7 +775,7 @@ function PipelineCard({
       aria-labelledby="latest-ci-title"
     >
       <header className="cp-ops__latest-ci-header">
-        <h2 id="latest-ci-title">Последний запуск CI</h2>
+        <SectionTitle id="latest-ci-title">Последний запуск CI</SectionTitle>
         {pipeline && <CIOutcome outcome={pipeline.outcome} />}
       </header>
       <div className="cp-ops__latest-ci-run">
@@ -874,11 +876,11 @@ export function ProjectActivity({
             link={link}
           />
         ) : (
-          <section
+          <SectionCard
             className="cp-ops__panel cp-ops__wide cp-ops__latest-ci"
-            aria-labelledby="latest-ci-title"
+            titleId="latest-ci-title"
+            title="Последний запуск CI"
           >
-            <h2 id="latest-ci-title">Последний запуск CI</h2>
             <small role="status">
               {query.isPending
                 ? 'Загружаем запуски…'
@@ -886,12 +888,12 @@ export function ProjectActivity({
                   ? 'За период нет доступных запусков.'
                   : 'Запуски за период недоступны.'}
             </small>
-          </section>
+          </SectionCard>
         ))}
       <section id="project-activity" className="cp-ops__panel cp-ops__activity">
         <header>
           <div>
-            <h2>Активность проекта</h2>
+            <SectionTitle>Активность проекта</SectionTitle>
             <p>
               {shortDate(period.from)} –{' '}
               {shortDate(new Date(Date.parse(period.to) - 1).toISOString())}

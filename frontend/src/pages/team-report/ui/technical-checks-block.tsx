@@ -13,7 +13,7 @@ import {
 } from '../model/technical-checks'
 import { DetailPoint, StepSelect } from './detail-point'
 import { TechnicalCohort } from './technical-cohort'
-import { SingleSelect } from '@/shared/ui'
+import { SingleSelect, SectionTitle, SectionHeader } from '@/shared/ui'
 
 interface Props {
   block: ReportBlockProps
@@ -42,13 +42,18 @@ export function TechnicalChecksBlock(props: Props) {
       className="cp-team-report__block"
       aria-labelledby="team-report-technical"
     >
-      <h2 id="team-report-technical">Проблемы текущих проверок</h2>
-      <StepSelect
-        steps={steps}
-        step={step}
-        label="Начало интервала технических показателей"
-        timeZone={block.metadata?.timeZone ?? 'UTC'}
-        onChange={selectStep}
+      <SectionHeader
+        titleId="team-report-technical"
+        title="Проблемы текущих проверок"
+        actions={
+          <StepSelect
+            steps={steps}
+            step={step}
+            label="Начало интервала технических показателей"
+            timeZone={block.metadata?.timeZone ?? 'UTC'}
+            onChange={selectStep}
+          />
+        }
       />
       <div className="cp-team-report__charts">
         {Object.entries(technicalMetrics).map(([id, metric]) => {
@@ -146,7 +151,9 @@ function TechnicalMetric({
       aria-labelledby={captionId}
     >
       <div className="cp-surface cp-team-report__panel cp-team-report__detail">
-        <h3 id={captionId}>{metric.title}</h3>
+        <SectionTitle as="h3" id={captionId}>
+          {metric.title}
+        </SectionTitle>
         {metricId === 'X05' && rows.length > 1 && (
           <ul
             className="cp-team-report__coverage-samples"

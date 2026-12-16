@@ -63,7 +63,7 @@ export function ConnectionActions({
 
   return (
     <>
-      <Flex wrap gap="spacing-3">
+      <Flex className="cp-surface" wrap gap="spacing-3">
         {status === 'active' && (
           <Button
             onClick={() => {

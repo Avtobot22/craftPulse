@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { components, OpenCodes } from '@/shared/api'
 import { routePaths, technicalScope } from '@/shared/config'
-import { InspectionLink, EmptyState } from '@/shared/ui'
+import { InspectionLink, EmptyState, SectionTitle } from '@/shared/ui'
 import {
   findingProducerTitle,
   findingRuleTitle,
@@ -26,7 +26,7 @@ export function FindingRuleBreakdown({
 
   return (
     <div className="cp-rule-breakdown">
-      <h2 id={heading}>Правила с открытыми замечаниями</h2>
+      <SectionTitle id={heading}>Правила с открытыми замечаниями</SectionTitle>
       <p>
         Учитываются открытые и впервые замеченные находки. Анализатор взят из
         наблюдения, которое показывает список находок.

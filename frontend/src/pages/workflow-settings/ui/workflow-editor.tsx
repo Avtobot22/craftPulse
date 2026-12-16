@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { Button, Text } from '@gravity-ui/uikit'
+import { Button } from '@gravity-ui/uikit'
 import { useState } from 'react'
 import { ApiError, fieldErrorsByPointer } from '@/shared/api'
 import {
@@ -10,6 +10,7 @@ import {
   SuccessState,
   UnsavedChangesDialog,
   UnavailableRedirect,
+  SectionCard,
 } from '@/shared/ui'
 import type { ChangeProposal } from '@/shared/ui'
 import type { WorkflowApi, WorkflowData } from '../api/workflow-api'
@@ -159,10 +160,10 @@ export function WorkflowEditor({
       }}
       noValidate
     >
-      <section aria-labelledby="workflow-mapping-heading">
-        <Text as="h2" variant="header-2" id="workflow-mapping-heading">
-          Соответствие workflow
-        </Text>
+      <SectionCard
+        titleId="workflow-mapping-heading"
+        title="Соответствие workflow"
+      >
         <p>
           {mapping.current
             ? `Действующая версия ${String(mapping.current.version_no)}`
@@ -195,12 +196,12 @@ export function WorkflowEditor({
           loading={mapping.older.isPending}
           failed={mapping.older.isError}
         />
-      </section>
+      </SectionCard>
 
-      <section aria-labelledby="workflow-calendar-heading">
-        <Text as="h2" variant="header-2" id="workflow-calendar-heading">
-          Рабочий календарь
-        </Text>
+      <SectionCard
+        titleId="workflow-calendar-heading"
+        title="Рабочий календарь"
+      >
         <p>
           {calendar.current
             ? `Действующая версия ${String(calendar.current.version_no)}`
@@ -248,13 +249,13 @@ export function WorkflowEditor({
           loading={calendar.older.isPending}
           failed={calendar.older.isError}
         />
-      </section>
+      </SectionCard>
 
       {hasSources && (
-        <section aria-labelledby="workflow-preview-heading">
-          <Text as="h2" variant="header-2" id="workflow-preview-heading">
-            Предпросмотр и сверка
-          </Text>
+        <SectionCard
+          titleId="workflow-preview-heading"
+          title="Предпросмотр и сверка"
+        >
           <div className="cp-workflow__row">
             <Button
               type="button"
@@ -320,7 +321,7 @@ export function WorkflowEditor({
               />
             )
           )}
-        </section>
+        </SectionCard>
       )}
 
       {confirmation?.kind === 'mapping' && (

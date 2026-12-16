@@ -8,7 +8,7 @@ import {
 } from '@/entities/metric'
 import type { components, OpenCodes } from '@/shared/api'
 import { contractLabel, routePaths, technicalLabels } from '@/shared/config'
-import { InspectionLink, EmptyState } from '@/shared/ui'
+import { InspectionLink, EmptyState, SectionCard } from '@/shared/ui'
 
 type Count = OpenCodes<
   components['schemas']['ComponentOverview']['findings_by_state'][number]
@@ -37,11 +37,11 @@ export function OverviewFindings({
   const visual = useVisualMode()
   const scale = comparisonScale(rows.map((row) => row.count))
   return (
-    <section
-      className="cp-surface cp-detail-panel cp-component-overview__section"
-      aria-labelledby="overview-findings-heading"
+    <SectionCard
+      className="cp-detail-panel cp-component-overview__section"
+      titleId="overview-findings-heading"
+      title="Находки по видам и состояниям"
     >
-      <h2 id="overview-findings-heading">Находки по видам и состояниям</h2>
       {rows.length === 0 ? (
         <EmptyState title="У компонента нет доступных находок. Состав проведённых проверок можно посмотреть в базовых линиях." />
       ) : (
@@ -125,6 +125,6 @@ export function OverviewFindings({
           })}
         </ul>
       )}
-    </section>
+    </SectionCard>
   )
 }

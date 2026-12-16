@@ -1,4 +1,4 @@
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionTitle } from '@/shared/ui'
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { SourceLink } from '@/entities/activity'
@@ -62,7 +62,7 @@ export function ReviewAttention({ api, project, link }: Props) {
       }
       aria-label="Что ждёт ревью"
     >
-      <h2>Что ждёт ревью</h2>
+      <SectionTitle>Что ждёт ревью</SectionTitle>
       <p>
         {visual ? (
           <>

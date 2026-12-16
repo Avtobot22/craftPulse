@@ -19,6 +19,7 @@ import {
   LoadingState,
   useInspectionReturn,
   EmptyState,
+  SectionCard,
 } from '@/shared/ui'
 import type { TaskLink } from '../model/task-links'
 import { TaskPipelineAttempts } from './task-pipeline-attempts'
@@ -258,8 +259,7 @@ export function TaskPipelines({
     ]
   })
   return (
-    <section aria-labelledby="task-pipelines">
-      <h2 id="task-pipelines">CI текущего head</h2>
+    <SectionCard titleId="task-pipelines" title="CI текущего head">
       {waitingForHead && <LoadingState />}
       {headUnavailable && (
         <p>Часть запусков CI нельзя проверить, пока head MR недоступен.</p>
@@ -272,6 +272,6 @@ export function TaskPipelines({
           <EmptyState title="Нет доступных запусков CI для подтверждённых MR на текущем head." />
         )
       )}
-    </section>
+    </SectionCard>
   )
 }

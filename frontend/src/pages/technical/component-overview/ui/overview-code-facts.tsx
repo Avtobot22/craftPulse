@@ -13,7 +13,13 @@ import {
   volumeShare,
   sameSnapshot,
 } from '../model/code-facts'
-import { EmptyState, HistoryDisclosure, StatusTime } from '@/shared/ui'
+import {
+  EmptyState,
+  HistoryDisclosure,
+  StatusTime,
+  SectionCard,
+  SectionTitle,
+} from '@/shared/ui'
 import './overview-code-facts.css'
 
 function CodeFact({
@@ -143,11 +149,11 @@ export function OverviewCodeFacts({
   const hasFunctions = functionMetrics.some((id) => ids.has(id))
   const hasDuplicates = duplicationMetrics.some((id) => ids.has(id))
   return (
-    <section
-      className="cp-surface cp-detail-panel cp-component-overview__section cp-code-facts"
-      aria-labelledby="overview-facts-heading"
+    <SectionCard
+      className="cp-detail-panel cp-component-overview__section cp-code-facts"
+      titleId="overview-facts-heading"
+      title="Структура кода"
     >
-      <h2 id="overview-facts-heading">Структура кода</h2>
       {!hasVolume && !hasFunctions && !hasDuplicates ? (
         <EmptyState
           title={
@@ -172,7 +178,7 @@ export function OverviewCodeFacts({
               )}
               {hasDuplicates && (
                 <Card className="cp-surface cp-code-facts__card">
-                  <h3>Дублирование</h3>
+                  <SectionTitle as="h3">Дублирование</SectionTitle>
                   <ul className="cp-code-facts__metrics" role="list">
                     {duplicationMetrics.map((id) => (
                       <CodeFact key={id} facts={facts} id={id} compact />
@@ -184,7 +190,7 @@ export function OverviewCodeFacts({
           )}
           {hasFunctions && (
             <Card className="cp-surface cp-code-facts__card">
-              <h3>Функции</h3>
+              <SectionTitle as="h3">Функции</SectionTitle>
               <ul className="cp-code-facts__metrics" role="list">
                 {functionMetrics.map((id) => (
                   <CodeFact key={id} facts={facts} id={id} compact />
@@ -194,6 +200,6 @@ export function OverviewCodeFacts({
           )}
         </div>
       )}
-    </section>
+    </SectionCard>
   )
 }

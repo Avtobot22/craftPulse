@@ -441,13 +441,6 @@ export function StructureEditor({
           )}
         </section>
       )}
-      <p role="status">Сохранённая версия структуры: {snapshot.data.version}</p>
-      {editor.dirty && (
-        <p>Изменения в черновике вступят в силу после подтверждения.</p>
-      )}
-      {!draft.teams.length && !draft.projects.length && (
-        <p>Добавьте команду и проект, чтобы настроить срезы отчётов.</p>
-      )}
       <form className="cp-org" onSubmit={submit} noValidate>
         <StructureErrors issues={editor.issues} showIssue={showIssue} />
         <div className="cp-org__workspace">
@@ -513,7 +506,19 @@ export function StructureEditor({
             />
           </div>
         )}
-        <div className="cp-org__bar cp-org__actions">
+        <div className="cp-surface cp-org__bar cp-org__actions">
+          <div className="cp-org__version">
+            {' '}
+            <p role="status">
+              Сохранённая версия структуры: {snapshot.data.version}
+            </p>
+            {editor.dirty && (
+              <p>Изменения в черновике вступят в силу после подтверждения.</p>
+            )}
+            {!draft.teams.length && !draft.projects.length && (
+              <p>Добавьте команду и проект, чтобы настроить срезы отчётов.</p>
+            )}
+          </div>
           <Button type="submit" view="normal" disabled={!editor.dirty}>
             Просмотреть изменения
           </Button>

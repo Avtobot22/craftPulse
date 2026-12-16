@@ -1,3 +1,4 @@
+import { SectionCard } from './section-card'
 import type { ReactNode } from 'react'
 import type { CheckExecution } from '@/shared/api'
 import { FactBar } from './snapshot-facts'
@@ -118,10 +119,9 @@ export function CloudStatus({
     )
   if (!entries.length)
     return (
-      <section className="cp-cloud-panel cp-surface">
-        <h2>Последние запуски</h2>
+      <SectionCard className="cp-cloud-panel" title="Последние запуски">
         {children}
-      </section>
+      </SectionCard>
     )
   return (
     <EventJournal

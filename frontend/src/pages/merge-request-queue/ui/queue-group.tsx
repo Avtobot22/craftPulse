@@ -11,6 +11,7 @@ import {
   StaleState,
   UnavailableRedirect,
   useInspectionReturn,
+  SectionHeader,
 } from '@/shared/ui'
 import { waitGroups } from '../model/queue-search'
 import type { WaitGroup } from '../model/queue-search'
@@ -67,9 +68,6 @@ export function QueueGroup({
   )
   const results = page && (
     <>
-      <p className="cp-mr-queue__updated">
-        Получено <ActivityTime instant={refreshedAt} />
-      </p>
       <RestrictedResults access_limited={Boolean(limited)} />
       {sourceLost && (
         <p role="status">Подключение к источнику потеряло доступ.</p>
@@ -91,14 +89,23 @@ export function QueueGroup({
 
   return (
     <section aria-labelledby={id} className="cp-mr-queue__group">
-      <h2 id={id} tabIndex={-1}>
-        {title}
-      </h2>
-      <p>
-        {kind === 'no_reviewer'
-          ? 'До назначения ревьюера.'
-          : 'До первого ответа участника в обсуждении.'}
-      </p>
+      <SectionHeader
+        titleId={id}
+        titleProps={{ tabIndex: -1 }}
+        title={title}
+        description={
+          kind === 'no_reviewer'
+            ? 'До назначения ревьюера.'
+            : 'До первого ответа участника в обсуждении.'
+        }
+        actions={
+          page && (
+            <span className="cp-mr-queue__updated">
+              Получено <ActivityTime instant={refreshedAt} />
+            </span>
+          )
+        }
+      />
       {pending ? (
         <LoadingState />
       ) : page && stale ? (

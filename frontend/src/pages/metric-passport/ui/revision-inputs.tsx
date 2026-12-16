@@ -1,5 +1,5 @@
 import { isUtcTimeZone } from '@/shared/lib/date-time'
-import { EmptyState } from '@/shared/ui'
+import { EmptyState, SectionCard } from '@/shared/ui'
 import { MetricTime } from '@/entities/metric'
 import type { MetricRevision } from '@/shared/api'
 
@@ -64,8 +64,10 @@ export function RevisionInputs({
   }
   return (
     <>
-      <section aria-labelledby="metric-revision">
-        <h2 id="metric-revision">Ревизия {revision.revision_no}</h2>
+      <SectionCard
+        titleId="metric-revision"
+        title={<> Ревизия {revision.revision_no}</>}
+      >
         <dl className="cp-metric-passport__details">
           <dt>Период</dt>
           <dd>
@@ -109,9 +111,8 @@ export function RevisionInputs({
             />
           </dd>
         </dl>
-      </section>
-      <section aria-labelledby="metric-inputs">
-        <h2 id="metric-inputs">Версии входов</h2>
+      </SectionCard>
+      <SectionCard titleId="metric-inputs" title="Версии входов">
         {inputs.size ? (
           <ul>
             {[...inputs].map(([name, count]) => (
@@ -124,9 +125,8 @@ export function RevisionInputs({
         ) : (
           <EmptyState title="Нет сведений о версиях входов." />
         )}
-      </section>
-      <section aria-labelledby="metric-watermarks">
-        <h2 id="metric-watermarks">Полнота по подключениям</h2>
+      </SectionCard>
+      <SectionCard titleId="metric-watermarks" title="Полнота по подключениям">
         {revision.source_watermarks.length ? (
           <ul>
             {revision.source_watermarks.map((source) => (
@@ -158,7 +158,7 @@ export function RevisionInputs({
         ) : (
           <EmptyState title="Нет сведений о полноте подключений." />
         )}
-      </section>
+      </SectionCard>
     </>
   )
 }

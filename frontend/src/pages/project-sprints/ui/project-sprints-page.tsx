@@ -26,6 +26,7 @@ import {
   PageHeading,
   SectionNavigation,
   SingleSelect,
+  SectionCard,
 } from '@/shared/ui'
 
 const ProjectPlanning = lazy(async () => ({
@@ -544,10 +545,12 @@ function Report({
       )}
       {data && (
         <>
-          <section className="cp-surface cp-sprints__panel">
-            <h2>
-              {exact ? 'Результат спринта' : 'Результат за выбранные спринты'}
-            </h2>
+          <SectionCard
+            className="cp-sprints__panel"
+            title={
+              exact ? 'Результат спринта' : 'Результат за выбранные спринты'
+            }
+          >
             <p>
               Уникальные задачи по исходным планам. Закрытые спринты учитываются
               на момент закрытия, активные показывают прогноз.
@@ -567,12 +570,14 @@ function Report({
             {!data.data.length && (
               <EmptyState title="В этом интервале нет доступных спринтов для выбранной команды." />
             )}
-          </section>
+          </SectionCard>
         </>
       )}
       {sprints.length > 0 && (
-        <section className="cp-surface cp-sprints__panel">
-          <h2>Выполнение исходного плана по спринтам</h2>
+        <SectionCard
+          className="cp-sprints__panel"
+          title="Выполнение исходного плана по спринтам"
+        >
           <SprintMatrix
             key={JSON.stringify([calendar?.[0], team])}
             rows={sprints}
@@ -588,7 +593,7 @@ function Report({
               })
             }}
           />
-        </section>
+        </SectionCard>
       )}
       {data && (
         <>

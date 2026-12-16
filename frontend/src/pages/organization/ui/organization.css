@@ -1,6 +1,6 @@
 .cp-org {
   display: grid;
-  gap: 16px;
+  gap: var(--cp-section-gap);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -12,11 +12,6 @@
   gap: 10px;
 }
 
-.cp-org__bar h2 {
-  margin-block: 0;
-  margin-inline-end: auto;
-}
-
 .cp-org__workspace,
 .cp-org__lists,
 .cp-org__editor,
@@ -25,6 +20,11 @@
   gap: 12px;
   align-content: start;
   min-inline-size: 0;
+}
+
+.cp-org__workspace,
+.cp-org__lists {
+  gap: var(--cp-section-gap);
 }
 
 .cp-org__workspace {
@@ -42,10 +42,6 @@
 .cp-org__list,
 .cp-org__editor {
   min-inline-size: 0;
-}
-
-.cp-org__editor > h2 {
-  margin: 0;
 }
 
 .cp-org__table {
@@ -89,4 +85,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+.cp-org__version {
+  flex: 1 1 18rem;
+}
+.cp-org__version p {
+  margin: 0;
+}
+@media (max-width: 767px) {
+  .cp-org__version {
+    flex-basis: auto;
+  }
 }

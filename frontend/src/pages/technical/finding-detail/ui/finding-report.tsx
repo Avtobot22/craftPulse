@@ -2,7 +2,7 @@ import { generatePath } from 'react-router'
 import { CommitSha } from '@/entities/check-report'
 import type { components } from '@/shared/api'
 import { contractLabel, routePaths } from '@/shared/config'
-import { InspectionLink } from '@/shared/ui'
+import { InspectionLink, SectionCard } from '@/shared/ui'
 import type { FindingDetail } from '../model/finding-links'
 
 type Report = components['schemas']['FindingDetail']['report']
@@ -28,8 +28,7 @@ export function FindingReport({
   canReadPipeline: boolean
 }) {
   return (
-    <section>
-      <h2>Источник проверки</h2>
+    <SectionCard title="Источник проверки">
       <dl className="cp-finding-detail__facts">
         <div>
           <dt>Инструмент</dt>
@@ -99,6 +98,6 @@ export function FindingReport({
           Открыть запуск CI на этом коммите
         </InspectionLink>
       )}
-    </section>
+    </SectionCard>
   )
 }

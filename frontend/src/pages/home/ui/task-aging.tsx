@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { listTasks } from '@/shared/api'
 import type { ApiClient, TaskWorkAging } from '@/shared/api'
 import { routePaths, taskAgeBands, taskAgingStages } from '@/shared/config'
-import { DataTable, EmptyState } from '@/shared/ui'
+import { DataTable, EmptyState, SectionCard } from '@/shared/ui'
 import { operationsLink } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
 import './task-aging.css'
@@ -41,8 +41,18 @@ export function TaskAging({ api, project, team }: Props) {
   const aging =
     data?.empty_reason === 'history_not_received' ? undefined : data?.work_aging
   return (
-    <section className="cp-ops__panel cp-task-aging" aria-labelledby={heading}>
-      <h2 id={heading}>Какие задачи застряли и где?</h2>
+    <SectionCard
+      className="cp-ops__panel cp-task-aging"
+      titleId={heading}
+      title="Какие задачи застряли и где?"
+      actions={
+        <Link
+          to={link(routePaths.taskList, { over_target: 'true', sort: '-age' })}
+        >
+          Задачи за целевым сроком
+        </Link>
+      }
+    >
       {!aging ? (
         query.isError ? (
           <p role="status">
@@ -101,7 +111,7 @@ export function TaskAging({ api, project, team }: Props) {
           <UnmappedStatuses aging={aging} link={link} />
         </>
       )}
-    </section>
+    </SectionCard>
   )
 }
 

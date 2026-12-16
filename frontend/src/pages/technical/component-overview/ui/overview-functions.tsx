@@ -1,5 +1,5 @@
 import { useVisualMode } from '@/shared/lib/visual-mode'
-import { FactBar, FactTable } from '@/shared/ui'
+import { FactBar, FactTable, SectionCard, SectionTitle } from '@/shared/ui'
 import { SourceLink } from '@/entities/activity'
 import { formatFindingLocation } from '@/entities/finding'
 import type { components } from '@/shared/api'
@@ -12,11 +12,11 @@ export function OverviewFunctions({
   const visual = useVisualMode()
   if (!functions.length) return null
   return (
-    <section
-      className="cp-surface cp-detail-panel cp-component-overview__section"
-      aria-labelledby="overview-function-heading"
+    <SectionCard
+      className="cp-detail-panel cp-component-overview__section"
+      titleId="overview-function-heading"
+      title="Измеренные функции"
     >
-      <h2 id="overview-function-heading">Измеренные функции</h2>
       {visual ? (
         <FactTable
           label="Измеренные функции"
@@ -77,7 +77,7 @@ export function OverviewFunctions({
                 className="cp-surface cp-component-overview__card"
                 key={index}
               >
-                <h3>{item.name || 'Функция'}</h3>
+                <SectionTitle as="h3">{item.name || 'Функция'}</SectionTitle>
                 <SourceLink url={item.source_url ?? null}>
                   {location}
                 </SourceLink>
@@ -110,7 +110,7 @@ export function OverviewFunctions({
           })}
         </ul>
       )}
-    </section>
+    </SectionCard>
   )
 }
 

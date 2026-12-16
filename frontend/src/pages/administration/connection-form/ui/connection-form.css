@@ -1,7 +1,7 @@
 .cp-connection__form,
 .cp-connection__settings {
   display: grid;
-  gap: 16px;
+  gap: var(--cp-section-gap);
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
 }
@@ -14,11 +14,6 @@
 
 .cp-connection__settings {
   max-inline-size: 720px;
-}
-
-.cp-connection__probe h2 {
-  margin: 0;
-  font-size: var(--g-text-subheader-3-font-size);
 }
 
 .cp-connection__probe-feedback {

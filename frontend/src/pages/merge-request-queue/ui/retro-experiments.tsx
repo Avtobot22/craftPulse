@@ -19,6 +19,8 @@ import {
   InspectionLink,
   LoadingState,
   EmptyState,
+  SectionTitle,
+  SectionHeader,
 } from '@/shared/ui'
 import { waitGroups } from '../model/queue-search'
 import { RetroCreate } from './retro-create'
@@ -90,20 +92,26 @@ export function RetroExperiments({
       ref={section}
       aria-labelledby="retro-heading"
     >
-      <h2 id="retro-heading">Эксперименты ретроспективы</h2>
-      {!anchored && !evidence && (
-        <div>
-          <Button
-            aria-expanded={open}
-            aria-controls="retro-content"
-            onClick={() => {
-              setExpanded(!expanded)
-            }}
-          >
-            {open ? 'Свернуть эксперименты' : 'Показать эксперименты'}
-          </Button>
-        </div>
-      )}
+      <SectionHeader
+        titleId="retro-heading"
+        title="Эксперименты ретроспективы"
+        actions={
+          !anchored &&
+          !evidence && (
+            <div>
+              <Button
+                aria-expanded={open}
+                aria-controls="retro-content"
+                onClick={() => {
+                  setExpanded(!expanded)
+                }}
+              >
+                {open ? 'Свернуть эксперименты' : 'Показать эксперименты'}
+              </Button>
+            </div>
+          )
+        }
+      />
       {open && (
         <div id="retro-content" className="cp-retro__content">
           {saved && <p role="status">{saved}</p>}
@@ -142,7 +150,7 @@ export function RetroExperiments({
                   </div>
                 ) : (
                   first.canManage && (
-                    <p>
+                    <p className="cp-surface">
                       Чтобы запланировать изменение, выберите «Создать
                       эксперимент» у MR в очереди.
                     </p>
@@ -214,7 +222,9 @@ function RetroCard({
       className="cp-retro__card cp-surface"
       aria-labelledby={`retro-${entry.id}`}
     >
-      <h3 id={`retro-${entry.id}`}>{entry.change}</h3>
+      <SectionTitle as="h3" id={`retro-${entry.id}`}>
+        {entry.change}
+      </SectionTitle>
       <p className="cp-retro__text">Гипотеза — {entry.hypothesis}</p>
       <p>
         <InspectionLink id={`retro-evidence-${entry.id}`} to={target}>

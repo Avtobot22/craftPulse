@@ -29,7 +29,7 @@ import type { SectionId } from '../model/workspace-sections'
 import { activityCheckUnavailable } from './project-history'
 import { TaskDebt } from './task-debt'
 import { ReviewAge } from './review-overview'
-import { CloudStatus } from '@/shared/ui'
+import { CloudStatus, SectionCard } from '@/shared/ui'
 
 interface Props {
   api: ApiClient
@@ -39,26 +39,6 @@ interface Props {
   visible: readonly SectionId[]
 }
 type Panel = Props & { link: ScopeLink }
-function Card({
-  title,
-  action,
-  children,
-}: {
-  title: string
-  action?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="pv-card" aria-label={title}>
-      <div className="pv-between">
-        <h2>{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
 function Result<T>({
   query,
   children,
@@ -134,9 +114,10 @@ function Builds({ api, project, link, actions }: Panel) {
     refetchOnMount: 'always',
   })
   return (
-    <Card
+    <SectionCard
+      className="pv-card"
       title="Сборки по неделям"
-      action={<SectionLink id="project-activity">Все сборки</SectionLink>}
+      actions={<SectionLink id="project-activity">Все сборки</SectionLink>}
     >
       <Result query={query}>
         {(data) => {
@@ -249,7 +230,7 @@ function Builds({ api, project, link, actions }: Panel) {
           )
         }}
       </Result>
-    </Card>
+    </SectionCard>
   )
 }
 
@@ -264,9 +245,10 @@ function Reviews({ api, project, link, actions }: Panel) {
     refetchOnMount: 'always',
   })
   return (
-    <Card
+    <SectionCard
+      className="pv-card"
       title="Открытые запросы на слияние"
-      action={<Link to={link(routePaths.mergeRequestQueue)}>Ревью</Link>}
+      actions={<Link to={link(routePaths.mergeRequestQueue)}>Ревью</Link>}
     >
       <Result query={query}>
         {(page) => (
@@ -276,7 +258,7 @@ function Reviews({ api, project, link, actions }: Panel) {
           </>
         )}
       </Result>
-    </Card>
+    </SectionCard>
   )
 }
 
@@ -393,9 +375,10 @@ function Delivery({ api, project, team, link, actions }: Panel) {
   })
   return (
     <>
-      <Card
+      <SectionCard
+        className="pv-card"
         title="Путь задачи"
-        action={
+        actions={
           <Link to={{ ...link(routePaths.taskList), hash: '#kanban' }}>
             Канбан
           </Link>
@@ -419,16 +402,16 @@ function Delivery({ api, project, team, link, actions }: Panel) {
             </>
           )}
         </Result>
-      </Card>
+      </SectionCard>
       {query.isSuccess &&
         query.isFetchedAfterMount &&
         query.data.delivery_paths &&
         (query.data.delivery_paths.debt_history?.length ||
         query.data.delivery_paths.debt_unavailable ? (
           <div className="pv-debt">
-            <Card title="Изменения техдолга">
+            <SectionCard className="pv-card" title="Изменения техдолга">
               <TaskDebt data={query.data.delivery_paths} link={link} />
-            </Card>
+            </SectionCard>
           </div>
         ) : null)}
     </>
@@ -447,7 +430,11 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
   const path = generatePath(routePaths.baselines, { projectId: project })
   return (
     <>
-      <Card title="Базовые линии" action={<Link to={link(path)}>Матрица</Link>}>
+      <SectionCard
+        className="pv-card"
+        title="Базовые линии"
+        actions={<Link to={link(path)}>Матрица</Link>}
+      >
         <Result query={q}>
           {({ data, components }) => {
             if (!data.length)
@@ -555,11 +542,12 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
             )
           }}
         </Result>
-      </Card>
+      </SectionCard>
       {quality && (
-        <Card
+        <SectionCard
+          className="pv-card"
           title="Сложность кода"
-          action={<SectionLink id="project-code">По компонентам</SectionLink>}
+          actions={<SectionLink id="project-code">По компонентам</SectionLink>}
         >
           <Result query={q}>
             {(page) => {
@@ -626,7 +614,7 @@ function Baselines({ api, project, link, actions, visible }: Panel) {
               )
             }}
           </Result>
-        </Card>
+        </SectionCard>
       )}
     </>
   )
@@ -638,9 +626,10 @@ function Cloud({ api, project, link }: Panel) {
     refetchInterval: 30000,
   })
   return (
-    <Card
+    <SectionCard
+      className="pv-card"
       title="Облачные проверки"
-      action={
+      actions={
         <Link
           to={link(
             generatePath(routePaths.ciConfiguration, { projectId: project }),
@@ -659,7 +648,7 @@ function Cloud({ api, project, link }: Panel) {
           )
         }
       </Result>
-    </Card>
+    </SectionCard>
   )
 }
 function Findings({
@@ -681,9 +670,10 @@ function Findings({
   })
   const filters = { finding_kind: kind }
   return (
-    <Card
+    <SectionCard
+      className="pv-card"
       title={kind === 'code' ? 'Замечания к коду' : 'Документация'}
-      action={<Link to={link(routePaths.findings, filters)}>Находки</Link>}
+      actions={<Link to={link(routePaths.findings, filters)}>Находки</Link>}
     >
       <Result query={q}>
         {(page) => {
@@ -729,7 +719,7 @@ function Findings({
           )
         }}
       </Result>
-    </Card>
+    </SectionCard>
   )
 }
 
@@ -757,11 +747,11 @@ export default function VisualOverview(props: Props) {
         (findings ? (
           <Findings {...panel} kind="docs" />
         ) : (
-          <Card title="Документация">
+          <SectionCard className="pv-card" title="Документация">
             <SectionLink id="project-documents-title">
               Открыть документы проекта
             </SectionLink>
-          </Card>
+          </SectionCard>
         ))}
     </div>
   )

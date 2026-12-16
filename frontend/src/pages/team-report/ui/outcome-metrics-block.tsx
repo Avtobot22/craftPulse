@@ -4,7 +4,7 @@ import { teamTargetVersionsKey } from '@/shared/api'
 import type { ApiClient } from '@/shared/api'
 import { loadTargetVersions } from '../api/metric-details'
 import type { ReportSeries } from '@/shared/api'
-import { DataTable } from '@/shared/ui'
+import { DataTable, SectionHeader } from '@/shared/ui'
 import { groupLabel } from '../model/metric-details'
 import { formatTime, seriesKey } from '../model/metrics'
 import type { ReportBlockProps } from '../model/metrics'
@@ -175,19 +175,31 @@ function CurrentTargetVersions({
       className="cp-team-report__block"
       aria-labelledby="team-report-target-versions"
     >
-      <h3 id="team-report-target-versions">
-        Действующие целевые сроки команды
-      </h3>
-      <p>Доли по шагам рассчитаны по настройкам выбранной ревизии.</p>
-      {!canRead ? (
-        <p>Для просмотра версий нужен доступ к настройкам процесса команды.</p>
-      ) : (
+      <SectionHeader
+        titleProps={{ as: 'h3' }}
+        titleId="team-report-target-versions"
+        title="Действующие целевые сроки команды"
+        description={
+          <>
+            <p>Доли по шагам рассчитаны по настройкам выбранной ревизии.</p>
+            {!canRead ? (
+              <p>
+                Для просмотра версий нужен доступ к настройкам процесса команды.
+              </p>
+            ) : (
+              query.isSuccess &&
+              !versions.size && <p>Для выбранных групп сроки не заданы.</p>
+            )}
+          </>
+        }
+      />
+      {canRead && (
         <>
           <DetailsStatus
             query={query}
             reason="Не удалось прочитать версии сроков"
           />
-          {versions.size > 0 ? (
+          {versions.size > 0 && (
             <DataTable label="Версии целевых сроков" bounded>
               <thead>
                 <tr>
@@ -210,8 +222,6 @@ function CurrentTargetVersions({
                 ))}
               </tbody>
             </DataTable>
-          ) : (
-            query.isSuccess && <p>Для выбранных групп сроки не заданы.</p>
           )}
         </>
       )}
@@ -239,8 +249,11 @@ export function TargetComplianceBlock({
       className="cp-team-report__block"
       aria-labelledby="team-report-targets"
     >
-      <h2 id="team-report-targets">Соблюдение целевых сроков</h2>
-      <p>Задачи без размера или целевого срока учитываются как неизвестные.</p>
+      <SectionHeader
+        titleId="team-report-targets"
+        title="Соблюдение целевых сроков"
+        description="Задачи без размера или целевого срока учитываются как неизвестные."
+      />
       <OutcomePoints block={block} metricId="T10" />
       <CurrentTargetVersions
         block={block}
@@ -263,11 +276,11 @@ export function ReopeningsBlock({ block }: { block: ReportBlockProps }) {
       className="cp-team-report__block"
       aria-labelledby="team-report-reopenings"
     >
-      <h2 id="team-report-reopenings">Переоткрытия workflow</h2>
-      <p>
-        Доля переоткрытий workflow среди задач с завершённым окном наблюдения.
-        Незрелые задачи показаны отдельно и исключены из знаменателя.
-      </p>
+      <SectionHeader
+        titleId="team-report-reopenings"
+        title="Переоткрытия workflow"
+        description="Доля переоткрытий workflow среди задач с завершённым окном наблюдения. Незрелые задачи показаны отдельно и исключены из знаменателя."
+      />
       <OutcomePoints block={block} metricId="T23" />
     </section>
   )

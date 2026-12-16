@@ -8,6 +8,7 @@ import {
   ChangeConfirmationDialog,
   UnavailableRedirect,
   UnsavedChangesDialog,
+  SectionTitle,
 } from '@/shared/ui'
 import type {
   ChangeAttempt,
@@ -169,7 +170,9 @@ export function RoleEditor({
         add()
       }}
     >
-      <h3 id="user-roles-title">Роли и области</h3>
+      <SectionTitle as="h3" id="user-roles-title">
+        Роли и области
+      </SectionTitle>
       <p>Роль не расширяет права в источниках.</p>
       <p>Версия набора ролей: {snapshot.etag ?? 'Недоступна'}</p>
       {!versionAvailable && (

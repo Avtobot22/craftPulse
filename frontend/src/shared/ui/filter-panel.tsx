@@ -1,3 +1,4 @@
+import { SectionTitle } from './section-card'
 import { Sliders } from '@gravity-ui/icons'
 import { Button, Icon, Label } from '@gravity-ui/uikit'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
@@ -95,7 +96,7 @@ export function FilterPanel({
     <>
       <div className="cp-filter-form__heading">
         <Icon data={Sliders} size={18} />
-        <h2>{heading}</h2>
+        <SectionTitle>{heading}</SectionTitle>
       </div>
       <div
         ref={layoutRef}

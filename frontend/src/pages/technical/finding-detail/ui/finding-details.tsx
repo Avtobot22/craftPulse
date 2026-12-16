@@ -1,3 +1,4 @@
+import { SectionCard } from '@/shared/ui'
 import { FindingRow } from '@/entities/finding'
 import { RestrictedResults } from '@/entities/result-access'
 import type { ApiClient } from '@/shared/api'
@@ -44,8 +45,7 @@ export function FindingDetails({
     <>
       <RestrictedResults redactions={finding.redactions} />
       <div className="cp-finding-detail__columns">
-        <section>
-          <h2>Правило и место</h2>
+        <SectionCard title="Правило и место">
           <FindingRow
             finding={finding}
             locationUrl={sonarIssue ? undefined : locationUrl}
@@ -65,9 +65,10 @@ export function FindingDetails({
               {finding.package.version && `, ${finding.package.version}`}
             </p>
           )}
-        </section>
-        <section>
-          <h2>{resolved ? 'Исправление зафиксировано' : 'Что проверить'}</h2>
+        </SectionCard>
+        <SectionCard
+          title={resolved ? 'Исправление зафиксировано' : 'Что проверить'}
+        >
           {resolved && (
             <p>
               Проверка больше не обнаруживает находку. Сравнение покажет, на
@@ -105,7 +106,7 @@ export function FindingDetails({
               ))}
             </dl>
           )}
-        </section>
+        </SectionCard>
       </div>
       <FindingReport
         report={finding.report}

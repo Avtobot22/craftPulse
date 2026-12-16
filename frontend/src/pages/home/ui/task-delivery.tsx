@@ -10,7 +10,7 @@ import {
   providerLabel,
   routePaths,
 } from '@/shared/config'
-import { DataTable, EmptyState } from '@/shared/ui'
+import { DataTable, EmptyState, SectionCard } from '@/shared/ui'
 import { TaskDebt } from './task-debt'
 import { operationsLink } from '../model/operations'
 import type { ScopeLink } from '../model/operations'
@@ -42,11 +42,11 @@ export function TaskDelivery({ api, project, team }: Props) {
   const page = waiting || query.isError ? undefined : query.data
   const data = page?.delivery_paths
   return (
-    <section
+    <SectionCard
       className="cp-ops__panel cp-task-delivery"
-      aria-labelledby={heading}
+      titleId={heading}
+      title="Какие задачи дошли до MR и проверки?"
     >
-      <h2 id={heading}>Какие задачи дошли до MR и проверки?</h2>
       {waiting ? (
         <p role="status">Загружаем связи задач, MR и сборок…</p>
       ) : query.isError ? (
@@ -99,7 +99,7 @@ export function TaskDelivery({ api, project, team }: Props) {
           }
         />
       )}
-    </section>
+    </SectionCard>
   )
 }
 

@@ -1,5 +1,5 @@
 import { generatePath, useSearchParams } from 'react-router'
-import { InspectionLink } from '@/shared/ui'
+import { InspectionLink, SectionCard } from '@/shared/ui'
 import { SourceLink } from '@/entities/activity'
 import { FindingStatus, formatFindingLocation } from '@/entities/finding'
 import { RestrictedResults } from '@/entities/result-access'
@@ -46,11 +46,11 @@ export function DocumentationEvidence({ finding }: { finding: FindingDetail }) {
       )
   return (
     <div className="cp-doc-finding__evidence">
-      <section
-        className="cp-surface cp-detail-panel"
-        aria-labelledby="documentation-location"
+      <SectionCard
+        className="cp-detail-panel"
+        titleId="documentation-location"
+        title="Место и правило"
       >
-        <h2 id="documentation-location">Место и правило</h2>
         <p role="status">
           <FindingStatus state={finding.state} prefix="Состояние: " />
         </p>
@@ -80,12 +80,12 @@ export function DocumentationEvidence({ finding }: { finding: FindingDetail }) {
         {finding.state !== 'resolved' && outcome && <p>{outcome}</p>}
         {evidence.rule_description && <p>{evidence.rule_description}</p>}
         <SourceLink url={finding.source_url ?? null} />
-      </section>
-      <section
-        className="cp-surface cp-detail-panel"
-        aria-labelledby="documentation-report"
+      </SectionCard>
+      <SectionCard
+        className="cp-detail-panel"
+        titleId="documentation-report"
+        title="Отчёт проверки"
       >
-        <h2 id="documentation-report">Отчёт проверки</h2>
         {report.pipeline_id && report.sha && (
           <p>
             <InspectionLink
@@ -119,7 +119,7 @@ export function DocumentationEvidence({ finding }: { finding: FindingDetail }) {
           <dt>Полнота</dt>
           <dd>{contractLabel(completeness, report.completeness)}</dd>
         </dl>
-      </section>
+      </SectionCard>
     </div>
   )
 }

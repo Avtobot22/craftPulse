@@ -21,6 +21,8 @@ import {
   HistoryDisclosure,
   InspectionLink,
   EmptyState,
+  SectionCard,
+  SectionTitle,
 } from '@/shared/ui'
 import { ExceptionReview } from './exception-review'
 
@@ -79,12 +81,15 @@ export function ExceptionHistory({
 
   return (
     <>
-      <section className="cp-surface cp-detail-panel">
-        <Text as="h2" variant="header-2" tabIndex={-1}>
-          {state === 'pending' && current.status === 'approved'
+      <SectionCard
+        className="cp-detail-panel"
+        titleProps={{ tabIndex: -1 }}
+        title={
+          state === 'pending' && current.status === 'approved'
             ? 'Начало действия ещё не наступило'
-            : exceptionStatus(state)}
-        </Text>
+            : exceptionStatus(state)
+        }
+      >
         {current.external_authority && (
           <p>Источник решения: {current.external_authority}</p>
         )}
@@ -131,11 +136,8 @@ export function ExceptionHistory({
           reject={mayReview}
           withdraw={mayWithdraw}
         />
-      </section>
-      <section className="cp-surface cp-detail-panel">
-        <Text as="h2" variant="header-2">
-          Версии
-        </Text>
+      </SectionCard>
+      <SectionCard className="cp-detail-panel" title="Версии">
         <ul className="cp-exceptions__list">
           {versions.map((version) => (
             <li key={version.version_no}>
@@ -178,11 +180,8 @@ export function ExceptionHistory({
             </li>
           ))}
         </ul>
-      </section>
-      <section className="cp-surface cp-detail-panel">
-        <Text as="h2" variant="header-2">
-          Переходы
-        </Text>
+      </SectionCard>
+      <SectionCard className="cp-detail-panel" title="Переходы">
         {data.transitions.length ? (
           <JournalTable
             table={{ label: 'Переходы между состояниями' }}
@@ -238,7 +237,7 @@ export function ExceptionHistory({
         ) : (
           <EmptyState title="Переходов пока нет." />
         )}
-      </section>
+      </SectionCard>
     </>
   )
 }
@@ -254,11 +253,7 @@ function VersionCard({
 }) {
   return (
     <div className="cp-exceptions__version">
-      {title && (
-        <Text as="h3" variant="subheader-2">
-          {title}
-        </Text>
-      )}
+      {title && <SectionTitle as="h3">{title}</SectionTitle>}
       <div>
         <Label>
           {contractLabel(

@@ -21,6 +21,7 @@ import {
   LoadingState,
   StaleState,
   UnavailableRedirect,
+  SectionTitle,
 } from '@/shared/ui'
 import { TimelineLanes } from './timeline-lanes'
 import { readTimelineReturn } from '../model/timeline-return'
@@ -187,13 +188,7 @@ export function TimelineResults({
         className="cp-timeline__results"
         aria-labelledby="timeline-results"
       >
-        <Text
-          as="h2"
-          variant="header-2"
-          id="timeline-results"
-          ref={focusEvents}
-          tabIndex={-1}
-        >
+        <SectionTitle id="timeline-results" ref={focusEvents} tabIndex={-1}>
           {params.daily
             ? agenda
               ? 'Повестка дня'
@@ -201,7 +196,7 @@ export function TimelineResults({
             : completion
               ? 'Завершённые сборки'
               : 'События'}
-        </Text>
+        </SectionTitle>
         {params.daily && !agenda && (
           <p>
             До трёх изменений за день. Сначала сбои проверок и изменения связей,

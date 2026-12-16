@@ -1,4 +1,4 @@
-import { PageHeading } from '@/shared/ui'
+import { PageHeading, SectionCard } from '@/shared/ui'
 import {
   ArrowRight,
   ChartLine,
@@ -58,8 +58,7 @@ export function WelcomePage() {
           <small>Ваша роль: Администратор</small>
         </div>
       </div>
-      <section className="cp-welcome__plan">
-        <h2>Настройка организации</h2>
+      <SectionCard className="cp-welcome__plan" title="Настройка организации">
         <ol>
           {steps.map(({ icon: Icon, title, body }, i) => (
             <li key={title} aria-current={i === 0 ? 'step' : undefined}>
@@ -80,7 +79,7 @@ export function WelcomePage() {
             </li>
           ))}
         </ol>
-      </section>
+      </SectionCard>
     </section>
   )
 }

@@ -1,7 +1,7 @@
 .cp-doc-roots,
 .cp-doc-roots__form {
   display: grid;
-  gap: 1rem;
+  gap: var(--cp-section-gap);
   overflow-wrap: anywhere;
 }
 

@@ -1,6 +1,6 @@
 .cp-workflow-page {
   display: grid;
-  gap: var(--g-spacing-4);
+  gap: var(--cp-section-gap);
   min-width: 0;
 }
 
@@ -10,6 +10,10 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
+}
+
+.cp-workflow {
+  gap: var(--cp-section-gap);
 }
 
 .cp-workflow > section {

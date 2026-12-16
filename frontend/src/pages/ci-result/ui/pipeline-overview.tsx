@@ -1,4 +1,4 @@
-import { Button, Card, Text } from '@gravity-ui/uikit'
+import { Button, Card } from '@gravity-ui/uikit'
 import { useQuery } from '@tanstack/react-query'
 import {
   generatePath,
@@ -24,6 +24,8 @@ import {
   DataStateBadge,
   InspectionLink,
   EmptyState,
+  SectionCard,
+  SectionTitle,
 } from '@/shared/ui'
 import type { Pipeline, Usage } from '../model/pipeline'
 import { isAccessError, pipelineDuration, secondsText } from '../model/pipeline'
@@ -128,9 +130,7 @@ export function PipelineOverview({
   return (
     <Card className="cp-surface cp-ci-panel">
       <div className="cp-ci-heading">
-        <Text as="h2" variant="subheader-2">
-          Запуск CI
-        </Text>
+        <SectionTitle>Запуск CI</SectionTitle>
         <Button
           size="xl"
           view="outlined"
@@ -291,10 +291,12 @@ export function AttemptTotals({
 
 export function PipelineReports({ pipeline }: { pipeline: Pipeline }) {
   return (
-    <Card className="cp-surface cp-ci-panel">
-      <Text as="h2" variant="subheader-2" id="pipeline-reports" tabIndex={-1}>
-        Отчёты проверок
-      </Text>
+    <SectionCard
+      className="cp-ci-panel"
+      titleId="pipeline-reports"
+      titleProps={{ tabIndex: -1 }}
+      title="Отчёты проверок"
+    >
       {pipeline.reports.length === 0 ? (
         <EmptyState title="Нет сведений об отчётах." />
       ) : (
@@ -312,7 +314,7 @@ export function PipelineReports({ pipeline }: { pipeline: Pipeline }) {
           ))}
         </FactList>
       )}
-    </Card>
+    </SectionCard>
   )
 }
 
@@ -334,10 +336,12 @@ export function PipelineCoverage({
   coverage: Pipeline['coverage']
 }) {
   return (
-    <Card className="cp-surface cp-ci-panel">
-      <Text as="h2" variant="subheader-2" id="pipeline-coverage" tabIndex={-1}>
-        Покрытие
-      </Text>
+    <SectionCard
+      className="cp-ci-panel"
+      titleId="pipeline-coverage"
+      titleProps={{ tabIndex: -1 }}
+      title="Покрытие"
+    >
       <dl className="cp-ci-facts">
         <div>
           <dt>Покрытие строк</dt>
@@ -352,6 +356,6 @@ export function PipelineCoverage({
           </dd>
         </div>
       </dl>
-    </Card>
+    </SectionCard>
   )
 }
