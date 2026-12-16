@@ -1053,7 +1053,7 @@ func TestGitHubCollaboratorAccess(t *testing.T) {
 		want     adaptersdk.AccessDecisionDecision
 	}{
 		{"active collaborator", 204, false, adaptersdk.AccessDecisionDecisionAllowed},
-		{"revoked on public repository", 404, false, adaptersdk.AccessDecisionDecisionDenied},
+		{"revoked on private repository", 404, false, adaptersdk.AccessDecisionDecisionDenied},
 		{"provider unavailable", 503, false, adaptersdk.AccessDecisionDecisionUnknown},
 		{"renamed login now belongs to another account", 204, true, adaptersdk.AccessDecisionDecisionUnknown},
 	} {
@@ -1153,4 +1153,84 @@ func TestGitHubAdapterMissingHistoricalBaseKeepsEventCoverage(t *testing.T) {
 	require.NoError(t, json.Unmarshal(records["mr_revision/activity/opening"].Payload, &revision))
 	assert.Nil(t, revision.BaseSha)
 	assert.NotEmpty(t, revision.HeadSha)
+}
+
+func TestGitHubAdapterTargetedReadReusesOnlyPullNumber(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubFixture(t)
+	e.probe(t)
+	in := e.target.Fetch
+	e.fetch(t, in)
+	// Listing cannot be fetched again. The original scan has already seen 502.
+	f.failure.Store(http.StatusInternalServerError)
+	in.ObjectKeys = []adaptersdk.ObjectKey{{ObjectKind: adaptersdk.ObjectKeyObjectKindMergeRequest, NativeId: "502"}}
+	p, result := e.fetch(t, in)
+	require.True(t, p.Manifest.Selection.End)
+	var found bool
+	for _, rec := range result.Records {
+		if rec.Kind == "merge_request" {
+			require.Equal(t, "502", rec.NativeID)
+			found = true
+		}
+	}
+	require.True(t, found)
+	// Repository isolation and live history authorization still apply.
+	in.Scope.NativeScopeId = "8"
+	status, _ := e.call(t, http.MethodPost, "fetch", in)
+	require.GreaterOrEqual(t, status, 400)
+	in.Scope.NativeScopeId = "7"
+	f.historyFailure.Store(&githubHistoryFailure{path: "/repos/demo/project-7/issues/2/timeline", status: http.StatusForbidden})
+	status, body := e.call(t, http.MethodPost, "fetch", in)
+	require.GreaterOrEqual(t, status, 400)
+	var failure adaptersdk.AdapterError
+	require.NoError(t, json.Unmarshal(body, &failure))
+	require.Equal(t, adaptersdk.AdapterErrorCodeAuth, failure.Code)
+}
+
+func TestGitHubPublicRepositoryAccess(t *testing.T) {
+	t.Parallel()
+	e, f := newGitHubFixture(t)
+	e.probe(t)
+	f.githubMembership.Store(http.StatusForbidden)
+	e.target.CheckAccess.AccountNativeId = ""
+	check := func(want adaptersdk.AccessDecisionDecision) {
+		t.Helper()
+		status, body := e.call(t, http.MethodPost, "check-access", *e.target.CheckAccess)
+		require.Equal(t, http.StatusOK, status)
+		var result adaptersdk.CheckAccessResult
+		require.NoError(t, json.Unmarshal(body, &result))
+		require.Len(t, result.Decisions, 1)
+		assert.Equal(t, want, result.Decisions[0].Decision)
+		if want == adaptersdk.AccessDecisionDecisionAllowed {
+			assert.Equal(t, ptr("github_public_repository"), result.Decisions[0].ReasonCode)
+		}
+	}
+	const public = `{"id":7,"full_name":"demo/project-7","private":false,"visibility":"public"}`
+	f.responses["/repositories/7"] = json.RawMessage(public)
+	check(adaptersdk.AccessDecisionDecisionAllowed)
+	assert.Zero(t, f.membershipCalls.Load())
+	for _, raw := range []string{
+		`{"id":8,"full_name":"demo/project-8","private":false,"visibility":"public"}`,
+		`{"id":7,"full_name":"demo/project-7","private":true,"visibility":"public"}`,
+		`{"id":7,"full_name":"demo/project-7","private":false}`,
+		`{"id":7,"full_name":"demo/project-7","visibility":"public"}`,
+	} {
+		f.responses["/repositories/7"] = json.RawMessage(raw)
+		check(adaptersdk.AccessDecisionDecisionUnknown)
+	}
+	f.responses["/repositories/7"] = json.RawMessage(public)
+	f.historyFailure.Store(&githubHistoryFailure{path: "/repositories/7", status: http.StatusForbidden})
+	check(adaptersdk.AccessDecisionDecisionUnknown)
+	f.historyFailure.Store(nil)
+	e.target.CheckAccess.AccountNativeId = "invalid"
+	check(adaptersdk.AccessDecisionDecisionUnknown)
+	e.target.CheckAccess.AccountNativeId = "201"
+	check(adaptersdk.AccessDecisionDecisionAllowed)
+	e.target.CheckAccess.AccountNativeId = ""
+	f.responses["/repositories/7"] = json.RawMessage(`{"id":7,"full_name":"demo/project-7","private":true,"visibility":"private"}`)
+	check(adaptersdk.AccessDecisionDecisionDenied)
+	assert.Zero(t, f.membershipCalls.Load())
+	e.target.CheckAccess.AccountNativeId = "201"
+	f.githubMembership.Store(http.StatusNotFound)
+	check(adaptersdk.AccessDecisionDecisionDenied)
 }

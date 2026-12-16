@@ -147,6 +147,11 @@ WHERE organization_id = sqlc.arg(organization_id) AND id = sqlc.arg(id) AND stat
 -- name: AreaSources :many
 SELECT s.area_id::uuid AS area_id, s.connection_id, s.instance_id, s.scope_kind, s.native_scope_id, s.status AS scope_status,
     c.status AS connection_status, c.paused_until, c.access_mode, s.id AS scope_id, s.history_from, s.component_manifest_discovery,
+    EXISTS (SELECT 1 FROM connect.source_instance gh
+        WHERE gh.organization_id = c.organization_id AND gh.id = c.instance_id
+          AND gh.provider = 'github' AND gh.instance_key = 'https://github.com' AND gh.verified_at IS NOT NULL
+          AND c.adapter_kind = 'builtin' AND c.access_mode = 'service_account'
+          AND s.scope_kind = 'repository') AS can_check_public_github,
     EXISTS (SELECT 1 FROM connect.capability cap
         JOIN connect.source_instance src ON src.organization_id = c.organization_id AND src.id = c.instance_id
         WHERE cap.organization_id = c.organization_id AND cap.connection_id = c.id AND src.provider = 'github'

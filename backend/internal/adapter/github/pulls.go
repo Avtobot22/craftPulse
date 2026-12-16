@@ -102,6 +102,11 @@ func (s source) selectPulls(ctx context.Context, repo repository, period adapter
 		}
 		slices.Sort(pending)
 		pending = slices.Compact(pending)
+		if len(pending) == 1 && fingerprint == nil {
+			if number := s.pulls.lookup(s.pullKey(repo.ID, pending[0])); number > 0 {
+				return []coordinate{{ID: pending[0], Number: number}}, nil
+			}
+		}
 		for _, n := range pending[:min(len(pending), limit)] {
 			wanted[n] = true
 		}
@@ -124,6 +129,7 @@ func (s source) selectPulls(ctx context.Context, repo repository, period adapter
 		if err := p.validate(repo.ID); err != nil {
 			return err
 		}
+		s.pulls.remember(s.pullKey(repo.ID, p.ID), p.Number)
 		if fingerprint != nil {
 			line := id(p.ID) + "/" + id(int64(p.Number)) + "/" + p.UpdatedAt.UTC().Format(time.RFC3339Nano) + "\n"
 			_, _ = fingerprint.Write([]byte(line))
@@ -231,20 +237,37 @@ func (a *Adapter) Fetch(ctx context.Context, call adaptersdk.Call, in adaptersdk
 	if err != nil {
 		return nil, err
 	}
-	for _, item := range items[:min(len(items), limit)] {
-		if err := s.fetchPull(ctx, repo, item, in, m, page, writtenAccounts, nil); err != nil {
-			return nil, err
-		}
-		if m.Selection.NextCursor != nil {
-			return m, nil
-		}
-	}
-	if len(items) > limit {
-		last := items[limit-1]
-		m.Selection.End = false
-		m.Selection.NextCursor = &envelope.Cursor{ModifiedAt: last.UpdatedAt, NativeId: id(last.ID)}
+	err = readPullBatch(ctx, items, limit, m, func(item coordinate) error {
+		return s.fetchPull(ctx, repo, item, in, m, page, writtenAccounts, nil)
+	})
+	if err != nil {
+		return nil, err
 	}
 	return m, nil
+}
+
+func readPullBatch(ctx context.Context, items []coordinate, limit int, m *envelope.Manifest, visit func(coordinate) error) error {
+	// Fetch includes listing, history and profile requests. Once the first
+	// third of its budget is spent, leave the next PR for a fresh call.
+	// Always try the first item, even after a slow listing.
+	deadline, bounded := ctx.Deadline()
+	for i, item := range items {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := visit(item); err != nil {
+			return err
+		}
+		if m.Selection.NextCursor != nil || i+1 == len(items) {
+			break
+		}
+		if i+1 == limit || bounded && time.Until(deadline) <= 2*adaptersdk.SourceTimeout/3 {
+			m.Selection.End = false
+			m.Selection.NextCursor = &envelope.Cursor{ModifiedAt: item.UpdatedAt, NativeId: id(item.ID)}
+			break
+		}
+	}
+	return nil
 }
 
 func (s source) fetchPull(ctx context.Context, repo repository, item coordinate, in adaptersdk.FetchInput,
@@ -323,6 +346,10 @@ func (s source) fetchPull(ctx context.Context, repo repository, item coordinate,
 		h.truncated = true
 	}
 	if pending {
+		if item.UpdatedAt.IsZero() {
+			// A cached number has no timestamp. Resume against the live detail.
+			item = p.coordinate
+		}
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return adaptersdk.NewError(adaptersdk.AdapterErrorCodeTimeout, "GitHub Fetch deadline exceeded")
 		}

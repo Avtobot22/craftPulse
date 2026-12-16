@@ -29,7 +29,7 @@ type gate struct {
 
 // Decide narrows the scope of Authorize by the rights of the user in the sources, checked now or at most
 // 60 s ago (TZ 7.3, 13.4, 13.5). An area is open when a project of the roles holds it and the source allows
-// it; a denied, unknown or failed check, a paused connection, a lost access and a missing account close it.
+// it; a denied, unknown or failed check, a paused connection, a lost access and a missing required account close it.
 // An area no connection collected came only from an import and has no source rights to check. An object with
 // its own restriction is checked by itself and needs its area open as well. Closed data adds a note without
 // the number and names of what is hidden; a refusal of a requested area or object is audited. The result keeps
@@ -140,6 +140,12 @@ func (u *UseCase) pendingAreas(ctx context.Context, s entity.Subject, areas []en
 				acc = &found
 			}
 			accounts[src.InstanceID] = acc
+		}
+		if acc == nil && src.CanCheckPublicGitHub && src.Kind == entity.ScopeRepository {
+			// A member of this project may read public GitHub data without
+			// owning a GitHub account. The adapter must verify visibility now.
+			pending = append(pending, target{id: a, source: src})
+			continue
 		}
 		if acc == nil {
 			gates[a] = gate{closure: denied}
@@ -258,6 +264,10 @@ func (u *UseCase) objectGates(ctx context.Context, s entity.Subject, objects []e
 		t, ok := targets[o.AreaID]
 		if !ok {
 			// The area came from an import: the source has no rights of its objects to check.
+			continue
+		}
+		if t.publicOnly() {
+			out[o.ID] = gate{closure: denied, connection: t.source.ConnectionID}
 			continue
 		}
 		pending = append(pending, target{id: o.ID, source: t.source, account: t.account, linkVersion: t.linkVersion, object: o})

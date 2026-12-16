@@ -34,12 +34,13 @@ func (fakeTx) InOrgTx(ctx context.Context, _ entity.ID, fn func(context.Context)
 }
 
 type fakeOrg struct {
+	profile  entity.Profile
 	links    []entity.Link
 	accounts map[entity.ID]entity.UserAccount
 }
 
-func (*fakeOrg) Profile(context.Context, entity.ID, entity.ID, time.Time) (entity.Profile, error) {
-	return entity.Profile{}, nil
+func (f *fakeOrg) Profile(context.Context, entity.ID, entity.ID, time.Time) (entity.Profile, error) {
+	return f.profile, nil
 }
 
 func (f *fakeOrg) ProjectAreas(context.Context, entity.ID, time.Time) ([]entity.Link, error) {
@@ -53,6 +54,7 @@ func (f *fakeOrg) UserSourceAccount(_ context.Context, _, user, instance entity.
 
 // fakeSources answers CheckAccess by the native ID of the item; block holds every check until it is closed.
 type fakeSources struct {
+	reason    string
 	mode      entity.AccessMode
 	areas     []entity.AreaSource
 	mu        sync.Mutex
@@ -97,7 +99,7 @@ func (f *fakeSources) CheckAccess(ctx context.Context, _, _ entity.ID, in entity
 		if !ok {
 			d = entity.SourceUnknown
 		}
-		result.Decisions = append(result.Decisions, entity.SourceAccessDecision{Decision: d, CheckedAt: f.checkedAt()})
+		result.Decisions = append(result.Decisions, entity.SourceAccessDecision{Decision: d, ReasonCode: f.reason, CheckedAt: f.checkedAt()})
 	}
 	return result, nil
 }
@@ -705,4 +707,66 @@ func TestProjectListReturnsOnFirstConfirmedAreaWithoutGrantingPendingAreas(t *te
 	assert.True(t, got.Area(fast))
 	assert.False(t, got.Area(slow))
 	assert.Empty(t, got.Notes())
+}
+
+func TestDecide_PublicGitHubWithoutSourceAccount(t *testing.T) {
+	t.Parallel()
+	project := entity.ID{1}
+	for _, tc := range []struct {
+		name                string
+		verified, inProject bool
+		reason              string
+		want                bool
+		calls               int64
+	}{
+		{"project member", true, true, "github_public_repository", true, 1},
+		{"outside project", true, false, "github_public_repository", false, 0},
+		{"other source", false, true, "github_public_repository", false, 0},
+		{"no public evidence", true, true, "", false, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newDecideEnv()
+			delete(e.org.accounts, _instance)
+			area := e.area(project, "7", func(s *entity.AreaSource) { s.Kind = entity.ScopeRepository; s.CanCheckPublicGitHub = tc.verified })
+			e.sources.mode = entity.AccessServiceAccount
+			e.sources.reason = tc.reason
+			e.sources.set("7", entity.SourceAllowed)
+			scope := roleScope(project)
+			if !tc.inProject {
+				scope = roleScope(entity.ID{2})
+			}
+			got := e.decide(t, scope, entity.SourceQuery{Areas: []entity.ID{area}, Objects: []entity.RestrictedObject{{ID: entity.ID{8}, AreaID: area, Kind: entity.ObjectTask, NativeID: "8"}}})
+			assert.Equal(t, tc.want, got.Area(area))
+			assert.Empty(t, got.Objects())
+			assert.Equal(t, tc.calls, e.sources.calls.Load())
+		})
+	}
+}
+
+func TestManagerReadsPublicGitHubWithoutAccount(t *testing.T) {
+	t.Parallel()
+	e := newDecideEnv()
+	delete(e.org.accounts, _instance)
+	project, other := entity.ID{1}, entity.ID{2}
+	e.org.profile = entity.Profile{Roles: []entity.RoleAssignment{{Role: entity.RoleProjectManager, ProjectID: project}}, Areas: entity.Areas{Projects: []entity.Area{{ID: project}}}}
+	github := func(s *entity.AreaSource) { s.Kind = entity.ScopeRepository; s.CanCheckPublicGitHub = true }
+	public := e.area(project, "7", github)
+	private := e.area(project, "8", github)
+	outside := e.area(other, "9", github)
+	e.sources.mode = entity.AccessServiceAccount
+	e.sources.reason = "github_public_repository"
+	e.sources.set("7", entity.SourceAllowed)
+	e.sources.set("8", entity.SourceDenied)
+	e.sources.set("9", entity.SourceAllowed)
+	viewer := entity.Subject{OrganizationID: _org, UserID: _user}
+	for _, action := range []string{"mr.read", "report.read", "ci.read"} {
+		granted, err := e.uc.Authorize(t.Context(), viewer, entity.AccessRequest{Action: action, Area: entity.AreaRef{Kind: entity.AreaProject, ID: project}})
+		require.NoError(t, err)
+		got := e.decide(t, granted, entity.SourceQuery{Areas: []entity.ID{public, private, outside}})
+		assert.Equal(t, []entity.ID{public}, got.Areas())
+	}
+	e.clock.Advance(61 * time.Second)
+	e.sources.set("7", entity.SourceDenied)
+	got := e.decide(t, roleScope(project), entity.SourceQuery{Areas: []entity.ID{public}})
+	assert.False(t, got.Area(public), "repo became private after the cached decision expired")
 }

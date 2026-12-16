@@ -21,6 +21,7 @@ func (r *Repo) AreaSources(ctx context.Context, orgID entity.ID, areaIDs []entit
 	for i := range rows {
 		row := &rows[i]
 		out[i] = entity.AreaSource{
+			CanCheckPublicGitHub:       row.CanCheckPublicGithub,
 			ComponentManifestDiscovery: row.ComponentManifestDiscovery,
 			CommentWriteBlocked:        row.CommentWriteBlocked,
 			ScopeID:                    entity.ID(row.ScopeID), HistoryFrom: timePtr(row.HistoryFrom),

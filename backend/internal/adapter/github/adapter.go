@@ -21,6 +21,7 @@ type Adapter struct {
 	publications  map[publicationKey]chan struct{}
 	pullLocations map[pullLocationKey]pullLocation
 	runs          runListings
+	pulls         pullNumbers
 }
 
 // New constructs the GitHub.com adapter with the SDK source client.
@@ -50,7 +51,7 @@ func (a *Adapter) bound(ctx context.Context, call adaptersdk.Call) (source, erro
 		return source{}, adaptersdk.NewError(adaptersdk.AdapterErrorCodeUnsupportedEdition, "GitHub.com binding required")
 	}
 	token, err := readToken(secret)
-	return source{client: a.client, token: token, runs: &a.runs, org: call.Organization, conn: call.Connection}, err
+	return source{client: a.client, token: token, runs: &a.runs, pulls: &a.pulls, org: call.Organization, conn: call.Connection}, err
 }
 
 type repository struct {
