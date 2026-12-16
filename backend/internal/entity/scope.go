@@ -104,6 +104,8 @@ type RestrictedObject struct {
 // AreaSource is a scope of a connection that collected a source area; an area without one came only from
 // an import.
 type AreaSource struct {
+	// CanCheckPublicGitHub permits a live visibility check, never a grant on its own.
+	CanCheckPublicGitHub       bool
 	CommentWriteBlocked        bool
 	ComponentManifestDiscovery bool
 	ScopeID                    ID

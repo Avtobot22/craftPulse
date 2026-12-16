@@ -53,6 +53,7 @@ func (f *fakeOrg) UserSourceAccount(_ context.Context, _, user, instance entity.
 
 // fakeSources answers CheckAccess by the native ID of the item; block holds every check until it is closed.
 type fakeSources struct {
+	reason    string
 	mode      entity.AccessMode
 	areas     []entity.AreaSource
 	mu        sync.Mutex
@@ -97,7 +98,7 @@ func (f *fakeSources) CheckAccess(ctx context.Context, _, _ entity.ID, in entity
 		if !ok {
 			d = entity.SourceUnknown
 		}
-		result.Decisions = append(result.Decisions, entity.SourceAccessDecision{Decision: d, CheckedAt: f.checkedAt()})
+		result.Decisions = append(result.Decisions, entity.SourceAccessDecision{Decision: d, ReasonCode: f.reason, CheckedAt: f.checkedAt()})
 	}
 	return result, nil
 }
@@ -705,4 +706,38 @@ func TestProjectListReturnsOnFirstConfirmedAreaWithoutGrantingPendingAreas(t *te
 	assert.True(t, got.Area(fast))
 	assert.False(t, got.Area(slow))
 	assert.Empty(t, got.Notes())
+}
+
+func TestDecide_PublicGitHubWithoutSourceAccount(t *testing.T) {
+	t.Parallel()
+	project := entity.ID{1}
+	for _, tc := range []struct {
+		name                string
+		verified, inProject bool
+		reason              string
+		want                bool
+		calls               int64
+	}{
+		{"project member", true, true, "github_public_repository", true, 1},
+		{"outside project", true, false, "github_public_repository", false, 0},
+		{"other source", false, true, "github_public_repository", false, 0},
+		{"no public evidence", true, true, "", false, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newDecideEnv()
+			delete(e.org.accounts, _instance)
+			area := e.area(project, "7", func(s *entity.AreaSource) { s.Kind = entity.ScopeRepository; s.CanCheckPublicGitHub = tc.verified })
+			e.sources.mode = entity.AccessServiceAccount
+			e.sources.reason = tc.reason
+			e.sources.set("7", entity.SourceAllowed)
+			scope := roleScope(project)
+			if !tc.inProject {
+				scope = roleScope(entity.ID{2})
+			}
+			got := e.decide(t, scope, entity.SourceQuery{Areas: []entity.ID{area}, Objects: []entity.RestrictedObject{{ID: entity.ID{8}, AreaID: area, Kind: entity.ObjectTask, NativeID: "8"}}})
+			assert.Equal(t, tc.want, got.Area(area))
+			assert.Empty(t, got.Objects())
+			assert.Equal(t, tc.calls, e.sources.calls.Load())
+		})
+	}
 }

@@ -48,6 +48,10 @@ type target struct {
 	object      *entity.RestrictedObject
 }
 
+func (t target) publicOnly() bool {
+	return t.source.CanCheckPublicGitHub && t.account.NativeID == ""
+}
+
 func (t target) item() entity.SourceAccessItem {
 	if t.object != nil {
 		return entity.SourceAccessItem{ObjectKind: string(t.object.Kind), NativeNS: t.object.NativeNS, NativeID: t.object.NativeID}
@@ -138,6 +142,13 @@ func (c *checks) check(ctx context.Context, key checkKey, t target) string {
 
 func (c *checks) record(ctx context.Context, key checkKey, t target, res entity.SourceAccessResult, start time.Time, generation uint64) string {
 	decision := res.Decisions[0].Decision
+	// An unlinked viewer needs explicit public evidence for this repository.
+	// An ordinary "allowed" response from an older adapter cannot grant it.
+	if t.publicOnly() && decision == entity.SourceAllowed &&
+		(t.object != nil || t.source.Kind != entity.ScopeRepository || res.Mode != entity.AccessServiceAccount ||
+			res.Decisions[0].ReasonCode != "github_public_repository") {
+		return entity.SourceDenied
+	}
 	if t.source.UserToken && res.Mode != entity.AccessUserToken {
 		c.metrics.CheckFailed(t.source.ConnectionID)
 		return entity.SourceUnknown
