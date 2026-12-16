@@ -9,48 +9,60 @@
 }
 
 .cp-task-list__scroll table {
-  min-inline-size: 1120px;
+  min-inline-size: 992px;
 }
 
 .cp-task-list__scroll tr > :is(th, td) {
-  padding-inline: 16px;
-}
-
-.cp-task-list__scroll tr > :is(:nth-child(3), :nth-child(4)) {
-  padding-inline: 12px;
+  padding-inline: 8px;
+  vertical-align: middle;
 }
 
 .cp-task-list__scroll thead th {
-  text-align: center;
+  padding-block: 6px;
 }
 
-.cp-task-list__scroll thead th:first-child {
-  inline-size: 25%;
+/* Ключ и название занимают остаток ширины таблицы. */
+.cp-task-list__scroll thead th:nth-child(2) {
+  inline-size: 10.5%;
 }
 
-.cp-task-list__scroll thead th:nth-child(3),
-.cp-task-list__scroll thead th:nth-child(4) {
-  inline-size: 7%;
-}
-
-.cp-task-list__scroll thead th:nth-child(5) {
+.cp-task-list__scroll thead th:nth-child(3) {
   inline-size: 12%;
 }
 
+.cp-task-list__scroll thead th:nth-child(4) {
+  inline-size: 76px;
+}
+
+.cp-task-list__scroll thead th:nth-child(5) {
+  inline-size: 9%;
+}
+
 .cp-task-list__scroll thead th:nth-child(6) {
-  inline-size: 15%;
+  inline-size: 11.75%;
 }
 
 .cp-task-list__scroll thead th:nth-child(7) {
-  inline-size: 13%;
+  inline-size: 10.5%;
+}
+
+.cp-task-list__scroll thead th:nth-child(8) {
+  inline-size: 112px;
 }
 
 .cp-task-list__scroll thead th:last-child {
-  inline-size: 11%;
+  inline-size: 11.5%;
 }
 
 .cp-task-list__scroll td > .g-label {
   max-inline-size: 100%;
+  height: auto;
+  min-height: 24px;
+}
+
+.cp-task-list__scroll .g-label__text {
+  margin-inline: 4px;
+  white-space: normal;
 }
 
 .cp-task-list__scroll tbody tr {
@@ -58,7 +70,7 @@
 }
 
 .cp-task-list__scroll th > button {
-  --g-button-padding: 8px;
+  --g-button-padding: 0;
   align-items: center;
   vertical-align: middle;
   max-inline-size: 100%;
@@ -68,7 +80,7 @@
 
 .cp-task-list__scroll th > button .g-button__text {
   white-space: normal;
-  text-align: center;
+  text-align: start;
   line-height: 1.2;
 }
 
@@ -80,13 +92,4 @@
 
 .cp-task-list__sort {
   font-size: 12px;
-}
-
-@media (max-width: 600px) {
-  .cp-task-list__scroll thead th:first-child {
-    inline-size: min(45vw, 11rem);
-  }
-  .cp-task-list__scroll thead th:nth-child(2) {
-    inline-size: min(35vw, 8rem);
-  }
 }
